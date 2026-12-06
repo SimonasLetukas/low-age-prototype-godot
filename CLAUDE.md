@@ -101,6 +101,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 ## Workflow
 
 - Work on a **feature branch** (`feature/...`, `fix/...`, `chore/...`); never commit directly to `main`.
+- When the work is done and verified: commit, push, and **open the PR against `main` without asking**, then send the
+  user the PR link to review (with the manual verification steps in the PR description). Never merge it yourself.
 - Commit messages: one line of semicolon-separated items in past tense, e.g.
   `Implemented Camou's Silent Assassin ability; Fixed issue with ...; Leader's X duration increased ...`.
 - Editing `.tscn` by hand is allowed (keep `uid`s/ext_resource ids consistent; new `.cs` files get a `.cs.uid` from
