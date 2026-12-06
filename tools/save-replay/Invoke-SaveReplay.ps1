@@ -14,7 +14,8 @@
     ./tools/save-replay/Invoke-SaveReplay.ps1 -Filter "camou*.save" -TimeoutSeconds 300
 #>
 param(
-    [string]$SavesPath = (Join-Path $env:APPDATA "Godot\app_userdata\LowAge\saves"),
+    # Curated verification set (copies kept apart from the folder the game auto-saves into).
+    [string]$SavesPath = (Join-Path $env:APPDATA "Godot\app_userdata\LowAge\saves\saves-for-verification"),
     [string]$Filter = "*.save",
     [string]$OutDir = (Join-Path $env:TEMP "lowage-save-replay"),
     [string]$Godot = "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe",
@@ -49,7 +50,7 @@ foreach ($save in $saves) {
     $stderr = Join-Path $OutDir "$name.err.log"
     $result = [ordered]@{
         Save = $save.Name; Modified = $save.LastWriteTime.ToString("yyyy-MM-dd"); Class = ""; Status = "";
-        Events = $null; Seconds = $null; Problems = @()
+        Events = $null; Seconds = $null; SaveVersion = $null; SaveDataHash = $null; Problems = @()
     }
 
     if ($save.Length -eq 0) {
@@ -79,6 +80,8 @@ foreach ($save in $saves) {
         $result.Status = $replay.Status
         $result.Events = $replay.Events
         $result.Seconds = $replay.Seconds
+        $result.SaveVersion = if ($replay.GameVersion) { $replay.GameVersion } else { "unknown" }
+        $result.SaveDataHash = if ($replay.DataHash) { $replay.DataHash } else { "unknown" }
     }
     elseif (-not $result.Status) {
         $result.Status = "no-result (crashed?)"
@@ -101,7 +104,8 @@ foreach ($save in $saves) {
     else { $result.Class = "clean" }
 
     $results += [pscustomobject]$result
-    Write-Host ("{0,-8} {1} ({2}, {3} events, {4}s)" -f $result.Class, $save.Name, $result.Status, $result.Events, $result.Seconds)
+    Write-Host ("{0,-8} {1} ({2}, {3} events, {4}s, saved with {5})" -f $result.Class, $save.Name, $result.Status,
+        $result.Events, $result.Seconds, $result.SaveVersion)
 }
 
 $changes = Compare-Object -ReferenceObject @($fingerprintBefore) -DifferenceObject @(Get-FolderFingerprint)

@@ -80,7 +80,7 @@ public partial class SaveReplayRunner : Node
         // This node is freed by the scene change; the monitor reports the result and quits on its own.
         GetTree().Root.AddChild(new SaveReplayMonitor
         {
-            EventCount = save.Events.Count,
+            Save = save,
             PerspectiveStableId = perspectiveStableId,
             TimeoutSeconds = timeoutSeconds
         });

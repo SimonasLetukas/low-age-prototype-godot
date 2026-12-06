@@ -40,12 +40,15 @@ Both are symptoms of rules being coupled to rendering — fix by decoupling rath
 
 ### 3. Save replay (headless, real game code)
 
-Replays saved games (`%APPDATA%\Godot\app_userdata\LowAge\saves\*.save`) through the normal `ClientGame`
-save-loading path, without a server or UI interaction, one Godot process per save:
+Replays saved games through the normal `ClientGame` save-loading path, without a server or UI interaction, one Godot
+process per save. Default input is the user's curated verification set,
+`%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification\*.save` (19 saves as of 2026-12-06, all clean) —
+copies kept apart from the `saves` folder the game auto-saves into. Branch-specific saves live in other subfolders
+(e.g. `backup-for-camou-infiltration-branch`).
 
 ```powershell
 dotnet build LowAge.csproj
-./tools/save-replay/Invoke-SaveReplay.ps1                      # all saves; -Filter "name*.save", -TimeoutSeconds, -Player <stableId>
+./tools/save-replay/Invoke-SaveReplay.ps1      # -SavesPath <dir>, -Filter "name*.save", -TimeoutSeconds, -Player <stableId>
 ```
 
 - `tools/save-replay/SaveReplayRunner.tscn` (main scene override) registers the save's players locally (the

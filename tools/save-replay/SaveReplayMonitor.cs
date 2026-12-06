@@ -7,7 +7,7 @@ using Godot;
 /// </summary>
 public partial class SaveReplayMonitor : Node
 {
-    public int EventCount { get; init; }
+    public Save Save { get; init; } = null!;
     public int PerspectiveStableId { get; init; }
     public double TimeoutSeconds { get; init; } = 120;
 
@@ -43,9 +43,13 @@ public partial class SaveReplayMonitor : Node
         SaveReplayRunner.Finish(GetTree(), exitCode, new
         {
             Status = status,
-            Events = EventCount,
+            Events = Save.Events.Count,
             PerspectivePlayer = PerspectiveStableId,
-            Seconds = Math.Round(_elapsedSeconds, 2)
+            Seconds = Math.Round(_elapsedSeconds, 2),
+            Save.GameVersion,
+            Save.DataHash,
+            CurrentGameVersion = Constants.GameVersion,
+            CurrentDataHash = Data.Instance.BlueprintHash
         });
     }
 

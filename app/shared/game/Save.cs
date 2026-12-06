@@ -9,6 +9,17 @@ public record Save
     public required DateTimeOffset SavedAtUtc { get; init; }
     public required Dictionary<int, SavePlayer> Players { get; init; }
     public required IList<string> Events { get; init; }
+
+    /// <summary>
+    /// <see cref="Constants.GameVersion"/> the save was created with. Null for saves created before this was tracked.
+    /// </summary>
+    public string? GameVersion { get; init; }
+
+    /// <summary>
+    /// <see cref="LowAgeData.Blueprint.ComputeHash"/> of the data blueprint the save was created with. Null for saves
+    /// created before this was tracked.
+    /// </summary>
+    public string? DataHash { get; init; }
 }
 
 public record SavePlayer

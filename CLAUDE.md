@@ -34,7 +34,8 @@ dotnet build tests/LowAgeTests.csproj
 & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll" [name-filter...]
 ```
 
-Replay saved games headlessly and classify them (clean / degraded / broken), see testing.md:
+Replay the curated saves (`saves\saves-for-verification`) headlessly and classify them (clean / degraded / broken),
+see testing.md:
 
 ```powershell
 ./tools/save-replay/Invoke-SaveReplay.ps1 [-Filter "name*.save"]
@@ -75,6 +76,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    Never mutate shared state directly from input/UI. Events must be **deterministic** to replay (saves are event lists);
    use `SharedRandom` (server-seeded), never `System.Random`/`GD.Randi` for rules. Events are JSON-serialized with
    `TypeNameHandling.Auto` → `init` properties, `required` where appropriate, `Guid Id { get; init; } = Guid.NewGuid()`.
+   **Any change to an existing event's shape (added/removed/renamed field or type) must bump
+   `Constants.GameVersion`** — saves record the game version (plus a `data.json` hash) they were created with.
 5. **`EventBus` / `GlobalRegistry` are known-unclean necessities.** Use the existing ones where they already serve the
    need; prefer direct wiring (parent subscribes to child events) for new code. Do **not** restructure them without
    first discussing alternatives with the user.

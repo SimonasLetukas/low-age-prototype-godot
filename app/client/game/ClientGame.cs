@@ -278,7 +278,9 @@ public partial class ClientGame : Game
                 Team = p.Team.Value,
                 OriginalName = p.Name
             }),
-            Events = Events.Select(EventToString).ToList()
+            Events = Events.Select(EventToString).ToList(),
+            GameVersion = Constants.GameVersion,
+            DataHash = Data.Instance.BlueprintHash
         };
 
         try
