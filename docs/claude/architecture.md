@@ -145,5 +145,9 @@ Plan / status:
 
 Known pain point: creating an `EntityNode` also initializes its renderer and needs `Players.Current`, which is why
 `EqualityTests`/`StructureNodeTests` currently fail outside a running game.
-`Player` equality and hash code are both based on `StableId` (stable across reconnects and saved games); the peer
-`Id` must never be used to identify a player in rules or hashed collections. `StableId` only changes in the lobby.
+**Player identity:** `StableId` identifies a player in the game domain (rules, state, events, saves, hashed
+collections; stable across reconnects and loaded saves) — `Player` equality and hash code are based on it, and it only
+changes in the lobby. The peer `Id` identifies a network connection and is used only for session/transport concerns:
+menu, lobby, matchmaking, RPC targeting, connect/disconnect handling, resolving the local player
+(`Players.Current`). The core should not depend on peer IDs; long-term the networking layer maps peer ID → `StableId`
+at the boundary.

@@ -107,6 +107,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   `if (Log.DebugEnabled)` / `Log.VerboseDebugEnabled`. (Older code uses `GD.Print` — don't spread it.)
 - Validation returns `ValidationResult` (`Valid` / `Invalid(message)`), not exceptions; UI surfaces messages via
   `EventBus.RaiseValidationError`.
+- Player identity: `Player.StableId` for anything in the game domain (rules, state, events, saves, collections);
+  peer `Player.Id` only for network/session concerns (menu, lobby, RPC targeting, connections, local player).
 - IDs are value objects in `data/Domain/**/XxxId.cs`: `new AbilityId($"{nameof(Faction)}{nameof(Name)}".ToKebabCase(), true)`.
 - Spelling follows the codebase's British English (`Behaviour`, `Armoured`, `labour`); custom words are in
   `LowAge.sln.DotSettings`.
