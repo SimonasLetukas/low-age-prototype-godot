@@ -167,7 +167,7 @@ public partial class ClientGame : Game
         }
 
         Events.Add(gameEvent);
-        ExecuteGameEvent(gameEvent);
+        EnqueueGameEvent(gameEvent); // Executed in order in _Process, see Game.ExecutePendingEvents
     }
 
     protected override void ExecuteGameEvent(IGameEvent gameEvent)

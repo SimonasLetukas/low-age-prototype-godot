@@ -23,18 +23,23 @@ public partial class Game : Node2D
 
     /// <summary>
     /// False until the game is ready to execute events that depend on the map (client: map, pathfinding and entities
-    /// finished initializing; server: immediately). Saved games pause replaying after <see cref="MapCreatedEvent"/>
-    /// until this is true.
+    /// finished initializing; server: immediately). Event execution pauses after <see cref="MapCreatedEvent"/> until
+    /// this is true.
     /// </summary>
     protected bool Initialized { get; set; } = false;
 
-    private string CurrentPlayerStableId => Multiplayer.IsServer() 
+    private string CurrentPlayerStableId => Multiplayer.IsServer()
         ? "S"
         : Players.Instance.Current.StableId.ToString();
 
-    private List<IGameEvent> _eventsToLoad = [];
+    /// <summary>
+    /// Events waiting to be executed, in order: first the events of a loaded save, then events received live.
+    /// </summary>
+    private readonly List<IGameEvent> _pendingEvents = [];
+    public int PendingEventCount => _pendingEvents.Count;
+    private int _savedEventsRemaining;
     private readonly Stopwatch _stopwatch = new();
-    
+
     public override void _Ready()
     {
         Turns = GetNode<Turns>(nameof(Turns));
@@ -46,32 +51,52 @@ public partial class Game : Node2D
     {
         base._Process(delta);
 
-        if (LoadingSavedGame is false)
-            return;
-
-        IterateLoadingSavedGame();
+        ExecutePendingEvents();
     }
 
     protected virtual void ExecuteGameEvent(IGameEvent gameEvent) { }
 
     protected void LoadGame(Save save)
     {
-        _eventsToLoad = save.Events.Select(StringToEvent).ToList();
-        Events = _eventsToLoad.ToList();
-        
+        var savedEvents = save.Events.Select(StringToEvent).ToList();
+        Events = savedEvents.ToList();
+
+        _pendingEvents.InsertRange(0, savedEvents);
+        _savedEventsRemaining = savedEvents.Count;
         LoadingSavedGame = true;
     }
 
-    private void IterateLoadingSavedGame()
+    /// <summary>
+    /// Queues an event for ordered execution (see <see cref="ExecutePendingEvents"/>) instead of executing it right
+    /// away, so every peer applies events with the same ordering guarantees regardless of how many arrive per frame.
+    /// </summary>
+    protected void EnqueueGameEvent(IGameEvent gameEvent) => _pendingEvents.Add(gameEvent);
+
+    /// <summary>
+    /// Executes pending events in order within a per-frame time budget. Never runs an event while turn flow still has
+    /// deferred <see cref="EventBus.PhaseStarted"/>/<see cref="EventBus.ActionStarted"/> handlers waiting for the end
+    /// of the frame — otherwise the outcome would depend on how many events are processed in one frame (frame timing,
+    /// network packet batching), which differs between peers and between live play and loading a save.
+    /// </summary>
+    private void ExecutePendingEvents()
     {
+        if (LoadingSavedGame && _savedEventsRemaining == 0)
+        {
+            LoadingSavedGame = false; // Save without events
+            SaveLoadingFinished();
+        }
+
+        if (_pendingEvents.Count == 0 || Turns.HasPendingDeferredEvents)
+            return;
+
         // Map initialization takes several frames; events after MapCreatedEvent rely on it (e.g. entity lookups).
         if (Initialized is false
-            && _eventsToLoad.Any(e => e is MapCreatedEvent) is false)
+            && _pendingEvents.Any(e => e is MapCreatedEvent) is false)
         {
             if (Log.VerboseDebugEnabled)
-                Log.Info(nameof(Game), nameof(IterateLoadingSavedGame),
-                    $"Waiting for initialization to complete before replaying the remaining " +
-                    $"{_eventsToLoad.Count} events.");
+                Log.Info(nameof(Game), nameof(ExecutePendingEvents),
+                    $"Waiting for initialization to complete before executing the remaining " +
+                    $"{_pendingEvents.Count} events.");
 
             return;
         }
@@ -79,22 +104,21 @@ public partial class Game : Node2D
         _stopwatch.Reset();
         _stopwatch.Start();
 
-        while (Iterate.Allowed(_stopwatch.ElapsedMilliseconds) && _eventsToLoad.Count != 0)
+        while (Iterate.Allowed(_stopwatch.ElapsedMilliseconds) && _pendingEvents.Count != 0)
         {
-            var eventToExecute = _eventsToLoad.First();
+            var eventToExecute = _pendingEvents[0];
+            _pendingEvents.RemoveAt(0);
             ExecuteGameEvent(eventToExecute);
-            _eventsToLoad.Remove(eventToExecute);
 
-            // Turn flow raises PhaseStarted/ActionStarted deferred (end of frame); let them run before the next event,
-            // as they would when events arrive one by one, so the outcome doesn't depend on the frame time budget.
+            if (LoadingSavedGame && --_savedEventsRemaining == 0)
+            {
+                LoadingSavedGame = false;
+                SaveLoadingFinished();
+                break; // Live events (if any) only after loading has fully finished
+            }
+
             if (Turns.HasPendingDeferredEvents)
                 break;
-        }
-
-        if (_eventsToLoad.Count == 0)
-        {
-            LoadingSavedGame = false;
-            SaveLoadingFinished();
         }
     }
 
