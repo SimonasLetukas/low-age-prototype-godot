@@ -145,6 +145,5 @@ Plan / status:
 
 Known pain point: creating an `EntityNode` also initializes its renderer and needs `Players.Current`, which is why
 `EqualityTests`/`StructureNodeTests` currently fail outside a running game.
-Known issue to fix separately: `Player.Equals` uses `StableId` but `GetHashCode` uses `Id` (peer ID) — inconsistent for
-hashed collections when the same player has a different peer ID (reconnect, loaded save). Changing the hash may change
-collection iteration order, so it needs its own PR verified against the baselines.
+`Player` equality and hash code are both based on `StableId` (stable across reconnects and saved games); the peer
+`Id` must never be used to identify a player in rules or hashed collections. `StableId` only changes in the lobby.
