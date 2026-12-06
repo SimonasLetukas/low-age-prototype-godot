@@ -12,8 +12,10 @@ simulates. Saves are lists of serialized events, so events must replay determini
    - Client action broadcast to all → single event (e.g. `UnitMovedAlongPathEvent`).
    - Needs all players / server arbitration → `XxxRequestEvent` (client) + `XxxResponseEvent` (server), and possibly
      a `XxxResolvedEvent` ack per client (see planning/action end).
-2. **Create the class** next to its feature: `app/shared/game/<area>/XxxEvent.cs`
+2. **Create the class** in the core: `core/Events/XxxEvent.cs` (namespace `LowAgeCore.Events`, no Godot types)
    ```csharp
+   namespace LowAgeCore.Events;
+
    public class XxxEvent : IGameEvent
    {
        public Guid Id { get; init; } = Guid.NewGuid();
@@ -21,7 +23,11 @@ simulates. Saves are lists of serialized events, so events must replay determini
    }
    ```
    Only JSON-serializable data (ids, value objects like `AbilityId`, `Vector2Int`, lists). No node references.
-   Polymorphic members need `TypeNameHandling.Auto` compatibility (interfaces like `IAbilityFocus` already work).
+   Serialization goes through `GameEventSerializer`/`GameEventTypeBinder` (allowlist + stable `$type` names, written
+   without assembly): every `IGameEvent` and `IAbilityFocus` type is allowed automatically. A framework type that ends up
+   with a `$type` (e.g. an array in an `IEnumerable<T>` property) must be added to
+   `GameEventTypeBinder.AllowedFrameworkTypes`, otherwise serializing fails fast. **Renaming** an event or focus class
+   changes its serialized name: add the old name to the binder's `legacyNames` so old saves still load.
 3. **Raise it on the client**: the owning node exposes `public event Action<XxxEvent> Xxx = delegate { };`; wire
    `+= RegisterNewGameEvent` in `ClientGame.ConnectSignals` and `-=` in `DisconnectSignals`.
 4. **Apply it**: add a `case` in `ClientGame.ExecuteGameEvent` delegating to the owner's `HandleEvent(XxxEvent)`.

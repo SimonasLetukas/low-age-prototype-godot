@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using LowAgeCommon;
 
+namespace LowAgeCore.Events;
+
 public class PlanningPhaseEndedRequestEvent : IGameEvent
 {
     public Guid Id { get; init; } = Guid.NewGuid();

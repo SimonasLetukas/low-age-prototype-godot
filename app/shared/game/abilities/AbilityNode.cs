@@ -178,8 +178,3 @@ public interface IAbilityActivationPreProcessingResult
 {
     
 }
-
-public interface IAbilityFocus
-{
-    
-}

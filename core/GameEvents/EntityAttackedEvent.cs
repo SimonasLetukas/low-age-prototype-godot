@@ -1,7 +1,9 @@
 using System;
 using LowAgeData.Domain.Common;
 
-public partial class EntityAttackedEvent : IGameEvent
+namespace LowAgeCore.Events;
+
+public class EntityAttackedEvent : IGameEvent
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public required Guid SourceId { get; init; }

@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Godot;
 
-public partial class UnitMovedAlongPathEvent(
+namespace LowAgeCore.Events;
+
+public class UnitMovedAlongPathEvent(
     Guid entityInstanceId,
     IEnumerable<int> path)
     : IGameEvent

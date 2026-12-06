@@ -12,6 +12,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\data\LowAgeData.csproj" />
         <ProjectReference Include="..\common\LowAgeCommon.csproj" />
         <ProjectReference Include="..\pathfinding\multipurpose\MultipurposePathfinding\MultipurposePathfinding.csproj" />
