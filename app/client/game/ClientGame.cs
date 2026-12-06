@@ -54,6 +54,20 @@ public partial class ClientGame : Game
         base._ExitTree();
     }
 
+    protected override GameContext CreateContext()
+    {
+        var map = GetNode<ClientMap>(nameof(Map));
+        return new GameContext
+        {
+            Session = this,
+            Turns = map,
+            Map = map,
+            Entities = map.GetNode<Entities>(nameof(Entities)),
+            Resources = GetNode<Resources>(nameof(Resources)),
+            Research = GetNode<Researches>(nameof(Researches))
+        };
+    }
+
     private void ConnectSignals()
     {
         Log.Info(nameof(ClientGame), nameof(ConnectSignals), "Connecting signals.");
@@ -227,7 +241,7 @@ public partial class ClientGame : Game
     private void HandleEvent(MapCreatedEvent mapCreatedEvent)
     {
         MapLocation = mapCreatedEvent.MapLocation;
-        GlobalRegistry.Instance.ProvideMapSize(mapCreatedEvent.MapSize);
+        MapSize = mapCreatedEvent.MapSize;
         _camera.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _interface.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _map.Initialize(mapCreatedEvent);
@@ -238,7 +252,6 @@ public partial class ClientGame : Game
     {
         SharedRandom.Set(initializationCompletedEvent.RandomSeed);
         GameId = initializationCompletedEvent.GameId;
-        GlobalRegistry.Instance.ProvideGameId(GameId);
         if (LoadingSavedGame is false)
             _map.SetupFactionStart();
         _interface.Visible = true;

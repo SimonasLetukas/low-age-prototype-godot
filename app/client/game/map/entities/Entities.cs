@@ -16,7 +16,7 @@ using Newtonsoft.Json;
 /// <summary>
 /// Parent of all entities (units & structures) and their rendering on the map.
 /// </summary>
-public partial class Entities : Node2D
+public partial class Entities : Node2D, IEntityQueries
 {
     public event Action<EntityPlacedRequestEvent> EntityPlaced = delegate { };
     public event Action<EntityCandidatePlacementCancelledEvent> CandidatePlacementCancelled = delegate { };
@@ -57,8 +57,6 @@ public partial class Entities : Node2D
             Queue = Players.Instance.GetAll().OrderBy(x => x.StableId).ToList(),
         };
         
-        GlobalRegistry.Instance.ProvideGetEntityById(GetEntityByInstanceId);
-        GlobalRegistry.Instance.ProvideGetEntities(GetEntities);
     }
 
     public override void _ExitTree()
@@ -172,6 +170,8 @@ public partial class Entities : Node2D
     }
 
     #endregion Setup Starting Entities
+
+    public EntityNode? GetEntityById(Guid instanceId) => GetEntityByInstanceId(instanceId);
 
     public EntityNode? GetEntityByInstanceId(Guid instanceId) => _entitiesByIds.ContainsKey(instanceId)
         ? _entitiesByIds[instanceId]

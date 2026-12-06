@@ -11,7 +11,7 @@ using LowAgeData.Domain.Researches;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 
-public partial class ClientMap : Map
+public partial class ClientMap : Map, IMapQueries
 {
 	[Export] public bool DebugLinesEnabled { get; set; } = false;
 
@@ -115,14 +115,20 @@ public partial class ClientMap : Map
 
 		_lines.Visible = Log.DebugEnabled && DebugLinesEnabled;
 		
-		GlobalRegistry.Instance.ProvideGetCurrentPhase(() => CurrentPhase);
-		GlobalRegistry.Instance.ProvideGetActorInAction(() => ActorInAction);
-		GlobalRegistry.Instance.ProvideGetGlobalPositionFromMapPosition(_tileMap.GetGlobalPositionFromMapPosition);
-		GlobalRegistry.Instance.ProvideGetTiles(_tileMap.GetTiles);
-		GlobalRegistry.Instance.ProvideGetHighestTiles(_tileMap.GetHighestTiles);
-		GlobalRegistry.Instance.ProvideGetTile(_tileMap.GetTile);
-		GlobalRegistry.Instance.ProvideGetTileFromPoint(_tileMap.GetTile);
 	}
+
+	#region IMapQueries
+
+	public Vector2 GetGlobalPositionFromMapPosition(Vector2Int mapPosition) 
+		=> _tileMap.GetGlobalPositionFromMapPosition(mapPosition);
+	public IList<Tiles.TileInstance?> GetTiles(IList<Vector2Int> at, bool isHighGround) 
+		=> _tileMap.GetTiles(at, isHighGround);
+	public IList<Tiles.TileInstance?> GetHighestTiles(IList<Vector2Int> at) => _tileMap.GetHighestTiles(at);
+	public Tiles.TileInstance? GetTile(Vector2Int at, bool isHighGround) => _tileMap.GetTile(at, isHighGround);
+	public Tiles.TileInstance? GetTile(Point point) => _tileMap.GetTile(point);
+	public ICollection<Tiles.TileInstance> RevealedTilesByAllPlayers => _tileMap.RevealedTilesByAllPlayers;
+
+	#endregion IMapQueries
 
 	private void InitializePathfinding(ICollection<(Vector2Int, TileId)> tiles)
 	{

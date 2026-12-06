@@ -11,7 +11,7 @@ using LowAgeData.Domain.Researches;
 /// are: <see cref="ResearchNode"/> ability or <see cref="ModifyResearchNode"/> effect. 
 /// </para>
 /// </summary>
-public partial class Researches : Node2D
+public partial class Researches : Node2D, IResearchQueries
 {
     private readonly Dictionary<Player, HashSet<ResearchId>> _researchByPlayer = [];
     private readonly Dictionary<ResearchId, Research> _researchById = [];
@@ -22,8 +22,6 @@ public partial class Researches : Node2D
 
         Initialize();
         
-        GlobalRegistry.Instance.ProvideGetResearchByPlayer(GetResearchByPlayer);
-        GlobalRegistry.Instance.ProvideGetResearchById(GetResearchById);
 
         EventBus.Instance.ResearchGained += OnResearchGained;
     }

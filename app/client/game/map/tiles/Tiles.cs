@@ -146,6 +146,7 @@ public partial class Tiles : Node2D
 
     private readonly System.Collections.Generic.Dictionary<(Vector2Int, bool), TileInstance> _tiles = new();
     private readonly HashSet<TileInstance> _revealedTilesByAllPlayers = [];
+    public ICollection<TileInstance> RevealedTilesByAllPlayers => _revealedTilesByAllPlayers;
     private readonly HashSet<Vector2I> _revealedFogPositionsByCurrentPlayer = [];
     private IList<Tile> _tilesBlueprint = null!;
     private Vector2Int _mapSize;
@@ -208,7 +209,6 @@ public partial class Tiles : Node2D
         StructureFoundations = GetNode<StructureFoundations>($"{nameof(StructureFoundations)}");
         Elevatable = GetNode<ElevatableTiles>($"{nameof(ElevatableTiles)}");
 
-        GlobalRegistry.Instance.ProvideGetRevealedTilesByAllPlayers(() => _revealedTilesByAllPlayers);
 
         EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
         EventBus.Instance.HighGroundPointCreated += OnHighGroundPointCreated;

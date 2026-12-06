@@ -3,21 +3,28 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Godot;
+using LowAgeCommon;
 using LowAgeCommon.Extensions;
 using Newtonsoft.Json;
 
 /// <summary>
 /// Used for changing and synchronizing game state through <see cref="IGameEvent"/>s.
 /// </summary>
-public partial class Game : Node2D
+public partial class Game : Node2D, IGameSession
 {
     protected event Action SaveLoadingFinished = delegate { };
     
     // In case of out-of-sync, this could be used to get the difference: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/linq/how-to-find-the-set-difference-between-two-lists-linq
     protected List<IGameEvent> Events { get; set; } = [];
-    protected Guid GameId { get; set; }
+    public Guid GameId { get; protected set; }
+    public Vector2Int MapSize { get; protected set; }
+    public bool LoadingSavedGame { get; protected set; } = false;
     protected string MapLocation { get; set; } = "";
-    protected bool LoadingSavedGame { get; set; } = false;
+
+    /// <summary>
+    /// Services and shared state of this game; exists from <see cref="_EnterTree"/> to <see cref="_ExitTree"/>.
+    /// </summary>
+    public GameContext Context { get; private set; } = null!;
 
     protected Turns Turns { get; private set; } = null!;
 
@@ -40,12 +47,36 @@ public partial class Game : Node2D
     private int _savedEventsRemaining;
     private readonly Stopwatch _stopwatch = new();
 
+    public override void _EnterTree()
+    {
+        base._EnterTree();
+        
+        // Before any child's _Ready (children are readied first), so they can already use the context.
+        Context = CreateContext();
+        GlobalRegistry.Instance.SetContext(Context);
+    }
+
     public override void _Ready()
     {
         Turns = GetNode<Turns>(nameof(Turns));
-
-        GlobalRegistry.Instance.ProvideGetLoadingSavedGame(() => LoadingSavedGame);
     }
+
+    public override void _ExitTree()
+    {
+        GlobalRegistry.Instance.ClearContext(Context);
+        base._ExitTree();
+    }
+
+    /// <summary>
+    /// Services available in every game (client and server); <see cref="ClientGame"/> adds the client-only ones.
+    /// </summary>
+    protected virtual GameContext CreateContext() => new()
+    {
+        Session = this,
+        Turns = GetNode<Map>(nameof(Map)),
+        Resources = GetNode<Resources>(nameof(Resources)),
+        Research = GetNode<Researches>(nameof(Researches))
+    };
 
     public override void _Process(double delta)
     {

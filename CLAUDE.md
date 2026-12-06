@@ -81,9 +81,10 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    `TypeNameHandling.Auto` → `init` properties, `required` where appropriate, `Guid Id { get; init; } = Guid.NewGuid()`.
    **Any change to an existing event's shape (added/removed/renamed field or type) must bump
    `Constants.GameVersion`** — saves record the game version (plus a `data.json` hash) they were created with.
-5. **`EventBus` / `GlobalRegistry` are known-unclean necessities.** Use the existing ones where they already serve the
-   need; prefer direct wiring (parent subscribes to child events) for new code. Do **not** restructure them without
-   first discussing alternatives with the user.
+5. **`EventBus` / `GlobalRegistry` are being phased out** (core refactor, agreed 2026-12-06). `GlobalRegistry` is now
+   a transitional façade over the per-game `GameContext` (`app/shared/game/context/`): new code takes the context or a
+   specific service interface (`IEntityQueries`, `IMapQueries`, `ITurnQueries`, `IResourceQueries`,
+   `IResearchQueries`, `IGameSession`) explicitly. Prefer direct wiring over new `EventBus` events.
 6. **Content is data-driven.** Units/structures/abilities/effects/behaviours are defined in `data/` (C# → `data.json`),
    then a runtime node implements the *type* (e.g. `Instant` → `InstantNode`). New content of an existing type is
    usually data-only. See data-pipeline.md.

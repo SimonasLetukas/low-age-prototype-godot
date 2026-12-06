@@ -14,7 +14,11 @@ public partial class GameMetrics : Node
     private const int TurnCsvIndex = 1;
 
     private readonly IList<MetricsRow> _preparedRows = [];
-    private readonly IList<MetricsRow> _rowsInSaveQueue = [];
+    /// <summary>
+    /// Rows waiting to be written, with their file path resolved when queued (during their game) — rows may still be
+    /// written after the game has ended.
+    /// </summary>
+    private readonly IList<(MetricsRow Row, string Path)> _rowsInSaveQueue = [];
     private bool _initiativeQueueWasUpdatedThisTurn;
     
     public override void _Ready()
@@ -31,18 +35,19 @@ public partial class GameMetrics : Node
         if (_rowsInSaveQueue.Count == 0)
             return;
 
-        var row = _rowsInSaveQueue.First();
+        var queued = _rowsInSaveQueue.First();
+        var row = queued.Row;
 
         try
         {
-            if (RowIsAlreadySaved(row))
+            if (RowIsAlreadySaved(row, queued.Path))
             {
-                _rowsInSaveQueue.Remove(row);
+                _rowsInSaveQueue.Remove(queued);
                 return;
             }
 
-            SaveRow(row);
-            _rowsInSaveQueue.Remove(row);
+            SaveRow(row, queued.Path);
+            _rowsInSaveQueue.Remove(queued);
         }
         catch (IOException)
         {
@@ -82,9 +87,8 @@ public partial class GameMetrics : Node
         EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
     }
 
-    private static bool RowIsAlreadySaved(MetricsRow row)
+    private static bool RowIsAlreadySaved(MetricsRow row, string path)
     {
-        var path = GetFilePath();
         if (File.Exists(path) is false)
             return false;
 
@@ -96,7 +100,7 @@ public partial class GameMetrics : Node
                                 && r.Turn.Equals(row.Turn));
     }
 
-    private static void SaveRow(MetricsRow row)
+    private static void SaveRow(MetricsRow row, string path)
     {
         if (DirAccess.Open(GameMetricsLocation) is null)
         {
@@ -104,7 +108,6 @@ public partial class GameMetrics : Node
             dir.MakeDirRecursive(GameMetricsLocation);
         }
         
-        var path = GetFilePath();
         var fileExists = File.Exists(path); 
         
         using var stream = new StreamWriter(path, append: true); 
@@ -133,9 +136,10 @@ public partial class GameMetrics : Node
         if (_preparedRows.Count == 0)
             return;
 
+        var path = GetFilePath();
         foreach (var preparedRow in _preparedRows)
         {
-            _rowsInSaveQueue.Add(preparedRow);
+            _rowsInSaveQueue.Add((preparedRow, path));
         }
 
         _preparedRows.Clear();

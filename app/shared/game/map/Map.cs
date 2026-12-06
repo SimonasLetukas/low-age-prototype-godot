@@ -5,10 +5,10 @@ using LowAgeData.Domain.Common;
 /// Master node for all map-related object management: instances, visuals and pathfinding of entities, tiles and
 /// fx (e.g. particles, name pending).
 /// </summary>
-public partial class Map : Node2D
+public partial class Map : Node2D, ITurnQueries
 {
-	protected TurnPhase CurrentPhase { get; private set; } = null!;
-	protected ActorNode? ActorInAction { get; private set; }
+	public TurnPhase CurrentPhase { get; private set; } = null!;
+	public ActorNode? ActorInAction { get; private set; }
 	
 	public override void _Ready()
 	{
