@@ -62,7 +62,10 @@ ClientGame.OnNewGameEventRegistered: dedupe, append to Events, ExecuteGameEvent 
   Consequence: **changing an event's schema breaks old saves** — bump `Constants.GameVersion` when doing so. Content
   changes (`data.json`, tracked by `DataHash` = `Blueprint.ComputeHash`) can make replays diverge without errors. The
   lobby logs a note when a loaded save's version/hash differs from the current one. Saves created before 2026-12-06
-  have no version info (fields are null).
+  have no version info (fields are null). Replay pauses after `MapCreatedEvent` until `Game.Initialized` is true
+  (client: map/pathfinding/entities finished initializing over several frames; server: immediately), because later
+  events rely on registries such as `GlobalRegistry.GetEntityById`. `ClientGame.SavingEnabled` (default true) is
+  switched off by tools that replay saves.
 
 Event classes live next to the feature they belong to: `app/shared/game/**/XxxEvent.cs`, implementing `IGameEvent`.
 

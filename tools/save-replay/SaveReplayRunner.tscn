@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://wax1bap0h0xa" path="res://tools/save-replay/SaveReplayRunner.cs" id="1_runner"]
+
+[node name="SaveReplayRunner" type="Node"]
+script = ExtResource("1_runner")

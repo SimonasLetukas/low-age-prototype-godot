@@ -21,6 +21,13 @@ public partial class Game : Node2D
 
     protected Turns Turns { get; private set; } = null!;
 
+    /// <summary>
+    /// False until the game is ready to execute events that depend on the map (client: map, pathfinding and entities
+    /// finished initializing; server: immediately). Saved games pause replaying after <see cref="MapCreatedEvent"/>
+    /// until this is true.
+    /// </summary>
+    protected bool Initialized { get; set; } = false;
+
     private string CurrentPlayerStableId => Multiplayer.IsServer() 
         ? "S"
         : Players.Instance.Current.StableId.ToString();
@@ -57,6 +64,18 @@ public partial class Game : Node2D
 
     private void IterateLoadingSavedGame()
     {
+        // Map initialization takes several frames; events after MapCreatedEvent rely on it (e.g. entity lookups).
+        if (Initialized is false
+            && _eventsToLoad.Any(e => e is MapCreatedEvent) is false)
+        {
+            if (Log.VerboseDebugEnabled)
+                Log.Info(nameof(Game), nameof(IterateLoadingSavedGame),
+                    $"Waiting for initialization to complete before replaying the remaining " +
+                    $"{_eventsToLoad.Count} events.");
+
+            return;
+        }
+
         _stopwatch.Reset();
         _stopwatch.Start();
 
