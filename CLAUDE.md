@@ -23,7 +23,7 @@ Skills: `/add-content` (new ability/behaviour/effect end-to-end), `/add-game-eve
 
 ```powershell
 dotnet build LowAge.csproj                       # game (also what Godot runs); 0 errors expected, ~200 warnings are normal
-dotnet run --project data/LowAgeData.csproj      # regenerate data/data.json from data/Collections — ALWAYS after editing data/
+dotnet run --project data/generator/LowAgeDataGenerator.csproj      # regenerate data/data.json from data/Collections — ALWAYS after editing data/
 dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # pure .NET tests (no Godot runtime)
 ```
 

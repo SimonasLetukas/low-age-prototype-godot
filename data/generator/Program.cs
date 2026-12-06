@@ -1,5 +1,3 @@
-﻿// See https://aka.ms/new-console-template for more information
-
 using LowAgeData;
 using LowAgeData.Collections;
 using Newtonsoft.Json;
@@ -53,9 +51,17 @@ var jsonSettings = new JsonSerializerSettings
 jsonSettings.Converters.Add(new StringEnumConverter());
 var outputJson = JsonConvert.SerializeObject(outputObject, jsonSettings);
 
-var path = Path.Combine(
-    Directory.GetParent(AppDomain.CurrentDomain.BaseDirectory ?? Directory.GetCurrentDirectory())
-        .Parent.Parent.Parent.FullName,
-    fileName);
-
+var path = Path.Combine(FindRepositoryRoot(), "data", fileName);
 File.WriteAllText(path, outputJson);
+Console.WriteLine($"Written {path}");
+
+// The generator can run from any build output folder; the repository root is where LowAge.sln is.
+static string FindRepositoryRoot()
+{
+    var directory = new DirectoryInfo(AppContext.BaseDirectory);
+    while (directory is not null && File.Exists(Path.Combine(directory.FullName, "LowAge.sln")) is false)
+        directory = directory.Parent;
+
+    return directory?.FullName 
+           ?? throw new DirectoryNotFoundException("Could not find the repository root (LowAge.sln).");
+}

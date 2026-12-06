@@ -8,7 +8,7 @@ description: Build and test The Low Age after a change — regenerate data.json 
 Run from the repo root. Report actual outcomes (counts, failures with messages); never claim green without running.
 
 1. If anything under `data/` changed:
-   `dotnet run --project data/LowAgeData.csproj` then `git diff --stat data/data.json` (expect a diff only when content changed).
+   `dotnet run --project data/generator/LowAgeDataGenerator.csproj` then `git diff --stat data/data.json` (expect a diff only when content changed).
 2. Build the game (this is what Godot runs):
    `dotnet build LowAge.csproj -nologo -v q` → must be `0 Error(s)`. Don't chase pre-existing warnings, but don't add
    new ones in touched code.

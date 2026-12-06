@@ -4,17 +4,19 @@
 data/Domain/**        C# types: what a Unit/Ability/Effect/... *can* be (constructor params with defaults + XML docs)
 data/Domain/**/XxxId  ID value objects grouped in nested static classes per faction/unit (Shared, Revelators, Uee, Camou, ...)
 data/Collections/*.cs Instances: every unit, structure, ability, effect, behaviour, research, resource, tile, mask, faction
-data/Program.cs       Serializes everything into data/data.json (camelCase, StringEnumConverter, $type via KnownTypesBinder)
+data/generator/       Console project (LowAgeDataGenerator) serializing everything into data/data.json (camelCase,
+                      StringEnumConverter, $type via KnownTypesBinder). LowAgeData itself is a class library: referencing
+                      an executable project broke Godot exports (NETSDK1152), so the generator must stay separate.
 data/data.json        COMMITTED artifact read at runtime by the Data autoload (res://data/data.json) on client AND server
 ```
 
 Regenerate after **any** change under `data/`:
 
 ```powershell
-dotnet run --project data/LowAgeData.csproj
+dotnet run --project data/generator/LowAgeDataGenerator.csproj
 ```
 
-It writes `data/data.json` (path resolved from `bin/Debug/net10.0` three levels up). Output is deterministic; an
+It writes `data/data.json` (it locates the repository root by `LowAge.sln`). Output is deterministic; an
 unchanged `data/` yields no diff. Always commit `data.json` together with the `data/` change.
 
 ## Conventions
