@@ -58,6 +58,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     protected bool Selected { get; private set; } = false;
     protected bool Hovered { get; private set; } = false;
     protected State EntityState { get; private set; }
+
+    public string CurrentStateName => EntityState.ToString();
+    public IReadOnlyList<EntityModificationFlag> CurrentModificationFlags => ModificationFlags.ToList();
     protected enum State
     { // Flow (one-way): InPlacement -> Candidate -> Placed -> Completed
         InPlacement, // transient and local to client, available while selecting a valid placement location

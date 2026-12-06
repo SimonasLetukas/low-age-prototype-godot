@@ -48,8 +48,16 @@ copies kept apart from the `saves` folder the game auto-saves into. Branch-speci
 
 ```powershell
 dotnet build LowAge.csproj
-./tools/save-replay/Invoke-SaveReplay.ps1      # -SavesPath <dir>, -Filter "name*.save", -TimeoutSeconds, -Player <stableId>
+./tools/save-replay/Invoke-SaveReplay.ps1                                  # classify + compare with baselines (exit 1 on failure)
+./tools/save-replay/Invoke-SaveReplay.ps1 -CheckDeterminism -AllPerspectives   # + replay twice / as every player
+./tools/save-replay/Invoke-SaveReplay.ps1 -UpdateBaselines                 # ONLY after an intended behaviour change
+# other options: -SavesPath <dir>, -Filter "name*.save", -TimeoutSeconds <n>, -NoSnapshots, -BaselineDir <dir>
 ```
+
+**This is the main regression check for gameplay changes**: run it before opening a PR that touches rules, and
+always for refactors (expected result: every save `clean`, baseline `match`). When a change is *meant* to alter
+outcomes, inspect the `.diff` files, update baselines with `-UpdateBaselines`, commit them in the same PR and explain
+the differences in the PR description.
 
 - `tools/save-replay/SaveReplayRunner.tscn` (main scene override) registers the save's players locally (the
   perspective player gets offline peer ID 1 → `Players.Current`), sets the save and switches to `ClientGame`;
@@ -63,11 +71,28 @@ dotnet build LowAge.csproj
   (a replay continues into the next planning phase, which would otherwise auto-save over `<GameId>.save`), and the
   script fails loudly if the folder's files change during a run. When testing changes to the tool itself, point
   `-SavesPath` at a copy of the saves.
-- Classification is deterministic across runs (verified 2026-12-06 after fixing the save-loading race below).
+- Classification is deterministic across runs (verified 2026-12-06 after fixing the save-loading race).
+- **Snapshots** (`tools/save-replay/GameStateSnapshot.cs`, written with `--snapshot <path>` a few frames after loading
+  finished): turn, phase, actor in action, initiative queue; per player stockpile, max income, research, defeated;
+  per entity (by `InstanceId`, which comes from the event stream) blueprint, owner, lifecycle state, position, size,
+  rotation, high ground, modification flags, stats, attacks, action economy, behaviours (+ stacks, remaining duration),
+  abilities (+ cooldown, disabled), working-on, creation progress. Sorted and rounded so identical state gives
+  identical JSON (LF line endings). Only shared state belongs there — no selection, UI or fog-of-war visibility. Bump
+  `GameStateSnapshot.FormatVersion` and update all baselines when changing the format.
+- **Baselines**: `tests/save-replay/baselines/<save name>.json`, committed. They describe what the code *currently*
+  does with each save, not what is correct — a difference means behaviour changed, which must be intended.
+- **Determinism / perspectives**: `-CheckDeterminism` replays twice; `-AllPerspectives` replays as every player (the
+  perspective player becomes `Players.Current`) and compares *shared* snapshots (`--shared-snapshot`): during the
+  planning phase they omit the ability action, working-on entries and build helpers reserved by queued planning
+  abilities, which by design exist only on the owner's client until planning ends. Any other difference is a bug:
+  non-deterministic rules or rules that depend on the local player would desync multiplayer games.
+- Found and fixed with this (2026-12-06): replays were non-deterministic because `Turns` raises
+  `PhaseStarted`/`ActionStarted` deferred, and the time-budgeted replay loop executed further events before those
+  deferred handlers ran (income, requeues, cooldowns). The loop now stops a batch while
+  `Turns.HasPendingDeferredEvents`. Live games can hit the same ordering problem when several events arrive in one
+  frame — see architecture.md.
 - Saves created before 2026-12-06 carry no `GameVersion`/`DataHash`, so a replay can diverge from how the game was
   originally played without errors; that's acceptable for characterization (the baseline is what *today's* code does).
-- Next steps (planned): state snapshot at the end of the replay (+ determinism check by replaying twice and from each
-  player's perspective), golden snapshots for the clean saves as the safety net for the core refactor.
 
 ## Direction (agreed with the user, not built yet)
 

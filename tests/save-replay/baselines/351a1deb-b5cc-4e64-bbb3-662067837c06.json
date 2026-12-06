@@ -1,0 +1,1106 @@
+{
+  "FormatVersion": 1,
+  "Turn": 13,
+  "Phase": "TurnPhase.Planning",
+  "ActorInAction": null,
+  "InitiativeQueue": [],
+  "Players": [
+    {
+      "StableId": 0,
+      "Team": 1,
+      "Faction": "faction-uee",
+      "Defeated": false,
+      "Stockpile": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 7
+        },
+        {
+          "Resource": "resource-faith",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 41
+        }
+      ],
+      "MaximumIncome": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 7
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 3
+        }
+      ],
+      "Research": []
+    },
+    {
+      "StableId": 1,
+      "Team": 2,
+      "Faction": "faction-revelators",
+      "Defeated": false,
+      "Stockpile": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-melee-weapon",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-population",
+          "Amount": -1
+        },
+        {
+          "Resource": "resource-ranged-weapon",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 17
+        },
+        {
+          "Resource": "resource-special-weapon",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-weapon-storage",
+          "Amount": 0
+        }
+      ],
+      "MaximumIncome": [
+        {
+          "Resource": "resource-population",
+          "Amount": -1
+        }
+      ],
+      "Research": []
+    }
+  ],
+  "Entities": [
+    {
+      "Id": "02cb1a20-2ea6-4a43-b976-eda90f80c1b4",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 10,
+      "State": "Completed",
+      "Position": {
+        "X": 15,
+        "Y": 16
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "08cda887-7b12-4c59-8f5f-a5809426eb53",
+      "Blueprint": "unit-camou",
+      "Kind": "unit",
+      "Owner": 1,
+      "CreationToken": 1,
+      "State": "Completed",
+      "Position": {
+        "X": 16,
+        "Y": 9
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomLeft",
+      "OnHighGround": false,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 19.0,
+          "Max": 19
+        },
+        {
+          "Type": "StatType.Initiative",
+          "Current": 24.886,
+          "Max": 23
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Movement",
+          "Current": 10.5,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [
+        {
+          "Type": "melee",
+          "Damage": 6,
+          "MinimumDistance": 1,
+          "MaximumDistance": 1,
+          "BonusDamage": 4
+        }
+      ],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-shared-revelators-no-population-space-intercept-damage",
+          "Stacks": 1,
+          "EndsAt": "end of 1 planning phases",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-shared-revelators-population-cost-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-camou-silent-assassin",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-revelators-population-cost",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-unit-in-production",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "215d1f13-e459-4d25-8271-e5995c66193d",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 6,
+      "State": "Completed",
+      "Position": {
+        "X": 16,
+        "Y": 14
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "27ccfa5c-ea5b-4b99-a61d-9a4c164694cb",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 12,
+      "State": "Completed",
+      "Position": {
+        "X": 15,
+        "Y": 18
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "45eeae8a-47f9-45d0-b5e8-01aa15089624",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 9,
+      "State": "Completed",
+      "Position": {
+        "X": 15,
+        "Y": 15
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "69291280-e3e0-4f6f-9134-1de1f28b0686",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 15,
+      "State": "Completed",
+      "Position": {
+        "X": 14,
+        "Y": 10
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "6be7a3fc-46f1-40d1-83a8-d4eb0367cea0",
+      "Blueprint": "structure-battery-core",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 2,
+      "State": "Completed",
+      "Position": {
+        "X": 43,
+        "Y": 43
+      },
+      "Size": {
+        "X": 3,
+        "Y": 3
+      },
+      "Rotation": "TopRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 15.0,
+          "Max": 15
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 1,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-shared-passive-income-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-shared-passive-income",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-uee-build",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "792dd37d-be45-4624-8ddc-519da4f4ed2b",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 7,
+      "State": "Completed",
+      "Position": {
+        "X": 17,
+        "Y": 14
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "830789f3-6c4e-4b01-9e9a-100f3240f81d",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 11,
+      "State": "Completed",
+      "Position": {
+        "X": 15,
+        "Y": 17
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "a31869b4-36ba-49e4-938f-1b58e550d885",
+      "Blueprint": "structure-watchtower",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 4,
+      "State": "Completed",
+      "Position": {
+        "X": 16,
+        "Y": 11
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 95.0,
+          "Max": 95
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 2.0,
+          "Max": 2
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-shared-uee-building-structure",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "c5559d87-4f9b-4d0b-94f6-d3516d3f940d",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 5,
+      "State": "Completed",
+      "Position": {
+        "X": 15,
+        "Y": 14
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "c83b6f3c-5d03-4c30-a726-b615171260b6",
+      "Blueprint": "structure-gate",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 3,
+      "State": "Completed",
+      "Position": {
+        "X": 14,
+        "Y": 11
+      },
+      "Size": {
+        "X": 1,
+        "Y": 4
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 300.0,
+          "Max": 300
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 2.0,
+          "Max": 2
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-gate-ascendable-ascendable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-gate-high-ground-high-ground",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-gate-ascendable",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-gate-entrance",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-gate-high-ground",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-uee-building-structure",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "d300798f-4d00-4e4b-942c-7fdd1c0600c5",
+      "Blueprint": "structure-stairs",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 14,
+      "State": "Completed",
+      "Position": {
+        "X": 14,
+        "Y": 15
+      },
+      "Size": {
+        "X": 1,
+        "Y": 2
+      },
+      "Rotation": "BottomLeft",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 60.0,
+          "Max": 60
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 2.0,
+          "Max": 2
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-shared-uee-building-structure",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "e5e33a92-1bda-4ce7-b5b0-02d18cc0e3a8",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 13,
+      "State": "Completed",
+      "Position": {
+        "X": 15,
+        "Y": 19
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "fdb0242a-7e53-4783-90d9-fcb760d9edc3",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 8,
+      "State": "Completed",
+      "Position": {
+        "X": 18,
+        "Y": 14
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 10.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    }
+  ]
+}

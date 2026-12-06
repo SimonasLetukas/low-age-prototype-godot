@@ -1,0 +1,289 @@
+{
+  "FormatVersion": 1,
+  "Turn": 1,
+  "Phase": "TurnPhase.Planning",
+  "ActorInAction": null,
+  "InitiativeQueue": [
+    "fb97f14c-d5ab-4528-a3e1-25eee3c7e4f9",
+    "1d1a47b0-2068-41b7-abcb-66b44694117c"
+  ],
+  "Players": [
+    {
+      "StableId": 0,
+      "Team": 1,
+      "Faction": "faction-uee",
+      "Defeated": false,
+      "Stockpile": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 7
+        },
+        {
+          "Resource": "resource-faith",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 20
+        }
+      ],
+      "MaximumIncome": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 7
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 3
+        }
+      ],
+      "Research": []
+    }
+  ],
+  "Entities": [
+    {
+      "Id": "0c25c581-5200-4a1f-88b8-2b31c82cdf1f",
+      "Blueprint": "structure-battery-core",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 1,
+      "State": "Completed",
+      "Position": {
+        "X": 6,
+        "Y": 6
+      },
+      "Size": {
+        "X": 3,
+        "Y": 3
+      },
+      "Rotation": "BottomLeft",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 15.0,
+          "Max": 15
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 1,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-shared-passive-income-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-shared-passive-income",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-uee-build",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "1d1a47b0-2068-41b7-abcb-66b44694117c",
+      "Blueprint": "unit-marksman",
+      "Kind": "unit",
+      "Owner": 0,
+      "CreationToken": 2,
+      "State": "Completed",
+      "Position": {
+        "X": 5,
+        "Y": 5
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomLeft",
+      "OnHighGround": false,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 7.0,
+          "Max": 7
+        },
+        {
+          "Type": "StatType.Initiative",
+          "Current": 16.7,
+          "Max": 17
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Movement",
+          "Current": 10.5,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [
+        {
+          "Type": "melee",
+          "Damage": 1,
+          "MinimumDistance": 1,
+          "MaximumDistance": 1,
+          "BonusDamage": 0
+        },
+        {
+          "Type": "ranged",
+          "Damage": 4,
+          "MinimumDistance": 2,
+          "MaximumDistance": 7,
+          "BonusDamage": 3
+        }
+      ],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-shared-unit-in-production",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "fb97f14c-d5ab-4528-a3e1-25eee3c7e4f9",
+      "Blueprint": "unit-horrior",
+      "Kind": "unit",
+      "Owner": 0,
+      "CreationToken": 3,
+      "State": "Completed",
+      "Position": {
+        "X": 5,
+        "Y": 6
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomLeft",
+      "OnHighGround": false,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 25.0,
+          "Max": 25
+        },
+        {
+          "Type": "StatType.Initiative",
+          "Current": 35.1,
+          "Max": 32
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 3.0,
+          "Max": 3
+        },
+        {
+          "Type": "StatType.Movement",
+          "Current": 4.5,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 12.0,
+          "Max": 12
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [
+        {
+          "Type": "melee",
+          "Damage": 9,
+          "MinimumDistance": 1,
+          "MaximumDistance": 1,
+          "BonusDamage": 4
+        }
+      ],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-shared-unit-in-production",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    }
+  ]
+}
