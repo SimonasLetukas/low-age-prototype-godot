@@ -29,7 +29,7 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
 2. Instances in `data/Collections/*.cs` inside the unit's `#region`; descriptions accurate and capitalized game terms.
 3. New domain type? → `data/Domain/...` with XML docs on every property + register in `data/KnownTypesBinder.cs`.
 4. Reference the ability from the actor's `abilities:` list.
-5. `dotnet run --project data/LowAgeData.csproj` → `data/data.json` updated; review the JSON diff is what you expect.
+5. `dotnet run --project data/generator/LowAgeDataGenerator.csproj` → `data/data.json` updated; review the JSON diff is what you expect.
 
 ## 2. Runtime (`app/shared/game/...`)
 

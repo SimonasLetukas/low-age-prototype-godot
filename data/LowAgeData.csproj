@@ -1,7 +1,6 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <OutputType>Exe</OutputType>
         <TargetFramework>net10.0</TargetFramework>
         <RootNamespace>LowAgeData</RootNamespace>
         <ImplicitUsings>enable</ImplicitUsings>
@@ -14,6 +13,13 @@
 
     <ItemGroup>
       <ProjectReference Include="..\common\LowAgeCommon.csproj" />
+    </ItemGroup>
+
+    <!-- The data.json generator is its own executable project (generator/), not part of this library -->
+    <ItemGroup>
+      <Compile Remove="generator\**" />
+      <EmbeddedResource Remove="generator\**" />
+      <None Remove="generator\**" />
     </ItemGroup>
 
 </Project>
