@@ -16,7 +16,8 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets |
 
-Skills: `/add-content` (new ability/behaviour/effect end-to-end), `/add-game-event`, `/verify`.
+Skills: `/add-content` (new ability/behaviour/effect end-to-end), `/add-game-event`, `/verify`, `/godot-editing`
+(.tscn/.uid mechanics, lifecycle gotchas, headless runs).
 
 ## Commands
 
@@ -105,8 +106,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   user the PR link to review (with the manual verification steps in the PR description). Never merge it yourself.
 - Commit messages: one line of semicolon-separated items in past tense, e.g.
   `Implemented Camou's Silent Assassin ability; Fixed issue with ...; Leader's X duration increased ...`.
-- Editing `.tscn` by hand is allowed (keep `uid`s/ext_resource ids consistent; new `.cs` files get a `.cs.uid` from
-  Godot — let the editor/build create it, don't invent one).
+- Editing `.tscn` by hand is allowed — load the `/godot-editing` skill first. Never invent uids: after adding new
+  `.cs`/assets run `godot --headless --path . --import` to generate `.uid` sidecars, and commit them.
 - **Definition of done** for a feature:
   1. `dotnet build LowAge.csproj` has 0 errors; `data.json` regenerated if `data/` changed (commit both).
   2. Relevant tests pass (pure .NET; Godot-hosted if touched); add tests for new pure logic.
