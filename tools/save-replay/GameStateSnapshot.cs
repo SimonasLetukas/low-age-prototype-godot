@@ -54,6 +54,8 @@ public static class GameStateSnapshot
                 })
                 .ToList(),
             Entities = registry.GetEntities()
+                // InPlacement/Candidate entities are transient and local to the placing client (with random IDs)
+                .Where(e => sharedOnly is false || e.CurrentStateName is not ("InPlacement" or "Candidate"))
                 .OrderBy(e => e.InstanceId)
                 .Select(e => Entity(e, hidePlanningIntent))
                 .ToList()

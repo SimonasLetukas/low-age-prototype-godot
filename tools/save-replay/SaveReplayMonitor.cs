@@ -16,10 +16,26 @@ public partial class SaveReplayMonitor : Node
     public string? SnapshotPath { get; init; }
     public string? SharedSnapshotPath { get; init; }
 
+    /// <summary>
+    /// Null: load the save normally. Otherwise feed the save's events through the live receive path
+    /// (<c>ClientGame.OnNewGameEventRegistered</c>) as if they arrived over the network: <c>all</c> in one frame,
+    /// <c>one</c> per frame, or <c>random:&lt;seed&gt;</c> batch sizes of 1-8 per frame. The end state must not depend
+    /// on the delivery pattern.
+    /// </summary>
+    public string? LiveDelivery { get; init; }
+    
+    /// <summary>Live delivery only: deliver just the first N events (for bisecting a divergence).</summary>
+    public int? MaxEvents { get; init; }
+
+    private const int FramesBeforeLiveDelivery = 5;
+
     private double _elapsedSeconds;
     private bool _loadingStarted;
     private int _framesSinceFinished = -1;
     private bool _done;
+    private int _framesWithGame;
+    private int _delivered;
+    private Random? _random;
 
     public override void _Process(double delta)
     {
@@ -36,18 +52,63 @@ public partial class SaveReplayMonitor : Node
             return;
         }
 
+        if (_elapsedSeconds >= TimeoutSeconds)
+        {
+            Complete(2, LiveDelivery is not null
+                ? $"timed-out-after-delivering-{_delivered}"
+                : _loadingStarted ? "timed-out-while-loading" : "timed-out-before-loading");
+            return;
+        }
+
+        if (LiveDelivery is not null)
+        {
+            DeliverLive();
+            return;
+        }
+
         var loading = TryIsLoading();
         if (loading is true)
             _loadingStarted = true;
 
         if (_loadingStarted && loading is false)
-        {
             _framesSinceFinished = 0;
+    }
+
+    private void DeliverLive()
+    {
+        if (GetTree().CurrentScene is not ClientGame game || TryIsLoading() is null)
+            return;
+
+        // Let ClientGame finish its (async) _Ready and connect its signals first.
+        if (++_framesWithGame < FramesBeforeLiveDelivery)
+            return;
+
+        var total = Math.Min(Save.Events.Count, MaxEvents ?? int.MaxValue);
+        if (_delivered < total)
+        {
+            var remaining = total - _delivered;
+            var batch = LiveDelivery switch
+            {
+                "all" => remaining,
+                "one" => 1,
+                _ when LiveDelivery!.StartsWith("random:") => NextRandomBatch(),
+                _ => throw new ArgumentException($"Unknown live delivery '{LiveDelivery}'.")
+            };
+
+            for (var i = 0; i < Math.Min(batch, remaining); i++)
+                game.Call("OnNewGameEventRegistered", Save.Events[_delivered++]);
             return;
         }
 
-        if (_elapsedSeconds >= TimeoutSeconds)
-            Complete(2, _loadingStarted ? "timed-out-while-loading" : "timed-out-before-loading");
+        var turns = game.GetNodeOrNull<Turns>(nameof(Turns));
+        if (game.PendingEventCount == 0 && turns?.HasPendingDeferredEvents is false)
+            _framesSinceFinished = 0;
+    }
+
+    private int NextRandomBatch()
+    {
+        _random ??= new Random(int.Parse(LiveDelivery!["random:".Length..]));
+        return _random.Next(1, 9);
     }
 
     private void CompleteFinished()

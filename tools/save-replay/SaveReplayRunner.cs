@@ -10,7 +10,7 @@ using FileAccess = Godot.FileAccess;
 /// <see cref="ClientGame"/> save-loading path and reports whether the replay finished. Used by
 /// <c>tools/save-replay/Invoke-SaveReplay.ps1</c>; see <c>docs/claude/testing.md</c>.
 /// User args (after <c>--</c>): <c>--save &lt;path&gt; [--player &lt;stableId&gt;] [--timeout &lt;seconds&gt;]
-/// [--snapshot &lt;output .json path&gt;] [--shared-snapshot &lt;output .json path&gt;]</c> (the shared snapshot omits
+/// [--live-delivery all|one|random:&lt;seed&gt; [--max-events &lt;n&gt;]] [--snapshot &lt;output .json path&gt;] [--shared-snapshot &lt;output .json path&gt;]</c> (the shared snapshot omits
 /// state known only to the local player, see <see cref="GameStateSnapshot.Capture"/>).
 /// Prints one <c>SAVE REPLAY RESULT: {json}</c> line and exits with 0 (finished), 2 (timed out) or 3 (setup failed).
 /// </summary>
@@ -38,6 +38,8 @@ public partial class SaveReplayRunner : Node
         var timeoutSeconds = double.TryParse(GetArg(args, "--timeout"), out var t) ? t : 120;
         var snapshotPath = GetArg(args, "--snapshot");
         var sharedSnapshotPath = GetArg(args, "--shared-snapshot");
+        var liveDelivery = GetArg(args, "--live-delivery");
+        var maxEvents = int.TryParse(GetArg(args, "--max-events"), out var m) ? m : (int?)null;
 
         if (savePath is null)
         {
@@ -79,7 +81,8 @@ public partial class SaveReplayRunner : Node
         }
 
         Data.Instance.ReadBlueprint();
-        Data.Instance.SetSave(save);
+        if (liveDelivery is null)
+            Data.Instance.SetSave(save); // Otherwise the monitor feeds the events through the live receive path
 
         // This node is freed by the scene change; the monitor reports the result and quits on its own.
         GetTree().Root.AddChild(new SaveReplayMonitor
@@ -88,12 +91,14 @@ public partial class SaveReplayRunner : Node
             PerspectiveStableId = perspectiveStableId,
             TimeoutSeconds = timeoutSeconds,
             SnapshotPath = snapshotPath,
-            SharedSnapshotPath = sharedSnapshotPath
+            SharedSnapshotPath = sharedSnapshotPath,
+            LiveDelivery = liveDelivery,
+            MaxEvents = maxEvents
         });
 
         Log.Info(nameof(SaveReplayRunner), nameof(Setup),
             $"Replaying '{savePath}' ({save.Events.Count} events) from the perspective of player " +
-            $"'{perspectiveStableId}'.");
+            $"'{perspectiveStableId}'{(liveDelivery is null ? "" : $" with live delivery '{liveDelivery}'")}.");
 
         GetTree().ChangeSceneToFile(ClientGame.ScenePath);
     }

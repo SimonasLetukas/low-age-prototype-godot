@@ -42,11 +42,16 @@ Client input/UI ──(C# event)──> ClientGame.RegisterNewGameEvent(IGameEve
      └─ RPC OnRegisterNewGameEvent(json) ──> ServerGame: dedupe by Id, append to Events,
                                               RPC OnNewGameEventRegistered(json) to ALL peers (incl. sender),
                                               ServerGame.ExecuteGameEvent (coordination only)
-ClientGame.OnNewGameEventRegistered: dedupe, append to Events, ExecuteGameEvent -> map/entities/turns.HandleEvent(...)
+ClientGame.OnNewGameEventRegistered: dedupe, append to Events, EnqueueGameEvent
+Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> map/entities/turns.HandleEvent(...)
 ```
 
 - `Game` (shared base) holds `Events`, serialization (`EventToString`/`StringToEvent`, Newtonsoft
-  `TypeNameHandling.Auto`), and save loading (`LoadGame` replays events in time-sliced batches via `Iterate.Allowed`).
+  `TypeNameHandling.Auto`) and the **ordered event queue**: saved events (`LoadGame`) and live events
+  (`EnqueueGameEvent`, client only) are executed by `ExecutePendingEvents` in `_Process`, in order, in time-sliced
+  batches (`Iterate.Allowed`), never past `MapCreatedEvent` before `Initialized`, and never while
+  `Turns.HasPendingDeferredEvents` (see turn flow below). Saved events always finish (`SaveLoadingFinished`) before
+  live ones run. The server still executes its (coordination-only) events immediately on receipt.
 - `ClientGame.ExecuteGameEvent` and `ServerGame.ExecuteGameEvent` are `switch`es on event type — **a new event type
   must be added to whichever switch needs it** (both, often).
 - Server-originated events (e.g. `MapCreatedEvent`, `EntityPlacedResponseEvent`, `ActionPhaseStartedEvent`) go through
@@ -55,7 +60,9 @@ ClientGame.OnNewGameEventRegistered: dedupe, append to Events, ExecuteGameEvent 
   server must aggregate all players first (planning end, action end, entity placement conflicts).
 - Determinism: `InitializationCompletedEvent` carries `SharedRandom` seed. Rules must only use `SharedRandom`, and
   must not depend on frame timing, dictionary ordering of unordered sets, or local-only state (e.g. which player is
-  "current") when computing shared outcomes. Some executions must run for one player only (e.g. the owner requests
+  "current") when computing shared outcomes. Frame-timing traps found so far: deferred turn-flow events (guarded by
+  the event queue) and `QueueFree`d nodes still being children until the end of the frame (rule queries such as
+  `Behaviours.GetAll` skip `IsQueuedForDeletion()`). The save replay `-CheckLiveDelivery` check detects new ones. Some executions must run for one player only (e.g. the owner requests
   the execution, every peer executes the focus) — see abilities diagram notes.
 - Saves: `ClientGame.SaveGame()` writes `user://saves/<GameId>.save` (`Save` = game id, map, players, list of
   serialized events, `GameVersion`, `DataHash`) at the start of every planning phase. Loading = replaying the events.
@@ -87,11 +94,12 @@ Turn 0 is initialization only. Then per turn:
 
 `EventBus.PhaseStarted/PhaseEnded/ActionStarted/ActionEnded` are the hooks most rules (cooldowns, durations, requeues,
 passives) react to. **`PhaseStarted` and `ActionStarted` are raised deferred** (`CallDeferred`, end of frame), while
-`PhaseEnded`/`ActionEnded` are synchronous. Consequence: if another game event is executed in the same frame after a
-phase/action change, it runs *before* the new phase's handlers (income, requeues, cooldown ticks). Save loading avoids
-this by ending its batch while `Turns.HasPendingDeferredEvents`; **live play does not yet** — two events received in
-one frame can be applied in a different order relative to the deferred handlers on different clients (potential
-desync). The core refactor should make event application fully synchronous and ordered.
+`PhaseEnded`/`ActionEnded` are synchronous. If another game event were executed in the same frame after a phase/action
+change, it would run *before* the new phase's handlers (income, requeues, cooldown ticks), and whether that happens
+would depend on frame timing / network packet batching — different per client (desync) and between live play and
+save loading. The event queue therefore stops while `Turns.HasPendingDeferredEvents` (live and loading alike, fixed
+2026-12-06; verified by the save replay `-CheckLiveDelivery` check). The core refactor should make event application
+fully synchronous so this guard becomes unnecessary.
 
 ## Client composition (`app/client/game`)
 
