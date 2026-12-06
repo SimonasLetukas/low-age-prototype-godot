@@ -11,7 +11,8 @@ public class Player : IEquatable<Player>
     public required int Id { get; init; }
     
     /// <summary>
-    /// Used to calculate equality in-game.
+    /// Used to calculate equality (and hash code) in-game. Only changed in the lobby (selecting the original player of
+    /// a saved game) — never while the player is a key in a hashed collection.
     /// </summary>
     public required int StableId { get; set; }
     
@@ -36,8 +37,9 @@ public class Player : IEquatable<Player>
         return Equals((Player)obj);
     }
 
-    public override int GetHashCode()
-    {
-        return Id.GetHashCode();
-    }
+    /// <summary>
+    /// Must be consistent with <see cref="Equals(Player?)"/>: based on <see cref="StableId"/>, not the peer
+    /// <see cref="Id"/>, which differs for the same player after reconnecting or loading a saved game.
+    /// </summary>
+    public override int GetHashCode() => StableId.GetHashCode();
 }
