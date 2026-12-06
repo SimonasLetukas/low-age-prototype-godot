@@ -1,0 +1,1 @@
+{ "permissions": { "allow": [ "Bash(dotnet build:*)", "Bash(dotnet test:*)", "Bash(dotnet run --project data/LowAgeData.csproj:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)" ] } }

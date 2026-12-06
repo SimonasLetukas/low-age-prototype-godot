@@ -1,0 +1,33 @@
+---
+name: add-game-event
+description: How to add a new networked game event (IGameEvent) to The Low Age so a state change is synchronized to all peers, replayable from saves, and coordinated by the server. Use when a new player action or server decision must change shared game state.
+---
+
+# Add a game event
+
+Background: `docs/claude/architecture.md` → "Lockstep game events". The server relays and coordinates; every client
+simulates. Saves are lists of serialized events, so events must replay deterministically.
+
+1. **Decide the shape**
+   - Client action broadcast to all → single event (e.g. `UnitMovedAlongPathEvent`).
+   - Needs all players / server arbitration → `XxxRequestEvent` (client) + `XxxResponseEvent` (server), and possibly
+     a `XxxResolvedEvent` ack per client (see planning/action end).
+2. **Create the class** next to its feature: `app/shared/game/<area>/XxxEvent.cs`
+   ```csharp
+   public class XxxEvent : IGameEvent
+   {
+       public Guid Id { get; init; } = Guid.NewGuid();
+       public required Guid SomeEntityId { get; init; }   // reference entities by InstanceId, players by StableId
+   }
+   ```
+   Only JSON-serializable data (ids, value objects like `AbilityId`, `Vector2Int`, lists). No node references.
+   Polymorphic members need `TypeNameHandling.Auto` compatibility (interfaces like `IAbilityFocus` already work).
+3. **Raise it on the client**: the owning node exposes `public event Action<XxxEvent> Xxx = delegate { };`; wire
+   `+= RegisterNewGameEvent` in `ClientGame.ConnectSignals` and `-=` in `DisconnectSignals`.
+4. **Apply it**: add a `case` in `ClientGame.ExecuteGameEvent` delegating to the owner's `HandleEvent(XxxEvent)`.
+   Applying must not depend on which player is local unless intentionally (e.g. UI only).
+5. **Server**: if the server must react (aggregate, gate phase transitions, emit a response), add a `case` in
+   `ServerGame.ExecuteGameEvent` + `HandleEvent`; emit server events via `OnRegisterServerEvent`.
+6. **Saves/replay**: make sure replay during `LoadingSavedGame` behaves (registering is suppressed while loading;
+   handlers still run). Mention to the user that changing existing event schemas breaks old saves.
+7. Update `docs/turns.excalidraw` / `docs/claude/architecture.md` if the turn handshake changed. Run `/verify`.

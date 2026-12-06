@@ -1,0 +1,104 @@
+# Architecture
+
+Source of truth is the code; this is a map of it. Diagrams for humans: `docs/turns.excalidraw` (turn/phase
+handshake) and `docs/abilities.excalidraw` (ability lifecycle per type).
+
+## Process model: one Godot project, three entry modes
+
+`app/startup/Startup.tscn` (main scene) checks OS feature tags:
+
+- `client` → `ClientStartup` → `MainMenu` → `ClientLobby` → `ClientGame`
+- `server` → `ServerStartup` → `ServerLobby` → `ServerGame` (runs headless; deployed to a GCP VM, see README)
+- neither (running from editor/Rider) → `DebugQuickStart` (starts a local `server.exe` from the project root via
+  `Server.RunLocalServerInstance()` and joins it). `server.exe` must be exported to the project root with feature tag
+  `server`.
+
+Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, server peer id 1, max 2 players).
+`Constants.ENet.SetLocalServer()/SetRemoteServer()` picks 127.0.0.1 or the GCP IP.
+
+## Autoloads (`project.godot` → `app/shared/static`)
+
+| Autoload | Role |
+|---|---|
+| `Data` | Reads `res://data/data.json` into `Blueprint`; holds the current `Save`. `GetEntityBlueprintById` |
+| `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
+| `Config` | User settings persisted to `user://` |
+| `EventBus` | Global C# events for cross-cutting notifications where direct wiring isn't possible (UI ← rules) |
+| `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) |
+| `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
+| `GlobalRegistry` | Service-locator of `Func<>` resolvers. Owners call `ProvideX(...)`, consumers call `Registry.X(...)`. Lets deep rule nodes query map/tiles/resources/research without references |
+| `GameMetrics` | Per-player stats tracking (damage, healing, ...) |
+
+`EventBus` and `GlobalRegistry` exist out of necessity and are not considered clean. Don't refactor them without a
+discussion of alternatives (e.g. explicit context objects passed down, a `GameState` aggregate, DI) first.
+
+## Lockstep game events (the core multiplayer model)
+
+**The server does not simulate the game.** Each client runs the full rules simulation; the server is an authoritative
+*relay and coordinator* that orders events, resolves conflicts and gates phase transitions.
+
+```
+Client input/UI ──(C# event)──> ClientGame.RegisterNewGameEvent(IGameEvent)
+     └─ RPC OnRegisterNewGameEvent(json) ──> ServerGame: dedupe by Id, append to Events,
+                                              RPC OnNewGameEventRegistered(json) to ALL peers (incl. sender),
+                                              ServerGame.ExecuteGameEvent (coordination only)
+ClientGame.OnNewGameEventRegistered: dedupe, append to Events, ExecuteGameEvent -> map/entities/turns.HandleEvent(...)
+```
+
+- `Game` (shared base) holds `Events`, serialization (`EventToString`/`StringToEvent`, Newtonsoft
+  `TypeNameHandling.Auto`), and save loading (`LoadGame` replays events in time-sliced batches via `Iterate.Allowed`).
+- `ClientGame.ExecuteGameEvent` and `ServerGame.ExecuteGameEvent` are `switch`es on event type — **a new event type
+  must be added to whichever switch needs it** (both, often).
+- Server-originated events (e.g. `MapCreatedEvent`, `EntityPlacedResponseEvent`, `ActionPhaseStartedEvent`) go through
+  `ServerGame.OnRegisterServerEvent`, same pipeline.
+- Request/Response pairs (`...RequestEvent` from a client, `...ResponseEvent` from the server) are used when the
+  server must aggregate all players first (planning end, action end, entity placement conflicts).
+- Determinism: `InitializationCompletedEvent` carries `SharedRandom` seed. Rules must only use `SharedRandom`, and
+  must not depend on frame timing, dictionary ordering of unordered sets, or local-only state (e.g. which player is
+  "current") when computing shared outcomes. Some executions must run for one player only (e.g. the owner requests
+  the execution, every peer executes the focus) — see abilities diagram notes.
+- Saves: `ClientGame.SaveGame()` writes `user://saves/<GameId>.save` (`Save` = game id, map, players, list of
+  serialized events) at the start of every planning phase. Loading = replaying the events. Consequence: **changing an
+  event's schema breaks old saves**.
+
+Event classes live next to the feature they belong to: `app/shared/game/**/XxxEvent.cs`, implementing `IGameEvent`.
+
+## Turn and phase flow (`app/shared/game/turns/Turns.cs`, `ServerGame`)
+
+Turn 0 is initialization only. Then per turn:
+
+1. **Planning phase** (simultaneous): players place candidate entities, queue planning abilities (build, research,
+   ...). Pressing *Next turn* sends `PlanningPhaseEndedRequestEvent` (with candidate entity positions).
+2. Server waits for all players, cancels overlapping candidates from different players, emits
+   `EntityPlacedResponseEvent`s + `PlanningPhaseEndedResponseEvent`.
+3. Each client raises `PhaseEnded`, executes planning abilities (each execution: `AbilityExecutionRequestedEvent` →
+   every client executes → each replies `AbilityExecutionCompletedEvent`), then sends `PlanningPhaseEndResolvedEvent`.
+4. When all resolutions + ability acks are in, server emits `ActionPhaseStartedEvent`.
+5. **Action phase** (sequential): clients compute the initiative queue identically; the actor in action's owner moves
+   (`UnitMovedAlongPathEvent`), attacks (`EntityAttackedEvent`), uses abilities. *Next* → `ActionEndedRequestEvent` →
+   each client resolves action end (`ActionEndResolvedEvent`) → server, once all resolved and ability acks complete,
+   emits `ActionEndedResponseEvent` → next actor. Empty queue → next planning phase.
+
+`EventBus.PhaseStarted/PhaseEnded/ActionStarted/ActionEnded` are the hooks most rules (cooldowns, durations, requeues,
+passives) react to.
+
+## Client composition (`app/client/game`)
+
+`ClientGame` owns and wires (in `ConnectSignals`/`DisconnectSignals`):
+`ClientMap` (`map/`: `Tiles`, `Entities`, pathfinding, fog/shadowcasting, focused tile, placement), `Camera`,
+`Mouse` (Godot signals — engine boundary), `Interface` (`interface/`: entity panel, ability buttons, initiative,
+resources, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
+mostly via `EventBus`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
+
+## Layering: today vs. target
+
+| Layer | Today | Target |
+|---|---|---|
+| Pure .NET | `data/`, `common/`, `pathfinding/`, some rule classes (`ActionEconomy`, `Effects`, `EffectNode`s, `AbilityValidator`, `ValidationHandler`, `FilterEvaluator`, `ResourceCalculator`) | All game rules + state, event application, AI/test harness |
+| Godot-coupled rules | Entities/abilities/behaviours as `Node2D` (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EndsAtNode`, `StatNode`), tiles in `Tiles` | Thin adapters/views over core objects |
+| Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
+
+Practical guidance now: put new rule logic in plain classes where it fits, inject what they need (avoid reaching for
+autoloads inside them), and keep Godot types (`Node`, `GD.*`, `Vector2`) out of new core code (use `Vector2Int` etc.
+from `common`). A known pain point: creating an `EntityNode` also initializes its renderer and needs
+`Players.Current`, which is why `EqualityTests`/`StructureNodeTests` currently fail outside a running game.

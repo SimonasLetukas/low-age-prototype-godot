@@ -1,0 +1,61 @@
+---
+name: add-content
+description: End-to-end checklist for adding or changing game content in The Low Age — a unit, structure, ability, effect, behaviour, research, condition/flag — from data definitions through runtime implementation, UI, tests and manual verification steps. Use whenever the user asks to implement a unit's ability or any new gameplay content.
+---
+
+# Add game content
+
+Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first if not already in context.
+
+## 0. Understand the request
+
+- Find the unit/structure in `data/Collections/Units.cs` / `Structures.cs` and the ability's existing data (it may
+  already be defined, possibly commented out, e.g. `//AbilityId.Camou.Infiltration`). Check for an existing branch
+  (`git branch -a`).
+- The ability's player-facing `description` is the spec. If it is ambiguous (ranges, rounding, stacking, timing,
+  interaction with other abilities, what happens on save/load or when the actor dies), **ask the user** before coding.
+- Classify the work (decides scope):
+  1. Data-only: all needed types/flags already implemented at runtime.
+  2. Data + new flag/condition/event/filter handling in `ValidationHandler` / `TriggerHandler` / `FilterEvaluator` /
+     search/effect nodes.
+  3. New runtime type (effect/behaviour/ability type listed as "not implemented" in gameplay-systems.md).
+- Look at the most similar already-implemented content and mirror it (e.g. `git log --oneline` → `git show --stat` of
+  the commit that implemented a similar ability).
+
+## 1. Data (`data/`)
+
+1. IDs: add to `AbilityId` / `EffectId` / `BehaviourId` / ... under the unit's nested class, following the
+   `$"{nameof(Unit)}{nameof(Name)}".ToKebabCase(), true` pattern.
+2. Instances in `data/Collections/*.cs` inside the unit's `#region`; descriptions accurate and capitalized game terms.
+3. New domain type? → `data/Domain/...` with XML docs on every property + register in `data/KnownTypesBinder.cs`.
+4. Reference the ability from the actor's `abilities:` list.
+5. `dotnet run --project data/LowAgeData.csproj` → `data/data.json` updated; review the JSON diff is what you expect.
+
+## 2. Runtime (`app/shared/game/...`)
+
+- New effect type: `XxxNode : EffectNode` (plain class) + case in `Effects.CreateEffect`.
+- New behaviour type: `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild` factory + case in `Behaviours`.
+- New ability type: `XxxNode : ActiveAbilityNode<...>` (or `AbilityNode<...>`) with nested `ActivationRequest`,
+  `PreProcessingResult`, `Focus`; `.tscn`; case in `Abilities.PopulateFromBlueprint`; validation via `AbilityValidator`.
+- Rules that change shared state must flow through game events (use `/add-game-event` if a new event is needed) and
+  be deterministic (`SharedRandom` only).
+- Follow CLAUDE.md conventions: C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,
+  `ValidationResult` for failures, prefer plain C# classes for new logic.
+- Consider: actor destroyed mid-execution, ability disabled (silence), requeue across phases, cancel/refund paths,
+  save/load replay, both players' clients executing the same thing.
+
+## 3. UI (`app/client/game/interface/...`) — only if needed
+
+Ability buttons, info display (`InfoDisplay`, `AbilitySubtitle`), behaviour boxes, selection panel, tile overlays.
+
+## 4. Docs and diagrams
+
+- Update the implementation-status tables in `docs/claude/gameplay-systems.md` when a type becomes implemented.
+- If an ability lifecycle step changed, update `docs/abilities.excalidraw` (text elements) accordingly.
+
+## 5. Verify and hand over
+
+Run `/verify`. Then give the user a **manual verification script**: faction & units to pick (lobby / DebugQuickStart),
+how to get the unit (build/produce/research steps & resources), exact clicks, expected visuals/numbers/log lines,
+edge cases to try (dies mid-ability, silenced, end turn, save & reload, second client sees the same result).
+Propose a commit message in the repo's style (`Implemented X's Y ability; ...`) on a feature branch.
