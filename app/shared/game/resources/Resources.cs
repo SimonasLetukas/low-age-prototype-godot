@@ -18,7 +18,7 @@ using Resource = LowAgeData.Domain.Resources.Resource;
 /// Aggregates all registrations of <see cref="IncomeNode"/> and updates the current resources on each turn change.
 /// </para>
 /// </summary>
-public partial class Resources : Node2D
+public partial class Resources : Node2D, IResourceQueries
 {
     private readonly Dictionary<IncomeProvider, IReadOnlyDictionary<ResourceId, int>> _currentPaymentByIncomeProvider = new();
     private readonly Dictionary<Player, IReadOnlyDictionary<ResourceId, int>> _resourcesStockpiledByPlayer = new();
@@ -28,19 +28,6 @@ public partial class Resources : Node2D
     {
         base._Ready();
 
-        GlobalRegistry.Instance.ProvideStringifyResources(StringifyResources);
-        GlobalRegistry.Instance.ProvideGetConsumableResources(GetConsumableResources);
-        GlobalRegistry.Instance.ProvideGetNonConsumableResources(GetNonConsumableResources);
-        GlobalRegistry.Instance.ProvideGetCurrentPlayerStockpile(GetCurrentPlayerStockpile);
-        GlobalRegistry.Instance.ProvideGetMaximumPlayerIncome(GetMaximumPlayerIncome);
-        GlobalRegistry.Instance.ProvideGetActualPlayerIncome(GetActualPlayerIncome);
-        GlobalRegistry.Instance.ProvideGetResourcesStoredAs(GetResourcesStoredAs);
-        GlobalRegistry.Instance.ProvideSimulateProductionLength(SimulateProductionLength);
-        GlobalRegistry.Instance.ProvideSimulatePayment(SimulatePayment);
-        GlobalRegistry.Instance.ProvideIsPaymentComplete(IsPaymentComplete);
-        GlobalRegistry.Instance.ProvideCanSubtractResources(CanSubtractResources);
-        GlobalRegistry.Instance.ProvideSubtractResources(SubtractResources);
-        
         InitializePlayers();
         
         EventBus.Instance.IncomeProviderRegistered += OnIncomeProviderRegistered;
@@ -141,6 +128,13 @@ public partial class Resources : Node2D
 
         return turnsNeeded;
     }
+
+    (IList<Payment> ResourcesSpent, IList<Payment> UpdatedPayment) IResourceQueries.SimulatePayment(IList<Payment> cost,
+        IList<Payment> stockpile, IList<Payment> paidSoFar, float efficiencyFactor)
+        => SimulatePayment(cost, stockpile, paidSoFar, efficiencyFactor);
+
+    bool IResourceQueries.IsPaymentComplete(IList<Payment> cost, IList<Payment> paidSoFar) 
+        => IsPaymentComplete(cost, paidSoFar);
 
     public static (IList<Payment> ResourcesSpent, IList<Payment> UpdatedPayment) SimulatePayment(
         IList<Payment> cost, IList<Payment> stockpile, IList<Payment> paidSoFar, float efficiencyFactor)

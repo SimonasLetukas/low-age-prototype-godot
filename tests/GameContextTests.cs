@@ -1,0 +1,56 @@
+using FluentAssertions;
+using LowAgeCommon;
+using LowAgeData.Domain.Common;
+using LowAgeData.Domain.Researches;
+using LowAgeData.Domain.Resources;
+using Moq;
+
+namespace LowAgeTests;
+
+public class GameContextTests
+{
+    private static GameContext CreateServerStyleContext() => new()
+    {
+        Session = Mock.Of<IGameSession>(s => s.MapSize == new Vector2Int(10, 12)),
+        Resources = Mock.Of<IResourceQueries>(),
+        Research = Mock.Of<IResearchQueries>()
+    };
+
+    [Fact]
+    public void ClientOnlyServices_ShouldThrowWithClearMessage_WhenNotProvided()
+    {
+        var context = CreateServerStyleContext();
+
+        var accessMap = () => context.Map;
+        var accessEntities = () => context.Entities;
+        var accessTurns = () => context.Turns;
+
+        accessMap.Should().Throw<InvalidOperationException>().WithMessage("*Map is only available in a client game*");
+        accessEntities.Should().Throw<InvalidOperationException>().WithMessage("*Entities*");
+        accessTurns.Should().Throw<InvalidOperationException>().WithMessage("*Turns*");
+    }
+
+    [Fact]
+    public void Services_ShouldBeReplaceableWithFakes_WhenTestingRulesWithoutGodot()
+    {
+        var turns = Mock.Of<ITurnQueries>(t => t.CurrentPhase == TurnPhase.Action);
+        var context = new GameContext
+        {
+            Session = Mock.Of<IGameSession>(s => s.MapSize == new Vector2Int(10, 12)),
+            Resources = Mock.Of<IResourceQueries>(r => r.StringifyResources(It.IsAny<IList<Payment>>()) == "1 Scraps"),
+            Research = Mock.Of<IResearchQueries>(),
+            Turns = turns
+        };
+
+        context.Session.MapSize.Should().Be(new Vector2Int(10, 12));
+        context.Turns.CurrentPhase.Should().Be(TurnPhase.Action);
+        context.Resources.StringifyResources([new Payment(ResourceId.Scraps, 1)]).Should().Be("1 Scraps");
+    }
+
+    [Fact]
+    public void TrackedEntitiesByPassiveAbility_ShouldBeSeparatePerContext()
+    {
+        CreateServerStyleContext().TrackedEntitiesByPassiveAbility
+            .Should().NotBeSameAs(CreateServerStyleContext().TrackedEntitiesByPassiveAbility);
+    }
+}

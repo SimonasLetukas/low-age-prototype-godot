@@ -26,11 +26,14 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `EventBus` | Global C# events for cross-cutting notifications where direct wiring isn't possible (UI ← rules) |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
-| `GlobalRegistry` | Service-locator of `Func<>` resolvers. Owners call `ProvideX(...)`, consumers call `Registry.X(...)`. Lets deep rule nodes query map/tiles/resources/research without references |
+| `GlobalRegistry` | Transitional façade over the current game's `GameContext` (same member names as the former `Func<>` resolvers, resolved at call time). Being phased out: new code takes `GameContext`/service interfaces explicitly |
 | `GameMetrics` | Per-player stats tracking (damage, healing, ...) |
 
-`EventBus` and `GlobalRegistry` exist out of necessity and are not considered clean. Don't refactor them without a
-discussion of alternatives (e.g. explicit context objects passed down, a `GameState` aggregate, DI) first.
+`GameContext` (`app/shared/game/context/`) holds one game's services — `IGameSession` (`Game`), `ITurnQueries` (`Map`),
+`IEntityQueries` (`Entities`), `IMapQueries` (`ClientMap`), `IResourceQueries` (`Resources`), `IResearchQueries`
+(`Researches`) — plus per-game state (`TrackedEntitiesByPassiveAbility`). Created in `Game._EnterTree` (before children
+are readied), cleared in `_ExitTree`; client-only services throw on the server. `EventBus` is still used as before
+(clean-up planned, step 2c).
 
 ## Lockstep game events (the core multiplayer model)
 
@@ -135,8 +138,8 @@ names (step 2d below).
 
 Plan / status:
 - 2a ✔ `LowAgeCore` project with the already Godot-free classes.
-- 2b per-game context: typed services (map queries, turn state, resources, research, session) created per game by
-  `ClientGame`/`ServerGame`; `GlobalRegistry` becomes a façade over it, then disappears.
+- 2b ✔ per-game `GameContext` with typed services; `GlobalRegistry` forwards to it. Next: pass the context
+  explicitly to rule classes and delete `GlobalRegistry`.
 - 2c `EventBus` clean-up: request-style events (`ResourcePaymentRequested`, `ResourceGainRequested`,
   `IncomeProviderRegistered/Unregistered`, `ResearchGained`) → direct service calls; client display events out.
 - 2d event/focus type-name binder → move game events into core.
