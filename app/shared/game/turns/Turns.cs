@@ -22,6 +22,19 @@ public partial class Turns : Node2D
 	private TurnPhase Phase { get; set; } = TurnPhase.Planning;
 	private IList<ActorNode> InitiativeQueue { get; set; } = [];
 
+	public int CurrentTurn => Turn;
+	public TurnPhase CurrentPhase => Phase;
+	public IReadOnlyList<ActorNode> CurrentInitiativeQueue => InitiativeQueue.ToList();
+
+	/// <summary>
+	/// True while a deferred <see cref="EventBus.PhaseStarted"/> / <see cref="EventBus.ActionStarted"/> is waiting for
+	/// the end of the frame. Replaying a saved game must not execute further events until these ran, otherwise the
+	/// outcome depends on how many events fit into a frame.
+	/// </summary>
+	public bool HasPendingDeferredEvents => _pendingDeferredEvents > 0;
+
+	private int _pendingDeferredEvents;
+
 	private bool _waitingForServerResponse = false;
 	private Func<IList<ActorNode>>? _getActorsSortedByInitiative;
 	private Func<IList<EntityNode>>? _getCandidateEntities;
@@ -173,7 +186,12 @@ public partial class Turns : Node2D
 		// `this.InitiativeQueue.First()` and misbehave when multiple RaiseActionStarted are
 		// called in one frame.
 		var actor = InitiativeQueue.First();
-		Callable.From(() => EventBus.Instance.RaiseActionStarted(actor)).CallDeferred();
+		_pendingDeferredEvents++;
+		Callable.From(() =>
+		{
+			_pendingDeferredEvents--;
+			EventBus.Instance.RaiseActionStarted(actor);
+		}).CallDeferred();
 	}
 
 	private void AdvanceToNextPhase(bool raiseEndTurnEvent = true)
@@ -191,7 +209,12 @@ public partial class Turns : Node2D
 		var turn = Turn;
 		var phase = Phase;
 		
-		Callable.From(() => EventBus.Instance.RaisePhaseStarted(turn, phase)).CallDeferred();
+		_pendingDeferredEvents++;
+		Callable.From(() =>
+		{
+			_pendingDeferredEvents--;
+			EventBus.Instance.RaisePhaseStarted(turn, phase);
+		}).CallDeferred();
 	}
 	
 	private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)

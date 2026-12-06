@@ -27,6 +27,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     public List<Payment> TotalCost { get; private set; } = [];
     private List<Payment> NonConsumableCost { get; set; } = [];
     private List<Payment> PaidCost { get; set; } = [];
+    public IReadOnlyList<Payment> PaidSoFar => PaidCost;
 
     private Buildable Blueprint { get; set; } = null!;
     private GlobalRegistry Registry { get; } = GlobalRegistry.Instance;

@@ -1,0 +1,673 @@
+{
+  "FormatVersion": 1,
+  "Turn": 25,
+  "Phase": "TurnPhase.Planning",
+  "ActorInAction": null,
+  "InitiativeQueue": [],
+  "Players": [
+    {
+      "StableId": 0,
+      "Team": 1,
+      "Faction": "faction-revelators",
+      "Defeated": false,
+      "Stockpile": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 7
+        },
+        {
+          "Resource": "resource-melee-weapon",
+          "Amount": 4
+        },
+        {
+          "Resource": "resource-population",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-ranged-weapon",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 57
+        },
+        {
+          "Resource": "resource-special-weapon",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-weapon-storage",
+          "Amount": 4
+        }
+      ],
+      "MaximumIncome": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 7
+        },
+        {
+          "Resource": "resource-population",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 3
+        },
+        {
+          "Resource": "resource-weapon-storage",
+          "Amount": 4
+        }
+      ],
+      "Research": [
+        "research-revelators-poisoned-slits",
+        "research-revelators-radioactive-chyme"
+      ]
+    }
+  ],
+  "Entities": [
+    {
+      "Id": "69f60dde-c823-4a92-88e5-e170e952ca93",
+      "Blueprint": "unit-quickdraw",
+      "Kind": "unit",
+      "Owner": 0,
+      "CreationToken": 3,
+      "State": "Completed",
+      "Position": {
+        "X": 44,
+        "Y": 42
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "TopRight",
+      "OnHighGround": false,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 13.0,
+          "Max": 13
+        },
+        {
+          "Type": "StatType.Initiative",
+          "Current": 21.762,
+          "Max": 18
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.Movement",
+          "Current": 8.5,
+          "Max": 8
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [
+        {
+          "Type": "melee",
+          "Damage": 1,
+          "MinimumDistance": 1,
+          "MaximumDistance": 1,
+          "BonusDamage": 0
+        },
+        {
+          "Type": "ranged",
+          "Damage": 1,
+          "MinimumDistance": 2,
+          "MaximumDistance": 6,
+          "BonusDamage": 2
+        }
+      ],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-leader-menacing-presence-buff",
+          "Stacks": 1,
+          "EndsAt": "end of 1 actions",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-quickdraw-doubleshot-extra-attack",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-shared-revelators-population-cost-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-quickdraw-cripple",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-quickdraw-doubleshot",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-revelators-population-cost",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-unit-in-production",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "6db86cbb-7978-4b51-a292-78550aaa3ce9",
+      "Blueprint": "unit-slave",
+      "Kind": "unit",
+      "Owner": 0,
+      "CreationToken": 5,
+      "State": "Completed",
+      "Position": {
+        "X": 43,
+        "Y": 42
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "TopRight",
+      "OnHighGround": false,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 6.0,
+          "Max": 6
+        },
+        {
+          "Type": "StatType.Initiative",
+          "Current": 20.019,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Movement",
+          "Current": 14.5,
+          "Max": 14
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [
+        {
+          "Type": "melee",
+          "Damage": 1,
+          "MinimumDistance": 1,
+          "MaximumDistance": 1,
+          "BonusDamage": 0
+        }
+      ],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 1,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-leader-menacing-presence-buff",
+          "Stacks": 1,
+          "EndsAt": "end of 1 actions",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-shared-revelators-population-cost-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-shared-revelators-population-cost",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-unit-in-production",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-slave-build",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-slave-manual-labour",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-slave-repair",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "85a67763-0eab-4a9f-9443-73a96ee50376",
+      "Blueprint": "unit-leader",
+      "Kind": "unit",
+      "Owner": 0,
+      "CreationToken": 2,
+      "State": "Completed",
+      "Position": {
+        "X": 41,
+        "Y": 44
+      },
+      "Size": {
+        "X": 2,
+        "Y": 2
+      },
+      "Rotation": "TopRight",
+      "OnHighGround": false,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 49.0,
+          "Max": 50
+        },
+        {
+          "Type": "StatType.Initiative",
+          "Current": 30.584,
+          "Max": 28
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.Movement",
+          "Current": 7.5,
+          "Max": 7
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 5.0,
+          "Max": 5
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [
+        {
+          "Type": "melee",
+          "Damage": 5,
+          "MinimumDistance": 1,
+          "MaximumDistance": 2,
+          "BonusDamage": 7
+        }
+      ],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 1,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-leader-all-for-one-buff",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-shared-revelators-population-cost-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-leader-all-for-one",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-leader-menacing-presence",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-leader-one-for-all",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-revelators-population-cost",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "9ca73f4e-4b99-4609-a945-85799bffc5d4",
+      "Blueprint": "structure-workshop",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 6,
+      "State": "Completed",
+      "Position": {
+        "X": 41,
+        "Y": 39
+      },
+      "Size": {
+        "X": 2,
+        "Y": 2
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 55.0,
+          "Max": 55
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 2.0,
+          "Max": 2
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 4.0,
+          "Max": 4
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 1,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-shared-revelators-building-structure",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-workshop-research",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "a47c5201-5169-457c-a70e-f2e585052765",
+      "Blueprint": "unit-gorger",
+      "Kind": "unit",
+      "Owner": 0,
+      "CreationToken": 4,
+      "State": "Completed",
+      "Position": {
+        "X": 41,
+        "Y": 42
+      },
+      "Size": {
+        "X": 2,
+        "Y": 2
+      },
+      "Rotation": "TopRight",
+      "OnHighGround": false,
+      "Flags": [
+        "EntityModificationFlag.CannotBeHealed"
+      ],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 3.0,
+          "Max": 7
+        },
+        {
+          "Type": "StatType.Initiative",
+          "Current": 22.166,
+          "Max": 26
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 2.0,
+          "Max": 2
+        },
+        {
+          "Type": "StatType.Movement",
+          "Current": 5.5,
+          "Max": 5
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [
+        {
+          "Type": "melee",
+          "Damage": 1,
+          "MinimumDistance": 1,
+          "MaximumDistance": 1,
+          "BonusDamage": 3
+        }
+      ],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-gorger-fanatic-detonation-buff",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-leader-menacing-presence-buff",
+          "Stacks": 1,
+          "EndsAt": "end of 1 actions",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-quickdraw-cripple-buff",
+          "Stacks": 1,
+          "EndsAt": "end of 1 actions",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-shared-revelators-population-cost-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-gorger-disease",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-gorger-fanatic-detonation",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-gorger-fanatic-detonation-passive",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-revelators-population-cost",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-unit-in-production",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "eefb361e-458d-4614-b3f6-6c7189d931a9",
+      "Blueprint": "structure-citadel",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 1,
+      "State": "Completed",
+      "Position": {
+        "X": 43,
+        "Y": 43
+      },
+      "Size": {
+        "X": 3,
+        "Y": 4
+      },
+      "Rotation": "TopRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 1,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-citadel-ascendable-ascendable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-citadel-executive-stash-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-citadel-high-ground-high-ground",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-shared-passive-income-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-citadel-ascendable",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-citadel-executive-stash",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-citadel-high-ground",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-citadel-promote-goons",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-passive-income",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    }
+  ]
+}

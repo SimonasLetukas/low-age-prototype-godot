@@ -86,7 +86,12 @@ Turn 0 is initialization only. Then per turn:
    emits `ActionEndedResponseEvent` → next actor. Empty queue → next planning phase.
 
 `EventBus.PhaseStarted/PhaseEnded/ActionStarted/ActionEnded` are the hooks most rules (cooldowns, durations, requeues,
-passives) react to.
+passives) react to. **`PhaseStarted` and `ActionStarted` are raised deferred** (`CallDeferred`, end of frame), while
+`PhaseEnded`/`ActionEnded` are synchronous. Consequence: if another game event is executed in the same frame after a
+phase/action change, it runs *before* the new phase's handlers (income, requeues, cooldown ticks). Save loading avoids
+this by ending its batch while `Turns.HasPendingDeferredEvents`; **live play does not yet** — two events received in
+one frame can be applied in a different order relative to the deferred handlers on different clients (potential
+desync). The core refactor should make event application fully synchronous and ordered.
 
 ## Client composition (`app/client/game`)
 

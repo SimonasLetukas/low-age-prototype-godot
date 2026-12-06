@@ -34,11 +34,11 @@ dotnet build tests/LowAgeTests.csproj
 & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll" [name-filter...]
 ```
 
-Replay the curated saves (`saves\saves-for-verification`) headlessly and classify them (clean / degraded / broken),
-see testing.md:
+Gameplay regression check — replay the curated saves (`saves\saves-for-verification`) headlessly, classify them and
+compare their end state with committed baselines (`tests/save-replay/baselines`), see testing.md:
 
 ```powershell
-./tools/save-replay/Invoke-SaveReplay.ps1 [-Filter "name*.save"]
+./tools/save-replay/Invoke-SaveReplay.ps1 [-CheckDeterminism -AllPerspectives] [-UpdateBaselines]
 ```
 
 Note: the test project's output path is `../../.mono/xUnitTests/...` i.e. **outside** the repo (`C:\Repos\.mono`).
@@ -119,7 +119,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   `.cs`/assets run `godot --headless --path . --import` to generate `.uid` sidecars, and commit them.
 - **Definition of done** for a feature:
   1. `dotnet build LowAge.csproj` has 0 errors; `data.json` regenerated if `data/` changed (commit both).
-  2. Relevant tests pass (pure .NET; Godot-hosted if touched); add tests for new pure logic.
+  2. Relevant tests pass (pure .NET; Godot-hosted if touched); add tests for new pure logic. Save replay check
+     (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean and matches baselines — or baselines were deliberately
+     updated and the differences explained in the PR.
   3. Diagrams/docs updated if a process changed.
   4. Tell the user **step-by-step manual verification** in-game (which faction/unit, what to click, what to expect,
      incl. multiplayer/second-client and save/load aspects when relevant). The user tests in-game and can share logs.

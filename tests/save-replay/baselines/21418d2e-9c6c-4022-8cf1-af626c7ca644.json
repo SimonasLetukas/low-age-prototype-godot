@@ -1,0 +1,1697 @@
+{
+  "FormatVersion": 1,
+  "Turn": 7,
+  "Phase": "TurnPhase.Planning",
+  "ActorInAction": null,
+  "InitiativeQueue": [],
+  "Players": [
+    {
+      "StableId": 0,
+      "Team": 1,
+      "Faction": "faction-revelators",
+      "Defeated": false,
+      "Stockpile": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 7
+        },
+        {
+          "Resource": "resource-melee-weapon",
+          "Amount": 4
+        },
+        {
+          "Resource": "resource-population",
+          "Amount": 2
+        },
+        {
+          "Resource": "resource-ranged-weapon",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 38
+        },
+        {
+          "Resource": "resource-special-weapon",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-weapon-storage",
+          "Amount": 4
+        }
+      ],
+      "MaximumIncome": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 7
+        },
+        {
+          "Resource": "resource-population",
+          "Amount": 2
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 3
+        },
+        {
+          "Resource": "resource-weapon-storage",
+          "Amount": 4
+        }
+      ],
+      "Research": []
+    },
+    {
+      "StableId": 1,
+      "Team": 2,
+      "Faction": "faction-uee",
+      "Defeated": false,
+      "Stockpile": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 7
+        },
+        {
+          "Resource": "resource-faith",
+          "Amount": 0
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 18
+        }
+      ],
+      "MaximumIncome": [
+        {
+          "Resource": "resource-celestium",
+          "Amount": 7
+        },
+        {
+          "Resource": "resource-scraps",
+          "Amount": 3
+        }
+      ],
+      "Research": []
+    }
+  ],
+  "Entities": [
+    {
+      "Id": "00b163fe-de2c-4c6f-ae8b-0e52be7be2de",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 20,
+      "State": "Placed",
+      "Position": {
+        "X": 15,
+        "Y": 18
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 29.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-wall-building-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "0e38f7b0-6079-425b-a4b5-af59ea74808e",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 13,
+      "State": "Placed",
+      "Position": {
+        "X": 17,
+        "Y": 15
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 29.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-wall-building-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "1779d1fc-e829-4c76-9432-85e788e14b59",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 10,
+      "State": "Placed",
+      "Position": {
+        "X": 14,
+        "Y": 11
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 29.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-wall-building-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "218b15d4-0151-4977-acfa-995a4beac1e1",
+      "Blueprint": "unit-camou",
+      "Kind": "unit",
+      "Owner": 0,
+      "CreationToken": 6,
+      "State": "Completed",
+      "Position": {
+        "X": 16,
+        "Y": 10
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomLeft",
+      "OnHighGround": false,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 19.0,
+          "Max": 19
+        },
+        {
+          "Type": "StatType.Initiative",
+          "Current": 21.648,
+          "Max": 23
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Movement",
+          "Current": 10.5,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [
+        {
+          "Type": "melee",
+          "Damage": 6,
+          "MinimumDistance": 1,
+          "MaximumDistance": 1,
+          "BonusDamage": 4
+        }
+      ],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-shared-revelators-population-cost-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-camou-silent-assassin",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-revelators-population-cost",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-unit-in-production",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "3393d64f-4d7e-4d61-af20-c296b5a9b9a0",
+      "Blueprint": "structure-watchtower",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 16,
+      "State": "Placed",
+      "Position": {
+        "X": 16,
+        "Y": 12
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 20.0,
+          "Max": 95
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 2.0,
+          "Max": 2
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-shared-uee-building-structure-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-shared-uee-building-structure",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 70
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 15
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "33d333c3-e11b-4973-b78a-34be2e869dbd",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 11,
+      "State": "Placed",
+      "Position": {
+        "X": 19,
+        "Y": 15
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 29.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-wall-building-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "3c72f3ba-ec54-4890-89b7-c4efbfc902f0",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 19,
+      "State": "Placed",
+      "Position": {
+        "X": 15,
+        "Y": 17
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 29.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-wall-building-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "3d7648c4-5b1f-4d77-88b8-5637a149d55e",
+      "Blueprint": "unit-leader",
+      "Kind": "unit",
+      "Owner": 0,
+      "CreationToken": 5,
+      "State": "Completed",
+      "Position": {
+        "X": 13,
+        "Y": 18
+      },
+      "Size": {
+        "X": 2,
+        "Y": 2
+      },
+      "Rotation": "BottomLeft",
+      "OnHighGround": false,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 50.0,
+          "Max": 50
+        },
+        {
+          "Type": "StatType.Initiative",
+          "Current": 26.109,
+          "Max": 28
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.Movement",
+          "Current": 7.5,
+          "Max": 7
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 5.0,
+          "Max": 5
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [
+        {
+          "Type": "melee",
+          "Damage": 5,
+          "MinimumDistance": 1,
+          "MaximumDistance": 2,
+          "BonusDamage": 7
+        }
+      ],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 1,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-leader-all-for-one-buff",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-shared-revelators-population-cost-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-leader-all-for-one",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-leader-menacing-presence",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-leader-one-for-all",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-revelators-population-cost",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "424a044e-bad1-4006-b0f0-7ff8db9a216f",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 14,
+      "State": "Placed",
+      "Position": {
+        "X": 16,
+        "Y": 15
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 29.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-wall-building-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "5ad68f9e-141b-4db4-a304-a1dca0411f67",
+      "Blueprint": "structure-citadel",
+      "Kind": "structure",
+      "Owner": 0,
+      "CreationToken": 2,
+      "State": "Completed",
+      "Position": {
+        "X": 6,
+        "Y": 6
+      },
+      "Size": {
+        "X": 3,
+        "Y": 4
+      },
+      "Rotation": "BottomLeft",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 1,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-citadel-ascendable-ascendable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-citadel-executive-stash-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-citadel-high-ground-high-ground",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        },
+        {
+          "Id": "behaviour-shared-passive-income-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-citadel-ascendable",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-citadel-executive-stash",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-citadel-high-ground",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-citadel-promote-goons",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-passive-income",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "81d41381-707a-4dd4-8aa6-f4734395e234",
+      "Blueprint": "structure-gate",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 9,
+      "State": "Placed",
+      "Position": {
+        "X": 14,
+        "Y": 12
+      },
+      "Size": {
+        "X": 1,
+        "Y": 4
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 53.0,
+          "Max": 300
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 2.0,
+          "Max": 2
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 2.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-shared-uee-building-structure-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-gate-ascendable",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-gate-entrance",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-gate-high-ground",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-uee-building-structure",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 80
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 25
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "a2f6df5b-cc57-42f6-b98b-258efd10ae6f",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 12,
+      "State": "Placed",
+      "Position": {
+        "X": 18,
+        "Y": 15
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 29.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-wall-building-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "af47a588-d0d4-4a3a-bf1b-41005b27c105",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 18,
+      "State": "Placed",
+      "Position": {
+        "X": 15,
+        "Y": 16
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 29.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-wall-building-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "b21e996d-cd4a-4209-94bd-e2d3399aeec6",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 15,
+      "State": "Placed",
+      "Position": {
+        "X": 15,
+        "Y": 15
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 29.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-wall-building-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "b6153c08-d0db-44f3-8a4d-8c676295e491",
+      "Blueprint": "structure-battery-core",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 1,
+      "State": "Completed",
+      "Position": {
+        "X": 43,
+        "Y": 43
+      },
+      "Size": {
+        "X": 3,
+        "Y": 3
+      },
+      "Rotation": "TopRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 100.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 0.0,
+          "Max": 0
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 15.0,
+          "Max": 15
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 1,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-shared-passive-income-income",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-shared-passive-income",
+          "Cooldown": null,
+          "Disabled": false
+        },
+        {
+          "Id": "ability-shared-uee-build",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "cc9d1492-0aa5-4db9-b51a-563183aeae07",
+      "Blueprint": "structure-wall",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 21,
+      "State": "Placed",
+      "Position": {
+        "X": 15,
+        "Y": 19
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "BottomRight",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 29.0,
+          "Max": 100
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 4.0,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-wall-building-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-wall-building",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    },
+    {
+      "Id": "df458961-c29a-414d-bf50-b30fab1102d6",
+      "Blueprint": "unit-horrior",
+      "Kind": "unit",
+      "Owner": 1,
+      "CreationToken": 4,
+      "State": "Completed",
+      "Position": {
+        "X": 30,
+        "Y": 33
+      },
+      "Size": {
+        "X": 1,
+        "Y": 1
+      },
+      "Rotation": "TopRight",
+      "OnHighGround": false,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 25.0,
+          "Max": 25
+        },
+        {
+          "Type": "StatType.Initiative",
+          "Current": 27.059,
+          "Max": 32
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 3.0,
+          "Max": 3
+        },
+        {
+          "Type": "StatType.Movement",
+          "Current": 4.5,
+          "Max": 4
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 1.0,
+          "Max": 1
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 12.0,
+          "Max": 12
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 5.0,
+          "Max": 5
+        }
+      ],
+      "Attacks": [
+        {
+          "Type": "melee",
+          "Damage": 9,
+          "MinimumDistance": 1,
+          "MaximumDistance": 1,
+          "BonusDamage": 4
+        }
+      ],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [],
+      "Abilities": [
+        {
+          "Id": "ability-shared-unit-in-production",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": null
+    },
+    {
+      "Id": "e5fbf644-24ba-4fd4-ba0d-c5c5904cd5ba",
+      "Blueprint": "structure-stairs",
+      "Kind": "structure",
+      "Owner": 1,
+      "CreationToken": 17,
+      "State": "Placed",
+      "Position": {
+        "X": 14,
+        "Y": 16
+      },
+      "Size": {
+        "X": 1,
+        "Y": 2
+      },
+      "Rotation": "BottomLeft",
+      "OnHighGround": null,
+      "Flags": [],
+      "Stats": [
+        {
+          "Type": "StatType.Health",
+          "Current": 17.0,
+          "Max": 60
+        },
+        {
+          "Type": "StatType.MeleeArmour",
+          "Current": 2.0,
+          "Max": 2
+        },
+        {
+          "Type": "StatType.RangedArmour",
+          "Current": 20.0,
+          "Max": 20
+        },
+        {
+          "Type": "StatType.Shields",
+          "Current": 3.0,
+          "Max": 10
+        },
+        {
+          "Type": "StatType.Vision",
+          "Current": 1.0,
+          "Max": 1
+        }
+      ],
+      "Attacks": [],
+      "ActionEconomy": {
+        "Melee": 0,
+        "Ranged": 0,
+        "Ability": 0,
+        "CanMove": false
+      },
+      "Behaviours": [
+        {
+          "Id": "behaviour-shared-uee-building-structure-buildable",
+          "Stacks": 1,
+          "EndsAt": "until death",
+          "OwnerActorId": null
+        }
+      ],
+      "Abilities": [
+        {
+          "Id": "ability-shared-uee-building-structure",
+          "Cooldown": null,
+          "Disabled": false
+        }
+      ],
+      "WorkingOn": [],
+      "Creation": {
+        "Paid": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 14
+          }
+        ],
+        "Total": [
+          {
+            "Resource": "resource-celestium",
+            "Amount": 50
+          },
+          {
+            "Resource": "resource-scraps",
+            "Amount": 10
+          }
+        ],
+        "Helpers": 0
+      }
+    }
+  ]
+}

@@ -14,7 +14,7 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests:
    `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
-   Baseline (2026-12): 99 passed, 11 failed (known stale `EqualityTests` + `StructureNodeTests`). Any other failure is
+   Baseline (2026-12): 102 passed, 11 failed (known stale `EqualityTests` + `StructureNodeTests`). Any other failure is
    new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
 4. Godot-hosted tests (if you touched code those tests cover, or Godot-dependent tests):
    ```powershell
@@ -23,6 +23,13 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    ```
    Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline: 130 passed, 11 failed — same known stale
    tests). Ignore leak errors printed at exit. Run long commands in the background if they may exceed 2 minutes.
-5. Self-review the diff: no Godot signals added in inner layers, every `+=` has a `-=`, no `System.Random`, no
+5. Save replay regression check (whenever game rules, entities, abilities, turns, resources or loading changed —
+   i.e. almost always; run in the background, takes a few minutes):
+   `./tools/save-replay/Invoke-SaveReplay.ps1` → every save `clean`, baseline `match`. Add `-CheckDeterminism
+   -AllPerspectives` for changes touching randomness, ordering, turns or anything player-dependent. If a baseline
+   differs: read the `.diff` files in `%TEMP%\lowage-save-replay`; if the difference is the intended effect of the
+   change, run with `-UpdateBaselines`, commit the updated `tests/save-replay/baselines/*.json` and explain the
+   differences in the PR; otherwise it's a regression — fix it. Never update baselines just to make the check pass.
+6. Self-review the diff: no Godot signals added in inner layers, every `+=` has a `-=`, no `System.Random`, no
    leftover files (`*.orig`, temp, commented-out experiments), docs/diagrams updated if a process changed.
-6. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done").
+7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done").
