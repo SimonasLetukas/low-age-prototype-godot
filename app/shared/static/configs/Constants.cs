@@ -73,7 +73,7 @@ public static class Constants
         }
     }
 
-    public const string GameVersion = "v0.6.3";
+    public const string GameVersion = "v0.6.4";
 
     public const int TileWidth = 16;
     public const int TileHeight = 8;

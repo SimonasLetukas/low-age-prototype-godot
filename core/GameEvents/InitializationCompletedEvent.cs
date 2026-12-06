@@ -1,5 +1,7 @@
 using System;
 
+namespace LowAgeCore.Events;
+
 public class InitializationCompletedEvent : IGameEvent
 {
     public Guid Id { get; init; } = Guid.NewGuid();

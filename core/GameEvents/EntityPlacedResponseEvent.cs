@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using LowAgeCommon;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Entities;
+using LowAgeCore.Entities;
+
+namespace LowAgeCore.Events;
 
 public class EntityPlacedResponseEvent : IGameEvent
 {

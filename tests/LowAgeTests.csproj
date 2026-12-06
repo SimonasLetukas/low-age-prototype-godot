@@ -35,6 +35,7 @@
         <Using Include="Xunit"/>
         <Using Include="LowAgeCore.Common" />
         <Using Include="LowAgeCore.Entities" />
+        <Using Include="LowAgeCore.Events" />
         <Using Include="LowAgeCore.Map" />
         <Using Include="LowAgeCore.Players" />
         <Using Include="LowAgeCore.Resources" />

@@ -61,8 +61,8 @@ ClientGame.OnNewGameEventRegistered: dedupe, append to Events, EnqueueGameEvent
 Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> map/entities/turns.HandleEvent(...)
 ```
 
-- `Game` (shared base) holds `Events`, serialization (`EventToString`/`StringToEvent`, Newtonsoft
-  `TypeNameHandling.Auto`) and the **ordered event queue**: saved events (`LoadGame`) and live events
+- `Game` (shared base) holds `Events`, serialization (`EventToString`/`StringToEvent` via `Game.EventSerializer`,
+  see "Event serialization" below) and the **ordered event queue**: saved events (`LoadGame`) and live events
   (`EnqueueGameEvent`, client only) are executed by `ExecutePendingEvents` in `_Process`, in order, in time-sliced
   batches (`Iterate.Allowed`), never past `MapCreatedEvent` before `Initialized`, and never while
   `Turns.HasPendingDeferredEvents` (see turn flow below). Saved events always finish (`SaveLoadingFinished`) before
@@ -89,7 +89,18 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> map/enti
   events rely on lookups such as `GameContext.Entities.GetEntityById`. `ClientGame.SavingEnabled` (default true) is
   switched off by tools that replay saves.
 
-Event classes live next to the feature they belong to: `app/shared/game/**/XxxEvent.cs`, implementing `IGameEvent`.
+Event classes live in the core: `core/Events/XxxEvent.cs` (namespace `LowAgeCore.Events`), implementing `IGameEvent`.
+
+### Event serialization
+
+`GameEventSerializer` (core) = Newtonsoft `TypeNameHandling.Auto` + `GameEventTypeBinder`:
+- **Allowlist** — only `IGameEvent` and `IAbilityFocus` implementations from the core and the game assembly (focus
+  classes live with their ability, e.g. `BuildNode+Focus`) plus `AllowedFrameworkTypes` (`System.Int32[]`). Events come
+  from other peers over the network; unrestricted type names would let a peer instantiate arbitrary .NET types on the
+  server or other clients. Anything else fails with "not an allowed game event type".
+- **Stable names** — written as the type name without namespace/assembly (`"$type":"UnitMovedAlongPathEvent"`), read by
+  name ignoring the assembly, so saves from before the binder (`"Name, LowAge"`, ≤ v0.6.3) still load and types can move
+  between projects/namespaces. Renamed types need an entry in the binder's `legacyNames`.
 
 ## Turn and phase flow (`app/shared/game/turns/Turns.cs`, `ServerGame`)
 
@@ -133,7 +144,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 
 | Layer | Today | Target |
 |---|---|---|
-| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider` | All game rules + state, event application, AI/test harness |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
 | Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `EndsAtNode`, `StatNode`, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
@@ -144,10 +155,6 @@ game and test projects import all `LowAgeCore.*` namespaces as global usings (ad
 (e.g. `ActorNode` configures its `ActionEconomy`). Rule constants live in core (`MovementRules.SearchIncrement`;
 `Constants.Pathfinding.SearchIncrement` aliases it).
 
-Constraint: **game events and ability `Focus` classes are serialized with their type name and assembly**
-(`"$type": "BuildNode+Focus, LowAge"`), so moving them breaks saves and baselines until a serialization binder maps old
-names (step 2d below).
-
 Plan / status:
 - 2a ✔ `LowAgeCore` project with the already Godot-free classes.
 - 2b ✔ per-game `GameContext` with typed services, passed explicitly (entities ← `Entities`; abilities, behaviours,
@@ -157,7 +164,8 @@ Plan / status:
   RegisterIncomeProvider/UnregisterIncomeProvider`, `IResearchService.GainResearch`; interfaces renamed from
   `*Queries`); client view events (`ValidationError`, `NewTileFocused`, `EntityTargeted`, `EntityZIndexUpdated`,
   `When/AfterFlattenedChanged`, `MovementAttackOverlayChanged`) moved to `ClientState`.
-- 2d event/focus type-name binder → move game events into core.
+- 2d ✔ `GameEventTypeBinder` (allowlist + stable names, v0.6.4) and all game events, `IGameEvent` and `IAbilityFocus` moved
+  to `core/Events`.
 - 3 move systems one by one (turns → resources/research → entities/stats → behaviours → effects → abilities), nodes
   become views; then scenario builders + headless random-player bot on top of core.
 

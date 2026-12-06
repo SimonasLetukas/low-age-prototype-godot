@@ -230,9 +230,14 @@ public partial class Game : Node2D, IGameSession
 
     #endregion
 
-    protected static string EventToString(IGameEvent gameEvent) => JsonConvert.SerializeObject(gameEvent, 
-        typeof(IGameEvent), new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto });
+    /// <summary>
+    /// Event (de)serialization for the network and saves. Only game event / ability focus types from the core and this
+    /// assembly are allowed (events come from other peers), written by stable name (see
+    /// <see cref="GameEventTypeBinder"/>).
+    /// </summary>
+    public static GameEventSerializer EventSerializer { get; } = new([typeof(IGameEvent).Assembly, typeof(Game).Assembly]);
+
+    protected static string EventToString(IGameEvent gameEvent) => EventSerializer.Serialize(gameEvent);
     
-    protected static IGameEvent StringToEvent(string gameEvent) => JsonConvert.DeserializeObject<IGameEvent>(gameEvent, 
-        new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto });
+    protected static IGameEvent StringToEvent(string gameEvent) => EventSerializer.Deserialize(gameEvent);
 }

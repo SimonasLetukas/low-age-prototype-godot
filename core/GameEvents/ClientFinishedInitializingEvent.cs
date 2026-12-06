@@ -1,6 +1,8 @@
 using System;
 
-public partial class ClientFinishedInitializingEvent : IGameEvent
+namespace LowAgeCore.Events;
+
+public class ClientFinishedInitializingEvent : IGameEvent
 {
     public ClientFinishedInitializingEvent(int playerStableId)
     {
