@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using LowAgeData.Domain.Researches;
+using LowAgeCore.Players;
+
+namespace LowAgeCore.Researches;
 
 /// <summary>
-/// Research acquired per player and research definitions. Implemented by <see cref="Researches"/>.
+/// Research acquired per player and research definitions. Implemented by <see cref="ResearchState"/>.
 /// </summary>
 public interface IResearchService
 {

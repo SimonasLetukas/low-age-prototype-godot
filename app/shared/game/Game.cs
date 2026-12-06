@@ -51,9 +51,14 @@ public partial class Game : Node2D, IGameSession
     {
         base._EnterTree();
         
-        // Before any child's _Ready (children are readied first), so they can already use the context.
-        Context = CreateContext();
-        GetNode<Resources>(nameof(Resources)).SetContext(Context);
+        // Composition root of the game's state and services. Created before any child's _Ready (children are readied
+        // first), so they can already use the context.
+        var players = Players.Instance.GetAll().ToList();
+        var resources = new ResourceLedger(Data.Instance.Blueprint, players);
+        var research = new ResearchState(Data.Instance.Blueprint, players);
+        
+        Context = CreateContext(resources, research);
+        GetNode<Resources>(nameof(Resources)).Initialize(resources, Context);
     }
 
     public override void _Ready()
@@ -64,12 +69,12 @@ public partial class Game : Node2D, IGameSession
     /// <summary>
     /// Services available in every game (client and server); <see cref="ClientGame"/> adds the client-only ones.
     /// </summary>
-    protected virtual GameContext CreateContext() => new()
+    protected virtual GameContext CreateContext(IResourceService resources, IResearchService research) => new()
     {
         Session = this,
         Turns = GetNode<Map>(nameof(Map)),
-        Resources = GetNode<Resources>(nameof(Resources)),
-        Research = GetNode<Researches>(nameof(Researches))
+        Resources = resources,
+        Research = research
     };
 
     public override void _Process(double delta)
