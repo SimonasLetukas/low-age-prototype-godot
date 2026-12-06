@@ -46,6 +46,8 @@ public partial class ServerGame : Game
         var save = Data.Instance.Save;
         if (save is not null)
             LoadGame(save);
+
+        Initialized = true;
     }
     
     public override void _ExitTree()

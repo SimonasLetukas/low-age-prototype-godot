@@ -304,8 +304,8 @@ public partial class ClientGame : Game
     {
         Log.Info(nameof(ClientGame), nameof(OnMapFinishedInitializing), string.Empty);
         RegisterNewGameEvent(new ClientFinishedInitializingEvent(Players.Instance.Current.StableId));
-        
-        // TODO save loading should wait for this event AGAIN during loading
+
+        Initialized = true;
     }
     
     private void OnPhaseStarted(int turn, TurnPhase phase)
