@@ -15,16 +15,22 @@ public partial class Behaviours : Node2D
         Parent = (EntityNode)GetParent();
     }
 
-    public IList<BehaviourNode> GetAll() => IsInstanceValid(this) 
-        ? GetChildren().OfType<BehaviourNode>().ToList() 
-        : [];
-    
-    public IList<BuildableNode> GetBuildables() => IsInstanceValid(this) 
-        ? GetChildren().OfType<BuildableNode>().ToList() 
-        : [];
-    
-    public IList<IPathfindingUpdatable> GetPathfindingUpdatables() => IsInstanceValid(this) 
-        ? GetChildren().OfType<IPathfindingUpdatable>().ToList()
+    public IList<BehaviourNode> GetAll() => GetActive<BehaviourNode>();
+
+    public IList<BuildableNode> GetBuildables() => GetActive<BuildableNode>();
+
+    public IList<IPathfindingUpdatable> GetPathfindingUpdatables() => GetActive<IPathfindingUpdatable>();
+
+    /// <summary>
+    /// Removed behaviours are freed at the end of the frame (<see cref="Node.QueueFree"/>) and stay children until
+    /// then; they must not count as existing anymore, otherwise rules (e.g. "behaviour does not exist" validators)
+    /// would depend on whether the next game event executes in the same frame.
+    /// </summary>
+    private IList<T> GetActive<T>() => IsInstanceValid(this)
+        ? GetChildren()
+            .Where(child => child.IsQueuedForDeletion() is false)
+            .OfType<T>()
+            .ToList()
         : [];
 
     public void AddOnBuildBehaviours(IEnumerable<PassiveNode> passiveAbilities)
