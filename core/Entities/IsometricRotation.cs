@@ -1,3 +1,5 @@
+namespace LowAgeCore.Entities;
+
 public enum IsometricRotation
 {
     BottomRight, // x++

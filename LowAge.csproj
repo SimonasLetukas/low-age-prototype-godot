@@ -9,20 +9,31 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="core\LowAgeCore.csproj" />
     <ProjectReference Include="data\LowAgeData.csproj" />
     <ProjectReference Include="pathfinding\dijkstra\DijkstraMap\DijkstraMap.csproj" />
     <ProjectReference Include="pathfinding\multipurpose\MultipurposePathfinding\MultipurposePathfinding.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Remove="core\**" />
     <Compile Remove="data\**" />
     <Compile Remove="tests\**" />
     <Compile Remove="common\**" />
     <Compile Remove="pathfinding\**" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Remove="core\**" />
     <EmbeddedResource Remove="data\**" />
     <EmbeddedResource Remove="tests\**" />
     <EmbeddedResource Remove="common\**" />
     <EmbeddedResource Remove="pathfinding\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Core namespaces available everywhere in the game (see core/LowAgeCore.csproj) -->
+    <Using Include="LowAgeCore.Common" />
+    <Using Include="LowAgeCore.Entities" />
+    <Using Include="LowAgeCore.Map" />
+    <Using Include="LowAgeCore.Players" />
+    <Using Include="LowAgeCore.Resources" />
   </ItemGroup>
 </Project>

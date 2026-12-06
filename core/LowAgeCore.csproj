@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        Core game rules and state: plain .NET, no Godot reference. Must stay engine-independent so the game could be
+        driven by another engine/front-end and simulated headlessly (tests, AI). See docs/claude/architecture.md.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>LowAgeCore</RootNamespace>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\data\LowAgeData.csproj" />
+        <ProjectReference Include="..\common\LowAgeCommon.csproj" />
+        <ProjectReference Include="..\pathfinding\multipurpose\MultipurposePathfinding\MultipurposePathfinding.csproj" />
+    </ItemGroup>
+
+</Project>
