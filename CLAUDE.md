@@ -34,6 +34,12 @@ dotnet build tests/LowAgeTests.csproj
 & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll" [name-filter...]
 ```
 
+Replay saved games headlessly and classify them (clean / degraded / broken), see testing.md:
+
+```powershell
+./tools/save-replay/Invoke-SaveReplay.ps1 [-Filter "name*.save"]
+```
+
 Note: the test project's output path is `../../.mono/xUnitTests/...` i.e. **outside** the repo (`C:\Repos\.mono`).
 
 ## Repository layout

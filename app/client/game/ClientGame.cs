@@ -11,6 +11,12 @@ public partial class ClientGame : Game
 {
     public const string ScenePath = @"res://app/client/game/ClientGame.tscn";
     private const string SaveLocation = "user://saves";
+
+    /// <summary>
+    /// When false, the game is never written to <see cref="SaveLocation"/>. Disabled by development tools that replay
+    /// saves (<see cref="SaveReplayRunner"/>) so they never overwrite or add the user's save files.
+    /// </summary>
+    public static bool SavingEnabled { get; set; } = true;
     
     private ClientMap _map = null!;
     private Camera _camera = null!;
@@ -252,7 +258,7 @@ public partial class ClientGame : Game
 
     private void SaveGame()
     {
-        if (LoadingSavedGame)
+        if (LoadingSavedGame || SavingEnabled is false)
             return;
 
         if (DirAccess.Open(SaveLocation) is null)

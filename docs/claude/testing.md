@@ -38,6 +38,34 @@ Known failing (stale, need test-setup work): `EqualityTests` (blueprints without
 and `StructureNodeTests` (`StructureNode.SetBlueprint` initializes `EntityRenderer`, which needs `Players.Current`).
 Both are symptoms of rules being coupled to rendering — fix by decoupling rather than by adding more Godot setup.
 
+### 3. Save replay (headless, real game code)
+
+Replays saved games (`%APPDATA%\Godot\app_userdata\LowAge\saves\*.save`) through the normal `ClientGame`
+save-loading path, without a server or UI interaction, one Godot process per save:
+
+```powershell
+dotnet build LowAge.csproj
+./tools/save-replay/Invoke-SaveReplay.ps1                      # all saves; -Filter "name*.save", -TimeoutSeconds, -Player <stableId>
+```
+
+- `tools/save-replay/SaveReplayRunner.tscn` (main scene override) registers the save's players locally (the
+  perspective player gets offline peer ID 1 → `Players.Current`), sets the save and switches to `ClientGame`;
+  `SaveReplayMonitor` waits for `GlobalRegistry.GetLoadingSavedGame` to turn false, prints
+  `SAVE REPLAY RESULT: {json}` and quits (exit 0 finished, 2 timed out, 3 setup failed).
+- The script classifies each save: **clean** (finished, nothing suspicious), **degraded** (finished, but C#
+  exceptions / `Log.Error` / "Could not apply ..." were logged — typically older rules/content), **broken** (empty
+  file, setup failed, timed out, crashed). Logs + `summary.json` go to `%TEMP%\lowage-save-replay`. Known engine noise
+  (shader `custom_samplers`, leak reports at exit) is filtered out.
+- **Replays must never write to the saves folder**: `SaveReplayRunner` sets `ClientGame.SavingEnabled = false`
+  (a replay continues into the next planning phase, which would otherwise auto-save over `<GameId>.save`), and the
+  script fails loudly if the folder's files change during a run. When testing changes to the tool itself, point
+  `-SavesPath` at a copy of the saves.
+- Classification is deterministic across runs (verified 2026-12-06 after fixing the save-loading race below).
+- Saves created before 2026-12-06 carry no `GameVersion`/`DataHash`, so a replay can diverge from how the game was
+  originally played without errors; that's acceptable for characterization (the baseline is what *today's* code does).
+- Next steps (planned): state snapshot at the end of the replay (+ determinism check by replaying twice and from each
+  player's perspective), golden snapshots for the clean saves as the safety net for the core refactor.
+
 ## Direction (agreed with the user, not built yet)
 
 1. **Core rules tests as plain .NET tests** — grow this as rules move into plain classes. Minimize Godot-dependent tests.

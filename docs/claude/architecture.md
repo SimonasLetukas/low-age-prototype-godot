@@ -59,7 +59,10 @@ ClientGame.OnNewGameEventRegistered: dedupe, append to Events, ExecuteGameEvent 
   the execution, every peer executes the focus) — see abilities diagram notes.
 - Saves: `ClientGame.SaveGame()` writes `user://saves/<GameId>.save` (`Save` = game id, map, players, list of
   serialized events) at the start of every planning phase. Loading = replaying the events. Consequence: **changing an
-  event's schema breaks old saves**.
+  event's schema breaks old saves**. Replay pauses after `MapCreatedEvent` until `Game.Initialized` is true (client:
+  map/pathfinding/entities finished initializing over several frames; server: immediately), because later events rely
+  on registries such as `GlobalRegistry.GetEntityById`. `ClientGame.SavingEnabled` (default true) is switched off by
+  tools that replay saves.
 
 Event classes live next to the feature they belong to: `app/shared/game/**/XxxEvent.cs`, implementing `IGameEvent`.
 
