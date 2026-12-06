@@ -72,14 +72,14 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
         _icon.Texture = null;
         _debugVisuals.Visible = Log.VerboseDebugEnabled;
 
-        EventBus.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
+        ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
     }
 
     public override void _ExitTree()
     {
         base._ExitTree();
         
-        EventBus.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
+        ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
     }
 
     public void Initialize(EntityNode parentEntity, bool isDynamic)
@@ -269,7 +269,7 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
         ZIndex = to;
         _zIndexText.Text = to.ToString();
 
-        EventBus.Instance.RaiseEntityZIndexUpdated(_parentEntity!, ZIndex);
+        ClientState.Instance.RaiseEntityZIndexUpdated(_parentEntity!, ZIndex);
     }
 
     public bool ContainsSpriteAt(Vector2 globalPosition)

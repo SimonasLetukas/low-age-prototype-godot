@@ -74,7 +74,7 @@ public partial class ClientMap : Map, IMapQueries
 		Pathfinding.PointRemoved += OnPathfindingPointRemoved;
 		EventBus.Instance.EntityPlaced += OnEntityPlaced;
 		EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
-		EventBus.Instance.NewTileFocused += OnNewTileFocused;
+		ClientState.Instance.NewTileFocused += OnNewTileFocused;
 		EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
 	}
 
@@ -89,7 +89,7 @@ public partial class ClientMap : Map, IMapQueries
 		Pathfinding.PointRemoved -= OnPathfindingPointRemoved;
 		EventBus.Instance.EntityPlaced -= OnEntityPlaced;
 		EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
-		EventBus.Instance.NewTileFocused -= OnNewTileFocused;
+		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
 		EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
 		
 		base._ExitTree();
@@ -762,7 +762,7 @@ public partial class ClientMap : Map, IMapQueries
 			return;
 
 		var attackType = _focusedTile.CurrentTile.TargetType is TargetType.Melee ? AttackType.Melee : AttackType.Ranged; 
-		EventBus.Instance.RaiseEntityTargeted(target, source, attackType);
+		ClientState.Instance.RaiseEntityTargeted(target, source, attackType);
 	}
 
 	private Vector2Int GetMapPositionFromMousePosition()
@@ -1025,7 +1025,7 @@ public partial class ClientMap : Map, IMapQueries
 		var result = HandleRightClick();
 		
 		if (result.IsValid is false)
-			EventBus.Instance.RaiseValidationError(result.Message);
+			ClientState.Instance.RaiseValidationError(result.Message);
 	}
 
 	internal void OnInterfaceSelectedToBuild(BuildNode buildAbility, EntityId entityId)
@@ -1063,7 +1063,7 @@ public partial class ClientMap : Map, IMapQueries
 		});
 
 		if (result.IsValid is false) 
-			EventBus.Instance.RaiseValidationError(result.Message);
+			ClientState.Instance.RaiseValidationError(result.Message);
 		
 		ExecuteCancellation();
 	}

@@ -95,7 +95,7 @@ public abstract partial class ActiveAbilityNode<
 
     protected void RefundResources(IList<Payment> resources)
     {
-        EventBus.Instance.RaiseResourcePaymentRequested(OwnerActor.Player, resources, true);
+        Context.Resources.RequestPayment(OwnerActor.Player, resources, true);
     }
 
     protected override TPreProcessingResult PreProcessActivation(TActivationRequest request)
@@ -134,7 +134,7 @@ public abstract partial class ActiveAbilityNode<
 
     protected IList<Payment> ReserveResources()
     {
-        EventBus.Instance.RaiseResourcePaymentRequested(OwnerActor.Player, ConsumableCost, false);
+        Context.Resources.RequestPayment(OwnerActor.Player, ConsumableCost, false);
         return ConsumableCost;
     }
     

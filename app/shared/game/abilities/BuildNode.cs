@@ -247,7 +247,7 @@ public partial class BuildNode : ActiveAbilityNode<
 
         var cost = GetCostForSelectedEntity(request.EntityToBuild);
         var consumableCost = Context.Resources.GetConsumableResources(cost);
-        EventBus.Instance.RaiseResourcePaymentRequested(OwnerActor.Player, consumableCost, false);
+        Context.Resources.RequestPayment(OwnerActor.Player, consumableCost, false);
         return consumableCost;
     }
 

@@ -11,14 +11,14 @@ using Resource = LowAgeData.Domain.Resources.Resource;
 
 /// <summary>
 /// <para>
-/// Exposes current resources for each player via <see cref="IResourceQueries"/> (in <see cref="GameContext"/>). Also exposes validation
+/// Exposes current resources for each player via <see cref="IResourceService"/> (in <see cref="GameContext"/>). Also exposes validation
 /// helpers to check if the current resources are enough for payment.
 /// </para>
 /// <para>
 /// Aggregates all registrations of <see cref="IncomeNode"/> and updates the current resources on each turn change.
 /// </para>
 /// </summary>
-public partial class Resources : Node2D, IResourceQueries
+public partial class Resources : Node2D, IResourceService
 {
     private readonly Dictionary<IncomeProvider, IReadOnlyDictionary<ResourceId, int>> _currentPaymentByIncomeProvider = new();
     private readonly Dictionary<Player, IReadOnlyDictionary<ResourceId, int>> _resourcesStockpiledByPlayer = new();
@@ -36,19 +36,11 @@ public partial class Resources : Node2D, IResourceQueries
 
         InitializePlayers();
         
-        EventBus.Instance.IncomeProviderRegistered += OnIncomeProviderRegistered;
-        EventBus.Instance.IncomeProviderUnregistered += OnIncomeProviderUnregistered;
-        EventBus.Instance.ResourceGainRequested += OnGainRequested;
-        EventBus.Instance.ResourcePaymentRequested += OnPaymentRequested;
         EventBus.Instance.PhaseStarted += OnPhaseStarted;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.IncomeProviderRegistered -= OnIncomeProviderRegistered;
-        EventBus.Instance.IncomeProviderUnregistered -= OnIncomeProviderUnregistered;
-        EventBus.Instance.ResourceGainRequested -= OnGainRequested;
-        EventBus.Instance.ResourcePaymentRequested -= OnPaymentRequested;
         EventBus.Instance.PhaseStarted -= OnPhaseStarted;
         
         base._ExitTree();
@@ -403,7 +395,7 @@ public partial class Resources : Node2D, IResourceQueries
         }
     }
 
-    private void OnGainRequested(Player player, IList<Payment> resourcesGained)
+    public void RequestGain(Player player, IList<Payment> resourcesGained)
     {
         var stockpile = _resourcesStockpiledByPlayer[player];
         if (ResourceCalculator.TrySubtractResources(stockpile, 
@@ -417,7 +409,7 @@ public partial class Resources : Node2D, IResourceQueries
         RaisePlayerResourcesUpdated(player);
     }
 
-    private void OnPaymentRequested(Player player, IList<Payment> resourcesSpent, bool isRefund)
+    public void RequestPayment(Player player, IList<Payment> resourcesSpent, bool isRefund)
     {
         var stockpile = _resourcesStockpiledByPlayer[player];
         if (ResourceCalculator.TrySubtractResources(stockpile, 
@@ -431,7 +423,7 @@ public partial class Resources : Node2D, IResourceQueries
         RaisePlayerResourcesUpdated(player);
     }
 
-    private void OnIncomeProviderRegistered(IncomeProvider provider)
+    public void RegisterIncomeProvider(IncomeProvider provider)
     {
         _currentPaymentByIncomeProvider[provider] = new Dictionary<ResourceId, int>();
         EventBus.Instance.RaiseIncomeProviderPaymentUpdated(provider, 
@@ -441,7 +433,7 @@ public partial class Resources : Node2D, IResourceQueries
             UpdatePlayerResourcesOnProviderChange(provider);
     }
     
-    private void OnIncomeProviderUnregistered(IncomeProvider provider)
+    public void UnregisterIncomeProvider(IncomeProvider provider)
     {
         _currentPaymentByIncomeProvider.Remove(provider);
         

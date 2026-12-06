@@ -32,14 +32,14 @@ public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<Income>
         
         _provider = GetProvider();
         
-        EventBus.Instance.RaiseIncomeProviderRegistered(_provider);
+        Context.Resources.RegisterIncomeProvider(_provider);
 
         EventBus.Instance.IncomeProviderPaymentUpdated += OnIncomeProviderPaymentUpdated;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.RaiseIncomeProviderUnregistered(_provider);
+        Context.Resources.UnregisterIncomeProvider(_provider);
         
         EventBus.Instance.IncomeProviderPaymentUpdated -= OnIncomeProviderPaymentUpdated;
         

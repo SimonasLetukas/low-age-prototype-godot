@@ -84,10 +84,13 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 5. **Game services come from the per-game `GameContext`** (`app/shared/game/context/`), passed explicitly — there is
    no global service locator (`GlobalRegistry` was removed 2026-12-06). Entities get it from `Entities` when created
    (`EntityNode.Context`); abilities, behaviours and effect chains use their owner's (`Context` properties); helpers
-   take the specific service they need (`IEntityQueries`, `IMapQueries`, `ITurnQueries`, `IResourceQueries`,
-   `IResearchQueries`, `IGameSession`). Only UI may look it up via `node.GetGameContext()`; static content data comes
-   from `Data` (e.g. `Data.Instance.GetResearchBlueprintById`). `EventBus` is being phased out (core refactor step
-   2c): prefer direct wiring over new `EventBus` events.
+   take the specific service they need (`IEntityQueries`, `IMapQueries`, `ITurnQueries`, `IResourceService`,
+   `IResearchService`, `IGameSession`). Only UI may look it up via `node.GetGameContext()`; static content data comes
+   from `Data` (e.g. `Data.Instance.GetResearchBlueprintById`). **Commands go to the service directly** (e.g.
+   `Context.Resources.RequestPayment(...)`, `Context.Research.GainResearch(...)`), never as "request" events.
+   `EventBus` now only carries game-rule notifications (phase/action flow, entity lifecycle, damage/heal, resources
+   updated, game lost) and is replaced by per-game domain events in step 3; client-only view events live in
+   `ClientState`. Prefer direct wiring over new events.
 6. **Content is data-driven.** Units/structures/abilities/effects/behaviours are defined in `data/` (C# → `data.json`),
    then a runtime node implements the *type* (e.g. `Instant` → `InstantNode`). New content of an existing type is
    usually data-only. See data-pipeline.md.
@@ -110,7 +113,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 - Logging: `Log.Info(nameof(Class), nameof(Method), message)` / `Log.Error(...)`; guard chatty logs with
   `if (Log.DebugEnabled)` / `Log.VerboseDebugEnabled`. (Older code uses `GD.Print` — don't spread it.)
 - Validation returns `ValidationResult` (`Valid` / `Invalid(message)`), not exceptions; UI surfaces messages via
-  `EventBus.RaiseValidationError`.
+  `ClientState.RaiseValidationError`.
 - Player identity: `Player.StableId` for anything in the game domain (rules, state, events, saves, collections);
   peer `Player.Id` only for network/session concerns (menu, lobby, RPC targeting, connections, local player).
 - IDs are value objects in `data/Domain/**/XxxId.cs`: `new AbilityId($"{nameof(Faction)}{nameof(Name)}".ToKebabCase(), true)`.

@@ -194,7 +194,7 @@ public partial class ResearchNode : ActiveAbilityNode<
 
         var cost = GetCostForSelectedResearch(request.ResearchId);
         var consumableCost = Context.Resources.GetConsumableResources(cost);
-        EventBus.Instance.RaiseResourcePaymentRequested(OwnerActor.Player, consumableCost, false);
+        Context.Resources.RequestPayment(OwnerActor.Player, consumableCost, false);
         return consumableCost;
     }
 
@@ -224,7 +224,7 @@ public partial class ResearchNode : ActiveAbilityNode<
     }
     
     protected override void ExecuteFocus(Focus focus) 
-        => EventBus.Instance.RaiseResearchGained(OwnerActor.Player, focus.ResearchId);
+        => Context.Research.GainResearch(OwnerActor.Player, focus.ResearchId);
 
     private IList<Payment> GetCostForSelectedResearch(ResearchId researchId) => Selection
         .FirstOrDefault(s => s.Name.Equals(researchId))?.Cost ?? [];

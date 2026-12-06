@@ -20,12 +20,12 @@ public partial class HoveringPanel : Control
         _infoDisplay = GetNode<InfoDisplay>($"{nameof(InfoDisplay)}");
         _infoDisplay.Reset();
         
-        EventBus.Instance.NewTileFocused += OnNewTileFocused;
+        ClientState.Instance.NewTileFocused += OnNewTileFocused;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.NewTileFocused -= OnNewTileFocused;
+        ClientState.Instance.NewTileFocused -= OnNewTileFocused;
         base._ExitTree();
     }
 

@@ -33,14 +33,14 @@ public partial class InitiativePanel : Control
 		HidePanel();
 
 		EventBus.Instance.InitiativeQueueUpdated += OnInitiativeQueueUpdated;
-		EventBus.Instance.NewTileFocused += OnNewTileFocused;
+		ClientState.Instance.NewTileFocused += OnNewTileFocused;
 		EventBus.Instance.EntityRevealedUpdated += OnEntityRevealedUpdated;
 	}
 
 	public override void _ExitTree()
 	{
 		EventBus.Instance.InitiativeQueueUpdated -= OnInitiativeQueueUpdated;
-		EventBus.Instance.NewTileFocused -= OnNewTileFocused;
+		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
 		EventBus.Instance.EntityRevealedUpdated -= OnEntityRevealedUpdated;
 		
 		base._ExitTree();

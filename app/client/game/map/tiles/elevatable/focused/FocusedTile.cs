@@ -27,14 +27,14 @@ public partial class FocusedTile : AnimatedSprite2D
         
         Disable();
 
-        EventBus.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
+        ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
     }
 
     public override void _ExitTree()
     {
         base._ExitTree();
         
-        EventBus.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
+        ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
     }
 
     public override void _Process(double delta)
@@ -67,7 +67,7 @@ public partial class FocusedTile : AnimatedSprite2D
                 $"({_previousPosition != mapPosition}), state changed ({_stateChanged}).");
         
         var hoveredTerrain = _tiles.GetTerrain(tile);
-        EventBus.Instance.RaiseNewTileFocused(mapPosition, hoveredTerrain, tile?.GetOccupants().ToList());
+        ClientState.Instance.RaiseNewTileFocused(mapPosition, hoveredTerrain, tile?.GetOccupants().ToList());
         
         MoveTo(mapPosition, GetHeight(tile), GetZIndex(tile));
         _previousPosition = mapPosition;

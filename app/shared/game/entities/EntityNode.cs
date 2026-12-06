@@ -91,14 +91,14 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         
         _movementDuration = GetDurationFromAnimationSpeed();
         
-        EventBus.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
+        ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
         EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
         EventBus.Instance.PhaseStarted += OnPhaseStarted;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
+        ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
         EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
         EventBus.Instance.PhaseStarted -= OnPhaseStarted;
         
