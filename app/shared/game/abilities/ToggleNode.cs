@@ -82,12 +82,12 @@ public partial class ToggleNode : ActiveAbilityNode<
         public required AbilityReservationResult Reservation { get; set; }
         public IList<Payment> NonConsumableResourcesPaidSoFar { get; set; } = [];
         
-        public IConsumableAbilityActivationRequest ToActivationRequest()
+        public IConsumableAbilityActivationRequest ToActivationRequest(GameContext context)
         {
             throw new System.NotImplementedException();
         }
 
-        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue()
+        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context)
         {
             throw new System.NotImplementedException();
         }

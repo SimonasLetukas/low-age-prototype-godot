@@ -65,7 +65,7 @@ public partial class BuildNode : ActiveAbilityNode<
             return structure.WalkablePositions;
         }
 
-        var mapSize = Registry.MapSize;
+        var mapSize = Context.Session.MapSize;
         return PlacementArea.ToPositions(caster, mapSize);
     }
 
@@ -74,7 +74,7 @@ public partial class BuildNode : ActiveAbilityNode<
         var globalPositions = new List<Vector2>();
         foreach (var focus in FocusQueue)
         {
-            var entityToBuild = Registry.GetEntityById(focus.EntityToBuildId);
+            var entityToBuild = Context.Entities.GetEntityById(focus.EntityToBuildId);
             if (entityToBuild is null)
                 continue;
             
@@ -105,12 +105,12 @@ public partial class BuildNode : ActiveAbilityNode<
         {
             research += "\nResearch needed: ";
             research = item.ResearchNeeded.Aggregate(research, (current, researchId) 
-                => current + $"{Registry.GetResearchById(researchId).DisplayName}, ");
+                => current + $"{Context.Research.GetResearchById(researchId).DisplayName}, ");
             research = research.Remove(research.Length - 2);
         }
 
-        var stockpile = Registry.GetCurrentPlayerStockpile(OwnerActor.Player);
-        var turnsNeeded = Registry.SimulateProductionLength(item.Cost, stockpile, [], 1);
+        var stockpile = Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player);
+        var turnsNeeded = Context.Resources.SimulateProductionLength(item.Cost, stockpile, [], 1);
         
         var turns = turnsNeeded == int.MaxValue
             ? "too long"
@@ -170,12 +170,13 @@ public partial class BuildNode : ActiveAbilityNode<
     protected override ValidationResult ValidateActivation(ActivationRequest request) => AbilityValidator.With([
             new AbilityValidator.PlayerHasResearch
             {
+                Research = Context.Research,
                 Player = OwnerActor.Player,
                 ResearchNeeded = Blueprint.ResearchNeeded,
             },
             new AbilityValidator.CorrectTurnPhase
             {
-                CurrentTurnPhase = Registry.GetCurrentPhase(),
+                CurrentTurnPhase = Context.Turns.CurrentPhase,
                 RequiredTurnPhase = Blueprint.TurnPhase,
                 IsRequeued = request.IsRequeued
             },
@@ -198,6 +199,7 @@ public partial class BuildNode : ActiveAbilityNode<
             },
             new AbilityValidator.HasEnoughConsumableResources
             {
+                Resources = Context.Resources,
                 UseConsumableResources = request.UseConsumableResources,
                 ConsumableCost = GetCostForSelectedEntity(request.EntityToBuild),
                 Player = OwnerActor.Player
@@ -244,7 +246,7 @@ public partial class BuildNode : ActiveAbilityNode<
             return [];
 
         var cost = GetCostForSelectedEntity(request.EntityToBuild);
-        var consumableCost = Registry.GetConsumableResources(cost);
+        var consumableCost = Context.Resources.GetConsumableResources(cost);
         EventBus.Instance.RaiseResourcePaymentRequested(OwnerActor.Player, consumableCost, false);
         return consumableCost;
     }
@@ -265,7 +267,7 @@ public partial class BuildNode : ActiveAbilityNode<
 
     protected override void RequestExecution(Focus focus)
     {
-        var entity = Registry.GetEntityById(focus.EntityToBuildId);
+        var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
         focus.EfficiencyFactor = entity?.CreationProgress?.CalculateEfficiencyFactor([]);
         
         base.RequestExecution(focus);
@@ -273,7 +275,7 @@ public partial class BuildNode : ActiveAbilityNode<
 
     protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(Focus focus)
     {
-        var entity = Registry.GetEntityById(focus.EntityToBuildId);
+        var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
 
         if (entity?.CreationProgress is null)
             return true; // For some reason entity or creation progress was not found,
@@ -300,7 +302,7 @@ public partial class BuildNode : ActiveAbilityNode<
 
     protected override bool WasAlreadyCompleted(Focus focus)
     {
-        var entity = Registry.GetEntityById(focus.EntityToBuildId);
+        var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
 
         if (entity?.CreationProgress is null || entity.IsCompleted()) // Meaning that building has completed
             return true;
@@ -312,7 +314,7 @@ public partial class BuildNode : ActiveAbilityNode<
     {
         // Real execution happens during UpdateProgress, so this method is used for cleaning up.
         
-        var entity = Registry.GetEntityById(focus.EntityToBuildId);
+        var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
         
         if (entity is null)
         {
@@ -332,8 +334,8 @@ public partial class BuildNode : ActiveAbilityNode<
     private IList<Payment> GetCostForSelectedEntity(EntityNode? entityToBuild) => Selection
         .FirstOrDefault(s => s.Name.Equals(entityToBuild?.BlueprintId))?.Cost ?? [];
 
-    private IList<Payment> GetNonConsumableStockpile() => Registry.GetNonConsumableResources(
-        Registry.GetCurrentPlayerStockpile(OwnerActor.Player));
+    private IList<Payment> GetNonConsumableStockpile() => Context.Resources.GetNonConsumableResources(
+        Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player));
 
     private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
     {
@@ -342,7 +344,7 @@ public partial class BuildNode : ActiveAbilityNode<
             if (focus.EntityToBuildId.Equals(entity.InstanceId) is false)
                 continue;
 
-            var request = focus.ToActivationRequest();
+            var request = focus.ToActivationRequest(Context);
             CancelActivation(request);
         }
     }
@@ -368,20 +370,20 @@ public partial class BuildNode : ActiveAbilityNode<
         public float? EfficiencyFactor { get; set; }
         public required Guid EntityToBuildId { get; init; }
 
-        public IConsumableAbilityActivationRequest ToActivationRequest() => new ActivationRequest
+        public IConsumableAbilityActivationRequest ToActivationRequest(GameContext context) => new ActivationRequest
         {
             IsRequeued = false,
             UseConsumableResources = Reservation.ReservedConsumableResources.Any(),
             EntityAlreadyPlaced = true,
-            EntityToBuild = GlobalRegistry.Instance.GetEntityById(EntityToBuildId)
+            EntityToBuild = context.Entities.GetEntityById(EntityToBuildId)
         };
 
-        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue() => new ActivationRequest
+        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context) => new ActivationRequest
         {
             IsRequeued = true,
             UseConsumableResources = false,
             EntityAlreadyPlaced = true,
-            EntityToBuild = GlobalRegistry.Instance.GetEntityById(EntityToBuildId)
+            EntityToBuild = context.Entities.GetEntityById(EntityToBuildId)
         };
 
         private bool Equals(Focus other) => EntityToBuildId.Equals(other.EntityToBuildId);

@@ -26,13 +26,18 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `EventBus` | Global C# events for cross-cutting notifications where direct wiring isn't possible (UI ← rules) |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
-| `GlobalRegistry` | Transitional façade over the current game's `GameContext` (same member names as the former `Func<>` resolvers, resolved at call time). Being phased out: new code takes `GameContext`/service interfaces explicitly |
-| `GameMetrics` | Per-player stats tracking (damage, healing, ...) |
+| `GameMetrics` | Per-player stats tracking (damage, healing, ...); `ClientGame` calls `TrackGame`/`StopTracking` with its context |
 
 `GameContext` (`app/shared/game/context/`) holds one game's services — `IGameSession` (`Game`), `ITurnQueries` (`Map`),
 `IEntityQueries` (`Entities`), `IMapQueries` (`ClientMap`), `IResourceQueries` (`Resources`), `IResearchQueries`
 (`Researches`) — plus per-game state (`TrackedEntitiesByPassiveAbility`). Created in `Game._EnterTree` (before children
-are readied), cleared in `_ExitTree`; client-only services throw on the server. `EventBus` is still used as before
+are readied) and dropped with the game; client-only services throw on the server. It is passed explicitly: `Game` →
+`Resources.SetContext`, `ClientGame` → `ClientMap.Initialize(event, context)` → `Entities.SetContext` →
+`UnitNode/StructureNode.InstantiateAsChild(..., context)` → `EntityNode.Context`; `AbilityNode.Context` and
+`BehaviourNode.Context` are their owner's; `Effects` chains carry it (`new Effects(context, ...)`, chained effects
+inherit); `ValidationHandler.Validate(validators, context)`, `TriggerHandler.Setup(trigger, context)`. Serialized
+ability `Focus` objects stay context-free: `ToActivationRequest(context)` takes it as a parameter. UI nodes inside the
+game scene use `GameContext.Of(this)`; content definitions come from `Data`. `EventBus` is still used as before
 (clean-up planned, step 2c).
 
 ## Lockstep game events (the core multiplayer model)
@@ -74,7 +79,7 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> map/enti
   lobby logs a note when a loaded save's version/hash differs from the current one. Saves created before 2026-12-06
   have no version info (fields are null). Replay pauses after `MapCreatedEvent` until `Game.Initialized` is true
   (client: map/pathfinding/entities finished initializing over several frames; server: immediately), because later
-  events rely on registries such as `GlobalRegistry.GetEntityById`. `ClientGame.SavingEnabled` (default true) is
+  events rely on lookups such as `GameContext.Entities.GetEntityById`. `ClientGame.SavingEnabled` (default true) is
   switched off by tools that replay saves.
 
 Event classes live next to the feature they belong to: `app/shared/game/**/XxxEvent.cs`, implementing `IGameEvent`.
@@ -123,7 +128,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 |---|---|---|
 | `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider` | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
-| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `EndsAtNode`, `StatNode`, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `GlobalRegistry`/`EventBus` service location | Thin adapters/views over core objects |
+| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `EndsAtNode`, `StatNode`, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
 
 Conventions for `core/`: folder = namespace (`core/Entities` → `LowAgeCore.Entities`), file-scoped namespaces, the
@@ -138,8 +143,9 @@ names (step 2d below).
 
 Plan / status:
 - 2a ✔ `LowAgeCore` project with the already Godot-free classes.
-- 2b ✔ per-game `GameContext` with typed services; `GlobalRegistry` forwards to it. Next: pass the context
-  explicitly to rule classes and delete `GlobalRegistry`.
+- 2b ✔ per-game `GameContext` with typed services, passed explicitly (entities ← `Entities`; abilities, behaviours,
+  effect chains ← owner; `ValidationHandler`/`TriggerHandler` ← caller; `AbilityValidator` items take single
+  services; ability `Focus.ToActivationRequest(context)`); `GlobalRegistry` deleted. UI uses `GameContext.Of(node)`.
 - 2c `EventBus` clean-up: request-style events (`ResourcePaymentRequested`, `ResourceGainRequested`,
   `IncomeProviderRegistered/Unregistered`, `ResearchGained`) → direct service calls; client display events out.
 - 2d event/focus type-name binder → move game events into core.

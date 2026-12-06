@@ -71,11 +71,11 @@ public partial class AbilityButton : BaseButton
         Ability.RemainingCooldown.Updated += OnRemainingCooldownUpdated;
 
         var hasRequiredResearch = Ability.ResearchNeeded.All(r
-            => GlobalRegistry.Instance.GetResearchByPlayer(Ability.OwnerActor.Player).Contains(r));
+            => Ability.OwnerActor.Context.Research.GetResearchByPlayer(Ability.OwnerActor.Player).Contains(r));
         
         DisableVisually(hasRequiredResearch is false
                         || (Ability.TurnPhase.Equals(TurnPhase.Passive) is false 
-                            && GlobalRegistry.Instance.GetCurrentPhase().Equals(Ability.TurnPhase) is false)
+                            && Ability.OwnerActor.Context.Turns.CurrentPhase.Equals(Ability.TurnPhase) is false)
                         || Ability.OwnerActor.AbilitiesDisabled);
         
         SetTint(Ability.OwnerActor.WorkingOn.Any(w => w.Ability.Equals(Ability)));

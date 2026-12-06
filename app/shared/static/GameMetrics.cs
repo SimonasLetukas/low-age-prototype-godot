@@ -10,6 +10,8 @@ using LowAgeData.Domain.Resources;
 
 public partial class GameMetrics : Node
 {
+    public static GameMetrics Instance = null!;
+
     private const string GameMetricsLocation = "user://metrics";
     private const int TurnCsvIndex = 1;
 
@@ -21,11 +23,32 @@ public partial class GameMetrics : Node
     private readonly IList<(MetricsRow Row, string Path)> _rowsInSaveQueue = [];
     private bool _initiativeQueueWasUpdatedThisTurn;
     
+    /// <summary>
+    /// Game whose metrics are recorded; set by <see cref="ClientGame"/> while it is in the scene tree.
+    /// </summary>
+    private GameContext? _context;
+
+    public override void _EnterTree()
+    {
+        base._EnterTree();
+        
+        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
+        Instance ??= this;
+    }
+
     public override void _Ready()
     {
         base._Ready();
         
         Callable.From(ConnectSignals).CallDeferred();
+    }
+
+    public void TrackGame(GameContext context) => _context = context;
+
+    public void StopTracking(GameContext context)
+    {
+        if (ReferenceEquals(_context, context))
+            _context = null;
     }
 
     public override void _Process(double delta)
@@ -123,9 +146,10 @@ public partial class GameMetrics : Node
         csv.NextRecord();
     }
 
-    private static string GetFilePath()
+    private string GetFilePath()
     {
-        var gameId = GlobalRegistry.Instance.GameId;
+        var gameId = _context?.Session.GameId 
+                     ?? throw new System.InvalidOperationException("No game is being tracked.");
         var godotPath = $"{GameMetricsLocation}/{gameId}.csv";
         var path = ProjectSettings.GlobalizePath(godotPath);
         return path;
@@ -148,8 +172,11 @@ public partial class GameMetrics : Node
     private void AddStartOfTurnMetrics()
     {
         var players = Players.Instance.GetAll();
-        var entities = GlobalRegistry.Instance.GetEntities().ToList();
-        var revealedTiles = GlobalRegistry.Instance.GetRevealedTilesByAllPlayers();
+        if (_context is null)
+            return;
+        
+        var entities = _context.Entities.GetEntities().ToList();
+        var revealedTiles = _context.Map.RevealedTilesByAllPlayers;
         
         foreach (var player in players)
         {

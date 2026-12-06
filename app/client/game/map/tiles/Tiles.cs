@@ -31,6 +31,7 @@ public partial class Tiles : Node2D
         public Point Point { get; set; } = null!;
         public int YSpriteOffset { get; set; }
         public HashSet<IAbilityNode> TargetedBy { get; set; } = [];
+        public Tiles Owner { get; init; } = null!;
         private List<EntityNode> Occupants { get; } = [];
         private List<Player> VisibleTo { get; } = [];
 
@@ -96,7 +97,7 @@ public partial class Tiles : Node2D
 
         // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         public bool IsVisibleTo(Player player) => Point?.IsHighGround ?? false // Nullability check needed when loading save
-            ? GlobalRegistry.Instance.GetTile(Position, false)?.IsVisibleTo(player) ?? false 
+            ? Owner.GetTile(Position, false)?.IsVisibleTo(player) ?? false 
             : VisibleTo.Contains(player);
 
         public void AddVisibleTo(Player player)
@@ -313,6 +314,7 @@ public partial class Tiles : Node2D
         _tilesForDataInitialization.RemoveAt(0);
         var tile = new TileInstance
         {
+            Owner = this,
             Position = position,
             Blueprint = blueprintId,
             Terrain = GetBlueprint(blueprintId).Terrain,
@@ -736,6 +738,7 @@ public partial class Tiles : Node2D
             {
                 tile = new TileInstance
                 {
+                    Owner = this,
                     Position = position,
                     Blueprint = TileId.HighGround,
                     Terrain = Terrain.HighGround, 
@@ -759,6 +762,7 @@ public partial class Tiles : Node2D
         {
             tile = new TileInstance
             {
+                Owner = this,
                 Position = point.Position,
                 Blueprint = TileId.HighGround,
                 Terrain = Terrain.HighGround,

@@ -38,12 +38,13 @@ public sealed class AbilityValidator
     {
         public required Player Player { get; init; }
         public required IList<ResearchId> ResearchNeeded { get; init; }
+        public required IResearchQueries Research { get; init; }
 
         public ValidationResult Validate()
         {
             var missingResearch = ResearchNeeded
-                .Where(research => GlobalRegistry.Instance.GetResearchByPlayer(Player).Contains(research) is false)
-                .Select(research => GlobalRegistry.Instance.GetResearchById(research).DisplayName)
+                .Where(research => Research.GetResearchByPlayer(Player).Contains(research) is false)
+                .Select(research => Research.GetResearchById(research).DisplayName)
                 .ToList();
 
             if (missingResearch.Count > 0)
@@ -100,14 +101,15 @@ public sealed class AbilityValidator
         public required bool UseConsumableResources { get; init; }
         public required IList<Payment> ConsumableCost { get; init; }
         public required Player Player { get; init; }
+        public required IResourceQueries Resources { get; init; }
         
         public ValidationResult Validate()
         {
             if (UseConsumableResources is false || ConsumableCost.IsEmpty())
                 return ValidationResult.Valid;
 
-            var stockpile = GlobalRegistry.Instance.GetCurrentPlayerStockpile(Player);
-            var canSubtractResources = GlobalRegistry.Instance.CanSubtractResources(stockpile, ConsumableCost);
+            var stockpile = Resources.GetCurrentPlayerStockpile(Player);
+            var canSubtractResources = Resources.CanSubtractResources(stockpile, ConsumableCost);
             
             return canSubtractResources
                 ? ValidationResult.Valid 

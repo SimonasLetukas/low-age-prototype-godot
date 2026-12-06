@@ -297,7 +297,7 @@ public partial class InfoDisplay : MarginContainer
         _hasAbilityToCancel = hasAbilityToCancel;
         _hasAbilityToActivate = hasAbilityToActivate;
         _valueResearchText = string.Join(", ", research.Select(x => 
-            GlobalRegistry.Instance.GetResearchById(x).DisplayName));
+            Data.Instance.GetResearchBlueprintById(x).DisplayName));
         _valueAbilityCooldown = cooldown;
     }
     

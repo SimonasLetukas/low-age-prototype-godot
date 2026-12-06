@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using LowAgeData;
 using LowAgeData.Domain.Entities;
+using LowAgeData.Domain.Researches;
 using Newtonsoft.Json;
 using FileAccess = Godot.FileAccess;
 
@@ -51,6 +52,8 @@ public partial class Data : Node
             TypeNameHandling = TypeNameHandling.Auto
         })!;
     }
+
+    public Research GetResearchBlueprintById(ResearchId id) => Blueprint.Researches.First(x => x.Id.Equals(id));
 
     public Entity GetEntityBlueprintById(EntityId id)
     {

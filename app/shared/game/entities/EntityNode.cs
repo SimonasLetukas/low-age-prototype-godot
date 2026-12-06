@@ -52,8 +52,12 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     public Behaviours Behaviours { get; protected set; } = null!;
     public bool IsBeingDestroyed { get; private set; }
     
-    protected Func<IList<Vector2Int>, IList<Tiles.TileInstance?>> GetHighestTiles { get; } = GlobalRegistry.Instance.GetHighestTiles;
-    protected Func<Vector2Int, bool, Tiles.TileInstance?> GetTile { get; } = GlobalRegistry.Instance.GetTile;
+    /// <summary>
+    /// Game this entity belongs to; set by the factory before the entity enters the tree.
+    /// </summary>
+    public GameContext Context { get; protected set; } = null!;
+    protected IList<Tiles.TileInstance?> GetHighestTiles(IList<Vector2Int> at) => Context.Map.GetHighestTiles(at);
+    protected Tiles.TileInstance? GetTile(Vector2Int at, bool isHighGround) => Context.Map.GetTile(at, isHighGround);
     protected IList<EntityModificationFlag> ModificationFlags { get; } = [];
     protected bool Selected { get; private set; } = false;
     protected bool Hovered { get; private set; } = false;

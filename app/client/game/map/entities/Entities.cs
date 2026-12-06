@@ -50,6 +50,13 @@ public partial class Entities : Node2D, IEntityQueries
         NewPositionOccupied += _renderers.UpdateSorting;
     }
     
+    private GameContext _context = null!;
+    
+    /// <summary>
+    /// Called when the map is created, before any entity exists.
+    /// </summary>
+    public void SetContext(GameContext context) => _context = context;
+    
     public void Initialize()
     {
         _playerPriority = new PlayerPriority
@@ -94,7 +101,7 @@ public partial class Entities : Node2D, IEntityQueries
 
     public void SetupStartingEntities(Area startingArea, FactionId factionId)
     {
-        var mapSize = GlobalRegistry.Instance.MapSize.ToGodotVector2();
+        var mapSize = _context.Session.MapSize.ToGodotVector2();
         var mapCenter = new Vector2((mapSize.X - 1) / 2f, (mapSize.Y - 1) / 2f);
 
         var startingRect = startingArea.ToGodotRect2();
@@ -152,7 +159,7 @@ public partial class Entities : Node2D, IEntityQueries
         if (PlaceEntity(blueprint, seedPosition, facing) is not null)
             return;
 
-        var mapSize = GlobalRegistry.Instance.MapSize;
+        var mapSize = _context.Session.MapSize;
         const int maxPlacementRadius = 10;
         for (var radius = 1; radius < maxPlacementRadius; radius++)
         {
@@ -574,7 +581,7 @@ public partial class Entities : Node2D, IEntityQueries
 
     private StructureNode InstantiateStructure(Structure structureBlueprint, Player player)
     {
-        var structure = StructureNode.InstantiateAsChild(structureBlueprint, _structures, player);
+        var structure = StructureNode.InstantiateAsChild(structureBlueprint, _structures, player, _context);
 
         structure.Abilities.ExecutionRequested += OnAbilityExecutionRequested;
 
@@ -583,7 +590,7 @@ public partial class Entities : Node2D, IEntityQueries
 
     private UnitNode InstantiateUnit(Unit unitBlueprint, Player player)
     {
-        var unit = UnitNode.InstantiateAsChild(unitBlueprint, _units, player);
+        var unit = UnitNode.InstantiateAsChild(unitBlueprint, _units, player, _context);
 
         unit.FinishedMoving += OnEntityFinishedMoving;
         unit.Abilities.ExecutionRequested += OnAbilityExecutionRequested;

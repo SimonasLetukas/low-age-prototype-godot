@@ -46,28 +46,28 @@ public partial class ResearchNode : ActiveAbilityNode<
             return string.Empty;
 
         var cost = GetCostForSelectedResearch(focus.ResearchId);
-        var playerStockpile = Registry.GetCurrentPlayerStockpile(OwnerActor.Player);
-        var remainingUpdateCount = Registry.SimulateProductionLength(
+        var playerStockpile = Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player);
+        var remainingUpdateCount = Context.Resources.SimulateProductionLength(
             cost,
             playerStockpile,
             focus.NonConsumableResourcesPaidSoFar,
             1f);
         var remainingUpdateText = remainingUpdateCount == int.MaxValue ? "too many" : remainingUpdateCount.ToString();
         
-        var actualPlayerIncome = Registry.GetActualPlayerIncome(OwnerActor.Player, 1f, 1);
-        var nonConsumableIncome = Registry.GetNonConsumableResources(actualPlayerIncome);
-        var nonConsumableCost = Registry.GetNonConsumableResources(cost);
+        var actualPlayerIncome = Context.Resources.GetActualPlayerIncome(OwnerActor.Player, 1f, 1);
+        var nonConsumableIncome = Context.Resources.GetNonConsumableResources(actualPlayerIncome);
+        var nonConsumableCost = Context.Resources.GetNonConsumableResources(cost);
         var filteredIncome = nonConsumableIncome
             .Where(i => nonConsumableCost.Any(c => c.Resource.Equals(i.Resource)))
             .ToList();
         
-        var appliedIncomeText = Registry.StringifyResources(filteredIncome);
-        var remainingCostText = Registry.StringifyResources(Registry.SubtractResources(
+        var appliedIncomeText = Context.Resources.StringifyResources(filteredIncome);
+        var remainingCostText = Context.Resources.StringifyResources(Context.Resources.SubtractResources(
             nonConsumableCost, 
             focus.NonConsumableResourcesPaidSoFar, 
             true));
 
-        var research = Registry.GetResearchById(focus.ResearchId);
+        var research = Context.Research.GetResearchById(focus.ResearchId);
         
         var text = $"Currently researching {research.DisplayName} which will finish in {remainingUpdateText} " +
                    $"turns (with a combined production of {appliedIncomeText}, which is used to cover the " +
@@ -86,9 +86,9 @@ public partial class ResearchNode : ActiveAbilityNode<
     public string GetSelectableItemText(Id selectableItemId)
     {
         var item = Selection.First(x => x.Name.Equals(selectableItemId));
-        var researchItem = Registry.GetResearchById(item.Name);
+        var researchItem = Context.Research.GetResearchById(item.Name);
 
-        if (Registry.GetResearchByPlayer(OwnerActor.Player).Contains(researchItem.Id))
+        if (Context.Research.GetResearchByPlayer(OwnerActor.Player).Contains(researchItem.Id))
         {
             var message = $"Already researched: {researchItem.DisplayName} \n\n" +
                           $"{researchItem.Description}";
@@ -106,12 +106,12 @@ public partial class ResearchNode : ActiveAbilityNode<
         {
             researchNeeded += "\nResearch needed to unlock: ";
             researchNeeded = item.ResearchNeeded.Aggregate(researchNeeded, (current, researchId) 
-                => current + $"{Registry.GetResearchById(researchId).DisplayName}, ");
+                => current + $"{Context.Research.GetResearchById(researchId).DisplayName}, ");
             researchNeeded = researchNeeded.Remove(researchNeeded.Length - 2);
         }
 
-        var stockpile = Registry.GetCurrentPlayerStockpile(OwnerActor.Player);
-        var turnsNeeded = Registry.SimulateProductionLength(item.Cost, stockpile, [], 1);
+        var stockpile = Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player);
+        var turnsNeeded = Context.Resources.SimulateProductionLength(item.Cost, stockpile, [], 1);
         
         var turns = turnsNeeded == int.MaxValue
             ? "too long"
@@ -133,7 +133,7 @@ public partial class ResearchNode : ActiveAbilityNode<
         var item = Selection.First(x => x.Name.Equals(selectableItemId));
         
         var alreadyExists = item.GrayOutIfAlreadyExists 
-                            && Registry.GetResearchByPlayer(OwnerActor.Player).Contains(item.Name);
+                            && Context.Research.GetResearchByPlayer(OwnerActor.Player).Contains(item.Name);
         
         return (item.ResearchNeeded.Any() && researchEnabled) || alreadyExists;
     }
@@ -161,12 +161,13 @@ public partial class ResearchNode : ActiveAbilityNode<
     protected override ValidationResult ValidateActivation(ActivationRequest request) => AbilityValidator.With([
             new AbilityValidator.PlayerHasResearch
             {
+                Research = Context.Research,
                 Player = OwnerActor.Player,
                 ResearchNeeded = Blueprint.ResearchNeeded,
             },
             new AbilityValidator.CorrectTurnPhase
             {
-                CurrentTurnPhase = Registry.GetCurrentPhase(),
+                CurrentTurnPhase = Context.Turns.CurrentPhase,
                 RequiredTurnPhase = Blueprint.TurnPhase,
                 IsRequeued = request.IsRequeued
             },
@@ -178,6 +179,7 @@ public partial class ResearchNode : ActiveAbilityNode<
             },
             new AbilityValidator.HasEnoughConsumableResources
             {
+                Resources = Context.Resources,
                 UseConsumableResources = request.UseConsumableResources,
                 ConsumableCost = GetCostForSelectedResearch(request.ResearchId),
                 Player = OwnerActor.Player
@@ -191,7 +193,7 @@ public partial class ResearchNode : ActiveAbilityNode<
             return [];
 
         var cost = GetCostForSelectedResearch(request.ResearchId);
-        var consumableCost = Registry.GetConsumableResources(cost);
+        var consumableCost = Context.Resources.GetConsumableResources(cost);
         EventBus.Instance.RaiseResourcePaymentRequested(OwnerActor.Player, consumableCost, false);
         return consumableCost;
     }
@@ -212,13 +214,13 @@ public partial class ResearchNode : ActiveAbilityNode<
 
     protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(Focus focus)
     {
-        var nonConsumableCost = Registry.GetNonConsumableResources(Selection
+        var nonConsumableCost = Context.Resources.GetNonConsumableResources(Selection
             .First(x => x.Name.Equals(focus.ResearchId))
             .Cost);
         
         ExecuteNonConsumablePayment(focus, nonConsumableCost);
         
-        return Registry.IsPaymentComplete(nonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
+        return Context.Resources.IsPaymentComplete(nonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
     }
     
     protected override void ExecuteFocus(Focus focus) 
@@ -227,8 +229,8 @@ public partial class ResearchNode : ActiveAbilityNode<
     private IList<Payment> GetCostForSelectedResearch(ResearchId researchId) => Selection
         .FirstOrDefault(s => s.Name.Equals(researchId))?.Cost ?? [];
     
-    private IList<Payment> GetNonConsumableStockpile() => Registry.GetNonConsumableResources(
-        Registry.GetCurrentPlayerStockpile(OwnerActor.Player));
+    private IList<Payment> GetNonConsumableStockpile() => Context.Resources.GetNonConsumableResources(
+        Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player));
     
     public class ActivationRequest : IConsumableAbilityActivationRequest
     {
@@ -249,14 +251,14 @@ public partial class ResearchNode : ActiveAbilityNode<
         public IList<Payment> NonConsumableResourcesPaidSoFar { get; set; } = [];
         public required ResearchId ResearchId { get; init; }
         
-        public IConsumableAbilityActivationRequest ToActivationRequest() => new ActivationRequest
+        public IConsumableAbilityActivationRequest ToActivationRequest(GameContext context) => new ActivationRequest
         {
             IsRequeued = false,
             UseConsumableResources = Reservation.ReservedConsumableResources.Any(),
             ResearchId = ResearchId
         };
 
-        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue() => new ActivationRequest
+        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context) => new ActivationRequest
         {
             IsRequeued = true,
             UseConsumableResources = false,

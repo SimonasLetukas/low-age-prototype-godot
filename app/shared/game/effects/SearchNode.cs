@@ -116,8 +116,8 @@ public class SearchNode : EffectNode, INodeFromBlueprint<Search>
         if (Blueprint.Shape is LowAgeData.Domain.Common.Shape.Map)
             return GetAllEntities();
 
-        var registry = GlobalRegistry.Instance;
-        var mapSize = registry.MapSize;
+        var map = Context.Map;
+        var mapSize = Context.Session.MapSize;
         var positions = Blueprint.Shape
             .ToPositions(centerPoint, mapSize, pointSize, pointRotation)
             .ToList();
@@ -125,12 +125,12 @@ public class SearchNode : EffectNode, INodeFromBlueprint<Search>
         var tiles = Blueprint.Height switch
         {
             _ when Blueprint.Height.Equals(SearchHeight.All) => [
-                .. registry.GetTiles(positions, true), 
-                .. registry.GetTiles(positions, false)
+                .. map.GetTiles(positions, true), 
+                .. map.GetTiles(positions, false)
             ],
-            _ when Blueprint.Height.Equals(SearchHeight.OnlyLowGround) => registry.GetTiles(positions, false),
-            _ when Blueprint.Height.Equals(SearchHeight.OnlyHighGround) => registry.GetTiles(positions, true),
-            _ when Blueprint.Height.Equals(SearchHeight.HighestPossible) => registry.GetHighestTiles(positions),
+            _ when Blueprint.Height.Equals(SearchHeight.OnlyLowGround) => map.GetTiles(positions, false),
+            _ when Blueprint.Height.Equals(SearchHeight.OnlyHighGround) => map.GetTiles(positions, true),
+            _ when Blueprint.Height.Equals(SearchHeight.HighestPossible) => map.GetHighestTiles(positions),
             _ => []
         };
 

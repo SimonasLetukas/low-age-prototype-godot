@@ -11,9 +11,10 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Struct
 {
     private const string ScenePath = @"res://app/shared/game/entities/StructureNode.tscn";
     public static StructureNode Instance() => (StructureNode) GD.Load<PackedScene>(ScenePath).Instantiate();
-    public static StructureNode InstantiateAsChild(Structure blueprint, Node parentNode, Player player)
+    public static StructureNode InstantiateAsChild(Structure blueprint, Node parentNode, Player player, GameContext context)
     {
         var structure = Instance();
+        structure.Context = context;
         parentNode.AddChild(structure);
         
         structure.Player = player;

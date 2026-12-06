@@ -4,7 +4,7 @@ using LowAgeData.Domain.Researches;
 
 /// <summary>
 /// <para>
-/// Exposes current researched items for each player via <see cref="GlobalRegistry"/> or directly. 
+/// Exposes current researched items for each player via <see cref="IResearchQueries"/> (in <see cref="GameContext"/>). 
 /// </para>
 /// <para>
 /// Changes to researched items are raised as events through <see cref="EventBus"/>. Usual places to trigger changes

@@ -12,9 +12,10 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
 {
     private const string ScenePath = @"res://app/shared/game/entities/UnitNode.tscn";
     public static UnitNode Instance() => (UnitNode) GD.Load<PackedScene>(ScenePath).Instantiate();
-    public static UnitNode InstantiateAsChild(Unit blueprint, Node parentNode, Player player)
+    public static UnitNode InstantiateAsChild(Unit blueprint, Node parentNode, Player player, GameContext context)
     {
         var unit = Instance();
+        unit.Context = context;
         parentNode.AddChild(unit);
         
         unit.Player = player;

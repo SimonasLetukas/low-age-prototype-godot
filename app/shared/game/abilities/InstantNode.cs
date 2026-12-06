@@ -57,12 +57,13 @@ public partial class InstantNode : ActiveAbilityNode<
     protected override ValidationResult ValidateActivation(ActivationRequest request) => AbilityValidator.With([
             new AbilityValidator.PlayerHasResearch
             {
+                Research = Context.Research,
                 Player = OwnerActor.Player,
                 ResearchNeeded = Blueprint.ResearchNeeded,
             },
             new AbilityValidator.CorrectTurnPhase
             {
-                CurrentTurnPhase = Registry.GetCurrentPhase(),
+                CurrentTurnPhase = Context.Turns.CurrentPhase,
                 RequiredTurnPhase = Blueprint.TurnPhase,
                 IsRequeued = request.IsRequeued
             },
@@ -78,6 +79,7 @@ public partial class InstantNode : ActiveAbilityNode<
             },
             new AbilityValidator.HasEnoughConsumableResources
             {
+                Resources = Context.Resources,
                 UseConsumableResources = request.UseConsumableResources,
                 ConsumableCost = ConsumableCost,
                 Player = OwnerActor.Player
@@ -105,7 +107,7 @@ public partial class InstantNode : ActiveAbilityNode<
         };
 
     protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(Focus focus) 
-        => Registry.IsPaymentComplete(NonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
+        => Context.Resources.IsPaymentComplete(NonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
 
     protected override void ExecuteFocus(Focus focus)
     {
@@ -131,7 +133,7 @@ public partial class InstantNode : ActiveAbilityNode<
     }
     
     private IEnumerable<Effects> GetEffects() => Effects
-        .Select(effectId => new Effects(effectId, [OwnerActor], OwnerActor.Player, OwnerActor));
+        .Select(effectId => new Effects(Context, effectId, [OwnerActor], OwnerActor.Player, OwnerActor));
 
     public class ActivationRequest : IConsumableAbilityActivationRequest
     {
@@ -150,13 +152,13 @@ public partial class InstantNode : ActiveAbilityNode<
         public required AbilityReservationResult Reservation { get; set; }
         public IList<Payment> NonConsumableResourcesPaidSoFar { get; set; } = [];
         
-        public IConsumableAbilityActivationRequest ToActivationRequest() => new ActivationRequest
+        public IConsumableAbilityActivationRequest ToActivationRequest(GameContext context) => new ActivationRequest
         {
             IsRequeued = false,
             UseConsumableResources = true,
         };
 
-        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue() => new ActivationRequest
+        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context) => new ActivationRequest
         {
             IsRequeued = true,
             UseConsumableResources = true,

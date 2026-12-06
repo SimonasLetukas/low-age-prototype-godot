@@ -109,15 +109,15 @@ public partial class EntityPanel : Control
             var turnPhase = _selectedAbility.TurnPhase;
             var text = _selectedAbility.Description;
             var abilityIsDisabled = _selectedAbility.Disabled;
-            var currentResearch = GlobalRegistry.Instance.GetResearchByPlayer(
-                _selectedAbility.OwnerActor.Player);
+            var context = _selectedAbility.OwnerActor.Context;
+            var currentResearch = context.Research.GetResearchByPlayer(_selectedAbility.OwnerActor.Player);
             var research = _selectedAbility.ResearchNeeded
                 .Where(r => currentResearch.Contains(r) is false)
                 .ToList();
             var cooldown = _selectedAbility.RemainingCooldown;
             var hasAbilityToCancel = _selectedAbility is IActiveAbilityNode { IsActivated: true };
             var hasAbilityToActivate = _selectedAbility is InstantNode instant 
-                                       && instant.TurnPhase.Equals(GlobalRegistry.Instance.GetCurrentPhase())
+                                       && instant.TurnPhase.Equals(context.Turns.CurrentPhase)
                                        && hasAbilityToCancel is false;
             
             _display.SetAbilityStats(name, turnPhase, text, abilityIsDisabled, cooldown, research, 
@@ -267,12 +267,13 @@ public partial class EntityPanel : Control
         if (Players.Instance.IsActionAllowedForCurrentPlayerOn(activeAbility.OwnerActor) is false)
             return false;
         
-        var currentPhase = GlobalRegistry.Instance.GetCurrentPhase();
+        var turns = activeAbility.OwnerActor.Context.Turns;
+        var currentPhase = turns.CurrentPhase;
         if (currentPhase.Equals(activeAbility.TurnPhase) is false)
             return false;
 
         if (activeAbility.TurnPhase.Equals(TurnPhase.Action) 
-            && activeAbility.OwnerActor.Equals(GlobalRegistry.Instance.GetActorInAction()) is false)
+            && activeAbility.OwnerActor.Equals(turns.ActorInAction) is false)
             return false;
 
         return true;

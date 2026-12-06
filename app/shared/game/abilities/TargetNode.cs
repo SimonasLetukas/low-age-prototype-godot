@@ -44,7 +44,7 @@ public partial class TargetNode : ActiveAbilityNode<
 
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster)
     {
-        var mapSize = Registry.MapSize;
+        var mapSize = Context.Session.MapSize;
         return TargetArea.ToPositions(caster, mapSize);
     }
 
@@ -53,7 +53,7 @@ public partial class TargetNode : ActiveAbilityNode<
         var globalPositions = new HashSet<Vector2>();
         foreach (var focus in FocusQueue)
         {
-            var request = focus.ToActivationRequest();
+            var request = focus.ToActivationRequest(Context);
             var effects = GetEffects((ActivationRequest)request);
             foreach (var effect in effects)
             {
@@ -62,7 +62,7 @@ public partial class TargetNode : ActiveAbilityNode<
                 {
                     var globalPosition = target switch
                     {
-                        Tiles.TileInstance tile => Registry.GetGlobalPositionFromMapPosition(tile.Position),
+                        Tiles.TileInstance tile => Context.Map.GetGlobalPositionFromMapPosition(tile.Position),
                         EntityNode entity => entity.GlobalPosition,
                         _ => throw new NotSupportedException($"Unknown {nameof(ITargetable)} type {target.GetType()}")
                     };
@@ -104,12 +104,13 @@ public partial class TargetNode : ActiveAbilityNode<
     protected override ValidationResult ValidateActivation(ActivationRequest request) => AbilityValidator.With([
             new AbilityValidator.PlayerHasResearch
             {
+                Research = Context.Research,
                 Player = OwnerActor.Player,
                 ResearchNeeded = Blueprint.ResearchNeeded,
             },
             new AbilityValidator.CorrectTurnPhase
             {
-                CurrentTurnPhase = Registry.GetCurrentPhase(),
+                CurrentTurnPhase = Context.Turns.CurrentPhase,
                 RequiredTurnPhase = Blueprint.TurnPhase,
                 IsRequeued = request.IsRequeued
             },
@@ -130,6 +131,7 @@ public partial class TargetNode : ActiveAbilityNode<
             },
             new AbilityValidator.HasEnoughConsumableResources
             {
+                Resources = Context.Resources,
                 UseConsumableResources = request.UseConsumableResources,
                 ConsumableCost = ConsumableCost,
                 Player = OwnerActor.Player
@@ -171,26 +173,26 @@ public partial class TargetNode : ActiveAbilityNode<
         if (focus.Reservation.IsReservedFor(Players.Instance.Current) is false)
         {
             if (focus.TargetEntity is not null)
-                Registry.GetEntityById(focus.TargetEntity.Value)?.TargetedBy.Add(this);
+                Context.Entities.GetEntityById(focus.TargetEntity.Value)?.TargetedBy.Add(this);
             
             if (focus.TargetTile is not null)
-                Registry.GetTileFromPoint(focus.TargetTile)?.TargetedBy.Add(this);
+                Context.Map.GetTile(focus.TargetTile)?.TargetedBy.Add(this);
         }
         
-        return Registry.IsPaymentComplete(NonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
+        return Context.Resources.IsPaymentComplete(NonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
     }
 
     protected override void ExecuteFocus(Focus focus)
     {
         if (focus.TargetEntity is not null)
-            Registry.GetEntityById(focus.TargetEntity.Value)?.TargetedBy.Remove(this);
+            Context.Entities.GetEntityById(focus.TargetEntity.Value)?.TargetedBy.Remove(this);
             
         if (focus.TargetTile is not null)
-            Registry.GetTileFromPoint(focus.TargetTile)?.TargetedBy.Remove(this);
+            Context.Map.GetTile(focus.TargetTile)?.TargetedBy.Remove(this);
         
         // Must be after clearing TargetedBy because validation may use this ability to check for
         // targeted ability condition.
-        var effects = GetEffects((ActivationRequest)focus.ToActivationRequest()).ToList();
+        var effects = GetEffects((ActivationRequest)focus.ToActivationRequest(Context)).ToList();
         var validationResult = AbilityValidator
             .With([new AbilityValidator.EffectsValidatorsPass { Effects = effects }])
             .Validate();
@@ -241,7 +243,7 @@ public partial class TargetNode : ActiveAbilityNode<
         
         foreach (var effectId in Effects)
         {
-            var effects = new Effects(effectId, initialTargets, OwnerActor.Player, OwnerActor);
+            var effects = new Effects(Context, effectId, initialTargets, OwnerActor.Player, OwnerActor);
             yield return effects;
         }
     }
@@ -267,20 +269,20 @@ public partial class TargetNode : ActiveAbilityNode<
         public required Guid? TargetEntity { get; init; }
         public required Point? TargetTile { get; init; }
 
-        public IConsumableAbilityActivationRequest ToActivationRequest() => new ActivationRequest
+        public IConsumableAbilityActivationRequest ToActivationRequest(GameContext context) => new ActivationRequest
         {
             IsRequeued = false,
             UseConsumableResources = Reservation.ReservedConsumableResources.Any(),
-            TileToTarget = TargetTile is null ? null : GlobalRegistry.Instance.GetTileFromPoint(TargetTile),
-            EntityToTarget = TargetEntity is null ? null : GlobalRegistry.Instance.GetEntityById(TargetEntity.Value),
+            TileToTarget = TargetTile is null ? null : context.Map.GetTile(TargetTile),
+            EntityToTarget = TargetEntity is null ? null : context.Entities.GetEntityById(TargetEntity.Value),
         };
 
-        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue() => new ActivationRequest
+        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context) => new ActivationRequest
         {
             IsRequeued = true,
             UseConsumableResources = false,
-            TileToTarget = TargetTile is null ? null : GlobalRegistry.Instance.GetTileFromPoint(TargetTile),
-            EntityToTarget = TargetEntity is null ? null : GlobalRegistry.Instance.GetEntityById(TargetEntity.Value),
+            TileToTarget = TargetTile is null ? null : context.Map.GetTile(TargetTile),
+            EntityToTarget = TargetEntity is null ? null : context.Entities.GetEntityById(TargetEntity.Value),
         };
 
         private bool Equals(Focus other) => Equals(TargetEntity, other.TargetEntity) 

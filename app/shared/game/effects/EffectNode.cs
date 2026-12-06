@@ -37,7 +37,7 @@ public abstract class EffectNode(
     public ValidationResult Validate()
     {
         var result = ValidationHandler
-            .Validate(Blueprint.Validators)
+            .Validate(Blueprint.Validators, Context)
             .With(FoundTargets)
             .With(History)
             .Handle();
@@ -63,7 +63,9 @@ public abstract class EffectNode(
     
     protected virtual IList<ITargetable> GetOriginTargets(EntityNode originEntity) => [originEntity];
     
-    protected static IList<EntityNode> GetAllEntities() => GlobalRegistry.Instance.GetEntities().ToList();
+    protected GameContext Context => History.Context;
+    
+    protected IList<EntityNode> GetAllEntities() => Context.Entities.GetEntities().ToList();
     
     private IList<ITargetable> GetTargets(Location location, IList<ITargetable> initialTargets, EntityNode? initiator)
     {

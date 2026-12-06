@@ -53,18 +53,12 @@ public partial class Game : Node2D, IGameSession
         
         // Before any child's _Ready (children are readied first), so they can already use the context.
         Context = CreateContext();
-        GlobalRegistry.Instance.SetContext(Context);
+        GetNode<Resources>(nameof(Resources)).SetContext(Context);
     }
 
     public override void _Ready()
     {
         Turns = GetNode<Turns>(nameof(Turns));
-    }
-
-    public override void _ExitTree()
-    {
-        GlobalRegistry.Instance.ClearContext(Context);
-        base._ExitTree();
     }
 
     /// <summary>

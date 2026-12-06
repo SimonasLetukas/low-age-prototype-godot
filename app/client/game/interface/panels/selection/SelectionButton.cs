@@ -49,7 +49,7 @@ public partial class SelectionButton : BaseButton
         }
         else
         {
-            var research = GlobalRegistry.Instance.GetResearchById((ResearchId)selectionId);
+            var research = Data.Instance.GetResearchBlueprintById((ResearchId)selectionId);
             if (research?.Sprite != null)
                 SetIcon(GD.Load<Texture2D>(research.Sprite));
         }
