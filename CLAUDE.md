@@ -1,0 +1,113 @@
+# CLAUDE.md — The Low Age (prototype)
+
+Competitive, asymmetric, turn-based war game (simultaneous **planning phase** + initiative-driven **action phase**) on a
+large square-tile map. Online multiplayer with an authoritative relay server. Built in **Godot 4.5.1 (.NET) + C# on
+.NET 10**. Visual fidelity is deliberately out of scope ("prototype"); the current focus is **adding missing game
+content** (units, structures, abilities, behaviours, effects), each addition usually building on the previous one.
+
+Deeper reference (read the relevant one before working in that area):
+
+| Doc | When |
+|---|---|
+| [docs/claude/architecture.md](docs/claude/architecture.md) | Networking, game events, turns, startup, autoloads, layering |
+| [docs/claude/gameplay-systems.md](docs/claude/gameplay-systems.md) | Abilities / behaviours / effects / validators / filters, implementation status |
+| [docs/claude/data-pipeline.md](docs/claude/data-pipeline.md) | Adding or changing content in `data/`, regenerating `data.json` |
+| [docs/claude/testing.md](docs/claude/testing.md) | Running .NET and Godot-hosted tests, testing strategy and roadmap |
+| [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
+| [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets |
+
+Skills: `/add-content` (new ability/behaviour/effect end-to-end), `/add-game-event`, `/verify`.
+
+## Commands
+
+```powershell
+dotnet build LowAge.csproj                       # game (also what Godot runs); 0 errors expected, ~200 warnings are normal
+dotnet run --project data/LowAgeData.csproj      # regenerate data/data.json from data/Collections — ALWAYS after editing data/
+dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # pure .NET tests (no Godot runtime)
+```
+
+Godot-hosted tests (tests that create nodes or call `GD.*`), see testing.md:
+
+```powershell
+dotnet build tests/LowAgeTests.csproj
+& "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll" [name-filter...]
+```
+
+Note: the test project's output path is `../../.mono/xUnitTests/...` i.e. **outside** the repo (`C:\Repos\.mono`).
+
+## Repository layout
+
+```
+app/startup      Entry scene; routes to client / server / DebugQuickStart by OS feature tag
+app/client       Client-only: menus, lobby, ClientGame, map rendering, camera, mouse, UI (interface/)
+app/server       Server-only: ServerLobby, ServerGame (event relay + phase coordination), map Creator
+app/shared       Used by both: Game base, game rules as Godot nodes (game/abilities|behaviours|effects|entities|...),
+                 static/ autoloads (Data, Client, Server, EventBus, GlobalRegistry, Players, Config, ...)
+data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json
+common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
+pathfinding/     Pure .NET pathfinding libraries (+ their own test projects)
+tests/           xUnit tests (LowAgeTests.csproj); RiderTestRunner/ hosts them inside Godot
+docs/            *.excalidraw diagrams (abilities, turns) + docs/claude/ (these AI-facing docs)
+assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
+```
+
+## Architecture rules (follow these)
+
+1. **Layering — engine vs. core.** Long-term goal: decouple core game rules from Godot so the engine (or 2D→3D) can be
+   swapped. *Core* = game rules/state; it should be plain .NET with C# patterns. *Outer/engine* layer = Godot-facing code
+   (input, rendering, scenes, networking transport). Today most rules still live in Godot nodes under `app/shared/game`;
+   when adding new rule logic, **prefer plain C# classes** (like `ActionEconomy`, `Effects`, `EffectNode`) that nodes
+   delegate to, and keep Godot APIs out of them where practical. Don't do large refactors toward this unasked — propose.
+2. **C# events, not Godot signals.** Use `public event Action<...> Name = delegate { };` and raise directly. Godot
+   signals are allowed **only at the engine boundary** where Godot exposes them (e.g. `Mouse` input signals,
+   `Multiplayer.PeerDisconnected`, `ToSignal(..., "ready")`). Anything inward from there uses actions.
+3. **Always unsubscribe.** Every `+=` in `_Ready`/`ConnectSignals`/`Initialize` gets a matching `-=` in `_ExitTree`
+   (or the corresponding teardown).
+4. **Game state changes only through game events** (`IGameEvent`). A client action that changes shared state must be
+   raised as an event → `RegisterNewGameEvent` → server relays to all peers → each peer's `ExecuteGameEvent` applies it.
+   Never mutate shared state directly from input/UI. Events must be **deterministic** to replay (saves are event lists);
+   use `SharedRandom` (server-seeded), never `System.Random`/`GD.Randi` for rules. Events are JSON-serialized with
+   `TypeNameHandling.Auto` → `init` properties, `required` where appropriate, `Guid Id { get; init; } = Guid.NewGuid()`.
+5. **`EventBus` / `GlobalRegistry` are known-unclean necessities.** Use the existing ones where they already serve the
+   need; prefer direct wiring (parent subscribes to child events) for new code. Do **not** restructure them without
+   first discussing alternatives with the user.
+6. **Content is data-driven.** Units/structures/abilities/effects/behaviours are defined in `data/` (C# → `data.json`),
+   then a runtime node implements the *type* (e.g. `Instant` → `InstantNode`). New content of an existing type is
+   usually data-only. See data-pipeline.md.
+7. **Text docs are the source of truth; diagrams are for humans.** When you change a process shown in
+   `docs/abilities.excalidraw` or `docs/turns.excalidraw`, update the diagram too (text elements in the JSON), and
+   keep `docs/claude/*` in sync with architectural changes.
+8. **No leftovers.** Don't commit `*.orig`, `*.old`, backup/temp files, dead projects or commented-out experiments;
+   delete them when found (mention it).
+
+## Code conventions
+
+- Godot scripts: `public partial class X : Node...`; one class per file, file name = class name. Scenes sit next to
+  their script (`X.tscn`). Folders are kebab-case.
+- Scene factories: `const string ScenePath = @"res://..."`, `private static X Instance() => (X)GD.Load<PackedScene>(ScenePath).Instantiate();`,
+  `public static X InstantiateAsChild(..., Node parentNode)` which adds the child **then** initializes it.
+- Child lookup: `GetNode<T>(nameof(T))` / `GetNode<T>($"{nameof(T)}")` — node names match type names.
+- Autoload singletons: `public static X Instance = null!;` + `Instance ??= this;` in `_Ready`.
+- Nullable enabled. Late-initialized members use `= null!`. Prefer `is false`, `is null`, `is not null` over `!`/`==`.
+- Collections: `IList<T>` properties, `[]` collection expressions, LINQ freely.
+- Logging: `Log.Info(nameof(Class), nameof(Method), message)` / `Log.Error(...)`; guard chatty logs with
+  `if (Log.DebugEnabled)` / `Log.VerboseDebugEnabled`. (Older code uses `GD.Print` — don't spread it.)
+- Validation returns `ValidationResult` (`Valid` / `Invalid(message)`), not exceptions; UI surfaces messages via
+  `EventBus.RaiseValidationError`.
+- IDs are value objects in `data/Domain/**/XxxId.cs`: `new AbilityId($"{nameof(Faction)}{nameof(Name)}".ToKebabCase(), true)`.
+- Spelling follows the codebase's British English (`Behaviour`, `Armoured`, `labour`); custom words are in
+  `LowAge.sln.DotSettings`.
+
+## Workflow
+
+- Work on a **feature branch** (`feature/...`, `fix/...`, `chore/...`); never commit directly to `main`.
+- Commit messages: one line of semicolon-separated items in past tense, e.g.
+  `Implemented Camou's Silent Assassin ability; Fixed issue with ...; Leader's X duration increased ...`.
+- Editing `.tscn` by hand is allowed (keep `uid`s/ext_resource ids consistent; new `.cs` files get a `.cs.uid` from
+  Godot — let the editor/build create it, don't invent one).
+- **Definition of done** for a feature:
+  1. `dotnet build LowAge.csproj` has 0 errors; `data.json` regenerated if `data/` changed (commit both).
+  2. Relevant tests pass (pure .NET; Godot-hosted if touched); add tests for new pure logic.
+  3. Diagrams/docs updated if a process changed.
+  4. Tell the user **step-by-step manual verification** in-game (which faction/unit, what to click, what to expect,
+     incl. multiplayer/second-client and save/load aspects when relevant). The user tests in-game and can share logs.

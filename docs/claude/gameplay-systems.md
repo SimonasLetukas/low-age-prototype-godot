@@ -1,0 +1,101 @@
+# Gameplay systems (rules engine)
+
+Content is defined as data (`data/Domain` types + `data/Collections` instances → `data.json`). At runtime each data
+*type* has a C# implementation in `app/shared/game`. The vocabulary below matches both sides.
+
+## Entities
+
+`data`: `Entity` → `Actor` (has stats, abilities, faction) → `Unit` / `Structure`; plus `Doodad` (scenery).
+Runtime: `EntityNode` → `ActorNode` → `UnitNode` / `StructureNode` (`app/shared/game/entities`). Each actor has
+children `Abilities` and `Behaviours` containers, `ActionEconomy` (pure class: move / melee / ranged / ability actions
+per phase), stats (`StatNode`, `CombatStatNode`, `AttackStatNode` in `misc/stats`). Structures can be multi-tile and
+rotatable. `Entities` (client map) owns all entities, creation, selection and turns ability requests into game events.
+
+## Abilities (`app/shared/game/abilities`)
+
+Data type → runtime node, wired in `Abilities.PopulateFromBlueprint` (a `switch` — unimplemented types are silently
+skipped, which is how not-yet-implemented abilities are hidden):
+
+| Data (`data/Domain/Abilities`) | Runtime | Notes |
+|---|---|---|
+| `Build` | `BuildNode` | Planning; placement area, helpers, payment progress, candidate entities |
+| `Instant` | `InstantNode` | Executes effects on self immediately (or at phase), validators re-checked at execution |
+| `Passive` | `PassiveNode` | No button use; periodic `Search`, on-hit effects, on-birth effects, on-build behaviour |
+| `Research` | `ResearchNode` | Selection of researchable items, progress per player |
+| `Target` | `TargetNode` | Target area/entity selection, then effects |
+| `Toggle` | `ToggleNode` | **Node exists but is not wired** in `PopulateFromBlueprint` |
+| `Produce` | — | **Not implemented** |
+
+Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (generic base: blueprint, cooldown
+`EndsAtNode`, costs, `FocusQueue`, `Disabled`) → `ActiveAbilityNode<...>` (action economy, resource reservation /
+payment / refunds, requeue between phases, cancellation, "working on" state) → concrete nodes. Each concrete node
+defines nested `ActivationRequest`, `PreProcessingResult`, `Focus` classes.
+
+Lifecycle (see `docs/abilities.excalidraw` per type): **Activate** (`ValidateActivation` via `AbilityValidator.With([...])`
+→ pre-process → reserve resources/action → create & record focus) → **Execution request** (owner raises
+`ExecutionRequested` → `Entities` → `AbilityExecutionRequestedEvent` to all peers) → **Pre-payment / Payment /
+Post-payment** → **Execute focus** (run effects, start cooldown) → **Requeue** at phase/action boundaries or **Cancel**
+(refund, remove focus, stop working on it). Execution completion is acknowledged by every client
+(`AbilityExecutionCompletedEvent`) so the server can gate phase/action transitions.
+
+`AbilityValidator` provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`, `ActorHasEnoughAction`,
+`CooldownCompleted`, `HasEnoughConsumableResources`, `EffectsValidatorsPass`, ...). Add new checks there.
+
+## Effects (`app/shared/game/effects`)
+
+Effects are **plain C# classes** (not nodes). `Effects` is an effect *chain* (history): an ability starts a chain;
+effects/behaviours extend it. `Effects.CreateEffect` is a `switch` mapping data type → `XxxNode`:
+
+| Implemented | Not implemented yet (data exists) |
+|---|---|
+| `ApplyBehaviour`, `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search` | `CreateEntity`, `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour`, `Teleport` |
+
+`EffectNode` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
+(initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
+`Validate()` (blueprint `Validators` via `ValidationHandler`) → `Execute()`.
+
+## Behaviours (`app/shared/game/behaviours`)
+
+Status effects / traits attached to entities. `Behaviours.Add` `switch` (data type → node):
+
+| Implemented | Not implemented yet |
+|---|---|
+| `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock`, `Tether`, `Wait` |
+
+`BehaviourNode` base: duration (`EndsAt` → `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
+`Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
+`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. `IPathfindingUpdatable` behaviours notify
+pathfinding via `EventBus.PathfindingUpdating`.
+
+## Logic: validators, conditions, triggers, filters (`app/shared/game/misc`)
+
+- `Validator` = list of `Condition`s (**any** passes) + filters. Multiple validators on an item = **all** must pass.
+- `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
+  `ResourceCondition`, `TileCondition`, `MaskCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
+  `ConditionFlag`s. Runtime: `misc/logic/ValidationHandler` (fluent: `Validate(...).With(targets).With(history).Handle()`).
+- `Trigger` = `Event` (+ validators). Runtime: `misc/logic/TriggerHandler`. Events: `OriginIsDestroyed`,
+  `EntityIsAttacked`, `EntityStartedActionPhase`, `PlayerResourcesStockpileUpdated`, ... (see `data/Domain/Logic/Event.cs`).
+- Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
+  `misc/filters/FilterEvaluator` with `FilterContext` (initiator, player, chain).
+- **When data uses a flag/event/condition not handled by the handlers, it silently does nothing** — check the handler
+  `switch`es when implementing content.
+
+## Other building blocks
+
+- `EndsAt` / `EndsAtNode` — durations & cooldowns expressed in turns/phases/actions; `GetText()` for UI.
+- `Amount` / `AmountNode` — numeric values that can scale (multipliers by flags).
+- Modifications (`StatModification`, `AttackModification`, ...) applied/restored via `ModificationApplier/Restorer`.
+- Resources (`app/shared/game/resources`): `Resources` (per-player stockpile, income providers), `ResourceCalculator`
+  (pure payment/income math), `IncomeProvider`. Consumable vs non-consumable (e.g. population) resources; payment can
+  be spread over turns.
+- `Researches` — per-player research state.
+- Map/tiles: `ClientMap`, `Tiles` (`TileInstance` implements `ITargetable`), multi-level (high ground / ascendables),
+  `pathfinding/` libraries, fog of war via shadowcasting.
+
+## Typical "add content" outcomes
+
+1. New unit/structure/ability using only implemented types → **data-only change** (+ regenerate `data.json`, sprites).
+2. Needs a new flag/condition/event/filter → data + handler `switch` case.
+3. Needs a not-yet-implemented effect/behaviour/ability type → new runtime class + `switch` registration (+ UI if it
+   has a button/selection) + possibly a new game event.
+Use the `/add-content` skill for the checklist.

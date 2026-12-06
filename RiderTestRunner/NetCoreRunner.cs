@@ -28,11 +28,23 @@ namespace RiderTestRunner
                 textNode.Text += Environment.NewLine + arg;
             }
 
-            if (OS.GetCmdlineArgs().Length < 4)
-                return;
-            
-            var unitTestArgs = OS.GetCmdlineArgs()[4].Split(new[] {' '}, StringSplitOptions.RemoveEmptyEntries).ToArray();
-            _runnerAssemblyPath = OS.GetCmdlineArgs()[2];
+            string[] unitTestArgs;
+            var userArgs = OS.GetCmdlineUserArgs();
+            if (userArgs.Length > 0)
+            {
+                // Command-line mode (args after "--"): <test assembly with Main> [args passed to its Main...]
+                _runnerAssemblyPath = userArgs[0];
+                unitTestArgs = userArgs.Skip(1).ToArray();
+            }
+            else
+            {
+                // Rider mode
+                if (OS.GetCmdlineArgs().Length < 4)
+                    return;
+
+                unitTestArgs = OS.GetCmdlineArgs()[4].Split(new[] {' '}, StringSplitOptions.RemoveEmptyEntries).ToArray();
+                _runnerAssemblyPath = OS.GetCmdlineArgs()[2];
+            }
             
             var runnerLoadContext = AssemblyLoadContext.GetLoadContext(Assembly.GetExecutingAssembly());
             runnerLoadContext?.LoadFromAssemblyPath(_runnerAssemblyPath);
@@ -42,8 +54,8 @@ namespace RiderTestRunner
 
             var thread = new Thread(() =>
             {
-                AppDomain.CurrentDomain.ExecuteAssembly(_runnerAssemblyPath, unitTestArgs);
-                GetTree().Quit();
+                var exitCode = AppDomain.CurrentDomain.ExecuteAssembly(_runnerAssemblyPath, unitTestArgs);
+                Callable.From(() => GetTree().Quit(exitCode)).CallDeferred();
             });
             thread.Start();
 
