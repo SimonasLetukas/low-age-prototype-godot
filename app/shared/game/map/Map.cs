@@ -7,11 +7,8 @@ using LowAgeData.Domain.Common;
 /// </summary>
 public partial class Map : Node2D, ITurnQueries
 {
-	protected TurnPhase CurrentPhase { get; private set; } = null!;
-	protected ActorNode? ActorInAction { get; private set; }
-
-	TurnPhase ITurnQueries.CurrentPhase => CurrentPhase;
-	ActorNode? ITurnQueries.ActorInAction => ActorInAction;
+	public TurnPhase CurrentPhase { get; private set; } = null!;
+	public ActorNode? ActorInAction { get; private set; }
 	
 	public override void _Ready()
 	{

@@ -129,14 +129,7 @@ public partial class Resources : Node2D, IResourceQueries
         return turnsNeeded;
     }
 
-    (IList<Payment> ResourcesSpent, IList<Payment> UpdatedPayment) IResourceQueries.SimulatePayment(IList<Payment> cost,
-        IList<Payment> stockpile, IList<Payment> paidSoFar, float efficiencyFactor)
-        => SimulatePayment(cost, stockpile, paidSoFar, efficiencyFactor);
-
-    bool IResourceQueries.IsPaymentComplete(IList<Payment> cost, IList<Payment> paidSoFar) 
-        => IsPaymentComplete(cost, paidSoFar);
-
-    public static (IList<Payment> ResourcesSpent, IList<Payment> UpdatedPayment) SimulatePayment(
+    public (IList<Payment> ResourcesSpent, IList<Payment> UpdatedPayment) SimulatePayment(
         IList<Payment> cost, IList<Payment> stockpile, IList<Payment> paidSoFar, float efficiencyFactor)
     {
         if (Log.DebugEnabled)
@@ -156,7 +149,7 @@ public partial class Resources : Node2D, IResourceQueries
             ResourceCalculator.ToList(updatedPayment));
     }
 
-    public static bool IsPaymentComplete(IList<Payment> cost, IList<Payment> paidSoFar) => ResourceCalculator
+    public bool IsPaymentComplete(IList<Payment> cost, IList<Payment> paidSoFar) => ResourceCalculator
         .IsPaymentComplete(
             ResourceCalculator.ToDictionary(cost),
             ResourceCalculator.ToDictionary(paidSoFar));
