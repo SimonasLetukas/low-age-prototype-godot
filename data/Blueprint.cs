@@ -23,6 +23,17 @@ namespace LowAgeData
         public IList<Effect> Effects { get; set; } = null!;
         public IList<Behaviour> Behaviours { get; set; } = null!;
         public IList<Mask> Masks { get; set; } = null!;
+
+        /// <summary>
+        /// Short, line-ending independent hash of the serialized blueprint (data.json contents). Identifies which
+        /// content definitions a save was created with.
+        /// </summary>
+        public static string ComputeHash(string blueprintJson)
+        {
+            var normalized = blueprintJson.Replace("\r\n", "\n");
+            var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(normalized));
+            return Convert.ToHexString(hash)[..12].ToLowerInvariant();
+        }
     }
 
     public class EntityBlueprint

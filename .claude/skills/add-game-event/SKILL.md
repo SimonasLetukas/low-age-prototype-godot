@@ -29,5 +29,7 @@ simulates. Saves are lists of serialized events, so events must replay determini
 5. **Server**: if the server must react (aggregate, gate phase transitions, emit a response), add a `case` in
    `ServerGame.ExecuteGameEvent` + `HandleEvent`; emit server events via `OnRegisterServerEvent`.
 6. **Saves/replay**: make sure replay during `LoadingSavedGame` behaves (registering is suppressed while loading;
-   handlers still run). Mention to the user that changing existing event schemas breaks old saves.
+   handlers still run). Adding a *new* event type is compatible with old saves. **Changing an existing event's shape
+   requires bumping `Constants.GameVersion`** (saves store `GameVersion` + `DataHash`) and telling the user old saves
+   may no longer replay.
 7. Update `docs/turns.excalidraw` / `docs/claude/architecture.md` if the turn handshake changed. Run `/verify`.
