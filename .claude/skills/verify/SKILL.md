@@ -26,7 +26,8 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
 5. Save replay regression check (whenever game rules, entities, abilities, turns, resources or loading changed —
    i.e. almost always; run in the background, takes a few minutes):
    `./tools/save-replay/Invoke-SaveReplay.ps1` → every save `clean`, baseline `match`. Add `-CheckDeterminism
-   -AllPerspectives` for changes touching randomness, ordering, turns or anything player-dependent. If a baseline
+   -AllPerspectives -CheckLiveDelivery` for changes touching randomness, ordering, turns, event handling, networking
+   or anything player-dependent. If a baseline
    differs: read the `.diff` files in `%TEMP%\lowage-save-replay`; if the difference is the intended effect of the
    change, run with `-UpdateBaselines`, commit the updated `tests/save-replay/baselines/*.json` and explain the
    differences in the PR; otherwise it's a regression — fix it. Never update baselines just to make the check pass.

@@ -49,7 +49,7 @@ copies kept apart from the `saves` folder the game auto-saves into. Branch-speci
 ```powershell
 dotnet build LowAge.csproj
 ./tools/save-replay/Invoke-SaveReplay.ps1                                  # classify + compare with baselines (exit 1 on failure)
-./tools/save-replay/Invoke-SaveReplay.ps1 -CheckDeterminism -AllPerspectives   # + replay twice / as every player
+./tools/save-replay/Invoke-SaveReplay.ps1 -CheckDeterminism -AllPerspectives -CheckLiveDelivery   # + extra checks
 ./tools/save-replay/Invoke-SaveReplay.ps1 -UpdateBaselines                 # ONLY after an intended behaviour change
 # other options: -SavesPath <dir>, -Filter "name*.save", -TimeoutSeconds <n>, -NoSnapshots, -BaselineDir <dir>
 ```
@@ -84,13 +84,24 @@ the differences in the PR description.
 - **Determinism / perspectives**: `-CheckDeterminism` replays twice; `-AllPerspectives` replays as every player (the
   perspective player becomes `Players.Current`) and compares *shared* snapshots (`--shared-snapshot`): during the
   planning phase they omit the ability action, working-on entries and build helpers reserved by queued planning
-  abilities, which by design exist only on the owner's client until planning ends. Any other difference is a bug:
+  abilities, which by design exist only on the owner's client until planning ends; they also omit `InPlacement` /
+  `Candidate` entities (transient, local to the placing client, random IDs). Any other difference is a bug:
   non-deterministic rules or rules that depend on the local player would desync multiplayer games.
-- Found and fixed with this (2026-12-06): replays were non-deterministic because `Turns` raises
-  `PhaseStarted`/`ActionStarted` deferred, and the time-budgeted replay loop executed further events before those
-  deferred handlers ran (income, requeues, cooldowns). The loop now stops a batch while
-  `Turns.HasPendingDeferredEvents`. Live games can hit the same ordering problem when several events arrive in one
-  frame — see architecture.md.
+- **Live delivery** (`-CheckLiveDelivery`, runner `--live-delivery one|all|random:<seed>`): instead of loading, the
+  save's events are fed through the live receive path (`ClientGame.OnNewGameEventRegistered`) one per frame, all in one
+  frame and in random 1-8 batches, as if received over the network; the shared end states must be identical. This is
+  not the same state as a loaded save (rules guarded by "loading a saved game" behave live), so it's compared between
+  delivery patterns, not with the baselines. To find where a divergence starts, bisect with the runner's
+  `--max-events <n>` (deliver only the first n events) and compare `one` vs `all` shared snapshots.
+- Known sporadic engine noise (2026-12-06, seen once in ~80 runs, not reproducible): `InvalidOperationException:
+  Handle is not initialized` from Godot's `ScriptManagerBridge.SwapGCHandleForType` while `ResourcePanel._Ready`
+  instantiates UI — before any event is delivered. If it recurs often, investigate rather than filter it.
+- Found and fixed with these checks (2026-12-06): `Turns` raises `PhaseStarted`/`ActionStarted` deferred, and both
+  save loading and live event receipt could execute further events before those deferred handlers ran (income,
+  requeues, cooldowns), making outcomes depend on frame timing / packet batching (non-deterministic replays,
+  potential multiplayer desyncs). All client events now go through `Game`'s ordered queue, which stops while
+  `Turns.HasPendingDeferredEvents` — see architecture.md. Before the fix, live delivery of the same events gave up to
+  three different end states per save.
 - Saves created before 2026-12-06 carry no `GameVersion`/`DataHash`, so a replay can diverge from how the game was
   originally played without errors; that's acceptable for characterization (the baseline is what *today's* code does).
 

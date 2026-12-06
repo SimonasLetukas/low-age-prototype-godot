@@ -15,11 +15,14 @@
       Perspectives - with -AllPerspectives the save is replayed as every player; their shared snapshots (without
                      planning-phase intent known only to its owner) must be identical. Differences mean rules
                      depend on the local player and would desync multiplayer games.
+      LiveDelivery - with -CheckLiveDelivery the events are fed through the live receive path (as if received over
+                     the network) one per frame, all at once and in random batches; shared end states must be
+                     identical, otherwise the outcome depends on network timing (desync risk).
     Build the game first (dotnet build LowAge.csproj). See docs/claude/testing.md. Exit code 1 if anything failed.
 
 .EXAMPLE
     ./tools/save-replay/Invoke-SaveReplay.ps1                               # verify against baselines
-    ./tools/save-replay/Invoke-SaveReplay.ps1 -CheckDeterminism -AllPerspectives
+    ./tools/save-replay/Invoke-SaveReplay.ps1 -CheckDeterminism -AllPerspectives -CheckLiveDelivery
     ./tools/save-replay/Invoke-SaveReplay.ps1 -UpdateBaselines              # after an intended behaviour change
     ./tools/save-replay/Invoke-SaveReplay.ps1 -SavesPath <dir> -Filter "camou*.save" -NoSnapshots
 #>
@@ -34,6 +37,7 @@ param(
     [switch]$UpdateBaselines,
     [switch]$CheckDeterminism,
     [switch]$AllPerspectives,
+    [switch]$CheckLiveDelivery,
     [switch]$NoSnapshots
 )
 
@@ -59,7 +63,7 @@ function Get-FolderFingerprint {
 }
 
 # Runs one replay in its own Godot process; returns status, problems and (optionally) the snapshot path.
-function Invoke-Replay([System.IO.FileInfo]$Save, [int]$Player, [string]$Tag) {
+function Invoke-Replay([System.IO.FileInfo]$Save, [int]$Player, [string]$Tag, [string]$LiveDelivery = $null) {
     $stdout = Join-Path $OutDir "$($Save.BaseName).$Tag.out.log"
     $stderr = Join-Path $OutDir "$($Save.BaseName).$Tag.err.log"
     $snapshot = if ($NoSnapshots) { $null } else { Join-Path $OutDir "$($Save.BaseName).$Tag.json" }
@@ -68,6 +72,7 @@ function Invoke-Replay([System.IO.FileInfo]$Save, [int]$Player, [string]$Tag) {
 
     $userArgs = @("--save", "`"$($Save.FullName)`"", "--timeout", "$TimeoutSeconds")
     if ($Player -ge 0) { $userArgs += @("--player", "$Player") }
+    if ($LiveDelivery) { $userArgs += @("--live-delivery", $LiveDelivery) }
     if ($snapshot) { $userArgs += @("--snapshot", "`"$snapshot`"", "--shared-snapshot", "`"$sharedSnapshot`"") }
     $arguments = @("--headless", "--path", "`"$projectPath`"", "res://tools/save-replay/SaveReplayRunner.tscn", "--") + $userArgs
 
@@ -130,7 +135,7 @@ $results = @()
 foreach ($save in $saves) {
     $result = [ordered]@{
         Save = $save.Name; Class = ""; Status = ""; Events = $null; Seconds = $null; SaveVersion = $null;
-        Baseline = "-"; Determinism = "-"; Perspectives = "-"; Problems = @()
+        Baseline = "-"; Determinism = "-"; Perspectives = "-"; LiveDelivery = "-"; Problems = @()
     }
 
     if ($save.Length -eq 0) {
@@ -187,12 +192,35 @@ foreach ($save in $saves) {
             $result.Perspectives = if ($differences.Count -gt 0) { "DIFFERS (" + ($differences -join "; ") + ")" }
                                    else { "same ($($players.Count) players)" }
         }
+
+        if ($CheckLiveDelivery) {
+            # Feed the events through the live receive path in different per-frame batch sizes; the shared end state
+            # must not depend on how events arrive (otherwise multiplayer clients could desync).
+            $deliveries = @()
+            foreach ($mode in @("one", "all", "random:1", "random:2")) {
+                $live = Invoke-Replay -Save $save -Player -1 -Tag ("live-" + $mode.Replace(":", "")) -LiveDelivery $mode
+                $deliveries += [pscustomobject]@{ Mode = $mode; Run = $live }
+            }
+            $reference = $deliveries[0]
+            $differences = @()
+            foreach ($delivery in ($deliveries | Select-Object -Skip 1)) {
+                $diff = if (-not $reference.Run.SharedSnapshot) { "reference run failed ($($reference.Run.Status))" }
+                        elseif (-not $delivery.Run.SharedSnapshot) { "no snapshot ($($delivery.Run.Status))" }
+                        else { Compare-Snapshot $reference.Run.SharedSnapshot $delivery.Run.SharedSnapshot `
+                                   "$($save.BaseName).live-$($delivery.Mode.Replace(':', ''))" }
+                if ($diff) { $differences += "$($delivery.Mode) vs one: $diff" }
+            }
+            $liveProblems = @($deliveries | ForEach-Object { $_.Run.Problems } | Where-Object { $_ })
+            if ($liveProblems.Count -gt 0) { $differences += "problems logged: $($liveProblems[0])" }
+            $result.LiveDelivery = if ($differences.Count -gt 0) { "DIFFERS (" + ($differences -join "; ") + ")" }
+                                   else { "same (one/all/random)" }
+        }
     }
 
     $results += [pscustomobject]$result
-    Write-Host ("{0,-8} {1} ({2}, {3} events, {4}s, saved with {5}) baseline: {6}; determinism: {7}; perspectives: {8}" -f `
+    Write-Host ("{0,-8} {1} ({2}, {3} events, {4}s, saved with {5}) baseline: {6}; determinism: {7}; perspectives: {8}; live delivery: {9}" -f `
         $result.Class, $save.Name, $result.Status, $result.Events, $result.Seconds, $result.SaveVersion,
-        $result.Baseline, $result.Determinism, $result.Perspectives)
+        $result.Baseline, $result.Determinism, $result.Perspectives, $result.LiveDelivery)
 }
 
 $changes = Compare-Object -ReferenceObject @($fingerprintBefore) -DifferenceObject @(Get-FolderFingerprint)
@@ -206,7 +234,7 @@ $results | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $OutDir "summa
 Write-Host ""
 $results | Group-Object Class | ForEach-Object { Write-Host ("{0}: {1}" -f $_.Name, $_.Count) }
 $failed = @($results | Where-Object {
-    $_.Class -ne "clean" -or "$($_.Baseline)$($_.Determinism)$($_.Perspectives)" -match "DIFFERS"
+    $_.Class -ne "clean" -or "$($_.Baseline)$($_.Determinism)$($_.Perspectives)$($_.LiveDelivery)" -match "DIFFERS"
 })
 Write-Host ("{0} of {1} saves failed verification. Logs, snapshots and diffs: {2}" -f $failed.Count, $results.Count, $OutDir)
 if ($failed.Count -gt 0) { exit 1 }

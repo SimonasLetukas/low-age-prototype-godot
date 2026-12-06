@@ -25,6 +25,8 @@ simulates. Saves are lists of serialized events, so events must replay determini
 3. **Raise it on the client**: the owning node exposes `public event Action<XxxEvent> Xxx = delegate { };`; wire
    `+= RegisterNewGameEvent` in `ClientGame.ConnectSignals` and `-=` in `DisconnectSignals`.
 4. **Apply it**: add a `case` in `ClientGame.ExecuteGameEvent` delegating to the owner's `HandleEvent(XxxEvent)`.
+   Never call `ExecuteGameEvent` directly on the client — received events go through `Game`'s ordered queue
+   (`EnqueueGameEvent` → `ExecutePendingEvents`), which guarantees the same ordering on every peer and in saves.
    Applying must not depend on which player is local unless intentionally (e.g. UI only).
 5. **Server**: if the server must react (aggregate, gate phase transitions, emit a response), add a `case` in
    `ServerGame.ExecuteGameEvent` + `HandleEvent`; emit server events via `OnRegisterServerEvent`.

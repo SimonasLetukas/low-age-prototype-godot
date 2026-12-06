@@ -215,7 +215,8 @@ public partial class PassiveNode : AbilityNode<
                 continue;
             
             var behavioursToRemove = trackedEntity.Behaviours.GetAll()
-                .Where(b => b.History.First.Id.Equals(searchNode.Id))
+                // History is null for behaviours not created by an effect chain (e.g. Buildable)
+                .Where(b => b.History?.First.Id.Equals(searchNode.Id) is true)
                 .ToList();
             
             if (Log.DebugEnabled)
