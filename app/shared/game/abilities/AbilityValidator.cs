@@ -38,7 +38,7 @@ public sealed class AbilityValidator
     {
         public required Player Player { get; init; }
         public required IList<ResearchId> ResearchNeeded { get; init; }
-        public required IResearchQueries Research { get; init; }
+        public required IResearchService Research { get; init; }
 
         public ValidationResult Validate()
         {
@@ -101,7 +101,7 @@ public sealed class AbilityValidator
         public required bool UseConsumableResources { get; init; }
         public required IList<Payment> ConsumableCost { get; init; }
         public required Player Player { get; init; }
-        public required IResourceQueries Resources { get; init; }
+        public required IResourceService Resources { get; init; }
         
         public ValidationResult Validate()
         {

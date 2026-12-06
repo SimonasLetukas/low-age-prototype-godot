@@ -3,10 +3,17 @@ using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Resources;
 
 /// <summary>
-/// Resource stockpiles, income and payment calculations. Implemented by <see cref="Resources"/>.
+/// Resource stockpiles, income, payments and payment calculations. Implemented by <see cref="Resources"/>.
 /// </summary>
-public interface IResourceQueries
+public interface IResourceService
 {
+    // Commands
+    void RequestPayment(Player player, IList<Payment> payment, bool isRefund);
+    void RequestGain(Player player, IList<Payment> resourcesGained);
+    void RegisterIncomeProvider(IncomeProvider provider);
+    void UnregisterIncomeProvider(IncomeProvider provider);
+    
+    // Queries
     string StringifyResources(IList<Payment> resources);
     IList<Payment> GetConsumableResources(IList<Payment> resources);
     IList<Payment> GetNonConsumableResources(IList<Payment> resources);

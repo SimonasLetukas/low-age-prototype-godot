@@ -12,8 +12,8 @@ public class GameContextTests
     private static GameContext CreateServerStyleContext() => new()
     {
         Session = Mock.Of<IGameSession>(s => s.MapSize == new Vector2Int(10, 12)),
-        Resources = Mock.Of<IResourceQueries>(),
-        Research = Mock.Of<IResearchQueries>()
+        Resources = Mock.Of<IResourceService>(),
+        Research = Mock.Of<IResearchService>()
     };
 
     [Fact]
@@ -37,8 +37,8 @@ public class GameContextTests
         var context = new GameContext
         {
             Session = Mock.Of<IGameSession>(s => s.MapSize == new Vector2Int(10, 12)),
-            Resources = Mock.Of<IResourceQueries>(r => r.StringifyResources(It.IsAny<IList<Payment>>()) == "1 Scraps"),
-            Research = Mock.Of<IResearchQueries>(),
+            Resources = Mock.Of<IResourceService>(r => r.StringifyResources(It.IsAny<IList<Payment>>()) == "1 Scraps"),
+            Research = Mock.Of<IResearchService>(),
             Turns = turns
         };
 

@@ -69,6 +69,6 @@ public class ModifyPlayerNode : EffectNode, INodeFromBlueprint<ModifyPlayer>
             .Select(r => new Payment(r.Resource, (int)r.Amount))
             .ToList();
         
-        EventBus.Instance.RaiseResourceGainRequested(player, resourcesGained);
+        Context.Resources.RequestGain(player, resourcesGained);
     }
 }

@@ -1,5 +1,13 @@
-﻿using Godot;
+using System;
+using System.Collections.Generic;
+using Godot;
+using LowAgeCommon;
+using LowAgeData.Domain.Common;
 
+/// <summary>
+/// Client-only view state and the events of the local presentation (input feedback, view toggles, rendering order).
+/// Not part of the game rules: nothing here is shared between peers or affects the game state.
+/// </summary>
 public partial class ClientState : Node
 {
     public static ClientState Instance = null!;
@@ -8,6 +16,34 @@ public partial class ClientState : Node
     public bool MovementToggled { get; private set; } = true;
     public bool AttackToggled => MovementToggled is false;
     public bool UiLoading { get; private set; }
+
+    #region Events
+
+    public event Action<string> ValidationError = delegate { };
+    public void RaiseValidationError(string message) => ValidationError(message);
+
+    public event Action<Vector2Int, Terrain, IList<EntityNode>?> NewTileFocused = delegate { };
+    public void RaiseNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? occupants)
+        => NewTileFocused(mapPosition, terrain, occupants);
+
+    public event Action<EntityNode, EntityNode, AttackType> EntityTargeted = delegate { };
+    public void RaiseEntityTargeted(EntityNode target, EntityNode source, AttackType attackType) 
+        => EntityTargeted(target, source, attackType);
+
+    public event Action<EntityNode, int> EntityZIndexUpdated = delegate { };
+    public void RaiseEntityZIndexUpdated(EntityNode entity, int zIndex) => EntityZIndexUpdated(entity, zIndex);
+
+    public event Action<bool> WhenFlattenedChanged = delegate { };
+    public void RaiseWhenFlattenedChanged(bool to) => WhenFlattenedChanged(to);
+
+    public event Action<bool> AfterFlattenedChanged = delegate { };
+    public void RaiseAfterFlattenedChanged(bool to) => AfterFlattenedChanged(to);
+
+    public event Action<EntityNode> MovementAttackOverlayChanged = delegate { };
+    public void RaiseMovementAttackOverlayChanged(EntityNode selectedEntity) 
+        => MovementAttackOverlayChanged(selectedEntity);
+
+    #endregion Events
 
     public override void _Ready()
     {
@@ -20,21 +56,21 @@ public partial class ClientState : Node
     public bool ToggleFlattened()
     {
         Flattened = !Flattened;
-        EventBus.Instance.RaiseWhenFlattenedChanged(Flattened);
-        EventBus.Instance.RaiseAfterFlattenedChanged(Flattened);
+        RaiseWhenFlattenedChanged(Flattened);
+        RaiseAfterFlattenedChanged(Flattened);
         return Flattened;
     }
 
     public void ToggleMovementAttackOverlay(EntityNode selectedEntity)
     {
         MovementToggled = !MovementToggled;
-        EventBus.Instance.RaiseMovementAttackOverlayChanged(selectedEntity);
+        RaiseMovementAttackOverlayChanged(selectedEntity);
     }
 
     public void ResetMovementAttackOverlayToggle(bool movementToggled, EntityNode selectedEntity)
     {
         MovementToggled = movementToggled;
-        EventBus.Instance.RaiseMovementAttackOverlayChanged(selectedEntity);
+        RaiseMovementAttackOverlayChanged(selectedEntity);
     }
     
     public void SetUiLoading(bool value)

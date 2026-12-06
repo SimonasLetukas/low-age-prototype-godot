@@ -23,13 +23,13 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `Data` | Reads `res://data/data.json` into `Blueprint`; holds the current `Save`. `GetEntityBlueprintById` |
 | `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
 | `Config` | User settings persisted to `user://` |
-| `EventBus` | Global C# events for cross-cutting notifications where direct wiring isn't possible (UI ← rules) |
-| `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) |
+| `EventBus` | Global C# events for game-rule notifications only (phase/action flow, entity placed/revealed/destroyed, unit moved, damage/heal, resource updates, pathfinding/high-ground updates, game lost). Commands are direct service calls; client view events are in `ClientState`. To be replaced by per-game domain events (step 3) |
+| `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
 | `GameMetrics` | Per-player stats tracking (damage, healing, ...); `ClientGame` calls `TrackGame`/`StopTracking` with its context |
 
 `GameContext` (`app/shared/game/context/`) holds one game's services — `IGameSession` (`Game`), `ITurnQueries` (`Map`),
-`IEntityQueries` (`Entities`), `IMapQueries` (`ClientMap`), `IResourceQueries` (`Resources`), `IResearchQueries`
+`IEntityQueries` (`Entities`), `IMapQueries` (`ClientMap`), `IResourceService` (`Resources`), `IResearchService`
 (`Researches`) — plus per-game state (`TrackedEntitiesByPassiveAbility`). Created in `Game._EnterTree` (before children
 are readied) and dropped with the game; client-only services throw on the server. It is passed explicitly: `Game` →
 `Resources.SetContext`, `ClientGame` → `ClientMap.Initialize(event, context)` → `Entities.SetContext` →
@@ -44,7 +44,7 @@ game scene use `this.GetGameContext()` (`NodeExtensions`, engine-side); content 
 `Tiles.TileInstance`, `PassiveNode` keys) and `IMapQueries.GetGlobalPositionFromMapPosition` returns a Godot `Vector2`
 (a presentation concern leaked into `TargetNode`, marked TODO). Target: core gets a Godot-free game state + service
 interfaces over core/data types only; the app's `GameContext` becomes the per-game composition root owning that core
-state plus engine-only services, and nodes become views. `IGameSession`, `IResourceQueries` and `IResearchQueries` are
+state plus engine-only services, and nodes become views. `IGameSession`, `IResourceService` and `IResearchService` are
 already Godot-free and can move to core first (start of step 3); entity/map/turn services follow as those systems move.
 
 ## Lockstep game events (the core multiplayer model)
@@ -153,8 +153,10 @@ Plan / status:
 - 2b ✔ per-game `GameContext` with typed services, passed explicitly (entities ← `Entities`; abilities, behaviours,
   effect chains ← owner; `ValidationHandler`/`TriggerHandler` ← caller; `AbilityValidator` items take single
   services; ability `Focus.ToActivationRequest(context)`); `GlobalRegistry` deleted. UI uses `node.GetGameContext()`.
-- 2c `EventBus` clean-up: request-style events (`ResourcePaymentRequested`, `ResourceGainRequested`,
-  `IncomeProviderRegistered/Unregistered`, `ResearchGained`) → direct service calls; client display events out.
+- 2c ✔ `EventBus` clean-up: request-style events → service commands (`IResourceService.RequestPayment/RequestGain/
+  RegisterIncomeProvider/UnregisterIncomeProvider`, `IResearchService.GainResearch`; interfaces renamed from
+  `*Queries`); client view events (`ValidationError`, `NewTileFocused`, `EntityTargeted`, `EntityZIndexUpdated`,
+  `When/AfterFlattenedChanged`, `MovementAttackOverlayChanged`) moved to `ClientState`.
 - 2d event/focus type-name binder → move game events into core.
 - 3 move systems one by one (turns → resources/research → entities/stats → behaviours → effects → abilities), nodes
   become views; then scenario builders + headless random-player bot on top of core.

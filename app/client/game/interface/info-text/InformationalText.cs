@@ -25,14 +25,14 @@ public partial class InformationalText : Control
         Visible = Config.Instance.ShowHints;
         SwitchToDefault();
 
-        EventBus.Instance.MovementAttackOverlayChanged += OnMovementAttackOverlayChanged;
-        EventBus.Instance.ValidationError += OnValidationError;
+        ClientState.Instance.MovementAttackOverlayChanged += OnMovementAttackOverlayChanged;
+        ClientState.Instance.ValidationError += OnValidationError;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.MovementAttackOverlayChanged -= OnMovementAttackOverlayChanged;
-        EventBus.Instance.ValidationError += OnValidationError;
+        ClientState.Instance.MovementAttackOverlayChanged -= OnMovementAttackOverlayChanged;
+        ClientState.Instance.ValidationError -= OnValidationError;
 
         base._ExitTree();
     }

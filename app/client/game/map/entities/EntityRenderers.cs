@@ -12,14 +12,14 @@ public partial class EntityRenderers : Node2D
     {
         base._Ready();
 
-        EventBus.Instance.AfterFlattenedChanged += OnAfterFlattenedChanged;
+        ClientState.Instance.AfterFlattenedChanged += OnAfterFlattenedChanged;
     }
 
     public override void _ExitTree()
     {
         base._ExitTree();
         
-        EventBus.Instance.AfterFlattenedChanged -= OnAfterFlattenedChanged;
+        ClientState.Instance.AfterFlattenedChanged -= OnAfterFlattenedChanged;
     }
 
     public void RegisterRenderer(EntityRenderer newRenderer)

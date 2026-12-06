@@ -16,14 +16,14 @@ public partial class ElevatableTileMap : TileMapLayer
     {
         base._Ready();
 
-        EventBus.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
+        ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
     }
 
     public override void _ExitTree()
     {
         base._ExitTree();
         
-        EventBus.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
+        ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
     }
 
     public void SetTiles(IEnumerable<(Vector2I, int)> positionsAndZIndexes, int terrainSet, int terrain)

@@ -40,6 +40,8 @@ public partial class TurnPanel : Control
 	public override void _ExitTree()
 	{
 		_nextTurnButton.Clicked -= OnNextTurnButtonClicked;
+		EventBus.Instance.PhaseStarted -= OnPhaseStarted;
+		EventBus.Instance.ActionStarted -= OnActionStarted;
 		
 		base._ExitTree();
 	}

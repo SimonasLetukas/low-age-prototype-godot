@@ -13,8 +13,8 @@ using System.Collections.Generic;
 public sealed class GameContext
 {
     public required IGameSession Session { get; init; }
-    public required IResourceQueries Resources { get; init; }
-    public required IResearchQueries Research { get; init; }
+    public required IResourceService Resources { get; init; }
+    public required IResearchService Research { get; init; }
 
     public ITurnQueries Turns
     {

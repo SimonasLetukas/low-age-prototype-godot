@@ -13,14 +13,14 @@ public partial class StructureFoundations : Node2D
         foreach (var child in GetChildren()) 
             child.QueueFree();
 
-        EventBus.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
+        ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
     }
 
     public override void _ExitTree()
     {
         base._ExitTree();
         
-        EventBus.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
+        ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
     }
 
     public void AddOccupation(StructureNode structure)

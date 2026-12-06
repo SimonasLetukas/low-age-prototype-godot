@@ -4,14 +4,14 @@ using LowAgeData.Domain.Researches;
 
 /// <summary>
 /// <para>
-/// Exposes current researched items for each player via <see cref="IResearchQueries"/> (in <see cref="GameContext"/>). 
+/// Exposes current researched items for each player via <see cref="IResearchService"/> (in <see cref="GameContext"/>). 
 /// </para>
 /// <para>
 /// Changes to researched items are raised as events through <see cref="EventBus"/>. Usual places to trigger changes
 /// are: <see cref="ResearchNode"/> ability or <see cref="ModifyResearchNode"/> effect. 
 /// </para>
 /// </summary>
-public partial class Researches : Node2D, IResearchQueries
+public partial class Researches : Node2D, IResearchService
 {
     private readonly Dictionary<Player, HashSet<ResearchId>> _researchByPlayer = [];
     private readonly Dictionary<ResearchId, Research> _researchById = [];
@@ -21,14 +21,10 @@ public partial class Researches : Node2D, IResearchQueries
         base._Ready();
 
         Initialize();
-        
-
-        EventBus.Instance.ResearchGained += OnResearchGained;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.ResearchGained -= OnResearchGained;
         
         base._ExitTree();
     }
@@ -50,6 +46,6 @@ public partial class Researches : Node2D, IResearchQueries
         }
     }
     
-    private void OnResearchGained(Player player, ResearchId researchId) 
+    public void GainResearch(Player player, ResearchId researchId) 
         => _researchByPlayer[player].Add(researchId);
 }

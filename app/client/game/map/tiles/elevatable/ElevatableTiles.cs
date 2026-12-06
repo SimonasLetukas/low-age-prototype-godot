@@ -70,7 +70,7 @@ public partial class ElevatableTiles : Node2D
         
         Focused = GetNode<FocusedTile>($"{nameof(FocusedTile)}");
 
-        EventBus.Instance.EntityZIndexUpdated += OnEntityZIndexUpdated;
+        ClientState.Instance.EntityZIndexUpdated += OnEntityZIndexUpdated;
         EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
         
         ClearPath();
@@ -84,7 +84,7 @@ public partial class ElevatableTiles : Node2D
     {
         base._ExitTree();
 
-        EventBus.Instance.EntityZIndexUpdated -= OnEntityZIndexUpdated;
+        ClientState.Instance.EntityZIndexUpdated -= OnEntityZIndexUpdated;
         EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
     }
 
