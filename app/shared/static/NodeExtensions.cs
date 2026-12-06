@@ -25,6 +25,18 @@ public static class NodeExtensions
         return null;
     }
     
+    /// <summary>
+    /// Context of the game that <paramref name="node"/> belongs to (the node itself or its nearest <see cref="Game"/>
+    /// ancestor). Only for presentation code (UI) living inside the game scene; rule code receives the context
+    /// explicitly.
+    /// </summary>
+    public static GameContext GetGameContext(this Node node)
+    {
+        var game = node as Game ?? node.GetParentByType<Game>();
+        return game?.Context 
+               ?? throw new System.InvalidOperationException($"'{node.Name}' is not part of a game scene.");
+    }
+    
     public static T GetParentByType<T>(this Node node)
         where T : Node
     {
