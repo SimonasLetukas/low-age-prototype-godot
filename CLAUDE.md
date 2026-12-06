@@ -69,6 +69,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    Never mutate shared state directly from input/UI. Events must be **deterministic** to replay (saves are event lists);
    use `SharedRandom` (server-seeded), never `System.Random`/`GD.Randi` for rules. Events are JSON-serialized with
    `TypeNameHandling.Auto` → `init` properties, `required` where appropriate, `Guid Id { get; init; } = Guid.NewGuid()`.
+   **Any change to an existing event's shape (added/removed/renamed field or type) must bump
+   `Constants.GameVersion`** — saves record the game version (plus a `data.json` hash) they were created with.
 5. **`EventBus` / `GlobalRegistry` are known-unclean necessities.** Use the existing ones where they already serve the
    need; prefer direct wiring (parent subscribes to child events) for new code. Do **not** restructure them without
    first discussing alternatives with the user.

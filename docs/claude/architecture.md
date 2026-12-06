@@ -58,8 +58,11 @@ ClientGame.OnNewGameEventRegistered: dedupe, append to Events, ExecuteGameEvent 
   "current") when computing shared outcomes. Some executions must run for one player only (e.g. the owner requests
   the execution, every peer executes the focus) — see abilities diagram notes.
 - Saves: `ClientGame.SaveGame()` writes `user://saves/<GameId>.save` (`Save` = game id, map, players, list of
-  serialized events) at the start of every planning phase. Loading = replaying the events. Consequence: **changing an
-  event's schema breaks old saves**.
+  serialized events, `GameVersion`, `DataHash`) at the start of every planning phase. Loading = replaying the events.
+  Consequence: **changing an event's schema breaks old saves** — bump `Constants.GameVersion` when doing so. Content
+  changes (`data.json`, tracked by `DataHash` = `Blueprint.ComputeHash`) can make replays diverge without errors. The
+  lobby logs a note when a loaded save's version/hash differs from the current one. Saves created before 2026-12-06
+  have no version info (fields are null).
 
 Event classes live next to the feature they belong to: `app/shared/game/**/XxxEvent.cs`, implementing `IGameEvent`.
 

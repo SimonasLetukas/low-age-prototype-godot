@@ -16,6 +16,7 @@ public partial class Data : Node
     public static Data Instance = null!;
 
     public Blueprint Blueprint { get; private set; } = null!;
+    public string BlueprintHash { get; private set; } = null!;
     public Save? Save { get; private set; }
     
     private const string DataBlueprintLocation = "res://data/data.json";
@@ -31,6 +32,7 @@ public partial class Data : Node
     public void Reset()
     {
         Blueprint = null!;
+        BlueprintHash = null!;
         Save = null;
     }
     
@@ -42,6 +44,7 @@ public partial class Data : Node
         var dataJson = dataFile.GetAsText(); 
         dataFile.Close();
 
+        BlueprintHash = Blueprint.ComputeHash(dataJson);
         Blueprint = JsonConvert.DeserializeObject<Blueprint>(dataJson, new JsonSerializerSettings
         {
             SerializationBinder = new KnownTypesBinder(),
