@@ -84,6 +84,11 @@ public partial class Game : Node2D
             var eventToExecute = _eventsToLoad.First();
             ExecuteGameEvent(eventToExecute);
             _eventsToLoad.Remove(eventToExecute);
+
+            // Turn flow raises PhaseStarted/ActionStarted deferred (end of frame); let them run before the next event,
+            // as they would when events arrive one by one, so the outcome doesn't depend on the frame time budget.
+            if (Turns.HasPendingDeferredEvents)
+                break;
         }
 
         if (_eventsToLoad.Count == 0)
