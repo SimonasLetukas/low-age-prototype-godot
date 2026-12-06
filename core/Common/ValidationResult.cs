@@ -1,3 +1,5 @@
+namespace LowAgeCore.Common;
+
 public readonly record struct ValidationResult(
     bool IsValid,
     string Message = "")

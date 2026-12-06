@@ -5,6 +5,8 @@ using LowAgeCommon.Extensions;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Resources;
 
+namespace LowAgeCore.Resources;
+
 public static class ResourceCalculator
 {
     public static IReadOnlyDictionary<ResourceId, int> ToDictionary(IList<Payment> payments)

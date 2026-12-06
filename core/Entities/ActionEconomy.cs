@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeData.Domain.Common;
+using LowAgeCore.Map;
+
+namespace LowAgeCore.Entities;
 
 public class ActionEconomy
 {
@@ -44,23 +47,6 @@ public class ActionEconomy
     
     private float _movementSpent = 0f;
     private bool _isPlanning = false;
-
-    public static ActionEconomy For(ActorNode actor)
-    {
-        var actionEconomy = new ActionEconomy
-        {
-            Config =
-            {
-                MaxMeleeAttackActions = actor.HasMeleeAttack ? 1 : 0,
-                MaxRangedAttackActions = actor.HasRangedAttack ? 1 : 0,
-                MaxAbilitiesInActionPhase = actor.Abilities.GetForActionPhase().Any() ? 1 : 0,
-                MaxAbilitiesInPlanningPhase = actor.Abilities.GetForPlanningPhase().Any() ? 1 : 0,
-                MovementAllowed = actor is UnitNode
-            }
-        };
-        
-        return actionEconomy;
-    }
 
     public void Restore(TurnPhase phase, bool restoringOnlyAbilityAction = false)
     {
@@ -212,7 +198,7 @@ public class ActionEconomy
     }
 
     private bool IsMinimumMovementExceeded()
-        => _movementSpent > Config.MinimumAllowedMovement + Constants.Pathfinding.SearchIncrement;
+        => _movementSpent > Config.MinimumAllowedMovement + MovementRules.SearchIncrement;
     
     private interface IAction;
     private class MeleeAttackAction : IAction;

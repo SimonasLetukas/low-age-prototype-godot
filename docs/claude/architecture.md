@@ -109,15 +109,42 @@ fully synchronous so this guard becomes unnecessary.
 resources, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
 mostly via `EventBus`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
 
-## Layering: today vs. target
+## Layering: refactor toward an engine-independent core (in progress)
+
+Goal (agreed 2026-12-06): all game rules and state in plain .NET (`core/`, project `LowAgeCore`, no Godot reference),
+Godot nodes become views/adapters, so the engine or a 3D client can be swapped and the game can be simulated headlessly
+(scenario tests, random-player bot). Every step must be behaviour-preserving: save replay baselines must match
+(`tools/save-replay/Invoke-SaveReplay.ps1`).
 
 | Layer | Today | Target |
 |---|---|---|
-| Pure .NET | `data/`, `common/`, `pathfinding/`, some rule classes (`ActionEconomy`, `Effects`, `EffectNode`s, `AbilityValidator`, `ValidationHandler`, `FilterEvaluator`, `ResourceCalculator`) | All game rules + state, event application, AI/test harness |
-| Godot-coupled rules | Entities/abilities/behaviours as `Node2D` (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EndsAtNode`, `StatNode`), tiles in `Tiles` | Thin adapters/views over core objects |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider` | All game rules + state, event application, AI/test harness |
+| Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
+| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `EndsAtNode`, `StatNode`, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `GlobalRegistry`/`EventBus` service location | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
 
-Practical guidance now: put new rule logic in plain classes where it fits, inject what they need (avoid reaching for
-autoloads inside them), and keep Godot types (`Node`, `GD.*`, `Vector2`) out of new core code (use `Vector2Int` etc.
-from `common`). A known pain point: creating an `EntityNode` also initializes its renderer and needs
-`Players.Current`, which is why `EqualityTests`/`StructureNodeTests` currently fail outside a running game.
+Conventions for `core/`: folder = namespace (`core/Entities` → `LowAgeCore.Entities`), file-scoped namespaces, the
+game and test projects import all `LowAgeCore.*` namespaces as global usings (add new ones to `LowAge.csproj` and
+`tests/LowAgeTests.csproj`). Core types must not depend on nodes; give them what they need via parameters/interfaces
+(e.g. `ActorNode` configures its `ActionEconomy`). Rule constants live in core (`MovementRules.SearchIncrement`;
+`Constants.Pathfinding.SearchIncrement` aliases it).
+
+Constraint: **game events and ability `Focus` classes are serialized with their type name and assembly**
+(`"$type": "BuildNode+Focus, LowAge"`), so moving them breaks saves and baselines until a serialization binder maps old
+names (step 2d below).
+
+Plan / status:
+- 2a ✔ `LowAgeCore` project with the already Godot-free classes.
+- 2b per-game context: typed services (map queries, turn state, resources, research, session) created per game by
+  `ClientGame`/`ServerGame`; `GlobalRegistry` becomes a façade over it, then disappears.
+- 2c `EventBus` clean-up: request-style events (`ResourcePaymentRequested`, `ResourceGainRequested`,
+  `IncomeProviderRegistered/Unregistered`, `ResearchGained`) → direct service calls; client display events out.
+- 2d event/focus type-name binder → move game events into core.
+- 3 move systems one by one (turns → resources/research → entities/stats → behaviours → effects → abilities), nodes
+  become views; then scenario builders + headless random-player bot on top of core.
+
+Known pain point: creating an `EntityNode` also initializes its renderer and needs `Players.Current`, which is why
+`EqualityTests`/`StructureNodeTests` currently fail outside a running game.
+Known issue to fix separately: `Player.Equals` uses `StableId` but `GetHashCode` uses `Id` (peer ID) — inconsistent for
+hashed collections when the same player has a different peer ID (reconnect, loaded save). Changing the hash may change
+collection iteration order, so it needs its own PR verified against the baselines.

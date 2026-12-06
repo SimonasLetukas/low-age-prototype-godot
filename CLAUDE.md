@@ -51,6 +51,7 @@ app/client       Client-only: menus, lobby, ClientGame, map rendering, camera, m
 app/server       Server-only: ServerLobby, ServerGame (event relay + phase coordination), map Creator
 app/shared       Used by both: Game base, game rules as Godot nodes (game/abilities|behaviours|effects|entities|...),
                  static/ autoloads (Data, Client, Server, EventBus, GlobalRegistry, Players, Config, ...)
+core/            Pure .NET core rules/state (LowAgeCore, no Godot reference; namespaces LowAgeCore.*, global usings)
 data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
 pathfinding/     Pure .NET pathfinding libraries (+ their own test projects)
@@ -63,9 +64,11 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 
 1. **Layering — engine vs. core.** Long-term goal: decouple core game rules from Godot so the engine (or 2D→3D) can be
    swapped. *Core* = game rules/state; it should be plain .NET with C# patterns. *Outer/engine* layer = Godot-facing code
-   (input, rendering, scenes, networking transport). Today most rules still live in Godot nodes under `app/shared/game`;
-   when adding new rule logic, **prefer plain C# classes** (like `ActionEconomy`, `Effects`, `EffectNode`) that nodes
-   delegate to, and keep Godot APIs out of them where practical. Don't do large refactors toward this unasked — propose.
+   (input, rendering, scenes, networking transport). The refactor toward this is in progress (agreed with the user,
+   2026-12-06; plan and status in architecture.md "Layering"). Core code lives in `core/` (`LowAgeCore.csproj`, no
+   Godot reference, so it *cannot* use Godot APIs); most rules still live in Godot nodes under `app/shared/game`. New
+   rule logic goes into `core/` when its dependencies allow, otherwise into plain C# classes that nodes delegate to.
+   Every refactor step must keep the save replay baselines matching (behaviour-preserving).
 2. **C# events, not Godot signals.** Use `public event Action<...> Name = delegate { };` and raise directly. Godot
    signals are allowed **only at the engine boundary** where Godot exposes them (e.g. `Mouse` input signals,
    `Multiplayer.PeerDisconnected`, `ToSignal(..., "ready")`). Anything inward from there uses actions.

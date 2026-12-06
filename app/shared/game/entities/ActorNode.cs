@@ -103,7 +103,17 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>
         Abilities.PopulateFromBlueprint(Blueprint.Abilities);
         Behaviours.AddOnBuildBehaviours(Abilities.GetPassives());
         CreationProgress = Behaviours.GetBuildables().FirstOrDefault();
-        ActionEconomy = ActionEconomy.For(this);
+        ActionEconomy = new ActionEconomy
+        {
+            Config =
+            {
+                MaxMeleeAttackActions = HasMeleeAttack ? 1 : 0,
+                MaxRangedAttackActions = HasRangedAttack ? 1 : 0,
+                MaxAbilitiesInActionPhase = Abilities.GetForActionPhase().Any() ? 1 : 0,
+                MaxAbilitiesInPlanningPhase = Abilities.GetForPlanningPhase().Any() ? 1 : 0,
+                MovementAllowed = this is UnitNode
+            }
+        };
         
         foreach (var attack in Attacks)
         {

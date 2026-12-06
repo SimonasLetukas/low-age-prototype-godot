@@ -33,10 +33,16 @@
 
     <ItemGroup>
         <Using Include="Xunit"/>
+        <Using Include="LowAgeCore.Common" />
+        <Using Include="LowAgeCore.Entities" />
+        <Using Include="LowAgeCore.Map" />
+        <Using Include="LowAgeCore.Players" />
+        <Using Include="LowAgeCore.Resources" />
     </ItemGroup>
 
     <ItemGroup>
       <ProjectReference Include="..\common\LowAgeCommon.csproj" />
+      <ProjectReference Include="..\core\LowAgeCore.csproj" />
       <ProjectReference Include="..\data\LowAgeData.csproj" />
       <ProjectReference Include="..\LowAge.csproj" />
     </ItemGroup>
