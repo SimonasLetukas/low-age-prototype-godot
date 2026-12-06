@@ -21,6 +21,7 @@ public static class GameStateSnapshot
     public static string ToJson(object snapshot) =>
         JsonConvert.SerializeObject(snapshot, Formatting.Indented).Replace("\r\n", "\n") + "\n";
 
+    /// <param name="game">The replayed game.</param>
     /// <param name="turns">Turn flow of the replayed game.</param>
     /// <param name="sharedOnly">
     /// Leave out state that is legitimately known only to the owning player: during the (simultaneous, hidden)
@@ -28,9 +29,9 @@ public static class GameStateSnapshot
     /// build helpers only on that player's client until planning ends. Used to compare replays from different player
     /// perspectives.
     /// </param>
-    public static object Capture(Turns turns, bool sharedOnly = false)
+    public static object Capture(Game game, Turns turns, bool sharedOnly = false)
     {
-        var registry = GlobalRegistry.Instance;
+        var context = game.Context;
         var hidePlanningIntent = sharedOnly && turns.CurrentPhase.Equals(TurnPhase.Planning);
 
         return new
@@ -38,7 +39,7 @@ public static class GameStateSnapshot
             FormatVersion,
             Turn = turns.CurrentTurn,
             Phase = turns.CurrentPhase.ToString(),
-            ActorInAction = registry.GetActorInAction()?.InstanceId,
+            ActorInAction = context.Turns.ActorInAction?.InstanceId,
             InitiativeQueue = turns.CurrentInitiativeQueue.Select(a => a.InstanceId).ToList(),
             Players = Players.Instance.GetAll()
                 .OrderBy(p => p.StableId)
@@ -48,12 +49,12 @@ public static class GameStateSnapshot
                     Team = p.Team.Value,
                     Faction = p.Faction.ToString(),
                     p.Defeated,
-                    Stockpile = Payments(registry.GetCurrentPlayerStockpile(p)),
-                    MaximumIncome = Payments(registry.GetMaximumPlayerIncome(p)),
-                    Research = registry.GetResearchByPlayer(p).Select(r => r.ToString()).Order().ToList()
+                    Stockpile = Payments(context.Resources.GetCurrentPlayerStockpile(p)),
+                    MaximumIncome = Payments(context.Resources.GetMaximumPlayerIncome(p)),
+                    Research = context.Research.GetResearchByPlayer(p).Select(r => r.ToString()).Order().ToList()
                 })
                 .ToList(),
-            Entities = registry.GetEntities()
+            Entities = context.Entities.GetEntities()
                 // InPlacement/Candidate entities are transient and local to the placing client (with random IDs)
                 .Where(e => sharedOnly is false || e.CurrentStateName is not ("InPlacement" or "Candidate"))
                 .OrderBy(e => e.InstanceId)

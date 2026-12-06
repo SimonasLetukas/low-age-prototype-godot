@@ -23,6 +23,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Behaviour>, IBeh
     public Effects History { get; protected set; } = null!;
 
     protected EntityNode Parent { get; set; } = null!;
+    protected GameContext Context => Parent.Context;
     protected bool IsBeingDestroyed { get; private set; } 
     
     private Behaviour Blueprint { get; set; } = null!;
@@ -104,7 +105,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Behaviour>, IBeh
         if (Log.VerboseDebugEnabled)
             Log.Info(nameof(BehaviourNode), nameof(InitializeTriggers), ToString());
         
-        var highestTiles = GlobalRegistry.Instance
+        var highestTiles = Context.Map
             .GetHighestTiles(Parent.EntityOccupyingPositions)
             .WhereNotNull()
             .ToList();
@@ -112,7 +113,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Behaviour>, IBeh
         foreach (var trigger in Blueprint.Triggers)
         {
             var triggerHandler = TriggerHandler
-                .Setup(trigger)
+                .Setup(trigger, Context)
                 .With(Parent.Player)
                 .With(highestTiles)
                 .With(History)

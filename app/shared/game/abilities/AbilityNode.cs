@@ -39,7 +39,7 @@ public abstract partial class AbilityNode<
     protected IList<Payment> ConsumableCost { get; private set; } = null!;
     protected IList<Payment> NonConsumableCost { get; private set; } = null!;
     protected IList<TFocus> FocusQueue { get; } = new List<TFocus>();
-    protected GlobalRegistry Registry { get; } = GlobalRegistry.Instance;
+    protected GameContext Context => OwnerActor.Context;
     
     private Ability Blueprint { get; set; } = null!;
 
@@ -54,8 +54,8 @@ public abstract partial class AbilityNode<
         ResearchNeeded = Blueprint.ResearchNeeded;
         RemainingCooldown = EndsAtNode.InstantiateAsChild(Blueprint.Cooldown, this, OwnerActor);
         RemainingCooldown.Completed += OnCooldownEnded;
-        ConsumableCost = Registry.GetConsumableResources(Blueprint.Cost);
-        NonConsumableCost = Registry.GetNonConsumableResources(Blueprint.Cost);
+        ConsumableCost = Context.Resources.GetConsumableResources(Blueprint.Cost);
+        NonConsumableCost = Context.Resources.GetNonConsumableResources(Blueprint.Cost);
         HasButton = Blueprint.HasButton;
         Loops = Blueprint.Loops;
     }

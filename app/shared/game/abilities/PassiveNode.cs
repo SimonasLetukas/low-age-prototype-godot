@@ -42,7 +42,7 @@ public partial class PassiveNode : AbilityNode<
         _targetArea = GetPeriodicSearchEffect()?.Shape;
 
         if (Blueprint.PeriodicSearchEffect is not null)
-            Registry.TrackedEntitiesByPassiveAbility[this] = _periodicEffectTrackedEntities;
+            Context.TrackedEntitiesByPassiveAbility[this] = _periodicEffectTrackedEntities;
 
         EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
         EventBus.Instance.UnitMoved += OnUnitMoved;
@@ -59,8 +59,8 @@ public partial class PassiveNode : AbilityNode<
         EventBus.Instance.PhaseStarted -= OnPhaseStarted;
         EventBus.Instance.PhaseEnded -= OnPhaseEnded;
 
-        if (Registry.TrackedEntitiesByPassiveAbility.ContainsKey(this))
-            Registry.TrackedEntitiesByPassiveAbility.Remove(this);
+        if (Context.TrackedEntitiesByPassiveAbility.ContainsKey(this))
+            Context.TrackedEntitiesByPassiveAbility.Remove(this);
         
         base._ExitTree();
     }
@@ -69,7 +69,7 @@ public partial class PassiveNode : AbilityNode<
     
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster)
     {
-        var mapSize = Registry.MapSize;
+        var mapSize = Context.Session.MapSize;
         return _targetArea?.ToPositions(caster, mapSize) ?? [];
     }
 
@@ -130,6 +130,7 @@ public partial class PassiveNode : AbilityNode<
     protected override ValidationResult ValidateActivation(ActivationRequest request) => AbilityValidator.With([
             new AbilityValidator.PlayerHasResearch
             {
+                Research = Context.Research,
                 Player = OwnerActor.Player,
                 ResearchNeeded = Blueprint.ResearchNeeded,
             },
@@ -164,7 +165,7 @@ public partial class PassiveNode : AbilityNode<
 
     protected override void ExecuteFocus(Focus focus)
     {
-        var effect = GetEffect(focus.ToActivationRequest());
+        var effect = GetEffect(focus.ToActivationRequest(Context));
         var validationResult = AbilityValidator
             .With([new AbilityValidator.EffectsValidatorsPass { Effects = [effect] }])
             .Validate();
@@ -234,7 +235,7 @@ public partial class PassiveNode : AbilityNode<
 
     private bool EntityIsTrackedByAnotherPassive(EntityNode entity)
     {
-        var passivesAlsoTrackingEntity = Registry.TrackedEntitiesByPassiveAbility
+        var passivesAlsoTrackingEntity = Context.TrackedEntitiesByPassiveAbility
             .Where(kvp => kvp.Value.Contains(entity))
             .Select(kvp => kvp.Key)
             .ToList();
@@ -284,14 +285,14 @@ public partial class PassiveNode : AbilityNode<
         if (Blueprint.PeriodicSearchEffect is null)
             return null;
 
-        return new Effects(Blueprint.PeriodicSearchEffect, [OwnerActor], OwnerActor.Player, OwnerActor).Last 
+        return new Effects(Context, Blueprint.PeriodicSearchEffect, [OwnerActor], OwnerActor.Player, OwnerActor).Last 
             as SearchNode;
     }
 
     private Effects GetEffect(ActivationRequest request)
-        => new(request.EffectToExecute, request.Targets, OwnerActor.Player, OwnerActor);
+        => new(Context, request.EffectToExecute, request.Targets, OwnerActor.Player, OwnerActor);
 
-    private bool PassiveCanBeTriggered() => GlobalRegistry.Instance.GetLoadingSavedGame() is false
+    private bool PassiveCanBeTriggered() => Context.Session.LoadingSavedGame is false
                                             && IsActorOwnedByCurrentPlayer()
                                             && Disabled is false;
 
@@ -493,14 +494,14 @@ public partial class PassiveNode : AbilityNode<
         public required IList<Point> TargetTiles { get; init; }
         public required EffectId EffectToExecute { get; init; }
         
-        public ActivationRequest ToActivationRequest() => new()
+        public ActivationRequest ToActivationRequest(GameContext context) => new()
         {
             Targets = TargetEntities
-                .Select(id => GlobalRegistry.Instance.GetEntityById(id))
+                .Select(id => context.Entities.GetEntityById(id))
                 .WhereNotNull()
                 .Cast<ITargetable>()
                 .Concat(TargetTiles
-                    .Select(p => GlobalRegistry.Instance.GetTileFromPoint(p))
+                    .Select(p => context.Map.GetTile(p))
                     .WhereNotNull())
                 .ToList(),
             EffectToExecute = EffectToExecute

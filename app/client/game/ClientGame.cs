@@ -48,9 +48,16 @@ public partial class ClientGame : Game
         MarkAsLoaded();
     }
 
+    public override void _EnterTree()
+    {
+        base._EnterTree();
+        GameMetrics.Instance.TrackGame(Context);
+    }
+
     public override void _ExitTree()
     {
         DisconnectSignals();
+        GameMetrics.Instance.StopTracking(Context);
         base._ExitTree();
     }
 
@@ -244,7 +251,7 @@ public partial class ClientGame : Game
         MapSize = mapCreatedEvent.MapSize;
         _camera.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _interface.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
-        _map.Initialize(mapCreatedEvent);
+        _map.Initialize(mapCreatedEvent, Context);
         Turns.Initialize(_map.Entities.GetActorsSortedByInitiative, _map.Entities.GetCandidateEntities);
     }
 

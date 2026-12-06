@@ -61,7 +61,7 @@ the differences in the PR description.
 
 - `tools/save-replay/SaveReplayRunner.tscn` (main scene override) registers the save's players locally (the
   perspective player gets offline peer ID 1 → `Players.Current`), sets the save and switches to `ClientGame`;
-  `SaveReplayMonitor` waits for `GlobalRegistry.GetLoadingSavedGame` to turn false, prints
+  `SaveReplayMonitor` waits for the game's `LoadingSavedGame` to turn false, prints
   `SAVE REPLAY RESULT: {json}` and quits (exit 0 finished, 2 timed out, 3 setup failed).
 - The script classifies each save: **clean** (finished, nothing suspicious), **degraded** (finished, but C#
   exceptions / `Log.Error` / "Could not apply ..." were logged — typically older rules/content), **broken** (empty
@@ -93,9 +93,11 @@ the differences in the PR description.
   not the same state as a loaded save (rules guarded by "loading a saved game" behave live), so it's compared between
   delivery patterns, not with the baselines. To find where a divergence starts, bisect with the runner's
   `--max-events <n>` (deliver only the first n events) and compare `one` vs `all` shared snapshots.
-- Known sporadic engine noise (2026-12-06, seen once in ~80 runs, not reproducible): `InvalidOperationException:
-  Handle is not initialized` from Godot's `ScriptManagerBridge.SwapGCHandleForType` while `ResourcePanel._Ready`
-  instantiates UI — before any event is delivered. If it recurs often, investigate rather than filter it.
+- Known sporadic engine error (seen twice in ~100 runs on 2026-12-06, not reproducible): `InvalidOperationException:
+  Handle is not initialized` from Godot's `ScriptManagerBridge.SwapGCHandleForType` while a scene is instantiated
+  (`ResourcePanel._Ready` UI at startup; `BuffNode.InstantiateAsChild` during event execution). End states were
+  unaffected both times. Looks like an engine-level race in Godot .NET; if it recurs, investigate (e.g. newer 4.5.x
+  patch) rather than filter it.
 - Found and fixed with these checks (2026-12-06): `Turns` raises `PhaseStarted`/`ActionStarted` deferred, and both
   save loading and live event receipt could execute further events before those deferred handlers ran (income,
   requeues, cooldowns), making outcomes depend on frame timing / packet batching (non-deterministic replays,

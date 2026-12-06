@@ -8,16 +8,19 @@ using Newtonsoft.Json;
 
 public class ValidationHandler
 {
-    public static ValidationHandler Validate(IList<Validator> validators) => new(validators);
+    public static ValidationHandler Validate(IList<Validator> validators, GameContext context) 
+        => new(validators, context);
     
     private readonly IList<Validator> _validators;
+    private readonly GameContext _context;
     private Player? _playerSource;
     private IList<ITargetable>? _targetSource = null;
     private Effects? _effectHistorySource;
 
-    private ValidationHandler(IList<Validator> validators)
+    private ValidationHandler(IList<Validator> validators, GameContext context)
     {
         _validators = validators;
+        _context = context;
     }
     
     public ValidationHandler With(Player playerSource)
@@ -168,7 +171,7 @@ public class ValidationHandler
             return ValidationResult.Invalid("Research condition failed: found no eligible players.");
 
         var hasRequiredResearchByPlayer = nonNullPlayers.ToDictionary(p => p, p 
-            => GlobalRegistry.Instance.GetResearchByPlayer(p).Contains(researchCondition.ConditionedResearchId));
+            => _context.Research.GetResearchByPlayer(p).Contains(researchCondition.ConditionedResearchId));
         
         if (Log.DebugEnabled)
             Log.Info(nameof(ValidationHandler), $"{nameof(Handle)}.{nameof(ResearchCondition)}", 
@@ -176,7 +179,7 @@ public class ValidationHandler
                     hasRequiredResearchByPlayer.Select(kvp => $"Player '{kvp.Key.StableId}' is {kvp.Value}"))}'." +
                 $"Condition '{researchCondition.ConditionFlag}'.");
 
-        var conditionedResearchDisplayName = GlobalRegistry.Instance.GetResearchById(
+        var conditionedResearchDisplayName = _context.Research.GetResearchById(
             researchCondition.ConditionedResearchId);
         
         if (researchCondition.ConditionFlag.Equals(ConditionFlag.Exists))
@@ -205,7 +208,7 @@ public class ValidationHandler
         if (_playerSource is null)
             return ValidationResult.Invalid("Resource condition failed: player not found.");
 
-        var counter = GlobalRegistry.Instance.GetCurrentPlayerStockpile(_playerSource)
+        var counter = _context.Resources.GetCurrentPlayerStockpile(_playerSource)
             .FirstOrDefault(r => r.Resource.Equals(resourceCondition.ConditionedResource))?.Amount;
 
         if (counter is null)

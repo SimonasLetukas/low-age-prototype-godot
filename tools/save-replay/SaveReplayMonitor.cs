@@ -121,13 +121,15 @@ public partial class SaveReplayMonitor : Node
 
         try
         {
-            var turns = GetTree().CurrentScene?.GetNodeOrNull<Turns>(nameof(Turns))
+            var game = GetTree().CurrentScene as Game
+                       ?? throw new InvalidOperationException("The current scene is not a game.");
+            var turns = game.GetNodeOrNull<Turns>(nameof(Turns))
                         ?? throw new InvalidOperationException($"{nameof(Turns)} node not found in the game scene.");
             if (SnapshotPath is not null)
-                System.IO.File.WriteAllText(SnapshotPath, GameStateSnapshot.ToJson(GameStateSnapshot.Capture(turns)));
+                System.IO.File.WriteAllText(SnapshotPath, GameStateSnapshot.ToJson(GameStateSnapshot.Capture(game, turns)));
             if (SharedSnapshotPath is not null)
                 System.IO.File.WriteAllText(SharedSnapshotPath, 
-                    GameStateSnapshot.ToJson(GameStateSnapshot.Capture(turns, sharedOnly: true)));
+                    GameStateSnapshot.ToJson(GameStateSnapshot.Capture(game, turns, sharedOnly: true)));
             Complete(0, "finished", SnapshotPath);
         }
         catch (Exception e)
@@ -156,11 +158,11 @@ public partial class SaveReplayMonitor : Node
         });
     }
 
-    private static bool? TryIsLoading()
+    private bool? TryIsLoading()
     {
         try
         {
-            return GlobalRegistry.Instance.GetLoadingSavedGame?.Invoke();
+            return (GetTree().CurrentScene as Game)?.LoadingSavedGame;
         }
         catch (Exception)
         {

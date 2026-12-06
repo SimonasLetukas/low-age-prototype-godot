@@ -60,7 +60,7 @@ public partial class ResourceItem : Control
 
 	private void UpdateAmount()
 	{
-		var currentStockpile = GlobalRegistry.Instance.GetCurrentPlayerStockpile(_player);
+		var currentStockpile = GameContext.Of(this).Resources.GetCurrentPlayerStockpile(_player);
 		var resourceAmount = currentStockpile.FirstOrDefault(p => p.Resource.Equals(_resource.Id));
 		if (resourceAmount is null)
 			return;
@@ -72,11 +72,11 @@ public partial class ResourceItem : Control
 
 	private void UpdateTooltip()
 	{
-		var stockpile = GlobalRegistry.Instance.GetCurrentPlayerStockpile(_player);
+		var stockpile = GameContext.Of(this).Resources.GetCurrentPlayerStockpile(_player);
 		var resourceAmount = stockpile.FirstOrDefault(p => p.Resource.Equals(_resource.Id))?.Amount 
 		                     ?? 0;
 		
-		var income = GlobalRegistry.Instance.GetMaximumPlayerIncome(_player);
+		var income = GameContext.Of(this).Resources.GetMaximumPlayerIncome(_player);
 		var incomeAmount = income.FirstOrDefault(p => p.Resource.Equals(_resource.Id))?.Amount ?? 0;
 
 		var incomeText = _resource is { IsConsumable: true, HasBank: true }
@@ -85,7 +85,7 @@ public partial class ResourceItem : Control
 		
 		var storedAsResource = Data.Instance.Blueprint.Resources
 			.FirstOrDefault(r => r.Id.Equals(_resource.StoredAs));
-		var currentlyStored = GlobalRegistry.Instance.GetResourcesStoredAs(_resource.StoredAs, stockpile)
+		var currentlyStored = GameContext.Of(this).Resources.GetResourcesStoredAs(_resource.StoredAs, stockpile)
 			.Select(r => r.Amount)
 			.Sum();
 		var storedAsAmount = stockpile.FirstOrDefault(p => p.Resource.Equals(_resource.StoredAs))?.Amount 

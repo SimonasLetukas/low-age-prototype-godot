@@ -8,7 +8,7 @@ public sealed class TriggerHandler : IDisposable
 {
     public event Action Triggered = delegate { };
 
-    public static TriggerHandler Setup(Trigger trigger) => new(trigger);
+    public static TriggerHandler Setup(Trigger trigger, GameContext context) => new(trigger, context);
 
     private readonly Event _event;
     private readonly ValidationHandler _validationHandler;
@@ -19,10 +19,10 @@ public sealed class TriggerHandler : IDisposable
 
     private bool _disposed;
 
-    private TriggerHandler(Trigger trigger)
+    private TriggerHandler(Trigger trigger, GameContext context)
     {
         _event = trigger.Event;
-        _validationHandler = ValidationHandler.Validate(trigger.Validators);
+        _validationHandler = ValidationHandler.Validate(trigger.Validators, context);
 
         EventBus.Instance.PhaseStarted += OnPhaseStarted;
         EventBus.Instance.EntityDestroyed += OnEntityDestroyed;

@@ -50,7 +50,7 @@ app/startup      Entry scene; routes to client / server / DebugQuickStart by OS 
 app/client       Client-only: menus, lobby, ClientGame, map rendering, camera, mouse, UI (interface/)
 app/server       Server-only: ServerLobby, ServerGame (event relay + phase coordination), map Creator
 app/shared       Used by both: Game base, game rules as Godot nodes (game/abilities|behaviours|effects|entities|...),
-                 static/ autoloads (Data, Client, Server, EventBus, GlobalRegistry, Players, Config, ...)
+                 static/ autoloads (Data, Client, Server, EventBus, Players, Config, GameMetrics, ...)
 core/            Pure .NET core rules/state (LowAgeCore, no Godot reference; namespaces LowAgeCore.*, global usings)
 data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
@@ -81,10 +81,13 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    `TypeNameHandling.Auto` → `init` properties, `required` where appropriate, `Guid Id { get; init; } = Guid.NewGuid()`.
    **Any change to an existing event's shape (added/removed/renamed field or type) must bump
    `Constants.GameVersion`** — saves record the game version (plus a `data.json` hash) they were created with.
-5. **`EventBus` / `GlobalRegistry` are being phased out** (core refactor, agreed 2026-12-06). `GlobalRegistry` is now
-   a transitional façade over the per-game `GameContext` (`app/shared/game/context/`): new code takes the context or a
-   specific service interface (`IEntityQueries`, `IMapQueries`, `ITurnQueries`, `IResourceQueries`,
-   `IResearchQueries`, `IGameSession`) explicitly. Prefer direct wiring over new `EventBus` events.
+5. **Game services come from the per-game `GameContext`** (`app/shared/game/context/`), passed explicitly — there is
+   no global service locator (`GlobalRegistry` was removed 2026-12-06). Entities get it from `Entities` when created
+   (`EntityNode.Context`); abilities, behaviours and effect chains use their owner's (`Context` properties); helpers
+   take the specific service they need (`IEntityQueries`, `IMapQueries`, `ITurnQueries`, `IResourceQueries`,
+   `IResearchQueries`, `IGameSession`). Only UI may look it up via `GameContext.Of(node)`; static content data comes
+   from `Data` (e.g. `Data.Instance.GetResearchBlueprintById`). `EventBus` is being phased out (core refactor step
+   2c): prefer direct wiring over new `EventBus` events.
 6. **Content is data-driven.** Units/structures/abilities/effects/behaviours are defined in `data/` (C# → `data.json`),
    then a runtime node implements the *type* (e.g. `Instant` → `InstantNode`). New content of an existing type is
    usually data-only. See data-pipeline.md.

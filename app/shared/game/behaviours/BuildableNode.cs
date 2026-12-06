@@ -30,7 +30,6 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     public IReadOnlyList<Payment> PaidSoFar => PaidCost;
 
     private Buildable Blueprint { get; set; } = null!;
-    private GlobalRegistry Registry { get; } = GlobalRegistry.Instance;
     
     public void SetBlueprint(Buildable blueprint)
     {
@@ -41,11 +40,11 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     public void SetTotalCost(IList<Payment> cost)
     {
         TotalCost = cost.ToList();
-        NonConsumableCost = Registry.GetNonConsumableResources(cost).ToList();
+        NonConsumableCost = Context.Resources.GetNonConsumableResources(cost).ToList();
     }
 
     public ValidationResult IsPlacementValid(IList<Tiles.TileInstance?> tiles) => ValidationHandler
-        .Validate(Blueprint.PlacementValidators)
+        .Validate(Blueprint.PlacementValidators, Context)
         .With(tiles.WhereNotNull())
         .Handle();
 
@@ -60,7 +59,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
         if (GetResourcesSum(nonConsumableStockpile) <= 0)
             return int.MaxValue;
         
-        var isPaymentComplete = Registry.IsPaymentComplete(NonConsumableCost, PaidCost);
+        var isPaymentComplete = Context.Resources.IsPaymentComplete(NonConsumableCost, PaidCost);
         if (isPaymentComplete)
             return 0;
 
@@ -74,7 +73,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
         var simulatedPaidCost = PaidCost.ToList();
         var counter = 0;
 
-        while (Registry.IsPaymentComplete(NonConsumableCost, simulatedPaidCost) is false)
+        while (Context.Resources.IsPaymentComplete(NonConsumableCost, simulatedPaidCost) is false)
         {
             for (var i = 0; i < helpers.Count; i++)
             {
@@ -101,8 +100,8 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
         var helperText = Helpers.Count == 1 ? "1 helper is" : $"{Helpers.Count} helpers are";
         var remainingUpdateCount = GetRemainingProductionLength(nonConsumableStockpile, []);
         var remainingUpdateText = remainingUpdateCount == int.MaxValue ? "too many" : remainingUpdateCount.ToString();
-        var appliedIncomeText = Registry.StringifyResources(GetAppliedIncome());
-        var remainingCostText = Registry.StringifyResources(Registry.SubtractResources(NonConsumableCost, 
+        var appliedIncomeText = Context.Resources.StringifyResources(GetAppliedIncome());
+        var remainingCostText = Context.Resources.StringifyResources(Context.Resources.SubtractResources(NonConsumableCost, 
             PaidCost, true));
         
         var allyText = $"{helperText} currently working to finish this in " +
@@ -141,7 +140,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     
     public void UpdateProgress(IList<Payment> nonConsumableStockpile, float? efficiencyFactor)
     {
-        var isPaymentComplete = Registry.IsPaymentComplete(NonConsumableCost, PaidCost);
+        var isPaymentComplete = Context.Resources.IsPaymentComplete(NonConsumableCost, PaidCost);
         
         if (Log.DebugEnabled)
             Log.Info(nameof(BuildableNode), nameof(UpdateProgress), 
@@ -176,7 +175,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     private ProgressStep CalculateProgressStep(IList<Payment> paidSoFar, IList<Payment> nonConsumableStockpile,
         float? efficiencyFactor, HashSet<BuildNode> skippedHelpers)
     {
-        var isPaymentComplete = Registry.IsPaymentComplete(NonConsumableCost, paidSoFar);
+        var isPaymentComplete = Context.Resources.IsPaymentComplete(NonConsumableCost, paidSoFar);
         if (isPaymentComplete)
             return new ProgressStep
             {
@@ -185,13 +184,13 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
             };
 
         efficiencyFactor ??= CalculateEfficiencyFactor(skippedHelpers);
-        var (_, updatedPaidSoFar) = Registry.SimulatePayment(NonConsumableCost,
+        var (_, updatedPaidSoFar) = Context.Resources.SimulatePayment(NonConsumableCost,
             nonConsumableStockpile, paidSoFar, efficiencyFactor.Value);
 
         return new ProgressStep
         {
             NewPaidSoFar = updatedPaidSoFar,
-            Completed = Registry.IsPaymentComplete(NonConsumableCost, updatedPaidSoFar)
+            Completed = Context.Resources.IsPaymentComplete(NonConsumableCost, updatedPaidSoFar)
         };
     }
 
@@ -241,8 +240,8 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     private List<Payment> GetAppliedIncome()
     {
         var efficiencyFactor = CalculateEfficiencyFactor([]);
-        var actualIncome = Registry.GetActualPlayerIncome(Parent.Player, efficiencyFactor, Helpers.Count);
-        var nonConsumableIncome = Registry.GetNonConsumableResources(actualIncome);
+        var actualIncome = Context.Resources.GetActualPlayerIncome(Parent.Player, efficiencyFactor, Helpers.Count);
+        var nonConsumableIncome = Context.Resources.GetNonConsumableResources(actualIncome);
         var filteredIncome = nonConsumableIncome
             .Where(i => NonConsumableCost.Any(c => c.Resource.Equals(i.Resource)))
             .ToList();

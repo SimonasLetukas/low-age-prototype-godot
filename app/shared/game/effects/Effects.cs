@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeData.Domain.Effects;
@@ -18,9 +18,15 @@ public class Effects
     public EntityNode? SourceEntityOrNull => PreviousOrNull?.InitiatorEntity;
     public EntityNode? OriginEntityOrNull => First.InitiatorEntity;
     
-    public Effects(EffectId effectId, IList<ITargetable> initialTargets, Player initiatorPlayer, 
+    /// <summary>
+    /// Game the chain runs in; chained effects inherit it from the previous chain.
+    /// </summary>
+    public GameContext Context { get; }
+    
+    public Effects(GameContext context, EffectId effectId, IList<ITargetable> initialTargets, Player initiatorPlayer, 
         EntityNode? initiatorEntity)
     {
+        Context = context;
         var effect = CreateEffect(effectId, initialTargets, initiatorPlayer, initiatorEntity);
         
         Chain.Add(effect);
@@ -30,6 +36,7 @@ public class Effects
     public Effects(Effects previousEffects, EffectId effectId, IList<ITargetable> initialTargets, 
         Player initiatorPlayer, EntityNode? initiatorEntity)
     {
+        Context = previousEffects.Context;
         var effect = CreateEffect(effectId, initialTargets, initiatorPlayer, initiatorEntity);
         
         Chain = previousEffects.Chain.ToList();

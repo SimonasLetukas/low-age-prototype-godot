@@ -46,7 +46,7 @@ public abstract partial class ActiveAbilityNode<
     {
         foreach (var focus in FocusQueue.ToList())
         {
-            var request = focus.ToActivationRequest();
+            var request = focus.ToActivationRequest(Context);
             CancelActivation(request);
         }
 
@@ -78,7 +78,7 @@ public abstract partial class ActiveAbilityNode<
 
     protected void RefundAction()
     {
-        var currentPhase = Registry.GetCurrentPhase();
+        var currentPhase = Context.Turns.CurrentPhase;
         OwnerActor.RestoreActionEconomy(currentPhase, true);
 
         if (currentPhase.Equals(TurnPhase.Action))
@@ -177,10 +177,10 @@ public abstract partial class ActiveAbilityNode<
     protected void SpendActionAndConsumableResources(TFocus focus)
     {
         if (focus.Reservation.PlayerStableId == Players.Instance.Current.StableId
-            && Registry.GetLoadingSavedGame() is false)
+            && Context.Session.LoadingSavedGame is false)
             return; // We already spent these when creating reservation (in a non-loading game state)
         
-        var activationRequest = focus.ToActivationRequest();
+        var activationRequest = focus.ToActivationRequest(Context);
         if (activationRequest is not TActivationRequest typedRequest)
             return;
         
@@ -193,9 +193,9 @@ public abstract partial class ActiveAbilityNode<
         if (nonConsumableCost.IsEmpty())
             return;
         
-        var currentPlayerStockpile = Registry.GetCurrentPlayerStockpile(OwnerActor.Player);
-        var nonConsumableStockpile = Registry.GetNonConsumableResources(currentPlayerStockpile);
-        var (_, updatedPaidSoFar) = Registry.SimulatePayment(nonConsumableCost,
+        var currentPlayerStockpile = Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player);
+        var nonConsumableStockpile = Context.Resources.GetNonConsumableResources(currentPlayerStockpile);
+        var (_, updatedPaidSoFar) = Context.Resources.SimulatePayment(nonConsumableCost,
             nonConsumableStockpile, focus.NonConsumableResourcesPaidSoFar, 1f);
 
         focus.NonConsumableResourcesPaidSoFar = updatedPaidSoFar;
@@ -238,7 +238,7 @@ public abstract partial class ActiveAbilityNode<
             return;
         }
         
-        var activationRequest = focus.ToActivationRequestForRequeue();
+        var activationRequest = focus.ToActivationRequestForRequeue(Context);
         if (activationRequest is not TActivationRequest typedRequest)
         {
             if (Log.DebugEnabled)
@@ -302,7 +302,7 @@ public abstract partial class ActiveAbilityNode<
     {
         foreach (var focus in FocusQueue.ToList())
         {
-            var activationRequest = focus.ToActivationRequest();
+            var activationRequest = focus.ToActivationRequest(Context);
             CancelActivation(activationRequest);
         }
     }
@@ -311,7 +311,7 @@ public abstract partial class ActiveAbilityNode<
     {
         foreach (var nonRequeuedFocus in FocusQueue.Where(f => f.Requeued is false).ToList())
         {
-            var activationRequest = nonRequeuedFocus.ToActivationRequest();
+            var activationRequest = nonRequeuedFocus.ToActivationRequest(Context);
             CancelActivation(activationRequest);
         }
     }
@@ -329,7 +329,7 @@ public abstract partial class ActiveAbilityNode<
         if (TurnPhase.Equals(TurnPhase.Planning) is false)
             return;
         
-        if (Registry.GetLoadingSavedGame())
+        if (Context.Session.LoadingSavedGame)
             CleanUpAllFocuses();
         
         RequestExecution();
@@ -347,7 +347,7 @@ public abstract partial class ActiveAbilityNode<
         if (TurnPhase.Equals(TurnPhase.Planning) is false)
             return;
         
-        if (Registry.GetLoadingSavedGame())
+        if (Context.Session.LoadingSavedGame)
             return;
         
         HandleRequeuedAbilityFocuses();
@@ -372,7 +372,7 @@ public abstract partial class ActiveAbilityNode<
         if (AbilityAllowedAsAnActionInActionPhaseFor(actor) is false)
             return;
         
-        if (Registry.GetLoadingSavedGame())
+        if (Context.Session.LoadingSavedGame)
             return;
         
         CleanUpNonRequeuedFocuses();
@@ -388,7 +388,7 @@ public abstract partial class ActiveAbilityNode<
         if (AbilityAllowedAsAnActionInActionPhaseFor(actor) is false)
             return;
         
-        if (Registry.GetLoadingSavedGame())
+        if (Context.Session.LoadingSavedGame)
             CleanUpAllFocuses();
         
         RequestExecution();
@@ -436,6 +436,6 @@ public interface IActiveAbilityFocus : IAbilityFocus, IEquatable<IActiveAbilityF
     AbilityReservationResult Reservation { get; set; }
     IList<Payment> NonConsumableResourcesPaidSoFar { get; set; }
     
-    IConsumableAbilityActivationRequest ToActivationRequest();
-    IConsumableAbilityActivationRequest ToActivationRequestForRequeue();
+    IConsumableAbilityActivationRequest ToActivationRequest(GameContext context);
+    IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context);
 }

@@ -97,8 +97,9 @@ public partial class ClientMap : Map, IMapQueries
 
 	#region Initialization
 
-	public void Initialize(MapCreatedEvent @event)
+	public void Initialize(MapCreatedEvent @event, GameContext context)
 	{
+		Entities.SetContext(context);
 		if (Log.DebugEnabled)
 			Log.Info(nameof(ClientMap), nameof(Initialize), 
 				$"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");

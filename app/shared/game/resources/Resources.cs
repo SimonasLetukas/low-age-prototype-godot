@@ -11,7 +11,7 @@ using Resource = LowAgeData.Domain.Resources.Resource;
 
 /// <summary>
 /// <para>
-/// Exposes current resources for each player via <see cref="GlobalRegistry"/> or directly. Also exposes validation
+/// Exposes current resources for each player via <see cref="IResourceQueries"/> (in <see cref="GameContext"/>). Also exposes validation
 /// helpers to check if the current resources are enough for payment.
 /// </para>
 /// <para>
@@ -23,6 +23,12 @@ public partial class Resources : Node2D, IResourceQueries
     private readonly Dictionary<IncomeProvider, IReadOnlyDictionary<ResourceId, int>> _currentPaymentByIncomeProvider = new();
     private readonly Dictionary<Player, IReadOnlyDictionary<ResourceId, int>> _resourcesStockpiledByPlayer = new();
     private Dictionary<ResourceId, Resource> _resourceBlueprints = [];
+    private GameContext _context = null!;
+    
+    /// <summary>
+    /// Called by <see cref="Game"/> when its context is created (needed to run resource income effects).
+    /// </summary>
+    public void SetContext(GameContext context) => _context = context;
     
     public override void _Ready()
     {
@@ -388,7 +394,7 @@ public partial class Resources : Node2D, IResourceQueries
                 {
                     foreach (var effectId in effects)
                     {
-                        var chain = new Effects(effectId, [], player, null);
+                        var chain = new Effects(_context, effectId, [], player, null);
                         if (chain.ValidateLast().IsValid)
                             chain.ExecuteLast();
                     }
