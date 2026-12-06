@@ -37,8 +37,15 @@ are readied) and dropped with the game; client-only services throw on the server
 `BehaviourNode.Context` are their owner's; `Effects` chains carry it (`new Effects(context, ...)`, chained effects
 inherit); `ValidationHandler.Validate(validators, context)`, `TriggerHandler.Setup(trigger, context)`. Serialized
 ability `Focus` objects stay context-free: `ToActivationRequest(context)` takes it as a parameter. UI nodes inside the
-game scene use `GameContext.Of(this)`; content definitions come from `Data`. `EventBus` is still used as before
+game scene use `this.GetGameContext()` (`NodeExtensions`, engine-side); content definitions come from `Data`. `EventBus` is still used as before
 (clean-up planned, step 2c).
+
+`GameContext` is deliberately **app-side, not core**: its services still expose node types (`EntityNode`, `ActorNode`,
+`Tiles.TileInstance`, `PassiveNode` keys) and `IMapQueries.GetGlobalPositionFromMapPosition` returns a Godot `Vector2`
+(a presentation concern leaked into `TargetNode`, marked TODO). Target: core gets a Godot-free game state + service
+interfaces over core/data types only; the app's `GameContext` becomes the per-game composition root owning that core
+state plus engine-only services, and nodes become views. `IGameSession`, `IResourceQueries` and `IResearchQueries` are
+already Godot-free and can move to core first (start of step 3); entity/map/turn services follow as those systems move.
 
 ## Lockstep game events (the core multiplayer model)
 
@@ -145,7 +152,7 @@ Plan / status:
 - 2a ✔ `LowAgeCore` project with the already Godot-free classes.
 - 2b ✔ per-game `GameContext` with typed services, passed explicitly (entities ← `Entities`; abilities, behaviours,
   effect chains ← owner; `ValidationHandler`/`TriggerHandler` ← caller; `AbilityValidator` items take single
-  services; ability `Focus.ToActivationRequest(context)`); `GlobalRegistry` deleted. UI uses `GameContext.Of(node)`.
+  services; ability `Focus.ToActivationRequest(context)`); `GlobalRegistry` deleted. UI uses `node.GetGameContext()`.
 - 2c `EventBus` clean-up: request-style events (`ResourcePaymentRequested`, `ResourceGainRequested`,
   `IncomeProviderRegistered/Unregistered`, `ResearchGained`) → direct service calls; client display events out.
 - 2d event/focus type-name binder → move game events into core.

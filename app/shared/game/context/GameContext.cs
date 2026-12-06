@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using Godot;
 
 /// <summary>
 /// Services and shared state of one game, created by <see cref="Game"/> when the game scene enters the tree and dropped
 /// with it — nothing leaks from one game into the next.
 /// Rule code receives it explicitly: entities from <see cref="Entities"/> when created, abilities and behaviours from
-/// their owner entity, effect chains from whoever starts them. UI uses <see cref="Of"/>. See
+/// their owner entity, effect chains from whoever starts them. UI looks it up from the scene tree with
+/// <see cref="NodeExtensions.GetGameContext"/> (engine-side, so this class stays free of node lookups). See
 /// docs/claude/architecture.md (core refactor, step 2b).
 /// Client-only services are unavailable on the server (which only coordinates and never runs the rules).
 /// </summary>
@@ -39,21 +39,6 @@ public sealed class GameContext
     /// passive also applies).
     /// </summary>
     public Dictionary<PassiveNode, HashSet<EntityNode>> TrackedEntitiesByPassiveAbility { get; } = [];
-
-    /// <summary>
-    /// Context of the game that <paramref name="node"/> belongs to (nearest <see cref="Game"/> ancestor). Only for
-    /// presentation code (UI) living inside the game scene; rule code receives the context explicitly.
-    /// </summary>
-    public static GameContext Of(Node node)
-    {
-        for (var current = node; current is not null; current = current.GetParent())
-        {
-            if (current is Game game)
-                return game.Context;
-        }
-
-        throw new InvalidOperationException($"'{node.Name}' is not part of a game scene.");
-    }
 
     private readonly ITurnQueries? _turns;
     private readonly IEntityQueries? _entities;

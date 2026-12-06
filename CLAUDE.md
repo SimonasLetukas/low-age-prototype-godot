@@ -85,7 +85,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    no global service locator (`GlobalRegistry` was removed 2026-12-06). Entities get it from `Entities` when created
    (`EntityNode.Context`); abilities, behaviours and effect chains use their owner's (`Context` properties); helpers
    take the specific service they need (`IEntityQueries`, `IMapQueries`, `ITurnQueries`, `IResourceQueries`,
-   `IResearchQueries`, `IGameSession`). Only UI may look it up via `GameContext.Of(node)`; static content data comes
+   `IResearchQueries`, `IGameSession`). Only UI may look it up via `node.GetGameContext()`; static content data comes
    from `Data` (e.g. `Data.Instance.GetResearchBlueprintById`). `EventBus` is being phased out (core refactor step
    2c): prefer direct wiring over new `EventBus` events.
 6. **Content is data-driven.** Units/structures/abilities/effects/behaviours are defined in `data/` (C# → `data.json`),
