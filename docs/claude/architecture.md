@@ -107,7 +107,15 @@ Event classes live in the core: `core/Events/XxxEvent.cs` (namespace `LowAgeCore
   name ignoring the assembly, so saves from before the binder (`"Name, LowAge"`, ≤ v0.6.3) still load and types can move
   between projects/namespaces. Renamed types need an entry in the binder's `legacyNames`.
 
-## Turn and phase flow (`app/shared/game/turns/Turns.cs`, `ServerGame`)
+## Turn and phase flow (`core/Turns`)
+
+Rules in the core: `TurnFlow<TActor>` is one peer's side (turn, phase, initiative queue, the local player's end
+requests and resolutions; `TActor` is `ActorNode` via `ITurnActor` until entities move to core), `TurnCoordinator` is
+the server's side (waits for all players / ability acks, cancels overlapping candidates, hands out entity creation
+tokens, decides phase and action ends; raises its decisions as game events). Engine adapters: the `Turns` node
+(`app/shared/game/turns`) drives the flow from game events, republishes its notifications on `EventBus` and defers
+`PhaseStarted`/`ActionStarted`; `ServerGame` passes the turn events to its `TurnCoordinator` and registers what it
+raises as server events.
 
 Turn 0 is initialization only. Then per turn:
 
@@ -149,7 +157,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 
 | Layer | Today | Target |
 |---|---|---|
-| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
 | Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `EndsAtNode`, `StatNode`, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
@@ -174,7 +182,10 @@ Plan / status:
 - 3 move systems one by one, nodes become views; then scenario builders + headless random-player bot on top of core.
   - ✔ resources (`ResourceLedger`; `Resources` node is its engine adapter) and research (`ResearchState`; the
     `Researches` node was removed), with core unit tests on real content data (`tests/Core`).
-  - next: turns, entities/stats, behaviours, effects, abilities.
+  - ✔ turns: `TurnFlow` (a peer's turn/phase/initiative queue; `Turns` node is its adapter) and `TurnCoordinator`
+    (the server's phase coordination, moved out of `ServerGame`), with core unit tests. `ITurnQueries` (implemented
+    by `Map`, exposes `ActorNode`) stays app-side until entities move.
+  - next: entities/stats, behaviours, effects, abilities.
 
 Known pain point: creating an `EntityNode` also initializes its renderer and needs `Players.Current`, which is why
 `EqualityTests`/`StructureNodeTests` currently fail outside a running game.

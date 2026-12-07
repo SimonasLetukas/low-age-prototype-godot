@@ -37,5 +37,6 @@
     <Using Include="LowAgeCore.Players" />
     <Using Include="LowAgeCore.Researches" />
     <Using Include="LowAgeCore.Resources" />
+    <Using Include="LowAgeCore.Turns" />
   </ItemGroup>
 </Project>

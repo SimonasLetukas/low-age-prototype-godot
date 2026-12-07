@@ -15,7 +15,7 @@ using MultipurposePathfinding;
 /// <summary>
 /// <see cref="StructureNode"/> or <see cref="UnitNode"/> with abilities and stats.
 /// </summary>
-public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>
+public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnActor
 {
     public event Action<ActorNode, StatNode> StatChanged = delegate { };
     

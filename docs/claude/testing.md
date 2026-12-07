@@ -10,7 +10,8 @@ repo). Pathfinding libraries have their own test projects under `pathfinding/`.
 
 Core rules (`core/`) are tested here directly, without Godot — prefer this for new rule logic. `tests/Core/CoreTestData`
 provides the real content data (`data/data.json`, located via the test's source path because the test output is
-outside the repository) and sample players; see `ResourceLedgerTests` for the style.
+outside the repository) and sample players; see `ResourceLedgerTests` for the style. Server-side rules are only
+covered here (the save replay runs the client path): e.g. `TurnCoordinatorTests` for the server's phase coordination.
 
 ```powershell
 dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"
