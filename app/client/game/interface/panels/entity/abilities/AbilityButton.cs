@@ -6,7 +6,7 @@ using LowAgeData.Domain.Common;
 public partial class AbilityButton : BaseButton
 {
     private const string ScenePath = @"res://app/client/game/interface/panels/entity/abilities/AbilityButton.tscn";
-    private static AbilityButton Instance() => (AbilityButton) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static AbilityButton Instance() => CachedResources.Instantiate<AbilityButton>(ScenePath);
     public static AbilityButton InstantiateAsChild(Node parentNode)
     {
         var abilityButton = Instance();
@@ -64,7 +64,7 @@ public partial class AbilityButton : BaseButton
         }
         
         if (Ability.SpriteLocation != null)
-            SetIcon(GD.Load<Texture2D>(Ability.SpriteLocation));
+            SetIcon(CachedResources.Load<Texture2D>(Ability.SpriteLocation));
         
         _cooldown.Text = "[b]" + Ability.RemainingCooldown.GetCounterOrEmpty();
 

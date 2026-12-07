@@ -141,8 +141,8 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
 
     public void SetSpriteTexture(string location)
     {
-        _sprite.Texture = GD.Load<Texture2D>(location);
-        _icon.Texture = GD.Load<Texture2D>(location);
+        _sprite.Texture = CachedResources.Load<Texture2D>(location);
+        _icon.Texture = CachedResources.Load<Texture2D>(location);
 
         _sprite.RegionRect = new Rect2(_padding * -1, SpriteSize + (_padding * 2));
         

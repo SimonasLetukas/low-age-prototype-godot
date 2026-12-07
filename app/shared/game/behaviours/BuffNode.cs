@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 public partial class BuffNode : BehaviourNode, INodeFromBlueprint<Buff>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/BuffNode.tscn";
-    private static BuffNode Instance() => (BuffNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static BuffNode Instance() => CachedResources.Instantiate<BuffNode>(ScenePath);
     public static BuffNode InstantiateAsChild(Buff blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {

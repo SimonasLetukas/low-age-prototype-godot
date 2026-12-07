@@ -18,7 +18,7 @@ public partial class AbilityButtons : HBoxContainer
         Reset();
         foreach (var iconId in AbilityIconPaths.Keys)
         {
-            _abilityIcons[new AbilityId(iconId)] = GD.Load<Texture2D>(AbilityIconPaths[iconId]);
+            _abilityIcons[new AbilityId(iconId)] = CachedResources.Load<Texture2D>(AbilityIconPaths[iconId]);
         }
     }
 

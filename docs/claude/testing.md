@@ -97,11 +97,12 @@ the differences in the PR description.
   not the same state as a loaded save (rules guarded by "loading a saved game" behave live), so it's compared between
   delivery patterns, not with the baselines. To find where a divergence starts, bisect with the runner's
   `--max-events <n>` (deliver only the first n events) and compare `one` vs `all` shared snapshots.
-- Known sporadic engine error (seen twice in ~100 runs on 2026-12-06, not reproducible): `InvalidOperationException:
-  Handle is not initialized` from Godot's `ScriptManagerBridge.SwapGCHandleForType` while a scene is instantiated
-  (`ResourcePanel._Ready` UI at startup; `BuffNode.InstantiateAsChild` during event execution). End states were
-  unaffected both times. Looks like an engine-level race in Godot .NET; if it recurs, investigate (e.g. newer 4.5.x
-  patch) rather than filter it.
+- Fixed sporadic engine error (2026-12-07): `InvalidOperationException: Handle is not initialized` from Godot's
+  `ScriptManagerBridge.SwapGCHandleForType` inside `GD.Load<PackedScene>` in scene factories (1-3 of 20 saves per run,
+  mostly with `-CheckLiveDelivery`; end states were never affected). Cause: a race between the .NET finalizer freeing a
+  dropped resource's managed wrapper and the main thread reloading the same, still engine-cached, resource. Scenes and
+  repeatedly loaded textures now go through `CachedResources`, which keeps them referenced. If it reappears, look for a
+  new `GD.Load` of a repeatedly loaded resource.
 - Found and fixed with these checks (2026-12-06): `Turns` raises `PhaseStarted`/`ActionStarted` deferred, and both
   save loading and live event receipt could execute further events before those deferred handlers ran (income,
   requeues, cooldowns), making outcomes depend on frame timing / packet batching (non-deterministic replays,

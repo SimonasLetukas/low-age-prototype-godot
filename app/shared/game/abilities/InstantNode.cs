@@ -14,7 +14,7 @@ public partial class InstantNode : ActiveAbilityNode<
     INodeFromBlueprint<Instant>
 {
     private const string ScenePath = @"res://app/shared/game/abilities/InstantNode.tscn";
-    private static InstantNode Instance() => (InstantNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static InstantNode Instance() => CachedResources.Instantiate<InstantNode>(ScenePath);
     public static InstantNode InstantiateAsChild(Instant blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();

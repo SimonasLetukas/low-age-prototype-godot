@@ -15,7 +15,7 @@ public partial class ResearchNode : ActiveAbilityNode<
     INodeFromBlueprint<ResearchAbility>, IAbilityHasSelection
 {
     private const string ScenePath = @"res://app/shared/game/abilities/ResearchNode.tscn";
-    private static ResearchNode Instance() => (ResearchNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static ResearchNode Instance() => CachedResources.Instantiate<ResearchNode>(ScenePath);
     public static ResearchNode InstantiateAsChild(ResearchAbility blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();

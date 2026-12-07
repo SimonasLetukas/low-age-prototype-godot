@@ -22,8 +22,7 @@ public partial class AvailableActionsDisplay : VFlowContainer
 	{
 		for (var i = 0; i < actionEconomy.MeleeAttackActions; i++)
 		{
-			var itemScene = GD.Load<PackedScene>(AvailableActionItem.ScenePath);
-			var item = itemScene.Instantiate<AvailableActionItem>();
+			var item = CachedResources.Instantiate<AvailableActionItem>(AvailableActionItem.ScenePath);
 			if (Icons.TryGetValue(AvailableActionType.MeleeAttack, out var icon) is false)
 			{
 				icon = Icons.Values.First();
@@ -34,8 +33,7 @@ public partial class AvailableActionsDisplay : VFlowContainer
 		
 		for (var i = 0; i < actionEconomy.RangedAttackActions; i++)
 		{
-			var itemScene = GD.Load<PackedScene>(AvailableActionItem.ScenePath);
-			var item = itemScene.Instantiate<AvailableActionItem>();
+			var item = CachedResources.Instantiate<AvailableActionItem>(AvailableActionItem.ScenePath);
 			if (Icons.TryGetValue(AvailableActionType.RangedAttack, out var icon) is false)
 			{
 				icon = Icons.Values.First();
@@ -46,8 +44,7 @@ public partial class AvailableActionsDisplay : VFlowContainer
 		
 		for (var i = 0; i < actionEconomy.AbilityActions; i++)
 		{
-			var itemScene = GD.Load<PackedScene>(AvailableActionItem.ScenePath);
-			var item = itemScene.Instantiate<AvailableActionItem>();
+			var item = CachedResources.Instantiate<AvailableActionItem>(AvailableActionItem.ScenePath);
 			if (Icons.TryGetValue(AvailableActionType.Ability, out var icon) is false)
 			{
 				icon = Icons.Values.First();
@@ -58,8 +55,7 @@ public partial class AvailableActionsDisplay : VFlowContainer
 
 		if (actionEconomy.CanMove)
 		{
-			var itemScene = GD.Load<PackedScene>(AvailableActionItem.ScenePath);
-			var item = itemScene.Instantiate<AvailableActionItem>();
+			var item = CachedResources.Instantiate<AvailableActionItem>(AvailableActionItem.ScenePath);
 			if (Icons.TryGetValue(AvailableActionType.Movement, out var icon) is false)
 			{
 				icon = Icons.Values.First();

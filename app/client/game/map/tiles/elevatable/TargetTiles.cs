@@ -7,7 +7,7 @@ public partial class TargetTiles : ElevatableTileMap
     public Texture2D ElevatedHoveringSpriteTexture { get; set; } = null!;
     
     public const string ScenePath = @"res://app/client/game/map/tiles/elevatable/TargetTiles.tscn";
-    public static TargetTiles Instance() => (TargetTiles) GD.Load<PackedScene>(ScenePath).Instantiate();
+    public static TargetTiles Instance() => CachedResources.Instantiate<TargetTiles>(ScenePath);
     public static TargetTiles InstantiateAsChild(Node parentNode)
     {
         var instance = Instance();

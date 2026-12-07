@@ -17,7 +17,7 @@ public partial class BuildNode : ActiveAbilityNode<
     INodeFromBlueprint<Build>, IAbilityHasSelection, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/BuildNode.tscn";
-    private static BuildNode Instance() => (BuildNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static BuildNode Instance() => CachedResources.Instantiate<BuildNode>(ScenePath);
     public static BuildNode InstantiateAsChild(Build blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();

@@ -3,7 +3,7 @@ using Godot;
 public partial class Text : RichTextLabel
 {
 	public const string ScenePath = @"res://app/client/game/interface/shared/Text.tscn";
-	public static Text Instance() => (Text) GD.Load<PackedScene>(ScenePath).Instantiate();
+	public static Text Instance() => CachedResources.Instantiate<Text>(ScenePath);
 	
 	[Export]
 	public bool IsBrighter { get; set; }

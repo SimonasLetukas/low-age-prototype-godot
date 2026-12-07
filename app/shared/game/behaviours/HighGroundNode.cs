@@ -9,7 +9,7 @@ using MultipurposePathfinding;
 public partial class HighGroundNode : BehaviourNode, INodeFromBlueprint<HighGround>, IPathfindingUpdatable
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/HighGroundNode.tscn";
-    private static HighGroundNode Instance() => (HighGroundNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static HighGroundNode Instance() => CachedResources.Instantiate<HighGroundNode>(ScenePath);
     public static HighGroundNode InstantiateAsChild(HighGround blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {

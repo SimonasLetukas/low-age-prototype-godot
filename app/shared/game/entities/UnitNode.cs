@@ -11,7 +11,7 @@ using MultipurposePathfinding;
 public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
 {
     private const string ScenePath = @"res://app/shared/game/entities/UnitNode.tscn";
-    public static UnitNode Instance() => (UnitNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    public static UnitNode Instance() => CachedResources.Instantiate<UnitNode>(ScenePath);
     public static UnitNode InstantiateAsChild(Unit blueprint, Node parentNode, Player player, GameContext context)
     {
         var unit = Instance();
