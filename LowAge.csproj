@@ -35,6 +35,7 @@
     <Using Include="LowAgeCore.Events" />
     <Using Include="LowAgeCore.Map" />
     <Using Include="LowAgeCore.Players" />
+    <Using Include="LowAgeCore.Researches" />
     <Using Include="LowAgeCore.Resources" />
   </ItemGroup>
 </Project>

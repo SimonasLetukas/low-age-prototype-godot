@@ -85,10 +85,12 @@ pathfinding via `EventBus.PathfindingUpdating`.
 - `EndsAt` / `EndsAtNode` — durations & cooldowns expressed in turns/phases/actions; `GetText()` for UI.
 - `Amount` / `AmountNode` — numeric values that can scale (multipliers by flags).
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored via `ModificationApplier/Restorer`.
-- Resources (`app/shared/game/resources`): `Resources` (per-player stockpile, income providers), `ResourceCalculator`
-  (pure payment/income math), `IncomeProvider`. Consumable vs non-consumable (e.g. population) resources; payment can
-  be spread over turns.
-- `Researches` — per-player research state.
+- Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
+  income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
+  non-consumable (e.g. population) resources; payment can be spread over turns. The `Resources` node
+  (`app/shared/game/resources`) only adapts the ledger to the engine. Access via `Context.Resources`.
+- Research (core, `core/Researches`): `ResearchState` — per-player research acquired + research definitions; access
+  via `Context.Research`.
 - Map/tiles: `ClientMap`, `Tiles` (`TileInstance` implements `ITargetable`), multi-level (high ground / ascendables),
   `pathfinding/` libraries, fog of war via shadowcasting.
 

@@ -61,7 +61,7 @@ public partial class ClientGame : Game
         base._ExitTree();
     }
 
-    protected override GameContext CreateContext()
+    protected override GameContext CreateContext(IResourceService resources, IResearchService research)
     {
         var map = GetNode<ClientMap>(nameof(Map));
         return new GameContext
@@ -70,8 +70,8 @@ public partial class ClientGame : Game
             Turns = map,
             Map = map,
             Entities = map.GetNode<Entities>(nameof(Entities)),
-            Resources = GetNode<Resources>(nameof(Resources)),
-            Research = GetNode<Researches>(nameof(Researches))
+            Resources = resources,
+            Research = research
         };
     }
 

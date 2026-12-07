@@ -29,10 +29,11 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `GameMetrics` | Per-player stats tracking (damage, healing, ...); `ClientGame` calls `TrackGame`/`StopTracking` with its context |
 
 `GameContext` (`app/shared/game/context/`) holds one game's services — `IGameSession` (`Game`), `ITurnQueries` (`Map`),
-`IEntityQueries` (`Entities`), `IMapQueries` (`ClientMap`), `IResourceService` (`Resources`), `IResearchService`
-(`Researches`) — plus per-game state (`TrackedEntitiesByPassiveAbility`). Created in `Game._EnterTree` (before children
-are readied) and dropped with the game; client-only services throw on the server. It is passed explicitly: `Game` →
-`Resources.SetContext`, `ClientGame` → `ClientMap.Initialize(event, context)` → `Entities.SetContext` →
+`IEntityQueries` (`Entities`), `IMapQueries` (`ClientMap`), `IResourceService` (`ResourceLedger`, core),
+`IResearchService` (`ResearchState`, core) — plus per-game state (`TrackedEntitiesByPassiveAbility`). Created in `Game._EnterTree` (before children
+are readied) and dropped with the game; client-only services throw on the server. `Game` is the composition root: it creates the core
+`ResourceLedger`/`ResearchState` (from `Data` blueprint + `Players`) and `Resources.Initialize(ledger, context)` (the
+engine adapter). It is passed explicitly: `ClientGame` → `ClientMap.Initialize(event, context)` → `Entities.SetContext` →
 `UnitNode/StructureNode.InstantiateAsChild(..., context)` → `EntityNode.Context`; `AbilityNode.Context` and
 `BehaviourNode.Context` are their owner's; `Effects` chains carry it (`new Effects(context, ...)`, chained effects
 inherit); `ValidationHandler.Validate(validators, context)`, `TriggerHandler.Setup(trigger, context)`. Serialized
@@ -44,8 +45,12 @@ game scene use `this.GetGameContext()` (`NodeExtensions`, engine-side); content 
 `Tiles.TileInstance`, `PassiveNode` keys) and `IMapQueries.GetGlobalPositionFromMapPosition` returns a Godot `Vector2`
 (a presentation concern leaked into `TargetNode`, marked TODO). Target: core gets a Godot-free game state + service
 interfaces over core/data types only; the app's `GameContext` becomes the per-game composition root owning that core
-state plus engine-only services, and nodes become views. `IGameSession`, `IResourceService` and `IResearchService` are
-already Godot-free and can move to core first (start of step 3); entity/map/turn services follow as those systems move.
+state plus engine-only services, and nodes become views. Done so far: resources and research (step 3, first slice);
+entity/map/turn services follow as those systems move. Pattern for a moved system: the rules become a plain core class
+with C# events and explicit methods (no `EventBus`, `Data.Instance`, `Players.Instance`, `Log`); `Game` constructs it;
+a thin node (if needed) adapts it to the engine — forwards `EventBus` phase/action events to it (subscribing where the
+old node did, because handler order matters), republishes its events on `EventBus` for existing listeners, and runs
+anything still app-side (e.g. effects).
 
 ## Lockstep game events (the core multiplayer model)
 
@@ -144,7 +149,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 
 | Layer | Today | Target |
 |---|---|---|
-| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
 | Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `EndsAtNode`, `StatNode`, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
@@ -166,8 +171,10 @@ Plan / status:
   `When/AfterFlattenedChanged`, `MovementAttackOverlayChanged`) moved to `ClientState`.
 - 2d ✔ `GameEventTypeBinder` (allowlist + stable names, v0.6.4) and all game events, `IGameEvent` and `IAbilityFocus` moved
   to `core/Events`.
-- 3 move systems one by one (turns → resources/research → entities/stats → behaviours → effects → abilities), nodes
-  become views; then scenario builders + headless random-player bot on top of core.
+- 3 move systems one by one, nodes become views; then scenario builders + headless random-player bot on top of core.
+  - ✔ resources (`ResourceLedger`; `Resources` node is its engine adapter) and research (`ResearchState`; the
+    `Researches` node was removed), with core unit tests on real content data (`tests/Core`).
+  - next: turns, entities/stats, behaviours, effects, abilities.
 
 Known pain point: creating an `EntityNode` also initializes its renderer and needs `Players.Current`, which is why
 `EqualityTests`/`StructureNodeTests` currently fail outside a running game.

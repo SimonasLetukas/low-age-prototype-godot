@@ -8,6 +8,10 @@ repo). Pathfinding libraries have their own test projects under `pathfinding/`.
 
 ### 1. Pure .NET tests (default, fast)
 
+Core rules (`core/`) are tested here directly, without Godot — prefer this for new rule logic. `tests/Core/CoreTestData`
+provides the real content data (`data/data.json`, located via the test's source path because the test output is
+outside the repository) and sample players; see `ResourceLedgerTests` for the style.
+
 ```powershell
 dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"
 ```
