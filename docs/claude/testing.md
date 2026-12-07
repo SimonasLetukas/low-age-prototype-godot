@@ -71,6 +71,9 @@ the differences in the PR description.
   exceptions / `Log.Error` / "Could not apply ..." were logged — typically older rules/content), **broken** (empty
   file, setup failed, timed out, crashed). Logs + `summary.json` go to `%TEMP%\lowage-save-replay`. Known engine noise
   (shader `custom_samplers`, leak reports at exit) is filtered out.
+- **Fresh checkout / worktree**: run `godot --headless --path . --import` until `.godot/imported` is populated (the
+  first run can stop after a few files; run it again). With missing imports every save is `broken`
+  (`timed-out-while-loading`) and the `.err.log` files show `Unable to open file: res://.godot/imported/...`.
 - **Replays must never write to the saves folder**: `SaveReplayRunner` sets `ClientGame.SavingEnabled = false`
   (a replay continues into the next planning phase, which would otherwise auto-save over `<GameId>.save`), and the
   script fails loudly if the folder's files change during a run. When testing changes to the tool itself, point
