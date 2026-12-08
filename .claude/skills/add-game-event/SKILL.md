@@ -35,7 +35,8 @@ simulates. Saves are lists of serialized events, so events must replay determini
    (`EnqueueGameEvent` → `ExecutePendingEvents`), which guarantees the same ordering on every peer and in saves.
    Applying must not depend on which player is local unless intentionally (e.g. UI only).
 5. **Server**: if the server must react (aggregate, gate phase transitions, emit a response), add a `case` in
-   `ServerGame.ExecuteGameEvent` + `HandleEvent`; emit server events via `OnRegisterServerEvent`.
+   `ServerGame.ExecuteGameEvent` + `HandleEvent`; emit server events via `OnRegisterServerEvent`. Turn/phase
+   coordination belongs in the core `TurnCoordinator` (`HandleEvent` overload; decisions via its `EventRaised`).
 6. **Saves/replay**: make sure replay during `LoadingSavedGame` behaves (registering is suppressed while loading;
    handlers still run). Adding a *new* event type is compatible with old saves. **Changing an existing event's shape
    requires bumping `Constants.GameVersion`** (saves store `GameVersion` + `DataHash`) and telling the user old saves

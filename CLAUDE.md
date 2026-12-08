@@ -48,7 +48,7 @@ Note: the test project's output path is `../../.mono/xUnitTests/...` i.e. **outs
 ```
 app/startup      Entry scene; routes to client / server / DebugQuickStart by OS feature tag
 app/client       Client-only: menus, lobby, ClientGame, map rendering, camera, mouse, UI (interface/)
-app/server       Server-only: ServerLobby, ServerGame (event relay + phase coordination), map Creator
+app/server       Server-only: ServerLobby, ServerGame (event relay; phase coordination via core TurnCoordinator), map Creator
 app/shared       Used by both: Game base, game rules as Godot nodes (game/abilities|behaviours|effects|entities|...),
                  static/ autoloads (Data, Client, Server, EventBus, Players, Config, GameMetrics, ...)
 core/            Pure .NET core rules/state (LowAgeCore, no Godot reference; namespaces LowAgeCore.*, global usings)

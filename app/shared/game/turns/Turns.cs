@@ -2,29 +2,44 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeCommon.Extensions;
 using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
 
 /// <summary>
-/// Responsible for keeping track of turns and phases.
-///
-/// This class is not a singleton to ensure constrained communication flow (Game -> Turns -> EventBus -> Listener).
+/// Engine adapter for this peer's <see cref="TurnFlow{TActor}"/> (core), which holds the turn and phase, the
+/// initiative queue and the local player's turn requests. The adapter publishes the flow's notifications on
+/// <see cref="EventBus"/> — <see cref="EventBus.PhaseStarted"/> and <see cref="EventBus.ActionStarted"/> at the end of
+/// the frame — and tells the flow about destroyed actors.
 /// </summary>
 public partial class Turns : Node2D
 {
-	public event Action<PlanningPhaseEndedRequestEvent> PlanningPhaseEnded = delegate { };
-	public event Action<PlanningPhaseEndResolvedEvent> PlanningPhaseEndResolved = delegate { };
-	public event Action<ActionEndedRequestEvent> ActionEnded = delegate { };
-	public event Action<ActionEndResolvedEvent> ActionEndResolved = delegate { };
+	public event Action<PlanningPhaseEndedRequestEvent> PlanningPhaseEnded
+	{
+		add => _flow.PlanningPhaseEndRequested += value;
+		remove => _flow.PlanningPhaseEndRequested -= value;
+	}
 
-	private int Turn { get; set; }
-	private TurnPhase Phase { get; set; } = TurnPhase.Planning;
-	private IList<ActorNode> InitiativeQueue { get; set; } = [];
+	public event Action<PlanningPhaseEndResolvedEvent> PlanningPhaseEndResolved
+	{
+		add => _flow.PlanningPhaseEndResolved += value;
+		remove => _flow.PlanningPhaseEndResolved -= value;
+	}
 
-	public int CurrentTurn => Turn;
-	public TurnPhase CurrentPhase => Phase;
-	public IReadOnlyList<ActorNode> CurrentInitiativeQueue => InitiativeQueue.ToList();
+	public event Action<ActionEndedRequestEvent> ActionEnded
+	{
+		add => _flow.ActionEndRequested += value;
+		remove => _flow.ActionEndRequested -= value;
+	}
+
+	public event Action<ActionEndResolvedEvent> ActionEndResolved
+	{
+		add => _flow.ActionEndResolved += value;
+		remove => _flow.ActionEndResolved -= value;
+	}
+
+	public int CurrentTurn => _flow.CurrentTurn;
+	public TurnPhase CurrentPhase => _flow.CurrentPhase;
+	public IReadOnlyList<ActorNode> CurrentInitiativeQueue => _flow.CurrentInitiativeQueue;
 
 	/// <summary>
 	/// True while a deferred <see cref="EventBus.PhaseStarted"/> / <see cref="EventBus.ActionStarted"/> is waiting for
@@ -35,9 +50,22 @@ public partial class Turns : Node2D
 
 	private int _pendingDeferredEvents;
 
-	private bool _waitingForServerResponse = false;
+	private readonly TurnFlow<ActorNode> _flow;
 	private Func<IList<ActorNode>>? _getActorsSortedByInitiative;
 	private Func<IList<EntityNode>>? _getCandidateEntities;
+
+	public Turns()
+	{
+		_flow = new TurnFlow<ActorNode>(
+			() => _getActorsSortedByInitiative is null ? [] : _getActorsSortedByInitiative(),
+			() => _getCandidateEntities is null ? [] : _getCandidateEntities().Select(x => 
+				new CandidateEntity
+				{
+					EntityId = x.InstanceId,
+					OccupyingPositions = x.EntityOccupyingPositions.ToList(),
+				}).ToList(),
+			() => Players.Instance.Current.StableId);
+	}
 
 	public override void _Ready()
 	{
@@ -46,11 +74,21 @@ public partial class Turns : Node2D
 		
 		base._Ready();
 
+		_flow.PhaseStarted += OnPhaseStarted;
+		_flow.PhaseEnded += OnPhaseEnded;
+		_flow.ActionStarted += OnActionStarted;
+		_flow.ActionEnded += OnActionEnded;
+		_flow.InitiativeQueueUpdated += OnInitiativeQueueUpdated;
 		EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
 	}
 
 	public override void _ExitTree()
 	{
+		_flow.PhaseStarted -= OnPhaseStarted;
+		_flow.PhaseEnded -= OnPhaseEnded;
+		_flow.ActionStarted -= OnActionStarted;
+		_flow.ActionEnded -= OnActionEnded;
+		_flow.InitiativeQueueUpdated -= OnInitiativeQueueUpdated;
 		EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
 		
 		base._ExitTree();
@@ -63,129 +101,46 @@ public partial class Turns : Node2D
 		_getCandidateEntities = getCandidateEntities;
 	}
 
-	public void OnNextTurnButtonClicked()
-	{
-		if (_waitingForServerResponse)
-			return;
-		
-		if (Phase.Equals(TurnPhase.Planning))
-		{
-			var planningPhaseEndedRequest = new PlanningPhaseEndedRequestEvent
-			{
-				Turn = Turn,
-				PlayerStableId = Players.Instance.Current.StableId,
-				CandidateEntities = _getCandidateEntities is null ? [] : _getCandidateEntities().Select(x => 
-					new CandidateEntity
-					{
-						EntityId = x.InstanceId,
-						OccupyingPositions = x.EntityOccupyingPositions.ToList(),
-					}).ToList()
-			};
+	public void OnNextTurnButtonClicked() => _flow.RequestEnd();
 
-			_waitingForServerResponse = true;
-			PlanningPhaseEnded(planningPhaseEndedRequest);
-			return;
-		}
+	public void HandleEvent(PlanningPhaseEndedResponseEvent @event) => _flow.HandleEvent(@event);
 
-		if (Phase.Equals(TurnPhase.Action))
-		{
-			var actorInAction = InitiativeQueue.FirstOrDefault();
-			if (actorInAction == null) 
-				return;
-			
-			var actionEndedEvent = new ActionEndedRequestEvent
-			{
-				ActorInAction = actorInAction.InstanceId,
-			};
-				
-			ActionEnded(actionEndedEvent);
-		}
-	}
-
-	public void HandleEvent(PlanningPhaseEndedResponseEvent @event)
-	{
-		EventBus.Instance.RaisePhaseEnded(Turn, Phase);
-		
-		PlanningPhaseEndResolved(new PlanningPhaseEndResolvedEvent
-		{
-			PlayerStableId = Players.Instance.Current.StableId
-		});
-	}
-
-	public void HandleEvent(ActionPhaseStartedEvent @event)
-	{
-		_waitingForServerResponse = false;
-		Turn = @event.Turn;
-		
-		AdvanceToNextPhase(false);
-		
-		InitiativeQueue = _getActorsSortedByInitiative is null ? [] : _getActorsSortedByInitiative();
-		
-		if (Turn == 0) // Turn 0 is used for initialization only
-		{
-			EventBus.Instance.RaiseInitiativeQueueUpdated([]);
-			AdvanceToNextPhase();
-			return;
-		}
-		
-		EventBus.Instance.RaiseInitiativeQueueUpdated(InitiativeQueue);
-		
-		if (InitiativeQueue.IsEmpty())
-		{
-			AdvanceToNextPhase();
-			return;
-		}
-		
-		AdvanceToNextAction();
-	}
+	public void HandleEvent(ActionPhaseStartedEvent @event) => _flow.HandleEvent(@event);
 
 	public void HandleEvent(ActionEndedRequestEvent @event)
 	{
 		if (Log.DebugEnabled)
-			Log.Info(nameof(Turns), $"{nameof(HandleEvent)}.{nameof(ActionEndedRequestEvent)}", 
-				$"Initiative queue '{JsonConvert.SerializeObject(InitiativeQueue
-					.Select(a => new {a.InstanceId, a.Initiative?.CurrentAmount}))}'");
+			LogInitiativeQueue($"{nameof(HandleEvent)}.{nameof(ActionEndedRequestEvent)}");
 		
-		ResolveActionEnd();
+		_flow.HandleEvent(@event);
 	}
 
 	public void HandleEvent(ActionEndedResponseEvent @event)
 	{
 		if (Log.DebugEnabled)
-			Log.Info(nameof(Turns), $"{nameof(HandleEvent)}.{nameof(ActionEndedResponseEvent)}", 
-				$"Initiative queue '{JsonConvert.SerializeObject(InitiativeQueue
-					.Select(a => new {a.InstanceId, a.Initiative?.CurrentAmount}))}'");
+			LogInitiativeQueue($"{nameof(HandleEvent)}.{nameof(ActionEndedResponseEvent)}");
 		
-		if (InitiativeQueue.IsEmpty())
-		{
-			EventBus.Instance.RaiseInitiativeQueueUpdated([]);
-			AdvanceToNextPhase();
-			return;
-		}
-		
-		AdvanceToNextAction();
+		_flow.HandleEvent(@event);
 	}
 
-	private void ResolveActionEnd()
-	{
-		EventBus.Instance.RaiseActionEnded(InitiativeQueue.First());
-		
-		InitiativeQueue.RemoveAt(0);
-		EventBus.Instance.RaiseInitiativeQueueUpdated(InitiativeQueue);
+	private void LogInitiativeQueue(string method) => Log.Info(nameof(Turns), method, 
+		$"Initiative queue '{JsonConvert.SerializeObject(_flow.CurrentInitiativeQueue
+			.Select(a => new {a.InstanceId, a.Initiative?.CurrentAmount}))}'");
 
-		var actionEndResolvedEvent = new ActionEndResolvedEvent
+	private void OnPhaseStarted(int turn, TurnPhase phase)
+	{
+		_pendingDeferredEvents++;
+		Callable.From(() =>
 		{
-			PlayerStableId = Players.Instance.Current.StableId
-		};
-		ActionEndResolved(actionEndResolvedEvent);
+			_pendingDeferredEvents--;
+			EventBus.Instance.RaisePhaseStarted(turn, phase);
+		}).CallDeferred();
 	}
 
-	private void AdvanceToNextAction()
+	private static void OnPhaseEnded(int turn, TurnPhase phase) => EventBus.Instance.RaisePhaseEnded(turn, phase);
+
+	private void OnActionStarted(ActorNode actor)
 	{
-		// Local variables are needed to capture current value in closure, otherwise it'd do
-		// `this.InitiativeQueue.First()` and misbehave when multiple RaiseActionStarted are
-		// called in one frame.
-		var actor = InitiativeQueue.First();
 		_pendingDeferredEvents++;
 		Callable.From(() =>
 		{
@@ -194,51 +149,14 @@ public partial class Turns : Node2D
 		}).CallDeferred();
 	}
 
-	private void AdvanceToNextPhase(bool raiseEndTurnEvent = true)
-	{
-		if (raiseEndTurnEvent)
-			EventBus.Instance.RaisePhaseEnded(Turn, Phase);
+	private static void OnActionEnded(ActorNode actor) => EventBus.Instance.RaiseActionEnded(actor);
 
-		Phase = Phase.Next();
-
-		if (Phase.Equals(TurnPhase.Planning))
-			Turn++;
-
-		// Local variables are needed to capture current value in closure, otherwise it'd do `this.Turn, this.Phase`
-		// and misbehave when multiple RaisePhaseStarted are called in one frame.
-		var turn = Turn;
-		var phase = Phase;
-		
-		_pendingDeferredEvents++;
-		Callable.From(() =>
-		{
-			_pendingDeferredEvents--;
-			EventBus.Instance.RaisePhaseStarted(turn, phase);
-		}).CallDeferred();
-	}
+	private static void OnInitiativeQueueUpdated(IList<ActorNode> queue) 
+		=> EventBus.Instance.RaiseInitiativeQueueUpdated(queue);
 	
 	private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
 	{
-		if (InitiativeQueue.IsEmpty() || entity is not ActorNode actor) 
-			return;
-
-		var currentActorInActionWasDestroyed = InitiativeQueue.First().Equals(actor);
-		if (currentActorInActionWasDestroyed)
-		{
-			if (actor.Player.Equals(Players.Instance.Current) is false)
-				return; 
-			
-			var actionEndedEvent = new ActionEndedRequestEvent
-			{
-				ActorInAction = actor.InstanceId,
-			};
-				
-			ActionEnded(actionEndedEvent);
-			return;
-		}
-		
-		var removed = InitiativeQueue.Remove(actor);
-		if (removed)
-			EventBus.Instance.RaiseInitiativeQueueUpdated(InitiativeQueue);
+		if (entity is ActorNode actor)
+			_flow.OnActorDestroyed(actor);
 	}
 }

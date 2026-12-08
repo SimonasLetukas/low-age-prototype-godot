@@ -10,15 +10,7 @@ public partial class ServerGame : Game
 
     private readonly List<int> _notLoadedPlayers = [];
     private readonly List<int> _notInitializedPlayers = [];
-    private readonly List<EntityPlacedRequestEvent> _pendingEntityPlacedRequests = [];
-    private readonly List<PlanningPhaseEndedRequestEvent> _planningPhaseEndedEventsByTurn = [];
-    private int _entityCreationTokenCounter;
-    private readonly Dictionary<Guid, List<int>> _pendingPlayersByAbilityExecutions = [];
-    private List<int> _playersPendingPlanningPhaseEndResolution = [];
-    private List<int> _playersPendingActionEndResolution = [];
-    private bool _planningPhaseResolved = true;
-    private int _turn;
-    private Guid? _actorInAction = null;
+    private readonly TurnCoordinator _turnCoordinator = new(() => Players.Instance.GetAllStableIds());
     
     private Creator _creator = null!;
     
@@ -31,6 +23,7 @@ public partial class ServerGame : Game
         _creator = GetNode<Creator>($"{nameof(Creator)}");
         
         _creator.MapCreated += OnRegisterServerEvent;
+        _turnCoordinator.EventRaised += OnRegisterServerEvent;
         Server.Instance.PlayerRemoved += OnPlayerRemoved;
         SaveLoadingFinished += OnServerSaveLoadingFinished;
 
@@ -53,6 +46,7 @@ public partial class ServerGame : Game
     public override void _ExitTree()
     {
         _creator.MapCreated -= OnRegisterServerEvent;
+        _turnCoordinator.EventRaised -= OnRegisterServerEvent;
         Server.Instance.PlayerRemoved -= OnPlayerRemoved;
     }
 
@@ -147,28 +141,28 @@ public partial class ServerGame : Game
                 HandleEvent(initializationCompletedEvent);
                 break;
             case EntityPlacedRequestEvent entityPlacedRequestEvent:
-                HandleEvent(entityPlacedRequestEvent);
+                _turnCoordinator.HandleEvent(entityPlacedRequestEvent);
                 break;
             case EntityCandidatePlacementCancelledEvent candidatePlacementCancelledEvent:
-                HandleEvent(candidatePlacementCancelledEvent);
+                _turnCoordinator.HandleEvent(candidatePlacementCancelledEvent);
                 break;
             case PlanningPhaseEndedRequestEvent planningPhaseEndedRequestEvent:
-                HandleEvent(planningPhaseEndedRequestEvent);
+                _turnCoordinator.HandleEvent(planningPhaseEndedRequestEvent);
                 break;
             case ActionEndedRequestEvent actionEndedRequestEvent:
-                HandleEvent(actionEndedRequestEvent);
+                _turnCoordinator.HandleEvent(actionEndedRequestEvent);
                 break;
             case AbilityExecutionRequestedEvent abilityExecutionRequestedEvent:
-                HandleEvent(abilityExecutionRequestedEvent);
+                _turnCoordinator.HandleEvent(abilityExecutionRequestedEvent);
                 break;
             case AbilityExecutionCompletedEvent abilityExecutionCompletedEvent:
-                HandleEvent(abilityExecutionCompletedEvent);
+                _turnCoordinator.HandleEvent(abilityExecutionCompletedEvent);
                 break;
             case PlanningPhaseEndResolvedEvent planningPhaseEndResolvedEvent:
-                HandleEvent(planningPhaseEndResolvedEvent);
+                _turnCoordinator.HandleEvent(planningPhaseEndResolvedEvent);
                 break;
             case ActionEndResolvedEvent actionEndResolvedEvent:
-                HandleEvent(actionEndResolvedEvent);
+                _turnCoordinator.HandleEvent(actionEndResolvedEvent);
                 break;
             default:
                 GD.Print($"{nameof(ServerGame)}.{nameof(ExecuteGameEvent)}: could not execute event " +
@@ -213,176 +207,6 @@ public partial class ServerGame : Game
         GameId = initializationCompletedEvent.GameId;
     }
 
-    private void HandleEvent(EntityPlacedRequestEvent entityPlacedRequestEvent)
-    {
-        _pendingEntityPlacedRequests.Add(entityPlacedRequestEvent);
-    }
-
-    private void HandleEvent(EntityCandidatePlacementCancelledEvent @event)
-    {
-        var placedRequest = _pendingEntityPlacedRequests.FirstOrDefault(r =>
-            r.InstanceId.Equals(@event.InstanceId) && r.PlayerStableId.Equals(@event.PlayerStableId));
-
-        if (placedRequest is null)
-            return;
-
-        _pendingEntityPlacedRequests.Remove(placedRequest);
-    }
-
-    private void HandleEvent(PlanningPhaseEndedRequestEvent @event)
-    {
-        var existingRequestFromThisPlayer = _planningPhaseEndedEventsByTurn.FirstOrDefault(x => 
-            x.PlayerStableId.Equals(@event.PlayerStableId));
-        if (existingRequestFromThisPlayer != null)
-            _planningPhaseEndedEventsByTurn.Remove(existingRequestFromThisPlayer);
-        
-        _planningPhaseEndedEventsByTurn.Add(@event);
-        
-        if (_planningPhaseEndedEventsByTurn.Count != Players.Instance.Count)
-            return;
-
-        var cancelledCandidates = GetCancelledCandidates(_planningPhaseEndedEventsByTurn).ToHashSet();
-
-        foreach (var entityPlacedResponse in _pendingEntityPlacedRequests
-                     .Where(request => cancelledCandidates.Contains(request.InstanceId) is false)
-                     .Select(request => EntityPlacedResponseEvent.From(request, ++_entityCreationTokenCounter)))
-        {
-            OnRegisterServerEvent(entityPlacedResponse);
-        }
-
-        _pendingEntityPlacedRequests.Clear();
-        _planningPhaseEndedEventsByTurn.Clear();
-
-        _pendingPlayersByAbilityExecutions.Clear();
-        _playersPendingPlanningPhaseEndResolution = Players.Instance.GetAllStableIds().ToList();
-        _planningPhaseResolved = false;
-        
-        _turn = @event.Turn;
-        
-        var planningPhaseEndedResponse = new PlanningPhaseEndedResponseEvent
-        {
-            CancelledCandidateEntities = cancelledCandidates.ToList()
-        };
-        OnRegisterServerEvent(planningPhaseEndedResponse);
-    }
-
-    private void HandleEvent(ActionEndedRequestEvent @event)
-    {
-        _pendingPlayersByAbilityExecutions.Clear();
-        _playersPendingActionEndResolution = Players.Instance.GetAllStableIds().ToList();
-        
-        _actorInAction = @event.ActorInAction;
-    }
-
-    private void HandleEvent(AbilityExecutionRequestedEvent @event)
-    {
-        _pendingPlayersByAbilityExecutions[@event.Id] = Players.Instance.GetAllStableIds().ToList();
-    }
-    
-    private void HandleEvent(AbilityExecutionCompletedEvent @event)
-    {
-        _pendingPlayersByAbilityExecutions
-            .GetValueOrDefault(@event.AbilityExecutionRequestedEventId)? // In niche cases could already be cleared
-            .Remove(@event.PlayerStableId);
-        
-        if (_planningPhaseResolved)
-        {
-            StartNextAction();
-            return;
-        }
-        
-        StartActionPhase();
-    }
-    
-    private void HandleEvent(PlanningPhaseEndResolvedEvent @event)
-    {
-        if (_planningPhaseResolved)
-            return;
-        
-        _playersPendingPlanningPhaseEndResolution.Remove(@event.PlayerStableId);
-
-        StartActionPhase();
-    }
-    
-    private void HandleEvent(ActionEndResolvedEvent @event)
-    {
-        if (_planningPhaseResolved is false)
-            return;
-
-        _playersPendingActionEndResolution.Remove(@event.PlayerStableId);
-        
-        StartNextAction();
-    }
-
-    private void StartActionPhase()
-    {
-        if (_playersPendingPlanningPhaseEndResolution.Count > 0
-            || AllPlayersCompletedAbilityExecution() is false)
-            return;
-        
-        var actionPhaseStartedEvent = new ActionPhaseStartedEvent
-        {
-            Turn = _turn
-        };
-        
-        _planningPhaseResolved = true;
-        OnRegisterServerEvent(actionPhaseStartedEvent);
-    }
-    
-    private void StartNextAction()
-    {
-        if (_playersPendingActionEndResolution.Count > 0 
-            || AllPlayersCompletedAbilityExecution() is false 
-            || _actorInAction is null)
-            return;
-
-        var actionEndedResponseEvent = new ActionEndedResponseEvent
-        {
-            ActorInAction = _actorInAction.Value,
-        };
-
-        _actorInAction = null;
-        OnRegisterServerEvent(actionEndedResponseEvent);
-    }
-
-    private bool AllPlayersCompletedAbilityExecution() => _pendingPlayersByAbilityExecutions.Values
-        .All(pendingPlayers => pendingPlayers.Count == 0);
-
-    private static IEnumerable<Guid> GetCancelledCandidates(
-        IList<PlanningPhaseEndedRequestEvent> planningPhaseEndedEvents)
-    {
-        var checkedEventPairs = new HashSet<(Guid, Guid)>();
-        
-        foreach (var planningPhaseEndedA in planningPhaseEndedEvents)
-        {
-            foreach (var planningPhaseEndedB in planningPhaseEndedEvents)
-            {
-                if (planningPhaseEndedA.Id.Equals(planningPhaseEndedB.Id))
-                    continue;
-                
-                var pair = planningPhaseEndedA.Id.CompareTo(planningPhaseEndedB.Id) < 0 
-                    ? (planningPhaseEndedA.Id, planningPhaseEndedB.Id) 
-                    : (planningPhaseEndedB.Id, planningPhaseEndedA.Id);
-                if (checkedEventPairs.Contains(pair))
-                    continue;
-
-                foreach (var candidateEntityA in planningPhaseEndedA.CandidateEntities)
-                {
-                    foreach (var candidateEntityB in planningPhaseEndedB.CandidateEntities)
-                    {
-                        if (candidateEntityA.OccupyingPositions.Any(candidateEntityB.OccupyingPositions.Contains))
-                        {
-                            yield return candidateEntityA.EntityId;
-                            yield return candidateEntityB.EntityId;
-                        }
-                    }
-                }
-                
-                checkedEventPairs.Add(pair);
-            }
-        }
-    }
-    
     private void OnPlayerRemoved(long playerId)
     {
         if (Players.Instance.Count < 2)
