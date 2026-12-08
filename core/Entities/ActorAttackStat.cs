@@ -1,0 +1,115 @@
+using System;
+using System.Linq;
+using LowAgeData.Domain.Common;
+using LowAgeData.Domain.Common.Modifications;
+
+namespace LowAgeCore.Entities;
+
+/// <summary>
+/// Runtime value of an <see cref="AttackStat"/>: damage (max amount), distances and bonus damage, each modifiable.
+/// </summary>
+public class ActorAttackStat : ActorStat
+{
+    public string DisplayName => Blueprint.DisplayName;
+    public bool IsMelee => Blueprint.AttackType.Equals(AttackType.Melee);
+    public bool IsRanged => Blueprint.AttackType.Equals(AttackType.Ranged);
+    public int MinimumDistance => GetModified(_baseMinimumDistance, _baseMinimumDistance, Modifications
+            .Where(m => m is AttackModification a && a.Attribute.Equals(AttackAttribute.MinDistance)))
+        .NewMax;
+    public int MaximumDistance => GetModified(_baseMaximumDistance, _baseMaximumDistance, Modifications
+            .Where(m => m is AttackModification a && a.Attribute.Equals(AttackAttribute.MaxDistance)))
+        .NewMax;
+
+    public int Damage => Math.Max(MaxAmount, 1);
+    public bool HasBonusDamage => BonusTo is not null && BonusDamage > 0;
+    public ActorAttribute? BonusTo { get; }
+    public int BonusDamage => GetModified(_baseBonusDamage, _baseBonusDamage, Modifications
+            .Where(m => m is AttackModification a && a.Attribute.Equals(AttackAttribute.BonusAmount)))
+        .NewMax;
+
+    private AttackStat Blueprint { get; }
+
+    private int _baseMinimumDistance;
+    private int _baseMaximumDistance;
+    private int _baseBonusDamage;
+
+    public ActorAttackStat(AttackStat blueprint) : base(blueprint)
+    {
+        Blueprint = blueprint;
+
+        BonusTo = blueprint.BonusTo;
+
+        _baseMinimumDistance = blueprint.MinimumDistance;
+        _baseMaximumDistance = blueprint.MaximumDistance;
+        _baseBonusDamage = blueprint.BonusAmount;
+    }
+
+    public override void Apply(Change what, float amount) => Apply(
+        new AttackModification(what, amount, Blueprint.AttackType, AttackAttribute.MaxAmount),
+        true);
+
+    public override void Apply(Modification modification, bool applyToBaseValue)
+    {
+        if (modification is not AttackModification attackModification
+            || attackModification.AttackType.Equals(Blueprint.AttackType) is false)
+            return;
+
+        if (applyToBaseValue)
+        {
+            switch (attackModification.Attribute)
+            {
+                case var _ when attackModification.Attribute.Equals(AttackAttribute.MaxAmount):
+                    var (_, newMax) = GetUpdated(attackModification.Change, attackModification.Amount,
+                        BaseCurrentAmount, BaseMaxAmount);
+                    BaseCurrentAmount = newMax;
+                    BaseMaxAmount = newMax;
+                    break;
+
+                case var _ when attackModification.Attribute.Equals(AttackAttribute.MinDistance):
+                    var (_, newMinDistance) = GetUpdated(attackModification.Change, attackModification.Amount,
+                        _baseMinimumDistance, _baseMinimumDistance);
+                    _baseMinimumDistance = newMinDistance;
+                    break;
+
+                case var _ when attackModification.Attribute.Equals(AttackAttribute.MaxDistance):
+                    var (_, newMaxDistance) = GetUpdated(attackModification.Change, attackModification.Amount,
+                        _baseMaximumDistance, _baseMaximumDistance);
+                    _baseMaximumDistance = newMaxDistance;
+                    break;
+
+                case var _ when attackModification.Attribute.Equals(AttackAttribute.BonusAmount):
+                    var (_, newBonusDamage) = GetUpdated(attackModification.Change, attackModification.Amount,
+                        _baseBonusDamage, _baseBonusDamage);
+                    _baseBonusDamage = newBonusDamage;
+                    break;
+            }
+        }
+        else
+        {
+            Modifications.Add(attackModification);
+        }
+
+        base.Apply(modification, applyToBaseValue);
+    }
+
+    public override void Remove(Modification modification)
+    {
+        if (modification is not AttackModification attackModification
+            || attackModification.AttackType.Equals(Blueprint.AttackType) is false)
+            return;
+
+        Modifications.Remove(attackModification);
+
+        base.Remove(modification);
+    }
+
+    protected override float GetCurrent() => GetMax();
+
+    protected override int GetMax()
+    {
+        var modifications = Modifications.Where(m => m is AttackModification a
+                                                     && a.Attribute.Equals(AttackAttribute.MaxAmount));
+
+        return GetModified(BaseCurrentAmount, BaseMaxAmount, modifications).NewMax;
+    }
+}
