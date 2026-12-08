@@ -14,15 +14,14 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests:
    `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
-   Baseline (2026-12): 102 passed, 11 failed (known stale `EqualityTests` + `StructureNodeTests`). Any other failure is
-   new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
+   Baseline (2026-12-08): 191 passed, 0 failed. Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
 4. Godot-hosted tests (if you touched code those tests cover, or Godot-dependent tests):
    ```powershell
    dotnet build tests/LowAgeTests.csproj -nologo -v q
    & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll"
    ```
-   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline: 130 passed, 11 failed — same known stale
-   tests). Ignore leak errors printed at exit. Run long commands in the background if they may exceed 2 minutes.
+   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-08: 222 passed,
+   0 failed). Ignore leak errors printed at exit. Run long commands in the background if they may exceed 2 minutes.
 5. Save replay regression check (whenever game rules, entities, abilities, turns, resources or loading changed —
    i.e. almost always; run in the background, takes a few minutes):
    `./tools/save-replay/Invoke-SaveReplay.ps1` → every save `clean`, baseline `match`. Add `-CheckDeterminism

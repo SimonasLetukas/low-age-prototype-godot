@@ -23,17 +23,15 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Struct
         return structure;
     }
     
-    public override Area RelativeSize => EntitySize.Except(WalkablePositionsBlueprint);
+    public override Area RelativeSize => Footprint.RelativeSize;
     public string? FlattenedSprite { get; private set; }
     public Vector2? FlattenedCenterOffset { get; private set; }
-    public Vector2Int CenterPoint { get; private set; }
-    public IList<Area> WalkableAreasBlueprint { get; private set; } = null!;
-    public IEnumerable<Area> WalkableAreas => WalkableAreasBlueprint.Select(x => 
-        new Area(x.Start + EntityPrimaryPosition, x.Size)).ToList();
-    public IEnumerable<Vector2Int> WalkablePositionsBlueprint => WalkableAreasBlueprint.Select(walkableArea =>
-        walkableArea.ToList()).SelectMany(walkablePositions => walkablePositions).ToHashSet();
-    public IEnumerable<Vector2Int> WalkablePositions => WalkableAreas.Select(walkableArea => walkableArea.ToList())
-        .SelectMany(walkablePositions => walkablePositions).ToHashSet();
+    public StructureFootprint Footprint { get; private set; } = null!;
+    public Vector2Int CenterPoint => Footprint.CenterPoint;
+    public IList<Area> WalkableAreasBlueprint => Footprint.WalkableAreas;
+    public IEnumerable<Area> WalkableAreas => Footprint.WalkableAreasAt(EntityPrimaryPosition);
+    public IEnumerable<Vector2Int> WalkablePositionsBlueprint => Footprint.WalkablePositions;
+    public IEnumerable<Vector2Int> WalkablePositions => Footprint.WalkablePositionsAt(EntityPrimaryPosition);
     public IEnumerable<Vector2Int> NonWalkablePositions => EntityOccupyingPositions.Except(WalkablePositions);
 
     private Structure Blueprint { get; set; } = null!;
@@ -42,11 +40,10 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Struct
     {
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
-        EntitySize = blueprint.Size;
+        Footprint = new StructureFootprint(blueprint.Size, blueprint.CenterPoint, blueprint.WalkableAreas);
+        EntitySize = Footprint.Size;
         FlattenedSprite = blueprint.FlattenedSprite;
         FlattenedCenterOffset = Blueprint.FlattenedCenterOffset?.ToGodotVector2();
-        CenterPoint = blueprint.CenterPoint;
-        WalkableAreasBlueprint = blueprint.WalkableAreas.Select(area => area.TrimTo(EntitySize)).ToList();
 
         Renderer.Initialize(this, false);
         UpdateSprite();
@@ -61,32 +58,8 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Struct
 
     public override void Rotate()
     {
-        var centerPointAssigned = false;
-        
-        for (var x = 0; x < EntitySize.X; x++)
-        {
-            if (centerPointAssigned)
-                break;
-            
-            for (var y = 0; y < EntitySize.Y; y++)
-            {
-                if (centerPointAssigned)
-                    break;
-                
-                var currentPoint = new Vector2Int(x, y);
-                var newX = EntitySize.Y - 1 - y;
-                var newY = x;
-
-                if (CenterPoint.Equals(currentPoint) is false)
-                    continue;
-                
-                CenterPoint = new Vector2Int(newX, newY);
-                centerPointAssigned = true;
-            }
-        }
-
-        WalkableAreasBlueprint = WalkableAreasBlueprint.RotateClockwiseInside(EntitySize);
-        EntitySize = new Vector2Int(EntitySize.Y, EntitySize.X);
+        Footprint.RotateClockwise();
+        EntitySize = Footprint.Size;
         Renderer.AdjustToRelativeSize(RelativeSize);
         
         base.Rotate();
@@ -108,7 +81,7 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Struct
         Renderer.SetSpriteVisibility(true);
         UpdateSprite();
         
-        if (EntityState != State.Completed || ClientState.Instance.Flattened is false) 
+        if (IsCompleted() is false || ClientState.Instance.Flattened is false) 
             return;
         
         if (FlattenedSprite is null || FlattenedCenterOffset is null)
