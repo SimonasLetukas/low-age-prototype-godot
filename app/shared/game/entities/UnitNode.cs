@@ -171,7 +171,7 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
         if (Selected || Hovered)
             return;
         
-        if (EntityState is State.Completed && ClientState.Instance.Flattened)
+        if (IsCompleted() && ClientState.Instance.Flattened)
             SetTransparency(true);
     }
 

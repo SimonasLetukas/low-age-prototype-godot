@@ -45,12 +45,13 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
             pair => pair.Value);
     public string DisplayName { get; private set; } = null!;
     public string? SpriteLocation => Blueprint.Sprite;
-    public bool CanBePlaced { get; protected set; } = false;
-    public bool HasCost { get; private set; } = true;
+    public bool CanBePlaced => Lifecycle.CanBePlaced;
+    public bool HasCost => Lifecycle.HasCost;
     public BuildableNode? CreationProgress { get; protected set; }
     public HashSet<IAbilityNode> TargetedBy { get; } = [];
     public Behaviours Behaviours { get; protected set; } = null!;
-    public bool IsBeingDestroyed { get; private set; }
+    public bool IsBeingDestroyed => Lifecycle.IsBeingDestroyed;
+    public EntityLifecycle Lifecycle { get; } = new();
     
     /// <summary>
     /// Game this entity belongs to; set by the factory before the entity enters the tree.
@@ -61,17 +62,10 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     protected IList<EntityModificationFlag> ModificationFlags { get; } = [];
     protected bool Selected { get; private set; } = false;
     protected bool Hovered { get; private set; } = false;
-    protected State EntityState { get; private set; }
+    protected EntityLifecycleState EntityState => Lifecycle.State;
 
     public string CurrentStateName => EntityState.ToString();
     public IReadOnlyList<EntityModificationFlag> CurrentModificationFlags => ModificationFlags.ToList();
-    protected enum State
-    { // Flow (one-way): InPlacement -> Candidate -> Placed -> Completed
-        InPlacement, // transient and local to client, available while selecting a valid placement location
-        Candidate, // transient and local to client, to wait for the server until planning phase ends 
-        Placed, // visible for all clients, in process of being paid for so cannot use abilities, but can be attacked
-        Completed // visible for all clients and fully functional
-    }
     
     protected IList<Tiles.TileInstance> CurrentTileDuringMovement = [];
 
@@ -163,9 +157,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
 
     public void SetForPlacement(bool canBePlacedOnTheWholeMap)
     {
-        EntityState = State.InPlacement;
+        Lifecycle.StartPlacement();
         
-        CanBePlaced = false;
         _canBePlacedOnTheWholeMap = canBePlacedOnTheWholeMap;
         Renderer.MakeDynamic();
         
@@ -176,8 +169,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     {
         requiresTargetTiles = requiresTargetTiles && _canBePlacedOnTheWholeMap is false;
         var tiles = GetHighestTiles(EntityOccupyingPositions);
-        CanBePlaced = IsPlacementGenerallyValid(tiles, requiresTargetTiles, requiresVision)
-                      && Behaviours.GetBuildables().All(x => x.IsPlacementValid(tiles).IsValid);
+        Lifecycle.SetPlacementValidity(IsPlacementGenerallyValid(tiles, requiresTargetTiles, requiresVision)
+                                       && Behaviours.GetBuildables().All(x => x.IsPlacementValid(tiles).IsValid));
         
         // TODO check for masks
         
@@ -187,37 +180,34 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     
     public bool SetAsCandidate()
     {
-        if (EntityState != State.InPlacement)
-            return false;
-        
-        if (CanBePlaced is false)
+        switch (Lifecycle.TryBecomeCandidate())
         {
-            Destroy(null);
-            return false;
+            case EntityLifecycle.CandidateResult.NotInPlacement:
+                return false;
+            case EntityLifecycle.CandidateResult.InvalidPlacement:
+                Destroy(null);
+                return false;
         }
 
-        EntityState = State.Candidate;
-        CanBePlaced = true;
         UpdateVisuals();
         
         return true;
     }
 
-    public bool IsCandidate() => EntityState is State.Candidate;
+    public bool IsCandidate() => Lifecycle.IsCandidate;
 
     public virtual void ForcePlace(EntityPlacedResponseEvent @event)
     {
         CreationToken = @event.CreationToken;
         EntityPrimaryPosition = @event.MapPosition;
-        CanBePlaced = true;
-        EntityState = State.Candidate;
+        Lifecycle.ForceCandidate();
 
         Place();
     }
 
     public bool Place()
     {
-        if (EntityState != State.Candidate && CanBePlaced is false)
+        if (Lifecycle.IsReadyToBePlaced is false)
         {
             Destroy(null);
             return false;
@@ -225,7 +215,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         
         Visible = Player.Equals(Players.Instance.Current);
         
-        EntityState = State.Placed;
+        Lifecycle.MarkPlaced();
         EventBus.Instance.RaiseEntityPlaced(this);
         UpdateVisuals();
         
@@ -238,17 +228,17 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     protected virtual void Complete()
     {
         Completed(this);
-        EntityState = State.Completed;
+        Lifecycle.MarkCompleted();
         UpdateVisuals();
     }
     
-    public bool IsCompleted() => EntityState is State.Completed;
+    public bool IsCompleted() => Lifecycle.IsCompleted;
 
     public virtual void SetCost(IList<Payment> cost)
     {
         if (cost.IsEmpty() || CreationProgress is null)
         {
-            HasCost = false;
+            Lifecycle.RemoveCost();
             CreationProgress = null;
             return;
         }
@@ -344,33 +334,12 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         bool ignoreShields, bool isSimulation) => (0, false);
     
     /// <summary>
-    /// Resolves various <see cref="DamageType"/> values into 3 main ones: <see cref="DamageType.Melee"/>,
-    /// <see cref="DamageType.Ranged"/> or <see cref="DamageType.Pure"/>. Updates the damage amount accordingly.
+    /// Resolves various <see cref="DamageType"/> values into 3 main ones, see <see cref="DamageTypeResolver"/>.
     /// </summary>
     public (int Amount, DamageType Type) ResolveDamageType(int damage, DamageType type, 
-        ActorNode from, bool isSimulation) => type switch
-    {
-        _ when type.Equals(DamageType.Melee) => (damage, DamageType.Melee),
-        _ when type.Equals(DamageType.Ranged) => (damage, DamageType.Ranged),
-        _ when type.Equals(DamageType.Pure) => (damage, DamageType.Pure),
-        
-        _ when type.Equals(DamageType.CurrentMelee) => 
-            (damage + GetAttackDamage(from, AttackType.Melee, isSimulation).Amount, DamageType.Melee),
-        _ when type.Equals(DamageType.CurrentRanged) => 
-            (damage + GetAttackDamage(from, AttackType.Ranged, isSimulation).Amount, DamageType.Ranged),
-        
-        _ when type.Equals(DamageType.OverrideMelee) => 
-            (GetAttackDamage(from, AttackType.Melee, isSimulation).Amount, DamageType.Melee),
-        _ when type.Equals(DamageType.OverrideRanged) => 
-            (GetAttackDamage(from, AttackType.Ranged, isSimulation).Amount, DamageType.Ranged),
-        
-        _ when type.Equals(DamageType.TargetMelee) => 
-            (GetAttackDamage(this, AttackType.Melee, isSimulation).Amount, DamageType.Melee),
-        _ when type.Equals(DamageType.TargetRanged) => 
-            (GetAttackDamage(this, AttackType.Ranged, isSimulation).Amount, DamageType.Ranged),
-        
-        _ => (0, DamageType.Pure),
-    };
+        ActorNode from, bool isSimulation) => DamageTypeResolver.Resolve(damage, type,
+        attackType => GetAttackDamage(from, attackType, isSimulation).Amount,
+        attackType => GetAttackDamage(this, attackType, isSimulation).Amount);
 
     // TODO entities should also be able to receive damage, fix when this is relevant
     protected virtual (int Amount, DamageType Type) GetAttackDamage(EntityNode from, AttackType attackType, 
@@ -380,10 +349,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     
     public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true)
     {
-        if (IsBeingDestroyed)
+        if (Lifecycle.TryBeginDestroy() is false)
             return;
         
-        IsBeingDestroyed = true;
         Destroyed(this, source, triggersOnDeathBehaviours);
         QueueFree();
     }
@@ -392,17 +360,17 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     {
         switch (EntityState)
         {
-            case State.InPlacement:
-            case State.Candidate:
+            case EntityLifecycleState.InPlacement:
+            case EntityLifecycleState.Candidate:
                 SetTint(true);
                 SetTransparency(true);
                 SetPlacementValidityColor(CanBePlaced);
                 break;
-            case State.Placed:
+            case EntityLifecycleState.Placed:
                 SetTint(false);
                 SetTransparency(true);
                 break;
-            case State.Completed:
+            case EntityLifecycleState.Completed:
                 SetTransparency(false);
                 break;
             default:

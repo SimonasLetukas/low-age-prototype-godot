@@ -18,7 +18,7 @@ dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"
 ```
 
 Without the filter, `UnitTest1.cs` (`MyTest.Test1`) calls `GD.Print` and **crashes the test host** (no Godot runtime),
-aborting the run. `EqualityTests` and `StructureNodeTests` fail under plain `dotnet test` because they need Godot.
+aborting the run. All other tests pass under plain `dotnet test`.
 
 ### 2. Godot-hosted tests (tests that create nodes / call `GD.*`)
 
@@ -33,15 +33,15 @@ dotnet build tests/LowAgeTests.csproj
 ```
 
 - Prints `[FAIL]` blocks and a final `GODOT TEST RESULT: passed X, failed Y, skipped Z`; process exit code is 0/1.
-- Optional substrings filter by test display name (e.g. `StructureNodeTests`).
+- Optional substrings filter by test display name (e.g. `SaveTests`).
 - Ignore the RID/ObjectDB "leaked at exit" errors at shutdown.
 - Rider integration still works (Rider passes its own runner via positional args; the `--` user-args path is ours).
 - The test project's `Godot.NET.Sdk` version must match the game's (4.5.1); a mismatch shows up as
   `MissingMethodException` on Godot APIs.
 
-Known failing (stale, need test-setup work): `EqualityTests` (blueprints without the stats `UnitNode` now requires)
-and `StructureNodeTests` (`StructureNode.SetBlueprint` initializes `EntityRenderer`, which needs `Players.Current`).
-Both are symptoms of rules being coupled to rendering — fix by decoupling rather than by adding more Godot setup.
+Creating entity nodes initializes their renderer, which needs a running game (`Players.Current`). Test entity rules
+through their core objects (`ActorStats`, `EntityLifecycle`, `StructureFootprint`, ...) instead of adding more Godot
+setup; the former `StructureNodeTests`/`EqualityTests` were rewritten that way.
 
 ### 3. Save replay (headless, real game code)
 

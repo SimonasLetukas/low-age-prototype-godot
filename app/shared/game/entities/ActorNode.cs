@@ -305,14 +305,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
 
     public virtual void Rotate()
     {
-        ActorRotation = ActorRotation switch
-        {
-            IsometricRotation.BottomRight => IsometricRotation.BottomLeft,
-            IsometricRotation.BottomLeft => IsometricRotation.TopLeft,
-            IsometricRotation.TopLeft => IsometricRotation.TopRight,
-            IsometricRotation.TopRight => IsometricRotation.BottomRight,
-            _ => throw new ArgumentOutOfRangeException()
-        };
+        ActorRotation = ActorRotation.RotatedClockwise();
 
         UpdateSprite();
         UpdateVitalsPosition();
