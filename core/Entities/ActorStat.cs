@@ -1,19 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Godot;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Common.Modifications;
 
-public abstract partial class StatNode : Node2D, INodeFromBlueprint<Stat>
+namespace LowAgeCore.Entities;
+
+/// <summary>
+/// Runtime value of an actor's <see cref="Stat"/>: base current/max amounts plus temporary
+/// <see cref="Modification"/>s layered on top (set, then add/subtract, then multiply).
+/// </summary>
+public abstract class ActorStat
 {
-    public event Action<StatNode> Updated = delegate { };
-    
-    public Guid InstanceId { get; set; } = Guid.NewGuid();
-    
+    public event Action<ActorStat> Updated = delegate { };
+
     protected List<Modification> Modifications { get; } = [];
-    
-    private Stat Blueprint { get; set; } = null!;
+
+    private Stat Blueprint { get; }
     private bool HasCurrent => Blueprint.HasCurrent;
 
     public float CurrentAmount => HasCurrent ? GetCurrent() : GetMax();
@@ -22,7 +25,7 @@ public abstract partial class StatNode : Node2D, INodeFromBlueprint<Stat>
     protected float BaseCurrentAmount { get; set; }
     protected int BaseMaxAmount { get; set; }
 
-    public void SetBlueprint(Stat blueprint)
+    protected ActorStat(Stat blueprint)
     {
         Blueprint = blueprint;
         BaseCurrentAmount = Blueprint.MaxAmount;
@@ -36,7 +39,7 @@ public abstract partial class StatNode : Node2D, INodeFromBlueprint<Stat>
     public virtual void Remove(Modification modification) => Updated(this);
 
     protected virtual float GetCurrent() => GetModified(BaseCurrentAmount, BaseMaxAmount, Modifications).NewCurrent;
-    
+
     protected virtual int GetMax() => GetModified(BaseCurrentAmount, BaseMaxAmount, Modifications).NewMax;
 
     protected static (float NewCurrent, int NewMax) GetUpdated(Change what, float amount, float currentAmount,
@@ -54,11 +57,11 @@ public abstract partial class StatNode : Node2D, INodeFromBlueprint<Stat>
             _ when what.Equals(Change.MultiplyCurrent) => (currentAmount * amount, maxAmount),
             _ => (currentAmount, maxAmount),
         };
-        
+
         return (newCurrent, (int)newMax);
     }
 
-    protected (float NewCurrent, int NewMax) GetModified(float currentAmount, int maxAmount, 
+    protected (float NewCurrent, int NewMax) GetModified(float currentAmount, int maxAmount,
         IEnumerable<Modification> modifications)
     {
         foreach (var modification in modifications
@@ -71,10 +74,7 @@ public abstract partial class StatNode : Node2D, INodeFromBlueprint<Stat>
 
         if (Blueprint.AllowsOverflow is false)
             currentAmount = Math.Min(currentAmount, maxAmount);
-        
+
         return (currentAmount, maxAmount);
     }
-    
-    public override bool Equals(object? obj) => NodeFromBlueprint.Equals(this, obj);
-    public override int GetHashCode() => NodeFromBlueprint.GetHashCode(this);
 }

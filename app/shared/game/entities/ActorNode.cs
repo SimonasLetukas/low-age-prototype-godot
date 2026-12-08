@@ -17,39 +17,36 @@ using MultipurposePathfinding;
 /// </summary>
 public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnActor
 {
-    public event Action<ActorNode, StatNode> StatChanged = delegate { };
-    
-    public bool HasHealth => HasStat(StatType.Health);
-    public bool HasShields => HasStat(StatType.Shields) && Shields?.MaxAmount > 0;
-    public CombatStatNode? Health => Stats.FirstOrDefault(x => x.StatType == StatType.Health);
-    public CombatStatNode? Shields => Stats.FirstOrDefault(x => x.StatType == StatType.Shields);
-    public bool HasMeleeArmour => HasStat(StatType.MeleeArmour);
-    public bool HasRangedArmour => HasStat(StatType.RangedArmour);
-    public CombatStatNode? MeleeArmour => Stats.FirstOrDefault(x => x.StatType == StatType.MeleeArmour);
-    public CombatStatNode? RangedArmour => Stats.FirstOrDefault(x => x.StatType == StatType.RangedArmour);
-    public bool HasInitiative => HasStat(StatType.Initiative);
-    public CombatStatNode? Initiative => Stats.FirstOrDefault(x => x.StatType == StatType.Initiative);
-    public bool HasVision => HasStat(StatType.Vision);
-    public CombatStatNode? Vision => Stats.FirstOrDefault(x => x.StatType == StatType.Vision);
-    public bool HasMeleeAttack => Attacks.Any(x => x.IsMelee);
-    public bool HasRangedAttack => Attacks.Any(x => x.IsRanged);
-    public AttackStatNode? MeleeAttack => Attacks.FirstOrDefault(x => x.IsMelee);
-    public AttackStatNode? RangedAttack => Attacks.FirstOrDefault(x => x.IsRanged);
+    public bool HasHealth => StatBlock.HasHealth;
+    public bool HasShields => StatBlock.HasShields;
+    public ActorCombatStat? Health => StatBlock.Health;
+    public ActorCombatStat? Shields => StatBlock.Shields;
+    public bool HasMeleeArmour => StatBlock.HasMeleeArmour;
+    public bool HasRangedArmour => StatBlock.HasRangedArmour;
+    public ActorCombatStat? MeleeArmour => StatBlock.MeleeArmour;
+    public ActorCombatStat? RangedArmour => StatBlock.RangedArmour;
+    public bool HasInitiative => StatBlock.HasInitiative;
+    public ActorCombatStat? Initiative => StatBlock.Initiative;
+    public bool HasVision => StatBlock.HasVision;
+    public ActorCombatStat? Vision => StatBlock.Vision;
+    public bool HasMeleeAttack => StatBlock.HasMeleeAttack;
+    public bool HasRangedAttack => StatBlock.HasRangedAttack;
+    public ActorAttackStat? MeleeAttack => StatBlock.MeleeAttack;
+    public ActorAttackStat? RangedAttack => StatBlock.RangedAttack;
 
     public bool CannotBeHealed => ModificationFlags.Contains(EntityModificationFlag.CannotBeHealed);
     public bool AbilitiesDisabled => ModificationFlags.Contains(EntityModificationFlag.AbilitiesDisabled);
     
     public ActionEconomy ActionEconomy { get; protected set; } = null!;
-    public IList<AttackStatNode> Attacks { get; protected set; } = null!;
-    public IList<CombatStatNode> Stats { get; protected set; } = null!;
+    public ActorStats StatBlock { get; private set; } = null!;
+    public IList<ActorAttackStat> Attacks => StatBlock.Attacks;
+    public IList<ActorCombatStat> Stats => StatBlock.Combat;
     public IList<ActorAttribute> Attributes { get; protected set; } = null!;
     public IsometricRotation ActorRotation { get; protected set; }
     public Abilities Abilities { get; protected set; } = null!;
     public IList<WorkingOnAbility> WorkingOn { get; } = new List<WorkingOnAbility>();
 
     private Actor Blueprint { get; set; } = null!;
-    private Node2D StatsNode { get; set; } = null!;
-    private Node2D AttacksNode { get; set; } = null!;
     private TextureProgressBar _health = null!;
     private TextureProgressBar _shields = null!;
     private Vector2 _startingHealthPosition;
@@ -60,8 +57,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         base._Ready();
 
         Abilities = GetNode<Abilities>(nameof(Abilities));
-        StatsNode = GetNode<Node2D>("Stats");
-        AttacksNode = GetNode<Node2D>("Attacks");
         _health = GetNode<TextureProgressBar>($"Vitals/Health");
         _shields = GetNode<TextureProgressBar>($"Vitals/Shields");
 
@@ -74,14 +69,8 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
 
     public override void _ExitTree()
     {
-        foreach (var attack in Attacks)
-        {
-            attack.Updated -= OnStatUpdated;
-        }
-        foreach (var stat in Stats)
-        {
-            stat.Updated -= OnStatUpdated;
-        }
+        if (StatBlock is not null)
+            StatBlock.Updated -= OnStatUpdated;
         
         base._ExitTree();
     }
@@ -90,14 +79,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
     {
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
-        Attacks = blueprint.Statistics
-            .Where(stat => stat is AttackStat)
-            .Select(stat => AttackStatNode.InstantiateAsChild((AttackStat)stat, AttacksNode))
-            .ToList();
-        Stats = blueprint.Statistics
-            .Where(stat => stat is CombatStat)
-            .Select(stat => CombatStatNode.InstantiateAsChild((CombatStat)stat, StatsNode))
-            .ToList();
+        StatBlock = new ActorStats(blueprint.Statistics);
         Attributes = blueprint.ActorAttributes;
         ActorRotation = IsometricRotation.BottomRight;
         Abilities.PopulateFromBlueprint(Blueprint.Abilities);
@@ -115,14 +97,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
             }
         };
         
-        foreach (var attack in Attacks)
-        {
-            attack.Updated += OnStatUpdated;
-        }
-        foreach (var stat in Stats)
-        {
-            stat.Updated += OnStatUpdated;
-        }
+        StatBlock.Updated += OnStatUpdated;
         if (CreationProgress is not null)
         {
             CreationProgress.Updated += OnCreationProgressUpdated;
@@ -158,12 +133,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         Behaviours.RemoveAll<BuildableNode>();
         CreationProgress = null;
 
-        if (HasVision)
-        {
-            var baseVision = Blueprint.Statistics.First(s => s is CombatStat stat 
-                                                             && stat.CombatType.Equals(StatType.Vision)).MaxAmount;
-            Vision!.Apply(Change.SetMax, baseVision);
-        }
+        StatBlock.RestoreBaseVision();
         
         Abilities.OnActorBirth();
     }
@@ -172,14 +142,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
     {
         base.SetCost(cost);
         
-        if (HasHealth) 
-            Health!.Apply(Change.SetCurrent, HasCost ? 1 : Health!.MaxAmount);
-
-        if (HasShields) 
-            Shields!.Apply(Change.SetCurrent, HasCost ? 1 : Shields!.MaxAmount);
-        
-        if (HasVision)
-            Vision!.Apply(Change.SetMax, HasCost ? 1 : Vision!.MaxAmount);
+        StatBlock.SetStartingVitals(HasCost);
         
         UpdateVitalsValuesForDisplay();
     }
@@ -267,15 +230,11 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         if (CannotBeHealed)
             return;
         
-        var stat = isShields ? Shields : Health;
-        if (stat is null)
+        var potentialHealAmount = StatBlock.Heal(amount, isShields);
+        if (potentialHealAmount is null)
             return;
         
-        var potentialHealAmount = (int)Math.Min(amount, stat.MaxAmount - stat.CurrentAmount);
-
-        stat.Apply(Change.AddCurrent, amount);
-        
-        EventBus.Instance.RaiseActorHealed(this, potentialHealAmount);
+        EventBus.Instance.RaiseActorHealed(this, potentialHealAmount.Value);
     }
 
     public bool CanAttack(bool? isMelee) => isMelee is null 
@@ -314,9 +273,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         
         if (isSimulation is false)
         {
-            var currentVitals = ignoreShields 
-                ? (Health?.CurrentAmount ?? 0) 
-                : (Shields?.CurrentAmount ?? 0) + (Health?.CurrentAmount ?? 0);
+            var currentVitals = StatBlock.GetCurrentVitals(ignoreShields);
             var finalDamageAmount = amount > currentVitals ? currentVitals : amount;
             EventBus.Instance.RaiseFinalDamageDone(this, source, (int)finalDamageAmount, finalType);
         }
@@ -333,27 +290,13 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
             return (0, false);
         
         if (isSimulation)
-            return GetSimulatedResult(amount, ignoreShields);
+            return StatBlock.SimulateDamage(amount, ignoreShields);
 
-        if (ignoreShields is false && HasShields && Shields!.CurrentAmount > 0)
-        {
-            Shields!.Apply(Change.SubtractCurrent, amount);
-            if (Shields!.CurrentAmount < 0)
-            {
-                amount = (int)Shields!.CurrentAmount * -1;
-                Shields!.Apply(Change.SetCurrent, 0);
-            }
-            else
-            {
-                amount = 0;
-            }
-        }
-
+        var isDepleted = StatBlock.AbsorbDamage(amount, ignoreShields);
         if (HasHealth is false)
             return (0, false);
 
-        Health!.Apply(Change.SubtractCurrent, amount);
-        if ((int)Health!.CurrentAmount <= 0)
+        if (isDepleted)
             Destroy(source);
         
         UpdateVitalsValuesForDisplay();
@@ -392,8 +335,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
 
     protected Actor GetActorBlueprint() => Blueprint;
     
-    protected bool HasStat(StatType statType) => Stats.Any(x => x.StatType.Equals(statType));
-
     protected void UpdateVitalsValuesForDisplay()
     {
         _health.MaxValue = Health?.MaxAmount ?? 0;
@@ -451,9 +392,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         if (attack is null)
             return (0, DamageType.Pure);
         
-        var damage = attack.Damage;
-        if (attack.HasBonusDamage && Attributes.Any(x => x.Equals(attack.BonusTo)))
-            damage += attack.BonusDamage;
+        var damage = ActorStats.GetAttackDamage(attack, Attributes);
 
         var damageType = attackType.Equals(AttackType.Melee) ? DamageType.Melee : DamageType.Ranged;
         
@@ -466,16 +405,8 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         return finalDamage;
     }
     
-    protected override int ResolveDamageArmour(int damage, DamageType damageType, bool ignoreArmour) => damageType switch
-    {
-        _ when damage == 0 => 0,
-        
-        _ when ignoreArmour || damageType.Equals(DamageType.Pure) => damage,
-        _ when damageType.Equals(DamageType.Melee) => Math.Max(damage - (MeleeArmour?.MaxAmount ?? 0), 1),
-        _ when damageType.Equals(DamageType.Ranged) => Math.Max(damage - (RangedArmour?.MaxAmount ?? 0), 1),
-        
-        _ => 0,
-    };
+    protected override int ResolveDamageArmour(int damage, DamageType damageType, bool ignoreArmour) 
+        => StatBlock.ResolveArmour(damage, damageType, ignoreArmour);
     
     private int GetSimulatedOnHitDamage(ActorNode attacker, AttackType attackType) => attacker.Abilities.GetPassives()
         .Select(passive => passive.GetValidOnHitDamageEffects(attackType, this))
@@ -505,13 +436,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
     
     private IEnumerable<Vector2Int> GetPotentialAttackPositions(AttackType attackType, Vector2Int mapSize)
     {
-        var attack = attackType switch
-        {
-            _ when attackType.Equals(AttackType.Melee) => MeleeAttack,
-            _ when attackType.Equals(AttackType.Ranged) => RangedAttack,
-            _ => null,
-        };
-
+        var attack = StatBlock.GetAttack(attackType);
         if (attack is null)
             return [];
         
@@ -520,15 +445,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         return new Circle(radius, skip).ToPositions(EntityPrimaryPosition, mapSize, this);
     }
 
-    private (int Damage, bool IsLethal) GetSimulatedResult(int damage, bool ignoreShields)
-    {
-        var vitals = ignoreShields 
-            ? (int)(Health?.CurrentAmount ?? 0) 
-            : (int)(Health?.CurrentAmount ?? 0) + (int)(Shields?.CurrentAmount ?? 0);
-        var isLethal = HasHealth && vitals - damage <= 0;
-        return (damage, isLethal);
-    }
-    
     protected override void OnPhaseStarted(int turn, TurnPhase phase)
     {
         if (Log.DebugEnabled)
@@ -540,19 +456,11 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         base.OnPhaseStarted(turn, phase);
     }
     
-    private void OnStatUpdated(StatNode stat)
-    {
-        UpdateVitalsValuesForDisplay();
-        
-        StatChanged(this, stat);
-    }
+    private void OnStatUpdated(ActorStat stat) => UpdateVitalsValuesForDisplay();
 
     private void OnCreationProgressUpdated((int DeltaGainedHealth, int DeltaGainedShields) delta)
     {
-        Health!.Apply(Change.AddCurrent, delta.DeltaGainedHealth);
-        
-        if (HasShields)
-            Shields!.Apply(Change.AddCurrent, delta.DeltaGainedShields);
+        StatBlock.GainCreationProgress(delta.DeltaGainedHealth, delta.DeltaGainedShields);
         
         UpdateVitalsValuesForDisplay();
     }

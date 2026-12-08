@@ -157,9 +157,9 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 
 | Layer | Today | Target |
 |---|---|---|
-| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `ActorCombatStat`/`ActorAttackStat`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
-| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `EndsAtNode`, `StatNode`, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
+| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `EndsAtNode`, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
 
 Conventions for `core/`: folder = namespace (`core/Entities` → `LowAgeCore.Entities`), file-scoped namespaces, the
@@ -185,7 +185,11 @@ Plan / status:
   - ✔ turns: `TurnFlow` (a peer's turn/phase/initiative queue; `Turns` node is its adapter) and `TurnCoordinator`
     (the server's phase coordination, moved out of `ServerGame`), with core unit tests. `ITurnQueries` (implemented
     by `Map`, exposes `ActorNode`) stays app-side until entities move.
-  - next: entities/stats, behaviours, effects, abilities.
+  - ✔ stats: `ActorStats` (an actor's combat stats and attacks with their modifications, plus the vitals rules: heal,
+    shields-then-health damage, armour, attack bonus damage, vitals while being built), with core unit tests. The
+    stat nodes were removed; `ActorNode.StatBlock` holds the core object and `ActorNode` keeps the orchestration
+    (behaviour damage interception, `EventBus` notifications, destruction, health bars).
+  - next: the rest of entities (placement/state behind `EntityNode`), behaviours, effects, abilities.
 
 Known pain point: creating an `EntityNode` also initializes its renderer and needs `Players.Current`, which is why
 `EqualityTests`/`StructureNodeTests` currently fail outside a running game.

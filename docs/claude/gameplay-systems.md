@@ -8,7 +8,10 @@ Content is defined as data (`data/Domain` types + `data/Collections` instances �
 `data`: `Entity` → `Actor` (has stats, abilities, faction) → `Unit` / `Structure`; plus `Doodad` (scenery).
 Runtime: `EntityNode` → `ActorNode` → `UnitNode` / `StructureNode` (`app/shared/game/entities`). Each actor has
 children `Abilities` and `Behaviours` containers, `ActionEconomy` (pure class: move / melee / ranged / ability actions
-per phase), stats (`StatNode`, `CombatStatNode`, `AttackStatNode` in `misc/stats`). Structures can be multi-tile and
+per phase) and `StatBlock` (core `ActorStats`: `ActorCombatStat`s and `ActorAttackStat`s with base values plus
+temporary modifications, and the vitals rules — healing, shields-then-health damage, armour, attack bonus damage, vitals
+while being built; `ActorNode` keeps the orchestration: damage interception by behaviours, `EventBus` notifications,
+destruction, health bars). Structures can be multi-tile and
 rotatable. `Entities` (client map) owns all entities, creation, selection and turns ability requests into game events.
 
 ## Abilities (`app/shared/game/abilities`)

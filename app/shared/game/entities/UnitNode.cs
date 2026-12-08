@@ -26,7 +26,7 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
     
     public bool IsOnHighGround { get; private set; } = false;
     public int FinalYSpriteOffset { get; private set; }
-    public CombatStatNode Movement => Stats.Single(x => x.StatType == StatType.Movement);
+    public ActorCombatStat Movement => Stats.Single(x => x.StatType == StatType.Movement);
     public override Tiles.TileInstance EntityPrimaryTile => GetHighestTiles([EntityPrimaryPosition])
         .WhereNotNull().Single();
     public override IList<Tiles.TileInstance> EntityOccupyingTiles => IsOnHighGround
