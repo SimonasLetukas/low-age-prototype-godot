@@ -7,7 +7,7 @@ using LowAgeData.Domain.Common.Durations;
 public partial class EndsAtNode : Node2D, INodeFromBlueprint<EndsAt>, IComparable<EndsAtNode>
 {
     public const string ScenePath = @"res://app/shared/game/misc/EndsAtNode.tscn";
-    public static EndsAtNode Instance() => (EndsAtNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    public static EndsAtNode Instance() => CachedResources.Instantiate<EndsAtNode>(ScenePath);
     public static EndsAtNode InstantiateAsChild(EndsAt blueprint, Node parentNode, EntityNode ownerEntity)
     {
         var endsAt = Instance();

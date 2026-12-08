@@ -7,7 +7,7 @@ using LowAgeData.Domain.Researches;
 public partial class SelectionButton : BaseButton
 {
     public const string ScenePath = @"res://app/client/game/interface/panels/selection/SelectionButton.tscn";
-    public static SelectionButton Instance() => (SelectionButton) GD.Load<PackedScene>(ScenePath).Instantiate();
+    public static SelectionButton Instance() => CachedResources.Instantiate<SelectionButton>(ScenePath);
     public static SelectionButton InstantiateAsChild(IAbilityHasSelection abilityNode, Id selectionId, Node parentNode)
     {
         var selectionButton = Instance();
@@ -45,13 +45,13 @@ public partial class SelectionButton : BaseButton
         {
             var entity = Data.Instance.GetEntityBlueprintById(entityId);
             if (entity?.Sprite != null)
-                SetIcon(GD.Load<Texture2D>(entity.Sprite));
+                SetIcon(CachedResources.Load<Texture2D>(entity.Sprite));
         }
         else
         {
             var research = Data.Instance.GetResearchBlueprintById((ResearchId)selectionId);
             if (research?.Sprite != null)
-                SetIcon(GD.Load<Texture2D>(research.Sprite));
+                SetIcon(CachedResources.Load<Texture2D>(research.Sprite));
         }
         
         // Need to call this after the new node had time to become _Ready

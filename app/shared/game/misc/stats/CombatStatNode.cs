@@ -7,7 +7,7 @@ using Newtonsoft.Json;
 public partial class CombatStatNode : StatNode, INodeFromBlueprint<CombatStat>
 {
 	private const string ScenePath = @"res://app/shared/game/misc/stats/CombatStatNode.tscn";
-	private static CombatStatNode Instance() => (CombatStatNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+	private static CombatStatNode Instance() => CachedResources.Instantiate<CombatStatNode>(ScenePath);
 	public static CombatStatNode InstantiateAsChild(CombatStat blueprint, Node parentNode)
 	{
 		var stat = Instance();

@@ -9,7 +9,7 @@ using MultipurposePathfinding;
 public partial class AscendableNode : BehaviourNode, INodeFromBlueprint<Ascendable>, IPathfindingUpdatable
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/AscendableNode.tscn";
-    private static AscendableNode Instance() => (AscendableNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static AscendableNode Instance() => CachedResources.Instantiate<AscendableNode>(ScenePath);
     public static AscendableNode InstantiateAsChild(Ascendable blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {

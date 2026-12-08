@@ -3,7 +3,7 @@ using Godot;
 public partial class ValidationErrorText : Control
 {
 	public const string ScenePath = @"res://app/client/game/interface/info-text/validation-error-text/ValidationErrorText.tscn";
-	public static ValidationErrorText Instance() => (ValidationErrorText) GD.Load<PackedScene>(ScenePath).Instantiate();
+	public static ValidationErrorText Instance() => CachedResources.Instantiate<ValidationErrorText>(ScenePath);
 	public static ValidationErrorText InstantiateAsChild(string message, Node parentNode)
 	{
 		var validationErrorText = Instance();

@@ -5,7 +5,7 @@ using Godot;
 public partial class StructureFoundation : TileMapLayer
 {
     public const string ScenePath = @"res://app/client/game/map/tiles/structure-foundation/StructureFoundation.tscn";
-    public static StructureFoundation Instance() => (StructureFoundation) GD.Load<PackedScene>(ScenePath).Instantiate();
+    public static StructureFoundation Instance() => CachedResources.Instantiate<StructureFoundation>(ScenePath);
     public static StructureFoundation InstantiateAsChild(Node parentNode)
     {
         var instance = Instance();

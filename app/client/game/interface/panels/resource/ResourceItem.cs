@@ -8,7 +8,7 @@ using Resource = LowAgeData.Domain.Resources.Resource;
 public partial class ResourceItem : Control
 {
 	private const string ScenePath = @"res://app/client/game/interface/panels/resource/ResourceItem.tscn";
-	private static ResourceItem Instance() => (ResourceItem) GD.Load<PackedScene>(ScenePath).Instantiate();
+	private static ResourceItem Instance() => CachedResources.Instantiate<ResourceItem>(ScenePath);
 	public static ResourceItem InstantiateAsChild(Node parentNode, Resource resource, Player player)
 	{
 		var resourceItem = Instance();
@@ -54,7 +54,7 @@ public partial class ResourceItem : Control
 		if (_resource.Sprite is null)
 			return;
 		
-		var icon = GD.Load<Texture2D>(_resource.Sprite);
+		var icon = CachedResources.Load<Texture2D>(_resource.Sprite);
 		_textureRect.Texture = icon;
 	}
 

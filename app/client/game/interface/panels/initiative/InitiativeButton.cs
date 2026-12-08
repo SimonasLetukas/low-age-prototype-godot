@@ -4,7 +4,7 @@ using Godot;
 public partial class InitiativeButton : BaseButton
 {
     private const string ScenePath = @"res://app/client/game/interface/panels/initiative/InitiativeButton.tscn";
-    private static InitiativeButton Instance() => (InitiativeButton) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static InitiativeButton Instance() => CachedResources.Instantiate<InitiativeButton>(ScenePath);
     public static InitiativeButton InstantiateAsChild(ActorNode actor, Node parentNode)
     {
         var initiativeButton = Instance();
@@ -55,7 +55,7 @@ public partial class InitiativeButton : BaseButton
     {
         var spriteLocation = actor.IsRevealed() ? actor.SpriteLocation : UnknownIconPath;
         if (spriteLocation != null)
-            SetIcon(GD.Load<Texture2D>(spriteLocation));
+            SetIcon(CachedResources.Load<Texture2D>(spriteLocation));
         
         var actorTypeText = actor is UnitNode ? "Unit" : "Structure";
         var numberOfActions = actor.ActionEconomy.NumberOfPossibleActions;

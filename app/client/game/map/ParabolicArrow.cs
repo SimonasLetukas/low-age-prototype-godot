@@ -3,7 +3,7 @@ using Godot;
 public partial class ParabolicArrow : CanvasGroup
 {
 	private const string ScenePath = @"res://app/client/game/map/ParabolicArrow.tscn";
-	public static ParabolicArrow Instance() => (ParabolicArrow) GD.Load<PackedScene>(ScenePath).Instantiate();
+	public static ParabolicArrow Instance() => CachedResources.Instantiate<ParabolicArrow>(ScenePath);
 	public static ParabolicArrow InstantiateAsChild(Node parentNode, Vector2 start, Vector2 end)
 	{
 		var arrow = Instance();

@@ -106,8 +106,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 
 - Godot scripts: `public partial class X : Node...`; one class per file, file name = class name. Scenes sit next to
   their script (`X.tscn`). Folders are kebab-case.
-- Scene factories: `const string ScenePath = @"res://..."`, `private static X Instance() => (X)GD.Load<PackedScene>(ScenePath).Instantiate();`,
-  `public static X InstantiateAsChild(..., Node parentNode)` which adds the child **then** initializes it.
+- Scene factories: `const string ScenePath = @"res://..."`, `private static X Instance() => CachedResources.Instantiate<X>(ScenePath);`,
+  `public static X InstantiateAsChild(..., Node parentNode)` which adds the child **then** initializes it. Load scenes and
+  textures used repeatedly through `CachedResources`, not `GD.Load` (works around a Godot .NET GC-handle race, see the class).
 - Child lookup: `GetNode<T>(nameof(T))` / `GetNode<T>($"{nameof(T)}")` — node names match type names.
 - Autoload singletons: `public static X Instance = null!;` + `Instance ??= this;` in `_Ready`.
 - Nullable enabled. Late-initialized members use `= null!`. Prefer `is false`, `is null`, `is not null` over `!`/`==`.

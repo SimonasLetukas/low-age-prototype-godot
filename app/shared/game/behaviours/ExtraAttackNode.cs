@@ -5,7 +5,7 @@ using LowAgeData.Domain.Common;
 public partial class ExtraAttackNode : BehaviourNode, INodeFromBlueprint<ExtraAttack>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/ExtraAttackNode.tscn";
-    private static ExtraAttackNode Instance() => (ExtraAttackNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static ExtraAttackNode Instance() => CachedResources.Instantiate<ExtraAttackNode>(ScenePath);
     public static ExtraAttackNode InstantiateAsChild(ExtraAttack blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {

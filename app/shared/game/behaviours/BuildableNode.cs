@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/BuildableNode.tscn";
-    private static BuildableNode Instance() => (BuildableNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static BuildableNode Instance() => CachedResources.Instantiate<BuildableNode>(ScenePath);
     public static BuildableNode InstantiateAsChild(Buildable blueprint, Node parentNode, EntityNode parentEntity)
     {
         var behaviour = Instance();

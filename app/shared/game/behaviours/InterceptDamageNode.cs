@@ -8,7 +8,7 @@ using LowAgeData.Domain.Common.Flags;
 public partial class InterceptDamageNode : BehaviourNode, INodeFromBlueprint<InterceptDamage>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/InterceptDamageNode.tscn";
-    private static InterceptDamageNode Instance() => (InterceptDamageNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static InterceptDamageNode Instance() => CachedResources.Instantiate<InterceptDamageNode>(ScenePath);
     public static InterceptDamageNode InstantiateAsChild(InterceptDamage blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {

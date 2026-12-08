@@ -5,7 +5,7 @@ using LowAgeData.Domain.Factions;
 public partial class Settings : Control
 {
     public const string ScenePath = @"res://app/client/settings/Settings.tscn";
-    public static Settings Instance() => (Settings) GD.Load<PackedScene>(ScenePath).Instantiate();
+    public static Settings Instance() => CachedResources.Instantiate<Settings>(ScenePath);
     
     public event Action<FactionId> FactionSelected = delegate { };
     

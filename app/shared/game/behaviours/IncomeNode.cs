@@ -8,7 +8,7 @@ using LowAgeData.Domain.Common;
 public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<Income>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/IncomeNode.tscn";
-    private static IncomeNode Instance() => (IncomeNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static IncomeNode Instance() => CachedResources.Instantiate<IncomeNode>(ScenePath);
     public static IncomeNode InstantiateAsChild(Income blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {

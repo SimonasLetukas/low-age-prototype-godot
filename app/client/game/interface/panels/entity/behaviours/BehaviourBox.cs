@@ -5,7 +5,7 @@ using LowAgeCommon.Extensions;
 public partial class BehaviourBox : NinePatchRect
 {
     private const string ScenePath = "res://app/client/game/interface/panels/entity/behaviours/BehaviourBox.tscn";
-    private static BehaviourBox Instance() => (BehaviourBox) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static BehaviourBox Instance() => CachedResources.Instantiate<BehaviourBox>(ScenePath);
     public static BehaviourBox InstantiateAsChild(BehaviourNode behaviour, Node parentNode)
     {
         var behaviourBox = Instance();
@@ -27,7 +27,7 @@ public partial class BehaviourBox : NinePatchRect
     public void Initialize(BehaviourNode behaviour)
     {
         if (behaviour.SpriteLocation != null)
-            _texture.Texture = GD.Load<Texture2D>(behaviour.SpriteLocation);
+            _texture.Texture = CachedResources.Load<Texture2D>(behaviour.SpriteLocation);
 
         var text = behaviour.Description;
         // TODO tooltip should probably also include the name of the behaviour (and remove the behaviour type from the name)

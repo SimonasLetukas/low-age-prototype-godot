@@ -20,7 +20,7 @@ public partial class PassiveNode : AbilityNode<
     INodeFromBlueprint<Passive>, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/PassiveNode.tscn";
-    private static PassiveNode Instance() => (PassiveNode) GD.Load<PackedScene>(ScenePath).Instantiate();
+    private static PassiveNode Instance() => CachedResources.Instantiate<PassiveNode>(ScenePath);
     public static PassiveNode InstantiateAsChild(Passive blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();

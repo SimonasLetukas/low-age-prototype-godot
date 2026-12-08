@@ -12,7 +12,7 @@ public partial class PlayerInLobby : HBoxContainer
     public event Action<PlayerInLobby, Team> PlayerSelectedTeam = delegate { };
     public event Action<PlayerInLobby, bool> PlayerChangedReadyStatus = delegate { };
 
-    public static PlayerInLobby Instance() => (PlayerInLobby) GD.Load<PackedScene>(ScenePath).Instantiate();
+    public static PlayerInLobby Instance() => CachedResources.Instantiate<PlayerInLobby>(ScenePath);
     
     public Player Player { get; private set; } = null!;
 
