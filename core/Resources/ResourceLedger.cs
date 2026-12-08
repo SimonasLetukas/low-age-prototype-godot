@@ -11,8 +11,8 @@ namespace LowAgeCore.Resources;
 /// <summary>
 /// <para>
 /// Resources of one game: each player's stockpile, the registered income providers (and how much of their cost has
-/// been paid), payments, gains and the per-phase income. Engine-independent; the game's <c>Resources</c> node adapts
-/// it to the engine (forwards phase starts, publishes the change events, executes income effects).
+/// been paid), payments, gains and the per-phase income. The caller forwards phase starts and executes the income
+/// effects it is notified about.
 /// </para>
 /// <para>
 /// All changes are synchronous and raised through the events below, in the same order they happen.

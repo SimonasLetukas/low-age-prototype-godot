@@ -41,7 +41,7 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
   be deterministic (`SharedRandom` only).
 - Follow CLAUDE.md conventions: C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,
   `ValidationResult` for failures, prefer plain C# classes for new logic. Rule logic configured by the new blueprint
-  type goes into a core class implementing `IFromBlueprint<TBlueprint>`; the node implements
+  type goes into a core class implementing `IClassFromBlueprint<TBlueprint>`; the node implements
   `INodeFromBlueprint<TBlueprint>` and adapts it.
 - Consider: actor destroyed mid-execution, ability disabled (silence), requeue across phases, cancel/refund paths,
   save/load replay, both players' clients executing the same thing.

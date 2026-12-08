@@ -10,7 +10,7 @@ namespace LowAgeCore.Entities;
 /// Tiles a structure covers relative to its primary position: size, center point and walkable areas, all of which
 /// change when the structure is rotated (the <see cref="Blueprint"/> keeps the unrotated ones).
 /// </summary>
-public class StructureFootprint : IFromBlueprint<Structure>
+public class StructureFootprint : IClassFromBlueprint<Structure>
 {
     public Structure Blueprint { get; }
     public Vector2Int Size { get; private set; }

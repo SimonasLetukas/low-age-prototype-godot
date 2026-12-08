@@ -11,7 +11,7 @@ namespace LowAgeCore.Entities;
 /// Runtime value of an actor's <see cref="Stat"/>: base current/max amounts plus temporary
 /// <see cref="Modification"/>s layered on top (set, then add/subtract, then multiply).
 /// </summary>
-public abstract class ActorStat : IFromBlueprint<Stat>
+public abstract class ActorStat : IClassFromBlueprint<Stat>
 {
     public event Action<ActorStat> Updated = delegate { };
 

@@ -40,7 +40,7 @@ public class ActorStatsTests
         var sut = Soldier();
 
         sut.Health!.Blueprint.CombatType.Should().Be(StatType.Health);
-        ((IFromBlueprint<Stat>)sut.Health!).Blueprint.Should().BeSameAs(sut.Health!.Blueprint);
+        ((IClassFromBlueprint<Stat>)sut.Health!).Blueprint.Should().BeSameAs(sut.Health!.Blueprint);
         sut.MeleeAttack!.Blueprint.DisplayName.Should().Be("Sword");
     }
 

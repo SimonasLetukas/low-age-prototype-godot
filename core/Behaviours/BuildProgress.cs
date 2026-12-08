@@ -15,7 +15,7 @@ namespace LowAgeCore.Behaviours;
 /// the builder's stockpile, scaled by the helpers' combined efficiency, and grows the entity's vitals proportionally.
 /// </summary>
 /// <typeparam name="THelper">Whatever is helping to build (the build ability).</typeparam>
-public class BuildProgress<THelper> : IFromBlueprint<Buildable> where THelper : notnull
+public class BuildProgress<THelper> : IClassFromBlueprint<Buildable> where THelper : notnull
 {
     public Buildable Blueprint { get; }
     public Dictionary<THelper, float> Helpers { get; } = new();

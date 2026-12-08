@@ -9,7 +9,7 @@ namespace LowAgeCore.Entities;
 /// <summary>
 /// Runtime value of an <see cref="AttackStat"/>: damage (max amount), distances and bonus damage, each modifiable.
 /// </summary>
-public class ActorAttackStat : ActorStat, IFromBlueprint<AttackStat>
+public class ActorAttackStat : ActorStat, IClassFromBlueprint<AttackStat>
 {
     public string DisplayName => Blueprint.DisplayName;
     public bool IsMelee => Blueprint.AttackType.Equals(AttackType.Melee);

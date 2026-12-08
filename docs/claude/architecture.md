@@ -166,9 +166,10 @@ Conventions for `core/`: folder = namespace (`core/Entities` → `LowAgeCore.Ent
 game and test projects import all `LowAgeCore.*` namespaces as global usings (add new ones to `LowAge.csproj` and
 `tests/LowAgeTests.csproj`). Core types must not depend on nodes; give them what they need via parameters/interfaces
 (e.g. `ActorNode` configures its `ActionEconomy`). Rule constants live in core (`MovementRules.SearchIncrement`;
-`Constants.Pathfinding.SearchIncrement` aliases it). A core class whose configuration is a data blueprint implements
-`IFromBlueprint<TBlueprint>` (`core/Common`, the core counterpart of `INodeFromBlueprint`): it takes the blueprint as its
-first constructor parameter and exposes it read-only as `Blueprint`, holding only runtime state on top. Today:
+`Constants.Pathfinding.SearchIncrement` aliases it). Core code never refers to the engine layer, not even in comments.
+A core class whose configuration is a data blueprint implements `IClassFromBlueprint<TBlueprint>` (`core/Common`; the
+engine-side equivalent for nodes is `INodeFromBlueprint`): it takes the blueprint as its first constructor parameter
+and exposes it read-only as `Blueprint`, holding only runtime state on top. Today:
 `Duration` ← `EndsAt`, `ActorStat`/`ActorCombatStat`/`ActorAttackStat` ← `Stat`/`CombatStat`/`AttackStat`,
 `BuildProgress` ← `Buildable`, `StructureFootprint` ← `Structure`. Not blueprint-configured (deliberately without it):
 `ActorStats` (composes the stat objects from a stat list), `ActionEconomy`, `EntityLifecycle`, turns, and the

@@ -11,7 +11,7 @@ namespace LowAgeCore.Common;
 /// start or end of planning phases, action phases or the owner's own actions, or lasts until the owner's death, or
 /// is instant.
 /// </summary>
-public class Duration : IFromBlueprint<EndsAt>, IComparable<Duration>
+public class Duration : IClassFromBlueprint<EndsAt>, IComparable<Duration>
 {
     public event Action<Duration> Updated = delegate { };
     public event Action<Duration> Completed = delegate { };

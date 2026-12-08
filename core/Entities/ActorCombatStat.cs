@@ -8,7 +8,7 @@ namespace LowAgeCore.Entities;
 /// <summary>
 /// Runtime value of a <see cref="CombatStat"/> (health, shields, armour, movement, initiative, vision).
 /// </summary>
-public class ActorCombatStat : ActorStat, IFromBlueprint<CombatStat>
+public class ActorCombatStat : ActorStat, IClassFromBlueprint<CombatStat>
 {
     public StatType StatType { get; }
 
