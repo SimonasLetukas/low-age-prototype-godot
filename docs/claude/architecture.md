@@ -157,9 +157,9 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 
 | Layer | Today | Target |
 |---|---|---|
-| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `ActorCombatStat`/`ActorAttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `BuildProgress` (`LowAgeCore.Behaviours`), all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `ActorCombatStat`/`ActorAttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `BuildProgress` (`LowAgeCore.Behaviours`), `Duration`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
-| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `EndsAtNode`, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
+| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
 
 Conventions for `core/`: folder = namespace (`core/Entities` → `LowAgeCore.Entities`), file-scoped namespaces, the
@@ -196,7 +196,11 @@ Plan / status:
     former Godot-dependent `StructureNodeTests` are now core `StructureFootprintTests`, and `EqualityTests` use fakes.
   - ✔ build progress: `BuildProgress<THelper>` (the Buildable behaviour's cost, payment, helper efficiency, remaining
     turns and vitals gained per step); `BuildableNode` is its adapter. Core unit tests on real content data.
-  - next: the rest of behaviours (stacking/durations need `EndsAtNode` first), effects, abilities (entity movement, tiles/occupation and high ground stay app-side until the
+  - ✔ durations: `Duration` (`core/Common`; an `EndsAt` countdown for behaviour durations and ability cooldowns). The
+    `EndsAtNode` stays as its thin adapter so it subscribes to the phase/action/destroyed notifications at the same
+    point in the tree lifecycle as before (`EventBus` handler order matters for replays); it filters the owner's
+    actions and forwards. Core unit tests.
+  - next: the rest of behaviours (stacking, duration resets, triggers), effects, abilities (entity movement, tiles/occupation and high ground stay app-side until the
     map moves).
 
 Known pain point: creating an `EntityNode` also initializes its renderer and needs `Players.Current`, so test entity

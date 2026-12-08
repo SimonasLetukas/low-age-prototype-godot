@@ -92,7 +92,8 @@ placement validation, the description text and the `Updated`/`Completed` events.
 
 ## Other building blocks
 
-- `EndsAt` / `EndsAtNode` — durations & cooldowns expressed in turns/phases/actions; `GetText()` for UI.
+- `EndsAt` → core `Duration` (adapted by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
+  planning phases, action phases or the owner's actions, until death, or instant; `GetText()` for UI.
 - `Amount` / `AmountNode` — numeric values that can scale (multipliers by flags).
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored via `ModificationApplier/Restorer`.
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
