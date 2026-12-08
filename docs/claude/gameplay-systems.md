@@ -70,7 +70,12 @@ Status effects / traits attached to entities. `Behaviours.Add` `switch` (data ty
 `BehaviourNode` base: duration (`EndsAt` → `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
 `RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. `IPathfindingUpdatable` behaviours notify
-pathfinding via `EventBus.PathfindingUpdating`.
+pathfinding via `EventBus.PathfindingUpdating`. `BuildableNode` (an entity's `CreationProgress`) adapts the core
+`BuildProgress<BuildNode>` (`core/Behaviours`): total cost, paid non-consumable cost, helpers with their help
+efficiencies (`CalculateEfficiencyFactor`: main builder at full efficiency, each further helper multiplies in its
+efficiency, averaged), `Advance` (one progress step paid from the stockpile, returning the health/shields gained in
+proportion to the paid cost), `GetRemainingProductionLength`, `CanAddNewHelper`, applied income; the node keeps the
+placement validation, the description text and the `Updated`/`Completed` events.
 
 ## Logic: validators, conditions, triggers, filters (`app/shared/game/misc`)
 

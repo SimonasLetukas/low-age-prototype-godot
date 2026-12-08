@@ -30,6 +30,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Core namespaces available everywhere in the game (see core/LowAgeCore.csproj) -->
+    <Using Include="LowAgeCore.Behaviours" />
     <Using Include="LowAgeCore.Common" />
     <Using Include="LowAgeCore.Entities" />
     <Using Include="LowAgeCore.Events" />
