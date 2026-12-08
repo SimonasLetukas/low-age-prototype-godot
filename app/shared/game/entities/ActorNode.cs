@@ -459,7 +459,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         
         var finalDamage = GetDamage(fromActor, damage, damageType, false, isSimulation);
         
-        var currentVitals = Shields?.CurrentAmount ?? 0 + Health?.CurrentAmount ?? 0;
+        var currentVitals = (Shields?.CurrentAmount ?? 0) + (Health?.CurrentAmount ?? 0);
         var finalDamageAmount = finalDamage.Amount > currentVitals ? currentVitals : finalDamage.Amount;
         if (isSimulation is false) 
             EventBus.Instance.RaiseFinalDamageDone(this, from, (int)finalDamageAmount, finalDamage.Type);
