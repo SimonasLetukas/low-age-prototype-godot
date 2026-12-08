@@ -166,7 +166,14 @@ Conventions for `core/`: folder = namespace (`core/Entities` → `LowAgeCore.Ent
 game and test projects import all `LowAgeCore.*` namespaces as global usings (add new ones to `LowAge.csproj` and
 `tests/LowAgeTests.csproj`). Core types must not depend on nodes; give them what they need via parameters/interfaces
 (e.g. `ActorNode` configures its `ActionEconomy`). Rule constants live in core (`MovementRules.SearchIncrement`;
-`Constants.Pathfinding.SearchIncrement` aliases it).
+`Constants.Pathfinding.SearchIncrement` aliases it). A core class whose configuration is a data blueprint implements
+`IFromBlueprint<TBlueprint>` (`core/Common`, the core counterpart of `INodeFromBlueprint`): it takes the blueprint as its
+first constructor parameter and exposes it read-only as `Blueprint`, holding only runtime state on top. Today:
+`Duration` ← `EndsAt`, `ActorStat`/`ActorCombatStat`/`ActorAttackStat` ← `Stat`/`CombatStat`/`AttackStat`,
+`BuildProgress` ← `Buildable`, `StructureFootprint` ← `Structure`. Not blueprint-configured (deliberately without it):
+`ActorStats` (composes the stat objects from a stat list), `ActionEconomy`, `EntityLifecycle`, turns, and the
+`ResourceLedger`/`ResearchState` services (they read the whole content `Blueprint` as a database, not one item).
+`IncomeProvider` is a registration record built from an `Income` blueprint by `IncomeNode`.
 
 Plan / status:
 - 2a ✔ `LowAgeCore` project with the already Godot-free classes.

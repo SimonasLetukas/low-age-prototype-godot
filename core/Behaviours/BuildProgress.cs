@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LowAgeCore.Common;
 using LowAgeCore.Players;
 using LowAgeCore.Resources;
+using LowAgeData.Domain.Behaviours;
 using LowAgeData.Domain.Common;
 
 namespace LowAgeCore.Behaviours;
@@ -13,22 +15,21 @@ namespace LowAgeCore.Behaviours;
 /// the builder's stockpile, scaled by the helpers' combined efficiency, and grows the entity's vitals proportionally.
 /// </summary>
 /// <typeparam name="THelper">Whatever is helping to build (the build ability).</typeparam>
-public class BuildProgress<THelper> where THelper : notnull
+public class BuildProgress<THelper> : IFromBlueprint<Buildable> where THelper : notnull
 {
+    public Buildable Blueprint { get; }
     public Dictionary<THelper, float> Helpers { get; } = new();
     public List<Payment> TotalCost { get; private set; } = [];
     public IReadOnlyList<Payment> PaidSoFar => _paidCost;
 
     private readonly IResourceService _resources;
-    private readonly int _maximumHelpers;
     private List<Payment> _nonConsumableCost = [];
     private List<Payment> _paidCost = [];
 
-    /// <param name="maximumHelpers">Negative for no limit.</param>
-    public BuildProgress(IResourceService resources, int maximumHelpers)
+    public BuildProgress(Buildable blueprint, IResourceService resources)
     {
+        Blueprint = blueprint;
         _resources = resources;
-        _maximumHelpers = maximumHelpers;
     }
 
     public void SetTotalCost(IList<Payment> cost)
@@ -40,7 +41,7 @@ public class BuildProgress<THelper> where THelper : notnull
     /// <summary>
     /// Only checks the amount of helpers, not whether a specific helper is already helping.
     /// </summary>
-    public bool CanAddNewHelper() => _maximumHelpers < 0 || Helpers.Count < _maximumHelpers;
+    public bool CanAddNewHelper() => Blueprint.MaximumHelpers < 0 || Helpers.Count < Blueprint.MaximumHelpers;
 
     public IList<Payment> GetRemainingCost() => _resources.SubtractResources(_nonConsumableCost, _paidCost, true);
 

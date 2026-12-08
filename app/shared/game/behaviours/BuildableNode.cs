@@ -33,7 +33,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     public void SetBlueprint(Buildable blueprint)
     {
         Blueprint = blueprint;
-        Progress = new BuildProgress<BuildNode>(Context.Resources, blueprint.MaximumHelpers);
+        Progress = new BuildProgress<BuildNode>(blueprint, Context.Resources);
         base.SetBlueprint(blueprint);
     }
 

@@ -35,6 +35,16 @@ public class ActorStatsTests
     }
 
     [Fact]
+    public void Stats_ShouldExposeTheBlueprintsTheyWereCreatedFrom()
+    {
+        var sut = Soldier();
+
+        sut.Health!.Blueprint.CombatType.Should().Be(StatType.Health);
+        ((IFromBlueprint<Stat>)sut.Health!).Blueprint.Should().BeSameAs(sut.Health!.Blueprint);
+        sut.MeleeAttack!.Blueprint.DisplayName.Should().Be("Sword");
+    }
+
+    [Fact]
     public void HasShields_ShouldBeFalse_WhenShieldsHaveNoMaximum()
     {
         Create(Combat(StatType.Shields, 0)).HasShields.Should().BeFalse();

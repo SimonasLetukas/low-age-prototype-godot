@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LowAgeCore.Common;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Common.Modifications;
 
@@ -10,13 +11,13 @@ namespace LowAgeCore.Entities;
 /// Runtime value of an actor's <see cref="Stat"/>: base current/max amounts plus temporary
 /// <see cref="Modification"/>s layered on top (set, then add/subtract, then multiply).
 /// </summary>
-public abstract class ActorStat
+public abstract class ActorStat : IFromBlueprint<Stat>
 {
     public event Action<ActorStat> Updated = delegate { };
 
     protected List<Modification> Modifications { get; } = [];
 
-    private Stat Blueprint { get; }
+    public Stat Blueprint { get; }
     private bool HasCurrent => Blueprint.HasCurrent;
 
     public float CurrentAmount => HasCurrent ? GetCurrent() : GetMax();

@@ -1,4 +1,5 @@
 using System;
+using LowAgeCore.Common;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Common.Modifications;
 
@@ -7,11 +8,11 @@ namespace LowAgeCore.Entities;
 /// <summary>
 /// Runtime value of a <see cref="CombatStat"/> (health, shields, armour, movement, initiative, vision).
 /// </summary>
-public class ActorCombatStat : ActorStat
+public class ActorCombatStat : ActorStat, IFromBlueprint<CombatStat>
 {
     public StatType StatType { get; }
 
-    private CombatStat Blueprint { get; }
+    public new CombatStat Blueprint { get; }
 
     public ActorCombatStat(CombatStat blueprint) : base(blueprint)
     {

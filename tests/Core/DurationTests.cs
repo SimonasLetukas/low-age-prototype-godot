@@ -33,6 +33,12 @@ public class DurationTests
     }
 
     [Fact]
+    public void Blueprint_ShouldBeTheEndsAtItWasCreatedFrom()
+    {
+        Create(EndsAt.EndOf.Next.Action).Blueprint.Should().Be(EndsAt.EndOf.Next.Action);
+    }
+
+    [Fact]
     public void StartOfPlanning_ShouldCountDownOnlyAtTheStartOfPlanningPhases()
     {
         var sut = Create(EndsAt.StartOf.Second.Planning);

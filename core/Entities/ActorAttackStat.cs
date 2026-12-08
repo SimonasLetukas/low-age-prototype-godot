@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using LowAgeCore.Common;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Common.Modifications;
 
@@ -8,7 +9,7 @@ namespace LowAgeCore.Entities;
 /// <summary>
 /// Runtime value of an <see cref="AttackStat"/>: damage (max amount), distances and bonus damage, each modifiable.
 /// </summary>
-public class ActorAttackStat : ActorStat
+public class ActorAttackStat : ActorStat, IFromBlueprint<AttackStat>
 {
     public string DisplayName => Blueprint.DisplayName;
     public bool IsMelee => Blueprint.AttackType.Equals(AttackType.Melee);
@@ -27,7 +28,7 @@ public class ActorAttackStat : ActorStat
             .Where(m => m is AttackModification a && a.Attribute.Equals(AttackAttribute.BonusAmount)))
         .NewMax;
 
-    private AttackStat Blueprint { get; }
+    public new AttackStat Blueprint { get; }
 
     private int _baseMinimumDistance;
     private int _baseMaximumDistance;

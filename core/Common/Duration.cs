@@ -11,11 +11,12 @@ namespace LowAgeCore.Common;
 /// start or end of planning phases, action phases or the owner's own actions, or lasts until the owner's death, or
 /// is instant.
 /// </summary>
-public class Duration : IComparable<Duration>
+public class Duration : IFromBlueprint<EndsAt>, IComparable<Duration>
 {
     public event Action<Duration> Updated = delegate { };
     public event Action<Duration> Completed = delegate { };
 
+    public EndsAt Blueprint { get; }
     public int Counter { get; private set; }
 
     private bool IsInstant { get; }
@@ -56,19 +57,21 @@ public class Duration : IComparable<Duration>
         (EndsAt.EndOf.Fourth.ActionPhase, 5, Timing.End, TurnPhase.Action),
     ];
 
-    public Duration(EndsAt endsAt)
+    public Duration(EndsAt blueprint)
     {
-        if (endsAt.Equals(EndsAt.Death))
+        Blueprint = blueprint;
+
+        if (blueprint.Equals(EndsAt.Death))
         {
             EndsOnDeath = true;
             MaxCounter = int.MaxValue;
             Counter = int.MaxValue;
         }
 
-        if (endsAt.Equals(EndsAt.Instant))
+        if (blueprint.Equals(EndsAt.Instant))
             IsInstant = true;
 
-        foreach (var countdown in Countdowns.Where(c => c.EndsAt.Equals(endsAt)))
+        foreach (var countdown in Countdowns.Where(c => c.EndsAt.Equals(blueprint)))
         {
             MaxCounter = countdown.MaxCounter;
             TriggersOn = countdown.TriggersOn;
