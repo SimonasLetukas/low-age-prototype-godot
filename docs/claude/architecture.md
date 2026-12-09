@@ -235,6 +235,25 @@ Plan / status:
     name and data types only via `Data.` (makes the remaining data dependencies of nodes visible). Mechanical but
     touches the `using` lines of most files: merge or rebase long-lived branches (`camou-infiltration`) around it.
 
+**Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
+rule-related. The game may still use data types, but only:
+- **shared vocabulary**: IDs and enum-like value objects (`EntityId`, `AbilityId`, `FactionId`, `TurnPhase`,
+  `StatType`, `DamageType`, ...), which core's API and the game events use anyway; don't wrap them in core copies.
+- **presentation**: sprite paths, display names, descriptions, icons, offsets, back-side/flattened sprites, read from
+  the blueprint a core object exposes (`x.Blueprint.Sprite`). Long-term option: move presentation out of the rule
+  blueprints into its own data set keyed by ID that only the engine layer reads (core then carries no `res://` paths,
+  and another client could ship its own).
+- **bootstrapping and pre-game screens**: the game reads `data.json` (it is packed with the engine's resources) and
+  hands it to core to deserialize; the lobby (factions, maps) goes through a small core content catalogue.
+
+Never in the game layer: rule decisions from blueprint fields, `switch`es mapping data types to runtime logic (they
+become core factories; `Abilities.PopulateFromBlueprint`, `Behaviours.Add`, `Effects.CreateEffect` today), or
+`Data.Instance` lookups for rules. The game keeps a compile-time reference to `LowAgeData` (core's public API exposes
+data types), so the boundary is *what* it uses, not whether it references the project. Once enough has moved,
+enforce it with an architecture test (e.g. NetArchTest: game types may depend on data IDs/value types and
+presentation members only). With this, the `Data.` prefix becomes rare in game code and each use marks a remaining
+dependency.
+
 Known pain point: creating an `EntityNode` also initializes its renderer and needs `Players.Current`, so test entity
 rules through their core objects, not through nodes.
 **Player identity:** `StableId` identifies a player in the game domain (rules, state, events, saves, hashed
