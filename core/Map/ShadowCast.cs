@@ -21,6 +21,8 @@
 using System;
 using LowAgeCommon;
 
+namespace LowAgeCore;
+
 /*
 Field-of-vision calculation for a simple tiled map.
 

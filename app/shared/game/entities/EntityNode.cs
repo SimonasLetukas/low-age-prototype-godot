@@ -186,7 +186,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     {
         requiresTargetTiles = requiresTargetTiles && _canBePlacedOnTheWholeMap is false;
         var tiles = GetHighestTiles(EntityOccupyingPositions);
-        Lifecycle.SetPlacementValidity(IsPlacementGenerallyValid(tiles, requiresTargetTiles, requiresVision)
+        Lifecycle.SetPlacementValidity(PlacementRules.IsGenerallyValid(
+                                           tiles.Select(tile => tile?.Tile).ToList(), Player, requiresTargetTiles, 
+                                           requiresVision)
                                        && Behaviours.GetBuildables().All(x => x.IsPlacementValid(tiles).IsValid));
         
         // TODO check for masks
@@ -419,23 +421,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     }
 
     protected virtual void OnPhaseStarted(int turn, TurnPhase phase) { }
-    
-    private bool IsPlacementGenerallyValid(IList<Tiles.TileInstance?> tiles, bool requiresTargetTiles, bool requiresVision)
-    {
-        if (tiles.Any(tile => tile is null))
-            return false;
-
-        if (requiresVision && tiles.Any(tile => tile!.IsVisibleTo(Player)) is false)
-            return false;
-
-        if (requiresTargetTiles && tiles.All(tile => tile!.TargetType is TargetType.None))
-            return false;
-        
-        if (tiles.Any(tile => tile!.IsOccupiedBy<UnitNode>()))
-            return false;
-        
-        return true;
-    }
     
     private void OnMovementTweenAllCompleted()
     {

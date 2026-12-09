@@ -276,6 +276,14 @@ Plan / status:
     actor type, `Entities` passes its nodes and the "working on a planning action" exclusion). `IEntityQueries` still
     returns nodes until effects and abilities move; a core `ITargetable` follows with the core map (the app's
     `ITargetable` still carries the abilities targeting it).
+  - ✔ step 3, core map: core `Tile` (blueprint, position, target type, pathfinding point, occupants, players that see
+    it; a high-ground tile is visible when the ground below is) and `TileGrid` (`IMapQueries.Grid`: ground and
+    high-ground tiles, terrain, dilation, high-ground tiles following pathfinding, vision with circle or shadow-cast
+    line of sight), `ShapeExtensions` (shape → positions), `ShadowCast`, `PlacementRules`. `Tiles.TileInstance` is now
+    a view of a core tile (sprite offset, abilities targeting it, occupant nodes mirrored with the core occupants,
+    revealing/hiding them for the local player via per-tile vision callbacks, so the order of reveal calls is
+    unchanged). Still app-side: pathfinding itself (`ClientMap`, initialised over several frames), the high-ground
+    behaviours and the node-based movement/attack checks — they move with the behaviours and effects that use them.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

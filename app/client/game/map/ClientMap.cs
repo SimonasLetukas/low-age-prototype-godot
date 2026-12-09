@@ -124,6 +124,7 @@ public partial class ClientMap : Map, IMapQueries
 	public Tiles.TileInstance? GetTile(Vector2Int at, bool isHighGround) => _tileMap.GetTile(at, isHighGround);
 	public Tiles.TileInstance? GetTile(Point point) => _tileMap.GetTile(point);
 	public ICollection<Tiles.TileInstance> RevealedTilesByAllPlayers => _tileMap.RevealedTilesByAllPlayers;
+	public TileGrid Grid => _tileMap.Grid;
 
 	#endregion IMapQueries
 
