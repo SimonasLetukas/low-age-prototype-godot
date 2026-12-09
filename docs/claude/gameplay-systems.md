@@ -90,11 +90,14 @@ placement validation, the description text and the `Updated`/`Completed` events.
 - `Validator` = list of `Condition`s (**any** passes) + filters. Multiple validators on an item = **all** must pass.
 - `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
   `ResourceCondition`, `TileCondition`, `MaskCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
-  `ConditionFlag`s. Runtime: `misc/logic/ValidationHandler` (fluent: `Validate(...).With(targets).With(history).Handle()`).
-- `Trigger` = `Event` (+ validators). Runtime: `misc/logic/TriggerHandler`. Events: `OriginIsDestroyed`,
+  `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent: `Validate(...).With(targets).With(history,
+  resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`); node callers use the adapter
+  `misc/logic/ValidationHandlerNode`, which maps node targets and runs result validators' searches in the effect chain.
+- `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler` (fed by the adapter `misc/logic/TriggerHandlerNode`,
+  which subscribes to `EventBus`). Events: `OriginIsDestroyed`,
   `EntityIsAttacked`, `EntityStartedActionPhase`, `PlayerResourcesStockpileUpdated`, ... (see `data/Domain/Logic/Event.cs`).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
-  `misc/filters/FilterEvaluator` with `FilterContext` (initiator, player, chain).
+  core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`).
 - **When data uses a flag/event/condition not handled by the handlers, it silently does nothing** — check the handler
   `switch`es when implementing content.
 

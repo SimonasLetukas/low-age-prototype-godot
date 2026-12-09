@@ -7,7 +7,7 @@ using System.Linq;
 /// create other effects retain the same initiator. Behaviours that create effects set their attached entities as
 /// initiators, and entity owners as initiator players.
 /// </summary>
-public class Effects
+public class Effects : IEffectHistory
 {
     private IList<EffectNode> Chain { get; set; } = new List<EffectNode>();
 
@@ -91,6 +91,11 @@ public class Effects
         var foundEffect = allEffects.FirstOrDefault(x => x.Id.Equals(effectId));
         return foundEffect;
     }
+
+    Player IEffectHistory.LastInitiatorPlayer => Last.InitiatorPlayer;
+    IList<ITarget> IEffectHistory.LastFoundTargets => Last.FoundTargets.ToCore();
+    Core.Entity? IEffectHistory.SourceEntityOrNull => SourceEntityOrNull?.Entity;
+    Core.Entity? IEffectHistory.OriginEntityOrNull => OriginEntityOrNull?.Entity;
 
     public override string ToString() => string.Join(", ", Chain.Select(e => e.Id));
 }

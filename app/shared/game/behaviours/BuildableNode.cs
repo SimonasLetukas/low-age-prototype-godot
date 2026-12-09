@@ -39,7 +39,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
 
     public void SetTotalCost(IList<Payment> cost) => Progress.SetTotalCost(cost);
 
-    public ValidationResult IsPlacementValid(IList<Tiles.TileInstance?> tiles) => ValidationHandler
+    public ValidationResult IsPlacementValid(IList<Tiles.TileInstance?> tiles) => ValidationHandlerNode
         .Validate(Blueprint.PlacementValidators, Context)
         .With(tiles.WhereNotNull())
         .Handle();

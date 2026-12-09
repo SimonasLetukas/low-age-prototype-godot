@@ -84,8 +84,8 @@ public partial class TargetNode : ActiveAbilityNode<
         
         if (focus is not null)
         {
-            request.EntityToTarget?.TargetedBy.Remove(this);
-            request.TileToTarget?.TargetedBy.Remove(this);
+            RemoveTargetedBy(request.EntityToTarget);
+            RemoveTargetedBy(request.TileToTarget);
             
             if (focus.NonConsumableResourcesPaidSoFar.IsEmpty()) 
                 RefundResources(ConsumableCost);
@@ -141,8 +141,8 @@ public partial class TargetNode : ActiveAbilityNode<
 
     protected override AbilityReservationResult HandleReservation(ActivationRequest request)
     {
-        request.EntityToTarget?.TargetedBy.Add(this);
-        request.TileToTarget?.TargetedBy.Add(this);
+        AddTargetedBy(request.EntityToTarget);
+        AddTargetedBy(request.TileToTarget);
         
         return base.HandleReservation(request);
     }
@@ -169,10 +169,10 @@ public partial class TargetNode : ActiveAbilityNode<
         if (focus.Reservation.IsReservedFor(Players.Instance.Current) is false)
         {
             if (focus.TargetEntity is not null)
-                Context.Entities.GetEntityById(focus.TargetEntity.Value)?.TargetedBy.Add(this);
+                AddTargetedBy(Context.Entities.GetEntityById(focus.TargetEntity.Value));
             
             if (focus.TargetTile is not null)
-                Context.Map.GetTile(focus.TargetTile)?.TargetedBy.Add(this);
+                AddTargetedBy(Context.Map.GetTile(focus.TargetTile));
         }
         
         return Context.Resources.IsPaymentComplete(NonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
@@ -181,10 +181,10 @@ public partial class TargetNode : ActiveAbilityNode<
     protected override void ExecuteFocus(Focus focus)
     {
         if (focus.TargetEntity is not null)
-            Context.Entities.GetEntityById(focus.TargetEntity.Value)?.TargetedBy.Remove(this);
+            RemoveTargetedBy(Context.Entities.GetEntityById(focus.TargetEntity.Value));
             
         if (focus.TargetTile is not null)
-            Context.Map.GetTile(focus.TargetTile)?.TargetedBy.Remove(this);
+            RemoveTargetedBy(Context.Map.GetTile(focus.TargetTile));
         
         // Must be after clearing TargetedBy because validation may use this ability to check for
         // targeted ability condition.
@@ -297,5 +297,26 @@ public partial class TargetNode : ActiveAbilityNode<
         public override int GetHashCode() 
             => TargetEntity?.GetHashCode() ?? 0.GetHashCode() 
                 ^ TargetTile?.GetHashCode() ?? 0.GetHashCode();
+    }
+
+    /// <summary>
+    /// Marks the target (node and core) as targeted by this ability.
+    /// </summary>
+    private void AddTargetedBy(ITargetable? target)
+    {
+        if (target is null)
+            return;
+        
+        target.TargetedBy.Add(this);
+        target.ToCore().TargetedBy.Add(Ability);
+    }
+
+    private void RemoveTargetedBy(ITargetable? target)
+    {
+        if (target is null)
+            return;
+        
+        target.TargetedBy.Remove(this);
+        target.ToCore().TargetedBy.Remove(Ability);
     }
 }

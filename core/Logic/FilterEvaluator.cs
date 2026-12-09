@@ -2,10 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+namespace LowAgeCore;
+
+/// <summary>
+/// Applies data filters (groups with include/exclude and all/any, attributes, entity types, factions, flags) to
+/// targets.
+/// </summary>
 public static class FilterEvaluator
 {
-    public static IEnumerable<ITargetable> Apply(
-        IEnumerable<ITargetable> items,
+    public static IEnumerable<ITarget> Apply(
+        IEnumerable<ITarget> items,
         IEnumerable<IFilterItem> filters,
         FilterContext context)
     {
@@ -17,22 +23,28 @@ public static class FilterEvaluator
         return items.Where(e => Evaluate(root, e, context));
     }
 
+    /// <summary>
+    /// Whether a single target passes all the filters.
+    /// </summary>
+    public static bool Matches(ITarget item, IEnumerable<IFilterItem> filters, FilterContext context)
+        => Evaluate(new FilterGroup(Policy.Include, Quantifier.All, filters.ToList()), item, context);
+
     private static bool Evaluate(
         IFilterItem filter,
-        ITargetable item,
+        ITarget item,
         FilterContext context) => filter switch
     {
         FilterGroup group => EvaluateGroup(group, item, context),
-        SpecificCombatAttribute attr => item is ActorNode actor && actor.Attributes.Contains(attr.Value),
-        SpecificEntity entityId => item is EntityNode entity && entity.BlueprintId == entityId.Value,
-        SpecificFaction factionId => item is ActorNode actor && actor.IsOriginallyFrom(factionId.Value),
+        SpecificCombatAttribute attr => item is Actor actor && actor.Attributes.Contains(attr.Value),
+        SpecificEntity entityId => item is Entity entity && entity.Blueprint.Id == entityId.Value,
+        SpecificFaction factionId => item is Actor actor && actor.Blueprint.OriginalFaction.Equals(factionId.Value),
         SpecificFlag flag => EvaluateFlag(flag.Value, item, context),
         _ => throw new NotSupportedException($"Unknown {nameof(IFilterItem)} type {filter.GetType()}")
     };
 
     private static bool EvaluateGroup(
         FilterGroup group,
-        ITargetable item,
+        ITarget item,
         FilterContext context)
     {
         var results = group.Filters
@@ -55,31 +67,31 @@ public static class FilterEvaluator
 
     private static bool EvaluateFlag(
         FilterFlag flag,
-        ITargetable item,
+        ITarget item,
         FilterContext context) => flag switch
     {
-        _ when flag.Equals(FilterFlag.Origin) => item is EntityNode entity 
+        _ when flag.Equals(FilterFlag.Origin) => item is Entity entity 
                                                  && (context.Chain.OriginEntityOrNull?.Equals(entity) ?? false),
         
-        _ when flag.Equals(FilterFlag.Source) => item is EntityNode entity 
+        _ when flag.Equals(FilterFlag.Source) => item is Entity entity 
                                                  && (context.Chain.SourceEntityOrNull?.Equals(entity) ?? false),
         
-        _ when flag.Equals(FilterFlag.Self) => item is EntityNode entity 
+        _ when flag.Equals(FilterFlag.Self) => item is Entity entity 
                                                && entity.Equals(context.Initiator),
         
-        _ when flag.Equals(FilterFlag.Player) => item is EntityNode entity 
+        _ when flag.Equals(FilterFlag.Player) => item is Entity entity 
                                                  && entity.Player.Equals(context.InitiatorPlayer),
         
-        _ when flag.Equals(FilterFlag.Ally) => item is EntityNode entity 
+        _ when flag.Equals(FilterFlag.Ally) => item is Entity entity 
                                                && entity.Player.Team.IsAllyTo(context.InitiatorPlayer.Team) 
                                                && entity.Player.Equals(context.InitiatorPlayer) is false,
         
-        _ when flag.Equals(FilterFlag.Enemy) => item is EntityNode entity 
+        _ when flag.Equals(FilterFlag.Enemy) => item is Entity entity 
                                                 && entity.Player.Team.IsEnemyTo(context.InitiatorPlayer.Team),
         
-        _ when flag.Equals(FilterFlag.Unit) => item is UnitNode,
+        _ when flag.Equals(FilterFlag.Unit) => item is Unit,
         
-        _ when flag.Equals(FilterFlag.Structure) => item is StructureNode,
+        _ when flag.Equals(FilterFlag.Structure) => item is Structure,
         
         _ => throw new NotSupportedException($"Unknown {nameof(FilterFlag)} type {flag}")
     };

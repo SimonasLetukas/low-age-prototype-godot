@@ -33,7 +33,7 @@ public abstract class EffectNode(
 
     public ValidationResult Validate()
     {
-        var result = ValidationHandler
+        var result = ValidationHandlerNode
             .Validate(Blueprint.Validators, Context)
             .With(FoundTargets)
             .With(History)
@@ -102,13 +102,15 @@ public abstract class EffectNode(
                 $"Initial {nameof(FoundTargets)} for effect '{Blueprint.Id}': " +
                 $"'{string.Join(", ", foundTargets.Select(t => t.ToString()))}'.");
 
-        var filteredTargets = FilterEvaluator
-            .Apply(foundTargets, GetFilters(), new FilterContext
-            {
-                Initiator = InitiatorEntity,
-                InitiatorPlayer = InitiatorPlayer,
-                Chain = History
-            })
+        var filters = GetFilters();
+        var filterContext = new FilterContext
+        {
+            Initiator = InitiatorEntity?.Entity,
+            InitiatorPlayer = InitiatorPlayer,
+            Chain = History
+        };
+        var filteredTargets = foundTargets
+            .Where(target => FilterEvaluator.Matches(target.ToCore(), filters, filterContext))
             .ToList();
         
         if (Log.DebugEnabled)

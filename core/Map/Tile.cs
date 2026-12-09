@@ -10,7 +10,7 @@ namespace LowAgeCore;
 /// A map tile: ground (one per position) or high ground (on top of a structure that provides it). Knows its
 /// pathfinding point, how it can be targeted, which entities occupy it and which players see it.
 /// </summary>
-public class Tile : IClassFromBlueprint<Data.Tile>, IEquatable<Tile>
+public class Tile : IClassFromBlueprint<Data.Tile>, IEquatable<Tile>, ITarget
 {
     public Data.Tile Blueprint { get; }
     public Vector2Int Position { get; }
@@ -23,6 +23,8 @@ public class Tile : IClassFromBlueprint<Data.Tile>, IEquatable<Tile>
     /// none yet.
     /// </summary>
     public Point Point { get; set; } = null!;
+
+    public ISet<Ability> TargetedBy { get; } = new HashSet<Ability>();
 
     private readonly TileGrid _grid;
     private readonly List<Entity> _occupants = [];

@@ -1,23 +1,36 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using Newtonsoft.Json;
 
+namespace LowAgeCore;
+
+/// <summary>
+/// Evaluates data <see cref="Validator"/>s: <b>all</b> validators must pass, a validator passes when <b>any</b> of its
+/// conditions does. Conditions look at the given targets (or the targets found by a result validator's search), the
+/// player, the effect chain, research and resources.
+/// </summary>
 public class ValidationHandler
 {
-    public static ValidationHandler Validate(IList<Validator> validators, GameContext context) 
-        => new(validators, context);
-    
-    private readonly IList<Validator> _validators;
-    private readonly GameContext _context;
-    private Player? _playerSource;
-    private IList<ITargetable>? _targetSource = null;
-    private Effects? _effectHistorySource;
+    public static ValidationHandler Validate(IList<Validator> validators, IResourceService resources,
+        IResearchService research, Blueprint content) => new(validators, resources, research, content);
 
-    private ValidationHandler(IList<Validator> validators, GameContext context)
+    private readonly IList<Validator> _validators;
+    private readonly IResourceService _resources;
+    private readonly IResearchService _research;
+    private readonly Blueprint _content;
+    private Player? _playerSource;
+    private IList<ITarget>? _targetSource = null;
+    private IEffectHistory? _effectHistorySource;
+    private Func<ResultValidator, IList<ITarget>?>? _resultSearch;
+
+    private ValidationHandler(IList<Validator> validators, IResourceService resources, IResearchService research,
+        Blueprint content)
     {
         _validators = validators;
-        _context = context;
+        _resources = resources;
+        _research = research;
+        _content = content;
     }
     
     public ValidationHandler With(Player playerSource)
@@ -26,15 +39,20 @@ public class ValidationHandler
         return this;
     }
 
-    public ValidationHandler With(IEnumerable<ITargetable> targetSource)
+    public ValidationHandler With(IEnumerable<ITarget> targetSource)
     {
         _targetSource = targetSource.ToList();
         return this;
     }
 
-    public ValidationHandler With(Effects effectHistorySource)
+    /// <param name="resultSearch">Runs a result validator's search effect from the chain's latest effect and returns
+    /// the found targets, or null when the validator is misconfigured (its effect is no search used for
+    /// validators).</param>
+    public ValidationHandler With(IEffectHistory effectHistorySource,
+        Func<ResultValidator, IList<ITarget>?> resultSearch)
     {
         _effectHistorySource = effectHistorySource;
+        _resultSearch = resultSearch;
         return this;
     }
 
@@ -64,17 +82,9 @@ public class ValidationHandler
         if (_effectHistorySource is null)
             return ValidationResult.Invalid("Result could not be validated.");
         
-        var effect = new Effects(
-            _effectHistorySource, 
-            validator.SearchEffect, 
-            _targetSource ?? [], 
-            _effectHistorySource.Last.InitiatorPlayer, 
-            _effectHistorySource.Last.InitiatorEntity).Last;
-        
-        if (effect is not SearchNode searchEffect || searchEffect.UsedForValidator is false)
+        var targetSource = _resultSearch?.Invoke(validator);
+        if (targetSource is null)
             return ValidationResult.Invalid("Result could not be validated: incorrect configuration.");
-
-        var targetSource = searchEffect.FoundTargets;
         
         var result = ValidationResult.Invalid("Condition failed.");
         foreach (var condition in validator.Conditions) // ANY
@@ -100,7 +110,7 @@ public class ValidationHandler
         return result;
     }
 
-    private ValidationResult Handle(Condition condition, IList<ITargetable>? targetSource)
+    private ValidationResult Handle(Condition condition, IList<ITarget>? targetSource)
     {
         return condition switch
         {
@@ -114,20 +124,20 @@ public class ValidationHandler
         };
     }
 
-    private ValidationResult Handle(BehaviourCondition behaviourCondition, IList<ITargetable>? targetSource)
+    private ValidationResult Handle(BehaviourCondition behaviourCondition, IList<ITarget>? targetSource)
     {
         targetSource ??= _targetSource;
         if (targetSource is null || targetSource.Count == 0)
             return ValidationResult.Invalid("Behaviour condition failed: no found targets.");
 
         var behaviours = targetSource
-            .Where(target => target is EntityNode)
-            .Cast<EntityNode>()
-            .SelectMany(e => e.Behaviours.GetAll())
+            .Where(target => target is Entity)
+            .Cast<Entity>()
+            .SelectMany(e => e.Behaviours)
             .ToHashSet();
         var conditionedBehaviourId = behaviourCondition.ConditionedBehaviour;
-        var counter = behaviours.Count(b => b.BlueprintId.Equals(conditionedBehaviourId));
-        var data = ContentData.Instance.Blueprint.Behaviours.First(b => b.Id.Equals(conditionedBehaviourId));
+        var counter = behaviours.Count(b => b.Blueprint.Id.Equals(conditionedBehaviourId));
+        var data = _content.Behaviours.First(b => b.Id.Equals(conditionedBehaviourId));
         
         if (behaviourCondition.ConditionFlag.Equals(ConditionFlag.Exists))
             return counter > 0
@@ -144,18 +154,15 @@ public class ValidationHandler
     
     private ValidationResult Handle(ResearchCondition researchCondition)
     {
-        if (Log.VerboseDebugEnabled)
-            Log.Info(nameof(ValidationHandler), $"{nameof(Handle)}.{nameof(ResearchCondition)}", 
-                string.Empty);
 
         var location = researchCondition.ResearchOwner;
         HashSet<Player?>? players = location switch
         {
             _ when location.Equals(Location.Inherited) => [_playerSource],
-            _ when location.Equals(Location.Self) => [_effectHistorySource?.Last.InitiatorPlayer],
-            _ when location.Equals(Location.Entity) => _effectHistorySource?.Last.FoundTargets
-                .Where(t => t is EntityNode)
-                .Cast<EntityNode>()
+            _ when location.Equals(Location.Self) => [_effectHistorySource?.LastInitiatorPlayer],
+            _ when location.Equals(Location.Entity) => _effectHistorySource?.LastFoundTargets
+                .Where(t => t is Entity)
+                .Cast<Entity>()
                 .Select(e => e.Player)
                 .ToHashSet(),
             _ when location.Equals(Location.Source) => [_effectHistorySource?.SourceEntityOrNull?.Player],
@@ -168,15 +175,9 @@ public class ValidationHandler
             return ValidationResult.Invalid("Research condition failed: found no eligible players.");
 
         var hasRequiredResearchByPlayer = nonNullPlayers.ToDictionary(p => p, p 
-            => _context.Research.GetResearchByPlayer(p).Contains(researchCondition.ConditionedResearchId));
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ValidationHandler), $"{nameof(Handle)}.{nameof(ResearchCondition)}", 
-                $"Found {researchCondition.ConditionedResearchId} research: '{string.Join(", ", 
-                    hasRequiredResearchByPlayer.Select(kvp => $"Player '{kvp.Key.StableId}' is {kvp.Value}"))}'." +
-                $"Condition '{researchCondition.ConditionFlag}'.");
+            => _research.GetResearchByPlayer(p).Contains(researchCondition.ConditionedResearchId));
 
-        var conditionedResearchDisplayName = _context.Research.GetResearchById(
+        var conditionedResearchDisplayName = _research.GetResearchById(
             researchCondition.ConditionedResearchId);
         
         if (researchCondition.ConditionFlag.Equals(ConditionFlag.Exists))
@@ -198,26 +199,16 @@ public class ValidationHandler
 
     private ValidationResult Handle(ResourceCondition resourceCondition)
     {
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ValidationHandler), $"{nameof(Handle)}.{nameof(ResourceCondition)}", 
-                string.Empty);
         
         if (_playerSource is null)
             return ValidationResult.Invalid("Resource condition failed: player not found.");
 
-        var counter = _context.Resources.GetCurrentPlayerStockpile(_playerSource)
+        var counter = _resources.GetCurrentPlayerStockpile(_playerSource)
             .FirstOrDefault(r => r.Resource.Equals(resourceCondition.ConditionedResource))?.Amount;
 
         if (counter is null)
             return ValidationResult.Invalid("Resource condition failed: required resource was not found.");
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ValidationHandler), $"{nameof(Handle)}.{nameof(ResourceCondition)}", 
-                $"Found {resourceCondition.ConditionedResource} resources: {counter}. Required: " +
-                $"{resourceCondition.AmountOfResourcesRequired}. Exists: " +
-                $"{counter >= resourceCondition.AmountOfResourcesRequired}. DoesNotExist: " +
-                $"{counter < resourceCondition.AmountOfResourcesRequired}");
-        
+
         if (resourceCondition.ConditionFlag.Equals(ConditionFlag.Exists))
             return counter >= resourceCondition.AmountOfResourcesRequired 
                 ? ValidationResult.Valid 
@@ -231,7 +222,7 @@ public class ValidationHandler
         return ValidationResult.Invalid("Resource condition failed.");
     }
 
-    private ValidationResult Handle(TargetedAbilityCondition targetedAbilityCondition, IList<ITargetable>? targetSource)
+    private ValidationResult Handle(TargetedAbilityCondition targetedAbilityCondition, IList<ITarget>? targetSource)
     {
         targetSource ??= _targetSource;
         if (targetSource is null || targetSource.Count == 0)
@@ -241,8 +232,8 @@ public class ValidationHandler
             .SelectMany(e => e.TargetedBy)
             .ToHashSet();
         var targetedByAbilityId = targetedAbilityCondition.TargetedBy;
-        var counter = abilities.Count(b => b.Id.Equals(targetedByAbilityId));
-        var data = ContentData.Instance.Blueprint.Abilities.First(b => b.Id.Equals(targetedByAbilityId));
+        var counter = abilities.Count(b => b.Blueprint.Id.Equals(targetedByAbilityId));
+        var data = _content.Abilities.First(b => b.Id.Equals(targetedByAbilityId));
         
         if (targetedAbilityCondition.ConditionFlag.Equals(ConditionFlag.Exists))
             return counter > 0
@@ -257,11 +248,11 @@ public class ValidationHandler
         return ValidationResult.Invalid("Targeted ability condition failed.");
     }
 
-    private ValidationResult Handle(TileCondition tileCondition, IList<ITargetable>? targetSource)
+    private ValidationResult Handle(TileCondition tileCondition, IList<ITarget>? targetSource)
     {
         targetSource ??= _targetSource;
         var counter = targetSource?.Count(target 
-                          => target is Tiles.TileInstance tile && tile.Blueprint.Equals(tileCondition.ConditionedTile)) 
+                          => target is Tile tile && tile.Blueprint.Id.Equals(tileCondition.ConditionedTile)) 
                       ?? 0;
         
         if (tileCondition.ConditionFlag.Equals(ConditionFlag.Exists))
@@ -277,7 +268,7 @@ public class ValidationHandler
         return ValidationResult.Invalid("Tile condition failed.");
     }
 
-    private ValidationResult Handle(ConditionFlag conditionFlag, IList<ITargetable>? targetSource)
+    private ValidationResult Handle(ConditionFlag conditionFlag, IList<ITarget>? targetSource)
     {
         targetSource ??= _targetSource;
         return conditionFlag switch
@@ -295,7 +286,7 @@ public class ValidationHandler
                     : ValidationResult.Invalid("Target has full health."),
             
             _ when conditionFlag.Equals(ConditionFlag.NoActorTargetsFound) 
-                => targetSource.Any(t => t is ActorNode) 
+                => targetSource.Any(t => t is Actor) 
                     ? ValidationResult.Invalid("Found forbidden targets.")
                     : ValidationResult.Valid,
             
@@ -313,31 +304,31 @@ public class ValidationHandler
         };
     }
     
-    private static bool TargetIsCompleted(ITargetable target) => target switch
+    private static bool TargetIsCompleted(ITarget target) => target switch
     {
-        EntityNode entity => entity.IsCompleted(),
+        Entity entity => entity.Lifecycle.IsCompleted,
         _ => false
     };
     
-    private static bool TargetDoesNotHaveFullHealth(ITargetable target) => target switch
+    private static bool TargetDoesNotHaveFullHealth(ITarget target) => target switch
     {
-        Tiles.TileInstance => false,
-        ActorNode actor => (int?)actor.Health?.CurrentAmount < actor.Health?.MaxAmount,
+        Tile => false,
+        Actor actor => (int?)actor.Stats.Health?.CurrentAmount < actor.Stats.Health?.MaxAmount,
         _ => false
     };
 
-    private static bool TargetIsLowGround(ITargetable target) => target switch
+    private static bool TargetIsLowGround(ITarget target) => target switch
     {
-        Tiles.TileInstance tile => tile.Point.IsHighGround is false,
-        UnitNode unit => unit.IsOnHighGround is false,
-        EntityNode => true,
+        Tile tile => tile.Point.IsHighGround is false,
+        Unit unit => unit.IsOnHighGround is false,
+        Entity => true,
         _ => false
     };
 
-    private static bool TargetIsUnoccupied(ITargetable target) => target switch
+    private static bool TargetIsUnoccupied(ITarget target) => target switch
     {
-        Tiles.TileInstance tile => tile.IsOccupied() is false,
-        EntityNode => true,
+        Tile tile => tile.IsOccupied() is false,
+        Entity => true,
         _ => false
     };
 }

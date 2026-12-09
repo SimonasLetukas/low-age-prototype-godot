@@ -29,7 +29,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     
     private Data.Behaviour Blueprint { get; set; } = null!;
     
-    private readonly IList<TriggerHandler> _triggerHandlers = [];
+    private readonly IList<TriggerHandlerNode> _triggerHandlers = [];
     
     public void SetBlueprint(Data.Behaviour blueprint)
     {
@@ -38,6 +38,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
         SpriteLocation = Blueprint.Sprite;
         Alignment = Blueprint.Alignment;
         Behaviour = CreateBehaviour();
+        Parent.Entity.AddBehaviour(Behaviour);
         CurrentDuration = EndsAtNode.InstantiateAsChild(Behaviour.Duration, this, Parent);
         InitializeTriggers();
         
@@ -77,6 +78,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
             Log.Info(nameof(BehaviourNode), nameof(Destroy), ToString());
 
         Behaviour.MarkDestroyed();
+        Parent.Entity.RemoveBehaviour(Behaviour);
         QueueFree();
     }
     
@@ -112,7 +114,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
         
         foreach (var trigger in Blueprint.Triggers)
         {
-            var triggerHandler = TriggerHandler
+            var triggerHandler = TriggerHandlerNode
                 .Setup(trigger, Context)
                 .With(Parent.Player)
                 .With(highestTiles)

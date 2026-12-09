@@ -76,8 +76,11 @@ public partial class Behaviours : Node2D
         if (IsInstanceValid(this) is false)
             return;
         
-        foreach (var behaviour in GetChildren().OfType<T>()) 
+        foreach (var behaviour in GetChildren().OfType<T>())
+        {
+            Parent.Entity.RemoveBehaviour(behaviour.Behaviour);
             behaviour.QueueFree();
+        }
     }
 
     /// <b>Avoid calling directly</b>, use other overloads instead. Method is public to make automated testing easier.

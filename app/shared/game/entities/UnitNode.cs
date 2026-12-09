@@ -22,7 +22,7 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         return unit;
     }
     
-    public bool IsOnHighGround { get; private set; } = false;
+    public bool IsOnHighGround { get => Unit.IsOnHighGround; private set => Unit.IsOnHighGround = value; }
     public int FinalYSpriteOffset { get; private set; }
     public CombatStat Movement => Stats.Single(x => x.StatType == StatType.Movement);
     public override Tiles.TileInstance EntityPrimaryTile => GetHighestTiles([EntityPrimaryPosition])

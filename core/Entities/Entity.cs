@@ -8,7 +8,7 @@ namespace LowAgeCore;
 /// <summary>
 /// State of an entity on the map: identity, owner, position and size, lifecycle and modification flags.
 /// </summary>
-public class Entity : IClassFromBlueprint<Data.Entity>
+public class Entity : IClassFromBlueprint<Data.Entity>, ITarget
 {
     public Data.Entity Blueprint { get; }
     public Guid InstanceId { get; set; }
@@ -19,6 +19,14 @@ public class Entity : IClassFromBlueprint<Data.Entity>
     public IList<Vector2Int> OccupyingPositions => new Area(PrimaryPosition, Size).ToList();
     public EntityLifecycle Lifecycle { get; } = new();
     public IReadOnlyList<EntityModificationFlag> ModificationFlags => _modificationFlags;
+    public ISet<Ability> TargetedBy { get; } = new HashSet<Ability>();
+
+    /// <summary>
+    /// Behaviours currently on the entity, in the order they were added (ended ones are removed right away).
+    /// </summary>
+    public IReadOnlyList<Behaviour> Behaviours => _behaviours;
+
+    private readonly List<Behaviour> _behaviours = [];
 
     private readonly List<EntityModificationFlag> _modificationFlags = [];
 
@@ -28,6 +36,10 @@ public class Entity : IClassFromBlueprint<Data.Entity>
         Player = player;
         InstanceId = instanceId;
     }
+
+    public void AddBehaviour(Behaviour behaviour) => _behaviours.Add(behaviour);
+
+    public void RemoveBehaviour(Behaviour behaviour) => _behaviours.Remove(behaviour);
 
     public bool HasModificationFlag(EntityModificationFlag flag) => _modificationFlags.Contains(flag);
 
