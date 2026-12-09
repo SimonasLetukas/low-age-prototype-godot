@@ -246,7 +246,7 @@ Plan / status:
     effect chains) and the activation/execution/requeue lifecycle of `ActiveAbilityNode` (focus queue, reservations,
     phase and action boundaries), which is interleaved with entity nodes, the local player and focus types.
   - **next: the core entity/map model**, designed in [core-entity-model.md](core-entity-model.md) (decisions of
-    2026-12-09: core root `Game`, one `Game` per perspective, baseline deviations decided one by one; steps 0–8). Everything that is still app-side is
+    2026-12-09: core root `Game`, one `Game` per perspective, baseline deviations decided one by one; steps 0–7). Everything that is still app-side is
     blocked on the same thing: rules that operate on `EntityNode`/`ActorNode`/`Tiles.TileInstance` objects, which
     core cannot reference. That covers effect chains and their targeting/filters (`Effects`, `EffectNode`s,
     `FilterEvaluator`, `ValidationHandler`, `TriggerHandler`), entity modification flags, the ability activation/

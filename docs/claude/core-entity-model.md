@@ -8,7 +8,7 @@ has moved; this document proposes how the rest moves.
 
 1. **The core root is called `Game`.** The conflicting engine node `Game` is renamed to `GameNode` (step 0);
    `ClientGame`/`ServerGame` keep their names (no core counterparts).
-2. **One `Game` per perspective.** A `Game` is created for a local player (or none: server/observer) and keeps the
+2. **One `Game` per perspective.** A `Game` is created for a local player (or none: an observer or a test) and keeps the
    local-player logic in the core, as an explicit part of the instance. Several `Game`s must be able to coexist in
    one process (e.g. one per AI opponent, all fed the same events, only one rendered). See "Perspectives" below.
 3. **Baseline deviations are decided one by one.** No blanket baseline updates: each deviation in a step's save
@@ -16,9 +16,8 @@ has moved; this document proposes how the rest moves.
    individually in the PR — so bugs are not hidden by re-baselining.
 4. **Step 5 may bump `Constants.GameVersion`** for the moved focus types; old saves keep loading through
    `GameEventTypeBinder` legacy names.
-5. **Server-side simulation stays possible, decided later.** A `Game` without perspective is what the server would
-   run: it already orders the events, so it could also apply them and reject invalid ones (anti-cheat). Nothing in
-   the migration depends on it; it is listed as optional step 8.
+5. **No server-side simulation in this migration.** Anti-cheat is a post-prototype concern; the server stays a relay
+   and phase coordinator. The per-perspective model allows a perspective-less `Game` on the server later.
 6. **`camou-infiltration` is adapted after the migration.** Its conflicts are resolved then (by Claude), so the
    migration does not wait for it.
 
@@ -26,10 +25,10 @@ has moved; this document proposes how the rest moves.
 
 The core owns **all game state and rules**; Godot nodes become **views** (rendering, animation, input) and the game
 layer becomes an **adapter** (transport, saves, UI). Then the game can run without Godot: scenario tests, the
-random-player bot, faster save replays, and later possibly server-side simulation or another client.
+random-player bot, faster save replays, and later possibly another client.
 
 Non-goals: changing gameplay, the lockstep networking model (clients simulate, the server relays and coordinates
-phases), the save format (event lists) or `data.json`.
+phases), server-side simulation (post-prototype, decision 5), the save format (event lists) or `data.json`.
 
 ## Where we are
 
@@ -54,7 +53,7 @@ Still app-side, all because they work on `EntityNode`/`ActorNode`/`Tiles.TileIns
 Facts that shape the design:
 
 - **The server does not simulate.** Map, entities and tiles exist only on clients; the save replay runs the client
-  path headlessly. A core model makes server-side simulation possible but this proposal does not require it.
+  path headlessly. This migration keeps it that way (decision 5).
 - **Rule order comes from node lifecycle today.** `EventBus` handlers run in subscription order, and nodes subscribe
   in `_Ready`, i.e. in creation order (`PhaseStarted` has 10 subscriber files, `EntityDestroyed` 9). `Turns` defers
   `PhaseStarted`/`ActionStarted` to the end of the frame, and the event queue waits for them
@@ -113,7 +112,7 @@ core state and playing animations; `Entities`/`ClientMap` keep input, selection,
 ## Perspectives (one `Game` per player)
 
 A `Game` is built for a perspective: `new Game(content, players, localPlayer, seed, rules)` with `localPlayer` null
-for a server or observer. Every `Game` applies the same ordered event stream; the perspective only decides:
+for an observer or a test. Every `Game` applies the same ordered event stream; the perspective only decides:
 
 - **intents**: which requests its controller may send (only for its own actors and focuses);
 - **own pending plans**: reservations applied at activation for its own player, and for others only when their
@@ -183,10 +182,8 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated.
 7. **Headless runner.** Run `Game`s from a save or a scripted scenario without Godot, one per perspective, with an
    in-process relay: core-level save replay (fast, in `dotnet test`), scenario builders, then the random-player bot
    (a `Game` plus an AI controller).
-8. **Optional: server-side `Game`** without perspective that validates incoming events before relaying them
-   (anti-cheat, decision 5).
 
-Rough size: 10–15 PRs (without step 8). Steps 3, 5 and 6 carry most of the risk; steps 1–2 are mostly mechanical.
+Rough size: 10–15 PRs. Steps 3, 5 and 6 carry most of the risk; steps 1–2 are mostly mechanical.
 
 ## Alternatives considered
 
