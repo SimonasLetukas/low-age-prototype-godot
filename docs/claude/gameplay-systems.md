@@ -95,7 +95,8 @@ placement validation, the description text and the `Updated`/`Completed` events.
 
 - data `EndsAt` → core `EndsAt` (adapted by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
   planning phases, action phases or the owner's actions, until death, or instant; `GetText()` for UI.
-- `Amount` / `AmountNode` — numeric values that can scale (multipliers by flags).
+- data `Amount` → core `Amount` (adapted by `AmountNode`, which picks the actor for a location) — numeric values
+  that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored via `ModificationApplier/Restorer`.
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
   income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
