@@ -157,16 +157,36 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 
 | Layer | Today | Target |
 |---|---|---|
-| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `ActorCombatStat`/`ActorAttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `BuildProgress` (`LowAgeCore.Behaviours`), all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Buildable<THelper>` (`LowAgeCore.Behaviours`), `EndsAt`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
-| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `EndsAtNode`, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
+| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
 
 Conventions for `core/`: folder = namespace (`core/Entities` → `LowAgeCore.Entities`), file-scoped namespaces, the
 game and test projects import all `LowAgeCore.*` namespaces as global usings (add new ones to `LowAge.csproj` and
 `tests/LowAgeTests.csproj`). Core types must not depend on nodes; give them what they need via parameters/interfaces
 (e.g. `ActorNode` configures its `ActionEconomy`). Rule constants live in core (`MovementRules.SearchIncrement`;
-`Constants.Pathfinding.SearchIncrement` aliases it).
+`Constants.Pathfinding.SearchIncrement` aliases it). Core code never refers to the engine layer, not even in comments.
+A core class whose configuration is a data blueprint implements `IClassFromBlueprint<TBlueprint>` (`core/Common`; the
+engine-side equivalent for nodes is `INodeFromBlueprint`): it takes the blueprint as its first constructor parameter
+and exposes it read-only as `Blueprint`, holding only runtime state on top. One data blueprint type maps to one core
+class, which also takes the blueprint's **name**: `Data X → core X → Godot XNode` (e.g. `EndsAt` → `EndsAt` →
+`EndsAtNode`; nodes keep the `Node` suffix because they live in the global namespace). Today: `EndsAt`, `Stat`/
+`CombatStat`/`AttackStat`, `Buildable<THelper>` (generic over the helper type). Not blueprint-configured (deliberately
+without it): `ActorStats` (composes the stat objects from a stat list), `StructureFootprint` (uses only part of the
+`Structure` blueprint; becomes part of a future core `Structure`), `ActionEconomy`, `EntityLifecycle`, turns, and the
+`ResourceLedger`/`ResearchState` services (they read the whole content `Blueprint` as a database, not one item).
+`IncomeProvider` is a registration record built from an `Income` blueprint by `IncomeNode`.
+
+Same-name data and core types clash wherever both namespaces are imported (CS0104), until the namespace step below:
+- core files: their own namespace wins, so plain names are the core types; refer to the blueprint through a file alias,
+  `using Data = LowAgeData.Domain.<namespace>;` → `Data.EndsAt`.
+- test files: the same alias, but placed **after** the file-scoped `namespace` line (a compilation-unit alias named
+  `Data` conflicts with the game's global `Data` autoload class, CS0576).
+- game files (global namespace, so no alias named `Data` is possible): plain names are the core types (alias them if
+  the file also imports the clashing data namespace, e.g. `using CombatStat = LowAgeCore.Entities.CombatStat;`); a
+  clashing data type is written fully qualified (`LowAgeData.Domain.Common.Durations.EndsAt`).
+Types that differ only in generic arity don't clash (`Buildable` vs `Buildable<THelper>`).
 
 Plan / status:
 - 2a ✔ `LowAgeCore` project with the already Godot-free classes.
@@ -194,10 +214,45 @@ Plan / status:
     areas and their rotation), `IsometricRotation.RotatedClockwise()`, `DamageTypeResolver` (special damage types →
     melee/ranged/pure; attack damage is passed in as lazy callbacks because computing it raises notifications). The
     former Godot-dependent `StructureNodeTests` are now core `StructureFootprintTests`, and `EqualityTests` use fakes.
-  - ✔ build progress: `BuildProgress<THelper>` (the Buildable behaviour's cost, payment, helper efficiency, remaining
+  - ✔ build progress: core `Buildable<THelper>` (the Buildable behaviour's cost, payment, helper efficiency, remaining
     turns and vitals gained per step); `BuildableNode` is its adapter. Core unit tests on real content data.
-  - next: the rest of behaviours (stacking/durations need `EndsAtNode` first), effects, abilities (entity movement, tiles/occupation and high ground stay app-side until the
-    map moves).
+  - ✔ durations: core `EndsAt` (`core/Common`; the countdown of a data `EndsAt` for behaviour durations and ability
+    cooldowns). The
+    `EndsAtNode` stays as its thin adapter so it subscribes to the phase/action/destroyed notifications at the same
+    point in the tree lifecycle as before (`EventBus` handler order matters for replays); it filters the owner's
+    actions and forwards. Core unit tests. Added `IClassFromBlueprint` and the `Data X → core X → Godot XNode` naming
+    (`Duration`, `ActorStat`s and `BuildProgress` were renamed to their blueprint names).
+  - next: the rest of behaviours (stacking, duration resets, triggers), effects, abilities (entity movement,
+    tiles/occupation and high ground stay app-side until the map moves).
+  - **namespaces (deferred, do before the core grows much further):** one namespace per project, folders kept for
+    organisation only (replaces "folder = namespace"): all core types in `LowAgeCore`, all data domain types in
+    `LowAgeData`, with global aliases `Core = LowAgeCore` / `Data = LowAgeData` so code reads `Data.EndsAt` /
+    `Core.EndsAt` (an alias reaches only one namespace, hence the flattening). Requires renaming the game's `Data`
+    autoload (e.g. `ContentData`, it conflicts with the alias) and one of the two data `Research` types (the research
+    definition, e.g. `ResearchDefinition`; it is serialized without a type name, so `data.json` is unaffected — data
+    types are written by simple name, so moving namespaces changes neither `data.json`, its hash nor saves). Then
+    replace the per-file aliases and fully qualified names above with `Data.X`; game code uses core types by plain
+    name and data types only via `Data.` (makes the remaining data dependencies of nodes visible). Mechanical but
+    touches the `using` lines of most files: merge or rebase long-lived branches (`camou-infiltration`) around it.
+
+**Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
+rule-related. The game may still use data types, but only:
+- **shared vocabulary**: IDs and enum-like value objects (`EntityId`, `AbilityId`, `FactionId`, `TurnPhase`,
+  `StatType`, `DamageType`, ...), which core's API and the game events use anyway; don't wrap them in core copies.
+- **presentation**: sprite paths, display names, descriptions, icons, offsets, back-side/flattened sprites, read from
+  the blueprint a core object exposes (`x.Blueprint.Sprite`). Long-term option: move presentation out of the rule
+  blueprints into its own data set keyed by ID that only the engine layer reads (core then carries no `res://` paths,
+  and another client could ship its own).
+- **bootstrapping and pre-game screens**: the game reads `data.json` (it is packed with the engine's resources) and
+  hands it to core to deserialize; the lobby (factions, maps) goes through a small core content catalogue.
+
+Never in the game layer: rule decisions from blueprint fields, `switch`es mapping data types to runtime logic (they
+become core factories; `Abilities.PopulateFromBlueprint`, `Behaviours.Add`, `Effects.CreateEffect` today), or
+`Data.Instance` lookups for rules. The game keeps a compile-time reference to `LowAgeData` (core's public API exposes
+data types), so the boundary is *what* it uses, not whether it references the project. Once enough has moved,
+enforce it with an architecture test (e.g. NetArchTest: game types may depend on data IDs/value types and
+presentation members only). With this, the `Data.` prefix becomes rare in game code and each use marks a remaining
+dependency.
 
 Known pain point: creating an `EntityNode` also initializes its renderer and needs `Players.Current`, so test entity
 rules through their core objects, not through nodes.

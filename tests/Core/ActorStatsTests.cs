@@ -1,15 +1,18 @@
 using FluentAssertions;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Common.Modifications;
+using Stat = LowAgeCore.Entities.Stat;
 
 namespace LowAgeTests.Core;
 
+using Data = LowAgeData.Domain.Common;
+
 public class ActorStatsTests
 {
-    private static CombatStat Combat(StatType type, int max, bool hasCurrent = true, bool? allowsOverflow = null)
+    private static Data.CombatStat Combat(StatType type, int max, bool hasCurrent = true, bool? allowsOverflow = null)
         => new(max, hasCurrent, type, allowsOverflow);
 
-    private static ActorStats Create(params Stat[] stats) => new(stats.ToList());
+    private static ActorStats Create(params Data.Stat[] stats) => new(stats.ToList());
 
     private static ActorStats Soldier() => Create(
         Combat(StatType.Health, 10),
@@ -17,8 +20,8 @@ public class ActorStatsTests
         Combat(StatType.MeleeArmour, 2, hasCurrent: false),
         Combat(StatType.RangedArmour, 4, hasCurrent: false),
         Combat(StatType.Vision, 6, hasCurrent: false),
-        new AttackStat("Sword", 3, AttackType.Melee, 1, 1, ActorAttribute.Armoured, 2),
-        new AttackStat("Bow", 0, AttackType.Ranged, 2, 5));
+        new Data.AttackStat("Sword", 3, AttackType.Melee, 1, 1, ActorAttribute.Armoured, 2),
+        new Data.AttackStat("Bow", 0, AttackType.Ranged, 2, 5));
 
     [Fact]
     public void Create_ShouldSplitCombatStatsAndAttacks()
@@ -32,6 +35,16 @@ public class ActorStatsTests
         sut.RangedAttack!.Damage.Should().Be(1, "attack damage is at least 1");
         sut.HasInitiative.Should().BeFalse();
         sut.Initiative.Should().BeNull();
+    }
+
+    [Fact]
+    public void Stats_ShouldExposeTheBlueprintsTheyWereCreatedFrom()
+    {
+        var sut = Soldier();
+
+        sut.Health!.Blueprint.CombatType.Should().Be(StatType.Health);
+        ((IClassFromBlueprint<Data.Stat>)sut.Health!).Blueprint.Should().BeSameAs(sut.Health!.Blueprint);
+        sut.MeleeAttack!.Blueprint.DisplayName.Should().Be("Sword");
     }
 
     [Fact]
@@ -178,7 +191,7 @@ public class ActorStatsTests
     public void Modifications_ShouldOnlyAffectTheMatchingStatOrAttack()
     {
         var sut = Soldier();
-        var updates = new List<ActorStat>();
+        var updates = new List<Stat>();
         sut.Updated += updates.Add;
 
         sut.MeleeAttack!.Apply(new AttackModification(Change.AddMax, 2, AttackType.Melee,

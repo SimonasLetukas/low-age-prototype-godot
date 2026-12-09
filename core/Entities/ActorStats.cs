@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Common.Modifications;
+using Data = LowAgeData.Domain.Common;
 
 namespace LowAgeCore.Entities;
 
@@ -12,40 +13,40 @@ namespace LowAgeCore.Entities;
 /// </summary>
 public class ActorStats
 {
-    public event Action<ActorStat> Updated = delegate { };
+    public event Action<Stat> Updated = delegate { };
 
-    public IList<ActorAttackStat> Attacks { get; }
-    public IList<ActorCombatStat> Combat { get; }
+    public IList<AttackStat> Attacks { get; }
+    public IList<CombatStat> Combat { get; }
 
     public bool HasHealth => Has(StatType.Health);
     public bool HasShields => Has(StatType.Shields) && Shields?.MaxAmount > 0;
-    public ActorCombatStat? Health => Combat.FirstOrDefault(x => x.StatType == StatType.Health);
-    public ActorCombatStat? Shields => Combat.FirstOrDefault(x => x.StatType == StatType.Shields);
+    public CombatStat? Health => Combat.FirstOrDefault(x => x.StatType == StatType.Health);
+    public CombatStat? Shields => Combat.FirstOrDefault(x => x.StatType == StatType.Shields);
     public bool HasMeleeArmour => Has(StatType.MeleeArmour);
     public bool HasRangedArmour => Has(StatType.RangedArmour);
-    public ActorCombatStat? MeleeArmour => Combat.FirstOrDefault(x => x.StatType == StatType.MeleeArmour);
-    public ActorCombatStat? RangedArmour => Combat.FirstOrDefault(x => x.StatType == StatType.RangedArmour);
+    public CombatStat? MeleeArmour => Combat.FirstOrDefault(x => x.StatType == StatType.MeleeArmour);
+    public CombatStat? RangedArmour => Combat.FirstOrDefault(x => x.StatType == StatType.RangedArmour);
     public bool HasInitiative => Has(StatType.Initiative);
-    public ActorCombatStat? Initiative => Combat.FirstOrDefault(x => x.StatType == StatType.Initiative);
+    public CombatStat? Initiative => Combat.FirstOrDefault(x => x.StatType == StatType.Initiative);
     public bool HasVision => Has(StatType.Vision);
-    public ActorCombatStat? Vision => Combat.FirstOrDefault(x => x.StatType == StatType.Vision);
+    public CombatStat? Vision => Combat.FirstOrDefault(x => x.StatType == StatType.Vision);
     public bool HasMeleeAttack => Attacks.Any(x => x.IsMelee);
     public bool HasRangedAttack => Attacks.Any(x => x.IsRanged);
-    public ActorAttackStat? MeleeAttack => Attacks.FirstOrDefault(x => x.IsMelee);
-    public ActorAttackStat? RangedAttack => Attacks.FirstOrDefault(x => x.IsRanged);
+    public AttackStat? MeleeAttack => Attacks.FirstOrDefault(x => x.IsMelee);
+    public AttackStat? RangedAttack => Attacks.FirstOrDefault(x => x.IsRanged);
 
-    private readonly IList<Stat> _blueprint;
+    private readonly IList<Data.Stat> _blueprint;
 
-    public ActorStats(IList<Stat> statistics)
+    public ActorStats(IList<Data.Stat> statistics)
     {
         _blueprint = statistics;
         Attacks = statistics
-            .OfType<AttackStat>()
-            .Select(stat => new ActorAttackStat(stat))
+            .OfType<Data.AttackStat>()
+            .Select(stat => new AttackStat(stat))
             .ToList();
         Combat = statistics
-            .OfType<CombatStat>()
-            .Select(stat => new ActorCombatStat(stat))
+            .OfType<Data.CombatStat>()
+            .Select(stat => new CombatStat(stat))
             .ToList();
 
         foreach (var attack in Attacks)
@@ -56,7 +57,7 @@ public class ActorStats
 
     public bool Has(StatType statType) => Combat.Any(x => x.StatType.Equals(statType));
 
-    public ActorAttackStat? GetAttack(AttackType attackType) => attackType switch
+    public AttackStat? GetAttack(AttackType attackType) => attackType switch
     {
         _ when attackType.Equals(AttackType.Melee) => MeleeAttack,
         _ when attackType.Equals(AttackType.Ranged) => RangedAttack,
@@ -95,7 +96,7 @@ public class ActorStats
         if (HasVision is false)
             return;
 
-        var baseVision = _blueprint.First(s => s is CombatStat stat
+        var baseVision = _blueprint.First(s => s is Data.CombatStat stat
                                                && stat.CombatType.Equals(StatType.Vision)).MaxAmount;
         Vision!.Apply(Change.SetMax, baseVision);
     }
@@ -173,7 +174,7 @@ public class ActorStats
     /// Raw damage of an attack against a target with the given attributes (bonus damage applies when the target
     /// has the attack's bonus attribute).
     /// </summary>
-    public static int GetAttackDamage(ActorAttackStat attack, IEnumerable<ActorAttribute> targetAttributes)
+    public static int GetAttackDamage(AttackStat attack, IEnumerable<ActorAttribute> targetAttributes)
     {
         var damage = attack.Damage;
         if (attack.HasBonusDamage && targetAttributes.Any(x => x.Equals(attack.BonusTo)))
@@ -181,5 +182,5 @@ public class ActorStats
         return damage;
     }
 
-    private void OnStatUpdated(ActorStat stat) => Updated(stat);
+    private void OnStatUpdated(Stat stat) => Updated(stat);
 }

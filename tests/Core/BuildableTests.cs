@@ -1,10 +1,11 @@
 using FluentAssertions;
+using LowAgeData.Domain.Behaviours;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Resources;
 
 namespace LowAgeTests.Core;
 
-public class BuildProgressTests
+public class BuildableTests
 {
     private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
 
@@ -12,9 +13,11 @@ public class BuildProgressTests
     private static readonly IList<Payment> Cost = [new Payment(ResourceId.Scraps, 3), new Payment(ResourceId.Celestium, 10)];
     private static readonly IList<Payment> Stockpile = [new Payment(ResourceId.Celestium, 4)];
 
-    private BuildProgress<string> Create(int maximumHelpers = -1, params (string Helper, float Efficiency)[] helpers)
+    private Buildable<string> Create(int maximumHelpers = -1, params (string Helper, float Efficiency)[] helpers)
     {
-        var sut = new BuildProgress<string>(_resources, maximumHelpers);
+        var blueprint = new Buildable(new BehaviourId("test-buildable"), "Test", "", "",
+            maximumHelpers: maximumHelpers);
+        var sut = new Buildable<string>(blueprint, _resources);
         sut.SetTotalCost(Cost);
         foreach (var (helper, efficiency) in helpers)
             sut.Helpers[helper] = efficiency;
@@ -106,6 +109,12 @@ public class BuildProgressTests
         Create(maximumHelpers: 2, ("a", 1f)).CanAddNewHelper().Should().BeTrue();
         Create(maximumHelpers: 2, ("a", 1f), ("b", 1f)).CanAddNewHelper().Should().BeFalse();
         Create(maximumHelpers: -1, ("a", 1f), ("b", 1f), ("c", 1f)).CanAddNewHelper().Should().BeTrue();
+    }
+
+    [Fact]
+    public void Blueprint_ShouldBeTheBuildableItWasCreatedFrom()
+    {
+        Create(maximumHelpers: 3).Blueprint.MaximumHelpers.Should().Be(3);
     }
 
     [Fact]

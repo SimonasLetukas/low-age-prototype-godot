@@ -1,19 +1,21 @@
 using System;
+using LowAgeCore.Common;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Common.Modifications;
+using Data = LowAgeData.Domain.Common;
 
 namespace LowAgeCore.Entities;
 
 /// <summary>
-/// Runtime value of a <see cref="CombatStat"/> (health, shields, armour, movement, initiative, vision).
+/// Runtime value of a <see cref="Data.CombatStat"/> (health, shields, armour, movement, initiative, vision).
 /// </summary>
-public class ActorCombatStat : ActorStat
+public class CombatStat : Stat, IClassFromBlueprint<Data.CombatStat>
 {
     public StatType StatType { get; }
 
-    private CombatStat Blueprint { get; }
+    public new Data.CombatStat Blueprint { get; }
 
-    public ActorCombatStat(CombatStat blueprint) : base(blueprint)
+    public CombatStat(Data.CombatStat blueprint) : base(blueprint)
     {
         Blueprint = blueprint;
         StatType = blueprint.CombatType;

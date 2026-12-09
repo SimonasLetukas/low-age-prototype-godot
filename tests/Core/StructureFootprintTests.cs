@@ -1,5 +1,9 @@
+using AutoFixture;
+using AutoFixture.AutoMoq;
 using FluentAssertions;
 using LowAgeCommon;
+using LowAgeData.Domain.Entities.Actors.Structures;
+using LowAgeTests.Helpers;
 using Area = LowAgeCommon.Area;
 using Array = System.Array;
 
@@ -7,6 +11,15 @@ namespace LowAgeTests.Core;
 
 public class StructureFootprintTests
 {
+    private static StructureFootprint Create(Vector2Int size, Vector2Int centerPoint, IEnumerable<Area> walkableAreas)
+        => new(new Fixture()
+            .Customize(new AutoMoqCustomization { ConfigureMembers = true })
+            .For<Structure>()
+            .With(x => x.Size, size)
+            .With(x => x.CenterPoint, centerPoint)
+            .With(x => x.WalkableAreas, walkableAreas.ToList())
+            .Create());
+
     public static IEnumerable<object[]> GetExpectedRotationResultsByInitialStructureConfiguration()
     { 
 /*           x -1 0 1 2  x -1 0 1 2  x -1 0 1 2  x -1 0 1 2
@@ -213,7 +226,7 @@ o center:   | 1,1		| 1,1       | 1,1       | 1,1
         (Vector2Int Size, Vector2Int CenterPoint, Area[] WalkableAreas) expectedAfter2Rotations,
         (Vector2Int Size, Vector2Int CenterPoint, Area[] WalkableAreas) expectedAfter3Rotations)
     {
-        var sut = new StructureFootprint(initialValues.Size, initialValues.CenterPoint, initialValues.WalkableAreas);
+        var sut = Create(initialValues.Size, initialValues.CenterPoint, initialValues.WalkableAreas);
         (Vector2Int Size, Vector2Int CenterPoint, IList<Area> WalkableAreas) expectedAfter4Rotations =
             (sut.Size, sut.CenterPoint, sut.WalkableAreas);
 
@@ -236,7 +249,7 @@ o center:   | 1,1		| 1,1       | 1,1       | 1,1
     [Fact]
     public void WalkableAreas_ShouldBeTrimmedToTheSize()
     {
-        var sut = new StructureFootprint(new Vector2Int(2, 2), Vector2Int.Zero, [new Area(0, 0, 5, 1)]);
+        var sut = Create(new Vector2Int(2, 2), Vector2Int.Zero, [new Area(0, 0, 5, 1)]);
 
         sut.WalkableAreas.Should().Equal(new Area(0, 0, 2, 1));
     }
@@ -244,7 +257,7 @@ o center:   | 1,1		| 1,1       | 1,1       | 1,1
     [Fact]
     public void WalkablePositionsAt_ShouldOffsetByThePrimaryPosition_AndRelativeSizeShouldExcludeThem()
     {
-        var sut = new StructureFootprint(new Vector2Int(3, 2), Vector2Int.Zero, [new Area(0, 0, 1, 2)]);
+        var sut = Create(new Vector2Int(3, 2), Vector2Int.Zero, [new Area(0, 0, 1, 2)]);
 
         sut.WalkablePositionsAt(new Vector2Int(10, 20)).Should()
             .BeEquivalentTo([new Vector2Int(10, 20), new Vector2Int(10, 21)]);

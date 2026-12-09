@@ -40,7 +40,7 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Struct
     {
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
-        Footprint = new StructureFootprint(blueprint.Size, blueprint.CenterPoint, blueprint.WalkableAreas);
+        Footprint = new StructureFootprint(blueprint);
         EntitySize = Footprint.Size;
         FlattenedSprite = blueprint.FlattenedSprite;
         FlattenedCenterOffset = Blueprint.FlattenedCenterOffset?.ToGodotVector2();

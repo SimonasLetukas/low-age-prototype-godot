@@ -11,9 +11,9 @@ namespace LowAgeCore.Turns;
 /// server decides when phases and actions end (<see cref="TurnCoordinator"/>).
 /// </para>
 /// <para>
-/// All events are raised synchronously. An engine may defer <see cref="PhaseStarted"/> and <see cref="ActionStarted"/>
-/// (the Godot adapter raises them at the end of the frame); it must then not apply further game events until they
-/// ran, otherwise the outcome depends on frame timing.
+/// All events are raised synchronously. A caller may defer <see cref="PhaseStarted"/> and <see cref="ActionStarted"/>
+/// (e.g. to the end of a frame); it must then not apply further game events until they ran, otherwise the outcome
+/// depends on timing.
 /// </para>
 /// </summary>
 public sealed class TurnFlow<TActor> where TActor : class, ITurnActor

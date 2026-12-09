@@ -119,6 +119,12 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   `ClientState.RaiseValidationError`.
 - Player identity: `Player.StableId` for anything in the game domain (rules, state, events, saves, collections);
   peer `Player.Id` only for network/session concerns (menu, lobby, RPC targeting, connections, local player).
+- Runtime classes configured by a data blueprint declare it: Godot nodes implement `INodeFromBlueprint<TBlueprint>`
+  (`SetBlueprint`, `InstanceId`-based equality), core classes implement `IClassFromBlueprint<TBlueprint>` (blueprint
+  as the first constructor parameter, exposed as `Blueprint`; a subclass with a more specific blueprint implements it
+  again). Core code never refers to the engine layer, not even in comments. Naming: `Data X → core X → Godot XNode`
+  (one blueprint type → one core class of the same name); how to handle the resulting name clashes until namespaces
+  are flattened: architecture.md "Layering".
 - IDs are value objects in `data/Domain/**/XxxId.cs`: `new AbilityId($"{nameof(Faction)}{nameof(Name)}".ToKebabCase(), true)`.
 - Spelling follows the codebase's British English (`Behaviour`, `Armoured`, `labour`); custom words are in
   `LowAge.sln.DotSettings`.

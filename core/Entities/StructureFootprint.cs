@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon;
+using LowAgeData.Domain.Entities.Actors.Structures;
 
 namespace LowAgeCore.Entities;
 
 /// <summary>
 /// Tiles a structure covers relative to its primary position: size, center point and walkable areas, all of which
-/// change when the structure is rotated.
+/// change when the structure is rotated. Starts from the unrotated values of the structure's blueprint.
 /// </summary>
 public class StructureFootprint
 {
@@ -24,11 +25,11 @@ public class StructureFootprint
     /// </summary>
     public Area RelativeSize => Size.Except(WalkablePositions);
 
-    public StructureFootprint(Vector2Int size, Vector2Int centerPoint, IEnumerable<Area> walkableAreas)
+    public StructureFootprint(Structure blueprint)
     {
-        Size = size;
-        CenterPoint = centerPoint;
-        WalkableAreas = walkableAreas.Select(area => area.TrimTo(size)).ToList();
+        Size = blueprint.Size;
+        CenterPoint = blueprint.CenterPoint;
+        WalkableAreas = blueprint.WalkableAreas.Select(area => area.TrimTo(Size)).ToList();
     }
 
     public IEnumerable<Area> WalkableAreasAt(Vector2Int primaryPosition) => WalkableAreas

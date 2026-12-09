@@ -11,7 +11,7 @@ namespace LowAgeCore.Events;
 /// the given assemblies and a few framework types are accepted. Events arrive from other peers, and an unrestricted
 /// <c>TypeNameHandling</c> would let a peer make the receiver instantiate arbitrary .NET types.</item>
 /// <item><b>Stable names:</b> types are written by name only (namespace and assembly omitted, nested types as
-/// <c>Outer+Inner</c>, e.g. <c>BuildNode+Focus</c>), and read by name ignoring the assembly — so moving an event to
+/// <c>Outer+Inner</c>, e.g. an ability's nested <c>Focus</c>), and read by name ignoring the assembly — so moving an event to
 /// another project or namespace keeps saves loadable. Saves from before this binder (<c>"Name, LowAge"</c>) load too.
 /// Renamed types must be listed in <c>legacyNames</c>.</item>
 /// </list>
