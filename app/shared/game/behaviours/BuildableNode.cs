@@ -28,7 +28,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     public List<Payment> TotalCost => Progress.TotalCost;
     public IReadOnlyList<Payment> PaidSoFar => Progress.PaidSoFar;
 
-    private Buildable<BuildNode> Progress => (Buildable<BuildNode>)Behaviour;
+    public Buildable<BuildNode> Progress => (Buildable<BuildNode>)Behaviour;
     private Buildable Blueprint { get; set; } = null!;
     
     public void SetBlueprint(Buildable blueprint)
