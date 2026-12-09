@@ -2,11 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Entities;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 

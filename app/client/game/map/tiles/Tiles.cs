@@ -4,11 +4,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Godot.Collections;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Tiles;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common.Shape;
 using MultipurposePathfinding;
 
 /// <summary>
@@ -210,7 +207,6 @@ public partial class Tiles : Node2D
         StructureFoundations = GetNode<StructureFoundations>($"{nameof(StructureFoundations)}");
         Elevatable = GetNode<ElevatableTiles>($"{nameof(ElevatableTiles)}");
 
-
         EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
         EventBus.Instance.HighGroundPointCreated += OnHighGroundPointCreated;
         EventBus.Instance.HighGroundPointRemoved += OnHighGroundPointRemoved;
@@ -229,7 +225,7 @@ public partial class Tiles : Node2D
     
     public void Initialize(Vector2 mapSize, ICollection<(Vector2Int, TileId)> tiles)
     {
-        _tilesBlueprint = Data.Instance.Blueprint.Tiles;
+        _tilesBlueprint = ContentData.Instance.Blueprint.Tiles;
         _mapSize = new Vector2Int((int)mapSize.X, (int)mapSize.Y);
         _mountainsFillOffset = (int)Mathf.Max(mapSize.X, mapSize.Y);
         Elevatable.Initialize(mapSize, this);

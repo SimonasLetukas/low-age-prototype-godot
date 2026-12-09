@@ -3,17 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities.Actors;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Common.Modifications;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
-using AttackStat = LowAgeCore.Entities.AttackStat;
-using CombatStat = LowAgeCore.Entities.CombatStat;
-using Stat = LowAgeCore.Entities.Stat;
+using AttackStat = LowAgeCore.AttackStat;
+using CombatStat = LowAgeCore.CombatStat;
+using Stat = LowAgeCore.Stat;
 
 /// <summary>
 /// <see cref="StructureNode"/> or <see cref="UnitNode"/> with abilities and stats.

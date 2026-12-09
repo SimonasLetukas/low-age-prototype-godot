@@ -2,11 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Effects;
 
 public class SearchNode : EffectNode, INodeFromBlueprint<Search>
 {
@@ -61,7 +56,7 @@ public class SearchNode : EffectNode, INodeFromBlueprint<Search>
                 $"'{string.Join(", ", initialTargets.Select(t => t.ToString()))}', {nameof(initiator)} " +
                 $"'{initiator}'");
         
-        if (Blueprint.Shape is LowAgeData.Domain.Common.Shape.Map && initialTargets.IsEmpty())
+        if (Blueprint.Shape is Data.Map && initialTargets.IsEmpty())
             return GetAllEntities();
 
         return initialTargets.Where(t => t is EntityNode);
@@ -113,7 +108,7 @@ public class SearchNode : EffectNode, INodeFromBlueprint<Search>
     private IEnumerable<ITargetable> GetTargetsAround(Vector2Int centerPoint, Vector2Int pointSize, 
         IsometricRotation pointRotation)
     {
-        if (Blueprint.Shape is LowAgeData.Domain.Common.Shape.Map)
+        if (Blueprint.Shape is Data.Map)
             return GetAllEntities();
 
         var map = Context.Map;

@@ -1,4 +1,4 @@
-namespace LowAgeCore.Map;
+namespace LowAgeCore;
 
 public static class MovementRules
 {

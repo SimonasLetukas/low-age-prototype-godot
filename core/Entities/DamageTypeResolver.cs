@@ -1,7 +1,6 @@
 using System;
-using LowAgeData.Domain.Common;
 
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 public static class DamageTypeResolver
 {

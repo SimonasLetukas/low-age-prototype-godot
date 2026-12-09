@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using LowAgeData.Domain.Factions;
 
 public record Save
 {

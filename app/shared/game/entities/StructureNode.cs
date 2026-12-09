@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Entities.Actors.Structures;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
 using MultipurposePathfinding;

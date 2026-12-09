@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using Godot;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Effects;
 
 /// <summary>
 /// Engine adapter for the game's <see cref="ResourceLedger"/> (core): starts the ledger's per-phase income when

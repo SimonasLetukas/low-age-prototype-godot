@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 /// <summary>
 /// Used for changing and synchronizing game state through <see cref="IGameEvent"/>s.
 /// </summary>
-public partial class Game : Node2D, IGameSession
+public partial class GameNode : Node2D, IGameSession
 {
     protected event Action SaveLoadingFinished = delegate { };
     
@@ -54,8 +54,8 @@ public partial class Game : Node2D, IGameSession
         // Composition root of the game's state and services. Created before any child's _Ready (children are readied
         // first), so they can already use the context.
         var players = Players.Instance.GetAll().ToList();
-        var resources = new ResourceLedger(Data.Instance.Blueprint, players);
-        var research = new ResearchState(Data.Instance.Blueprint, players);
+        var resources = new ResourceLedger(ContentData.Instance.Blueprint, players);
+        var research = new ResearchState(ContentData.Instance.Blueprint, players);
         
         Context = CreateContext(resources, research);
         GetNode<Resources>(nameof(Resources)).Initialize(resources, Context);
@@ -124,7 +124,7 @@ public partial class Game : Node2D, IGameSession
             && _pendingEvents.Any(e => e is MapCreatedEvent) is false)
         {
             if (Log.VerboseDebugEnabled)
-                Log.Info(nameof(Game), nameof(ExecutePendingEvents),
+                Log.Info(nameof(GameNode), nameof(ExecutePendingEvents),
                     $"Waiting for initialization to complete before executing the remaining " +
                     $"{_pendingEvents.Count} events.");
 
@@ -159,7 +159,7 @@ public partial class Game : Node2D, IGameSession
     /// </summary>
     protected void MarkAsLoaded()
     {
-        Log.Info(nameof(Game), nameof(MarkAsLoaded), string.Empty);
+        Log.Info(nameof(GameNode), nameof(MarkAsLoaded), string.Empty);
         
         if (Multiplayer.IsServer()) 
             return;
@@ -167,7 +167,7 @@ public partial class Game : Node2D, IGameSession
         if (LoadingSavedGame)
             return;
         
-        Log.Info(nameof(Game), nameof(MarkAsLoaded), $"Calling {nameof(OnClientLoaded)} as Rpc.");
+        Log.Info(nameof(GameNode), nameof(MarkAsLoaded), $"Calling {nameof(OnClientLoaded)} as Rpc.");
         RpcId(Constants.ENet.ServerId, nameof(OnClientLoaded), Multiplayer.GetUniqueId());
     }
 
@@ -184,7 +184,7 @@ public partial class Game : Node2D, IGameSession
             return;
         
         if (Log.DebugEnabled)
-            Log.Info(nameof(Game), nameof(RegisterNewGameEvent), 
+            Log.Info(nameof(GameNode), nameof(RegisterNewGameEvent), 
                 $"Called with {gameEvent.GetType()} and properties " +
                 $"'{JsonConvert.SerializeObject(gameEvent).TrimForLogs()}'.");
         
@@ -194,14 +194,14 @@ public partial class Game : Node2D, IGameSession
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
     protected virtual void OnClientLoaded(int playerId)
     {
-        Log.Info(nameof(Game), nameof(OnClientLoaded), $"'{playerId}' client loaded.");
+        Log.Info(nameof(GameNode), nameof(OnClientLoaded), $"'{playerId}' client loaded.");
     }
     
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
     protected virtual void OnRegisterNewGameEvent(string eventBody)
     {
         if (Log.DebugEnabled)
-            Log.Info(nameof(Game), nameof(OnRegisterNewGameEvent), 
+            Log.Info(nameof(GameNode), nameof(OnRegisterNewGameEvent), 
                 $"Registering new game event '{eventBody.TrimForLogs()}'");
     }
 
@@ -211,26 +211,26 @@ public partial class Game : Node2D, IGameSession
 
     protected void SaveGameLoadedByAllPeers()
     {
-        Log.Info(nameof(Game), nameof(SaveGameLoadedByAllPeers), string.Empty);
+        Log.Info(nameof(GameNode), nameof(SaveGameLoadedByAllPeers), string.Empty);
         Rpc(nameof(OnSaveGameLoadedByAllPeers));
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = false)]
     protected virtual void OnSaveGameLoadedByAllPeers()
     {
-        Log.Info(nameof(Game), nameof(OnSaveGameLoadedByAllPeers), string.Empty);
+        Log.Info(nameof(GameNode), nameof(OnSaveGameLoadedByAllPeers), string.Empty);
     }
     
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true)]
     protected virtual void GameEnded()
     {
-        Log.Info(nameof(Game), nameof(GameEnded), string.Empty);
+        Log.Info(nameof(GameNode), nameof(GameEnded), string.Empty);
     }
     
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true)]
     protected virtual void OnNewGameEventRegistered(string eventBody)
     {
-        Log.Info(nameof(Game), nameof(OnNewGameEventRegistered), string.Empty);
+        Log.Info(nameof(GameNode), nameof(OnNewGameEventRegistered), string.Empty);
     }
 
     #endregion
@@ -240,7 +240,7 @@ public partial class Game : Node2D, IGameSession
     /// assembly are allowed (events come from other peers), written by stable name (see
     /// <see cref="GameEventTypeBinder"/>).
     /// </summary>
-    public static GameEventSerializer EventSerializer { get; } = new([typeof(IGameEvent).Assembly, typeof(Game).Assembly]);
+    public static GameEventSerializer EventSerializer { get; } = new([typeof(IGameEvent).Assembly, typeof(GameNode).Assembly]);
 
     protected static string EventToString(IGameEvent gameEvent) => EventSerializer.Serialize(gameEvent);
     

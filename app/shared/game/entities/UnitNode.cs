@@ -1,13 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities.Actors.Units;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common.Modifications;
 using MultipurposePathfinding;
-using CombatStat = LowAgeCore.Entities.CombatStat;
+using CombatStat = LowAgeCore.CombatStat;
 
 public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
 {
@@ -131,14 +128,14 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
         
         // TODO: take from current max range (in case it is modified by behaviours)
         
-        var meleeAttack = (LowAgeData.Domain.Common.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
-            x is LowAgeData.Domain.Common.AttackStat attackStat
-            && attackStat.AttackType.Equals(LowAgeData.Domain.Common.AttackType.Melee));
+        var meleeAttack = (Data.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
+            x is Data.AttackStat attackStat
+            && attackStat.AttackType.Equals(Data.AttackType.Melee));
         var meleeDistance = meleeAttack?.MaximumDistance ?? 0;
         
-        var rangedAttack = (LowAgeData.Domain.Common.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
-            x is LowAgeData.Domain.Common.AttackStat attackStat
-            && attackStat.AttackType.Equals(LowAgeData.Domain.Common.AttackType.Ranged));
+        var rangedAttack = (Data.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
+            x is Data.AttackStat attackStat
+            && attackStat.AttackType.Equals(Data.AttackType.Ranged));
         var rangedDistance = rangedAttack?.MaximumDistance ?? 0;
 
         var rangedReach = rangedDistance > 0 ? rangedDistance + 1 : 0;
