@@ -182,11 +182,11 @@ public partial class BuildNode : ActiveAbilityNode<
             },
             new AbilityValidator.ActorHasEnoughAction
             {
-                Actor = OwnerActor,
+                ActionEconomy = OwnerActor.ActionEconomy,
                 ActionNeeded = CasterConsumesAction,
                 IsRequeued = request.IsRequeued
             },
-            new AbilityValidator.BuildableEntityCanBePlaced
+            new AbilityValidatorNode.BuildableEntityCanBePlaced
             {
                 Entity = request.EntityToBuild,
                 AlreadyPlaced = request.EntityAlreadyPlaced,
@@ -204,9 +204,9 @@ public partial class BuildNode : ActiveAbilityNode<
                 ConsumableCost = GetCostForSelectedEntity(request.EntityToBuild),
                 Player = OwnerActor.Player
             },
-            new AbilityValidator.HelpApplicableAndAllowed
+            new AbilityValidator.HelpApplicableAndAllowed<BuildNode>
             {
-                EntityToBuild = request.EntityToBuild!,
+                Progress = request.EntityToBuild!.CreationProgress?.Progress,
                 Helper = this,
                 HelpingAllowed = Blueprint.CanHelp,
                 NonConsumableStockpile = GetNonConsumableStockpile(),

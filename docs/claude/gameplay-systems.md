@@ -31,8 +31,9 @@ skipped, which is how not-yet-implemented abilities are hidden):
 | `Toggle` | `ToggleNode` | **Node exists but is not wired** in `PopulateFromBlueprint` |
 | `Produce` | — | **Not implemented** |
 
-Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (generic base: blueprint, cooldown
-`EndsAtNode`, costs, `FocusQueue`, `Disabled`) → `ActiveAbilityNode<...>` (action economy, resource reservation /
+Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (generic base: adapts the core `Ability`,
+which owns the cooldown as a core `EndsAt` (adapted by an `EndsAtNode`), the consumable/non-consumable cost split and
+`Disabled`; the node keeps the `FocusQueue`) → `ActiveAbilityNode<...>` (action economy, resource reservation /
 payment / refunds, requeue between phases, cancellation, "working on" state) → concrete nodes. Each concrete node
 defines nested `ActivationRequest`, `PreProcessingResult`, `Focus` classes.
 
@@ -43,8 +44,11 @@ Post-payment** → **Execute focus** (run effects, start cooldown) → **Requeue
 (refund, remove focus, stop working on it). Execution completion is acknowledged by every client
 (`AbilityExecutionCompletedEvent`) so the server can gate phase/action transitions.
 
-`AbilityValidator` provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`, `ActorHasEnoughAction`,
-`CooldownCompleted`, `HasEnoughConsumableResources`, `EffectsValidatorsPass`, ...). Add new checks there.
+The core `AbilityValidator` (`core/Abilities`) provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`,
+`ActorHasEnoughAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
+`HelpApplicableAndAllowed<THelper>`); add new checks there when they only need core types. Checks that still need
+entity nodes or effect chains are in the app's `AbilityValidatorNode` (`BuildableEntityCanBePlaced`,
+`EffectsValidatorsPass`). `AbilityReservationResult` (what an activation reserved) is core too.
 
 ## Effects (`app/shared/game/effects`)
 
@@ -70,7 +74,9 @@ Status effects / traits attached to entities. `Behaviours.Add` `switch` (data ty
 `BehaviourNode` base (adapter of the core `Behaviour`, which owns the duration and the stacking rules): duration
 (`EndsAt` → core `EndsAt`, adapted by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
-`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. `IPathfindingUpdatable` behaviours notify
+`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. The type-specific rules of `Buff`,
+`ExtraAttack`, `Income` and `InterceptDamage` live in their core counterparts (`core/Behaviours`); each node
+overrides `CreateBehaviour()` and keeps the wiring (flags, effects, registrations). `IPathfindingUpdatable` behaviours notify
 pathfinding via `EventBus.PathfindingUpdating`. `BuildableNode` (an entity's `CreationProgress`) adapts the core
 core `Buildable<BuildNode>` (`core/Behaviours`): total cost, paid non-consumable cost, helpers with their help
 efficiencies (`CalculateEfficiencyFactor`: main builder at full efficiency, each further helper multiplies in its
@@ -95,8 +101,10 @@ placement validation, the description text and the `Updated`/`Completed` events.
 
 - data `EndsAt` → core `EndsAt` (adapted by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
   planning phases, action phases or the owner's actions, until death, or instant; `GetText()` for UI.
-- `Amount` / `AmountNode` — numeric values that can scale (multipliers by flags).
-- Modifications (`StatModification`, `AttackModification`, ...) applied/restored via `ModificationApplier/Restorer`.
+- data `Amount` → core `Amount` (adapted by `AmountNode`, which picks the actor for a location) — numeric values
+  that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
+- Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` via
+  the core `ModificationApplier`/`ModificationRestorer` (other modification types are not handled yet).
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
   income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
   non-consumable (e.g. population) resources; payment can be spread over turns. The `Resources` node
