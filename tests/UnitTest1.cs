@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Godot;
-using LowAgeData.Domain.Common;
 using Xunit.Abstractions;
 
 namespace LowAgeTests

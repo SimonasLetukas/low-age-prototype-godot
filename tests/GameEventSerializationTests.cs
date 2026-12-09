@@ -1,12 +1,11 @@
 using FluentAssertions;
-using LowAgeData.Domain.Abilities;
 using Newtonsoft.Json;
 
 namespace LowAgeTests;
 
 public class GameEventSerializationTests
 {
-    private static readonly GameEventSerializer Serializer = Game.EventSerializer;
+    private static readonly GameEventSerializer Serializer = GameNode.EventSerializer;
 
     // Real event strings from a save created before GameEventTypeBinder (types named "X, LowAge").
     private const string LegacyAbilityExecutionRequested = """
@@ -84,7 +83,7 @@ public class GameEventSerializationTests
     {
         var gameEventTypes = typeof(IGameEvent).Assembly.GetTypes()
             .Where(t => typeof(IGameEvent).IsAssignableFrom(t) && t is { IsInterface: false, IsAbstract: false });
-        var focusTypes = typeof(Game).Assembly.GetTypes()
+        var focusTypes = typeof(GameNode).Assembly.GetTypes()
             .Where(t => typeof(IAbilityFocus).IsAssignableFrom(t) && t is { IsInterface: false, IsAbstract: false });
 
         Serializer.Binder.AllowedTypes.Should().Contain(gameEventTypes).And.Contain(focusTypes);

@@ -1,9 +1,4 @@
-﻿using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Logic;
-
-namespace LowAgeData.Domain.Masks
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="Mask"/> is a bridge between logic components and an area in which they should be applied. It can

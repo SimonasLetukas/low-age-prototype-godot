@@ -3,22 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities.Actors;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Common.Modifications;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
-using AttackStat = LowAgeCore.Entities.AttackStat;
-using CombatStat = LowAgeCore.Entities.CombatStat;
-using Stat = LowAgeCore.Entities.Stat;
+using AttackStat = LowAgeCore.AttackStat;
+using CombatStat = LowAgeCore.CombatStat;
+using Stat = LowAgeCore.Stat;
 
 /// <summary>
 /// <see cref="StructureNode"/> or <see cref="UnitNode"/> with abilities and stats.
 /// </summary>
-public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnActor
+public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITurnActor
 {
     public bool HasHealth => StatBlock.HasHealth;
     public bool HasShields => StatBlock.HasShields;
@@ -37,19 +31,20 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
     public AttackStat? MeleeAttack => StatBlock.MeleeAttack;
     public AttackStat? RangedAttack => StatBlock.RangedAttack;
 
-    public bool CannotBeHealed => ModificationFlags.Contains(EntityModificationFlag.CannotBeHealed);
-    public bool AbilitiesDisabled => ModificationFlags.Contains(EntityModificationFlag.AbilitiesDisabled);
+    public bool CannotBeHealed => Actor.CannotBeHealed;
+    public bool AbilitiesDisabled => Actor.AbilitiesDisabled;
     
-    public ActionEconomy ActionEconomy { get; protected set; } = null!;
-    public ActorStats StatBlock { get; private set; } = null!;
+    public Core.Actor Actor => (Core.Actor)Entity;
+    public ActionEconomy ActionEconomy => Actor.ActionEconomy;
+    public ActorStats StatBlock => Actor.Stats;
     public IList<AttackStat> Attacks => StatBlock.Attacks;
     public IList<CombatStat> Stats => StatBlock.Combat;
-    public IList<ActorAttribute> Attributes { get; protected set; } = null!;
-    public IsometricRotation ActorRotation { get; protected set; }
+    public IList<ActorAttribute> Attributes => Actor.Attributes;
+    public IsometricRotation ActorRotation => Actor.Rotation;
     public Abilities Abilities { get; protected set; } = null!;
     public IList<WorkingOnAbility> WorkingOn { get; } = new List<WorkingOnAbility>();
 
-    private Actor Blueprint { get; set; } = null!;
+    private Data.Actor Blueprint { get; set; } = null!;
     private TextureProgressBar _health = null!;
     private TextureProgressBar _shields = null!;
     private Vector2 _startingHealthPosition;
@@ -78,27 +73,15 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         base._ExitTree();
     }
 
-    public void SetBlueprint(Actor blueprint)
+    public void SetBlueprint(Data.Actor blueprint)
     {
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
-        StatBlock = new ActorStats(blueprint.Statistics);
-        Attributes = blueprint.ActorAttributes;
-        ActorRotation = IsometricRotation.BottomRight;
         Abilities.PopulateFromBlueprint(Blueprint.Abilities);
         Behaviours.AddOnBuildBehaviours(Abilities.GetPassives());
         CreationProgress = Behaviours.GetBuildables().FirstOrDefault();
-        ActionEconomy = new ActionEconomy
-        {
-            Config =
-            {
-                MaxMeleeAttackActions = HasMeleeAttack ? 1 : 0,
-                MaxRangedAttackActions = HasRangedAttack ? 1 : 0,
-                MaxAbilitiesInActionPhase = Abilities.GetForActionPhase().Any() ? 1 : 0,
-                MaxAbilitiesInPlanningPhase = Abilities.GetForPlanningPhase().Any() ? 1 : 0,
-                MovementAllowed = this is UnitNode
-            }
-        };
+        ActionEconomy.Config.MaxAbilitiesInActionPhase = Abilities.GetForActionPhase().Any() ? 1 : 0;
+        ActionEconomy.Config.MaxAbilitiesInPlanningPhase = Abilities.GetForPlanningPhase().Any() ? 1 : 0;
         
         StatBlock.Updated += OnStatUpdated;
         if (CreationProgress is not null)
@@ -230,10 +213,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
 
     public void Heal(int amount, bool isShields = false)
     {
-        if (CannotBeHealed)
-            return;
-        
-        var potentialHealAmount = StatBlock.Heal(amount, isShields);
+        var potentialHealAmount = Actor.Heal(amount, isShields);
         if (potentialHealAmount is null)
             return;
         
@@ -306,13 +286,19 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         return (0, false);
     }
 
-    public virtual void Rotate()
+    public void Rotate()
     {
-        ActorRotation = ActorRotation.RotatedClockwise();
+        Actor.RotateClockwise();
+        OnRotated();
 
         UpdateSprite();
         UpdateVitalsPosition();
     }
+
+    protected virtual void OnRotated() { }
+
+    protected override Core.Entity CreateEntity(Data.Entity blueprint) 
+        => new Core.Actor((Data.Actor)blueprint, Player, InstanceId);
 
     public void SetActorRotation(IsometricRotation targetRotation)
     {
@@ -329,7 +315,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         ? GetAttackTargetTiles(AttackType.Ranged, mapSize)
         : [];
 
-    protected Actor GetActorBlueprint() => Blueprint;
+    protected Data.Actor GetActorBlueprint() => Blueprint;
     
     protected void UpdateVitalsValuesForDisplay()
     {
@@ -408,7 +394,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         .Select(passive => passive.GetValidOnHitDamageEffects(attackType, this))
         .Select(damageEffects => 
             damageEffects.Sum(damageEffect => 
-                damageEffect.ApplyDamage(attacker, this, true)))
+                damageEffect.ApplyDamage(attacker.Actor, Actor, true)))
         .Sum();
     
     private List<Tiles.TileInstance> GetAttackTargetTiles(AttackType attackType, Vector2Int mapSize)

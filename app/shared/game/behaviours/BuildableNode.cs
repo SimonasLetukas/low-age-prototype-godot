@@ -3,10 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
-using Behaviour = LowAgeCore.Behaviours.Behaviour;
+using Behaviour = LowAgeCore.Behaviour;
 
 public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable>
 {
@@ -28,7 +26,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     public List<Payment> TotalCost => Progress.TotalCost;
     public IReadOnlyList<Payment> PaidSoFar => Progress.PaidSoFar;
 
-    private Buildable<BuildNode> Progress => (Buildable<BuildNode>)Behaviour;
+    public Buildable<BuildNode> Progress => (Buildable<BuildNode>)Behaviour;
     private Buildable Blueprint { get; set; } = null!;
     
     public void SetBlueprint(Buildable blueprint)
@@ -41,7 +39,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
 
     public void SetTotalCost(IList<Payment> cost) => Progress.SetTotalCost(cost);
 
-    public ValidationResult IsPlacementValid(IList<Tiles.TileInstance?> tiles) => ValidationHandler
+    public ValidationResult IsPlacementValid(IList<Tiles.TileInstance?> tiles) => ValidationHandlerNode
         .Validate(Blueprint.PlacementValidators, Context)
         .With(tiles.WhereNotNull())
         .Handle();
