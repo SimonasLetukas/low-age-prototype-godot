@@ -245,7 +245,8 @@ Plan / status:
     `Buildable<THelper>`), `AbilityReservationResult`. App-side: `AbilityValidatorNode` (checks on entity nodes and
     effect chains) and the activation/execution/requeue lifecycle of `ActiveAbilityNode` (focus queue, reservations,
     phase and action boundaries), which is interleaved with entity nodes, the local player and focus types.
-  - **next: the core entity/map model** (needs a design decision first). Everything that is still app-side is
+  - **next: the core entity/map model** (needs a design decision first; proposal for review:
+    [core-entity-model.md](core-entity-model.md)). Everything that is still app-side is
     blocked on the same thing: rules that operate on `EntityNode`/`ActorNode`/`Tiles.TileInstance` objects, which
     core cannot reference. That covers effect chains and their targeting/filters (`Effects`, `EffectNode`s,
     `FilterEvaluator`, `ValidationHandler`, `TriggerHandler`), entity modification flags, the ability activation/
