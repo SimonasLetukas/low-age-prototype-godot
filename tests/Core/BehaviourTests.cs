@@ -1,18 +1,16 @@
 using FluentAssertions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using EndsAt = LowAgeData.Domain.Common.Durations.EndsAt;
+using EndsAt = LowAgeData.EndsAt;
 
 namespace LowAgeTests.Core;
 
-using Behaviour = LowAgeCore.Behaviours.Behaviour;
+using Behaviour = LowAgeCore.Behaviour;
 
 public class BehaviourTests
 {
     private static Behaviour Create(string id, bool canStack = false, bool canResetDuration = false,
         EndsAt? endsAt = null)
     {
-        var blueprint = new LowAgeData.Domain.Behaviours.Buff(new BehaviourId(id), id, "", "", endsAt: endsAt ?? EndsAt.EndOf.Second.Planning,
+        var blueprint = new Data.Buff(new BehaviourId(id), id, "", "", endsAt: endsAt ?? EndsAt.EndOf.Second.Planning,
             canStack: canStack, canResetDuration: canResetDuration);
         return new Behaviour(blueprint);
     }

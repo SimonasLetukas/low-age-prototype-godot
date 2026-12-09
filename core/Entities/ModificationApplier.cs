@@ -1,6 +1,4 @@
-using LowAgeData.Domain.Common.Modifications;
-
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 /// <summary>
 /// Applies stat and attack modifications to an actor's stats: to the base values when the changes are permanent,

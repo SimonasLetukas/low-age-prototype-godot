@@ -1,9 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon;
-using LowAgeData.Domain.Entities.Actors.Structures;
 
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 /// <summary>
 /// Tiles a structure covers relative to its primary position: size, center point and walkable areas, all of which

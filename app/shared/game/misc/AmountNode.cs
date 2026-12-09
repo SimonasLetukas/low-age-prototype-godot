@@ -1,6 +1,5 @@
 using System;
-using LowAgeData.Domain.Common;
-using Amount = LowAgeCore.Common.Amount;
+using Amount = LowAgeCore.Amount;
 
 /// <summary>
 /// Adapter of a core <see cref="Amount"/>: resolves which actor a multiplier's target location refers to in the
@@ -8,11 +7,11 @@ using Amount = LowAgeCore.Common.Amount;
 /// </summary>
 public class AmountNode
 {
-    public static AmountNode Build(LowAgeData.Domain.Common.Amount amount) => new(amount);
+    public static AmountNode Build(Data.Amount amount) => new(amount);
 
     private Amount Amount { get; }
 
-    private AmountNode(LowAgeData.Domain.Common.Amount amount)
+    private AmountNode(Data.Amount amount)
     {
         Amount = new Amount(amount);
     }

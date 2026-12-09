@@ -1,14 +1,12 @@
 using Godot;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using Behaviour = LowAgeCore.Behaviours.Behaviour;
-using ExtraAttack = LowAgeCore.Behaviours.ExtraAttack;
+using Behaviour = LowAgeCore.Behaviour;
+using ExtraAttack = LowAgeCore.ExtraAttack;
 
-public partial class ExtraAttackNode : BehaviourNode, INodeFromBlueprint<LowAgeData.Domain.Behaviours.ExtraAttack>
+public partial class ExtraAttackNode : BehaviourNode, INodeFromBlueprint<Data.ExtraAttack>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/ExtraAttackNode.tscn";
     private static ExtraAttackNode Instance() => CachedResources.Instantiate<ExtraAttackNode>(ScenePath);
-    public static ExtraAttackNode InstantiateAsChild(LowAgeData.Domain.Behaviours.ExtraAttack blueprint, Node parentNode, Effects history, 
+    public static ExtraAttackNode InstantiateAsChild(Data.ExtraAttack blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();
@@ -19,9 +17,9 @@ public partial class ExtraAttackNode : BehaviourNode, INodeFromBlueprint<LowAgeD
         return behaviour;
     }
     
-    private LowAgeData.Domain.Behaviours.ExtraAttack Blueprint { get; set; } = null!;
+    private Data.ExtraAttack Blueprint { get; set; } = null!;
     
-    public void SetBlueprint(LowAgeData.Domain.Behaviours.ExtraAttack blueprint)
+    public void SetBlueprint(Data.ExtraAttack blueprint)
     {
         Blueprint = blueprint;
         base.SetBlueprint(blueprint);

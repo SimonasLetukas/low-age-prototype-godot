@@ -3,10 +3,8 @@ using System.Linq;
 using Godot;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Researches;
 using Newtonsoft.Json;
-using ResearchAbility = LowAgeData.Domain.Abilities.Research;
+using ResearchAbility = LowAgeData.Research;
 
 public partial class ResearchNode : ActiveAbilityNode<
         ResearchNode.ActivationRequest, 
@@ -98,7 +96,7 @@ public partial class ResearchNode : ActiveAbilityNode<
 
         var cost = item.Cost.Aggregate(string.Empty, (current, payment) 
             => current + $"{payment.Amount} " +
-               $"{Data.Instance.Blueprint.Resources.First(x => x.Id.Equals(payment.Resource)).DisplayName}, ");
+               $"{ContentData.Instance.Blueprint.Resources.First(x => x.Id.Equals(payment.Resource)).DisplayName}, ");
         cost = cost.Remove(cost.Length - 2);
 
         var researchNeeded = string.Empty;

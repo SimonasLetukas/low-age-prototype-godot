@@ -2,7 +2,6 @@ using AutoFixture;
 using AutoFixture.AutoMoq;
 using FluentAssertions;
 using LowAgeCommon;
-using LowAgeData.Domain.Entities.Actors.Structures;
 using LowAgeTests.Helpers;
 using Area = LowAgeCommon.Area;
 using Array = System.Array;

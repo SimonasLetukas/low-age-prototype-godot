@@ -4,10 +4,6 @@ using System.Linq;
 using Godot;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Effects;
 using MultipurposePathfinding;
 using Newtonsoft.Json;
 
@@ -40,7 +36,7 @@ public partial class TargetNode : ActiveAbilityNode<
         Effects = Blueprint.Effects;
     }
     
-    public bool WholeMapIsTargeted() => TargetArea is LowAgeData.Domain.Common.Shape.Map;
+    public bool WholeMapIsTargeted() => TargetArea is Data.Map;
 
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster)
     {

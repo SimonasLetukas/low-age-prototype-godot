@@ -3,10 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
-using Behaviour = LowAgeCore.Behaviours.Behaviour;
+using Behaviour = LowAgeCore.Behaviour;
 
 public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable>
 {

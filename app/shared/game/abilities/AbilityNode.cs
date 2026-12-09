@@ -3,10 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Researches;
-using Ability = LowAgeCore.Abilities.Ability;
+using Ability = LowAgeCore.Ability;
 
 /// <summary>
 /// Note: since visualisation in-game is not needed, this abstract class has no node/scene. 
@@ -15,7 +12,7 @@ public abstract partial class AbilityNode<
     TActivationRequest, 
     TPreProcessingResult, 
     TFocus> 
-    : Node2D, INodeFromBlueprint<LowAgeData.Domain.Abilities.Ability>, IAbilityNode
+    : Node2D, INodeFromBlueprint<Data.Ability>, IAbilityNode
     where TActivationRequest : IAbilityActivationRequest 
     where TPreProcessingResult : IAbilityActivationPreProcessingResult 
     where TFocus : IAbilityFocus
@@ -43,9 +40,9 @@ public abstract partial class AbilityNode<
     protected IList<TFocus> FocusQueue { get; } = new List<TFocus>();
     protected GameContext Context => OwnerActor.Context;
     
-    private LowAgeData.Domain.Abilities.Ability Blueprint { get; set; } = null!;
+    private Data.Ability Blueprint { get; set; } = null!;
 
-    public void SetBlueprint(LowAgeData.Domain.Abilities.Ability blueprint)
+    public void SetBlueprint(Data.Ability blueprint)
     {
         Blueprint = blueprint;
         Id = Blueprint.Id;

@@ -1,9 +1,4 @@
-using LowAgeCore.Common;
-using LowAgeCore.Entities;
-using LowAgeData.Domain.Common;
-using Data = LowAgeData.Domain.Behaviours;
-
-namespace LowAgeCore.Behaviours;
+namespace LowAgeCore;
 
 /// <summary>
 /// Gives an actor an additional melee and/or ranged attack action per phase while it lasts.

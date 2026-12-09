@@ -1,17 +1,15 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Effects;
 using Newtonsoft.Json;
-using Behaviour = LowAgeCore.Behaviours.Behaviour;
-using Buff = LowAgeCore.Behaviours.Buff;
+using Behaviour = LowAgeCore.Behaviour;
+using Buff = LowAgeCore.Buff;
 
-public partial class BuffNode : BehaviourNode, INodeFromBlueprint<LowAgeData.Domain.Behaviours.Buff>
+public partial class BuffNode : BehaviourNode, INodeFromBlueprint<Data.Buff>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/BuffNode.tscn";
     private static BuffNode Instance() => CachedResources.Instantiate<BuffNode>(ScenePath);
-    public static BuffNode InstantiateAsChild(LowAgeData.Domain.Behaviours.Buff blueprint, Node parentNode, Effects history, 
+    public static BuffNode InstantiateAsChild(Data.Buff blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();
@@ -22,9 +20,9 @@ public partial class BuffNode : BehaviourNode, INodeFromBlueprint<LowAgeData.Dom
         return behaviour;
     }
     
-    private LowAgeData.Domain.Behaviours.Buff Blueprint { get; set; } = null!;
+    private Data.Buff Blueprint { get; set; } = null!;
 
-    public void SetBlueprint(LowAgeData.Domain.Behaviours.Buff blueprint)
+    public void SetBlueprint(Data.Buff blueprint)
     {
         Blueprint = blueprint;
         base.SetBlueprint(blueprint);

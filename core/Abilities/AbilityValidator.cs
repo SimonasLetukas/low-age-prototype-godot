@@ -2,16 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeCore.Behaviours;
-using LowAgeCore.Common;
-using LowAgeCore.Entities;
-using LowAgeCore.Players;
-using LowAgeCore.Researches;
-using LowAgeCore.Resources;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Researches;
 
-namespace LowAgeCore.Abilities;
+namespace LowAgeCore;
 
 /// <summary>
 /// Checks whether an ability can be activated: runs its items in order and returns the first failure.

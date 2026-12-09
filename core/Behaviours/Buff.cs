@@ -1,8 +1,4 @@
-using LowAgeCore.Common;
-using LowAgeCore.Entities;
-using Data = LowAgeData.Domain.Behaviours;
-
-namespace LowAgeCore.Behaviours;
+namespace LowAgeCore;
 
 /// <summary>
 /// Changes an actor's stats while it lasts (initial modifications, restored on end when configured) and/or when it

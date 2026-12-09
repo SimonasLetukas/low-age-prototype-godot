@@ -1,11 +1,7 @@
 using System;
 using System.Linq;
-using LowAgeCore.Common;
-using LowAgeCore.Entities;
-using LowAgeData.Domain.Common;
-using Data = LowAgeData.Domain.Behaviours;
 
-namespace LowAgeCore.Behaviours;
+namespace LowAgeCore;
 
 /// <summary>
 /// Intercepts damage of the given types a limited number of times, optionally replacing it with another amount and
@@ -39,7 +35,7 @@ public class InterceptDamage : Behaviour, IClassFromBlueprint<Data.InterceptDama
         return true;
     }
 
-    /// <param name="statsAt">Stats of the actor at an amount multiplier's target location (see <see cref="Common.Amount"/>).
+    /// <param name="statsAt">Stats of the actor at an amount multiplier's target location (see <see cref="Amount"/>).
     /// </param>
     public (int Damage, DamageType DamageType) GetDamageDealtInstead(int damage, DamageType damageType,
         Func<Location, ActorStats?> statsAt)
@@ -48,7 +44,7 @@ public class InterceptDamage : Behaviour, IClassFromBlueprint<Data.InterceptDama
         if (amountDealtInstead is null)
             return (damage, damageType);
 
-        var adjustedDamage = (int)Math.Round(new Common.Amount(amountDealtInstead).Resolve(damage, statsAt));
+        var adjustedDamage = (int)Math.Round(new Amount(amountDealtInstead).Resolve(damage, statsAt));
         var adjustedDamageType = Blueprint.DamageTypeDealtInstead ?? damageType;
 
         return (adjustedDamage, adjustedDamageType);

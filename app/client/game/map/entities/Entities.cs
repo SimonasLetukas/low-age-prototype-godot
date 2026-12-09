@@ -2,15 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Entities.Actors.Structures;
-using LowAgeData.Domain.Entities.Actors.Units;
-using LowAgeData.Domain.Factions;
 using LowAgeCommon;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Modifications;
-using LowAgeData.Domain.Common.Shape;
 using Newtonsoft.Json;
 
 /// <summary>
@@ -114,7 +106,7 @@ public partial class Entities : Node2D, IEntityQueries
         var orderedPositions = GetPositionsFarthestFromMapCenter(startingPositions, mapCenter, 
             startingRectCenter);
 
-        var data = Data.Instance;
+        var data = ContentData.Instance;
         var startingEntities = data.Blueprint.Factions.First(x => x.Id.Equals(factionId))
             .StartingEntities;
 
@@ -337,7 +329,7 @@ public partial class Entities : Node2D, IEntityQueries
     public EntityNode SetEntityForPlacement(EntityId entityId, bool canBePlacedOnTheWholeMap, IList<Payment> cost)
     {
         var player = Players.Instance.Current;
-        var newEntityBlueprint = Data.Instance.GetEntityBlueprintById(entityId);
+        var newEntityBlueprint = ContentData.Instance.GetEntityBlueprintById(entityId);
         var newEntity = InstantiateEntity(newEntityBlueprint, player, cost);
         
         newEntity.SetForPlacement(canBePlacedOnTheWholeMap);
@@ -482,7 +474,7 @@ public partial class Entities : Node2D, IEntityQueries
             return;
         }
         
-        var entityBlueprint = Data.Instance.GetEntityBlueprintById(@event.BlueprintId);
+        var entityBlueprint = ContentData.Instance.GetEntityBlueprintById(@event.BlueprintId);
         var player = Players.Instance.GetByStableId(@event.PlayerStableId);
         entity = InstantiateEntity(entityBlueprint, player, @event.Cost, @event.InstanceId);
         entity.ForcePlace(@event);

@@ -1,10 +1,6 @@
 using System;
-using LowAgeCore.Entities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
-using Data = LowAgeData.Domain.Common;
 
-namespace LowAgeCore.Common;
+namespace LowAgeCore;
 
 /// <summary>
 /// Resolves a <see cref="Data.Amount"/> (e.g. of damage): a flat value plus an optional multiplier of the inherited

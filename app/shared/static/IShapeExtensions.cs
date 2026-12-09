@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Common.Shape;
 using LowAgeCommon;
 
 public static class IShapeExtensions
@@ -52,7 +51,7 @@ public static class IShapeExtensions
             case Line line:
                 positions = GetPositionsForLine(line, centerPoint, pointSize, pointRotation);
                 break;
-            case LowAgeData.Domain.Common.Shape.Map _:
+            case Data.Map _:
                 return GetPositionsForMap(mapSize);
             default:
                 throw new ArgumentOutOfRangeException(nameof(shape), shape, 

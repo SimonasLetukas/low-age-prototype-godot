@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using LowAgeData;
-using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
 using Newtonsoft.Json;
 

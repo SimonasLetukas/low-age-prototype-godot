@@ -3,13 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Behaviours;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Effects;
 using MultipurposePathfinding;
 using Newtonsoft.Json;
 
@@ -65,7 +59,7 @@ public partial class PassiveNode : AbilityNode<
         base._ExitTree();
     }
 
-    public bool WholeMapIsTargeted() => _targetArea is LowAgeData.Domain.Common.Shape.Map;
+    public bool WholeMapIsTargeted() => _targetArea is Data.Map;
     
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster)
     {

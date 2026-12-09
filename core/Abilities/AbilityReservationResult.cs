@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using LowAgeCore.Players;
-using LowAgeData.Domain.Common;
 
-namespace LowAgeCore.Abilities;
+namespace LowAgeCore;
 
 /// <summary>
 /// What an ability activation reserved for its player: the ability action and the consumable resources.

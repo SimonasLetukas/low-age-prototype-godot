@@ -1,6 +1,4 @@
-using LowAgeCore.Events;
-
-namespace LowAgeCore.Turns;
+namespace LowAgeCore;
 
 /// <summary>
 /// <para>

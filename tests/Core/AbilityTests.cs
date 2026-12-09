@@ -1,15 +1,10 @@
 using FluentAssertions;
 using LowAgeCommon;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Researches;
-using LowAgeData.Domain.Resources;
-using EndsAt = LowAgeData.Domain.Common.Durations.EndsAt;
+using EndsAt = LowAgeData.EndsAt;
 
 namespace LowAgeTests.Core;
 
-using Ability = LowAgeCore.Abilities.Ability;
+using Ability = LowAgeCore.Ability;
 
 /// <summary>
 /// Core ability state and the core ability validator items.

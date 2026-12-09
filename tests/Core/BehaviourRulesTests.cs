@@ -1,18 +1,13 @@
 using FluentAssertions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Modifications;
-using LowAgeData.Domain.Resources;
-using EndsAt = LowAgeData.Domain.Common.Durations.EndsAt;
+using EndsAt = LowAgeData.EndsAt;
 
 namespace LowAgeTests.Core;
 
-using Data = LowAgeData.Domain.Behaviours;
-using Buff = LowAgeCore.Behaviours.Buff;
-using ExtraAttack = LowAgeCore.Behaviours.ExtraAttack;
-using Income = LowAgeCore.Behaviours.Income;
-using InterceptDamage = LowAgeCore.Behaviours.InterceptDamage;
-using Amount = LowAgeData.Domain.Common.Amount;
+using Buff = LowAgeCore.Buff;
+using ExtraAttack = LowAgeCore.ExtraAttack;
+using Income = LowAgeCore.Income;
+using InterceptDamage = LowAgeCore.InterceptDamage;
+using Amount = LowAgeData.Amount;
 
 /// <summary>
 /// Rules of the core behaviour subclasses (intercepting damage, buffs, extra attacks, income).
@@ -22,9 +17,9 @@ public class BehaviourRulesTests
     private static readonly BehaviourId Id = new("test-behaviour");
 
     private static ActorStats Soldier() => new([
-        new LowAgeData.Domain.Common.CombatStat(10, true, StatType.Health),
-        new LowAgeData.Domain.Common.CombatStat(4, false, StatType.Vision),
-        new LowAgeData.Domain.Common.AttackStat("Bow", 2, AttackType.Ranged, 2, 5)
+        new Data.CombatStat(10, true, StatType.Health),
+        new Data.CombatStat(4, false, StatType.Vision),
+        new Data.AttackStat("Bow", 2, AttackType.Ranged, 2, 5)
     ]);
 
     private static InterceptDamage Interceptor(int interceptions, Amount? dealtInstead = null,

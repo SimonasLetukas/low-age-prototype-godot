@@ -1,5 +1,4 @@
 using FluentAssertions;
-using LowAgeData.Domain.Entities;
 
 namespace LowAgeTests;
 

@@ -1,12 +1,7 @@
 using System;
 using System.Linq;
-using LowAgeCore.Common;
-using LowAgeCore.Players;
-using LowAgeCore.Resources;
-using LowAgeData.Domain.Common;
-using Data = LowAgeData.Domain.Behaviours;
 
-namespace LowAgeCore.Behaviours;
+namespace LowAgeCore;
 
 /// <summary>
 /// Gives its player resources every planning phase (optionally at a cost), registered as an

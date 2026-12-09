@@ -1,10 +1,6 @@
 using System.Collections.Generic;
-using LowAgeCore.Common;
-using LowAgeCore.Resources;
-using LowAgeData.Domain.Common;
-using Data = LowAgeData.Domain.Abilities;
 
-namespace LowAgeCore.Abilities;
+namespace LowAgeCore;
 
 /// <summary>
 /// Runtime state of an actor's <see cref="Data.Ability"/>: its cooldown, whether it is disabled (e.g. silenced) and

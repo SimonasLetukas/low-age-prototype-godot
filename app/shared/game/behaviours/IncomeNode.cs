@@ -2,16 +2,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using Behaviour = LowAgeCore.Behaviours.Behaviour;
-using Income = LowAgeCore.Behaviours.Income;
+using Behaviour = LowAgeCore.Behaviour;
+using Income = LowAgeCore.Income;
 
-public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<LowAgeData.Domain.Behaviours.Income>
+public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<Data.Income>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/IncomeNode.tscn";
     private static IncomeNode Instance() => CachedResources.Instantiate<IncomeNode>(ScenePath);
-    public static IncomeNode InstantiateAsChild(LowAgeData.Domain.Behaviours.Income blueprint, Node parentNode, Effects history, 
+    public static IncomeNode InstantiateAsChild(Data.Income blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();
@@ -22,12 +20,12 @@ public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<LowAgeData.D
         return behaviour;
     }
     
-    private LowAgeData.Domain.Behaviours.Income Blueprint { get; set; } = null!;
+    private Data.Income Blueprint { get; set; } = null!;
     
     private IncomeProvider _provider = null!;
     private IList<Payment> _currentPayment = null!;
 
-    public void SetBlueprint(LowAgeData.Domain.Behaviours.Income blueprint)
+    public void SetBlueprint(Data.Income blueprint)
     {
         Blueprint = blueprint;
         base.SetBlueprint(blueprint);
@@ -63,7 +61,7 @@ public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<LowAgeData.D
         for (var i = 0; i < _currentPayment.Count; i++)
         {
             var amount = _currentPayment[i].Amount;
-            var resource = Data.Instance.Blueprint.Resources.FirstOrDefault(r => 
+            var resource = ContentData.Instance.Blueprint.Resources.FirstOrDefault(r => 
                 r.Id.Equals(_currentPayment[i].Resource));
             if (resource is null)
                 continue;

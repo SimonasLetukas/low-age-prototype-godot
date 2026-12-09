@@ -52,7 +52,7 @@ app/client       Client-only: menus, lobby, ClientGame, map rendering, camera, m
 app/server       Server-only: ServerLobby, ServerGame (event relay; phase coordination via core TurnCoordinator), map Creator
 app/shared       Used by both: Game base, game rules as Godot nodes (game/abilities|behaviours|effects|entities|...),
                  static/ autoloads (Data, Client, Server, EventBus, Players, Config, GameMetrics, ...)
-core/            Pure .NET core rules/state (LowAgeCore, no Godot reference; namespaces LowAgeCore.*, global usings)
+core/            Pure .NET core rules/state (namespace LowAgeCore, no Godot reference; global usings, aliases Core/Data)
 data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
 pathfinding/     Pure .NET pathfinding libraries (+ their own test projects)
@@ -89,7 +89,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    (`EntityNode.Context`); abilities, behaviours and effect chains use their owner's (`Context` properties); helpers
    take the specific service they need (`IEntityQueries`, `IMapQueries`, `ITurnQueries`, `IResourceService`,
    `IResearchService`, `IGameSession`). Only UI may look it up via `node.GetGameContext()`; static content data comes
-   from `Data` (e.g. `Data.Instance.GetResearchBlueprintById`). **Commands go to the service directly** (e.g.
+   from `ContentData` (e.g. `ContentData.Instance.GetResearchBlueprintById`). **Commands go to the service directly** (e.g.
    `Context.Resources.RequestPayment(...)`, `Context.Research.GainResearch(...)`), never as "request" events.
    `EventBus` now only carries game-rule notifications (phase/action flow, entity lifecycle, damage/heal, resources
    updated, game lost) and is replaced by per-game domain events in step 3; client-only view events live in

@@ -2,9 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Effects;
 using Newtonsoft.Json;
 
 public partial class InstantNode : ActiveAbilityNode<

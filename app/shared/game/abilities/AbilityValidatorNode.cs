@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities;
 
 /// <summary>
 /// Ability validator items that still need entity nodes or effect chains; the others are in the core

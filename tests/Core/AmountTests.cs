@@ -1,11 +1,8 @@
 using FluentAssertions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
 
 namespace LowAgeTests.Core;
 
-using Data = LowAgeData.Domain.Common;
-using Amount = LowAgeCore.Common.Amount;
+using Amount = LowAgeCore.Amount;
 
 public class AmountTests
 {

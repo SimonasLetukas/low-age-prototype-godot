@@ -1,6 +1,4 @@
-using LowAgeData.Domain.Common.Modifications;
-
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 /// <summary>
 /// Removes temporary stat and attack modifications added by a <see cref="ModificationApplier"/>.
