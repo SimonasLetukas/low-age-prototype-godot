@@ -2,21 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
+using Data = LowAgeData.Domain.Common.Durations;
 
 namespace LowAgeCore.Common;
 
 /// <summary>
-/// Runtime countdown of an <see cref="EndsAt"/> (a behaviour's duration or an ability's cooldown): counts down at the
+/// Runtime countdown of a <see cref="Data.EndsAt"/> (a behaviour's duration or an ability's cooldown): counts down at the
 /// start or end of planning phases, action phases or the owner's own actions, or lasts until the owner's death, or
 /// is instant.
 /// </summary>
-public class Duration : IClassFromBlueprint<EndsAt>, IComparable<Duration>
+public class EndsAt : IClassFromBlueprint<Data.EndsAt>, IComparable<EndsAt>
 {
-    public event Action<Duration> Updated = delegate { };
-    public event Action<Duration> Completed = delegate { };
+    public event Action<EndsAt> Updated = delegate { };
+    public event Action<EndsAt> Completed = delegate { };
 
-    public EndsAt Blueprint { get; }
+    public Data.EndsAt Blueprint { get; }
     public int Counter { get; private set; }
 
     private bool IsInstant { get; }
@@ -25,53 +25,54 @@ public class Duration : IClassFromBlueprint<EndsAt>, IComparable<Duration>
     private Timing TriggersOn { get; }
     private TurnPhase? Phase { get; } // when null, the timing is implicitly understood as the owner's "action"
 
-    private static readonly IReadOnlyList<(EndsAt EndsAt, int MaxCounter, Timing TriggersOn, TurnPhase? Phase)> Countdowns =
+    private static readonly
+        IReadOnlyList<(Data.EndsAt Blueprint, int MaxCounter, Timing TriggersOn, TurnPhase? Phase)> Countdowns =
     [
-        (EndsAt.StartOf.Next.Action, 1, Timing.Start, null),
-        (EndsAt.StartOf.Next.Planning, 1, Timing.Start, TurnPhase.Planning),
-        (EndsAt.StartOf.Next.ActionPhase, 1, Timing.Start, TurnPhase.Action),
-        (EndsAt.StartOf.Second.Action, 2, Timing.Start, null),
-        (EndsAt.StartOf.Second.Planning, 2, Timing.Start, TurnPhase.Planning),
-        (EndsAt.StartOf.Second.ActionPhase, 2, Timing.Start, TurnPhase.Action),
-        (EndsAt.StartOf.Third.Action, 3, Timing.Start, null),
-        (EndsAt.StartOf.Third.Planning, 3, Timing.Start, TurnPhase.Planning),
-        (EndsAt.StartOf.Third.ActionPhase, 3, Timing.Start, TurnPhase.Action),
-        (EndsAt.StartOf.Fourth.Action, 4, Timing.Start, null),
-        (EndsAt.StartOf.Fourth.Planning, 4, Timing.Start, TurnPhase.Planning),
-        (EndsAt.StartOf.Fourth.ActionPhase, 4, Timing.Start, TurnPhase.Action),
-        (EndsAt.StartOf.Tenth.Planning, 10, Timing.Start, TurnPhase.Planning),
-        (EndsAt.EndOf.This.Action, 1, Timing.End, null),
-        (EndsAt.EndOf.This.Planning, 1, Timing.End, TurnPhase.Planning),
-        (EndsAt.EndOf.This.ActionPhase, 1, Timing.End, TurnPhase.Action),
-        (EndsAt.EndOf.Next.Action, 2, Timing.End, null),
-        (EndsAt.EndOf.Next.Planning, 2, Timing.End, TurnPhase.Planning),
-        (EndsAt.EndOf.Next.ActionPhase, 2, Timing.End, TurnPhase.Action),
-        (EndsAt.EndOf.Second.Action, 3, Timing.End, null),
-        (EndsAt.EndOf.Second.Planning, 3, Timing.End, TurnPhase.Planning),
-        (EndsAt.EndOf.Second.ActionPhase, 3, Timing.End, TurnPhase.Action),
-        (EndsAt.EndOf.Third.Action, 4, Timing.End, null),
-        (EndsAt.EndOf.Third.Planning, 4, Timing.End, TurnPhase.Planning),
-        (EndsAt.EndOf.Third.ActionPhase, 4, Timing.End, TurnPhase.Action),
-        (EndsAt.EndOf.Fourth.Action, 5, Timing.End, null),
-        (EndsAt.EndOf.Fourth.Planning, 5, Timing.End, TurnPhase.Planning),
-        (EndsAt.EndOf.Fourth.ActionPhase, 5, Timing.End, TurnPhase.Action),
+        (Data.EndsAt.StartOf.Next.Action, 1, Timing.Start, null),
+        (Data.EndsAt.StartOf.Next.Planning, 1, Timing.Start, TurnPhase.Planning),
+        (Data.EndsAt.StartOf.Next.ActionPhase, 1, Timing.Start, TurnPhase.Action),
+        (Data.EndsAt.StartOf.Second.Action, 2, Timing.Start, null),
+        (Data.EndsAt.StartOf.Second.Planning, 2, Timing.Start, TurnPhase.Planning),
+        (Data.EndsAt.StartOf.Second.ActionPhase, 2, Timing.Start, TurnPhase.Action),
+        (Data.EndsAt.StartOf.Third.Action, 3, Timing.Start, null),
+        (Data.EndsAt.StartOf.Third.Planning, 3, Timing.Start, TurnPhase.Planning),
+        (Data.EndsAt.StartOf.Third.ActionPhase, 3, Timing.Start, TurnPhase.Action),
+        (Data.EndsAt.StartOf.Fourth.Action, 4, Timing.Start, null),
+        (Data.EndsAt.StartOf.Fourth.Planning, 4, Timing.Start, TurnPhase.Planning),
+        (Data.EndsAt.StartOf.Fourth.ActionPhase, 4, Timing.Start, TurnPhase.Action),
+        (Data.EndsAt.StartOf.Tenth.Planning, 10, Timing.Start, TurnPhase.Planning),
+        (Data.EndsAt.EndOf.This.Action, 1, Timing.End, null),
+        (Data.EndsAt.EndOf.This.Planning, 1, Timing.End, TurnPhase.Planning),
+        (Data.EndsAt.EndOf.This.ActionPhase, 1, Timing.End, TurnPhase.Action),
+        (Data.EndsAt.EndOf.Next.Action, 2, Timing.End, null),
+        (Data.EndsAt.EndOf.Next.Planning, 2, Timing.End, TurnPhase.Planning),
+        (Data.EndsAt.EndOf.Next.ActionPhase, 2, Timing.End, TurnPhase.Action),
+        (Data.EndsAt.EndOf.Second.Action, 3, Timing.End, null),
+        (Data.EndsAt.EndOf.Second.Planning, 3, Timing.End, TurnPhase.Planning),
+        (Data.EndsAt.EndOf.Second.ActionPhase, 3, Timing.End, TurnPhase.Action),
+        (Data.EndsAt.EndOf.Third.Action, 4, Timing.End, null),
+        (Data.EndsAt.EndOf.Third.Planning, 4, Timing.End, TurnPhase.Planning),
+        (Data.EndsAt.EndOf.Third.ActionPhase, 4, Timing.End, TurnPhase.Action),
+        (Data.EndsAt.EndOf.Fourth.Action, 5, Timing.End, null),
+        (Data.EndsAt.EndOf.Fourth.Planning, 5, Timing.End, TurnPhase.Planning),
+        (Data.EndsAt.EndOf.Fourth.ActionPhase, 5, Timing.End, TurnPhase.Action),
     ];
 
-    public Duration(EndsAt blueprint)
+    public EndsAt(Data.EndsAt blueprint)
     {
         Blueprint = blueprint;
 
-        if (blueprint.Equals(EndsAt.Death))
+        if (blueprint.Equals(Data.EndsAt.Death))
         {
             EndsOnDeath = true;
             MaxCounter = int.MaxValue;
             Counter = int.MaxValue;
         }
 
-        if (blueprint.Equals(EndsAt.Instant))
+        if (blueprint.Equals(Data.EndsAt.Instant))
             IsInstant = true;
 
-        foreach (var countdown in Countdowns.Where(c => c.EndsAt.Equals(blueprint)))
+        foreach (var countdown in Countdowns.Where(c => c.Blueprint.Equals(blueprint)))
         {
             MaxCounter = countdown.MaxCounter;
             TriggersOn = countdown.TriggersOn;
@@ -182,7 +183,7 @@ public class Duration : IClassFromBlueprint<EndsAt>, IComparable<Duration>
         Completed(this);
     }
 
-    public int CompareTo(Duration? other)
+    public int CompareTo(EndsAt? other)
     {
         if (ReferenceEquals(this, other)) return 0;
         if (other is null) return 1;

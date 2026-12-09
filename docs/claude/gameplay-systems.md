@@ -10,7 +10,7 @@ Runtime: `EntityNode` → `ActorNode` → `UnitNode` / `StructureNode` (`app/sha
 `Lifecycle` (`EntityLifecycle`: InPlacement → Candidate → Placed → Completed, placement validity, cost, destroy guard);
 each structure a core `Footprint` (`StructureFootprint`: size, center point, walkable areas, rotation). Each actor has
 children `Abilities` and `Behaviours` containers, `ActionEconomy` (pure class: move / melee / ranged / ability actions
-per phase) and `StatBlock` (core `ActorStats`: `ActorCombatStat`s and `ActorAttackStat`s with base values plus
+per phase) and `StatBlock` (core `ActorStats`: core `CombatStat`s and `AttackStat`s with base values plus
 temporary modifications, and the vitals rules — healing, shields-then-health damage, armour, attack bonus damage, vitals
 while being built; `ActorNode` keeps the orchestration: damage interception by behaviours, `EventBus` notifications,
 destruction, health bars). Structures can be multi-tile and
@@ -71,7 +71,7 @@ Status effects / traits attached to entities. `Behaviours.Add` `switch` (data ty
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
 `RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. `IPathfindingUpdatable` behaviours notify
 pathfinding via `EventBus.PathfindingUpdating`. `BuildableNode` (an entity's `CreationProgress`) adapts the core
-`BuildProgress<BuildNode>` (`core/Behaviours`): total cost, paid non-consumable cost, helpers with their help
+core `Buildable<BuildNode>` (`core/Behaviours`): total cost, paid non-consumable cost, helpers with their help
 efficiencies (`CalculateEfficiencyFactor`: main builder at full efficiency, each further helper multiplies in its
 efficiency, averaged), `Advance` (one progress step paid from the stockpile, returning the health/shields gained in
 proportion to the paid cost), `GetRemainingProductionLength`, `CanAddNewHelper`, applied income; the node keeps the
@@ -92,7 +92,7 @@ placement validation, the description text and the `Updated`/`Completed` events.
 
 ## Other building blocks
 
-- `EndsAt` → core `Duration` (adapted by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
+- data `EndsAt` → core `EndsAt` (adapted by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
   planning phases, action phases or the owner's actions, until death, or instant; `GetText()` for UI.
 - `Amount` / `AmountNode` — numeric values that can scale (multipliers by flags).
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored via `ModificationApplier/Restorer`.

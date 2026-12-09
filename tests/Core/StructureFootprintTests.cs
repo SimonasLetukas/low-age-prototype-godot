@@ -252,7 +252,6 @@ o center:   | 1,1		| 1,1       | 1,1       | 1,1
         var sut = Create(new Vector2Int(2, 2), Vector2Int.Zero, [new Area(0, 0, 5, 1)]);
 
         sut.WalkableAreas.Should().Equal(new Area(0, 0, 2, 1));
-        sut.Blueprint.WalkableAreas.Should().Equal([new Area(0, 0, 5, 1)], "the blueprint keeps the original data");
     }
 
     [Fact]

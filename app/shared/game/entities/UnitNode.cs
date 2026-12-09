@@ -7,6 +7,7 @@ using LowAgeCommon;
 using LowAgeCommon.Extensions;
 using LowAgeData.Domain.Common.Modifications;
 using MultipurposePathfinding;
+using CombatStat = LowAgeCore.Entities.CombatStat;
 
 public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
 {
@@ -26,7 +27,7 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
     
     public bool IsOnHighGround { get; private set; } = false;
     public int FinalYSpriteOffset { get; private set; }
-    public ActorCombatStat Movement => Stats.Single(x => x.StatType == StatType.Movement);
+    public CombatStat Movement => Stats.Single(x => x.StatType == StatType.Movement);
     public override Tiles.TileInstance EntityPrimaryTile => GetHighestTiles([EntityPrimaryPosition])
         .WhereNotNull().Single();
     public override IList<Tiles.TileInstance> EntityOccupyingTiles => IsOnHighGround
@@ -130,13 +131,13 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
         
         // TODO: take from current max range (in case it is modified by behaviours)
         
-        var meleeAttack = (AttackStat)blueprint.Statistics.FirstOrDefault(x =>
-            x is AttackStat attackStat
+        var meleeAttack = (LowAgeData.Domain.Common.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
+            x is LowAgeData.Domain.Common.AttackStat attackStat
             && attackStat.AttackType.Equals(LowAgeData.Domain.Common.AttackType.Melee));
         var meleeDistance = meleeAttack?.MaximumDistance ?? 0;
         
-        var rangedAttack = (AttackStat)blueprint.Statistics.FirstOrDefault(x =>
-            x is AttackStat attackStat
+        var rangedAttack = (LowAgeData.Domain.Common.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
+            x is LowAgeData.Domain.Common.AttackStat attackStat
             && attackStat.AttackType.Equals(LowAgeData.Domain.Common.AttackType.Ranged));
         var rangedDistance = rangedAttack?.MaximumDistance ?? 0;
 

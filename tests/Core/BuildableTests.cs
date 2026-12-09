@@ -5,7 +5,7 @@ using LowAgeData.Domain.Resources;
 
 namespace LowAgeTests.Core;
 
-public class BuildProgressTests
+public class BuildableTests
 {
     private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
 
@@ -13,11 +13,11 @@ public class BuildProgressTests
     private static readonly IList<Payment> Cost = [new Payment(ResourceId.Scraps, 3), new Payment(ResourceId.Celestium, 10)];
     private static readonly IList<Payment> Stockpile = [new Payment(ResourceId.Celestium, 4)];
 
-    private BuildProgress<string> Create(int maximumHelpers = -1, params (string Helper, float Efficiency)[] helpers)
+    private Buildable<string> Create(int maximumHelpers = -1, params (string Helper, float Efficiency)[] helpers)
     {
         var blueprint = new Buildable(new BehaviourId("test-buildable"), "Test", "", "",
             maximumHelpers: maximumHelpers);
-        var sut = new BuildProgress<string>(blueprint, _resources);
+        var sut = new Buildable<string>(blueprint, _resources);
         sut.SetTotalCost(Cost);
         foreach (var (helper, efficiency) in helpers)
             sut.Helpers[helper] = efficiency;

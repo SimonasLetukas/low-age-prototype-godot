@@ -1,16 +1,17 @@
 using FluentAssertions;
 using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
 
 namespace LowAgeTests.Core;
 
-public class DurationTests
+using Data = LowAgeData.Domain.Common.Durations;
+
+public class EndsAtTests
 {
     private readonly List<string> _log = [];
 
-    private Duration Create(EndsAt endsAt)
+    private EndsAt Create(Data.EndsAt endsAt)
     {
-        var duration = new Duration(endsAt);
+        var duration = new EndsAt(endsAt);
         duration.Updated += d => _log.Add($"updated {d.Counter}");
         duration.Completed += _ => _log.Add("completed");
         return duration;
@@ -19,7 +20,7 @@ public class DurationTests
     [Fact]
     public void New_ShouldStartCompleted_UntilReset()
     {
-        var sut = Create(EndsAt.StartOf.Second.Planning);
+        var sut = Create(Data.EndsAt.StartOf.Second.Planning);
 
         sut.HasCompleted().Should().BeTrue();
         sut.DurationIsFullyReset().Should().BeFalse();
@@ -35,13 +36,13 @@ public class DurationTests
     [Fact]
     public void Blueprint_ShouldBeTheEndsAtItWasCreatedFrom()
     {
-        Create(EndsAt.EndOf.Next.Action).Blueprint.Should().Be(EndsAt.EndOf.Next.Action);
+        Create(Data.EndsAt.EndOf.Next.Action).Blueprint.Should().Be(Data.EndsAt.EndOf.Next.Action);
     }
 
     [Fact]
     public void StartOfPlanning_ShouldCountDownOnlyAtTheStartOfPlanningPhases()
     {
-        var sut = Create(EndsAt.StartOf.Second.Planning);
+        var sut = Create(Data.EndsAt.StartOf.Second.Planning);
         sut.ResetDuration();
         _log.Clear();
 
@@ -61,7 +62,7 @@ public class DurationTests
     [Fact]
     public void EndOfThisActionPhase_ShouldCompleteAtTheEndOfTheActionPhase()
     {
-        var sut = Create(EndsAt.EndOf.This.ActionPhase);
+        var sut = Create(Data.EndsAt.EndOf.This.ActionPhase);
         sut.ResetDuration();
 
         sut.OnPhaseStarted(TurnPhase.Action);
@@ -74,7 +75,7 @@ public class DurationTests
     [Fact]
     public void OwnerActions_ShouldCountDown_ActionDurations()
     {
-        var sut = Create(EndsAt.EndOf.Next.Action);
+        var sut = Create(Data.EndsAt.EndOf.Next.Action);
         sut.ResetDuration();
 
         sut.OnPhaseEnded(TurnPhase.Action);
@@ -90,7 +91,7 @@ public class DurationTests
     [Fact]
     public void Instant_ShouldCompleteOnReset_AndNeverCountDown()
     {
-        var sut = Create(EndsAt.Instant);
+        var sut = Create(Data.EndsAt.Instant);
 
         sut.HasDuration().Should().BeFalse();
         sut.ResetDuration();
@@ -102,7 +103,7 @@ public class DurationTests
     [Fact]
     public void Death_ShouldLastUntilTheOwnerIsDestroyed()
     {
-        var sut = Create(EndsAt.Death);
+        var sut = Create(Data.EndsAt.Death);
         sut.ResetDuration();
 
         sut.OnPhaseStarted(TurnPhase.Planning);
@@ -119,7 +120,7 @@ public class DurationTests
     [Fact]
     public void OwnerDestroyed_ShouldNotCompleteOtherDurations()
     {
-        var sut = Create(EndsAt.StartOf.Next.Planning);
+        var sut = Create(Data.EndsAt.StartOf.Next.Planning);
         sut.ResetDuration();
 
         sut.OnOwnerDestroyed();
@@ -130,22 +131,22 @@ public class DurationTests
     [Fact]
     public void GetText_ShouldDescribeTheRemainingOrFullDuration()
     {
-        var sut = Create(EndsAt.EndOf.Third.ActionPhase);
+        var sut = Create(Data.EndsAt.EndOf.Third.ActionPhase);
         sut.ResetDuration();
         sut.OnPhaseEnded(TurnPhase.Action);
 
         sut.GetText().Should().Be("end of 3 action phases");
         sut.GetText(current: false, capitalizeFirstLetter: true).Should().Be("End of 4 action phases");
-        Create(EndsAt.StartOf.Next.Action).GetText(current: false).Should().Be("start of 1 actions");
-        Create(EndsAt.Death).GetText().Should().Be("until death");
-        Create(EndsAt.Death).GetText(cooldownPhrasing: false).Should().Be("death");
+        Create(Data.EndsAt.StartOf.Next.Action).GetText(current: false).Should().Be("start of 1 actions");
+        Create(Data.EndsAt.Death).GetText().Should().Be("until death");
+        Create(Data.EndsAt.Death).GetText(cooldownPhrasing: false).Should().Be("death");
     }
 
     [Fact]
     public void CompareTo_ShouldOrderByRemainingCounter()
     {
-        var shorter = new Duration(EndsAt.StartOf.Next.Planning);
-        var longer = new Duration(EndsAt.StartOf.Tenth.Planning);
+        var shorter = new EndsAt(Data.EndsAt.StartOf.Next.Planning);
+        var longer = new EndsAt(Data.EndsAt.StartOf.Tenth.Planning);
         shorter.ResetDuration();
         longer.ResetDuration();
 

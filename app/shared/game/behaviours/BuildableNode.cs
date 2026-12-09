@@ -27,13 +27,13 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     public List<Payment> TotalCost => Progress.TotalCost;
     public IReadOnlyList<Payment> PaidSoFar => Progress.PaidSoFar;
 
-    private BuildProgress<BuildNode> Progress { get; set; } = null!;
+    private Buildable<BuildNode> Progress { get; set; } = null!;
     private Buildable Blueprint { get; set; } = null!;
     
     public void SetBlueprint(Buildable blueprint)
     {
         Blueprint = blueprint;
-        Progress = new BuildProgress<BuildNode>(blueprint, Context.Resources);
+        Progress = new Buildable<BuildNode>(blueprint, Context.Resources);
         base.SetBlueprint(blueprint);
     }
 
@@ -44,7 +44,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
         .With(tiles.WhereNotNull())
         .Handle();
 
-    /// <inheritdoc cref="BuildProgress{THelper}.CanAddNewHelper"/>
+    /// <inheritdoc cref="Buildable{THelper}.CanAddNewHelper"/>
     public bool CanAddNewHelper() => Progress.CanAddNewHelper();
     
     public int GetRemainingProductionLength(IList<Payment> nonConsumableStockpile, HashSet<BuildNode> skippedHelpers)
@@ -67,7 +67,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
         Description = Players.Instance.IsCurrentPlayerAllyTo(Parent.Player) ? allyText : enemyText;
     }
     
-    /// <inheritdoc cref="BuildProgress{THelper}.CalculateEfficiencyFactor"/>
+    /// <inheritdoc cref="Buildable{THelper}.CalculateEfficiencyFactor"/>
     public float CalculateEfficiencyFactor(HashSet<BuildNode> skippedHelpers) 
         => Progress.CalculateEfficiencyFactor(skippedHelpers);
     

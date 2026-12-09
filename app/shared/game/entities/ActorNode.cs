@@ -11,6 +11,9 @@ using LowAgeData.Domain.Common.Modifications;
 using LowAgeData.Domain.Common.Shape;
 using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
+using AttackStat = LowAgeCore.Entities.AttackStat;
+using CombatStat = LowAgeCore.Entities.CombatStat;
+using Stat = LowAgeCore.Entities.Stat;
 
 /// <summary>
 /// <see cref="StructureNode"/> or <see cref="UnitNode"/> with abilities and stats.
@@ -19,28 +22,28 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
 {
     public bool HasHealth => StatBlock.HasHealth;
     public bool HasShields => StatBlock.HasShields;
-    public ActorCombatStat? Health => StatBlock.Health;
-    public ActorCombatStat? Shields => StatBlock.Shields;
+    public CombatStat? Health => StatBlock.Health;
+    public CombatStat? Shields => StatBlock.Shields;
     public bool HasMeleeArmour => StatBlock.HasMeleeArmour;
     public bool HasRangedArmour => StatBlock.HasRangedArmour;
-    public ActorCombatStat? MeleeArmour => StatBlock.MeleeArmour;
-    public ActorCombatStat? RangedArmour => StatBlock.RangedArmour;
+    public CombatStat? MeleeArmour => StatBlock.MeleeArmour;
+    public CombatStat? RangedArmour => StatBlock.RangedArmour;
     public bool HasInitiative => StatBlock.HasInitiative;
-    public ActorCombatStat? Initiative => StatBlock.Initiative;
+    public CombatStat? Initiative => StatBlock.Initiative;
     public bool HasVision => StatBlock.HasVision;
-    public ActorCombatStat? Vision => StatBlock.Vision;
+    public CombatStat? Vision => StatBlock.Vision;
     public bool HasMeleeAttack => StatBlock.HasMeleeAttack;
     public bool HasRangedAttack => StatBlock.HasRangedAttack;
-    public ActorAttackStat? MeleeAttack => StatBlock.MeleeAttack;
-    public ActorAttackStat? RangedAttack => StatBlock.RangedAttack;
+    public AttackStat? MeleeAttack => StatBlock.MeleeAttack;
+    public AttackStat? RangedAttack => StatBlock.RangedAttack;
 
     public bool CannotBeHealed => ModificationFlags.Contains(EntityModificationFlag.CannotBeHealed);
     public bool AbilitiesDisabled => ModificationFlags.Contains(EntityModificationFlag.AbilitiesDisabled);
     
     public ActionEconomy ActionEconomy { get; protected set; } = null!;
     public ActorStats StatBlock { get; private set; } = null!;
-    public IList<ActorAttackStat> Attacks => StatBlock.Attacks;
-    public IList<ActorCombatStat> Stats => StatBlock.Combat;
+    public IList<AttackStat> Attacks => StatBlock.Attacks;
+    public IList<CombatStat> Stats => StatBlock.Combat;
     public IList<ActorAttribute> Attributes { get; protected set; } = null!;
     public IsometricRotation ActorRotation { get; protected set; }
     public Abilities Abilities { get; protected set; } = null!;
@@ -449,7 +452,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Actor>, ITurnAct
         base.OnPhaseStarted(turn, phase);
     }
     
-    private void OnStatUpdated(ActorStat stat) => UpdateVitalsValuesForDisplay();
+    private void OnStatUpdated(Stat stat) => UpdateVitalsValuesForDisplay();
 
     private void OnCreationProgressUpdated((int DeltaGainedHealth, int DeltaGainedShields) delta)
     {

@@ -2,22 +2,22 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCore.Common;
-using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Common.Modifications;
+using Data = LowAgeData.Domain.Common;
 
 namespace LowAgeCore.Entities;
 
 /// <summary>
-/// Runtime value of an actor's <see cref="Stat"/>: base current/max amounts plus temporary
+/// Runtime value of an actor's <see cref="Data.Stat"/>: base current/max amounts plus temporary
 /// <see cref="Modification"/>s layered on top (set, then add/subtract, then multiply).
 /// </summary>
-public abstract class ActorStat : IClassFromBlueprint<Stat>
+public abstract class Stat : IClassFromBlueprint<Data.Stat>
 {
-    public event Action<ActorStat> Updated = delegate { };
+    public event Action<Stat> Updated = delegate { };
 
     protected List<Modification> Modifications { get; } = [];
 
-    public Stat Blueprint { get; }
+    public Data.Stat Blueprint { get; }
     private bool HasCurrent => Blueprint.HasCurrent;
 
     public float CurrentAmount => HasCurrent ? GetCurrent() : GetMax();
@@ -26,7 +26,7 @@ public abstract class ActorStat : IClassFromBlueprint<Stat>
     protected float BaseCurrentAmount { get; set; }
     protected int BaseMaxAmount { get; set; }
 
-    protected ActorStat(Stat blueprint)
+    protected Stat(Data.Stat blueprint)
     {
         Blueprint = blueprint;
         BaseCurrentAmount = Blueprint.MaxAmount;
