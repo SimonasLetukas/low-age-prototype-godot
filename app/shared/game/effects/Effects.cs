@@ -1,14 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Effects;
 
 /// <summary>
 /// A new effect chain is always created from abilities. Behaviours and effects then continue the chain. Effects that
 /// create other effects retain the same initiator. Behaviours that create effects set their attached entities as
 /// initiators, and entity owners as initiator players.
 /// </summary>
-public class Effects
+public class Effects : IEffectHistory
 {
     private IList<EffectNode> Chain { get; set; } = new List<EffectNode>();
 
@@ -88,10 +87,15 @@ public class Effects
 
     private static Effect? FindEffectBlueprint(EffectId effectId)
     {
-        var allEffects = Data.Instance.Blueprint.Effects;
+        var allEffects = ContentData.Instance.Blueprint.Effects;
         var foundEffect = allEffects.FirstOrDefault(x => x.Id.Equals(effectId));
         return foundEffect;
     }
+
+    Player IEffectHistory.LastInitiatorPlayer => Last.InitiatorPlayer;
+    IList<ITarget> IEffectHistory.LastFoundTargets => Last.FoundTargets.ToCore();
+    Core.Entity? IEffectHistory.SourceEntityOrNull => SourceEntityOrNull?.Entity;
+    Core.Entity? IEffectHistory.OriginEntityOrNull => OriginEntityOrNull?.Entity;
 
     public override string ToString() => string.Join(", ", Chain.Select(e => e.Id));
 }

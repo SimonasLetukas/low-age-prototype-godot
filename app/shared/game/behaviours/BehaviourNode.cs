@@ -3,16 +3,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Effects;
-using Behaviour = LowAgeCore.Behaviours.Behaviour;
+using Behaviour = LowAgeCore.Behaviour;
 
 /// <summary>
-/// Engine adapter of a core <see cref="LowAgeCore.Behaviours.Behaviour"/> (duration and stacking rules): wires its
+/// Engine adapter of a core <see cref="Core.Behaviour"/> (duration and stacking rules): wires its
 /// duration, triggers and conditional effects to the game and ends it (subclasses add their own effects on ending).
 /// </summary>
-public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.Behaviours.Behaviour>, IBehaviour
+public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>, IBehaviour
 {
     public BehaviourId BlueprintId => Blueprint.Id;
     public Guid InstanceId { get; set; } = Guid.NewGuid();
@@ -30,17 +27,18 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domai
     protected GameContext Context => Parent.Context;
     protected bool IsBeingDestroyed => Behaviour.IsBeingDestroyed;
     
-    private LowAgeData.Domain.Behaviours.Behaviour Blueprint { get; set; } = null!;
+    private Data.Behaviour Blueprint { get; set; } = null!;
     
-    private readonly IList<TriggerHandler> _triggerHandlers = [];
+    private readonly IList<TriggerHandlerNode> _triggerHandlers = [];
     
-    public void SetBlueprint(LowAgeData.Domain.Behaviours.Behaviour blueprint)
+    public void SetBlueprint(Data.Behaviour blueprint)
     {
         Blueprint = blueprint;
         Description = Blueprint.Description;
         SpriteLocation = Blueprint.Sprite;
         Alignment = Blueprint.Alignment;
         Behaviour = CreateBehaviour();
+        Parent.Entity.AddBehaviour(Behaviour);
         CurrentDuration = EndsAtNode.InstantiateAsChild(Behaviour.Duration, this, Parent);
         InitializeTriggers();
         
@@ -80,6 +78,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domai
             Log.Info(nameof(BehaviourNode), nameof(Destroy), ToString());
 
         Behaviour.MarkDestroyed();
+        Parent.Entity.RemoveBehaviour(Behaviour);
         QueueFree();
     }
     
@@ -115,7 +114,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domai
         
         foreach (var trigger in Blueprint.Triggers)
         {
-            var triggerHandler = TriggerHandler
+            var triggerHandler = TriggerHandlerNode
                 .Setup(trigger, Context)
                 .With(Parent.Player)
                 .With(highestTiles)

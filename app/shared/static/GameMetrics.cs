@@ -5,8 +5,6 @@ using System.Linq;
 using CsvHelper;
 using CsvHelper.Configuration.Attributes;
 using Godot;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Resources;
 
 public partial class GameMetrics : Node
 {

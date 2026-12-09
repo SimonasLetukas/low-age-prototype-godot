@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using LowAgeCommon;
-using LowAgeData.Domain.Common;
 
 /// <summary>
 /// Client-only view state and the events of the local presentation (input feedback, view toggles, rendering order).
