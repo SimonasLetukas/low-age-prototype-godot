@@ -16,7 +16,7 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
   interaction with other abilities, what happens on save/load or when the actor dies), **ask the user** before coding.
 - Classify the work (decides scope):
   1. Data-only: all needed types/flags already implemented at runtime.
-  2. Data + new flag/condition/event/filter handling in `ValidationHandler` / `TriggerHandler` / `FilterEvaluator` /
+  2. Data + new flag/condition/event/filter handling in the core `ValidationHandler` / `TriggerHandler` / `FilterEvaluator` (`core/Logic`) /
      search/effect nodes.
   3. New runtime type (effect/behaviour/ability type listed as "not implemented" in gameplay-systems.md).
 - Look at the most similar already-implemented content and mirror it (e.g. `git log --oneline` → `git show --stat` of

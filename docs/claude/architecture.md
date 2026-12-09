@@ -36,7 +36,7 @@ are readied) and dropped with the game; client-only services throw on the server
 engine adapter). It is passed explicitly: `ClientGame` → `ClientMap.Initialize(event, context)` → `Entities.SetContext` →
 `UnitNode/StructureNode.InstantiateAsChild(..., context)` → `EntityNode.Context`; `AbilityNode.Context` and
 `BehaviourNode.Context` are their owner's; `Effects` chains carry it (`new Effects(context, ...)`, chained effects
-inherit); `ValidationHandler.Validate(validators, context)`, `TriggerHandler.Setup(trigger, context)`. Serialized
+inherit); `ValidationHandlerNode.Validate(validators, context)`, `TriggerHandlerNode.Setup(trigger, context)`. Serialized
 ability `Focus` objects stay context-free: `ToActivationRequest(context)` takes it as a parameter. UI nodes inside the
 game scene use `this.GetGameContext()` (`NodeExtensions`, engine-side); content definitions come from `ContentData`. `EventBus` is still used as before
 (clean-up planned, step 2c).
@@ -284,6 +284,12 @@ Plan / status:
     revealing/hiding them for the local player via per-tile vision callbacks, so the order of reveal calls is
     unchanged). Still app-side: pathfinding itself (`ClientMap`, initialised over several frames), the high-ground
     behaviours and the node-based movement/attack checks — they move with the behaviours and effects that use them.
+  - ✔ step 4a, conditions, filters and triggers: core `ValidationHandler`, `FilterEvaluator`, `TriggerHandler`
+    (`core/Logic`) over core targets (`ITarget`: core `Entity` and `Tile`, each with a core `TargetedBy` set mirrored
+    by `TargetNode`), the effect chain seen through `IEffectHistory` (implemented by the app's `Effects`), result
+    validators' searches through a callback; core `Entity.Behaviours` (kept in step with the `Behaviours` container),
+    core `Unit.IsOnHighGround`. Adapters: `ValidationHandlerNode`, `TriggerHandlerNode` (subscribes to `EventBus` as
+    before). Next (4b): the effect chain and effects themselves.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:
