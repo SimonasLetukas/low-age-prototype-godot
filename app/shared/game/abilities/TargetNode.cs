@@ -4,10 +4,6 @@ using System.Linq;
 using Godot;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Effects;
 using MultipurposePathfinding;
 using Newtonsoft.Json;
 
@@ -40,7 +36,7 @@ public partial class TargetNode : ActiveAbilityNode<
         Effects = Blueprint.Effects;
     }
     
-    public bool WholeMapIsTargeted() => TargetArea is LowAgeData.Domain.Common.Shape.Map;
+    public bool WholeMapIsTargeted() => TargetArea is Data.Map;
 
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster)
     {
@@ -116,13 +112,13 @@ public partial class TargetNode : ActiveAbilityNode<
             },
             new AbilityValidator.ActorHasEnoughAction
             {
-                Actor = OwnerActor,
+                ActionEconomy = OwnerActor.ActionEconomy,
                 ActionNeeded = CasterConsumesAction,
                 IsRequeued = request.IsRequeued
             },
             new AbilityValidator.CooldownCompleted
             {
-                Cooldown = RemainingCooldown
+                Cooldown = RemainingCooldown.EndsAt
             },
             new AbilityValidator.TargetWithinArea
             {
@@ -136,7 +132,7 @@ public partial class TargetNode : ActiveAbilityNode<
                 ConsumableCost = ConsumableCost,
                 Player = OwnerActor.Player
             },
-            new AbilityValidator.EffectsValidatorsPass
+            new AbilityValidatorNode.EffectsValidatorsPass
             {
                 Effects = GetEffects(request)
             }
@@ -194,7 +190,7 @@ public partial class TargetNode : ActiveAbilityNode<
         // targeted ability condition.
         var effects = GetEffects((ActivationRequest)focus.ToActivationRequest(Context)).ToList();
         var validationResult = AbilityValidator
-            .With([new AbilityValidator.EffectsValidatorsPass { Effects = effects }])
+            .With([new AbilityValidatorNode.EffectsValidatorsPass { Effects = effects }])
             .Validate();
         
         if (Log.DebugEnabled)

@@ -4,7 +4,6 @@ using System.Linq;
 using Godot;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
 
 public partial class InitiativePanel : Control
 {

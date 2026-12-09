@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using LowAgeCommon;
 
+namespace LowAgeCore;
+
 public interface IShadowCastGrid
 {
     public Vector2Int Size { get; }

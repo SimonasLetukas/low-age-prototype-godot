@@ -1,9 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Effects;
 
 public class ModifyPlayerNode : EffectNode, INodeFromBlueprint<ModifyPlayer>
 {

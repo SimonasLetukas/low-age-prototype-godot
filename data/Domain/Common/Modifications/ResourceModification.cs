@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Resources;
-
-namespace LowAgeData.Domain.Common.Modifications;
+﻿namespace LowAgeData;
 
 public record ResourceModification : Modification
 {

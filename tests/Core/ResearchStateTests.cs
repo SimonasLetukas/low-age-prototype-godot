@@ -1,5 +1,4 @@
 using FluentAssertions;
-using LowAgeData.Domain.Researches;
 
 namespace LowAgeTests.Core;
 
@@ -32,7 +31,7 @@ public class ResearchStateTests
         var research = CoreTestData.Blueprint.Researches.First().Id;
         _sut.GainResearch(CoreTestData.Uee, research);
 
-        var reconnected = CoreTestData.CreatePlayer(stableId: 1, LowAgeData.Domain.Factions.FactionId.Uee);
+        var reconnected = CoreTestData.CreatePlayer(stableId: 1, Data.FactionId.Uee);
 
         _sut.GetResearchByPlayer(reconnected).Should().Contain(research);
     }

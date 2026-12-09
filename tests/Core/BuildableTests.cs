@@ -1,7 +1,4 @@
 using FluentAssertions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Resources;
 
 namespace LowAgeTests.Core;
 

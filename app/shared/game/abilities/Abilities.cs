@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
 
 public partial class Abilities : Node2D
 {
@@ -39,7 +37,7 @@ public partial class Abilities : Node2D
     
     public void PopulateFromBlueprint(IEnumerable<AbilityId> abilities)
     {
-        var allAbilities = Data.Instance.Blueprint.Abilities;
+        var allAbilities = ContentData.Instance.Blueprint.Abilities;
         foreach (var abilityBlueprint in allAbilities.Join(abilities.Distinct(), ability => ability.Id, 
                      id => id, (ability, id) => ability))
         {
