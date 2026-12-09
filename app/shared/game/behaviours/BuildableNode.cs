@@ -6,6 +6,7 @@ using LowAgeCommon.Extensions;
 using LowAgeData.Domain.Behaviours;
 using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
+using Behaviour = LowAgeCore.Behaviours.Behaviour;
 
 public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable>
 {
@@ -27,15 +28,16 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     public List<Payment> TotalCost => Progress.TotalCost;
     public IReadOnlyList<Payment> PaidSoFar => Progress.PaidSoFar;
 
-    private Buildable<BuildNode> Progress { get; set; } = null!;
+    private Buildable<BuildNode> Progress => (Buildable<BuildNode>)Behaviour;
     private Buildable Blueprint { get; set; } = null!;
     
     public void SetBlueprint(Buildable blueprint)
     {
         Blueprint = blueprint;
-        Progress = new Buildable<BuildNode>(blueprint, Context.Resources);
         base.SetBlueprint(blueprint);
     }
+
+    protected override Behaviour CreateBehaviour() => new Buildable<BuildNode>(Blueprint, Context.Resources);
 
     public void SetTotalCost(IList<Payment> cost) => Progress.SetTotalCost(cost);
 

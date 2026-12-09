@@ -19,6 +19,18 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.C
         endsAt.OwnerEntity = ownerEntity;
         return endsAt;
     }
+    
+    /// <summary>
+    /// Adapts a core <see cref="EndsAt"/> owned by another core object (e.g. a behaviour's duration).
+    /// </summary>
+    public static EndsAtNode InstantiateAsChild(EndsAt endsAt, Node parentNode, EntityNode ownerEntity)
+    {
+        var node = Instance();
+        parentNode.AddChild(node);
+        node.Adapt(endsAt);
+        node.OwnerEntity = ownerEntity;
+        return node;
+    }
 
     public event Action<EndsAtNode> Updated = delegate { };
     public event Action<EndsAtNode> Completed = delegate { };
@@ -57,9 +69,11 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.C
         base._ExitTree();
     }
 
-    public void SetBlueprint(LowAgeData.Domain.Common.Durations.EndsAt endsAt)
+    public void SetBlueprint(LowAgeData.Domain.Common.Durations.EndsAt endsAt) => Adapt(new EndsAt(endsAt));
+
+    private void Adapt(EndsAt endsAt)
     {
-        EndsAt = new EndsAt(endsAt);
+        EndsAt = endsAt;
         EndsAt.Updated += OnEndsAtUpdated;
         EndsAt.Completed += OnEndsAtCompleted;
     }
