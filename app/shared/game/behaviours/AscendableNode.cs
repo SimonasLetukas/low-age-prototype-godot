@@ -9,7 +9,7 @@ public partial class AscendableNode : BehaviourNode, INodeFromBlueprint<Ascendab
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/AscendableNode.tscn";
     private static AscendableNode Instance() => CachedResources.Instantiate<AscendableNode>(ScenePath);
-    public static AscendableNode InstantiateAsChild(Ascendable blueprint, Node parentNode, Effects history, 
+    public static AscendableNode InstantiateAsChild(Ascendable blueprint, Node parentNode, EffectChain history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();

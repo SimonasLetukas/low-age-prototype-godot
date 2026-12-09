@@ -1,38 +1,31 @@
 using System.Collections.Generic;
 using System.Linq;
 
-public class ModifyPlayerNode : EffectNode, INodeFromBlueprint<ModifyPlayer>
+namespace LowAgeCore;
+
+/// <summary>
+/// Modifies the owners of the entity targets: player flags (e.g. losing the game) and resources gained.
+/// </summary>
+public class ModifyPlayer : Effect, IClassFromBlueprint<Data.ModifyPlayer>
 {
-    private ModifyPlayer Blueprint { get; set; } = null!;
-    
-    public ModifyPlayerNode(ModifyPlayer blueprint, Effects history, IList<ITargetable> initialTargets, 
-        Player initiatorPlayer, EntityNode? initiatorEntity) 
-        : base(history, initialTargets, initiatorPlayer, initiatorEntity)
-    {
-        SetBlueprint(blueprint);
-    }
-    
-    public void SetBlueprint(ModifyPlayer blueprint)
+    public new Data.ModifyPlayer Blueprint { get; }
+
+    public ModifyPlayer(Data.ModifyPlayer blueprint, EffectChain history, IList<ITarget> initialTargets,
+        Player initiatorPlayer, Entity? initiatorEntity)
+        : base(blueprint, history, initialTargets, initiatorPlayer, initiatorEntity)
     {
         Blueprint = blueprint;
-        
-        base.SetBlueprint(blueprint);
     }
-    
+
     public override bool Execute()
     {
         if (IsValidated is false)
             return false;
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ModifyPlayerNode), nameof(Execute), 
-                $"Executing '{Blueprint.Id}' for {nameof(FoundTargets)}: " +
-                $"'{string.Join(", ", FoundTargets.Select(t => t.ToString()))}'.");
 
         var players = new HashSet<Player>();
         foreach (var target in FoundTargets)
         {
-            if (target is not EntityNode entity)
+            if (target is not Entity entity)
                 continue;
 
             players.Add(entity.Player);
@@ -43,7 +36,7 @@ public class ModifyPlayerNode : EffectNode, INodeFromBlueprint<ModifyPlayer>
             ResolveFlagFor(player);
             ResolveResourceModificationFor(player);
         }
-        
+
         return true;
     }
 
@@ -51,11 +44,10 @@ public class ModifyPlayerNode : EffectNode, INodeFromBlueprint<ModifyPlayer>
 
     private void ResolveFlagFor(Player player)
     {
-        var flags = Blueprint.ModifyFlags;
-        foreach (var flag in flags)
+        foreach (var flag in Blueprint.ModifyFlags)
         {
             if (flag.Equals(PlayerModificationFlag.GameLost))
-                EventBus.Instance.RaiseGameLost(player);
+                Context.Host.RaiseGameLost(player);
         }
     }
 
@@ -64,7 +56,7 @@ public class ModifyPlayerNode : EffectNode, INodeFromBlueprint<ModifyPlayer>
         var resourcesGained = Blueprint.ResourceModifications
             .Select(r => new Payment(r.Resource, (int)r.Amount))
             .ToList();
-        
+
         Context.Resources.RequestGain(player, resourcesGained);
     }
 }

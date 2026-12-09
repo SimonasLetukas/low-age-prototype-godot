@@ -51,7 +51,7 @@ public sealed class TriggerHandlerNode : IDisposable
         return this;
     }
 
-    public TriggerHandlerNode With(Effects effectHistorySource)
+    public TriggerHandlerNode With(EffectChain effectHistorySource)
     {
         _handler.With(effectHistorySource, validator => _validation.SearchResult(validator, effectHistorySource));
         return this;

@@ -2,8 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 /// <summary>
-/// Adapter of the core <see cref="ValidationHandler"/> for node targets and the app's effect chain: maps the targets
-/// to core targets and runs result validators' search effects in the chain.
+/// Adapter of the core <see cref="ValidationHandler"/> for node targets: maps the targets to core targets.
 /// </summary>
 public class ValidationHandlerNode
 {
@@ -32,7 +31,7 @@ public class ValidationHandlerNode
         return this;
     }
 
-    public ValidationHandlerNode With(Effects effectHistorySource)
+    public ValidationHandlerNode With(EffectChain effectHistorySource)
     {
         _handler.With(effectHistorySource, validator => SearchResult(validator, effectHistorySource));
         return this;
@@ -43,21 +42,8 @@ public class ValidationHandlerNode
     public ValidationHandler ToCore() => _handler;
 
     /// <summary>
-    /// Runs a result validator's search effect from the chain's latest effect; null when it is no search used for
-    /// validators.
+    /// Runs a result validator's search effect from the chain's latest effect on this handler's targets.
     /// </summary>
-    public IList<ITarget>? SearchResult(ResultValidator validator, Effects effectHistory)
-    {
-        var effect = new Effects(
-            effectHistory, 
-            validator.SearchEffect, 
-            _targetSource ?? [], 
-            effectHistory.Last.InitiatorPlayer, 
-            effectHistory.Last.InitiatorEntity).Last;
-        
-        if (effect is not SearchNode searchEffect || searchEffect.UsedForValidator is false)
-            return null;
-
-        return searchEffect.FoundTargets.ToCore();
-    }
+    public IList<ITarget>? SearchResult(ResultValidator validator, EffectChain effectHistory) 
+        => effectHistory.SearchResult(validator, _targetSource?.ToCore() ?? []);
 }

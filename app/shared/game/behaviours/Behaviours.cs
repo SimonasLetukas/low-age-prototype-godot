@@ -54,7 +54,7 @@ public partial class Behaviours : Node2D
         BuildableNode.InstantiateAsChild(buildable, this, Parent);
     }
 
-    public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, Effects history)
+    public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, EffectChain history)
     {
         var allBehaviours = ContentData.Instance.Blueprint.Behaviours;
         foreach (var behaviourBlueprint in allBehaviours.Join(behaviourIds.Distinct(), ability => ability.Id, 
@@ -64,7 +64,7 @@ public partial class Behaviours : Node2D
         }
     }
 
-    public void AddBehaviour(BehaviourId behaviourId, Effects history)
+    public void AddBehaviour(BehaviourId behaviourId, EffectChain history)
     {
         var allBehaviours = ContentData.Instance.Blueprint.Behaviours;
         var behaviourBlueprint = allBehaviours.FirstOrDefault(x => x.Id.Equals(behaviourId));
@@ -84,7 +84,7 @@ public partial class Behaviours : Node2D
     }
 
     /// <b>Avoid calling directly</b>, use other overloads instead. Method is public to make automated testing easier.
-    public void AddBehaviour(Data.Behaviour behaviourBlueprint, Effects history)
+    public void AddBehaviour(Data.Behaviour behaviourBlueprint, EffectChain history)
     {
         var addedBehaviour = behaviourBlueprint switch
         {

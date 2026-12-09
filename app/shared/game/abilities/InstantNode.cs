@@ -129,8 +129,9 @@ public partial class InstantNode : ActiveAbilityNode<
         }
     }
     
-    private IEnumerable<Effects> GetEffects() => Effects
-        .Select(effectId => new Effects(Context, effectId, [OwnerActor], OwnerActor.Player, OwnerActor));
+    private IEnumerable<EffectChain> GetEffects() => Effects
+        .Select(effectId => new EffectChain(Context.Effects, effectId, [OwnerActor.Entity], OwnerActor.Player, 
+            OwnerActor.Entity));
 
     public class ActivationRequest : IConsumableAbilityActivationRequest
     {

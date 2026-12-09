@@ -394,7 +394,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         .Select(passive => passive.GetValidOnHitDamageEffects(attackType, this))
         .Select(damageEffects => 
             damageEffects.Sum(damageEffect => 
-                damageEffect.ApplyDamage(attacker, this, true)))
+                damageEffect.ApplyDamage(attacker.Actor, Actor, true)))
         .Sum();
     
     private List<Tiles.TileInstance> GetAttackTargetTiles(AttackType attackType, Vector2Int mapSize)

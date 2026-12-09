@@ -21,7 +21,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     public EndsAtNode CurrentDuration { get; private set; } = null!;
     public Behaviour Behaviour { get; private set; } = null!;
     public IReadOnlyCollection<Behaviour> Stack => Behaviour.Stack;
-    public Effects History { get; protected set; } = null!;
+    public EffectChain History { get; protected set; } = null!;
 
     protected EntityNode Parent { get; set; } = null!;
     protected GameContext Context => Parent.Context;
@@ -86,7 +86,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     {
         foreach (var effectId in effects)
         {
-            var chain = new Effects(History, effectId, [Parent], Parent.Player, Parent);
+            var chain = new EffectChain(History, effectId, [Parent.Entity], Parent.Player, Parent.Entity);
             var validationResult = chain.ValidateLast();
 
             if (validationResult.IsValid is false)

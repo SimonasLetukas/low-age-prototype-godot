@@ -6,7 +6,7 @@ public partial class ExtraAttackNode : BehaviourNode, INodeFromBlueprint<Data.Ex
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/ExtraAttackNode.tscn";
     private static ExtraAttackNode Instance() => CachedResources.Instantiate<ExtraAttackNode>(ScenePath);
-    public static ExtraAttackNode InstantiateAsChild(Data.ExtraAttack blueprint, Node parentNode, Effects history, 
+    public static ExtraAttackNode InstantiateAsChild(Data.ExtraAttack blueprint, Node parentNode, EffectChain history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();

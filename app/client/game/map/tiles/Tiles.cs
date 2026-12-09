@@ -661,7 +661,12 @@ public partial class Tiles : Node2D
 
     private void OnHighGroundPointRemoved(Point point) => Grid.OnHighGroundPointRemoved(point);
 
-    private void OnTileAdded(Core.Tile tile) => _instances[tile] = new TileInstance { Tile = tile };
+    private void OnTileAdded(Core.Tile tile)
+    {
+        var instance = new TileInstance { Tile = tile };
+        _instances[tile] = instance;
+        CoreViews.Register(tile, instance);
+    }
 
     private void OnTileRemoved(Core.Tile tile) => _instances.Remove(tile);
 }

@@ -33,7 +33,8 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
 
 ## 2. Runtime (`app/shared/game/...`)
 
-- New effect type: `XxxNode : EffectNode` (plain class) + case in `Effects.CreateEffect`.
+- New effect type: core `Xxx : Effect` (`core/Effects`, named after its blueprint) + case in
+  `EffectChain.CreateEffect`; operations on entity nodes go through `IEffectHost` (app `EffectHost`).
 - New behaviour type: `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild` factory + case in `Behaviours`.
 - New ability type: `XxxNode : ActiveAbilityNode<...>` (or `AbilityNode<...>`) with nested `ActivationRequest`,
   `PreProcessingResult`, `Focus`; `.tscn`; case in `Abilities.PopulateFromBlueprint`; validation via the core `AbilityValidator` (node-dependent checks: `AbilityValidatorNode`).

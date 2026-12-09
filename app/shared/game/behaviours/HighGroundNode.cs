@@ -9,7 +9,7 @@ public partial class HighGroundNode : BehaviourNode, INodeFromBlueprint<HighGrou
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/HighGroundNode.tscn";
     private static HighGroundNode Instance() => CachedResources.Instantiate<HighGroundNode>(ScenePath);
-    public static HighGroundNode InstantiateAsChild(HighGround blueprint, Node parentNode, Effects history, 
+    public static HighGroundNode InstantiateAsChild(HighGround blueprint, Node parentNode, EffectChain history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();

@@ -119,6 +119,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     {
         Blueprint = blueprint;
         Entity = CreateEntity(blueprint);
+        CoreViews.Register(Entity, this);
         BlueprintId = Blueprint.Id;
         DisplayName = blueprint.DisplayName;
     }

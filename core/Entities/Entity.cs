@@ -8,7 +8,7 @@ namespace LowAgeCore;
 /// <summary>
 /// State of an entity on the map: identity, owner, position and size, lifecycle and modification flags.
 /// </summary>
-public class Entity : IClassFromBlueprint<Data.Entity>, ITarget
+public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Entity>
 {
     public Data.Entity Blueprint { get; }
     public Guid InstanceId { get; set; }
@@ -56,6 +56,16 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget
 
         _modificationFlags.Remove(foundFlag);
     }
+
+    /// <summary>
+    /// Entities are equal when their instance ids are, like their views; hashing by the id also makes sets and
+    /// dictionaries of entities iterate in the same order on every peer.
+    /// </summary>
+    public bool Equals(Entity? other) => other is not null && InstanceId.Equals(other.InstanceId);
+
+    public override bool Equals(object? obj) => obj is Entity other && Equals(other);
+
+    public override int GetHashCode() => InstanceId.GetHashCode();
 
     public override string ToString() => $"{Blueprint.DisplayName} '{InstanceId}' entity at {PrimaryPosition}";
 }

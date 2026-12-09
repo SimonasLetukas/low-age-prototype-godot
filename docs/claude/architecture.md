@@ -159,7 +159,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 |---|---|---|
 | `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>`/`Buff`/`ExtraAttack`/`Income`/`InterceptDamage`, `ModificationApplier`/`ModificationRestorer`, `Ability` + `AbilityValidator` + `AbilityReservationResult`, `EndsAt`, `Amount`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
-| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
+| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
 
 Conventions for `core/`: one namespace `LowAgeCore` (folders organise files only), file-scoped namespaces, imported
@@ -289,7 +289,14 @@ Plan / status:
     by `TargetNode`), the effect chain seen through `IEffectHistory` (implemented by the app's `Effects`), result
     validators' searches through a callback; core `Entity.Behaviours` (kept in step with the `Behaviours` container),
     core `Unit.IsOnHighGround`. Adapters: `ValidationHandlerNode`, `TriggerHandlerNode` (subscribes to `EventBus` as
-    before). Next (4b): the effect chain and effects themselves.
+    before).
+  - ✔ step 4b, effects: core `EffectChain` and `Effect` → `Damage`, `Heal`, `Destroy`, `ModifyPlayer`,
+    `ApplyBehaviour`, `Search` (`core/Effects`; targeting by location, filters, validation, searches over the tile
+    grid and registry, amount resolution via `EffectChain.StatsAt`). Node-based operations go through
+    `IEffectHost` (app `EffectHost`); `CoreViews` maps core entities/tiles back to their nodes. Core `Entity`
+    equality and hash are by instance id (like the nodes), so sets of entities iterate in the same order on every
+    peer. The app's `Effects`, `*Node` effects and `AmountNode` were removed; behaviours keep the core chain as
+    `History`.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:
@@ -303,7 +310,7 @@ rule-related. The game may still use data types, but only:
   hands it to core to deserialize; the lobby (factions, maps) goes through a small core content catalogue.
 
 Never in the game layer: rule decisions from blueprint fields, `switch`es mapping data types to runtime logic (they
-become core factories; `Abilities.PopulateFromBlueprint`, `Behaviours.Add`, `Effects.CreateEffect` today), or
+become core factories, as `EffectChain.CreateEffect` already is; `Abilities.PopulateFromBlueprint`, `Behaviours.Add` today), or
 `ContentData.Instance` lookups for rules. The game keeps a compile-time reference to `LowAgeData` (core's public API exposes
 data types), so the boundary is *what* it uses, not whether it references the project. Once enough has moved,
 enforce it with an architecture test (e.g. NetArchTest: game types may depend on data IDs/value types and

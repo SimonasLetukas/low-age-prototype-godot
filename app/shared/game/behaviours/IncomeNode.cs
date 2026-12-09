@@ -9,7 +9,7 @@ public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<Data.Income>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/IncomeNode.tscn";
     private static IncomeNode Instance() => CachedResources.Instantiate<IncomeNode>(ScenePath);
-    public static IncomeNode InstantiateAsChild(Data.Income blueprint, Node parentNode, Effects history, 
+    public static IncomeNode InstantiateAsChild(Data.Income blueprint, Node parentNode, EffectChain history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();

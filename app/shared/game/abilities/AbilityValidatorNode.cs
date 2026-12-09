@@ -32,7 +32,7 @@ public static class AbilityValidatorNode
 
     public sealed class EffectsValidatorsPass : AbilityValidator.IAbilityValidatorItem
     {
-        public required IEnumerable<Effects> Effects { get; init; }
+        public required IEnumerable<EffectChain> Effects { get; init; }
         
         public ValidationResult Validate()
         {

@@ -50,7 +50,7 @@ Note: the test project's output path is `../../.mono/xUnitTests/...` i.e. **outs
 app/startup      Entry scene; routes to client / server / DebugQuickStart by OS feature tag
 app/client       Client-only: menus, lobby, ClientGame, map rendering, camera, mouse, UI (interface/)
 app/server       Server-only: ServerLobby, ServerGame (event relay; phase coordination via core TurnCoordinator), map Creator
-app/shared       Used by both: Game base, game rules as Godot nodes (game/abilities|behaviours|effects|entities|...),
+app/shared       Used by both: Game base, game rules still in Godot nodes (game/abilities|behaviours|entities|...),
                  static/ autoloads (Data, Client, Server, EventBus, Players, Config, GameMetrics, ...)
 core/            Pure .NET core rules/state (namespace LowAgeCore, no Godot reference; global usings, aliases Core/Data)
 data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json

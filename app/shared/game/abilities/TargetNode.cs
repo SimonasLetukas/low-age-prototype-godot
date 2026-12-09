@@ -227,7 +227,7 @@ public partial class TargetNode : ActiveAbilityNode<
         return positions;
     }
 
-    private IEnumerable<Effects> GetEffects(ActivationRequest request)
+    private IEnumerable<EffectChain> GetEffects(ActivationRequest request)
     {
         var initialTargets = new List<ITargetable>();
         
@@ -239,7 +239,8 @@ public partial class TargetNode : ActiveAbilityNode<
         
         foreach (var effectId in Effects)
         {
-            var effects = new Effects(Context, effectId, initialTargets, OwnerActor.Player, OwnerActor);
+            var effects = new EffectChain(Context.Effects, effectId, initialTargets.ToCore(), OwnerActor.Player, 
+                OwnerActor.Entity);
             yield return effects;
         }
     }

@@ -75,12 +75,12 @@ public partial class PassiveNode : AbilityNode<
         return Blueprint.OnBuildBehaviour;
     }
     
-    public IList<DamageNode> GetValidOnHitDamageEffects(AttackType attackType, EntityNode targetEntity)
+    public IList<Core.Damage> GetValidOnHitDamageEffects(AttackType attackType, EntityNode targetEntity)
     {
         if (Blueprint.OnHitAttackTypes.Contains(attackType) is false)
             return [];
 
-        var result = new List<DamageNode>();
+        var result = new List<Core.Damage>();
         foreach (var effectId in Blueprint.OnHitEffects)
         {
             var activationRequest = new ActivationRequest
@@ -91,7 +91,7 @@ public partial class PassiveNode : AbilityNode<
             
             var effect = GetEffect(activationRequest);
             
-            if (effect.Last is not DamageNode damage)
+            if (effect.Last is not Core.Damage damage)
                 continue;
             
             if (effect.ValidateLast().IsValid is false)
@@ -177,17 +177,17 @@ public partial class PassiveNode : AbilityNode<
         HandlePostPeriodicEffectExecution(effect);
     }
 
-    private void HandlePostPeriodicEffectExecution(Effects effect)
+    private void HandlePostPeriodicEffectExecution(EffectChain effect)
     {
         if (effect.Last.Id.Equals(Blueprint.PeriodicSearchEffect) is false
-            || effect.Last is not SearchNode searchNode)
+            || effect.Last is not Core.Search searchNode)
             return;
 
         var newTrackedEntities = new HashSet<EntityNode>();
 
         foreach (var entity in searchNode.FoundTargets
-                     .Where(t => t is EntityNode)
-                     .Cast<EntityNode>())
+                     .OfType<Core.Entity>()
+                     .Select(e => e.ToNode()))
         {
             newTrackedEntities.Add(entity);
         }
@@ -201,7 +201,7 @@ public partial class PassiveNode : AbilityNode<
         UpdatePeriodicEffectTrackedEntities(newTrackedEntities, searchNode);
     }
 
-    private void UpdatePeriodicEffectTrackedEntities(HashSet<EntityNode> newTrackedEntities, SearchNode searchNode)
+    private void UpdatePeriodicEffectTrackedEntities(HashSet<EntityNode> newTrackedEntities, Core.Search searchNode)
     {
         foreach (var trackedEntity in _periodicEffectTrackedEntities)
         {
@@ -274,17 +274,18 @@ public partial class PassiveNode : AbilityNode<
             RequestExecution(focus);
     }
 
-    private SearchNode? GetPeriodicSearchEffect()
+    private Core.Search? GetPeriodicSearchEffect()
     {
         if (Blueprint.PeriodicSearchEffect is null)
             return null;
 
-        return new Effects(Context, Blueprint.PeriodicSearchEffect, [OwnerActor], OwnerActor.Player, OwnerActor).Last 
-            as SearchNode;
+        return new EffectChain(Context.Effects, Blueprint.PeriodicSearchEffect, [OwnerActor.Entity], 
+            OwnerActor.Player, OwnerActor.Entity).Last as Core.Search;
     }
 
-    private Effects GetEffect(ActivationRequest request)
-        => new(Context, request.EffectToExecute, request.Targets, OwnerActor.Player, OwnerActor);
+    private EffectChain GetEffect(ActivationRequest request)
+        => new(Context.Effects, request.EffectToExecute, request.Targets.ToCore(), OwnerActor.Player, 
+            OwnerActor.Entity);
 
     private bool PassiveCanBeTriggered() => Context.Session.LoadingSavedGame is false
                                             && IsActorOwnedByCurrentPlayer()
@@ -373,7 +374,7 @@ public partial class PassiveNode : AbilityNode<
         
         if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnEnter)) 
             && _periodicEffectTrackedEntities.Contains(unit) is false
-            && search.FoundTargets.Contains(unit) 
+            && search.FoundTargets.Contains(unit.Entity) 
             && search.Validate().IsValid)
         {
             HandlePeriodicEffectActivation();
@@ -381,7 +382,7 @@ public partial class PassiveNode : AbilityNode<
         
         if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.RemovedOnExit))
             && _periodicEffectTrackedEntities.Contains(unit)
-            && search.FoundTargets.Contains(unit) is false
+            && search.FoundTargets.Contains(unit.Entity) is false
             && search.Validate().IsValid)
         {
             HandlePeriodicEffectActivation();

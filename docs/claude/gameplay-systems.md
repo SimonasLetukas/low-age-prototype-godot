@@ -51,16 +51,20 @@ The core `AbilityValidator` (`core/Abilities`) provides composable checks (`Play
 entity nodes or effect chains are in the app's `AbilityValidatorNode` (`BuildableEntityCanBePlaced`,
 `EffectsValidatorsPass`). `AbilityReservationResult` (what an activation reserved) is core too.
 
-## Effects (`app/shared/game/effects`)
+## Effects (core: `core/Effects`)
 
-Effects are **plain C# classes** (not nodes). `Effects` is an effect *chain* (history): an ability starts a chain;
-effects/behaviours extend it. `Effects.CreateEffect` is a `switch` mapping data type → `XxxNode`:
+Effects are core classes named after their blueprints. `EffectChain` is an effect *chain* (history): an ability starts
+a chain; effects/behaviours extend it (behaviours keep it as `History`). `EffectChain.CreateEffect` is a `switch`
+mapping data type → core effect; the chain needs an `EffectContext` (`GameContext.Effects`: content, services, the
+entity registry, the tile grid, the map size and an `IEffectHost`). Operations that still go through entity nodes —
+the damage pipeline, heal notification, destroy, adding behaviour nodes, game lost — are done by the app's
+`EffectHost`; found targets are core targets, mapped to nodes with `CoreViews.ToNode()`.
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
 | `ApplyBehaviour`, `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search` | `CreateEntity`, `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour`, `Teleport` |
 
-`EffectNode` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
+`Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
 `Validate()` (blueprint `Validators` via `ValidationHandler`) → `Execute()`.
 

@@ -9,7 +9,7 @@ public partial class BuffNode : BehaviourNode, INodeFromBlueprint<Data.Buff>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/BuffNode.tscn";
     private static BuffNode Instance() => CachedResources.Instantiate<BuffNode>(ScenePath);
-    public static BuffNode InstantiateAsChild(Data.Buff blueprint, Node parentNode, Effects history, 
+    public static BuffNode InstantiateAsChild(Data.Buff blueprint, Node parentNode, EffectChain history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();

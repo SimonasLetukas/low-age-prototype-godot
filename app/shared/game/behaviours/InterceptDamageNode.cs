@@ -8,7 +8,7 @@ public partial class InterceptDamageNode : BehaviourNode, INodeFromBlueprint<Dat
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/InterceptDamageNode.tscn";
     private static InterceptDamageNode Instance() => CachedResources.Instantiate<InterceptDamageNode>(ScenePath);
-    public static InterceptDamageNode InstantiateAsChild(Data.InterceptDamage blueprint, Node parentNode, Effects history, 
+    public static InterceptDamageNode InstantiateAsChild(Data.InterceptDamage blueprint, Node parentNode, EffectChain history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();
@@ -40,7 +40,7 @@ public partial class InterceptDamageNode : BehaviourNode, INodeFromBlueprint<Dat
             return (damage, damageType);
 
         var (adjustedDamage, adjustedDamageType) = InterceptDamage.GetDamageDealtInstead(damage, damageType,
-            AmountNode.StatsAt(History, from, Parent));
+            History.StatsAt(from.Entity, Parent.Entity));
 
         if (InterceptDamage.ConsumeInterception())
             EndBehaviour(true);

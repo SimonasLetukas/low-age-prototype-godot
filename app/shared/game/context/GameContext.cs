@@ -21,6 +21,22 @@ public sealed class GameContext
     /// </summary>
     public EntityRegistry EntityRegistry { get; } = new();
 
+    /// <summary>
+    /// What core effect chains of this game need (created on first use, once the map exists).
+    /// </summary>
+    public EffectContext Effects => _effects ??= new EffectContext
+    {
+        Content = ContentData.Instance.Blueprint,
+        Resources = Resources,
+        Research = Research,
+        Entities = EntityRegistry,
+        Tiles = _map?.Grid!,
+        MapSize = Session.MapSize,
+        Host = new EffectHost()
+    };
+
+    private EffectContext? _effects;
+
     public ITurnQueries Turns
     {
         get => _turns ?? throw ClientOnly(nameof(Turns));
