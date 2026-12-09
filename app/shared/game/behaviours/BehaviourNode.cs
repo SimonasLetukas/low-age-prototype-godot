@@ -6,38 +6,42 @@ using LowAgeCommon.Extensions;
 using LowAgeData.Domain.Behaviours;
 using LowAgeData.Domain.Common;
 using LowAgeData.Domain.Effects;
+using Behaviour = LowAgeCore.Behaviours.Behaviour;
 
-public partial class BehaviourNode : Node2D, INodeFromBlueprint<Behaviour>, IBehaviour
+/// <summary>
+/// Engine adapter of a core <see cref="LowAgeCore.Behaviours.Behaviour"/> (duration and stacking rules): wires its
+/// duration, triggers and conditional effects to the game and ends it (subclasses add their own effects on ending).
+/// </summary>
+public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.Behaviours.Behaviour>, IBehaviour
 {
-    public event Action<BehaviourNode> Destroyed = delegate { };
-
     public BehaviourId BlueprintId => Blueprint.Id;
     public Guid InstanceId { get; set; } = Guid.NewGuid();
     public string Description { get; protected set; } = null!;
     public string? SpriteLocation { get; private set; }
     public Alignment Alignment { get; private set; } = null!;
-    public bool CanResetDuration { get; private set; }
+    public bool CanResetDuration => Blueprint.CanResetDuration;
     public Guid? OwnerActorId { get; protected set; }
     public EndsAtNode CurrentDuration { get; private set; } = null!;
-    public HashSet<BehaviourNode> Stack { get; private set; } = [];
+    public Behaviour Behaviour { get; private set; } = null!;
+    public IReadOnlyCollection<Behaviour> Stack => Behaviour.Stack;
     public Effects History { get; protected set; } = null!;
 
     protected EntityNode Parent { get; set; } = null!;
     protected GameContext Context => Parent.Context;
-    protected bool IsBeingDestroyed { get; private set; } 
+    protected bool IsBeingDestroyed => Behaviour.IsBeingDestroyed;
     
-    private Behaviour Blueprint { get; set; } = null!;
+    private LowAgeData.Domain.Behaviours.Behaviour Blueprint { get; set; } = null!;
     
     private readonly IList<TriggerHandler> _triggerHandlers = [];
     
-    public void SetBlueprint(Behaviour blueprint)
+    public void SetBlueprint(LowAgeData.Domain.Behaviours.Behaviour blueprint)
     {
         Blueprint = blueprint;
         Description = Blueprint.Description;
         SpriteLocation = Blueprint.Sprite;
         Alignment = Blueprint.Alignment;
-        CanResetDuration = Blueprint.CanResetDuration;
-        CurrentDuration = EndsAtNode.InstantiateAsChild(blueprint.EndsAt, this, Parent);
+        Behaviour = CreateBehaviour();
+        CurrentDuration = EndsAtNode.InstantiateAsChild(Behaviour.Duration, this, Parent);
         InitializeTriggers();
         
         CurrentDuration.Completed += OnDurationEnded;
@@ -46,6 +50,11 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Behaviour>, IBeh
         InitializeStackedBehaviours();
         CurrentDuration.ResetDuration();
     }
+
+    /// <summary>
+    /// Creates the core behaviour; subclasses with a more specific core behaviour override it.
+    /// </summary>
+    protected virtual Behaviour CreateBehaviour() => new(Blueprint);
 
     public override void _ExitTree()
     {
@@ -70,13 +79,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Behaviour>, IBeh
         if (Log.DebugEnabled)
             Log.Info(nameof(BehaviourNode), nameof(Destroy), ToString());
 
-        foreach (var stackedBehaviour in Stack)
-        {
-            stackedBehaviour.Destroyed -= OnStackedBehaviourDestroyed;
-        }
-
-        IsBeingDestroyed = true;
-        Destroyed(this);
+        Behaviour.MarkDestroyed();
         QueueFree();
     }
     
@@ -142,74 +145,28 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Behaviour>, IBeh
         if (Log.VerboseDebugEnabled)
             Log.Info(nameof(BehaviourNode), nameof(InitializeStackedBehaviours), ToString());
         
-        if (Blueprint.CanStack is false)
-        {
-            Stack = [this];
-            return;
-        }
+        Behaviour.InitializeStack(Parent.Behaviours.GetAll().Select(behaviour => behaviour.Behaviour));
         
-        var behaviours = Parent.Behaviours.GetAll();
-        foreach (var behaviour in behaviours)
-        {
-            if (behaviour.Blueprint.Id.Equals(Blueprint.Id) is false)
-                continue;
-
-            Stack.Add(behaviour);
-            
-            if (behaviour.Equals(this))
-                continue;
-            
-            behaviour.Destroyed += OnStackedBehaviourDestroyed;
-        }
-        
-        if (Log.DebugEnabled)
+        if (Log.DebugEnabled && Blueprint.CanStack)
             Log.Info(nameof(BehaviourNode), nameof(InitializeStackedBehaviours), 
-                $"{this} stack initialized. Current stack: " +
-                $"'{string.Join(", ", Stack.Select(b => b.ToString()))}'.");
+                $"{this} stack initialized. Current stack size: {Stack.Count}.");
     }
     
     public void OnBehaviourAdded(BehaviourNode addedBehaviour)
     {
-        if (IsBeingDestroyed)
-            return;
+        var outcome = Behaviour.OnBehaviourAdded(addedBehaviour.Behaviour);
         
         if (Log.VerboseDebugEnabled)
             Log.Info(nameof(BehaviourNode), nameof(OnBehaviourAdded), 
-                $"Current: '{this}', added: '{addedBehaviour}'.");
+                $"Current: '{this}', added: '{addedBehaviour}', outcome: {outcome}, stack size: {Stack.Count}.");
         
-        if (addedBehaviour.Equals(this) || addedBehaviour.Blueprint.Id.Equals(Blueprint.Id) is false)
+        if (outcome is Behaviour.AddedOutcome.Ignored)
             return;
-
-        if (Blueprint.CanStack)
-        {
-            Stack.Add(addedBehaviour);
-            addedBehaviour.Destroyed += OnStackedBehaviourDestroyed;
-            
-            if (Log.DebugEnabled)
-                Log.Info(nameof(BehaviourNode), nameof(OnBehaviourAdded), 
-                    $"{this} added item to stack ({addedBehaviour}). Current stack: " +
-                    $"'{string.Join(", ", Stack.Select(b => b.ToString()))}'.");
-        }
-        else
-        {
+        
+        if (outcome is Behaviour.AddedOutcome.AddedMustEnd)
             addedBehaviour.EndBehaviour(false);
-        }
 
-        if (CanResetDuration is false) 
-            return;
-        
-        if (Blueprint.CanStack)
-        {
-            foreach (var behaviour in Stack
-                         .Where(behaviour => behaviour.CurrentDuration.DurationIsFullyReset() is false))
-            {
-                behaviour.CurrentDuration.ResetDuration();
-            }
-        }
-        else
-        {
-            CurrentDuration.ResetDuration();
-        }
+        Behaviour.ResetDurationsAfterAdded();
     }
     
     protected virtual void OnDurationEnded(EndsAtNode duration)
@@ -255,17 +212,6 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Behaviour>, IBeh
         EndBehaviour(triggersOnDeathBehaviours);
     }
 
-    private void OnStackedBehaviourDestroyed(BehaviourNode stackedBehaviour)
-    {
-        if (Log.DebugEnabled)
-            Log.Info(nameof(BehaviourNode), nameof(OnStackedBehaviourDestroyed), 
-                $"{this} stack item destroyed ({stackedBehaviour}). Current stack: " +
-                $"'{string.Join(", ", Stack.Select(b => b.ToString()))}'.");
-        
-        Stack.Remove(stackedBehaviour);
-        stackedBehaviour.Destroyed -= OnStackedBehaviourDestroyed;
-    }
-    
     public override bool Equals(object? obj) => NodeFromBlueprint.Equals(this, obj);
     public override int GetHashCode() => NodeFromBlueprint.GetHashCode(this);
 

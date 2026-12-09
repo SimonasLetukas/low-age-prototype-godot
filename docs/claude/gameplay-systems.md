@@ -67,7 +67,8 @@ Status effects / traits attached to entities. `Behaviours.Add` `switch` (data ty
 |---|---|
 | `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock`, `Tether`, `Wait` |
 
-`BehaviourNode` base: duration (`EndsAt` → `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
+`BehaviourNode` base (adapter of the core `Behaviour`, which owns the duration and the stacking rules): duration
+(`EndsAt` → core `EndsAt`, adapted by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
 `RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. `IPathfindingUpdatable` behaviours notify
 pathfinding via `EventBus.PathfindingUpdating`. `BuildableNode` (an entity's `CreationProgress`) adapts the core

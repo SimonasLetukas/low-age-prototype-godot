@@ -83,7 +83,7 @@ public partial class Behaviours : Node2D
     }
 
     /// <b>Avoid calling directly</b>, use other overloads instead. Method is public to make automated testing easier.
-    public void AddBehaviour(Behaviour behaviourBlueprint, Effects history)
+    public void AddBehaviour(LowAgeData.Domain.Behaviours.Behaviour behaviourBlueprint, Effects history)
     {
         var addedBehaviour = behaviourBlueprint switch
         {

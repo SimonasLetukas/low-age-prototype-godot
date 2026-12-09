@@ -157,7 +157,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 
 | Layer | Today | Target |
 |---|---|---|
-| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Buildable<THelper>` (`LowAgeCore.Behaviours`), `EndsAt`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>` (`LowAgeCore.Behaviours`), `EndsAt`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
 | Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
@@ -172,7 +172,8 @@ engine-side equivalent for nodes is `INodeFromBlueprint`): it takes the blueprin
 and exposes it read-only as `Blueprint`, holding only runtime state on top. One data blueprint type maps to one core
 class, which also takes the blueprint's **name**: `Data X → core X → Godot XNode` (e.g. `EndsAt` → `EndsAt` →
 `EndsAtNode`; nodes keep the `Node` suffix because they live in the global namespace). Today: `EndsAt`, `Stat`/
-`CombatStat`/`AttackStat`, `Buildable<THelper>` (generic over the helper type). Not blueprint-configured (deliberately
+`CombatStat`/`AttackStat`, `Behaviour` and its subclass `Buildable<THelper>` (generic over the helper type; core
+subclasses follow the data blueprint hierarchy). Not blueprint-configured (deliberately
 without it): `ActorStats` (composes the stat objects from a stat list), `StructureFootprint` (uses only part of the
 `Structure` blueprint; becomes part of a future core `Structure`), `ActionEconomy`, `EntityLifecycle`, turns, and the
 `ResourceLedger`/`ResearchState` services (they read the whole content `Blueprint` as a database, not one item).
@@ -222,7 +223,12 @@ Plan / status:
     point in the tree lifecycle as before (`EventBus` handler order matters for replays); it filters the owner's
     actions and forwards. Core unit tests. Added `IClassFromBlueprint` and the `Data X → core X → Godot XNode` naming
     (`Duration`, `ActorStat`s and `BuildProgress` were renamed to their blueprint names).
-  - next: the rest of behaviours (stacking, duration resets, triggers), effects, abilities (entity movement,
+  - ✔ behaviour stacking: core `Behaviour` (its duration as a core `EndsAt`, the stack of same-blueprint behaviours on
+    an entity, what happens when one of the same blueprint is added — stack, or end the added one — and duration
+    resets). `BehaviourNode` adapts it (`CreateBehaviour()` is overridden by `BuildableNode` to create the core
+    `Buildable<BuildNode>`); `EndsAtNode` can adapt a core `EndsAt` owned by another core object. Triggers and
+    conditional effects stay on the node until effects move.
+  - next: effects, the rest of behaviours (triggers, buff modifications), abilities (entity movement,
     tiles/occupation and high ground stay app-side until the map moves).
   - **namespaces (deferred, do before the core grows much further):** one namespace per project, folders kept for
     organisation only (replaces "folder = namespace"): all core types in `LowAgeCore`, all data domain types in

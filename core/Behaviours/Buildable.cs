@@ -15,9 +15,9 @@ namespace LowAgeCore.Behaviours;
 /// the builder's stockpile, scaled by the helpers' combined efficiency, and grows the entity's vitals proportionally.
 /// </summary>
 /// <typeparam name="THelper">Whatever is helping to build (the build ability).</typeparam>
-public class Buildable<THelper> : IClassFromBlueprint<Data.Buildable> where THelper : notnull
+public class Buildable<THelper> : Behaviour, IClassFromBlueprint<Data.Buildable> where THelper : notnull
 {
-    public Data.Buildable Blueprint { get; }
+    public new Data.Buildable Blueprint { get; }
     public Dictionary<THelper, float> Helpers { get; } = new();
     public List<Payment> TotalCost { get; private set; } = [];
     public IReadOnlyList<Payment> PaidSoFar => _paidCost;
@@ -26,7 +26,7 @@ public class Buildable<THelper> : IClassFromBlueprint<Data.Buildable> where THel
     private List<Payment> _nonConsumableCost = [];
     private List<Payment> _paidCost = [];
 
-    public Buildable(Data.Buildable blueprint, IResourceService resources)
+    public Buildable(Data.Buildable blueprint, IResourceService resources) : base(blueprint)
     {
         Blueprint = blueprint;
         _resources = resources;
