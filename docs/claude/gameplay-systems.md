@@ -70,7 +70,9 @@ Status effects / traits attached to entities. `Behaviours.Add` `switch` (data ty
 `BehaviourNode` base (adapter of the core `Behaviour`, which owns the duration and the stacking rules): duration
 (`EndsAt` → core `EndsAt`, adapted by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
-`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. `IPathfindingUpdatable` behaviours notify
+`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. The type-specific rules of `Buff`,
+`ExtraAttack`, `Income` and `InterceptDamage` live in their core counterparts (`core/Behaviours`); each node
+overrides `CreateBehaviour()` and keeps the wiring (flags, effects, registrations). `IPathfindingUpdatable` behaviours notify
 pathfinding via `EventBus.PathfindingUpdating`. `BuildableNode` (an entity's `CreationProgress`) adapts the core
 core `Buildable<BuildNode>` (`core/Behaviours`): total cost, paid non-consumable cost, helpers with their help
 efficiencies (`CalculateEfficiencyFactor`: main builder at full efficiency, each further helper multiplies in its
@@ -95,8 +97,10 @@ placement validation, the description text and the `Updated`/`Completed` events.
 
 - data `EndsAt` → core `EndsAt` (adapted by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
   planning phases, action phases or the owner's actions, until death, or instant; `GetText()` for UI.
-- `Amount` / `AmountNode` — numeric values that can scale (multipliers by flags).
-- Modifications (`StatModification`, `AttackModification`, ...) applied/restored via `ModificationApplier/Restorer`.
+- data `Amount` → core `Amount` (adapted by `AmountNode`, which picks the actor for a location) — numeric values
+  that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
+- Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` via
+  the core `ModificationApplier`/`ModificationRestorer` (other modification types are not handled yet).
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
   income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
   non-consumable (e.g. population) resources; payment can be spread over turns. The `Resources` node

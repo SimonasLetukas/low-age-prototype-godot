@@ -4,12 +4,14 @@ using Godot;
 using LowAgeCommon.Extensions;
 using LowAgeData.Domain.Behaviours;
 using LowAgeData.Domain.Common;
+using Behaviour = LowAgeCore.Behaviours.Behaviour;
+using Income = LowAgeCore.Behaviours.Income;
 
-public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<Income>
+public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<LowAgeData.Domain.Behaviours.Income>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/IncomeNode.tscn";
     private static IncomeNode Instance() => CachedResources.Instantiate<IncomeNode>(ScenePath);
-    public static IncomeNode InstantiateAsChild(Income blueprint, Node parentNode, Effects history, 
+    public static IncomeNode InstantiateAsChild(LowAgeData.Domain.Behaviours.Income blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();
@@ -20,17 +22,17 @@ public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<Income>
         return behaviour;
     }
     
-    private Income Blueprint { get; set; } = null!;
+    private LowAgeData.Domain.Behaviours.Income Blueprint { get; set; } = null!;
     
     private IncomeProvider _provider = null!;
     private IList<Payment> _currentPayment = null!;
 
-    public void SetBlueprint(Income blueprint)
+    public void SetBlueprint(LowAgeData.Domain.Behaviours.Income blueprint)
     {
         Blueprint = blueprint;
         base.SetBlueprint(blueprint);
         
-        _provider = GetProvider();
+        _provider = ((Income)Behaviour).CreateProvider(InstanceId, Parent.InstanceId, Parent.Player);
         
         Context.Resources.RegisterIncomeProvider(_provider);
 
@@ -46,21 +48,7 @@ public partial class IncomeNode : BehaviourNode, INodeFromBlueprint<Income>
         base._ExitTree();
     }
 
-    private IncomeProvider GetProvider() => new()
-    {
-        Id = InstanceId,
-        EntityId = Parent.InstanceId,
-        Player = Parent.Player,
-        ProviderType = Blueprint.Id,
-        ResourcesGained = Blueprint.Resources
-            .Select(r => new Payment(r.Resource, (int)r.Amount))
-            .ToList(),
-        DiminishingReturn = Blueprint.DiminishingReturn,
-        InstantUpdate = Blueprint.InstantUpdate,
-        Cost = Blueprint.Cost,
-        OverflowPayment = Blueprint.OverflowPayment,
-        WaitForAvailableStorage = Blueprint.WaitForAvailableStorage
-    };
+    protected override Behaviour CreateBehaviour() => new Income(Blueprint);
 
     private void UpdateDescription()
     {
