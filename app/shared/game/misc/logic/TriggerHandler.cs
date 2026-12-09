@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Logic;
 
 public sealed class TriggerHandler : IDisposable
 {

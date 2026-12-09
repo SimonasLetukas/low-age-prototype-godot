@@ -1,4 +1,5 @@
 using Godot;
+using Resource = Godot.Resource;
 
 /// <summary>
 /// Mouse actions by priority:

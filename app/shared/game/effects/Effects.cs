@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Effects;
 
 /// <summary>
 /// A new effect chain is always created from abilities. Behaviours and effects then continue the chain. Effects that
@@ -88,7 +87,7 @@ public class Effects
 
     private static Effect? FindEffectBlueprint(EffectId effectId)
     {
-        var allEffects = Data.Instance.Blueprint.Effects;
+        var allEffects = ContentData.Instance.Blueprint.Effects;
         var foundEffect = allEffects.FirstOrDefault(x => x.Id.Equals(effectId));
         return foundEffect;
     }

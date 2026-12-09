@@ -1,42 +1,42 @@
-using LowAgeData.Domain.Common.Modifications;
+namespace LowAgeCore;
 
-public class ModificationRestorer(EntityNode entity) : IModificationVisitor
+/// <summary>
+/// Removes temporary stat and attack modifications added by a <see cref="ModificationApplier"/>.
+/// </summary>
+/// <param name="stats">Null when the entity has no stats; nothing is removed then.</param>
+public class ModificationRestorer(ActorStats? stats) : IModificationVisitor
 {
     public void Visit(AttackModification modification)
     {
-        if (entity is not ActorNode actor)
+        if (stats is null)
             return;
 
-        foreach (var attackStat in actor.Attacks) 
+        foreach (var attackStat in stats.Attacks)
             attackStat.Remove(modification);
     }
 
     public void Visit(DurationModification modification)
     {
-        return;
     }
 
     public void Visit(ResourceModification modification)
     {
-        return;
     }
 
     public void Visit(SizeModification modification)
     {
-        return;
     }
 
     public void Visit(StatCopyModification modification)
     {
-        return;
     }
 
     public void Visit(StatModification modification)
     {
-        if (entity is not ActorNode actor)
+        if (stats is null)
             return;
 
-        foreach (var stat in actor.Stats) 
+        foreach (var stat in stats.Combat)
             stat.Remove(modification);
     }
 }

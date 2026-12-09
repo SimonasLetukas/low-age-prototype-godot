@@ -2,11 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Entities;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 
@@ -15,7 +12,7 @@ using Area = LowAgeCommon.Area;
 /// (<see cref="StructureNode"/> or <see cref="UnitNode"/>) with abilities and stats, or a simple
 /// <see cref="DoodadNode"/>.
 /// </summary>
-public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetable
+public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITargetable
 {
     [Export] public Color PlacementColorSuccess { get; set; } = Colors.Green;
     [Export] public Color PlacementColorInvalid { get; set; } = Colors.Red;
@@ -27,16 +24,34 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     
     public EntityId BlueprintId { get; private set; } = null!;
 
-    public Guid InstanceId { get; set; } = Guid.NewGuid();
-    public int CreationToken { get; set; }
+    /// <summary>
+    /// Core state of this entity; created in <see cref="SetBlueprint"/>.
+    /// </summary>
+    public Core.Entity Entity { get; private set; } = null!;
 
-    public Player Player { get; protected set; } = null!;
+    public Guid InstanceId
+    {
+        get => Entity?.InstanceId ?? _instanceId;
+        set
+        {
+            _instanceId = value;
+            if (Entity is not null)
+                Entity.InstanceId = value;
+        }
+    }
+    public int CreationToken { get => Entity.CreationToken; set => Entity.CreationToken = value; }
+
+    public Player Player
+    {
+        get => Entity?.Player ?? _player;
+        protected set => _player = value;
+    }
     public EntityRenderer Renderer { get; private set; } = null!;
-    public Vector2Int EntityPrimaryPosition { get; set; }
+    public Vector2Int EntityPrimaryPosition { get => Entity.PrimaryPosition; set => Entity.PrimaryPosition = value; }
     public virtual Tiles.TileInstance EntityPrimaryTile => GetTile(EntityPrimaryPosition, false)!;
-    public Vector2Int EntitySize { get; protected set; } = Vector2Int.One;
+    public Vector2Int EntitySize => Entity.Size;
     public virtual Area RelativeSize => new(Vector2Int.Zero, EntitySize);
-    public IList<Vector2Int> EntityOccupyingPositions => new Area(EntityPrimaryPosition, EntitySize).ToList();
+    public IList<Vector2Int> EntityOccupyingPositions => Entity.OccupyingPositions;
     public virtual IList<Tiles.TileInstance> EntityOccupyingTiles => EntityOccupyingPositions
         .Select(position => GetTile(position, false)).WhereNotNull().ToList();
     public bool ProvidesHighGround => Behaviours.GetPathfindingUpdatables().IsEmpty() is false;
@@ -51,7 +66,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     public HashSet<IAbilityNode> TargetedBy { get; } = [];
     public Behaviours Behaviours { get; protected set; } = null!;
     public bool IsBeingDestroyed => Lifecycle.IsBeingDestroyed;
-    public EntityLifecycle Lifecycle { get; } = new();
+    public EntityLifecycle Lifecycle => Entity.Lifecycle;
     
     /// <summary>
     /// Game this entity belongs to; set by the factory before the entity enters the tree.
@@ -59,17 +74,18 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     public GameContext Context { get; protected set; } = null!;
     protected IList<Tiles.TileInstance?> GetHighestTiles(IList<Vector2Int> at) => Context.Map.GetHighestTiles(at);
     protected Tiles.TileInstance? GetTile(Vector2Int at, bool isHighGround) => Context.Map.GetTile(at, isHighGround);
-    protected IList<EntityModificationFlag> ModificationFlags { get; } = [];
     protected bool Selected { get; private set; } = false;
     protected bool Hovered { get; private set; } = false;
     protected EntityLifecycleState EntityState => Lifecycle.State;
 
     public string CurrentStateName => EntityState.ToString();
-    public IReadOnlyList<EntityModificationFlag> CurrentModificationFlags => ModificationFlags.ToList();
+    public IReadOnlyList<EntityModificationFlag> CurrentModificationFlags => Entity.ModificationFlags.ToList();
     
     protected IList<Tiles.TileInstance> CurrentTileDuringMovement = [];
 
-    private Entity Blueprint { get; set; } = null!;
+    private Data.Entity Blueprint { get; set; } = null!;
+    private Guid _instanceId = Guid.NewGuid();
+    private Player _player = null!;
 
     private IList<Vector2> _moveGlobalPositionPath = [];
     private readonly Dictionary<Vector2Int, int> _providingHighGroundHeightByLocalEntityPosition = new();
@@ -99,9 +115,10 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         base._ExitTree();
     }
 
-    public void SetBlueprint(Entity blueprint)
+    public void SetBlueprint(Data.Entity blueprint)
     {
         Blueprint = blueprint;
+        Entity = CreateEntity(blueprint);
         BlueprintId = Blueprint.Id;
         DisplayName = blueprint.DisplayName;
     }
@@ -246,16 +263,14 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         CreationProgress.SetTotalCost(cost);
     }
     
-    public virtual void AddModificationFlag(EntityModificationFlag flag) => ModificationFlags.Add(flag);
+    public virtual void AddModificationFlag(EntityModificationFlag flag) => Entity.AddModificationFlag(flag);
 
-    public virtual void RemoveModificationFlag(EntityModificationFlag flag)
-    {
-        var foundFlag = ModificationFlags.FirstOrDefault(f => f.Equals(flag));
-        if (foundFlag is null)
-            return;
-            
-        ModificationFlags.Remove(foundFlag);
-    }
+    public virtual void RemoveModificationFlag(EntityModificationFlag flag) => Entity.RemoveModificationFlag(flag);
+
+    /// <summary>
+    /// Creates the core entity; subclasses with a more specific core entity override it.
+    /// </summary>
+    protected virtual Core.Entity CreateEntity(Data.Entity blueprint) => new(blueprint, Player, _instanceId);
 
     public virtual void DropDownToLowGround()
     {

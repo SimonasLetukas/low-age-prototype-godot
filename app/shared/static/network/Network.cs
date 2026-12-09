@@ -26,8 +26,8 @@ public partial class Network : Node
 	    peer?.Close();
 	    
 	    Players.Instance.Reset();
-	    Data.Instance.Reset();
-	    Data.Instance.ReadBlueprint();
+	    ContentData.Instance.Reset();
+	    ContentData.Instance.ReadBlueprint();
     }
 
     public MultiplayerApi? TryGetMultiplayer()
