@@ -4,12 +4,14 @@ using Godot;
 using LowAgeData.Domain.Behaviours;
 using LowAgeData.Domain.Effects;
 using Newtonsoft.Json;
+using Behaviour = LowAgeCore.Behaviours.Behaviour;
+using Buff = LowAgeCore.Behaviours.Buff;
 
-public partial class BuffNode : BehaviourNode, INodeFromBlueprint<Buff>
+public partial class BuffNode : BehaviourNode, INodeFromBlueprint<LowAgeData.Domain.Behaviours.Buff>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/BuffNode.tscn";
     private static BuffNode Instance() => CachedResources.Instantiate<BuffNode>(ScenePath);
-    public static BuffNode InstantiateAsChild(Buff blueprint, Node parentNode, Effects history, 
+    public static BuffNode InstantiateAsChild(LowAgeData.Domain.Behaviours.Buff blueprint, Node parentNode, Effects history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();
@@ -20,9 +22,9 @@ public partial class BuffNode : BehaviourNode, INodeFromBlueprint<Buff>
         return behaviour;
     }
     
-    private Buff Blueprint { get; set; } = null!;
+    private LowAgeData.Domain.Behaviours.Buff Blueprint { get; set; } = null!;
 
-    public void SetBlueprint(Buff blueprint)
+    public void SetBlueprint(LowAgeData.Domain.Behaviours.Buff blueprint)
     {
         Blueprint = blueprint;
         base.SetBlueprint(blueprint);
@@ -32,6 +34,12 @@ public partial class BuffNode : BehaviourNode, INodeFromBlueprint<Buff>
         HandleInitialModifications();
         HandleEffects(Blueprint.InitialEffects);
     }
+
+    protected override Behaviour CreateBehaviour() => new Buff(Blueprint);
+
+    private Buff Buff => (Buff)Behaviour;
+
+    private ActorStats? ParentStats => (Parent as ActorNode)?.StatBlock;
 
     protected override void EndBehaviour(bool triggersOnDeathBehaviours)
     {
@@ -73,10 +81,7 @@ public partial class BuffNode : BehaviourNode, INodeFromBlueprint<Buff>
 
     private void HandleInitialModifications()
     {
-        var applier = new ModificationApplier(Parent, Blueprint.RestoreChangesOnEnd);
-
-        foreach (var modification in Blueprint.InitialModifications)
-            modification.Accept(applier);
+        Buff.ApplyInitialModifications(ParentStats);
     }
 
     private void RestoreInitialModifications()
@@ -85,10 +90,7 @@ public partial class BuffNode : BehaviourNode, INodeFromBlueprint<Buff>
             Log.Info(nameof(BuffNode), nameof(RestoreInitialModifications), 
                 $"{this} restoring modifications '{JsonConvert.SerializeObject(Blueprint.InitialModifications)}'.");
         
-        var restorer = new ModificationRestorer(Parent);
-        
-        foreach (var modification in Blueprint.InitialModifications)
-            modification.Accept(restorer);
+        Buff.RestoreInitialModifications(ParentStats);
     }
     
     private void HandleFinalModifications()
@@ -97,9 +99,6 @@ public partial class BuffNode : BehaviourNode, INodeFromBlueprint<Buff>
             Log.Info(nameof(BuffNode), nameof(HandleFinalModifications), 
                 $"{this} adding final modifications '{JsonConvert.SerializeObject(Blueprint.FinalModifications)}'.");
         
-        var applier = new ModificationApplier(Parent, false);
-        
-        foreach (var modification in Blueprint.FinalModifications)
-            modification.Accept(applier);
+        Buff.ApplyFinalModifications(ParentStats);
     }
 }

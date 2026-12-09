@@ -157,7 +157,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 
 | Layer | Today | Target |
 |---|---|---|
-| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>` (`LowAgeCore.Behaviours`), `EndsAt`, `Amount`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>`/`Buff`/`ExtraAttack`/`Income`/`InterceptDamage` (`LowAgeCore.Behaviours`), `ModificationApplier`/`ModificationRestorer`, `EndsAt`, `Amount`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
 | Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
@@ -172,7 +172,8 @@ engine-side equivalent for nodes is `INodeFromBlueprint`): it takes the blueprin
 and exposes it read-only as `Blueprint`, holding only runtime state on top. One data blueprint type maps to one core
 class, which also takes the blueprint's **name**: `Data X → core X → Godot XNode` (e.g. `EndsAt` → `EndsAt` →
 `EndsAtNode`; nodes keep the `Node` suffix because they live in the global namespace). Today: `EndsAt`, `Stat`/
-`CombatStat`/`AttackStat`, `Amount`, `Behaviour` and its subclass `Buildable<THelper>` (generic over the helper type; core
+`CombatStat`/`AttackStat`, `Amount`, `Behaviour` and its subclasses `Buildable<THelper>` (generic over the helper type), `Buff`,
+`ExtraAttack`, `Income`, `InterceptDamage` (core
 subclasses follow the data blueprint hierarchy). Not blueprint-configured (deliberately
 without it): `ActorStats` (composes the stat objects from a stat list), `StructureFootprint` (uses only part of the
 `Structure` blueprint; becomes part of a future core `Structure`), `ActionEconomy`, `EntityLifecycle`, turns, and the
@@ -232,7 +233,13 @@ Plan / status:
     health/missing vitals). `AmountNode` adapts it: it resolves which actor a location refers to in the effect chain.
     The effect classes themselves stay app-side: they are thin orchestration over entities, and their targeting and
     filters work on entity/tile nodes (they move with the core entity/map model).
-  - next: the rest of behaviours (triggers, buff modifications), abilities (entity movement,
+  - ✔ behaviour rules: core `InterceptDamage` (intercepted types, interceptions left, damage dealt instead), `Buff`
+    (initial/final stat and attack modifications, restored on end when configured; via core `ModificationApplier`/
+    `ModificationRestorer` over `ActorStats`), `ExtraAttack` (grants/revokes attack actions on the core
+    `ActionEconomy`), `Income` (creates its `IncomeProvider`). Each node overrides `CreateBehaviour()`. Stays
+    app-side: modification flags (on `EntityNode`), triggers and conditional/initial/final effects (effect chains),
+    `HighGround`/`Ascendable` (pathfinding and map).
+  - next: abilities (entity movement,
     tiles/occupation and high ground stay app-side until the map moves).
   - **namespaces (deferred, do before the core grows much further):** one namespace per project, folders kept for
     organisation only (replaces "folder = namespace"): all core types in `LowAgeCore`, all data domain types in

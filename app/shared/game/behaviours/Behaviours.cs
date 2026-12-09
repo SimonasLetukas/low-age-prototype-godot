@@ -87,22 +87,22 @@ public partial class Behaviours : Node2D
     {
         var addedBehaviour = behaviourBlueprint switch
         {
-            Ascendable ascendable 
+            LowAgeData.Domain.Behaviours.Ascendable ascendable 
                 => AscendableNode.InstantiateAsChild(ascendable, this, history, Parent),
             
-            Buff buff 
+            LowAgeData.Domain.Behaviours.Buff buff 
                 => BuffNode.InstantiateAsChild(buff, this, history, Parent),
             
-            ExtraAttack extraAttack 
+            LowAgeData.Domain.Behaviours.ExtraAttack extraAttack 
                 => ExtraAttackNode.InstantiateAsChild(extraAttack, this, history, Parent),
             
-            HighGround highGround 
+            LowAgeData.Domain.Behaviours.HighGround highGround 
                 => HighGroundNode.InstantiateAsChild(highGround, this, history, Parent),
             
-            Income income 
+            LowAgeData.Domain.Behaviours.Income income 
                 => IncomeNode.InstantiateAsChild(income, this, history, Parent),
             
-            InterceptDamage interceptDamage 
+            LowAgeData.Domain.Behaviours.InterceptDamage interceptDamage 
                 => InterceptDamageNode.InstantiateAsChild(interceptDamage, this, history, Parent),
             
             _ => (BehaviourNode)null

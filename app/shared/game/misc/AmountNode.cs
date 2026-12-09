@@ -1,3 +1,4 @@
+using System;
 using LowAgeData.Domain.Common;
 using Amount = LowAgeCore.Common.Amount;
 
@@ -19,10 +20,7 @@ public class AmountNode
     public float GetResolvedAmount(float currentAmount, Effects history, EntityNode? initiatorEntity,
         EntityNode? targetEntity)
     {
-        var result = Amount.Resolve(currentAmount,
-            target => GetEntity(target, history, initiatorEntity, targetEntity) is ActorNode actor
-                ? actor.StatBlock
-                : null);
+        var result = Amount.Resolve(currentAmount, StatsAt(history, initiatorEntity, targetEntity));
 
         if (Log.DebugEnabled)
             Log.Info(nameof(AmountNode), nameof(GetResolvedAmount),
@@ -32,6 +30,13 @@ public class AmountNode
 
         return result;
     }
+
+    /// <summary>
+    /// Stats of the actor a multiplier's target location refers to in the effect chain (null when it is no actor).
+    /// </summary>
+    public static Func<Location, ActorStats?> StatsAt(Effects history, EntityNode? initiatorEntity,
+        EntityNode? targetEntity) => target =>
+        GetEntity(target, history, initiatorEntity, targetEntity) is ActorNode actor ? actor.StatBlock : null;
 
     private static EntityNode? GetEntity(Location target, Effects history, EntityNode? initiatorEntity,
         EntityNode? targetEntity) => target switch

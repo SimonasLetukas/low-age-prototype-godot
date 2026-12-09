@@ -12,7 +12,7 @@ public class BehaviourTests
     private static Behaviour Create(string id, bool canStack = false, bool canResetDuration = false,
         EndsAt? endsAt = null)
     {
-        var blueprint = new Buff(new BehaviourId(id), id, "", "", endsAt: endsAt ?? EndsAt.EndOf.Second.Planning,
+        var blueprint = new LowAgeData.Domain.Behaviours.Buff(new BehaviourId(id), id, "", "", endsAt: endsAt ?? EndsAt.EndOf.Second.Planning,
             canStack: canStack, canResetDuration: canResetDuration);
         return new Behaviour(blueprint);
     }
