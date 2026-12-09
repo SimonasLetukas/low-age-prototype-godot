@@ -4,6 +4,24 @@ Status: **proposal for review** (2026-12-09), nothing implemented yet. Context: 
 (architecture.md "Layering"). Everything that could move to `core/` without deciding who owns entity and map state
 has moved; this document proposes how the rest moves.
 
+## Decisions (2026-12-09)
+
+1. **The core root is called `Game`.** The conflicting engine node `Game` is renamed to `GameNode` (step 0);
+   `ClientGame`/`ServerGame` keep their names (no core counterparts).
+2. **One `Game` per perspective.** A `Game` is created for a local player (or none: server/observer) and keeps the
+   local-player logic in the core, as an explicit part of the instance. Several `Game`s must be able to coexist in
+   one process (e.g. one per AI opponent, all fed the same events, only one rendered). See "Perspectives" below.
+3. **Baseline deviations are decided one by one.** No blanket baseline updates: each deviation in a step's save
+   replay is investigated and either fixed (behaviour-preserving) or accepted as a deliberate change, explained
+   individually in the PR — so bugs are not hidden by re-baselining.
+4. **Step 5 may bump `Constants.GameVersion`** for the moved focus types; old saves keep loading through
+   `GameEventTypeBinder` legacy names.
+5. **Server-side simulation stays possible, decided later.** A `Game` without perspective is what the server would
+   run: it already orders the events, so it could also apply them and reject invalid ones (anti-cheat). Nothing in
+   the migration depends on it; it is listed as optional step 8.
+6. **`camou-infiltration` is adapted after the migration.** Its conflicts are resolved then (by Claude), so the
+   migration does not wait for it.
+
 ## Goal
 
 The core owns **all game state and rules**; Godot nodes become **views** (rendering, animation, input) and the game
@@ -41,9 +59,13 @@ Facts that shape the design:
   in `_Ready`, i.e. in creation order (`PhaseStarted` has 10 subscriber files, `EntityDestroyed` 9). `Turns` defers
   `PhaseStarted`/`ActionStarted` to the end of the frame, and the event queue waits for them
   (`HasPendingDeferredEvents`). Destroyed entities/behaviours are `QueueFree`d and filtered out of queries until freed.
-- **Some rules read the local player** (`Players.Instance.Current`, 12 uses in `app/shared/game`): e.g. only the owner
-  requeues a focus or requests execution, an entity is visible on placement only to its owner. These are
-  perspective/intent decisions, not shared rules.
+- **Some rules read the local player** (`Players.Instance.Current`, 12 uses in `app/shared/game`), in three kinds:
+  *intents* (only the owner requests execution, requeues, ends its action: `ActiveAbilityNode`, `PassiveNode`,
+  `TurnFlow`), *own plans applied early* (the owner applies its reservation — action, consumable resources, build
+  helpers, "targeted by" — at activation, other peers only when the execution event arrives: `ActiveAbilityNode`,
+  `BuildNode`, `TargetNode`), and *vision* (placed entities visible to their owner, fog of war: `EntityNode`,
+  `UnitNode`). During planning each peer's state therefore legitimately differs (hidden information) and converges
+  when the events execute.
 - **Movement animation gates only input** (`Entities.EntityMoving`), not rules: the position changes immediately.
 - **Focus types are serialized** inside `AbilityExecutionRequestedEvent` by simple name (`BuildNode+Focus`).
 
@@ -55,7 +77,7 @@ data (blueprints, IDs) ◄── core (state + rules + domain events) ◄── 
 
 Core types (names follow `Data X → core X → Godot XNode`; final names after the namespace step):
 
-- **Root `GameState`** (name open, see questions): one per game and peer. Owns the players, `TurnFlow`, resources,
+- **Root `Game`**: one per game and perspective (see "Perspectives"). Owns the players, `TurnFlow`, resources,
   research, the entity registry, the map, `SharedRandom`, and **applies game events** (`Apply(IGameEvent)`, the
   switch that is in `ClientGame.ExecuteGameEvent` today). Replaces the app's `GameContext` as the composition root;
   the typed services (`IEntityQueries`, `IMapQueries`, `ITurnQueries`, `IResourceService`, `IResearchService`) become
@@ -80,13 +102,41 @@ Core types (names follow `Data X → core X → Godot XNode`; final names after 
 - **Domain events** instead of `EventBus`: typed C# events on the core objects (e.g. `EntityRegistry.EntityCreated/
   Destroyed`, `Actor.Damaged/Healed`, `TurnFlow.PhaseStarted`, `ResourceLedger.PlayerResourcesUpdated`). Views
   subscribe to them; rules call each other directly in a fixed order instead of reacting to broadcasts.
-- **Local-player intents out of the rules**: what the local player is allowed to request (owner-only requeue, which
-  focuses to send) moves into a client-side controller that issues game events; the core stays perspective-free
-  except for explicit per-player queries (vision, "is ally").
+- **Perspective inside the `Game`, explicit**: the local player is a constructor parameter, not a global; the
+  perspective-dependent parts (intents, own pending plans, vision) are isolated behind it, the shared rules never
+  read it. Controllers (human input, AI) decide what to send and issue game events through a relay.
 
 Godot side: `EntityNode` & co. become views created by a view registry when the core raises `EntityCreated`, reading
 core state and playing animations; `Entities`/`ClientMap` keep input, selection, overlays and placement preview;
-`ClientGame` forwards game events to `GameState.Apply` and saves; UI reads core state.
+`ClientGame` forwards game events to `Game.Apply` and saves; UI reads core state.
+
+## Perspectives (one `Game` per player)
+
+A `Game` is built for a perspective: `new Game(content, players, localPlayer, seed, rules)` with `localPlayer` null
+for a server or observer. Every `Game` applies the same ordered event stream; the perspective only decides:
+
+- **intents**: which requests its controller may send (only for its own actors and focuses);
+- **own pending plans**: reservations applied at activation for its own player, and for others only when their
+  execution event arrives;
+- **vision**: what its player has revealed (fog of war), and what a view may show.
+
+Shared rules never read the perspective. The current all-perspectives replay check (end states equal across
+perspectives once the events executed) becomes a core test that runs one `Game` per player side by side.
+
+Requirements this sets:
+
+- **No global state reachable from the core**: content data, players, configuration rules (e.g.
+  `AllowSameTeamCombat`), random seed and logging are passed in; `Players.Instance`, `Data.Instance`, `EventBus`,
+  `Config.Instance` stay engine-side. Then any number of `Game`s can coexist in one process.
+- **A relay feeds all instances**: over the network the server does it (as today); offline (e.g. against AIs) an
+  in-process relay delivers each event to every `Game` in the same order.
+- **AI opponents** are a `Game` (their perspective) plus an AI controller that issues events like a human client; the
+  engine renders only the human player's `Game`. An AI therefore cannot see more than a human in its seat. Cost:
+  every AI simulates the whole game, which is acceptable for a turn-based game.
+
+Alternative considered: a single shared `Game` with per-player view objects. Cheaper to run, but it needs a redesign
+of planning (pending plans as per-player layers on top of shared state) and makes it easy to leak hidden information
+to an AI.
 
 ## Determinism and ordering (main risk)
 
@@ -103,15 +153,16 @@ starts, and "queued for deletion" filtering. The core model makes all three expl
    "`IsQueuedForDeletion` is false" filter becomes the default); the view frees its node later.
 
 Gate for every step: build, all tests, and `Invoke-SaveReplay.ps1 -CheckDeterminism -AllPerspectives` matching the
-baselines. Where an exact reproduction would mean keeping an accidental order (a bug), the step updates the baselines
-deliberately and explains each difference in its PR.
+baselines. Each deviation is decided individually (decision 3): fixed, or — if the current order is an accidental bug
+— accepted as a deliberate change and explained on its own in the PR; never a blanket re-baseline.
 
 ## Migration steps
 
 Each step is a PR (or a short chain), behaviour-preserving unless stated.
 
-0. **Namespaces** (already planned): one namespace per project, `Core`/`Data` aliases, rename the `Data` autoload and
-   the research-definition `Research`. Prerequisite: the steps below add many same-name core types.
+0. **Namespaces and renames** (already planned): one namespace per project, `Core`/`Data` aliases, rename the `Data`
+   autoload, the research-definition `Research` and the `Game` node (→ `GameNode`, with `Game.tscn` and the two
+   inheriting scenes). Prerequisite: the steps below add many same-name core types.
 1. **Core entities, re-homed state.** `Entity`/`Actor`/`Unit`/`Structure` holding what is already core
    (lifecycle, stats, footprint, behaviours, abilities, action economy) plus position, player, rotation, modification
    flags. Nodes get an `Entity` property and delegate; they still subscribe to `EventBus`. Moves the damage/heal/
@@ -123,17 +174,19 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated.
    initialisation order).
 4. **Effects, filters, validation and trigger handlers** to core (their targets are core now). Behaviour wiring
    (triggers, conditional/initial/final effects) moves with them. Medium risk.
-5. **Ability lifecycle and focuses.** Activation, reservation, execution, requeue and cancel to core, local-player
-   intents to a client controller. Focus types move, so their serialized names change: add the old names to
+5. **Ability lifecycle and focuses.** Activation, reservation, execution, requeue and cancel to core, with the
+   local-player parts (intents, own pending plans) behind the `Game`'s perspective. Focus types move, so their serialized names change: add the old names to
    `GameEventTypeBinder.legacyNames` (old saves keep loading) and bump `Constants.GameVersion`. High risk.
-6. **`GameState` and domain events.** Event application moves from `ClientGame` into the core root; `GameContext`
-   moves to core; `EventBus` subscribers switch to domain events one by one, then `EventBus` is deleted;
+6. **`Game` and domain events.** Event application moves from `ClientGame` into the core `Game` (built for the
+   local player); `GameContext` moves to core; `EventBus` subscribers switch to domain events one by one, then `EventBus` is deleted;
    `HasPendingDeferredEvents` and the `Turns` adapter's deferral are removed. High risk (ordering).
-7. **Headless runner.** Run `GameState` from a save or a scripted scenario without Godot: core-level save replay
-   (fast, in `dotnet test`), scenario builders, then the random-player bot. Optional later: server-side simulation
-   for validation.
+7. **Headless runner.** Run `Game`s from a save or a scripted scenario without Godot, one per perspective, with an
+   in-process relay: core-level save replay (fast, in `dotnet test`), scenario builders, then the random-player bot
+   (a `Game` plus an AI controller).
+8. **Optional: server-side `Game`** without perspective that validates incoming events before relaying them
+   (anti-cheat, decision 5).
 
-Rough size: 10–15 PRs. Steps 3, 5 and 6 carry most of the risk; steps 1–2 are mostly mechanical.
+Rough size: 10–15 PRs (without step 8). Steps 3, 5 and 6 carry most of the risk; steps 1–2 are mostly mechanical.
 
 ## Alternatives considered
 
@@ -145,12 +198,4 @@ Rough size: 10–15 PRs. Steps 3, 5 and 6 carry most of the risk; steps 1–2 ar
 
 ## Open questions
 
-1. Name of the core root (`GameState`, `Match`, …): `Game` clashes with the existing `Game` node.
-2. Is moving local-player intents (owner-only requeue, which focuses to send) into a client controller acceptable,
-   i.e. the core never asks "who is the local player"?
-3. Baselines: strict equality in every step, or allowed deliberate updates (with explanations) where the current order
-   is accidental?
-4. Step 5 changes focus type names: OK with the `GameVersion` bump (old saves still load via legacy names)?
-5. Should the server simulate eventually (affects how much of `ServerGame` stays a relay)?
-6. Timing relative to content work and the `camou-infiltration` branch (step 0 touches most files; steps 1–6 touch
-   all rule code).
+None at the moment; new ones are added here as the steps are designed in detail.

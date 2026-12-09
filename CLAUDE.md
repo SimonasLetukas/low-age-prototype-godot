@@ -10,7 +10,7 @@ Deeper reference (read the relevant one before working in that area):
 | Doc | When |
 |---|---|
 | [docs/claude/architecture.md](docs/claude/architecture.md) | Networking, game events, turns, startup, autoloads, layering |
-| [docs/claude/core-entity-model.md](docs/claude/core-entity-model.md) | Proposal (not implemented): core entity/map model, remaining migration steps |
+| [docs/claude/core-entity-model.md](docs/claude/core-entity-model.md) | Agreed design (not implemented yet): core entity/map model, decisions, remaining migration steps |
 | [docs/claude/gameplay-systems.md](docs/claude/gameplay-systems.md) | Abilities / behaviours / effects / validators / filters, implementation status |
 | [docs/claude/data-pipeline.md](docs/claude/data-pipeline.md) | Adding or changing content in `data/`, regenerating `data.json` |
 | [docs/claude/testing.md](docs/claude/testing.md) | Running .NET and Godot-hosted tests, testing strategy and roadmap |

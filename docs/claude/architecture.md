@@ -245,8 +245,8 @@ Plan / status:
     `Buildable<THelper>`), `AbilityReservationResult`. App-side: `AbilityValidatorNode` (checks on entity nodes and
     effect chains) and the activation/execution/requeue lifecycle of `ActiveAbilityNode` (focus queue, reservations,
     phase and action boundaries), which is interleaved with entity nodes, the local player and focus types.
-  - **next: the core entity/map model** (needs a design decision first; proposal for review:
-    [core-entity-model.md](core-entity-model.md)). Everything that is still app-side is
+  - **next: the core entity/map model**, designed in [core-entity-model.md](core-entity-model.md) (decisions of
+    2026-12-09: core root `Game`, one `Game` per perspective, baseline deviations decided one by one; steps 0–8). Everything that is still app-side is
     blocked on the same thing: rules that operate on `EntityNode`/`ActorNode`/`Tiles.TileInstance` objects, which
     core cannot reference. That covers effect chains and their targeting/filters (`Effects`, `EffectNode`s,
     `FilterEvaluator`, `ValidationHandler`, `TriggerHandler`), entity modification flags, the ability activation/
@@ -262,7 +262,8 @@ Plan / status:
     organisation only (replaces "folder = namespace"): all core types in `LowAgeCore`, all data domain types in
     `LowAgeData`, with global aliases `Core = LowAgeCore` / `Data = LowAgeData` so code reads `Data.EndsAt` /
     `Core.EndsAt` (an alias reaches only one namespace, hence the flattening). Requires renaming the game's `Data`
-    autoload (e.g. `ContentData`, it conflicts with the alias) and one of the two data `Research` types (the research
+    autoload (e.g. `ContentData`, it conflicts with the alias), the `Game` node (→ `GameNode`, the core root will be
+    `Game`) and one of the two data `Research` types (the research
     definition, e.g. `ResearchDefinition`; it is serialized without a type name, so `data.json` is unaffected — data
     types are written by simple name, so moving namespaces changes neither `data.json`, its hash nor saves). Then
     replace the per-file aliases and fully qualified names above with `Data.X`; game code uses core types by plain
