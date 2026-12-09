@@ -410,15 +410,6 @@ public abstract partial class ActiveAbilityNode<
     }
 }
 
-public record AbilityReservationResult
-{
-    public required int PlayerStableId { get; init; }
-    public required bool ActionWasReserved { get; init; }
-    public required IList<Payment> ReservedConsumableResources { get; init; }
-
-    public bool IsReservedFor(Player player) => player.StableId == PlayerStableId;
-}
-
 public interface IConsumableAbilityActivationRequest : IAbilityActivationRequest
 {
     bool IsRequeued { get; init; }

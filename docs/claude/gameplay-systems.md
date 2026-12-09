@@ -31,8 +31,9 @@ skipped, which is how not-yet-implemented abilities are hidden):
 | `Toggle` | `ToggleNode` | **Node exists but is not wired** in `PopulateFromBlueprint` |
 | `Produce` | — | **Not implemented** |
 
-Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (generic base: blueprint, cooldown
-`EndsAtNode`, costs, `FocusQueue`, `Disabled`) → `ActiveAbilityNode<...>` (action economy, resource reservation /
+Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (generic base: adapts the core `Ability`,
+which owns the cooldown as a core `EndsAt` (adapted by an `EndsAtNode`), the consumable/non-consumable cost split and
+`Disabled`; the node keeps the `FocusQueue`) → `ActiveAbilityNode<...>` (action economy, resource reservation /
 payment / refunds, requeue between phases, cancellation, "working on" state) → concrete nodes. Each concrete node
 defines nested `ActivationRequest`, `PreProcessingResult`, `Focus` classes.
 
@@ -43,8 +44,11 @@ Post-payment** → **Execute focus** (run effects, start cooldown) → **Requeue
 (refund, remove focus, stop working on it). Execution completion is acknowledged by every client
 (`AbilityExecutionCompletedEvent`) so the server can gate phase/action transitions.
 
-`AbilityValidator` provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`, `ActorHasEnoughAction`,
-`CooldownCompleted`, `HasEnoughConsumableResources`, `EffectsValidatorsPass`, ...). Add new checks there.
+The core `AbilityValidator` (`core/Abilities`) provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`,
+`ActorHasEnoughAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
+`HelpApplicableAndAllowed<THelper>`); add new checks there when they only need core types. Checks that still need
+entity nodes or effect chains are in the app's `AbilityValidatorNode` (`BuildableEntityCanBePlaced`,
+`EffectsValidatorsPass`). `AbilityReservationResult` (what an activation reserved) is core too.
 
 ## Effects (`app/shared/game/effects`)
 

@@ -157,7 +157,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 
 | Layer | Today | Target |
 |---|---|---|
-| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>`/`Buff`/`ExtraAttack`/`Income`/`InterceptDamage` (`LowAgeCore.Behaviours`), `ModificationApplier`/`ModificationRestorer`, `EndsAt`, `Amount`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>`/`Buff`/`ExtraAttack`/`Income`/`InterceptDamage` (`LowAgeCore.Behaviours`), `ModificationApplier`/`ModificationRestorer`, `Ability` + `AbilityValidator` + `AbilityReservationResult` (`LowAgeCore.Abilities`), `EndsAt`, `Amount`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` (`LowAgeCore.Events`) | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
 | Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`, `EffectNode`s, `ValidationHandler`, `FilterEvaluator`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
@@ -172,7 +172,7 @@ engine-side equivalent for nodes is `INodeFromBlueprint`): it takes the blueprin
 and exposes it read-only as `Blueprint`, holding only runtime state on top. One data blueprint type maps to one core
 class, which also takes the blueprint's **name**: `Data X → core X → Godot XNode` (e.g. `EndsAt` → `EndsAt` →
 `EndsAtNode`; nodes keep the `Node` suffix because they live in the global namespace). Today: `EndsAt`, `Stat`/
-`CombatStat`/`AttackStat`, `Amount`, `Behaviour` and its subclasses `Buildable<THelper>` (generic over the helper type), `Buff`,
+`CombatStat`/`AttackStat`, `Amount`, `Ability`, `Behaviour` and its subclasses `Buildable<THelper>` (generic over the helper type), `Buff`,
 `ExtraAttack`, `Income`, `InterceptDamage` (core
 subclasses follow the data blueprint hierarchy). Not blueprint-configured (deliberately
 without it): `ActorStats` (composes the stat objects from a stat list), `StructureFootprint` (uses only part of the
@@ -239,8 +239,24 @@ Plan / status:
     `ActionEconomy`), `Income` (creates its `IncomeProvider`). Each node overrides `CreateBehaviour()`. Stays
     app-side: modification flags (on `EntityNode`), triggers and conditional/initial/final effects (effect chains),
     `HighGround`/`Ascendable` (pathfinding and map).
-  - next: abilities (entity movement,
-    tiles/occupation and high ground stay app-side until the map moves).
+  - ✔ ability state and validation: core `Ability` (cooldown as a core `EndsAt`, disabled state, consumable/
+    non-consumable cost split; `AbilityNode` adapts it), the core `AbilityValidator` with all checks that need only
+    core types (`ActorHasEnoughAction` takes the `ActionEconomy`, `HelpApplicableAndAllowed<THelper>` the core
+    `Buildable<THelper>`), `AbilityReservationResult`. App-side: `AbilityValidatorNode` (checks on entity nodes and
+    effect chains) and the activation/execution/requeue lifecycle of `ActiveAbilityNode` (focus queue, reservations,
+    phase and action boundaries), which is interleaved with entity nodes, the local player and focus types.
+  - **next: the core entity/map model** (needs a design decision first). Everything that is still app-side is
+    blocked on the same thing: rules that operate on `EntityNode`/`ActorNode`/`Tiles.TileInstance` objects, which
+    core cannot reference. That covers effect chains and their targeting/filters (`Effects`, `EffectNode`s,
+    `FilterEvaluator`, `ValidationHandler`, `TriggerHandler`), entity modification flags, the ability activation/
+    execution/requeue lifecycle and focus types (`ActiveAbilityNode`, `*Node.Focus`), placement validity, movement,
+    occupation and high ground (`Tiles`, `HighGroundNode`/`AscendableNode`, pathfinding), `Entities`/`Map` and their
+    `GameContext` services, and `EventBus`. Moving them needs core entity and tile types that own the state
+    (position, size, player, lifecycle, stats, behaviours, abilities) with nodes as views, core query services
+    (`IEntityQueries`, `IMapQueries`, `ITurnQueries` over core types; `GameContext` moving to core), core domain
+    events replacing `EventBus`, and a way to keep the `EventBus`/node-lifecycle handler order deterministic
+    during the transition (the save replay is the safety net). Then scenario builders and the headless random
+    player bot.
   - **namespaces (deferred, do before the core grows much further):** one namespace per project, folders kept for
     organisation only (replaces "folder = namespace"): all core types in `LowAgeCore`, all data domain types in
     `LowAgeData`, with global aliases `Core = LowAgeCore` / `Data = LowAgeData` so code reads `Data.EndsAt` /

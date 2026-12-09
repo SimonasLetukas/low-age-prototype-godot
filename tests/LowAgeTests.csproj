@@ -33,6 +33,7 @@
 
     <ItemGroup>
         <Using Include="Xunit"/>
+        <Using Include="LowAgeCore.Abilities" />
         <Using Include="LowAgeCore.Behaviours" />
         <Using Include="LowAgeCore.Common" />
         <Using Include="LowAgeCore.Entities" />

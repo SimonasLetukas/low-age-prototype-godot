@@ -69,13 +69,13 @@ public partial class InstantNode : ActiveAbilityNode<
             },
             new AbilityValidator.ActorHasEnoughAction
             {
-                Actor = OwnerActor,
+                ActionEconomy = OwnerActor.ActionEconomy,
                 ActionNeeded = CasterConsumesAction,
                 IsRequeued = request.IsRequeued
             },
             new AbilityValidator.CooldownCompleted
             {
-                Cooldown = RemainingCooldown
+                Cooldown = RemainingCooldown.EndsAt
             },
             new AbilityValidator.HasEnoughConsumableResources
             {
@@ -84,7 +84,7 @@ public partial class InstantNode : ActiveAbilityNode<
                 ConsumableCost = ConsumableCost,
                 Player = OwnerActor.Player
             },
-            new AbilityValidator.EffectsValidatorsPass
+            new AbilityValidatorNode.EffectsValidatorsPass
             {
                 Effects = GetEffects()
             }
@@ -113,7 +113,7 @@ public partial class InstantNode : ActiveAbilityNode<
     {
         var effects = GetEffects().ToList();
         var validationResult = AbilityValidator
-            .With([new AbilityValidator.EffectsValidatorsPass { Effects = effects }])
+            .With([new AbilityValidatorNode.EffectsValidatorsPass { Effects = effects }])
             .Validate();
         
         if (Log.DebugEnabled)

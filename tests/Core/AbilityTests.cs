@@ -1,0 +1,152 @@
+using FluentAssertions;
+using LowAgeCommon;
+using LowAgeData.Domain.Abilities;
+using LowAgeData.Domain.Behaviours;
+using LowAgeData.Domain.Common;
+using LowAgeData.Domain.Researches;
+using LowAgeData.Domain.Resources;
+using EndsAt = LowAgeData.Domain.Common.Durations.EndsAt;
+
+namespace LowAgeTests.Core;
+
+using Ability = LowAgeCore.Abilities.Ability;
+
+/// <summary>
+/// Core ability state and the core ability validator items.
+/// </summary>
+public class AbilityTests
+{
+    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Revelators]);
+    private readonly ResearchState _research = new(CoreTestData.Blueprint, [CoreTestData.Revelators]);
+
+    private Ability Create(EndsAt? cooldown = null, IList<Payment>? cost = null) => new(
+        new Instant(new AbilityId("test-ability"), TurnPhase.Action, "Test", "", "", [],
+            cooldown: cooldown, cost: cost),
+        _resources);
+
+    [Fact]
+    public void New_ShouldSplitTheCost_AndHaveACompletedCooldown()
+    {
+        var sut = Create(EndsAt.EndOf.Next.ActionPhase,
+            [new Payment(ResourceId.Scraps, 3), new Payment(ResourceId.Celestium, 2)]);
+
+        sut.ConsumableCost.Should().ContainSingle().Which.Resource.Should().Be(ResourceId.Scraps);
+        sut.NonConsumableCost.Should().ContainSingle().Which.Resource.Should().Be(ResourceId.Celestium);
+        sut.Cooldown.HasCompleted().Should().BeTrue();
+        sut.Blueprint.Id.Should().Be(new AbilityId("test-ability"));
+    }
+
+    [Fact]
+    public void StartCooldown_ShouldBlockActivation_UntilItCompletes()
+    {
+        var sut = Create(EndsAt.EndOf.This.ActionPhase);
+        var validator = new AbilityValidator.CooldownCompleted { Cooldown = sut.Cooldown };
+
+        sut.StartCooldown();
+        validator.Validate().IsValid.Should().BeFalse();
+        validator.Validate().Message.Should().Contain("remaining: end of 1 action phases");
+
+        sut.Cooldown.OnPhaseEnded(TurnPhase.Action);
+        validator.Validate().IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void SetDisabled_ShouldToggleDisabled()
+    {
+        var sut = Create();
+
+        sut.SetDisabled(true);
+        sut.Disabled.Should().BeTrue();
+        sut.SetDisabled(false);
+        sut.Disabled.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Validator_ShouldReturnTheFirstFailure()
+    {
+        var result = AbilityValidator.With([
+            new AbilityValidator.CorrectTurnPhase
+                { CurrentTurnPhase = TurnPhase.Action, RequiredTurnPhase = TurnPhase.Action, IsRequeued = false },
+            new AbilityValidator.TargetWithinArea
+                { AvailablePositions = [new Vector2Int(1, 1)], TargetPositions = [new Vector2Int(2, 2)] },
+            new AbilityValidator.CorrectTurnPhase
+                { CurrentTurnPhase = TurnPhase.Planning, RequiredTurnPhase = TurnPhase.Action, IsRequeued = false },
+        ]).Validate();
+
+        result.Message.Should().Be("Target must be within the allowed range.");
+    }
+
+    [Fact]
+    public void CorrectTurnPhase_ShouldAllowRequeuedActivations_InAnyPhase()
+    {
+        new AbilityValidator.CorrectTurnPhase
+                { CurrentTurnPhase = TurnPhase.Planning, RequiredTurnPhase = TurnPhase.Action, IsRequeued = true }
+            .Validate().IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ActorHasEnoughAction_ShouldNeedAnAbilityAction_UnlessRequeuedOrNotNeeded()
+    {
+        var economy = new ActionEconomy();
+        economy.Restore(TurnPhase.Action, false);
+        economy.UsedAbilityAction();
+
+        new AbilityValidator.ActorHasEnoughAction { ActionEconomy = economy, ActionNeeded = true, IsRequeued = false }
+            .Validate().IsValid.Should().BeFalse();
+        new AbilityValidator.ActorHasEnoughAction { ActionEconomy = economy, ActionNeeded = true, IsRequeued = true }
+            .Validate().IsValid.Should().BeTrue();
+        new AbilityValidator.ActorHasEnoughAction { ActionEconomy = economy, ActionNeeded = false, IsRequeued = false }
+            .Validate().IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void HasEnoughConsumableResources_ShouldCheckTheStockpile()
+    {
+        IList<Payment> cost = [new Payment(ResourceId.Scraps, 3)];
+        var validator = new AbilityValidator.HasEnoughConsumableResources
+        {
+            UseConsumableResources = true, ConsumableCost = cost, Player = CoreTestData.Revelators,
+            Resources = _resources
+        };
+
+        validator.Validate().IsValid.Should().BeFalse();
+        _resources.StartPlanningPhase(turn: 1);
+        validator.Validate().IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void PlayerHasResearch_ShouldNameTheMissingResearch()
+    {
+        var result = new AbilityValidator.PlayerHasResearch
+        {
+            Player = CoreTestData.Revelators, ResearchNeeded = [ResearchId.Revelators.PoisonedSlits],
+            Research = _research
+        }.Validate();
+
+        result.IsValid.Should().BeFalse();
+        result.Message.Should().Contain("Poisoned Slits");
+    }
+
+    [Fact]
+    public void HelpApplicableAndAllowed_ShouldAllowStarting_AndRejectHelpingTwice()
+    {
+        var progress = new Buildable<string>(new Buildable(new BehaviourId("b"), "", "", ""), _resources);
+        progress.SetTotalCost([new Payment(ResourceId.Celestium, 10)]);
+        AbilityValidator.HelpApplicableAndAllowed<string> Validator(string helper) => new()
+        {
+            Progress = progress, Helper = helper, HelpingAllowed = true,
+            NonConsumableStockpile = [new Payment(ResourceId.Celestium, 2)], IsRequeued = false
+        };
+
+        Validator("builder").Validate().IsValid.Should().BeTrue("nobody is building yet");
+        progress.Helpers["builder"] = 1f;
+
+        Validator("builder").Validate().Message.Should().Be("Already working on this.");
+        Validator("helper").Validate().IsValid.Should().BeTrue();
+        new AbilityValidator.HelpApplicableAndAllowed<string>
+            {
+                Progress = null, Helper = "x", HelpingAllowed = true, NonConsumableStockpile = [], IsRequeued = false
+            }
+            .Validate().Message.Should().Be("This entity cannot be built!");
+    }
+}
