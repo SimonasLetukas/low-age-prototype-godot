@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Common.Flags;
 
 public static class FilterEvaluator
 {

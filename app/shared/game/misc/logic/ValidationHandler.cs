@@ -1,9 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Logic;
 using Newtonsoft.Json;
 
 public class ValidationHandler
@@ -130,7 +127,7 @@ public class ValidationHandler
             .ToHashSet();
         var conditionedBehaviourId = behaviourCondition.ConditionedBehaviour;
         var counter = behaviours.Count(b => b.BlueprintId.Equals(conditionedBehaviourId));
-        var data = Data.Instance.Blueprint.Behaviours.First(b => b.Id.Equals(conditionedBehaviourId));
+        var data = ContentData.Instance.Blueprint.Behaviours.First(b => b.Id.Equals(conditionedBehaviourId));
         
         if (behaviourCondition.ConditionFlag.Equals(ConditionFlag.Exists))
             return counter > 0
@@ -245,7 +242,7 @@ public class ValidationHandler
             .ToHashSet();
         var targetedByAbilityId = targetedAbilityCondition.TargetedBy;
         var counter = abilities.Count(b => b.Id.Equals(targetedByAbilityId));
-        var data = Data.Instance.Blueprint.Abilities.First(b => b.Id.Equals(targetedByAbilityId));
+        var data = ContentData.Instance.Blueprint.Abilities.First(b => b.Id.Equals(targetedByAbilityId));
         
         if (targetedAbilityCondition.ConditionFlag.Equals(ConditionFlag.Exists))
             return counter > 0

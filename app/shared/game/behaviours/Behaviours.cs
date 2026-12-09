@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
 
 public partial class Behaviours : Node2D
 {
@@ -48,7 +46,7 @@ public partial class Behaviours : Node2D
 
     public void AddOnBuildBehaviour(BehaviourId onBuildBehaviourId)
     {
-        var allBehaviours = Data.Instance.Blueprint.Behaviours;
+        var allBehaviours = ContentData.Instance.Blueprint.Behaviours;
         var blueprint = allBehaviours.FirstOrDefault(x => x.Id.Equals(onBuildBehaviourId));
         if (blueprint is not Buildable buildable)
             return;
@@ -58,7 +56,7 @@ public partial class Behaviours : Node2D
 
     public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, Effects history)
     {
-        var allBehaviours = Data.Instance.Blueprint.Behaviours;
+        var allBehaviours = ContentData.Instance.Blueprint.Behaviours;
         foreach (var behaviourBlueprint in allBehaviours.Join(behaviourIds.Distinct(), ability => ability.Id, 
                      id => id, (ability, id) => ability))
         {
@@ -68,7 +66,7 @@ public partial class Behaviours : Node2D
 
     public void AddBehaviour(BehaviourId behaviourId, Effects history)
     {
-        var allBehaviours = Data.Instance.Blueprint.Behaviours;
+        var allBehaviours = ContentData.Instance.Blueprint.Behaviours;
         var behaviourBlueprint = allBehaviours.FirstOrDefault(x => x.Id.Equals(behaviourId));
         AddBehaviour(behaviourBlueprint, history);
     }
@@ -83,26 +81,26 @@ public partial class Behaviours : Node2D
     }
 
     /// <b>Avoid calling directly</b>, use other overloads instead. Method is public to make automated testing easier.
-    public void AddBehaviour(LowAgeData.Domain.Behaviours.Behaviour behaviourBlueprint, Effects history)
+    public void AddBehaviour(Data.Behaviour behaviourBlueprint, Effects history)
     {
         var addedBehaviour = behaviourBlueprint switch
         {
-            Ascendable ascendable 
+            Data.Ascendable ascendable 
                 => AscendableNode.InstantiateAsChild(ascendable, this, history, Parent),
             
-            Buff buff 
+            Data.Buff buff 
                 => BuffNode.InstantiateAsChild(buff, this, history, Parent),
             
-            ExtraAttack extraAttack 
+            Data.ExtraAttack extraAttack 
                 => ExtraAttackNode.InstantiateAsChild(extraAttack, this, history, Parent),
             
-            HighGround highGround 
+            Data.HighGround highGround 
                 => HighGroundNode.InstantiateAsChild(highGround, this, history, Parent),
             
-            Income income 
+            Data.Income income 
                 => IncomeNode.InstantiateAsChild(income, this, history, Parent),
             
-            InterceptDamage interceptDamage 
+            Data.InterceptDamage interceptDamage 
                 => InterceptDamageNode.InstantiateAsChild(interceptDamage, this, history, Parent),
             
             _ => (BehaviourNode)null

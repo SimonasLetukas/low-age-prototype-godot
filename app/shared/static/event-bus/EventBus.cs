@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using LowAgeData.Domain.Common;
 using LowAgeCommon;
 using MultipurposePathfinding;
 
@@ -29,7 +28,6 @@ public partial class EventBus : Node
 
     #region Events
 
-    
     public event Action<int, TurnPhase> PhaseStarted = delegate { };
     public void RaisePhaseStarted(int turn, TurnPhase phase) => PhaseStarted(turn, phase);
     
@@ -45,13 +43,11 @@ public partial class EventBus : Node
     public event Action<IList<ActorNode>> InitiativeQueueUpdated = delegate { };
     public void RaiseInitiativeQueueUpdated(IList<ActorNode> actors) => InitiativeQueueUpdated(actors);
 
-    
     public event Action<EntityNode> EntityPlaced = delegate { };
     public void RaiseEntityPlaced(EntityNode entity) => EntityPlaced(entity);
 
     public event Action<EntityNode, bool> EntityRevealedUpdated = delegate { };
     public void RaiseEntityRevealedUpdated(EntityNode entity, bool isRevealed) => EntityRevealedUpdated(entity, isRevealed);
-    
 
     public event Action<UnitNode, float> UnitMoved = delegate { };
     public void RaiseUnitMoved(UnitNode unit, float movementSpent) => UnitMoved(unit, movementSpent);
@@ -89,21 +85,13 @@ public partial class EventBus : Node
     public void RaiseResourcesGained(Player player, IList<Payment> resourcesGained) 
         => ResourcesGained(player, resourcesGained);
 
-    
-
     public event Action<Player, IList<Payment>, bool> ResourcesSpent = delegate { };
     public void RaiseResourcesSpent(Player player, IList<Payment> resourcesSpent, bool isRefund) 
         => ResourcesSpent(player, resourcesSpent, isRefund);
-    
-    
-    
+
     public event Action<IncomeProvider, IList<Payment>> IncomeProviderPaymentUpdated = delegate { };
     public void RaiseIncomeProviderPaymentUpdated(IncomeProvider provider, IList<Payment> updatedPayment) => IncomeProviderPaymentUpdated(provider, updatedPayment);
 
-    
-    
-    
-    
     public event Action<Player> GameLost = delegate { };
     public void RaiseGameLost(Player player) => GameLost(player);
 

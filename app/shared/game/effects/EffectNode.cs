@@ -2,9 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Effects;
 
 public abstract class EffectNode(
     Effects history, 

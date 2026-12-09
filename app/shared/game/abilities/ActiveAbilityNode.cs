@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
 
 /// <summary>
@@ -408,15 +407,6 @@ public abstract partial class ActiveAbilityNode<
         
         CancelActivations();
     }
-}
-
-public record AbilityReservationResult
-{
-    public required int PlayerStableId { get; init; }
-    public required bool ActionWasReserved { get; init; }
-    public required IList<Payment> ReservedConsumableResources { get; init; }
-
-    public bool IsReservedFor(Player player) => player.StableId == PlayerStableId;
 }
 
 public interface IConsumableAbilityActivationRequest : IAbilityActivationRequest

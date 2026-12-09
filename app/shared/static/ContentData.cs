@@ -2,19 +2,17 @@ using System;
 using System.Linq;
 using Godot;
 using LowAgeData;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Researches;
 using Newtonsoft.Json;
 using FileAccess = Godot.FileAccess;
 
 /// <summary>
 /// Handles game data blueprint.
 /// </summary>
-public partial class Data : Node
+public partial class ContentData : Node
 {
     public event Action<Save> SaveUpdated = delegate { };
     
-    public static Data Instance = null!;
+    public static ContentData Instance = null!;
 
     public Blueprint Blueprint { get; private set; } = null!;
     public string BlueprintHash { get; private set; } = null!;
@@ -53,12 +51,12 @@ public partial class Data : Node
         })!;
     }
 
-    public Research GetResearchBlueprintById(ResearchId id) => Blueprint.Researches.First(x => x.Id.Equals(id));
+    public ResearchDefinition GetResearchBlueprintById(ResearchId id) => Blueprint.Researches.First(x => x.Id.Equals(id));
 
-    public Entity GetEntityBlueprintById(EntityId id)
+    public Data.Entity GetEntityBlueprintById(EntityId id)
     {
         return (Blueprint.Entities.Units.FirstOrDefault(x => x.Id.Equals(id)) 
-                ?? Blueprint.Entities.Structures.FirstOrDefault(x => x.Id.Equals(id)) as Entity) 
+                ?? Blueprint.Entities.Structures.FirstOrDefault(x => x.Id.Equals(id)) as Data.Entity) 
                ?? Blueprint.Entities.Doodads.First(x => x.Id.Equals(id));
     }
     

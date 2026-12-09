@@ -1,7 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Logic;
-
-namespace LowAgeData.Domain.Effects
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Moves target in a line extrapolated from source location and current location

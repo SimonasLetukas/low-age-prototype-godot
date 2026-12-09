@@ -2,12 +2,8 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Tiles;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Researches;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 
@@ -133,7 +129,7 @@ public partial class ClientMap : Map, IMapQueries
 
 	private void InitializePathfinding(ICollection<(Vector2Int, TileId)> tiles)
 	{
-		var blueprint = Data.Instance.Blueprint;
+		var blueprint = ContentData.Instance.Blueprint;
 		var initialPositionsAndTerrainIndexes = tiles
 			.Select(x => (x.Item1, new DijkstraMap.Terrain(blueprint.Tiles
 				.First(y => y.Id.Equals(x.Item2)).Terrain.ToIndex())))

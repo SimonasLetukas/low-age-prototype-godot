@@ -1,12 +1,10 @@
 using LowAgeCommon;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Factions;
 
-namespace LowAgeData.Domain.Researches;
+namespace LowAgeData;
 
-public class Research : IDisplayable
+public class ResearchDefinition : IDisplayable
 {
-    public Research(
+    public ResearchDefinition(
         ResearchId id,
         string displayName,
         string description,

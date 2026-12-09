@@ -1,6 +1,6 @@
 using System;
 
-namespace LowAgeCore.Common;
+namespace LowAgeCore;
 
 /// <summary>
 /// <see cref="Random"/> with synchronized seed between server and all clients.
