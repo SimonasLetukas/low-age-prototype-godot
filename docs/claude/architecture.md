@@ -270,6 +270,12 @@ Plan / status:
     (`CreateEntity()`), exposes it (`EntityNode.Entity`, `ActorNode.Actor`, `UnitNode.Unit`, `StructureNode.Structure`)
     and delegates its properties to it. Still on the nodes: behaviours, abilities, working-on, the damage pipeline
     (needs behaviour interception and effect chains) and everything map-related.
+  - ✔ step 2, entity registry and initiative: core `EntityRegistry` (`GameContext.EntityRegistry`; `Entities` adds
+    and removes core entities in step with its node map, so the dictionary-based enumeration order is the same) and
+    core `InitiativeOrder` (initiative roll, ordering and the rotating player priority for ties; generic over the
+    actor type, `Entities` passes its nodes and the "working on a planning action" exclusion). `IEntityQueries` still
+    returns nodes until effects and abilities move; a core `ITargetable` follows with the core map (the app's
+    `ITargetable` still carries the abilities targeting it).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

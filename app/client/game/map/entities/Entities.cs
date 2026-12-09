@@ -28,7 +28,7 @@ public partial class Entities : Node2D, IEntityQueries
     private EntityRenderers _renderers = null!;
     private Node2D _units = null!;
     private Node2D _structures = null!;
-    private PlayerPriority _playerPriority = null!;
+    private InitiativeOrder _initiativeOrder = null!;
 
     private readonly Dictionary<Guid, EntityNode> _entitiesByIds = new();
     private readonly List<EntityNode> _entitiesBeingDestroyed = [];
@@ -51,10 +51,7 @@ public partial class Entities : Node2D, IEntityQueries
     
     public void Initialize()
     {
-        _playerPriority = new PlayerPriority
-        {
-            Queue = Players.Instance.GetAll().OrderBy(x => x.StableId).ToList(),
-        };
+        _initiativeOrder = new InitiativeOrder(Players.Instance.GetAll());
         
     }
 
@@ -180,14 +177,13 @@ public partial class Entities : Node2D, IEntityQueries
 
     public IList<ActorNode> GetActorsSortedByInitiative()
     {
-        var deterministicInitiative = Config.Instance.DeterministicInitiative;
-        var actorsGroupedBySortedInitiative = GetActorInitiativeMap()
-            .OrderByDescending(pair => deterministicInitiative ? (int)pair.Value : pair.Value)
-            .ThenBy(pair => pair.Key.CreationToken)
-            .GroupBy(pair => deterministicInitiative ? (int)pair.Value : pair.Value)
-            .Select(group => group.Select(pair => pair.Key));
-
-        var finalOrder = ResolveIdenticalInitiatives(actorsGroupedBySortedInitiative);
+        var finalOrder = _initiativeOrder.Sort(
+            _entitiesByIds.Values.OfType<ActorNode>(),
+            actor => actor.Actor,
+            actor => _entitiesBeingDestroyed.Contains(actor)
+                     || actor.WorkingOn.Any(ability => ability.ConsumesAction
+                                                       && ability.Timing.Equals(TurnPhase.Planning)),
+            Config.Instance.DeterministicInitiative);
         
         if (Log.DebugEnabled)
             Log.Info(nameof(Entities), nameof(GetActorsSortedByInitiative), 
@@ -565,6 +561,7 @@ public partial class Entities : Node2D, IEntityQueries
         if (instanceId != null)
             entity.InstanceId = (Guid)instanceId;
         _entitiesByIds[entity.InstanceId] = entity;
+        _context.EntityRegistry.Add(entity.Entity);
 
         entity.SetCost(cost);
         
@@ -590,81 +587,6 @@ public partial class Entities : Node2D, IEntityQueries
         return unit;
     }
     
-    private Dictionary<ActorNode, float> GetActorInitiativeMap()
-    {
-        var deterministicInitiative = Config.Instance.DeterministicInitiative;
-        var entityInitiativeMap = new Dictionary<ActorNode, float>();
-        
-        foreach (var entity in _entitiesByIds.Values.OrderBy(e => e.CreationToken))
-        {
-            if (_entitiesBeingDestroyed.Contains(entity))
-                continue;
-            
-            if (entity is not ActorNode actor 
-                || actor.HasInitiative is false 
-                || actor.IsCompleted() is false
-                || actor.WorkingOn.Any(ability => ability.ConsumesAction 
-                                                  && ability.Timing.Equals(TurnPhase.Planning)))
-                continue;
-
-            var initiativeBonus = (actor.Initiative!.MaxAmount - actor.Initiative!.CurrentAmount) / 1.5f;
-
-            var initiative = deterministicInitiative 
-                ? actor.Initiative!.MaxAmount 
-                : Mathf.Max((float)Dice.RollMultiple(19, actor.Initiative!.MaxAmount).Sum() / 10 
-                            + initiativeBonus, 0);
-
-            actor.Initiative.Apply(Change.SetCurrent, initiative);
-            
-            if (Log.DebugEnabled)
-                Log.Info(nameof(Entities), nameof(GetActorInitiativeMap), 
-                    $"{actor} {nameof(initiative)} {initiative}. {nameof(actor.WorkingOn)}: " +
-                         $"{string.Join(", ", actor.WorkingOn.Select(w => w.Ability.DisplayName))}");
-            
-            entityInitiativeMap[actor] = initiative;
-        }
-        
-        return entityInitiativeMap;
-    }
-
-    private List<ActorNode> ResolveIdenticalInitiatives(
-        IEnumerable<IEnumerable<ActorNode>> entitiesGroupedBySortedInitiative)
-    {
-        var finalOrder = new List<ActorNode>();
-
-        foreach (var group in entitiesGroupedBySortedInitiative)
-        {
-            var entitiesByPlayer = new Dictionary<Player, List<ActorNode>>();
-            foreach (var entity in group)
-            {
-                if (entitiesByPlayer.ContainsKey(entity.Player) is false)
-                    entitiesByPlayer[entity.Player] = [];
-                
-                entitiesByPlayer[entity.Player].Add(entity);
-            }
-
-            while (entitiesByPlayer.Values.Any(entities => entities.Count > 0))
-            {
-                var uniquePlayerEntityGroup = new List<ActorNode>();
-                foreach (var player in entitiesByPlayer.Keys
-                             .Where(player => entitiesByPlayer[player].Count > 0)
-                             .OrderBy(player => player.StableId))
-                {
-                    uniquePlayerEntityGroup.Add(entitiesByPlayer[player].First());
-                    entitiesByPlayer[player].RemoveAt(0);
-                }
-
-                uniquePlayerEntityGroup.Sort((entityA, entityB) => 
-                    _playerPriority.Compare(entityA.Player, entityB.Player));
-                _playerPriority.Rotate();
-                
-                finalOrder.AddRange(uniquePlayerEntityGroup);
-            }
-        }
-
-        return finalOrder;
-    }
-
     private void OnEntityFinishedMoving(EntityNode entity)
     {
         EntityMoving = false;
@@ -702,26 +624,10 @@ public partial class Entities : Node2D, IEntityQueries
             actor.Abilities.ExecutionRequested -= OnAbilityExecutionRequested;
 
         _entitiesByIds.Remove(entity.InstanceId);
+        _context.EntityRegistry.Remove(entity.Entity);
         _entitiesBeingDestroyed.Remove(entity);
     }
     
     private void OnEntityRevealedUpdated(EntityNode entity, bool isRevealed) 
         => EventBus.Instance.RaiseEntityRevealedUpdated(entity, isRevealed);
-
-    private class PlayerPriority
-    {
-        public required IList<Player> Queue { private get; init; }
-
-        public int Compare(Player p1, Player p2) => Queue.IndexOf(p1).CompareTo(Queue.IndexOf(p2));
-
-        public void Rotate()
-        {
-            if (Queue.Count < 1)
-                return;
-            
-            var firstPlayer = Queue.First();
-            Queue.RemoveAt(0);
-            Queue.Add(firstPlayer);
-        }
-    }
 }
