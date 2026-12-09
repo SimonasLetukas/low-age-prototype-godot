@@ -264,6 +264,12 @@ Plan / status:
     same node path on client and server) and the data research definition `Research` to `ResearchDefinition` (the
     ability `Research` keeps its name, it is serialized by name in `data.json`). `data.json`, its hash and saves are
     unchanged (data types are serialized by simple name).
+  - ✔ step 1, core entities: `Entity` → `Actor` → `Unit`/`Structure` (`core/Entities`) own the entity state (instance
+    id, creation token, player, primary position, size, lifecycle, modification flags; actors: stats, action economy,
+    attributes, rotation, heal rule; structures: footprint). Each node creates its core entity in `SetBlueprint`
+    (`CreateEntity()`), exposes it (`EntityNode.Entity`, `ActorNode.Actor`, `UnitNode.Unit`, `StructureNode.Structure`)
+    and delegates its properties to it. Still on the nodes: behaviours, abilities, working-on, the damage pipeline
+    (needs behaviour interception and effect chains) and everything map-related.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

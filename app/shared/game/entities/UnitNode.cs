@@ -6,11 +6,11 @@ using LowAgeCommon.Extensions;
 using MultipurposePathfinding;
 using CombatStat = LowAgeCore.CombatStat;
 
-public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
+public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
 {
     private const string ScenePath = @"res://app/shared/game/entities/UnitNode.tscn";
     public static UnitNode Instance() => CachedResources.Instantiate<UnitNode>(ScenePath);
-    public static UnitNode InstantiateAsChild(Unit blueprint, Node parentNode, Player player, GameContext context)
+    public static UnitNode InstantiateAsChild(Data.Unit blueprint, Node parentNode, Player player, GameContext context)
     {
         var unit = Instance();
         unit.Context = context;
@@ -31,7 +31,7 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
         ? GetHighestTiles(EntityOccupyingPositions).WhereNotNull().ToList()
         : base.EntityOccupyingTiles; 
 
-    private Unit Blueprint { get; set; } = null!;
+    private Data.Unit Blueprint { get; set; } = null!;
     
     public override void _Ready()
     {
@@ -47,11 +47,15 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
         base._ExitTree();
     }
 
-    public void SetBlueprint(Unit blueprint)
+    public Core.Unit Unit => (Core.Unit)Entity;
+
+    protected override Core.Entity CreateEntity(Data.Entity blueprint) 
+        => new Core.Unit((Data.Unit)blueprint, Player, InstanceId);
+
+    public void SetBlueprint(Data.Unit blueprint)
     {
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
-        EntitySize = Vector2Int.One * Blueprint.Size;
 
         RestoreMovement();
         Renderer.Initialize(this, true);

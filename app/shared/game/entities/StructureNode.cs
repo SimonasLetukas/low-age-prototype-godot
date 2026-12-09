@@ -6,11 +6,11 @@ using LowAgeCommon.Extensions;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 
-public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Structure>
+public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Data.Structure>
 {
     private const string ScenePath = @"res://app/shared/game/entities/StructureNode.tscn";
     public static StructureNode Instance() => CachedResources.Instantiate<StructureNode>(ScenePath);
-    public static StructureNode InstantiateAsChild(Structure blueprint, Node parentNode, Player player, GameContext context)
+    public static StructureNode InstantiateAsChild(Data.Structure blueprint, Node parentNode, Player player, GameContext context)
     {
         var structure = Instance();
         structure.Context = context;
@@ -25,7 +25,8 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Struct
     public override Area RelativeSize => Footprint.RelativeSize;
     public string? FlattenedSprite { get; private set; }
     public Vector2? FlattenedCenterOffset { get; private set; }
-    public StructureFootprint Footprint { get; private set; } = null!;
+    public Core.Structure Structure => (Core.Structure)Entity;
+    public StructureFootprint Footprint => Structure.Footprint;
     public Vector2Int CenterPoint => Footprint.CenterPoint;
     public IList<Area> WalkableAreasBlueprint => Footprint.WalkableAreas;
     public IEnumerable<Area> WalkableAreas => Footprint.WalkableAreasAt(EntityPrimaryPosition);
@@ -33,14 +34,12 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Struct
     public IEnumerable<Vector2Int> WalkablePositions => Footprint.WalkablePositionsAt(EntityPrimaryPosition);
     public IEnumerable<Vector2Int> NonWalkablePositions => EntityOccupyingPositions.Except(WalkablePositions);
 
-    private Structure Blueprint { get; set; } = null!;
+    private Data.Structure Blueprint { get; set; } = null!;
     
-    public void SetBlueprint(Structure blueprint)
+    public void SetBlueprint(Data.Structure blueprint)
     {
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
-        Footprint = new StructureFootprint(blueprint);
-        EntitySize = Footprint.Size;
         FlattenedSprite = blueprint.FlattenedSprite;
         FlattenedCenterOffset = Blueprint.FlattenedCenterOffset?.ToGodotVector2();
 
@@ -55,14 +54,10 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Struct
             base.SetRevealed(to);
     }
 
-    public override void Rotate()
-    {
-        Footprint.RotateClockwise();
-        EntitySize = Footprint.Size;
-        Renderer.AdjustToRelativeSize(RelativeSize);
-        
-        base.Rotate();
-    }
+    protected override void OnRotated() => Renderer.AdjustToRelativeSize(RelativeSize);
+
+    protected override Core.Entity CreateEntity(Data.Entity blueprint) 
+        => new Core.Structure((Data.Structure)blueprint, Player, InstanceId);
 
     public override bool CanBeMovedOnAt(Point point, Team forTeam)
     {

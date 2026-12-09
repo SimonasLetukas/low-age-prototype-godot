@@ -13,7 +13,7 @@ public class StructureFootprintTests
     private static StructureFootprint Create(Vector2Int size, Vector2Int centerPoint, IEnumerable<Area> walkableAreas)
         => new(new Fixture()
             .Customize(new AutoMoqCustomization { ConfigureMembers = true })
-            .For<Structure>()
+            .For<Data.Structure>()
             .With(x => x.Size, size)
             .With(x => x.CenterPoint, centerPoint)
             .With(x => x.WalkableAreas, walkableAreas.ToList())

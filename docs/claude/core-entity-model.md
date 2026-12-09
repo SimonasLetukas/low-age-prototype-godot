@@ -157,7 +157,8 @@ baselines. Each deviation is decided individually (decision 3): fixed, or — if
 
 ## Migration steps
 
-Each step is a PR (or a short chain), behaviour-preserving unless stated.
+Each step is a PR (or a short chain), behaviour-preserving unless stated. Progress is tracked in architecture.md
+"Layering".
 
 0. **Namespaces and renames** (already planned): one namespace per project, `Core`/`Data` aliases, rename the `Data`
    autoload, the research-definition `Research` and the `Game` node (→ `GameNode`, with `Game.tscn` and the two

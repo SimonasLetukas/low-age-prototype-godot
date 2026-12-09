@@ -142,7 +142,7 @@ public partial class Entities : Node2D, IEntityQueries
         .ToList();
     
     private void PlaceEntityUntilSuccessful(
-        Entity blueprint,
+        Data.Entity blueprint,
         Vector2Int seedPosition,
         IsometricRotation facing,
         Vector2 mapCenter,
@@ -501,7 +501,7 @@ public partial class Entities : Node2D, IEntityQueries
     /// <summary>
     /// Used for initializing starting entities
     /// </summary>
-    private EntityNode? PlaceEntity(Entity entityBlueprint, Vector2Int mapPosition, IsometricRotation rotation)
+    private EntityNode? PlaceEntity(Data.Entity entityBlueprint, Vector2Int mapPosition, IsometricRotation rotation)
     {
         var playerId = Players.Instance.Current;
         var entity = InstantiateEntity(entityBlueprint, playerId, []);
@@ -549,13 +549,13 @@ public partial class Entities : Node2D, IEntityQueries
         return placedSuccessfully;
     }
 
-    private EntityNode InstantiateEntity(Entity entityBlueprint, Player player, IList<Payment> cost, 
+    private EntityNode InstantiateEntity(Data.Entity entityBlueprint, Player player, IList<Payment> cost, 
         Guid? instanceId = null)
     {
         EntityNode entity = entityBlueprint switch
         {
-            Structure structure => InstantiateStructure(structure, player),
-            Unit unit => InstantiateUnit(unit, player),
+            Data.Structure structure => InstantiateStructure(structure, player),
+            Data.Unit unit => InstantiateUnit(unit, player),
             _ => throw new ArgumentOutOfRangeException($"No possible cast for entity '{entityBlueprint.Id}'")
         };
 
@@ -571,7 +571,7 @@ public partial class Entities : Node2D, IEntityQueries
         return entity;
     }
 
-    private StructureNode InstantiateStructure(Structure structureBlueprint, Player player)
+    private StructureNode InstantiateStructure(Data.Structure structureBlueprint, Player player)
     {
         var structure = StructureNode.InstantiateAsChild(structureBlueprint, _structures, player, _context);
 
@@ -580,7 +580,7 @@ public partial class Entities : Node2D, IEntityQueries
         return structure;
     }
 
-    private UnitNode InstantiateUnit(Unit unitBlueprint, Player player)
+    private UnitNode InstantiateUnit(Data.Unit unitBlueprint, Player player)
     {
         var unit = UnitNode.InstantiateAsChild(unitBlueprint, _units, player, _context);
 

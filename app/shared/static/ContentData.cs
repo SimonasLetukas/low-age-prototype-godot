@@ -53,10 +53,10 @@ public partial class ContentData : Node
 
     public ResearchDefinition GetResearchBlueprintById(ResearchId id) => Blueprint.Researches.First(x => x.Id.Equals(id));
 
-    public Entity GetEntityBlueprintById(EntityId id)
+    public Data.Entity GetEntityBlueprintById(EntityId id)
     {
         return (Blueprint.Entities.Units.FirstOrDefault(x => x.Id.Equals(id)) 
-                ?? Blueprint.Entities.Structures.FirstOrDefault(x => x.Id.Equals(id)) as Entity) 
+                ?? Blueprint.Entities.Structures.FirstOrDefault(x => x.Id.Equals(id)) as Data.Entity) 
                ?? Blueprint.Entities.Doodads.First(x => x.Id.Equals(id));
     }
     

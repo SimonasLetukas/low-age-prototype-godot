@@ -24,7 +24,7 @@ public class StructureFootprint
     /// </summary>
     public Area RelativeSize => Size.Except(WalkablePositions);
 
-    public StructureFootprint(Structure blueprint)
+    public StructureFootprint(Data.Structure blueprint)
     {
         Size = blueprint.Size;
         CenterPoint = blueprint.CenterPoint;
