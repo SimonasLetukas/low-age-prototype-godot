@@ -1,10 +1,6 @@
 using System;
-using LowAgeCore.Common;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Modifications;
-using Data = LowAgeData.Domain.Common;
 
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 /// <summary>
 /// Runtime value of a <see cref="Data.CombatStat"/> (health, shields, armour, movement, initiative, vision).

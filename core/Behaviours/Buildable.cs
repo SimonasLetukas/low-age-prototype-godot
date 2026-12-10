@@ -1,13 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeCore.Common;
-using LowAgeCore.Players;
-using LowAgeCore.Resources;
-using LowAgeData.Domain.Common;
-using Data = LowAgeData.Domain.Behaviours;
 
-namespace LowAgeCore.Behaviours;
+namespace LowAgeCore;
 
 /// <summary>
 /// Progress of an entity being built (the <see cref="Data.Buildable"/> behaviour): its cost, what has been paid so far and the helpers
