@@ -1,91 +1,24 @@
-﻿using System.Collections.Generic;
-using System.Linq;
 using Godot;
-using LowAgeData.Domain.Behaviours;
-using LowAgeCommon;
-using LowAgeCommon.Extensions;
-using MultipurposePathfinding;
 
-public partial class HighGroundNode : BehaviourNode, INodeFromBlueprint<HighGround>, IPathfindingUpdatable
+/// <summary>
+/// View of a core <see cref="Core.HighGround"/>: adds its high ground to the core map when it starts and removes it when
+/// the view is freed.
+/// </summary>
+public partial class HighGroundNode : BehaviourNode
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/HighGroundNode.tscn";
-    private static HighGroundNode Instance() => CachedResources.Instantiate<HighGroundNode>(ScenePath);
-    public static HighGroundNode InstantiateAsChild(HighGround blueprint, Node parentNode, Effects history, 
-        EntityNode parentEntity)
-    {
-        var behaviour = Instance();
-        parentNode.AddChild(behaviour);
-        behaviour.History = history;
-        behaviour.Parent = parentEntity;
-        behaviour.SetBlueprint(blueprint);
-        return behaviour;
-    }
-    
-    public IList<(IEnumerable<Vector2Int>, int)> LeveledPositions => LeveledLocalPositions
-        .Select(x => (x.Item1.Select(y => y + Parent.EntityPrimaryPosition), x.Item2))
-        .ToList();
-    public IList<IEnumerable<Vector2Int>> LeveledPositionsWithoutSpriteOffset => LeveledLocalPositions
-        .Select(x => x.Item1.Select(y => y + Parent.EntityPrimaryPosition))
-        .ToList();
-    public IList<(IEnumerable<Vector2Int>, int)> LeveledLocalPositions { get; private set; } = new List<(IEnumerable<Vector2Int>, int)>();
-    public Dictionary<Vector2Int, int> FlattenedPositions => FlattenedLocalPositions
-        .ToDictionary(pair => pair.Key + Parent.EntityPrimaryPosition, pair => pair.Value);
-    public IEnumerable<Vector2Int> FlattenedPositionsWithoutSpriteOffset => FlattenedLocalPositions
-        .Select(x => x.Key + Parent.EntityPrimaryPosition);
-    public Dictionary<Vector2Int, int> FlattenedLocalPositions { get; set; } = new();
+    public static HighGroundNode InstantiateAsChild(Core.HighGround behaviour, Node parentNode, EntityNode parentEntity) 
+        => InstantiateAsChild<HighGroundNode>(ScenePath, behaviour, parentNode, parentEntity);
 
-    private HighGround Blueprint { get; set; } = null!;
+    private Core.HighGround Provider => (Core.HighGround)Behaviour;
 
-    public void SetBlueprint(HighGround blueprint)
-    {
-        Blueprint = blueprint;
-        base.SetBlueprint(blueprint);
-        
-        SetupPositions();
-        
-        EventBus.Instance.RaisePathfindingUpdating(this, true);
-    }
+    public override void OnStarted() => Context.Map.GameMap.AddHighGround(Provider);
 
     public override void _ExitTree()
     {
         base._ExitTree();
-        EventBus.Instance.RaisePathfindingUpdating(this, false);
-    }
-
-    public bool CanBeMovedOnAt(Vector2Int position, Team forTeam) => FlattenedPositions.ContainsKey(position);
-
-    public bool AllowsConnectionBetweenPoints(Point fromPoint, Point toPoint, Team forTeam) => true;
-    
-    private void SetupPositions()
-    {
-        var startingRotation = IsometricRotation.BottomRight;
-        var finalRotation = Parent is ActorNode actor ? actor.ActorRotation : startingRotation;
-        var rotationCount = startingRotation.CountTo(finalRotation);
-
-        var leveledRectsBlueprint = Blueprint.HighGroundAreas.Select(step => 
-            (step.Area, step.SpriteOffset.Y)).ToList();
         
-        var entityBoundsBeforeRotation = finalRotation is IsometricRotation.BottomLeft or IsometricRotation.TopRight 
-            ? new Vector2Int(Parent.EntitySize.Y, Parent.EntitySize.X) 
-            : Parent.EntitySize;
-        
-        var rotatedRectsBlueprint = leveledRectsBlueprint.Select(entry => entry.Item1).ToList();
-        rotatedRectsBlueprint = rotatedRectsBlueprint.RotateClockwiseInside(entityBoundsBeforeRotation, rotationCount)
-            .ToList();
-        
-        var leveledPositions = new List<(IEnumerable<Vector2Int>, int)>();
-        for (var i = 0; i < leveledRectsBlueprint.Count; i++)
-        {
-            var rect2 = rotatedRectsBlueprint[i];
-            var positions = rect2.ToList();
-            var height = leveledRectsBlueprint[i].Item2;
-            leveledPositions.Add((positions, height));
-            foreach (var position in positions)
-            {
-                FlattenedLocalPositions[position] = height;
-            }
-        }
-
-        LeveledLocalPositions = leveledPositions;
+        // Removed when the view is freed (end of the frame), after the owner's destruction dropped the units on it
+        Context.Map.GameMap.RemoveHighGround(Provider);
     }
 }

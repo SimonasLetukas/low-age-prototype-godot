@@ -1,9 +1,4 @@
-﻿using LowAgeData.Domain.Logic;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities;
-
-namespace LowAgeData.Domain.Effects
+﻿namespace LowAgeData
 {
     public class Destroy : Effect
     {

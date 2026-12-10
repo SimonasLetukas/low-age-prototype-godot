@@ -1,6 +1,5 @@
 using Godot;
 using System.Linq;
-using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
 using Newtonsoft.Json;
 
@@ -99,13 +98,13 @@ public partial class Lobby : VBoxContainer
             return;
         }
 
-        if (save.GameVersion != Constants.GameVersion || save.DataHash != Data.Instance.BlueprintHash)
+        if (save.GameVersion != Constants.GameVersion || save.DataHash != ContentData.Instance.BlueprintHash)
             Log.Info(nameof(Lobby), nameof(UpdateSaveAdded),
                 $"Saved game was created with game version '{save.GameVersion ?? "unknown"}' and data hash " +
                 $"'{save.DataHash ?? "unknown"}', current game version '{Constants.GameVersion}' and data hash " +
-                $"'{Data.Instance.BlueprintHash}'. Replay may differ from the original game.");
+                $"'{ContentData.Instance.BlueprintHash}'. Replay may differ from the original game.");
 
-        Data.Instance.SetSave(save);
+        ContentData.Instance.SetSave(save);
     }
     
     /// <summary>

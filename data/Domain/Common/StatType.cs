@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common
+namespace LowAgeData
 {
     [JsonConverter(typeof(StatTypeJsonConverter))]
     public class StatType : EnumValueObject<StatType, StatType.StatTypeEnum>
