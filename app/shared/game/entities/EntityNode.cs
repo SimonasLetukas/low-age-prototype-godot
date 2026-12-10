@@ -123,6 +123,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Entity = CreateEntity(blueprint);
         CoreViews.Register(Entity, this);
         Entity.Destroyed += OnEntityDestroyed;
+        Behaviours.Initialize(Entity);
         BlueprintId = Blueprint.Id;
         DisplayName = blueprint.DisplayName;
     }
@@ -269,9 +270,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         CreationProgress.SetTotalCost(cost);
     }
     
-    public virtual void AddModificationFlag(EntityModificationFlag flag) => Entity.AddModificationFlag(flag);
-
-    public virtual void RemoveModificationFlag(EntityModificationFlag flag) => Entity.RemoveModificationFlag(flag);
 
     /// <summary>
     /// Creates the core entity; subclasses with a more specific core entity override it.

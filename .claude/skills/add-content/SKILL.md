@@ -35,7 +35,9 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
 
 - New effect type: core `Xxx : Effect` (`core/Effects`, named after its blueprint) + case in
   `EffectChain.CreateEffect`; operations on entity nodes go through `IEffectHost` (app `EffectHost`).
-- New behaviour type: `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild` factory + case in `Behaviours`.
+- New behaviour type: core `Xxx : Behaviour` (rules; override `Start`/`End`) + case in `Behaviour.Create`, then the view
+  `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild` factory + case in `Behaviours.OnBehaviourAttached`
+  (engine-side work in `OnStarted()`).
 - New ability type: `XxxNode : ActiveAbilityNode<...>` (or `AbilityNode<...>`) with nested `ActivationRequest`,
   `PreProcessingResult`, `Focus`; `.tscn`; case in `Abilities.PopulateFromBlueprint`; validation via the core `AbilityValidator` (node-dependent checks: `AbilityValidatorNode`).
 - Rules that change shared state must flow through game events (use `/add-game-event` if a new event is needed) and

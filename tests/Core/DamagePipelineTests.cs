@@ -76,16 +76,16 @@ public class DamagePipelineTests
         var interceptor = new LowAgeCore.InterceptDamage(new Data.InterceptDamage(InterceptorId, "", "", "",
             Data.EndsAt.Death, numberOfInterceptions: 1, interceptedDamageTypes: [DamageType.Melee],
             amountDealtInstead: new Data.Amount(1)));
-        var ended = new List<bool>();
-        interceptor.EndRequested += (_, triggersOnDeath) => ended.Add(triggersOnDeath);
-        target.AddBehaviour(interceptor);
+        var ended = 0;
+        interceptor.Ended += _ => ended++;
+        target.ApplyBehaviour(interceptor, null, true);
 
         target.ReceiveAttack(attacker, AttackType.Melee, false);
 
         target.Stats.Health!.CurrentAmount.Should().Be(9, "the interception dealt 1 instead of 6");
-        ended.Should().Equal(true);
+        ended.Should().Be(1);
+        target.Behaviours.Should().BeEmpty("the behaviour ended itself after its last interception");
 
-        target.RemoveBehaviour(interceptor);
         target.ReceiveAttack(attacker, AttackType.Melee, false);
         target.Stats.Health!.CurrentAmount.Should().Be(3);
     }
@@ -97,7 +97,7 @@ public class DamagePipelineTests
         var target = Actor(CoreTestData.Revelators, 10);
         var interceptor = new LowAgeCore.InterceptDamage(new Data.InterceptDamage(InterceptorId, "", "", "",
             Data.EndsAt.Death, numberOfInterceptions: 2, interceptedDamageTypes: [DamageType.Melee]));
-        target.AddBehaviour(interceptor);
+        target.ApplyBehaviour(interceptor, null, true);
 
         target.ReceiveAttack(attacker, AttackType.Melee, true);
 

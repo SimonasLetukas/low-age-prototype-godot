@@ -16,6 +16,15 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// </summary>
     public event Action<Entity, Entity?, bool> Destroyed = delegate { };
 
+    /// <summary>A behaviour was put on the entity (before it is stacked and started).</summary>
+    public event Action<Behaviour> BehaviourAttached = delegate { };
+
+    /// <summary>A behaviour put on the entity started working.</summary>
+    public event Action<Behaviour> BehaviourStarted = delegate { };
+
+    /// <summary>A modification flag was added or removed.</summary>
+    public event Action ModificationFlagsChanged = delegate { };
+
     public Data.Entity Blueprint { get; }
     public Guid InstanceId { get; set; }
     public int CreationToken { get; set; }
@@ -45,6 +54,38 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
 
     public void AddBehaviour(Behaviour behaviour) => _behaviours.Add(behaviour);
 
+    /// <summary>
+    /// Puts a behaviour on the entity: attaches it, stacks it with the entity's behaviours, resets its duration and
+    /// starts it; then (unless it is added on build) tells the other behaviours, which may stack it, end it when it
+    /// does not stack, and reset durations.
+    /// </summary>
+    public void ApplyBehaviour(Behaviour behaviour, EffectChain? history, bool notifyOtherBehaviours)
+    {
+        behaviour.Attach(this, history);
+        _behaviours.Add(behaviour);
+        BehaviourAttached(behaviour);
+
+        behaviour.InitializeStack(_behaviours);
+        behaviour.Duration.ResetDuration();
+        behaviour.Start();
+        BehaviourStarted(behaviour);
+
+        if (notifyOtherBehaviours is false)
+            return;
+
+        foreach (var otherBehaviour in _behaviours.ToList())
+        {
+            var outcome = otherBehaviour.OnBehaviourAdded(behaviour);
+            if (outcome is Behaviour.AddedOutcome.Ignored)
+                continue;
+
+            if (outcome is Behaviour.AddedOutcome.AddedMustEnd)
+                behaviour.End(false);
+
+            otherBehaviour.ResetDurationsAfterAdded();
+        }
+    }
+
     public void RemoveBehaviour(Behaviour behaviour) => _behaviours.Remove(behaviour);
 
     /// <summary>
@@ -60,7 +101,11 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
 
     public bool HasModificationFlag(EntityModificationFlag flag) => _modificationFlags.Contains(flag);
 
-    public void AddModificationFlag(EntityModificationFlag flag) => _modificationFlags.Add(flag);
+    public void AddModificationFlag(EntityModificationFlag flag)
+    {
+        _modificationFlags.Add(flag);
+        ModificationFlagsChanged();
+    }
 
     /// <summary>
     /// Removes one occurrence of the flag (flags added by several behaviours stay until all of them removed it).
@@ -68,10 +113,11 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public void RemoveModificationFlag(EntityModificationFlag flag)
     {
         var foundFlag = _modificationFlags.FirstOrDefault(f => f.Equals(flag));
-        if (foundFlag is null)
-            return;
+        if (foundFlag is not null)
+            _modificationFlags.Remove(foundFlag);
 
-        _modificationFlags.Remove(foundFlag);
+        // Also raised when the flag was not there: observers re-evaluate the flags either way.
+        ModificationFlagsChanged();
     }
 
     /// <summary>

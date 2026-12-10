@@ -64,7 +64,7 @@ public class InterceptDamage : Behaviour, IClassFromBlueprint<Data.InterceptDama
             location => History!.StatsAt(from, owner)(location));
 
         if (ConsumeInterception())
-            RequestEnd(true);
+            End(true);
 
         return (adjustedDamage, adjustedDamageType);
     }

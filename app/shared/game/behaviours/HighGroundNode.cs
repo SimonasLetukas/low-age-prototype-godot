@@ -5,20 +5,11 @@ using LowAgeCommon;
 using LowAgeCommon.Extensions;
 using MultipurposePathfinding;
 
-public partial class HighGroundNode : BehaviourNode, INodeFromBlueprint<HighGround>, IPathfindingUpdatable
+public partial class HighGroundNode : BehaviourNode, IPathfindingUpdatable
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/HighGroundNode.tscn";
-    private static HighGroundNode Instance() => CachedResources.Instantiate<HighGroundNode>(ScenePath);
-    public static HighGroundNode InstantiateAsChild(HighGround blueprint, Node parentNode, EffectChain history, 
-        EntityNode parentEntity)
-    {
-        var behaviour = Instance();
-        parentNode.AddChild(behaviour);
-        behaviour.History = history;
-        behaviour.Parent = parentEntity;
-        behaviour.SetBlueprint(blueprint);
-        return behaviour;
-    }
+    public static HighGroundNode InstantiateAsChild(Core.Behaviour behaviour, Node parentNode, EntityNode parentEntity) 
+        => InstantiateAsChild<HighGroundNode>(ScenePath, behaviour, parentNode, parentEntity);
     
     public IList<(IEnumerable<Vector2Int>, int)> LeveledPositions => LeveledLocalPositions
         .Select(x => (x.Item1.Select(y => y + Parent.EntityPrimaryPosition), x.Item2))
@@ -33,12 +24,10 @@ public partial class HighGroundNode : BehaviourNode, INodeFromBlueprint<HighGrou
         .Select(x => x.Key + Parent.EntityPrimaryPosition);
     public Dictionary<Vector2Int, int> FlattenedLocalPositions { get; set; } = new();
 
-    private HighGround Blueprint { get; set; } = null!;
+    private HighGround Blueprint => (HighGround)Behaviour.Blueprint;
 
-    public void SetBlueprint(HighGround blueprint)
+    public override void OnStarted()
     {
-        Blueprint = blueprint;
-        base.SetBlueprint(blueprint);
         
         SetupPositions();
         

@@ -3,14 +3,40 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
+/// <summary>
+/// Views of the behaviours on an entity: creates a node for each behaviour the core puts on the entity.
+/// </summary>
 public partial class Behaviours : Node2D
 {
     private EntityNode Parent { get; set; } = null!;
+    private Core.Entity? _entity;
+    private readonly Dictionary<Core.Behaviour, BehaviourNode> _nodes = new(ReferenceEqualityComparer.Instance);
 
     public override void _Ready()
     {
         base._Ready();
         Parent = (EntityNode)GetParent();
+    }
+
+    /// <summary>
+    /// Starts following the behaviours of the entity's core state.
+    /// </summary>
+    public void Initialize(Core.Entity entity)
+    {
+        _entity = entity;
+        _entity.BehaviourAttached += OnBehaviourAttached;
+        _entity.BehaviourStarted += OnBehaviourStarted;
+    }
+
+    public override void _ExitTree()
+    {
+        if (_entity is not null)
+        {
+            _entity.BehaviourAttached -= OnBehaviourAttached;
+            _entity.BehaviourStarted -= OnBehaviourStarted;
+        }
+        
+        base._ExitTree();
     }
 
     public IList<BehaviourNode> GetAll() => GetActive<BehaviourNode>();
@@ -51,7 +77,7 @@ public partial class Behaviours : Node2D
         if (blueprint is not Buildable buildable)
             return;
         
-        BuildableNode.InstantiateAsChild(buildable, this, Parent);
+        Parent.Entity.ApplyBehaviour(new Buildable<BuildNode>(buildable, Parent.Context.Resources), null, false);
     }
 
     public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, EffectChain history)
@@ -86,38 +112,37 @@ public partial class Behaviours : Node2D
     /// <b>Avoid calling directly</b>, use other overloads instead. Method is public to make automated testing easier.
     public void AddBehaviour(Data.Behaviour behaviourBlueprint, EffectChain history)
     {
-        var addedBehaviour = behaviourBlueprint switch
-        {
-            Data.Ascendable ascendable 
-                => AscendableNode.InstantiateAsChild(ascendable, this, history, Parent),
-            
-            Data.Buff buff 
-                => BuffNode.InstantiateAsChild(buff, this, history, Parent),
-            
-            Data.ExtraAttack extraAttack 
-                => ExtraAttackNode.InstantiateAsChild(extraAttack, this, history, Parent),
-            
-            Data.HighGround highGround 
-                => HighGroundNode.InstantiateAsChild(highGround, this, history, Parent),
-            
-            Data.Income income 
-                => IncomeNode.InstantiateAsChild(income, this, history, Parent),
-            
-            Data.InterceptDamage interceptDamage 
-                => InterceptDamageNode.InstantiateAsChild(interceptDamage, this, history, Parent),
-            
-            _ => (BehaviourNode)null
-            // TODO once all types are implemented switch to (and change constructor access to protected):
-            // throw new NotImplementedException($"{nameof(Behaviours)}.{nameof(AddBehaviour)}: Could not find " +
-            //                                   $"{nameof(Behaviour)} of type '{behaviourBlueprint?.GetType()}'");
-        };
-
-        if (addedBehaviour is null)
+        var behaviour = Core.Behaviour.Create(behaviourBlueprint);
+        if (behaviour is null)
             return;
+        
+        Parent.Entity.ApplyBehaviour(behaviour, history, true);
+    }
 
-        foreach (var otherBehaviour in GetAll())
+    private void OnBehaviourAttached(Core.Behaviour behaviour)
+    {
+        BehaviourNode node = behaviour.Blueprint switch
         {
-            otherBehaviour.OnBehaviourAdded(addedBehaviour);
-        }
+            Data.Ascendable => AscendableNode.InstantiateAsChild(behaviour, this, Parent),
+            Data.Buff => BuffNode.InstantiateAsChild((Core.Buff)behaviour, this, Parent),
+            Data.Buildable => BuildableNode.InstantiateAsChild((Buildable<BuildNode>)behaviour, this, Parent),
+            Data.ExtraAttack => ExtraAttackNode.InstantiateAsChild((Core.ExtraAttack)behaviour, this, Parent),
+            Data.HighGround => HighGroundNode.InstantiateAsChild(behaviour, this, Parent),
+            Data.Income => IncomeNode.InstantiateAsChild((Core.Income)behaviour, this, Parent),
+            Data.InterceptDamage => InterceptDamageNode.InstantiateAsChild((Core.InterceptDamage)behaviour, this, 
+                Parent),
+            _ => throw new ArgumentOutOfRangeException(nameof(behaviour), behaviour.Blueprint.GetType().Name, 
+                "No view for this behaviour type.")
+        };
+        _nodes[behaviour] = node;
+        behaviour.Ended += OnBehaviourEnded;
+    }
+
+    private void OnBehaviourStarted(Core.Behaviour behaviour) => _nodes[behaviour].OnStarted();
+
+    private void OnBehaviourEnded(Core.Behaviour behaviour)
+    {
+        behaviour.Ended -= OnBehaviourEnded;
+        _nodes.Remove(behaviour);
     }
 }

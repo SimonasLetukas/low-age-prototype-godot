@@ -79,12 +79,14 @@ Status effects / traits attached to entities. `Behaviours.Add` `switch` (data ty
 Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
 the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).
 
-`BehaviourNode` base (adapter of the core `Behaviour`, which owns the duration and the stacking rules): duration
+`BehaviourNode` base (view of the core `Behaviour`, which owns the duration, the stacking rules and the lifecycle:
+created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`, ended by `End`): duration
 (`EndsAt` → core `EndsAt`, adapted by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
 `RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. The type-specific rules of `Buff`,
-`ExtraAttack`, `Income` and `InterceptDamage` live in their core counterparts (`core/Behaviours`); each node
-overrides `CreateBehaviour()` and keeps the wiring (flags, effects, registrations). `IPathfindingUpdatable` behaviours notify
+`ExtraAttack`, `Income` and `InterceptDamage` live in their core counterparts (`core/Behaviours`, `Buff.Start`/`End`
+apply flags, modifications and effects); the `Behaviours` container creates a view node per behaviour the core attaches,
+and nodes keep engine-side work in `OnStarted()`/`_ExitTree` (income registration, extra attacks, pathfinding). `IPathfindingUpdatable` behaviours notify
 pathfinding via `EventBus.PathfindingUpdating`. `BuildableNode` (an entity's `CreationProgress`) adapts the core
 core `Buildable<BuildNode>` (`core/Behaviours`): total cost, paid non-consumable cost, helpers with their help
 efficiencies (`CalculateEfficiencyFactor`: main builder at full efficiency, each further helper multiplies in its

@@ -4,21 +4,13 @@ using System.Linq;
 using Godot;
 using LowAgeCommon.Extensions;
 using Newtonsoft.Json;
-using Behaviour = LowAgeCore.Behaviour;
 
-public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable>
+public partial class BuildableNode : BehaviourNode
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/BuildableNode.tscn";
-    private static BuildableNode Instance() => CachedResources.Instantiate<BuildableNode>(ScenePath);
-    public static BuildableNode InstantiateAsChild(Buildable blueprint, Node parentNode, EntityNode parentEntity)
-    {
-        var behaviour = Instance();
-        parentNode.AddChild(behaviour);
-        behaviour.Parent = parentEntity;
-        behaviour.SetBlueprint(blueprint);
-        return behaviour;
-    }
-    
+    public static BuildableNode InstantiateAsChild(Buildable<BuildNode> behaviour, Node parentNode, EntityNode parentEntity) 
+        => InstantiateAsChild<BuildableNode>(ScenePath, behaviour, parentNode, parentEntity);
+
     public event Action<(int DeltaGainedHealth, int DeltaGainedShields)> Updated = delegate { };
     public event Action Completed = delegate { };
     
@@ -27,15 +19,7 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     public IReadOnlyList<Payment> PaidSoFar => Progress.PaidSoFar;
 
     public Buildable<BuildNode> Progress => (Buildable<BuildNode>)Behaviour;
-    private Buildable Blueprint { get; set; } = null!;
-    
-    public void SetBlueprint(Buildable blueprint)
-    {
-        Blueprint = blueprint;
-        base.SetBlueprint(blueprint);
-    }
-
-    protected override Behaviour CreateBehaviour() => new Buildable<BuildNode>(Blueprint, Context.Resources);
+    private Buildable Blueprint => Progress.Blueprint;
 
     public void SetTotalCost(IList<Payment> cost) => Progress.SetTotalCost(cost);
 

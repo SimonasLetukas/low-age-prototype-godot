@@ -301,8 +301,19 @@ Plan / status:
     interception by the actor's core `InterceptDamage` behaviours, armour, shields, health) and core `Entity.Destroy`
     with a `Destroyed` event (the node raises its own `Destroyed` and frees itself). Raw/final damage are core events
     forwarded to `EventBus` by `ActorNode`; passive on-hit damage for previews is `Actor.SimulateOnHitDamage`, set by
-    the node. Core behaviours know their `History` and request their end (`EndRequested`). Known pre-existing issue,
-    kept: attack previews run the same pipeline and consume interceptions on the previewing client.
+    the node. Core behaviours know their `History`. Known pre-existing issue, kept: attack previews run the same
+    pipeline and consume interceptions on the previewing client.
+  - ✔ behaviour lifecycle: the core creates and runs behaviours. `Behaviour.Create(blueprint)` builds the core
+    behaviour (buildables are created by their entity), `Entity.ApplyBehaviour` attaches it (`BehaviourAttached`),
+    stacks it, resets its duration, starts it (`Buff`: modification flags, initial modifications and effects) and
+    notifies the entity's other behaviours (stack, end a non-stackable duplicate, reset durations). `End`/`Remove`/
+    `OnDurationEnded`/`OnOwnerDestroyed`/`OnTriggered` (conditional effects, `RemoveOnConditionsMet`) are core;
+    `Buff.End` removes its flags, restores and applies its final modifications and effects. The app `Behaviours`
+    container creates a view node per attached behaviour (synchronously, so its duration and trigger subscriptions
+    happen at the same moment as before) and calls its `OnStarted()` on `BehaviourStarted`; a view frees itself on
+    `Ended`. Still node-side (frame timing): trigger and owner-destruction wiring, income provider registration,
+    extra attack grant/revoke, high ground/ascendable pathfinding. `ActorNode` re-evaluates disabled abilities on
+    `Entity.ModificationFlagsChanged`.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

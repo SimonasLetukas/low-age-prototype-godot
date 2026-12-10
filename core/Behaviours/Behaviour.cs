@@ -12,13 +12,11 @@ namespace LowAgeCore;
 /// </summary>
 public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 {
+    /// <summary>Raised when the behaviour is destroyed, before it leaves its owner (used by the stacks).</summary>
     public event Action<Behaviour> Destroyed = delegate { };
 
-    /// <summary>
-    /// The behaviour's own rules ended it (e.g. its last interception); the owner ends it, with or without on-death
-    /// effects.
-    /// </summary>
-    public event Action<Behaviour, bool> EndRequested = delegate { };
+    /// <summary>The behaviour ended and left its owner.</summary>
+    public event Action<Behaviour> Ended = delegate { };
 
     public Data.Behaviour Blueprint { get; }
     public EndsAt Duration { get; }
@@ -30,12 +28,81 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// </summary>
     public EffectChain? History { get; set; }
 
+    /// <summary>The entity the behaviour is on; set when it is applied.</summary>
+    public Entity Owner { get; private set; } = null!;
+
     private HashSet<Behaviour> _stack = [];
 
     public Behaviour(Data.Behaviour blueprint)
     {
         Blueprint = blueprint;
         Duration = new EndsAt(blueprint.EndsAt);
+    }
+
+    /// <summary>
+    /// The core behaviour for a blueprint (buildables are created by their owner); null for behaviour types that
+    /// are not implemented yet.
+    /// </summary>
+    public static Behaviour? Create(Data.Behaviour blueprint) => blueprint switch
+    {
+        Data.Ascendable or Data.HighGround => new Behaviour(blueprint),
+        Data.Buff buff => new Buff(buff),
+        Data.ExtraAttack extraAttack => new ExtraAttack(extraAttack),
+        Data.Income income => new Income(income),
+        Data.InterceptDamage interceptDamage => new InterceptDamage(interceptDamage),
+        _ => null
+    };
+
+    /// <summary>
+    /// Puts the behaviour on its owner, as applied by an effect chain (or none).
+    /// </summary>
+    public void Attach(Entity owner, EffectChain? history)
+    {
+        Owner = owner;
+        History = history;
+    }
+
+    /// <summary>
+    /// The behaviour starts working, once attached, stacked and with its duration reset.
+    /// </summary>
+    public virtual void Start() { }
+
+    /// <summary>
+    /// Ends the behaviour (subclasses add their effects of ending, e.g. final modifications).
+    /// </summary>
+    public virtual void End(bool triggersOnDeathBehaviours) => Destroy();
+
+    public void Remove() => End(true);
+
+    public void OnDurationEnded()
+    {
+        if (IsBeingDestroyed)
+            return;
+
+        End(true);
+    }
+
+    public void OnOwnerDestroyed(bool triggersOnDeathBehaviours)
+    {
+        if (IsBeingDestroyed)
+            return;
+
+        End(triggersOnDeathBehaviours);
+    }
+
+    /// <summary>
+    /// A trigger of the behaviour fired: runs its conditional effects and, if configured, removes it (without its
+    /// effects of ending).
+    /// </summary>
+    public void OnTriggered()
+    {
+        if (IsBeingDestroyed)
+            return;
+
+        HandleEffects(Blueprint.ConditionalEffects);
+
+        if (Blueprint.RemoveOnConditionsMet)
+            Destroy();
     }
 
     /// <summary>
@@ -122,7 +189,30 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         Destroyed(this);
     }
 
-    protected void RequestEnd(bool triggersOnDeathBehaviours) => EndRequested(this, triggersOnDeathBehaviours);
+    /// <summary>
+    /// Runs effects continuing the behaviour's chain, initiated by its owner on itself.
+    /// </summary>
+    protected void HandleEffects(IList<EffectId> effects)
+    {
+        foreach (var effectId in effects)
+        {
+            var chain = new EffectChain(History!, effectId, [Owner], Owner.Player, Owner);
+            if (chain.ValidateLast().IsValid is false)
+                continue;
+
+            chain.ExecuteLast();
+        }
+    }
+
+    /// <summary>
+    /// Stops the behaviour: drops it from the stacks and from its owner.
+    /// </summary>
+    protected void Destroy()
+    {
+        MarkDestroyed();
+        Owner.RemoveBehaviour(this);
+        Ended(this);
+    }
 
     private void OnStackedBehaviourDestroyed(Behaviour stackedBehaviour)
     {

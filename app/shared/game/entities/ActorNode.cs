@@ -73,6 +73,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
             actor.RawDamageDone -= OnRawDamageDone;
             actor.FinalDamageDone -= OnFinalDamageDone;
             actor.SimulateOnHitDamage = null;
+            actor.ModificationFlagsChanged -= OnModificationFlagsChanged;
         }
         
         base._ExitTree();
@@ -92,6 +93,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         Actor.RawDamageDone += OnRawDamageDone;
         Actor.FinalDamageDone += OnFinalDamageDone;
         Actor.SimulateOnHitDamage = SimulateOnHitDamage;
+        Actor.ModificationFlagsChanged += OnModificationFlagsChanged;
         if (CreationProgress is not null)
         {
             CreationProgress.Updated += OnCreationProgressUpdated;
@@ -139,26 +141,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         StatBlock.SetStartingVitals(HasCost);
         
         UpdateVitalsValuesForDisplay();
-    }
-
-    public override void AddModificationFlag(EntityModificationFlag flag)
-    {
-        base.AddModificationFlag(flag);
-
-        foreach (var ability in Abilities.GetAll())
-        {
-            ability.SetDisabled(AbilitiesDisabled);
-        }
-    }
-
-    public override void RemoveModificationFlag(EntityModificationFlag flag)
-    {
-        base.RemoveModificationFlag(flag);
-
-        foreach (var ability in Abilities.GetAll())
-        {
-            ability.SetDisabled(AbilitiesDisabled);
-        }
     }
 
     public bool IsOriginallyFrom(FactionId faction) => Blueprint.OriginalFaction.Equals(faction);
@@ -292,6 +274,17 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
             damageEffects.Sum(damageEffect => 
                 damageEffect.ApplyDamage(Actor, target, true)))
         .Sum();
+
+    /// <summary>
+    /// Abilities are disabled while the actor has the "abilities disabled" flag (re-evaluated on every flag change).
+    /// </summary>
+    private void OnModificationFlagsChanged()
+    {
+        foreach (var ability in Abilities.GetAll())
+        {
+            ability.SetDisabled(AbilitiesDisabled);
+        }
+    }
 
     private void OnRawDamageDone(Core.Actor to, Core.Actor from, int amount, DamageType type) 
         => EventBus.Instance.RaiseRawDamageDone(this, from.ToNode(), amount, type);
