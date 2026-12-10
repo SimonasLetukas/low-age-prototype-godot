@@ -1,9 +1,7 @@
-﻿using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common.Flags
+namespace LowAgeData
 {
     [JsonConverter(typeof(FilterFlagJsonConverter))]
     public class FilterFlag : EnumValueObject<FilterFlag, FilterFlag.FilterFlags>

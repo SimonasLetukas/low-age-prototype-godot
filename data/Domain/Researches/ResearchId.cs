@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Researches;
+namespace LowAgeData;
 
 [JsonConverter(typeof(ResearchIdJsonConverter))]
 public class ResearchId : Id
