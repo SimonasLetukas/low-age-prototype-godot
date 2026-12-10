@@ -165,7 +165,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 |---|---|---|
 | `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>`/`Buff`/`ExtraAttack`/`Income`/`InterceptDamage`, `ModificationApplier`/`ModificationRestorer`, `Ability` + `AbilityValidator` + `AbilityReservationResult`, `EndsAt`, `Amount`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
-| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`), tiles in `Tiles` (global events: removed, now core domain events) | Thin adapters/views over core objects |
+| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode`, `BehaviourNode`), tiles in `Tiles` (global events: removed, now core domain events) | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
 
 Conventions for `core/`: one namespace `LowAgeCore` (folders organise files only), file-scoped namespaces, imported
@@ -420,6 +420,13 @@ Plan / status:
     damage. `AbilityServices` include "loading a save" and the game's tracked-entities-by-passive dictionary
     (`GameContext.TrackedEntitiesByPassiveAbility`, now keyed by core passives). `PassiveNode` keeps its
     subscriptions (same order) and the activation plumbing.
+  - ✔ ability plumbing in the core: core `ActiveAbility<TRequest, TFocus>` (activation, cancellation, reservation
+    incl. "working on", refunds, focus queue, hosting the lifecycle) with core requests (`InstantRequest`,
+    `TargetRequest`, `BuildRequest`, `ResearchRequest`); `Instant`/`Target`/`Research`/`Build` (and a `Toggle` stub)
+    implement its steps. `Passive` has its own activation/execution queue, so its triggers activate in the core.
+    `AbilityNode` is non-generic (presentation, cooldown view, execution requests); `ActiveAbilityNode<TRequest,
+    TFocus>` only converts UI requests and forwards notifications. The unused node `Activated`/`CooldownEnded` events
+    and the node pre-processing types were removed.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:
