@@ -12,8 +12,6 @@ public partial class HighGroundNode : BehaviourNode
 
     private Core.HighGround Provider => (Core.HighGround)Behaviour;
 
-    public override void OnStarted() => Context.Map.GameMap.AddHighGround(Provider);
-
     public override void _ExitTree()
     {
         base._ExitTree();

@@ -46,6 +46,36 @@ public sealed class TriggerHandler
         return this;
     }
 
+    private GameNotifications? _notifications;
+
+    /// <summary>Listens to phase starts, destroyed entities and resource updates of the game.</summary>
+    public void Listen(GameNotifications notifications)
+    {
+        _notifications = notifications;
+        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
+        notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
+        notifications.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
+    }
+
+    public void StopListening()
+    {
+        if (_notifications is null)
+            return;
+
+        _notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
+        _notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
+        _notifications.Resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
+        _notifications = null;
+    }
+
+    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+
+    private void OnRegistryEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+        => OnEntityDestroyed(entity);
+
+    private void OnPlayerResourcesUpdated(Player player, IList<Payment> currentStockpile)
+        => OnPlayerResourcesUpdated(player);
+
     public void OnPhaseStarted(TurnPhase phase)
     {
         if (_event.Equals(Event.EntityStartedActionPhase) && phase.Equals(TurnPhase.Action))

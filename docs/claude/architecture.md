@@ -37,7 +37,7 @@ and calls `Resources.Initialize(ledger, context)` (the engine adapter). Rules as
 `Session.Perspective` for the local player, not `Players.Instance.Current`. It is passed explicitly: `ClientGame` → `ClientMap.Initialize(event, context)` → `Entities.SetContext` →
 `UnitNode/StructureNode.InstantiateAsChild(..., context)` → `EntityNode.Context`; `AbilityNode.Context` and
 `BehaviourNode.Context` are their owner's; `Effects` chains carry it (`new Effects(context, ...)`, chained effects
-inherit); `ValidationHandlerNode.Validate(validators, context)`, `TriggerHandlerNode.Setup(trigger, context)`. Serialized
+inherit); core objects attached to the game get its `GameNotifications` (`Game.Notifications`). Serialized
 ability focuses (core `*Focus`) are plain data: the ability node turns one back into its activation request
 (`ToActivationRequest(focus, forRequeue)`). UI nodes inside the
 game scene use `this.GetGameContext()` (`NodeExtensions`, engine-side); content definitions come from `ContentData`. Game-rule notifications are core domain
@@ -454,6 +454,11 @@ Plan / status:
     (`EndsAt.Attach`), and the core `Game` starts each phase's income (the `Resources` node was removed). They
     attach at the moments their views used to subscribe, so the handler order is unchanged; the views still detach
     them when freed (destruction follow-up).
+  - ✔ behaviours listen to the game in the core (`Behaviour.Listen`, when put on an entity of the game): their
+    duration counts down, their triggers listen (core `TriggerHandler.Listen`, validated on the owner's highest
+    tiles), and they end with their duration or owner; their game work when they start is core
+    (`Behaviour.StartInGame`: income providers, high ground, extra attacks). `TriggerHandlerNode` and
+    `ValidationHandlerNode` were removed; views keep the end work at `_ExitTree` (destruction follow-up).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

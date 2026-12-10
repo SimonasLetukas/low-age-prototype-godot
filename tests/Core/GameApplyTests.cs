@@ -170,6 +170,32 @@ public class GameApplyTests
     }
 
     [Fact]
+    public void BehaviourOnAGamesEntity_ShouldDoItsGameWork_AndEndWithItsOwner()
+    {
+        var owner = PlacedUnit(CoreTestData.Uee);
+        var income = new LowAgeCore.Income(new Data.Income(new BehaviourId("test-income"), "", "", "", 
+            [new ResourceModification(3, ResourceId.Scraps)]));
+        var extraAttack = new LowAgeCore.ExtraAttack(new Data.ExtraAttack(new BehaviourId("test-extra-attack"), "", 
+            "", "", [AttackType.Ranged]));
+        var untilDeath = new LowAgeCore.Buff(new Data.Buff(new BehaviourId("test-buff"), "", "", ""));
+        var rangedActions = owner.ActionEconomy.Config.MaxRangedAttackActions;
+        var ended = new List<LowAgeCore.Behaviour>();
+        untilDeath.Ended += ended.Add;
+
+        owner.ApplyBehaviour(income, null, false);
+        owner.ApplyBehaviour(extraAttack, null, false);
+        owner.ApplyBehaviour(untilDeath, null, false);
+
+        income.Provider.Should().NotBeNull("its income provider is registered");
+        income.Provider!.EntityId.Should().Be(owner.InstanceId);
+        owner.ActionEconomy.Config.MaxRangedAttackActions.Should().Be(rangedActions + 1);
+
+        owner.Destroy(null);
+
+        ended.Should().Equal(untilDeath);
+    }
+
+    [Fact]
     public void InitializationCompleted_ShouldSetTheGameId_AndTellTheHost()
     {
         var gameId = Guid.NewGuid();

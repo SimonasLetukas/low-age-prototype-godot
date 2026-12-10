@@ -93,8 +93,9 @@ created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`, ende
 `RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. The type-specific rules of `Buff`,
 `ExtraAttack`, `Income` and `InterceptDamage` live in their core counterparts (`core/Behaviours`, `Buff.Start`/`End`
 apply flags, modifications and effects); the `Behaviours` container creates a view node per behaviour the core attaches,
-and nodes keep engine-side work in `OnStarted()`/`_ExitTree` (income registration, extra attacks, pathfinding). High ground behaviours (`HighGroundNode`/`AscendableNode`)
-add their core `HighGroundProvider` to the core `GameMap` when they start and remove it when freed. `BuildableNode` (an entity's `CreationProgress`) adapts the core
+and behaviours listen to the game themselves (`Behaviour.Listen`: duration, triggers, owner destruction) and do their game
+work when they start (`Behaviour.StartInGame`: income registration, extra attacks, high ground added to the core
+`GameMap`); nodes undo it in `_ExitTree` for now (destruction follow-up). `BuildableNode` (an entity's `CreationProgress`) adapts the core
 core `Buildable<BuildNode>` (`core/Behaviours`): total cost, paid non-consumable cost, helpers with their help
 efficiencies (`CalculateEfficiencyFactor`: main builder at full efficiency, each further helper multiplies in its
 efficiency, averaged), `Advance` (one progress step paid from the stockpile, returning the health/shields gained in
@@ -107,10 +108,9 @@ placement validation, the description text and the `Updated`/`Completed` events.
 - `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
   `ResourceCondition`, `TileCondition`, `MaskCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
   `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent: `Validate(...).With(targets).With(history,
-  resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`); node callers use the adapter
-  `misc/logic/ValidationHandlerNode`, which maps node targets and runs result validators' searches in the effect chain.
-- `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler` (fed by the adapter `misc/logic/TriggerHandlerNode`,
-  which subscribes to the core domain events: turn flow, entity destroyed, resources). Events: `OriginIsDestroyed`,
+  resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`).
+- `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
+  entities and resources once its behaviour listens (`TriggerHandler.Listen`). Events: `OriginIsDestroyed`,
   `EntityIsAttacked`, `EntityStartedActionPhase`, `PlayerResourcesStockpileUpdated`, ... (see `data/Domain/Logic/Event.cs`).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
   core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`).

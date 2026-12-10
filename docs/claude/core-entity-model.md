@@ -195,7 +195,7 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
       - ✔ income at a phase's start (`Resources`), cooldowns and durations (`EndsAtNode`), abilities'
         notifications and execution requests (`ActiveAbilityNode`, `PassiveNode`, `BuildNode`), restoring movement
         and action economy (`UnitNode`/`ActorNode.OnPhaseStarted`);
-      - behaviours: triggers (`TriggerHandlerNode`), the owner's destruction (`BehaviourNode`), the work done when
+      - ✔ behaviours: triggers (`TriggerHandlerNode`), the owner's destruction (`BehaviourNode`), the work done when
         they start (`IncomeNode`, `HighGroundNode`, `AscendableNode`, `ExtraAttackNode`.`OnStarted`);
       - the turn flow hearing about destroyed actors (`Turns`) moves with destruction (6), since it runs after the
         map's destruction handling.
@@ -235,7 +235,8 @@ Rough size: 10–15 PRs. Steps 3, 5 and 6 carry most of the risk; steps 1–2 ar
   - extra attacks being revoked (`ExtraAttackNode._ExitTree` → `ExtraAttack.RevokeFrom`);
   - passive abilities' tracked entities (`PassiveNode._ExitTree`, `GameContext.TrackedEntitiesByPassiveAbility`);
   - core objects stopping to listen to the game (`Entity`/`Ability`/`EndsAt.Detach`, called by `EntityNode`,
-    `ActiveAbilityNode`, `PassiveNode` and `EndsAtNode._ExitTree`);
+    `ActiveAbilityNode`, `PassiveNode` and `EndsAtNode._ExitTree`; `Behaviour.StopListening` by
+    `BehaviourNode._ExitTree`);
   - the filters that hide freed-but-not-yet-freed nodes (`Behaviours.GetActive` skipping `IsQueuedForDeletion`,
     `Entities._entitiesBeingDestroyed` in the initiative order).
   Each of these is frame-timing dependent today (a game event executed later in the same frame still sees them), so

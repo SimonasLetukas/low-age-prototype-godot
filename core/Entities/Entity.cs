@@ -316,10 +316,14 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         behaviour.Attach(this, history);
         _behaviours.Add(behaviour);
         BehaviourAttached(behaviour);
+        if (_notifications is not null)
+            behaviour.Listen(_notifications);
 
         behaviour.InitializeStack(_behaviours);
         behaviour.Duration.ResetDuration();
         behaviour.Start();
+        if (_notifications is not null)
+            behaviour.StartInGame(_notifications);
         BehaviourStarted(behaviour);
 
         if (notifyOtherBehaviours is false)

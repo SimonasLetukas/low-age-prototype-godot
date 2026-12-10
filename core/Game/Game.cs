@@ -107,6 +107,8 @@ public class Game : IGameSession
             Turns = Turns, 
             Entities = Entities, 
             Resources = Resources, 
+            Effects = () => Effects,
+            Map = () => Map ?? throw new InvalidOperationException("The game has no map yet."),
             Request = gameEvent => EventRequested(gameEvent)
         };
         Entities.Added += OnEntityAdded;

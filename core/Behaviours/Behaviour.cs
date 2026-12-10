@@ -1,3 +1,4 @@
+using LowAgeCommon.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -67,6 +68,83 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// The behaviour starts working, once attached, stacked and with its duration reset.
     /// </summary>
     public virtual void Start() { }
+
+    private GameNotifications? _notifications;
+    private readonly List<TriggerHandler> _triggerHandlers = [];
+
+    /// <summary>
+    /// Listens to the game once put on its owner: its duration counts down, its triggers listen (validated on the
+    /// owner's highest tiles), and it ends when its duration does or with its owner.
+    /// </summary>
+    public void Listen(GameNotifications notifications)
+    {
+        _notifications = notifications;
+        Duration.Attach(notifications, Owner);
+        ListenToTriggers(notifications);
+        Duration.Completed += OnDurationCompleted;
+        notifications.Entities.EntityDestroyed += OnEntityDestroyed;
+    }
+
+    /// <summary>Stops listening to the game.</summary>
+    public void StopListening()
+    {
+        if (_notifications is null)
+            return;
+
+        Duration.Completed -= OnDurationCompleted;
+        _notifications.Entities.EntityDestroyed -= OnEntityDestroyed;
+        foreach (var triggerHandler in _triggerHandlers)
+        {
+            triggerHandler.Triggered -= OnTriggered;
+            triggerHandler.StopListening();
+        }
+        _triggerHandlers.Clear();
+        Duration.Detach();
+        _notifications = null;
+    }
+
+    /// <summary>
+    /// The game-side work once the behaviour started on an entity of the game (e.g. registering income, adding high
+    /// ground to the map).
+    /// </summary>
+    public virtual void StartInGame(GameNotifications notifications) { }
+
+    private void ListenToTriggers(GameNotifications notifications)
+    {
+        if (Blueprint.Triggers.Count == 0)
+            return;
+
+        var effects = notifications.Effects();
+        var highestTiles = effects.Tiles
+            .GetHighestTiles(Owner.OccupyingPositions.ToList())
+            .WhereNotNull()
+            .Cast<ITarget>()
+            .ToList();
+
+        foreach (var trigger in Blueprint.Triggers)
+        {
+            var triggerHandler = TriggerHandler.Setup(trigger, ValidationHandler.Validate(trigger.Validators, 
+                effects.Resources, effects.Research, effects.Content));
+            triggerHandler.Listen(notifications);
+            triggerHandler
+                .With(Owner.Player)
+                .With(highestTiles)
+                .With(History!, validator => History!.SearchResult(validator, highestTiles));
+
+            triggerHandler.Triggered += OnTriggered;
+            _triggerHandlers.Add(triggerHandler);
+        }
+    }
+
+    private void OnDurationCompleted(EndsAt duration) => OnDurationEnded();
+
+    private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+    {
+        if (entity.Equals(Owner) is false)
+            return;
+
+        OnOwnerDestroyed(triggersOnDeathBehaviours);
+    }
 
     /// <summary>
     /// Ends the behaviour (subclasses add their effects of ending, e.g. final modifications).

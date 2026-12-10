@@ -12,8 +12,6 @@ public partial class AscendableNode : BehaviourNode
 
     private Core.Ascendable Provider => (Core.Ascendable)Behaviour;
 
-    public override void OnStarted() => Context.Map.GameMap.AddHighGround(Provider);
-
     public override void _ExitTree()
     {
         base._ExitTree();

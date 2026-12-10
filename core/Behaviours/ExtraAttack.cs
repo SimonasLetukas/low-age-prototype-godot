@@ -12,6 +12,13 @@ public class ExtraAttack : Behaviour, IClassFromBlueprint<Data.ExtraAttack>
         Blueprint = blueprint;
     }
 
+    /// <summary>Its owner (an actor) gets the extra attack.</summary>
+    public override void StartInGame(GameNotifications notifications)
+    {
+        if (Owner is Actor actor)
+            GrantTo(actor.ActionEconomy);
+    }
+
     public void GrantTo(ActionEconomy actionEconomy) => Change(actionEconomy, 1);
 
     public void RevokeFrom(ActionEconomy actionEconomy) => Change(actionEconomy, -1);

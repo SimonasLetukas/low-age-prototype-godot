@@ -16,6 +16,16 @@ public class Income : Behaviour, IClassFromBlueprint<Data.Income>
         Blueprint = blueprint;
     }
 
+    /// <summary>The income provider registered for the game (once started in it).</summary>
+    public IncomeProvider? Provider { get; private set; }
+
+    /// <summary>Registers its income provider for the owner's player.</summary>
+    public override void StartInGame(GameNotifications notifications)
+    {
+        Provider = CreateProvider(Guid.NewGuid(), Owner.InstanceId, Owner.Player);
+        notifications.Resources.RegisterIncomeProvider(Provider);
+    }
+
     public IncomeProvider CreateProvider(Guid providerId, Guid entityId, Player player) => new()
     {
         Id = providerId,

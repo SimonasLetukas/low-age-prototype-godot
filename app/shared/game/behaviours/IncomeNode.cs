@@ -13,23 +13,17 @@ public partial class IncomeNode : BehaviourNode
     private Data.Income Blueprint => ((Income)Behaviour).Blueprint;
     
 
-    private IncomeProvider _provider = null!;
     private IList<Payment> _currentPayment = null!;
 
-    public override void OnStarted()
-    {
-        _provider = ((Income)Behaviour).CreateProvider(InstanceId, Parent.InstanceId, Parent.Player);
-        
-        Context.Resources.RegisterIncomeProvider(_provider);
+    private IncomeProvider Provider => ((Income)Behaviour).Provider!;
 
-        Context.Resources.IncomeProviderPaymentUpdated += OnIncomeProviderPaymentUpdated;
-    }
+    public override void OnStarted() => Context.Resources.IncomeProviderPaymentUpdated += OnIncomeProviderPaymentUpdated;
 
     public override void _ExitTree()
     {
         // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
         // docs/claude/core-entity-model.md "Follow-ups".
-        Context.Resources.UnregisterIncomeProvider(_provider);
+        Context.Resources.UnregisterIncomeProvider(Provider);
         
         Context.Resources.IncomeProviderPaymentUpdated -= OnIncomeProviderPaymentUpdated;
         
@@ -64,7 +58,7 @@ public partial class IncomeNode : BehaviourNode
     
     private void OnIncomeProviderPaymentUpdated(IncomeProvider incomeProvider, IList<Payment> updatedPayment)
     {
-        if (incomeProvider.Equals(_provider) is false)
+        if (incomeProvider.Equals(Provider) is false)
             return;
 
         _currentPayment = updatedPayment;

@@ -7,12 +7,6 @@ public partial class ExtraAttackNode : BehaviourNode
     public static ExtraAttackNode InstantiateAsChild(Core.ExtraAttack behaviour, Node parentNode, EntityNode parentEntity) 
         => InstantiateAsChild<ExtraAttackNode>(ScenePath, behaviour, parentNode, parentEntity);
 
-    public override void OnStarted()
-    {
-        if (Parent is ActorNode actor)
-            ExtraAttack.GrantTo(actor.ActionEconomy);
-    }
-
     public override void _ExitTree()
     {
         // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see

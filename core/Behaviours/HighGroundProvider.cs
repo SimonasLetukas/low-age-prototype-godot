@@ -42,6 +42,9 @@ public abstract class HighGroundProvider : Behaviour
     /// </summary>
     public override void Start() => SetupPositions();
 
+    /// <summary>Its high ground is added to the game's map (and pathfinding).</summary>
+    public override void StartInGame(GameNotifications notifications) => notifications.Map().AddHighGround(this);
+
     public bool CanBeMovedOnAt(Vector2Int position, Team forTeam) => FlattenedPositions.ContainsKey(position);
 
     public abstract bool AllowsConnectionBetweenPoints(Point fromPoint, Point toPoint, Team forTeam);
