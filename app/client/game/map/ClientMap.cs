@@ -17,7 +17,8 @@ public partial class ClientMap : Map, IMapQueries
 	public event Action<EntityAttackedEvent> EntityAttacked = delegate { };
 
 	public Entities Entities { get; private set; } = null!;
-	private IPathfinding Pathfinding { get; set; } = new Pathfinding();
+	private IPathfinding Pathfinding => _gameMap.Pathfinding;
+	private GameMap _gameMap = null!;
 
 	private Player _currentPlayer = null!;
 	private Area _startingPositions;
@@ -65,13 +66,9 @@ public partial class ClientMap : Map, IMapQueries
 		Entities.NewPositionOccupied += OnEntitiesNewPositionOccupied;
 		_tileMap.FinishedInitialInitializing += OnTileMapFinishedInitialInitializing;
 		_tileMap.FinishedPointInitialization += OnTileMapFinishedPointInitialization;
-		Pathfinding.FinishedInitializing += OnPathfindingFinishedInitializing;
-		Pathfinding.PointAdded += OnPathfindingPointAdded;
-		Pathfinding.PointRemoved += OnPathfindingPointRemoved;
 		Game.Entities.EntityPlaced += OnCoreEntityPlaced;
 		Game.Entities.EntityDestroyed += OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
-		EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
 	}
 
 	public override void _ExitTree()
@@ -80,13 +77,12 @@ public partial class ClientMap : Map, IMapQueries
 		Entities.NewPositionOccupied -= OnEntitiesNewPositionOccupied;
 		_tileMap.FinishedInitialInitializing -= OnTileMapFinishedInitialInitializing;
 		_tileMap.FinishedPointInitialization -= OnTileMapFinishedPointInitialization;
-		Pathfinding.FinishedInitializing -= OnPathfindingFinishedInitializing;
-		Pathfinding.PointAdded -= OnPathfindingPointAdded;
-		Pathfinding.PointRemoved -= OnPathfindingPointRemoved;
+		// ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
+		if (_gameMap is not null)
+			Pathfinding.FinishedInitializing -= OnPathfindingFinishedInitializing;
 		Game.Entities.EntityPlaced -= OnCoreEntityPlaced;
 		Game.Entities.EntityDestroyed -= OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
-		EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
 		
 		base._ExitTree();
 	}
@@ -104,9 +100,11 @@ public partial class ClientMap : Map, IMapQueries
 		_startingPositions = @event.StartingPositions[_currentPlayer.StableId];
 
 		Position = new Vector2(((float)Mathf.Max(_mapSize.X, _mapSize.Y) * Constants.TileWidth) / 2, Position.Y);
-		_tileMap.Initialize(_mapSize.ToGodotVector2(), @event.Tiles);
+		_gameMap = Game.CreateMap(_mapSize);
+		Pathfinding.FinishedInitializing += OnPathfindingFinishedInitializing;
+		_tileMap.Initialize(_gameMap, @event.Tiles);
 
-		InitializePathfinding(@event.Tiles);
+		_gameMap.InitializePathfinding(@event.Tiles);
 
 		_focusedTile = _tileMap.Elevatable.Focused;
 
@@ -124,29 +122,10 @@ public partial class ClientMap : Map, IMapQueries
 	public Tiles.TileInstance? GetTile(Vector2Int at, bool isHighGround) => _tileMap.GetTile(at, isHighGround);
 	public Tiles.TileInstance? GetTile(Point point) => _tileMap.GetTile(point);
 	public ICollection<Tiles.TileInstance> RevealedTilesByAllPlayers => _tileMap.RevealedTilesByAllPlayers;
-	public TileGrid Grid => _tileMap.Grid;
+	public TileGrid Grid => _gameMap.Grid;
+	public GameMap GameMap => _gameMap;
 
 	#endregion IMapQueries
-
-	private void InitializePathfinding(ICollection<(Vector2Int, TileId)> tiles)
-	{
-		var blueprint = ContentData.Instance.Blueprint;
-		var initialPositionsAndTerrainIndexes = tiles
-			.Select(x => (x.Item1, new DijkstraMap.Terrain(blueprint.Tiles
-				.First(y => y.Id.Equals(x.Item2)).Terrain.ToIndex())))
-			.ToList();
-		Pathfinding.Initialize(initialPositionsAndTerrainIndexes, new Configuration
-		{
-			MapSize = _mapSize,
-			TerrainWeights = blueprint.Tiles.ToDictionary(
-				tile => tile.Terrain.ToIndex(),
-				tile => tile.MovementCost),
-			MaxSizeForPathfinding = blueprint.Entities.Units.Max(x => x.Size),
-			MaxNumberOfTeams = 2, // TODO
-			DiagonalCost = Mathf.Sqrt2,
-			DebugEnabled = false
-		});
-	}
 
 	private void OnTileMapFinishedInitialInitializing()
 	{
@@ -203,7 +182,8 @@ public partial class ClientMap : Map, IMapQueries
 
 		if (_pathfindingIsInitialized is false)
 		{
-			Pathfinding.IterateInitialization(delta);
+			// ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
+			_gameMap?.Pathfinding.IterateInitialization(delta);
 			return;
 		}
 
@@ -767,16 +747,10 @@ public partial class ClientMap : Map, IMapQueries
 
 	private void AddOccupation(EntityNode entity)
 	{
-		Pathfinding.ClearCache();
 		_tileMap.Elevatable.ClearCache();
 		
-		_tileMap.AddOccupation(entity);
-
-		var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.EntityPrimaryPosition,
-			entity.EntitySize, entity.Player.Team, entity is UnitNode { IsOnHighGround: true },
-			entity.CanBeMovedThroughAt, entity.AllowsConnectionBetweenPoints);
-		Pathfinding.AddOrUpdateEntity(pathfindingEntity);
-		Pathfinding.UpdateAround(entity.InstanceId);
+		var occupied = _gameMap.AddOccupation(entity.Entity);
+		_tileMap.ShowOccupation(entity, occupied);
 	}
 
 	private void RemoveOccupation(EntityNode? entity)
@@ -784,11 +758,9 @@ public partial class ClientMap : Map, IMapQueries
 		if (entity is null)
 			return;
 		
-		_tileMap.RemoveOccupation(entity);
-
-		Pathfinding.RemoveEntity(entity.InstanceId);
+		var left = _gameMap.RemoveOccupation(entity.Entity);
+		_tileMap.HideOccupation(entity, left);
 		
-		Pathfinding.ClearCache();
 		_tileMap.Elevatable.ClearCache();
 	}
 
@@ -905,47 +877,6 @@ public partial class ClientMap : Map, IMapQueries
 		base.OnActionEnded(actor);
 
 		UpdateVision();
-	}
-
-	private void OnPathfindingUpdating(IPathfindingUpdatable data, bool isAdded)
-	{
-		Pathfinding.ClearCache();
-		var entityId = data.GetParentEntity().InstanceId;
-		switch (data)
-		{
-			case AscendableNode _:
-				if (isAdded)
-					Pathfinding.AddAscendableHighGround(entityId,
-						data.LeveledPositionsWithoutSpriteOffset);
-				else
-					Pathfinding.RemoveAscendableHighGround(entityId);
-				break;
-			case HighGroundNode _:
-				if (isAdded)
-					Pathfinding.AddHighGround(entityId,
-						data.FlattenedPositionsWithoutSpriteOffset);
-				else
-					Pathfinding.RemoveHighGround(entityId);
-				break;
-		}
-		
-		Pathfinding.UpdateAround(entityId);
-	}
-
-	private static void OnPathfindingPointAdded(Point point)
-	{
-		if (point.IsLowGround)
-			return;
-		
-		EventBus.Instance.RaiseHighGroundPointCreated(point);
-	}
-
-	private static void OnPathfindingPointRemoved(Point point)
-	{
-		if (point.IsLowGround)
-			return;
-		
-		EventBus.Instance.RaiseHighGroundPointRemoved(point);
 	}
 
 	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? occupants)

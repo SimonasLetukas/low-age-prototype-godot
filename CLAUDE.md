@@ -91,8 +91,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    `IResearchService`, `IGameSession` — the core `Game`, whose `Perspective` is the local player). Only UI may look it up via `node.GetGameContext()`; static content data comes
    from `ContentData` (e.g. `ContentData.Instance.GetResearchBlueprintById`). **Commands go to the service directly** (e.g.
    `Context.Resources.RequestPayment(...)`, `Context.Research.GainResearch(...)`), never as "request" events.
-   `EventBus` now only carries unit moved and the pathfinding/high ground updates, and is being replaced by per-game
-   core domain events (a player losing is `EffectContext.GameLost`): phase/action flow and the initiative queue are core `TurnFlow`
+   `EventBus` now only carries unit moved, and is being replaced by per-game core domain events (the map and
+   pathfinding are the core `GameMap`, `Context.Map.GameMap`, with `HighGroundUpdated`) (a player losing is `EffectContext.GameLost`): phase/action flow and the initiative queue are core `TurnFlow`
    events (`Context.TurnFlow`, the core `Game`'s), resource changes are `IResourceService` events, damage/heal and
    entity placed/destroyed are `EntityRegistry` events (`Context.EntityRegistry`); client-only view events live in `ClientState`.
    Prefer direct wiring over new events.

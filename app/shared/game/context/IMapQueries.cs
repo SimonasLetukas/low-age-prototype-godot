@@ -20,4 +20,7 @@ public interface IMapQueries
     /// The game's core tiles (occupation, vision, high ground); the tile instances above are views of them.
     /// </summary>
     TileGrid Grid { get; }
+
+    /// <summary>The game's core map (tiles and pathfinding).</summary>
+    GameMap GameMap { get; }
 }

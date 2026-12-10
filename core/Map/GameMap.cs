@@ -1,0 +1,134 @@
+using LowAgeCommon;
+using MultipurposePathfinding;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// The map of one game: its tiles (<see cref="TileGrid"/>) and the pathfinding over them, kept in step with the
+/// entities that occupy tiles and the high ground their behaviours provide.
+/// </summary>
+public class GameMap
+{
+    /// <summary>
+    /// High ground was added to (or removed from) the map and pathfinding.
+    /// </summary>
+    public event Action<HighGroundProvider, bool> HighGroundUpdated = delegate { };
+
+    public Vector2Int Size { get; }
+    public TileGrid Grid { get; }
+    public IPathfinding Pathfinding { get; } = new Pathfinding();
+
+    private readonly Blueprint _content;
+
+    public GameMap(Vector2Int size, Blueprint content)
+    {
+        Size = size;
+        _content = content;
+        Grid = new TileGrid(size, content.Tiles);
+
+        Pathfinding.PointAdded += OnPathfindingPointAdded;
+        Pathfinding.PointRemoved += OnPathfindingPointRemoved;
+    }
+
+    /// <summary>
+    /// Starts initializing pathfinding over the map's terrain; it continues with
+    /// <see cref="IPathfinding.IterateInitialization"/> until <see cref="IPathfinding.FinishedInitializing"/>.
+    /// </summary>
+    public void InitializePathfinding(ICollection<(Vector2Int Position, TileId Tile)> tiles)
+    {
+        var initialPositionsAndTerrainIndexes = tiles
+            .Select(x => (x.Position, new DijkstraMap.Terrain(_content.Tiles
+                .First(y => y.Id.Equals(x.Tile)).Terrain.ToIndex())))
+            .ToList();
+
+        Pathfinding.Initialize(initialPositionsAndTerrainIndexes, new Configuration
+        {
+            MapSize = Size,
+            TerrainWeights = _content.Tiles.ToDictionary(
+                tile => tile.Terrain.ToIndex(),
+                tile => tile.MovementCost),
+            MaxSizeForPathfinding = _content.Entities.Units.Max(x => x.Size),
+            MaxNumberOfTeams = 2, // TODO
+            DiagonalCost = MovementRules.DiagonalCost,
+            DebugEnabled = false
+        });
+    }
+
+    /// <summary>
+    /// The entity occupies its tiles, and pathfinding routes around (or over) it.
+    /// </summary>
+    /// <returns>The tiles it newly occupies.</returns>
+    public IList<Tile> AddOccupation(Entity entity)
+    {
+        Pathfinding.ClearCache();
+
+        var occupied = Grid.AddOccupation(entity);
+
+        var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.PrimaryPosition, entity.Size,
+            entity.Player.Team, entity is Unit { IsOnHighGround: true }, entity.CanBeMovedThroughAt,
+            entity.AllowsConnectionBetweenPoints);
+        Pathfinding.AddOrUpdateEntity(pathfindingEntity);
+        Pathfinding.UpdateAround(entity.InstanceId);
+
+        return occupied;
+    }
+
+    /// <summary>
+    /// The entity leaves its tiles and pathfinding.
+    /// </summary>
+    /// <returns>The tiles it occupied.</returns>
+    public IList<Tile> RemoveOccupation(Entity entity)
+    {
+        var tiles = Grid.RemoveOccupation(entity);
+
+        Pathfinding.RemoveEntity(entity.InstanceId);
+        Pathfinding.ClearCache();
+
+        return tiles;
+    }
+
+    /// <summary>
+    /// The provider's high ground (on its owner) is added: high ground tiles exist for its positions and pathfinding
+    /// can reach them.
+    /// </summary>
+    public void AddHighGround(HighGroundProvider provider)
+    {
+        foreach (var position in provider.FlattenedPositions.Keys)
+            Grid.EnsureHighGroundTile(position);
+
+        Pathfinding.ClearCache();
+        var entityId = provider.Owner.InstanceId;
+        if (provider is Ascendable)
+            Pathfinding.AddAscendableHighGround(entityId, provider.LeveledPositionsWithoutSpriteOffset);
+        else
+            Pathfinding.AddHighGround(entityId, provider.FlattenedPositionsWithoutSpriteOffset);
+        Pathfinding.UpdateAround(entityId);
+
+        HighGroundUpdated(provider, true);
+    }
+
+    public void RemoveHighGround(HighGroundProvider provider)
+    {
+        Pathfinding.ClearCache();
+        var entityId = provider.Owner.InstanceId;
+        if (provider is Ascendable)
+            Pathfinding.RemoveAscendableHighGround(entityId);
+        else
+            Pathfinding.RemoveHighGround(entityId);
+        Pathfinding.UpdateAround(entityId);
+
+        HighGroundUpdated(provider, false);
+    }
+
+    private void OnPathfindingPointAdded(Point point)
+    {
+        if (point.IsHighGround)
+            Grid.OnHighGroundPointCreated(point);
+    }
+
+    private void OnPathfindingPointRemoved(Point point)
+    {
+        if (point.IsHighGround)
+            Grid.OnHighGroundPointRemoved(point);
+    }
+}

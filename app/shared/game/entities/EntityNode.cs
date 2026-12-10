@@ -92,6 +92,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     private float _movementDuration;
     
     private TurnFlow<Core.Actor> _turnFlow = null!;
+    private GameMap? _gameMap;
     public override void _Ready()
     {
         base._Ready();
@@ -102,15 +103,17 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         _movementDuration = GetDurationFromAnimationSpeed();
         
         ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
-        EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
         _turnFlow = Context.TurnFlow;
         _turnFlow.PhaseStarted += OnPhaseStarted;
+        _gameMap = Context.Map.GameMap;
+        _gameMap.HighGroundUpdated += OnHighGroundUpdated;
     }
 
     public override void _ExitTree()
     {
         ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
-        EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
+        if (_gameMap is not null)
+            _gameMap.HighGroundUpdated -= OnHighGroundUpdated;
         _turnFlow.PhaseStarted -= OnPhaseStarted;
         if (Entity is not null)
             Entity.Destroyed -= OnEntityDestroyed;
@@ -411,12 +414,12 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     
     private void OnWhenFlattenedChanged(bool to) => UpdateVisuals();
     
-    private void OnPathfindingUpdating(IPathfindingUpdatable data, bool isAdded)
+    private void OnHighGroundUpdated(HighGroundProvider provider, bool isAdded)
     {
-        if (isAdded is false || data.IsParentEntity(this) is false)
+        if (isAdded is false || provider.Owner.Equals(Entity) is false)
             return;
 
-        foreach (var pair in data.FlattenedLocalPositions) 
+        foreach (var pair in provider.FlattenedLocalPositions) 
             _providingHighGroundHeightByLocalEntityPosition[pair.Key] = pair.Value;
     }
 

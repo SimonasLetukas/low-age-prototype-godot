@@ -43,8 +43,6 @@ public partial class Behaviours : Node2D
 
     public IList<BuildableNode> GetBuildables() => GetActive<BuildableNode>();
 
-    public IList<IPathfindingUpdatable> GetPathfindingUpdatables() => GetActive<IPathfindingUpdatable>();
-
     /// <summary>
     /// Removed behaviours are freed at the end of the frame (<see cref="Node.QueueFree"/>) and stay children until
     /// then; they must not count as existing anymore, otherwise rules (e.g. "behaviour does not exist" validators)

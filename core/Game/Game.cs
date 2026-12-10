@@ -32,6 +32,9 @@ public class Game : IGameSession
     /// </summary>
     public TurnFlow<Actor> Turns { get; }
 
+    /// <summary>The map; created when the game's map is (<see cref="CreateMap"/>).</summary>
+    public GameMap? Map { get; private set; }
+
     private Func<IList<Actor>>? _getActorsSortedByInitiative;
 
     public Game(Data.Blueprint content, IReadOnlyList<Player> players, Player? perspective)
@@ -52,6 +55,13 @@ public class Game : IGameSession
                 .ToList(),
             () => Perspective?.StableId 
                   ?? throw new InvalidOperationException("A game without a perspective has no turn requests."));
+    }
+
+    public GameMap CreateMap(LowAgeCommon.Vector2Int size)
+    {
+        MapSize = size;
+        Map = new GameMap(size, Content);
+        return Map;
     }
 
     /// <summary>

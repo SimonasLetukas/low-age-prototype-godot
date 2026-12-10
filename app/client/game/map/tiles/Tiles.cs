@@ -105,6 +105,7 @@ public partial class Tiles : Node2D
     /// Core tiles of this game; created in <see cref="Initialize"/>.
     /// </summary>
     public TileGrid Grid { get; private set; } = null!;
+    private GameMap? _gameMap;
     public ICollection<TileInstance> RevealedTilesByAllPlayers => Grid.RevealedTilesByAllPlayers
         .Select(GetInstance).ToList();
     private readonly System.Collections.Generic.Dictionary<Core.Tile, TileInstance> _instances = 
@@ -170,18 +171,14 @@ public partial class Tiles : Node2D
         StructureFoundations = GetNode<StructureFoundations>($"{nameof(StructureFoundations)}");
         Elevatable = GetNode<ElevatableTiles>($"{nameof(ElevatableTiles)}");
 
-        EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
-        EventBus.Instance.HighGroundPointCreated += OnHighGroundPointCreated;
-        EventBus.Instance.HighGroundPointRemoved += OnHighGroundPointRemoved;
     }
 
     public override void _ExitTree()
     {
         base._ExitTree();
         
-        EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
-        EventBus.Instance.HighGroundPointCreated -= OnHighGroundPointCreated;
-        EventBus.Instance.HighGroundPointRemoved -= OnHighGroundPointRemoved;
+        if (_gameMap is not null)
+            _gameMap.HighGroundUpdated -= OnHighGroundUpdated;
 
         if (Grid is not null)
         {
@@ -192,14 +189,17 @@ public partial class Tiles : Node2D
 
     #region Initialization
     
-    public void Initialize(Vector2 mapSize, ICollection<(Vector2Int, TileId)> tiles)
+    public void Initialize(GameMap gameMap, ICollection<(Vector2Int, TileId)> tiles)
     {
-        _mapSize = new Vector2Int((int)mapSize.X, (int)mapSize.Y);
-        Grid = new TileGrid(_mapSize, ContentData.Instance.Blueprint.Tiles);
+        var mapSize = gameMap.Size.ToGodotVector2();
+        _mapSize = gameMap.Size;
+        _gameMap = gameMap;
+        _gameMap.HighGroundUpdated += OnHighGroundUpdated;
+        Grid = gameMap.Grid;
         Grid.TileAdded += OnTileAdded;
         Grid.TileRemoved += OnTileRemoved;
         _mountainsFillOffset = (int)Mathf.Max(mapSize.X, mapSize.Y);
-        Elevatable.Initialize(mapSize, this);
+        Elevatable.Initialize(mapSize, this, gameMap);
         ClearTilemaps();
         _tilesForDataInitialization = tiles.ToList();
         _tilesForMainVisualsInitialization = tiles.ToList();
@@ -416,20 +416,23 @@ public partial class Tiles : Node2D
     private TileInstance? GetInstanceOrNull(Core.Tile? tile) => tile is null ? null : _instances[tile];
 
     /// <summary>
-    /// The entity occupies its tiles (core occupation); revealed where the local player sees it.
+    /// Shows that the entity occupies the given tiles: revealed where the local player sees it.
     /// </summary>
-    public void AddOccupation(EntityNode entity)
+    public void ShowOccupation(EntityNode entity, IList<Core.Tile> occupied)
     {
-        foreach (var tile in Grid.AddOccupation(entity.Entity))
+        foreach (var tile in occupied)
             GetInstance(tile).OnOccupied(entity);
         
         if (entity is StructureNode structure)
             StructureFoundations.AddOccupation(structure);
     }
 
-    public void RemoveOccupation(EntityNode entity)
+    /// <summary>
+    /// Shows that the entity left the given tiles.
+    /// </summary>
+    public void HideOccupation(EntityNode entity, IList<Core.Tile> left)
     {
-        foreach (var _ in Grid.RemoveOccupation(entity.Entity))
+        foreach (var _ in left)
             entity.SetRevealed(false);
         
         if (entity is StructureNode structure)
@@ -583,21 +586,14 @@ public partial class Tiles : Node2D
         _fog.Clear();
     }
 
-    private void OnPathfindingUpdating(IPathfindingUpdatable data, bool isAdded)
+    private void OnHighGroundUpdated(HighGroundProvider provider, bool isAdded)
     {
         if (isAdded is false)
             return;
 
-        foreach (var (position, ySpriteOffset) in data.FlattenedPositions)
-        {
-            var (tile, _) = Grid.EnsureHighGroundTile(position);
-            GetInstance(tile).YSpriteOffset = ySpriteOffset;
-        }
+        foreach (var (position, ySpriteOffset) in provider.FlattenedPositions)
+            GetInstance(Grid.GetTile(position, true)!).YSpriteOffset = ySpriteOffset;
     }
-
-    private void OnHighGroundPointCreated(Point point) => Grid.OnHighGroundPointCreated(point);
-
-    private void OnHighGroundPointRemoved(Point point) => Grid.OnHighGroundPointRemoved(point);
 
     private void OnTileAdded(Core.Tile tile)
     {

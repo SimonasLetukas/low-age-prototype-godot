@@ -23,7 +23,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `ContentData` | Reads `res://data/data.json` into `Blueprint`; holds the current `Save`. `GetEntityBlueprintById` |
 | `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
 | `Config` | User settings persisted to `user://` |
-| `EventBus` | Global C# events for the remaining notifications (unit moved, pathfinding/high-ground updates). Commands are direct service calls; client view events are in `ClientState`. Being replaced by per-game core domain events: resource changes are `IResourceService` events (`ResourceLedger`), damage/heal are `EntityRegistry` events relayed from its actors |
+| `EventBus` | Global C# events for the remaining notification (unit moved). Commands are direct service calls; client view events are in `ClientState`. Being replaced by per-game core domain events: resource changes are `IResourceService` events (`ResourceLedger`), damage/heal are `EntityRegistry` events relayed from its actors |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
 | `GameMetrics` | Per-player stats tracking (damage, healing, ...); `ClientGame` calls `TrackGame`/`StopTracking` with its context |
@@ -371,6 +371,13 @@ Plan / status:
   - ✔ game lost: `EffectContext.GameLost`, raised by the core `ModifyPlayer` effect (`IEffectHost.RaiseGameLost`
     removed; `ClientGame` subscribes once the map, and so the effect context, exists). Entity revealed is a client
     view event (`ClientState.EntityRevealedUpdated`).
+  - ✔ core map: `GameMap` (`Game.CreateMap` on `MapCreatedEvent`; `IMapQueries.GameMap`) owns the `TileGrid` and the
+    pathfinding library: its initialization, occupation (`AddOccupation`/`RemoveOccupation`: grid + pathfinding
+    entity) and high ground (`AddHighGround`/`RemoveHighGround` for core `HighGroundProvider`s: high ground tiles,
+    pathfinding, high ground points onto the grid, then `HighGroundUpdated` for the views). `ClientMap`/`Tiles` keep
+    input, rendering, reveal and fog. The `EventBus` pathfinding/high ground events and `IPathfindingUpdatable` were
+    removed. Known frame timing kept on purpose: high ground leaves pathfinding when its view is freed (end of the
+    frame), after the owner's destruction dropped the units on it; it moves when destruction is applied by the core.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

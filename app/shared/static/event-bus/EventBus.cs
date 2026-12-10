@@ -31,15 +31,5 @@ public partial class EventBus : Node
     public event Action<UnitNode, float> UnitMoved = delegate { };
     public void RaiseUnitMoved(UnitNode unit, float movementSpent) => UnitMoved(unit, movementSpent);
 
-    public event Action<IPathfindingUpdatable, bool> PathfindingUpdating = delegate { };
-    public void RaisePathfindingUpdating(IPathfindingUpdatable data, bool isAdded) => PathfindingUpdating(data, isAdded);
-
-    public event Action<Point> HighGroundPointCreated = delegate { };
-    public void RaiseHighGroundPointCreated(Point point) 
-        => HighGroundPointCreated(point);
-    
-    public event Action<Point> HighGroundPointRemoved = delegate { };
-    public void RaiseHighGroundPointRemoved(Point point) => HighGroundPointRemoved(point);
-
     #endregion Events
 }
