@@ -16,7 +16,7 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
   interaction with other abilities, what happens on save/load or when the actor dies), **ask the user** before coding.
 - Classify the work (decides scope):
   1. Data-only: all needed types/flags already implemented at runtime.
-  2. Data + new flag/condition/event/filter handling in `ValidationHandler` / `TriggerHandler` / `FilterEvaluator` /
+  2. Data + new flag/condition/event/filter handling in the core `ValidationHandler` / `TriggerHandler` / `FilterEvaluator` (`core/Logic`) /
      search/effect nodes.
   3. New runtime type (effect/behaviour/ability type listed as "not implemented" in gameplay-systems.md).
 - Look at the most similar already-implemented content and mirror it (e.g. `git log --oneline` → `git show --stat` of
@@ -33,10 +33,14 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
 
 ## 2. Runtime (`app/shared/game/...`)
 
-- New effect type: `XxxNode : EffectNode` (plain class) + case in `Effects.CreateEffect`.
-- New behaviour type: `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild` factory + case in `Behaviours`.
+- New effect type: core `Xxx : Effect` (`core/Effects`, named after its blueprint) + case in
+  `EffectChain.CreateEffect`; operations on entity nodes go through `IEffectHost` (app `EffectHost`).
+- New behaviour type: core `Xxx : Behaviour` (rules; override `Start`/`End`) + case in `Behaviour.Create`, then the view
+  `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild` factory + case in `Behaviours.OnBehaviourAttached`
+  (engine-side work in `OnStarted()`).
 - New ability type: `XxxNode : ActiveAbilityNode<...>` (or `AbilityNode<...>`) with nested `ActivationRequest`,
-  `PreProcessingResult`, `Focus`; `.tscn`; case in `Abilities.PopulateFromBlueprint`; validation via `AbilityValidator`.
+  `PreProcessingResult` and a core `XxxFocus` (`core/Abilities`, plain serializable data; renaming one later needs an
+  entry in `GameEventSerializer.LegacyNames`); `.tscn`; the type in `Actor.PopulateAbilities` (core) and a case in `Abilities.OnAbilityAdded` (its view); validation via the core `AbilityValidator` (node-dependent checks: `AbilityValidatorNode`).
 - Rules that change shared state must flow through game events (use `/add-game-event` if a new event is needed) and
   be deterministic (`SharedRandom` only).
 - Follow CLAUDE.md conventions: C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,
