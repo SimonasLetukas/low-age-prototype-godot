@@ -141,6 +141,15 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
     }
 
     /// <summary>An entity being built was destroyed: its focuses are cancelled.</summary>
+    protected override void AttachOwn(GameNotifications notifications)
+        => notifications.Entities.EntityDestroyed += OnRegistryBuiltEntityDestroyed;
+
+    protected override void DetachOwn(GameNotifications notifications)
+        => notifications.Entities.EntityDestroyed -= OnRegistryBuiltEntityDestroyed;
+
+    private void OnRegistryBuiltEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+        => OnBuiltEntityDestroyed(entity);
+
     public void OnBuiltEntityDestroyed(Entity entity)
     {
         foreach (var focus in FocusQueue.ToList())

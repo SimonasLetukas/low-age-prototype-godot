@@ -19,31 +19,22 @@ public abstract partial class ActiveAbilityNode<TRequest, TFocus> : AbilityNode,
     protected ActiveAbility<TRequest, TFocus> Core => (ActiveAbility<TRequest, TFocus>)Ability;
     protected IList<TFocus> FocusQueue => Core.FocusQueue;
     
-    private TurnFlow<LowAgeCore.Actor> _turnFlow = null!;
-    private EntityRegistry _registry = null!;
-    
     public override void _Ready()
     {
         base._Ready();
         
-        _turnFlow = Context.TurnFlow;
-        _registry = Context.EntityRegistry;
-        _turnFlow.PhaseEnded += OnPhaseEnded;
-        _turnFlow.ActionEnded += OnActionEnded;
-        _registry.EntityDestroyed += OnEntityDestroyed;
-        Core.ExecutionRequested += OnCoreExecutionRequested;
         Core.ActivationsCancelled += OnActivationsCancelled;
         Core.FocusRemoved += OnFocusRemoved;
     }
 
     public override void _ExitTree()
     {
-        _turnFlow.PhaseEnded -= OnPhaseEnded;
-        _turnFlow.ActionEnded -= OnActionEnded;
-        _registry.EntityDestroyed -= OnEntityDestroyed;
-        Core.ExecutionRequested -= OnCoreExecutionRequested;
         Core.ActivationsCancelled -= OnActivationsCancelled;
         Core.FocusRemoved -= OnFocusRemoved;
+
+        // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
+        // docs/claude/core-entity-model.md "Follow-ups".
+        Core.Detach();
 
         base._ExitTree();
     }
@@ -57,15 +48,6 @@ public abstract partial class ActiveAbilityNode<TRequest, TFocus> : AbilityNode,
 
     /// <summary>The core request for a request from the UI.</summary>
     protected abstract TRequest ToCoreRequest(IAbilityActivationRequest request);
-
-    private void OnPhaseEnded(int turn, TurnPhase phase) => Core.OnPhaseEnded(phase);
-
-    private void OnActionEnded(LowAgeCore.Actor actor) => Core.OnActionEnded(actor);
-
-    private void OnEntityDestroyed(LowAgeCore.Entity entity, LowAgeCore.Entity? source, bool triggersOnDeathBehaviours) 
-        => Core.OnEntityDestroyed(entity);
-
-    private void OnCoreExecutionRequested(TFocus focus) => RaiseExecutionRequested(focus);
 
     private void OnActivationsCancelled() => ActivationsCancelled(this);
 

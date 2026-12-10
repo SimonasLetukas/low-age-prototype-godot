@@ -58,6 +58,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
         Behaviour = behaviour;
         SetBlueprint(behaviour.Blueprint);
         Behaviour.Ended += OnEnded;
+        Behaviour.Duration.Attach(Context.Game.Notifications, Parent.Entity);
         CurrentDuration = EndsAtNode.InstantiateAsChild(Behaviour.Duration, this, Parent);
         InitializeTriggers();
 

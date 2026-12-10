@@ -25,20 +25,6 @@ public partial class BuildNode : ActiveAbilityNode<BuildRequest, BuildFocus>,
     
     private Core.Build Build => (Core.Build)Ability;
 
-    public override void _Ready()
-    {
-        base._Ready();
-
-        Context.EntityRegistry.EntityDestroyed += OnCoreEntityDestroyed;
-    }
-
-    public override void _ExitTree()
-    {
-        Context.EntityRegistry.EntityDestroyed -= OnCoreEntityDestroyed;
-        
-        base._ExitTree();
-    }
-
     public void SetBlueprint(Data.Build blueprint)
     {
         base.SetBlueprint(blueprint);
@@ -112,9 +98,6 @@ public partial class BuildNode : ActiveAbilityNode<BuildRequest, BuildFocus>,
         var item = Selection.First(x => x.Name.Equals(selectableItemId));
         return (item.ResearchNeeded.Any() && researchEnabled) || item.GrayOutIfAlreadyExists;
     }
-
-    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
-        => Build.OnBuiltEntityDestroyed(entity);
 
     protected override BuildRequest ToCoreRequest(IAbilityActivationRequest request) => request switch
     {

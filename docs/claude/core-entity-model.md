@@ -189,12 +189,16 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
    1. ✔ vision: the core game sees anew at the action phase's start and after each action, and units see along their
       path (`GameMap.UpdateVision`/`AddVision`); rule options (line of sight, initiative ties, same team combat)
       are `IGameOptions` (`Config` on a client).
-   2. notifications forwarded by nodes: income at a phase's start (`Resources`), cooldowns and durations
-      (`EndsAtNode`), triggers (`TriggerHandlerNode`), abilities' phase/action/destruction notifications
-      (`ActiveAbilityNode`, `PassiveNode`), restoring movement (`UnitNode.OnPhaseStarted`) and the turn flow
-      hearing about destroyed actors (`Turns`). The core objects subscribe themselves at the moments their nodes
-      do now: handlers run per entity in creation order (entity, each ability's cooldown then the ability, each
+   2. notifications forwarded by nodes. The core objects subscribe themselves at the moments their nodes did:
+      handlers run per entity in creation order (entity, each ability's cooldown then the ability, each
       behaviour's duration then the behaviour), after the game-level ones.
+      - ✔ income at a phase's start (`Resources`), cooldowns and durations (`EndsAtNode`), abilities'
+        notifications and execution requests (`ActiveAbilityNode`, `PassiveNode`, `BuildNode`), restoring movement
+        and action economy (`UnitNode`/`ActorNode.OnPhaseStarted`);
+      - behaviours: triggers (`TriggerHandlerNode`), the owner's destruction (`BehaviourNode`), the work done when
+        they start (`IncomeNode`, `HighGroundNode`, `AscendableNode`, `ExtraAttackNode`.`OnStarted`);
+      - the turn flow hearing about destroyed actors (`Turns`) moves with destruction (6), since it runs after the
+        map's destruction handling.
    3. initiative order (`Entities.GetActorsSortedByInitiative`) and placing the starting entities
       (`Entities.SetupStartingEntities`).
    4. map initialization: tiles, pathfinding and points are created over several frames by `Tiles`/`ClientMap`;
@@ -230,6 +234,8 @@ Rough size: 10–15 PRs. Steps 3, 5 and 6 carry most of the risk; steps 1–2 ar
   - income providers unregistering (`IncomeNode._ExitTree` → `IResourceService.UnregisterIncomeProvider`);
   - extra attacks being revoked (`ExtraAttackNode._ExitTree` → `ExtraAttack.RevokeFrom`);
   - passive abilities' tracked entities (`PassiveNode._ExitTree`, `GameContext.TrackedEntitiesByPassiveAbility`);
+  - core objects stopping to listen to the game (`Entity`/`Ability`/`EndsAt.Detach`, called by `EntityNode`,
+    `ActiveAbilityNode`, `PassiveNode` and `EndsAtNode._ExitTree`);
   - the filters that hide freed-but-not-yet-freed nodes (`Behaviours.GetActive` skipping `IsQueuedForDeletion`,
     `Entities._entitiesBeingDestroyed` in the initiative order).
   Each of these is frame-timing dependent today (a game event executed later in the same frame still sees them), so

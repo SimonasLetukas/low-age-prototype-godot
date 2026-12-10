@@ -92,7 +92,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     private readonly Dictionary<Vector2Int, int> _providingHighGroundHeightByLocalEntityPosition = new();
     private float _movementDuration;
     
-    private TurnFlow<Core.Actor> _turnFlow = null!;
     private GameMap? _gameMap;
     public override void _Ready()
     {
@@ -104,8 +103,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         _movementDuration = GetDurationFromAnimationSpeed();
         
         ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
-        _turnFlow = Context.TurnFlow;
-        _turnFlow.PhaseStarted += OnPhaseStarted;
         _gameMap = Context.Map.GameMap;
         _gameMap.HighGroundUpdated += OnHighGroundUpdated;
     }
@@ -115,7 +112,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
         if (_gameMap is not null)
             _gameMap.HighGroundUpdated -= OnHighGroundUpdated;
-        _turnFlow.PhaseStarted -= OnPhaseStarted;
+        // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
+        // docs/claude/core-entity-model.md "Follow-ups".
+        Entity?.Detach();
         if (Entity is not null)
             Entity.Destroyed -= OnEntityDestroyed;
             Entity.Completed -= OnEntityCompleted;

@@ -45,6 +45,31 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     public virtual void SetDisabled(bool disabled) => Disabled = disabled;
 
     /// <summary>
+    /// Starts listening to the game (its turn flow and entities) and requesting executions through it; ability types
+    /// that are not implemented do not listen.
+    /// </summary>
+    public virtual void Attach()
+    {
+    }
+
+    /// <summary>Stops listening to the game.</summary>
+    public virtual void Detach()
+    {
+    }
+
+    /// <summary>The game's notifications (only once attached).</summary>
+    protected GameNotifications Notifications => Services.Notifications
+        ?? throw new InvalidOperationException($"{Blueprint.Id} has no game notifications to attach to.");
+
+    /// <summary>Requests that every peer executes the focus (sent as a game event).</summary>
+    protected void RequestExecutionByAll(IAbilityFocus focus) => Notifications.Request(new AbilityExecutionRequestedEvent
+    {
+        SourceActorId = Owner.InstanceId,
+        AbilityId = Blueprint.Id,
+        Focus = focus
+    });
+
+    /// <summary>
     /// A focus of the ability arrived (as a game event) to be executed on this peer; ability types that are not
     /// implemented ignore it.
     /// </summary>

@@ -53,6 +53,13 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
 
     internal void CompleteMove(float movementSpent) => Moved(this, movementSpent);
 
+    /// <summary>Its movement is restored, then its action economy.</summary>
+    protected override void OnPhaseStarted(TurnPhase phase)
+    {
+        RestoreMovement();
+        base.OnPhaseStarted(phase);
+    }
+
     /// <summary>
     /// Movement is restored to its maximum (plus the search increment) at the start of each phase.
     /// </summary>

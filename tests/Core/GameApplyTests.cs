@@ -36,7 +36,8 @@ public class GameApplyTests
 
     private LowAgeCore.Unit PlacedUnit(Player player, int health = 10, int meleeAttack = 0)
     {
-        List<Data.Stat> stats = [new Data.CombatStat(health, true, StatType.Health)];
+        List<Data.Stat> stats = [new Data.CombatStat(health, true, StatType.Health), 
+            new Data.CombatStat(3, true, StatType.Movement)];
         if (meleeAttack > 0)
             stats.Add(new Data.AttackStat("Claw", meleeAttack, AttackType.Melee, 1, 1));
         var blueprint = CoreTestData.Blueprint.Entities.Units.First();
@@ -105,6 +106,67 @@ public class GameApplyTests
 
         _sut.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "the empty action phase ends right away");
         _sut.Turns.CurrentTurn.Should().Be(2, "action phase 1 ended into planning phase 2");
+    }
+
+    [Fact]
+    public void PhaseStarted_ShouldRestoreTheMovementOfTheGamesUnits_UntilTheyAreDetached()
+    {
+        var unit = (LowAgeCore.Unit)_sut.CreateEntity(CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1),
+            CoreTestData.Uee, Guid.NewGuid(), []);
+        unit.Movement.Apply(Change.SetCurrent, 0);
+
+        _sut.Apply(new ActionPhaseStartedEvent { Turn = 1 }, _host);
+
+        unit.Movement.CurrentAmount.Should().BeGreaterThan(0);
+
+        unit.Detach();
+        unit.Movement.Apply(Change.SetCurrent, 0);
+        _sut.Apply(new ActionPhaseStartedEvent { Turn = 2 }, _host);
+
+        unit.Movement.CurrentAmount.Should().Be(0);
+    }
+
+    [Fact]
+    public void AttachedAbility_ShouldRequestItsExecutionThroughTheGame()
+    {
+        var actor = (LowAgeCore.Actor)_sut.CreateEntity(CoreTestData.Blueprint.Entities.Units
+            .First(u => u.Abilities.Any(id => CoreTestData.Blueprint.Abilities.Any(a => a.Id.Equals(id) 
+                && a is Data.Passive))), CoreTestData.Uee, Guid.NewGuid(), []);
+        var passive = actor.Abilities.OfType<LowAgeCore.Passive>().First();
+        var requested = new List<IGameEvent>();
+        _sut.EventRequested += requested.Add;
+        var focus = new PassiveFocus { TargetEntities = [], TargetTiles = [], EffectToExecute = new EffectId("none") };
+
+        passive.RequestExecution(focus);
+
+        requested.Should().ContainSingle().Which.Should().BeOfType<AbilityExecutionRequestedEvent>()
+            .Which.Should().Match<AbilityExecutionRequestedEvent>(e => e.SourceActorId == actor.InstanceId 
+                && e.AbilityId.Equals(passive.Blueprint.Id) && e.Focus == focus);
+    }
+
+    [Fact]
+    public void AttachedEndsAt_ShouldCountDownWithPhases_AndEndOnItsOwnersDestruction()
+    {
+        var owner = PlacedUnit(CoreTestData.Uee);
+        var countdown = new LowAgeCore.EndsAt(Data.EndsAt.EndOf.Next.Planning);
+        countdown.ResetDuration();
+        countdown.Attach(_sut.Notifications, owner);
+        var untilDeath = new LowAgeCore.EndsAt(Data.EndsAt.Death);
+        untilDeath.Attach(_sut.Notifications, owner);
+        var completed = 0;
+        untilDeath.Completed += _ => completed++;
+
+        _sut.Apply(new PlanningPhaseEndedResponseEvent { CancelledCandidateEntities = [] }, _host);
+        var afterFirstPlanning = countdown.Counter;
+        afterFirstPlanning.Should().Be(1, "the end of the first planning phase counted down");
+
+        countdown.Detach();
+        _sut.Apply(new ActionPhaseStartedEvent { Turn = 1 }, _host);
+        _sut.Apply(new PlanningPhaseEndedResponseEvent { CancelledCandidateEntities = [] }, _host);
+        countdown.Counter.Should().Be(afterFirstPlanning, "a detached duration no longer counts down");
+
+        owner.Destroy(null);
+        completed.Should().Be(1, "it ends on its owner's death");
     }
 
     [Fact]
@@ -187,6 +249,7 @@ public class GameApplyTests
     {
         var unit = PlacedUnit(CoreTestData.Uee);
         var requestId = Guid.NewGuid();
+        _sut.EventRequested += gameEvent => _host.Log.Add($"sent {gameEvent.GetType().Name}");
 
         _sut.Apply(new AbilityExecutionRequestedEvent
         {
@@ -233,7 +296,6 @@ public class GameApplyTests
         public void OnInitializationCompleted(InitializationCompletedEvent @event) => Log.Add("initialized");
         public void OnUnitMoving(LowAgeCore.Unit unit) => Log.Add("moving");
         public void OnEntityPlaced(LowAgeCore.Entity entity, bool shown) => Log.Add($"placed {shown}");
-        public void Send(IGameEvent gameEvent) => Log.Add($"sent {gameEvent.GetType().Name}");
         public void OnGameLost(GameLostEvent @event) => Log.Add("lost");
     }
 }

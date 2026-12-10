@@ -78,6 +78,32 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
 
     public void AddBehaviour(Behaviour behaviour) => _behaviours.Add(behaviour);
 
+    private GameNotifications? _notifications;
+
+    /// <summary>Starts listening to the game (its phases).</summary>
+    public void Attach(GameNotifications notifications)
+    {
+        _notifications = notifications;
+        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
+    }
+
+    /// <summary>Stops listening to the game.</summary>
+    public void Detach()
+    {
+        if (_notifications is null)
+            return;
+
+        _notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
+        _notifications = null;
+    }
+
+    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+
+    /// <summary>A phase started (once attached to the game).</summary>
+    protected virtual void OnPhaseStarted(TurnPhase phase)
+    {
+    }
+
     /// <summary>
     /// Puts the behaviours (each once, in the content's order) on the entity, as applied by an effect chain; types
     /// that are not implemented yet are skipped.

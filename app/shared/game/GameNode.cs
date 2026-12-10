@@ -64,7 +64,6 @@ public partial class GameNode : Node2D
         GetNode<Turns>(nameof(Turns)).SetGame(Game);
         GetNode<Map>(nameof(Map)).SetGame(Game);
         Context = CreateContext(Game);
-        GetNode<Resources>(nameof(Resources)).Initialize(Game.Resources, Context);
     }
 
     public override void _Ready()

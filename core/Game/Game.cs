@@ -68,8 +68,15 @@ public class Game : IGameSession
         Effects = () => Effects,
         Perspective = () => Perspective,
         LoadingSavedGame = () => LoadingSavedGame,
-        TrackedEntitiesByPassive = TrackedEntitiesByPassive
+        TrackedEntitiesByPassive = TrackedEntitiesByPassive,
+        Notifications = Notifications
     };
+
+    /// <summary>A new game event this peer sends (requests and acknowledgements).</summary>
+    public event Action<IGameEvent> EventRequested = delegate { };
+
+    /// <summary>What the game's core objects listen to and request through.</summary>
+    public GameNotifications Notifications { get; }
 
     private EffectContext? _effects;
     private AbilityServices? _abilityServices;
@@ -95,9 +102,18 @@ public class Game : IGameSession
                 .ToList(),
             () => Perspective?.StableId 
                   ?? throw new InvalidOperationException("A game without a perspective has no turn requests."));
+        Notifications = new GameNotifications
+        {
+            Turns = Turns, 
+            Entities = Entities, 
+            Resources = Resources, 
+            Request = gameEvent => EventRequested(gameEvent)
+        };
+        Entities.Added += OnEntityAdded;
         Entities.EntityPlaced += OnEntityPlaced;
         Turns.PhaseStarted += OnPhaseStarted;
         Turns.ActionEnded += OnActionEnded;
+        Resources.IncomeEffectTriggered += OnIncomeEffectTriggered;
     }
 
     /// <summary>Creates the game's map, shown by the view.</summary>
@@ -151,7 +167,7 @@ public class Game : IGameSession
                 return true;
 
             case AbilityExecutionRequestedEvent abilityExecutionRequested:
-                ExecuteAbility(abilityExecutionRequested, host);
+                ExecuteAbility(abilityExecutionRequested);
                 return true;
 
             case EntityAttackedEvent entityAttacked:
@@ -217,11 +233,29 @@ public class Game : IGameSession
         host.OnEntityPlaced(entity, placed || created);
     }
 
-    /// <summary>The action phase starts with vision seen anew.</summary>
+    /// <summary>An added entity listens to the game.</summary>
+    private void OnEntityAdded(Entity entity) => entity.Attach(Notifications);
+
+    /// <summary>
+    /// The action phase starts with vision seen anew; then the phase's income is paid (the planning phase's income
+    /// effects are executed).
+    /// </summary>
     private void OnPhaseStarted(int turn, TurnPhase phase)
     {
         if (phase.Equals(TurnPhase.Action))
             UpdateVision();
+
+        if (phase.Equals(TurnPhase.Planning))
+            Resources.StartPlanningPhase(turn);
+        if (phase.Equals(TurnPhase.Action))
+            Resources.StartActionPhase();
+    }
+
+    private void OnIncomeEffectTriggered(Player player, EffectId effectId)
+    {
+        var chain = new EffectChain(Effects, effectId, [], player, null);
+        if (chain.ValidateLast().IsValid)
+            chain.ExecuteLast();
     }
 
     /// <summary>Every action ends with vision seen anew.</summary>
@@ -243,7 +277,7 @@ public class Game : IGameSession
     /// Executes the focus of the source actor's ability, then acknowledges the execution (the server waits for every
     /// peer's acknowledgement). An unknown actor or ability is skipped without acknowledgement.
     /// </summary>
-    private void ExecuteAbility(AbilityExecutionRequestedEvent @event, IGameHost host)
+    private void ExecuteAbility(AbilityExecutionRequestedEvent @event)
     {
         if (Entities.GetById(@event.SourceActorId) is not Actor source)
             return;
@@ -253,7 +287,7 @@ public class Game : IGameSession
             return;
 
         ability.Execute(@event.Focus);
-        host.Send(new AbilityExecutionCompletedEvent
+        EventRequested(new AbilityExecutionCompletedEvent
         {
             PlayerStableId = Perspective!.StableId,
             AbilityExecutionRequestedEventId = @event.Id

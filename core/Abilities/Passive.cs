@@ -45,6 +45,48 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     public void UnregisterTracking() => Services.TrackedEntitiesByPassive.Remove(this);
 
     /// <summary>
+    /// Its cooldown counts down, its periodic search is tracked, then it listens to destroyed entities, moved units,
+    /// action ends, phase starts and ends, and sends its execution requests through the game.
+    /// </summary>
+    public override void Attach()
+    {
+        var notifications = Notifications;
+        Cooldown.Attach(notifications, Owner);
+        RegisterTracking();
+        notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
+        notifications.Entities.UnitMoved += OnRegistryUnitMoved;
+        notifications.Turns.ActionEnded += OnActionEnded;
+        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
+        notifications.Turns.PhaseEnded += OnTurnPhaseEnded;
+        ExecutionRequested += RequestExecutionByAll;
+    }
+
+    /// <summary>Stops listening, then its periodic search is no longer tracked.</summary>
+    public override void Detach()
+    {
+        if (Services.Notifications is not { } notifications)
+            return;
+
+        notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
+        notifications.Entities.UnitMoved -= OnRegistryUnitMoved;
+        notifications.Turns.ActionEnded -= OnActionEnded;
+        notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
+        notifications.Turns.PhaseEnded -= OnTurnPhaseEnded;
+        ExecutionRequested -= RequestExecutionByAll;
+        UnregisterTracking();
+        Cooldown.Detach();
+    }
+
+    private void OnRegistryEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+        => OnEntityDestroyed(entity);
+
+    private void OnRegistryUnitMoved(Unit unit, float movementSpent) => OnUnitMoved(unit);
+
+    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+
+    private void OnTurnPhaseEnded(int turn, TurnPhase phase) => OnPhaseEnded(phase);
+
+    /// <summary>
     /// The damage effects of the owner's on-hit effects that would apply to the target with an attack of the type.
     /// </summary>
     public IList<Damage> GetValidOnHitDamageEffects(AttackType attackType, Entity target)

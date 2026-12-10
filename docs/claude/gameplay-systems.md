@@ -46,8 +46,8 @@ turn flow and destruction notifications — subscribed there, keeping the handle
 target positions, selection texts, arrows).
 
 Lifecycle (see `docs/abilities.excalidraw` per type): **Activate** (`ValidateActivation` via `AbilityValidator.With([...])`
-→ pre-process → reserve resources/action → create & record focus) → **Execution request** (owner raises
-`ExecutionRequested` → `Entities` → `AbilityExecutionRequestedEvent` to all peers) → **Pre-payment / Payment /
+→ pre-process → reserve resources/action → create & record focus) → **Execution request** (the ability, attached to
+the game, sends an `AbilityExecutionRequestedEvent` to all peers through `Game.EventRequested`) → **Pre-payment / Payment /
 Post-payment** → **Execute focus** (run effects, start cooldown) → **Requeue** at phase/action boundaries or **Cancel**
 (refund, remove focus, stop working on it). Execution completion is acknowledged by every client
 (`AbilityExecutionCompletedEvent`) so the server can gate phase/action transitions.
@@ -88,7 +88,7 @@ the actor's `InterceptDamage` behaviours → resolve again → armour) → `Abso
 
 `BehaviourNode` base (view of the core `Behaviour`, which owns the duration, the stacking rules and the lifecycle:
 created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`, ended by `End`): duration
-(`EndsAt` → core `EndsAt`, adapted by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
+(`EndsAt` → core `EndsAt`, shown by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
 `RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. The type-specific rules of `Buff`,
 `ExtraAttack`, `Income` and `InterceptDamage` live in their core counterparts (`core/Behaviours`, `Buff.Start`/`End`
@@ -119,16 +119,17 @@ placement validation, the description text and the `Updated`/`Completed` events.
 
 ## Other building blocks
 
-- data `EndsAt` → core `EndsAt` (adapted by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
-  planning phases, action phases or the owner's actions, until death, or instant; `GetText()` for UI.
+- data `EndsAt` → core `EndsAt` (shown by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
+  planning phases, action phases or the owner's actions, until death, or instant (once attached to the game,
+  `EndsAt.Attach`); `GetText()` for UI.
 - data `Amount` → core `Amount` (adapted by `AmountNode`, which picks the actor for a location) — numeric values
   that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` via
   the core `ModificationApplier`/`ModificationRestorer` (other modification types are not handled yet).
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
   income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
-  non-consumable (e.g. population) resources; payment can be spread over turns. The `Resources` node
-  (`app/shared/game/resources`) only adapts the ledger to the engine. Access via `Context.Resources`.
+  non-consumable (e.g. population) resources; payment can be spread over turns. The core `Game` starts each phase's
+  income and executes the income effects. Access via `Context.Resources`.
 - Research (core, `core/Researches`): `ResearchState` — per-player research acquired + research definitions; access
   via `Context.Research`.
 - Map/tiles: `ClientMap`, `Tiles` (`TileInstance` implements `ITargetable`), multi-level (high ground / ascendables),

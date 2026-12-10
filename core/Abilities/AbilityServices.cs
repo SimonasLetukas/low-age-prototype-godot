@@ -22,4 +22,9 @@ public sealed class AbilityServices
     /// not remove each other's effects).
     /// </summary>
     public required IDictionary<Passive, HashSet<Entity>> TrackedEntitiesByPassive { get; init; }
+
+    /// <summary>
+    /// What the abilities listen to and request through once attached to the game (<see cref="Ability.Attach"/>).
+    /// </summary>
+    public GameNotifications? Notifications { get; init; }
 }

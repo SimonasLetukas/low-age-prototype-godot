@@ -119,6 +119,50 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
 
     public void RemoveFocus(TFocus focus) => Lifecycle.RemoveFocus(focus);
 
+    /// <summary>
+    /// Listens to phase and action ends and destroyed entities, sends its execution requests through the game, then
+    /// its cooldown counts down.
+    /// </summary>
+    public override void Attach()
+    {
+        var notifications = Notifications;
+        notifications.Turns.PhaseEnded += OnTurnPhaseEnded;
+        notifications.Turns.ActionEnded += OnActionEnded;
+        notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
+        ExecutionRequested += OnOwnExecutionRequested;
+        AttachOwn(notifications);
+        Cooldown.Attach(notifications, Owner);
+    }
+
+    public override void Detach()
+    {
+        if (Services.Notifications is not { } notifications)
+            return;
+
+        notifications.Turns.PhaseEnded -= OnTurnPhaseEnded;
+        notifications.Turns.ActionEnded -= OnActionEnded;
+        notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
+        ExecutionRequested -= OnOwnExecutionRequested;
+        DetachOwn(notifications);
+        Cooldown.Detach();
+    }
+
+    /// <summary>What the ability type listens to in addition (after the common notifications).</summary>
+    protected virtual void AttachOwn(GameNotifications notifications)
+    {
+    }
+
+    protected virtual void DetachOwn(GameNotifications notifications)
+    {
+    }
+
+    private void OnTurnPhaseEnded(int turn, TurnPhase phase) => OnPhaseEnded(phase);
+
+    private void OnRegistryEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+        => OnEntityDestroyed(entity);
+
+    private void OnOwnExecutionRequested(TFocus focus) => RequestExecutionByAll(focus);
+
     public void OnPhaseEnded(TurnPhase phase) => Lifecycle.OnPhaseEnded(phase);
 
     public void OnActionEnded(Actor actor)

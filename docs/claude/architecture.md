@@ -208,7 +208,7 @@ Plan / status:
 - 2d ✔ `GameEventTypeBinder` (allowlist + stable names, v0.6.4) and all game events, `IGameEvent` and `IAbilityFocus` moved
   to `core/Events`.
 - 3 move systems one by one, nodes become views; then scenario builders + headless random-player bot on top of core.
-  - ✔ resources (`ResourceLedger`; `Resources` node is its engine adapter) and research (`ResearchState`; the
+  - ✔ resources (`ResourceLedger`; the core `Game` starts each phase's income) and research (`ResearchState`; the
     `Researches` node was removed), with core unit tests on real content data (`tests/Core`).
   - ✔ turns: `TurnFlow` (a peer's turn/phase/initiative queue; `Turns` node is its adapter) and `TurnCoordinator`
     (the server's phase coordination, moved out of `ServerGame`), with core unit tests. `ITurnQueries` (implemented
@@ -434,7 +434,7 @@ Plan / status:
     it completes with it). `EntityNode`/`ActorNode` only show it (`OnEntityCompleted`); `BuildableNode` no longer
     forwards progress events.
   - ✔ abilities and losing applied by the core game: `Game.Apply` executes an ability's focus on the source actor's
-    core ability (`Ability.Execute`) and acknowledges it through `IGameHost.Send`; a `GameLostEvent` marks the player
+    core ability (`Ability.Execute`) and acknowledges it through `Game.EventRequested`; a `GameLostEvent` marks the player
     defeated and destroys their entities (the host reveals the rest and shows the end).
   - ✔ entity creation and placement in the core game: `Game.CreateEntity` creates the entity, sets an actor up
     (`Actor.Initialize`: abilities, on-build buildables, build progress, ability actions per phase) and sets its
@@ -447,6 +447,13 @@ Plan / status:
     starts and after each action, and a moving unit sees along its path (`GameMap.AddVision`); the map view only
     shows hidden/revealed tiles (`IMapView.HideVision`/`ShowVision`). Rule options are `IGameOptions` (line of
     sight, deterministic initiative, same team combat), `Config` on a client.
+  - ✔ core objects listen to the game themselves (`GameNotifications`: turn flow, entities, resources, requests):
+    entities restore their movement and action economy when a phase starts (attached when added to the registry),
+    abilities listen to phase/action ends and destroyed entities and send their execution requests through
+    `Game.EventRequested` (attached when added to their actor), cooldowns and behaviour durations count down
+    (`EndsAt.Attach`), and the core `Game` starts each phase's income (the `Resources` node was removed). They
+    attach at the moments their views used to subscribe, so the handler order is unchanged; the views still detach
+    them when freed (destruction follow-up).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

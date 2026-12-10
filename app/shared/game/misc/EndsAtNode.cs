@@ -3,9 +3,8 @@ using System;
 using EndsAt = LowAgeCore.EndsAt;
 
 /// <summary>
-/// Engine adapter of a core <see cref="EndsAt"/> (a behaviour's duration or an ability's cooldown): forwards the
-/// phase/action/destruction notifications that count it down. It stays a node so that it subscribes to them at the
-/// same point in the scene tree lifecycle as before (handler order matters for deterministic replays).
+/// View of a core <see cref="EndsAt"/> (a behaviour's duration or an ability's cooldown), which counts itself down
+/// once attached to the game.
 /// </summary>
 public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComparable<EndsAtNode>
 {
@@ -41,34 +40,16 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComp
 
     private EntityNode OwnerEntity { get; set; } = null!;
 
-    private TurnFlow<Core.Actor> _turnFlow = null!;
-    private EntityRegistry _registry = null!;
-
-    public override void _Ready()
-    {
-        base._Ready();
-
-        _turnFlow = OwnerEntity.Context.TurnFlow;
-        _registry = OwnerEntity.Context.EntityRegistry;
-        _turnFlow.PhaseStarted += OnPhaseStarted;
-        _turnFlow.PhaseEnded += OnPhaseEnded;
-        _turnFlow.ActionStarted += OnCoreActionStarted;
-        _turnFlow.ActionEnded += OnCoreActionEnded;
-        _registry.EntityDestroyed += OnCoreEntityDestroyed;
-    }
-
     public override void _ExitTree()
     {
-        _turnFlow.PhaseStarted -= OnPhaseStarted;
-        _turnFlow.PhaseEnded -= OnPhaseEnded;
-        _turnFlow.ActionStarted -= OnCoreActionStarted;
-        _turnFlow.ActionEnded -= OnCoreActionEnded;
-        _registry.EntityDestroyed -= OnCoreEntityDestroyed;
-
         if (EndsAt is not null)
         {
             EndsAt.Updated -= OnEndsAtUpdated;
             EndsAt.Completed -= OnEndsAtCompleted;
+            
+            // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing,
+            // see docs/claude/core-entity-model.md "Follow-ups".
+            EndsAt.Detach();
         }
         
         base._ExitTree();
@@ -110,36 +91,8 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComp
         return EndsAt.CompareTo(other.EndsAt);
     }
 
-    private void OnPhaseStarted(int turn, TurnPhase turnPhase) => EndsAt.OnPhaseStarted(turnPhase);
-
-    private void OnPhaseEnded(int turn, TurnPhase turnPhase) => EndsAt.OnPhaseEnded(turnPhase);
-
-    private void OnActionStarted(ActorNode actor)
-    {
-        if (actor.Equals(OwnerEntity))
-            EndsAt.OnOwnerActionStarted();
-    }
-
-    private void OnActionEnded(ActorNode actor)
-    {
-        if (actor.Equals(OwnerEntity))
-            EndsAt.OnOwnerActionEnded();
-    }
-
-    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
-        => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
-
-    private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
-    {
-        if (entity.Equals(OwnerEntity))
-            EndsAt.OnOwnerDestroyed();
-    }
-
     private void OnEndsAtUpdated(EndsAt endsAt) => Updated(this);
 
     private void OnEndsAtCompleted(EndsAt endsAt) => Completed(this);
 
-    private void OnCoreActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
-
-    private void OnCoreActionEnded(Core.Actor actor) => OnActionEnded((ActorNode)actor.ToNode());
 }

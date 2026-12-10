@@ -12,6 +12,15 @@ public class Toggle : ActiveAbility<ToggleRequest, ToggleFocus>, IClassFromBluep
         Blueprint = blueprint;
     }
 
+    /// <summary>Not implemented yet: does not listen to the game.</summary>
+    public override void Attach()
+    {
+    }
+
+    public override void Detach()
+    {
+    }
+
     public override ValidationResult ValidateActivation(ToggleRequest request) => throw new NotImplementedException();
     public override void CancelActivation(ToggleRequest request) => throw new NotImplementedException();
     public override ToggleRequest ToActivationRequest(ToggleFocus focus, bool forRequeue) 

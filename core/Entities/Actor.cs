@@ -99,6 +99,13 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Planning)) ? 1 : 0;
     }
 
+    /// <summary>Its action economy is restored for the phase.</summary>
+    protected override void OnPhaseStarted(TurnPhase phase)
+    {
+        RestoreActionEconomy(phase, false);
+        base.OnPhaseStarted(phase);
+    }
+
     /// <summary>Being built, the actor starts with minimal vitals that grow with the build progress.</summary>
     public override void SetCost(IList<Payment> cost)
     {
@@ -163,6 +170,8 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             ability.Services = services;
             _abilities.Add(ability);
             AbilityAdded(ability);
+            if (services.Notifications is not null)
+                ability.Attach();
         }
     }
 

@@ -24,6 +24,4 @@ public interface IGameHost
     /// <summary>Shows that a player lost (the core already destroyed their entities).</summary>
     void OnGameLost(GameLostEvent @event);
 
-    /// <summary>Sends a new game event from this peer (requests and acknowledgements).</summary>
-    void Send(IGameEvent gameEvent);
 }

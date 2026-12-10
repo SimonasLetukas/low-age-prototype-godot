@@ -57,7 +57,7 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
 
-        RestoreMovement();
+        Unit.RestoreMovement();
         Renderer.Initialize(this, true);
         UpdateSprite();
         UpdateVitalsPosition();
@@ -165,13 +165,7 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
             SetTransparency(true);
     }
 
-    protected override void OnPhaseStarted(int turn, TurnPhase phase)
-    {
-        RestoreMovement();
-        base.OnPhaseStarted(turn, phase);
-    }
     
-    private void RestoreMovement() => Unit.RestoreMovement();
     
     private List<EntityNode> GetEntitiesBelow()
     {

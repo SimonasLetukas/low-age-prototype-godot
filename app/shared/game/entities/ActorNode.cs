@@ -218,16 +218,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         return new Circle(radius, skip).ToPositions(EntityPrimaryPosition, mapSize, this);
     }
 
-    protected override void OnPhaseStarted(int turn, TurnPhase phase)
-    {
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ActorNode), nameof(OnPhaseStarted), 
-                $"{phase.ToDisplayValue()} for {this} is starting.");
-        
-        RestoreActionEconomy(phase, false);
-        
-        base.OnPhaseStarted(turn, phase);
-    }
     
     private void OnStatUpdated(Stat stat) => UpdateVitalsValuesForDisplay();
 

@@ -11,9 +11,6 @@ using Ability = LowAgeCore.Ability;
 /// </summary>
 public abstract partial class AbilityNode : Node2D, INodeFromBlueprint<Data.Ability>, IAbilityNode
 {
-    /// <summary>A focus should be executed by every peer (sent as a game event).</summary>
-    public event Action<IAbilityNode, IAbilityFocus> ExecutionRequested = delegate { };
-    
     public Guid InstanceId { get; set; } = Guid.NewGuid();
     public AbilityId Id { get; private set; } = null!;
     public string DisplayName { get; private set; } = null!;
@@ -51,8 +48,6 @@ public abstract partial class AbilityNode : Node2D, INodeFromBlueprint<Data.Abil
 
     /// <summary>Activates the ability with a request from the UI.</summary>
     public abstract ValidationResult Activate(IAbilityActivationRequest request);
-
-    protected void RaiseExecutionRequested(IAbilityFocus focus) => ExecutionRequested(this, focus);
 
     public override bool Equals(object? obj)
     {

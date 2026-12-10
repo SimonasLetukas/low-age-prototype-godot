@@ -12,7 +12,6 @@ public partial class Entities : Node2D, IEntityQueries
 {
     public event Action<EntityPlacedRequestEvent> EntityPlaced = delegate { };
     public event Action<EntityCandidatePlacementCancelledEvent> CandidatePlacementCancelled = delegate { };
-    public event Action<AbilityExecutionRequestedEvent> AbilityExecutionRequested = delegate { };
     public event Action<EntityNode> MovementFinished = delegate { };
     public event Action<EntityNode> NewPositionOccupied = delegate { };
     public event Action<EntityNode> EntitySelected = delegate { };
@@ -70,12 +69,10 @@ public partial class Entities : Node2D, IEntityQueries
         {
             unit.FinishedMoving -= OnEntityFinishedMoving;
             unit.Destroyed -= OnEntityDestroyed;
-            unit.Abilities.ExecutionRequested -= OnAbilityExecutionRequested;
         }
         foreach (var structure in _structures.GetChildren().OfType<StructureNode>())
         {
             structure.Destroyed -= OnEntityDestroyed;
-            structure.Abilities.ExecutionRequested -= OnAbilityExecutionRequested;
         }
         
         base._ExitTree();
@@ -514,8 +511,6 @@ public partial class Entities : Node2D, IEntityQueries
     {
         var structure = StructureNode.InstantiateAsChild(core, _structures, _context);
 
-        structure.Abilities.ExecutionRequested += OnAbilityExecutionRequested;
-
         return structure;
     }
 
@@ -524,7 +519,6 @@ public partial class Entities : Node2D, IEntityQueries
         var unit = UnitNode.InstantiateAsChild(core, _units, _context);
 
         unit.FinishedMoving += OnEntityFinishedMoving;
-        unit.Abilities.ExecutionRequested += OnAbilityExecutionRequested;
 
         return unit;
     }
@@ -535,16 +529,6 @@ public partial class Entities : Node2D, IEntityQueries
         MovementFinished(entity);
     }
     
-    private void OnAbilityExecutionRequested(ActorNode sourceActor, IAbilityNode ability, IAbilityFocus focus)
-    {
-        AbilityExecutionRequested(new AbilityExecutionRequestedEvent
-        {
-            SourceActorId = sourceActor.InstanceId,
-            AbilityId = ability.Id,
-            Focus = focus
-        });
-    }
-
     private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
     {
         _entitiesBeingDestroyed.Add(entity);
@@ -562,7 +546,6 @@ public partial class Entities : Node2D, IEntityQueries
         entity.FinishedMoving -= OnEntityFinishedMoving;
         entity.Destroyed -= OnEntityDestroyed;
         if (entity is ActorNode actor)
-            actor.Abilities.ExecutionRequested -= OnAbilityExecutionRequested;
 
         _entitiesByIds.Remove(entity.InstanceId);
         _context.EntityRegistry.Remove(entity.Entity);

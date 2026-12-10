@@ -24,34 +24,13 @@ public partial class PassiveNode : AbilityNode,
     
     private Core.Passive Passive => (Core.Passive)Ability;
     
-    private TurnFlow<Core.Actor> _turnFlow = null!;
-    
-    public void SetBlueprint(Data.Passive blueprint)
-    {
-        base.SetBlueprint(blueprint);
-        Passive.RegisterTracking();
-
-        Context.EntityRegistry.EntityDestroyed += OnCoreEntityDestroyed;
-        Context.EntityRegistry.UnitMoved += OnCoreUnitMoved;
-        _turnFlow = Context.TurnFlow;
-        _turnFlow.ActionEnded += OnCoreActionEnded;
-        _turnFlow.PhaseStarted += OnPhaseStarted;
-        _turnFlow.PhaseEnded += OnPhaseEnded;
-        Passive.ExecutionRequested += OnCoreExecutionRequested;
-    }
+    public void SetBlueprint(Data.Passive blueprint) => base.SetBlueprint(blueprint);
 
     public override void _ExitTree()
     {
-        Context.EntityRegistry.EntityDestroyed -= OnCoreEntityDestroyed;
-        Context.EntityRegistry.UnitMoved -= OnCoreUnitMoved;
-        _turnFlow.ActionEnded -= OnCoreActionEnded;
-        _turnFlow.PhaseStarted -= OnPhaseStarted;
-        _turnFlow.PhaseEnded -= OnPhaseEnded;
-        Passive.ExecutionRequested -= OnCoreExecutionRequested;
-
-        // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
-        // docs/claude/core-entity-model.md "Follow-ups".
-        Passive.UnregisterTracking();
+        // Runs when the view is freed (end of the frame) on purpose (stops listening and tracking); moves into the
+        // core's destruction processing, see docs/claude/core-entity-model.md "Follow-ups".
+        Passive.Detach();
         
         base._ExitTree();
     }
@@ -74,19 +53,6 @@ public partial class PassiveNode : AbilityNode,
     public void OnAttackExecuted(AttackType attackType, EntityNode targetEntity) 
         => Passive.OnAttackExecuted(attackType, targetEntity.Entity);
 
-    
-    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
-        => Passive.OnEntityDestroyed(entity);
-    
-    private void OnCoreUnitMoved(Core.Unit unit, float movementSpent) => Passive.OnUnitMoved(unit);
-
-    private void OnCoreActionEnded(Core.Actor actor) => Passive.OnActionEnded(actor);
-
-    private void OnPhaseStarted(int turn, TurnPhase phase) => Passive.OnPhaseStarted(phase);
-
-    private void OnPhaseEnded(int turn, TurnPhase phase) => Passive.OnPhaseEnded(phase);
-
-    private void OnCoreExecutionRequested(PassiveFocus focus) => RaiseExecutionRequested(focus);
 
     public class ActivationRequest : IAbilityActivationRequest
     {

@@ -5,7 +5,6 @@ using Godot;
 
 public partial class Abilities : Node2D
 {
-    public event Action<ActorNode, IAbilityNode, IAbilityFocus> ExecutionRequested = delegate { };
     
     private ActorNode Parent { get; set; } = null!;
     private Core.Actor? _actor;
@@ -58,24 +57,19 @@ public partial class Abilities : Node2D
         switch (ability.Blueprint)
         {
             case Data.Build buildBlueprint:
-                var build = BuildNode.InstantiateAsChild(ability, buildBlueprint, this, Parent);
-                build.ExecutionRequested += OnExecutionRequested;
+                BuildNode.InstantiateAsChild(ability, buildBlueprint, this, Parent);
                 break;
             case Data.Instant instantBlueprint:
-                var instant = InstantNode.InstantiateAsChild(ability, instantBlueprint, this, Parent);
-                instant.ExecutionRequested += OnExecutionRequested;
+                InstantNode.InstantiateAsChild(ability, instantBlueprint, this, Parent);
                 break;
             case Data.Passive passiveBlueprint:
-                var passive = PassiveNode.InstantiateAsChild(ability, passiveBlueprint, this, Parent);
-                passive.ExecutionRequested += OnExecutionRequested;
+                PassiveNode.InstantiateAsChild(ability, passiveBlueprint, this, Parent);
                 break;
             case Data.Research researchBlueprint:
-                var research = ResearchNode.InstantiateAsChild(ability, researchBlueprint, this, Parent);
-                research.ExecutionRequested += OnExecutionRequested;
+                ResearchNode.InstantiateAsChild(ability, researchBlueprint, this, Parent);
                 break;
             case Data.Target targetBlueprint:
-                var target = TargetNode.InstantiateAsChild(ability, targetBlueprint, this, Parent);
-                target.ExecutionRequested += OnExecutionRequested;
+                TargetNode.InstantiateAsChild(ability, targetBlueprint, this, Parent);
                 break;
         }
     }
@@ -86,7 +80,4 @@ public partial class Abilities : Node2D
             passive.OnAttackExecuted(attackType, targetEntity);
     }
 
-    
-    private void OnExecutionRequested(IAbilityNode abilityNode, IAbilityFocus focus) 
-        => ExecutionRequested(Parent, abilityNode, focus);
 }
