@@ -22,14 +22,14 @@ public partial class IncomeNode : BehaviourNode
         
         Context.Resources.RegisterIncomeProvider(_provider);
 
-        EventBus.Instance.IncomeProviderPaymentUpdated += OnIncomeProviderPaymentUpdated;
+        Context.Resources.IncomeProviderPaymentUpdated += OnIncomeProviderPaymentUpdated;
     }
 
     public override void _ExitTree()
     {
         Context.Resources.UnregisterIncomeProvider(_provider);
         
-        EventBus.Instance.IncomeProviderPaymentUpdated -= OnIncomeProviderPaymentUpdated;
+        Context.Resources.IncomeProviderPaymentUpdated -= OnIncomeProviderPaymentUpdated;
         
         base._ExitTree();
     }

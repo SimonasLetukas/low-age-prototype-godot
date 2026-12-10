@@ -14,6 +14,15 @@ public class EntityRegistry
     public event Action<Entity> Added = delegate { };
     public event Action<Entity> Removed = delegate { };
 
+    /// <summary>Damage done to an actor of the game, before armour (see <see cref="Actor.RawDamageDone"/>).</summary>
+    public event Action<Actor, Actor, int, DamageType> RawDamageDone = delegate { };
+
+    /// <summary>Damage taken by an actor of the game (see <see cref="Actor.FinalDamageDone"/>).</summary>
+    public event Action<Actor, Actor, int, DamageType> FinalDamageDone = delegate { };
+
+    /// <summary>An actor of the game was healed.</summary>
+    public event Action<Actor, int> ActorHealed = delegate { };
+
     public IEnumerable<Entity> All => _entitiesById.Values;
     public int Count => _entitiesById.Count;
 
@@ -24,15 +33,50 @@ public class EntityRegistry
     /// </summary>
     public void Add(Entity entity)
     {
+        if (_entitiesById.TryGetValue(entity.InstanceId, out var replaced))
+            StopRelaying(replaced);
+
         _entitiesById[entity.InstanceId] = entity;
+        StartRelaying(entity);
         Added(entity);
     }
 
     public void Remove(Entity entity)
     {
-        if (_entitiesById.Remove(entity.InstanceId))
-            Removed(entity);
+        if (_entitiesById.Remove(entity.InstanceId) is false)
+            return;
+
+        StopRelaying(entity);
+        Removed(entity);
     }
+
+    private void StartRelaying(Entity entity)
+    {
+        if (entity is not Actor actor)
+            return;
+
+        actor.RawDamageDone += OnRawDamageDone;
+        actor.FinalDamageDone += OnFinalDamageDone;
+        actor.Healed += OnHealed;
+    }
+
+    private void StopRelaying(Entity entity)
+    {
+        if (entity is not Actor actor)
+            return;
+
+        actor.RawDamageDone -= OnRawDamageDone;
+        actor.FinalDamageDone -= OnFinalDamageDone;
+        actor.Healed -= OnHealed;
+    }
+
+    private void OnRawDamageDone(Actor to, Actor from, int amount, DamageType type)
+        => RawDamageDone(to, from, amount, type);
+
+    private void OnFinalDamageDone(Actor to, Actor from, int amount, DamageType type)
+        => FinalDamageDone(to, from, amount, type);
+
+    private void OnHealed(Actor actor, int amount) => ActorHealed(actor, amount);
 
     public Entity? GetById(Guid instanceId) => _entitiesById.GetValueOrDefault(instanceId);
 

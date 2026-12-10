@@ -23,7 +23,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `ContentData` | Reads `res://data/data.json` into `Blueprint`; holds the current `Save`. `GetEntityBlueprintById` |
 | `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
 | `Config` | User settings persisted to `user://` |
-| `EventBus` | Global C# events for game-rule notifications only (phase/action flow, entity placed/revealed/destroyed, unit moved, damage/heal, resource updates, pathfinding/high-ground updates, game lost). Commands are direct service calls; client view events are in `ClientState`. To be replaced by per-game domain events (step 3) |
+| `EventBus` | Global C# events for game-rule notifications only (phase/action flow, entity placed/revealed/destroyed, unit moved, pathfinding/high-ground updates, game lost). Commands are direct service calls; client view events are in `ClientState`. Being replaced by per-game core domain events: resource changes are `IResourceService` events (`ResourceLedger`), damage/heal are `EntityRegistry` events relayed from its actors |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
 | `GameMetrics` | Per-player stats tracking (damage, healing, ...); `ClientGame` calls `TrackGame`/`StopTracking` with its context |
@@ -337,6 +337,11 @@ Plan / status:
     players, resources, research and entity registry. `GameContext` exposes its parts; ability rules use
     `Session.Perspective` instead of `Players.Instance.Current`. Next: event application, the map and the remaining
     services move into it, then domain events replace `EventBus`.
+  - ✔ first domain events: resource changes (`PlayerResourcesUpdated`, `ResourcesGained`, `ResourcesSpent`,
+    `IncomeProviderPaymentUpdated`) are `IResourceService` events raised by the core `ResourceLedger`; damage and
+    healing (`RawDamageDone`, `FinalDamageDone`, `ActorHealed`) are `EntityRegistry` events relayed from its actors
+    (core `Actor.Healed` added). Their `EventBus` events and the forwarding in `Resources`/`ActorNode` were removed;
+    `GameMetrics` subscribes per tracked game.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

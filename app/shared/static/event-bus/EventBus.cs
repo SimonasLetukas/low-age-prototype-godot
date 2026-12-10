@@ -52,17 +52,6 @@ public partial class EventBus : Node
     public event Action<UnitNode, float> UnitMoved = delegate { };
     public void RaiseUnitMoved(UnitNode unit, float movementSpent) => UnitMoved(unit, movementSpent);
 
-    public event Action<EntityNode, EntityNode, int, DamageType> RawDamageDone = delegate { };
-    public void RaiseRawDamageDone(EntityNode to, EntityNode from, int amount, DamageType type) 
-        => RawDamageDone(to, from, amount, type);
-    
-    public event Action<EntityNode, EntityNode, int, DamageType> FinalDamageDone = delegate { };
-    public void RaiseFinalDamageDone(EntityNode to, EntityNode from, int amount, DamageType type) 
-        => FinalDamageDone(to, from, amount, type);
-
-    public event Action<ActorNode, int> ActorHealed = delegate { };
-    public void RaiseActorHealed(ActorNode actor, int amount) => ActorHealed(actor, amount);
-    
     public event Action<EntityNode, EntityNode?, bool> EntityDestroyed = delegate { };
     public void RaiseEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours) 
         => EntityDestroyed(entity, source, triggersOnDeathBehaviours);
@@ -76,21 +65,6 @@ public partial class EventBus : Node
     
     public event Action<Point> HighGroundPointRemoved = delegate { };
     public void RaiseHighGroundPointRemoved(Point point) => HighGroundPointRemoved(point);
-
-    public event Action<Player, IList<Payment>> PlayerResourcesUpdated = delegate { };
-    public void RaisePlayerResourcesUpdated(Player player, IList<Payment> currentStockpile) 
-        => PlayerResourcesUpdated(player, currentStockpile);
-
-    public event Action<Player, IList<Payment>> ResourcesGained = delegate { };
-    public void RaiseResourcesGained(Player player, IList<Payment> resourcesGained) 
-        => ResourcesGained(player, resourcesGained);
-
-    public event Action<Player, IList<Payment>, bool> ResourcesSpent = delegate { };
-    public void RaiseResourcesSpent(Player player, IList<Payment> resourcesSpent, bool isRefund) 
-        => ResourcesSpent(player, resourcesSpent, isRefund);
-
-    public event Action<IncomeProvider, IList<Payment>> IncomeProviderPaymentUpdated = delegate { };
-    public void RaiseIncomeProviderPaymentUpdated(IncomeProvider provider, IList<Payment> updatedPayment) => IncomeProviderPaymentUpdated(provider, updatedPayment);
 
     public event Action<Player> GameLost = delegate { };
     public void RaiseGameLost(Player player) => GameLost(player);

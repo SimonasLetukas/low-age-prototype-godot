@@ -70,8 +70,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         if (Entity is Core.Actor actor)
         {
             actor.Stats.Updated -= OnStatUpdated;
-            actor.RawDamageDone -= OnRawDamageDone;
-            actor.FinalDamageDone -= OnFinalDamageDone;
             actor.SimulateOnHitDamage = null;
             actor.ModificationFlagsChanged -= OnModificationFlagsChanged;
         }
@@ -90,8 +88,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         ActionEconomy.Config.MaxAbilitiesInPlanningPhase = Abilities.GetForPlanningPhase().Any() ? 1 : 0;
         
         StatBlock.Updated += OnStatUpdated;
-        Actor.RawDamageDone += OnRawDamageDone;
-        Actor.FinalDamageDone += OnFinalDamageDone;
         Actor.SimulateOnHitDamage = SimulateOnHitDamage;
         Actor.ModificationFlagsChanged += OnModificationFlagsChanged;
         if (CreationProgress is not null)
@@ -203,11 +199,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
 
     public void Heal(int amount, bool isShields = false)
     {
-        var potentialHealAmount = Actor.Heal(amount, isShields);
-        if (potentialHealAmount is null)
-            return;
-        
-        EventBus.Instance.RaiseActorHealed(this, potentialHealAmount.Value);
+        Actor.Heal(amount, isShields);
     }
 
     public bool CanAttack(bool? isMelee) => isMelee is null 
@@ -286,16 +278,10 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         }
     }
 
-    private void OnRawDamageDone(Core.Actor to, Core.Actor from, int amount, DamageType type) 
-        => EventBus.Instance.RaiseRawDamageDone(this, from.ToNode(), amount, type);
-
-    private void OnFinalDamageDone(Core.Actor to, Core.Actor from, int amount, DamageType type) 
-        => EventBus.Instance.RaiseFinalDamageDone(this, from.ToNode(), amount, type);
-    
     private List<Tiles.TileInstance> GetAttackTargetTiles(AttackType attackType, Vector2Int mapSize)
     {
         var positions = GetPotentialAttackPositions(attackType, mapSize);
-        
+
         var foundTiles = new List<Tiles.TileInstance>();
         foreach (var position in positions)
         {

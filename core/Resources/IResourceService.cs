@@ -7,6 +7,13 @@ namespace LowAgeCore;
 /// </summary>
 public interface IResourceService
 {
+    // Notifications
+    event Action<Player, IList<Payment>> PlayerResourcesUpdated;
+    event Action<Player, IList<Payment>> ResourcesGained;
+    /// <summary>Resources spent by a player (or refunded to them).</summary>
+    event Action<Player, IList<Payment>, bool> ResourcesSpent;
+    event Action<IncomeProvider, IList<Payment>> IncomeProviderPaymentUpdated;
+
     // Commands
     void RequestPayment(Player player, IList<Payment> payment, bool isRefund);
     void RequestGain(Player player, IList<Payment> resourcesGained);

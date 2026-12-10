@@ -53,7 +53,17 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>
 
     /// <returns>The amount that could actually be healed, or null when the actor cannot be healed or has no such
     /// stat.</returns>
-    public int? Heal(int amount, bool isShields) => CannotBeHealed ? null : Stats.Heal(amount, isShields);
+    /// <summary>The actor was healed (by the given amount).</summary>
+    public event Action<Actor, int> Healed = delegate { };
+
+    public int? Heal(int amount, bool isShields)
+    {
+        var healed = CannotBeHealed ? null : Stats.Heal(amount, isShields);
+        if (healed is not null)
+            Healed(this, healed.Value);
+
+        return healed;
+    }
 
     /// <summary>
     /// An attack of the given type from the attacker: its attack damage (in a preview, plus its on-hit damage).

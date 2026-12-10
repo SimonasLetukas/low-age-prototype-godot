@@ -21,6 +21,8 @@ public partial class ResourceItem : Control
 	private Resource _resource = null!;
 	private Player _player = null!;
 
+	private IResourceService? _resources;
+
 	private void Initialize(Resource resource, Player player)
 	{
 		_resource = resource;
@@ -30,7 +32,8 @@ public partial class ResourceItem : Control
 		UpdateAmount();
 		UpdateTooltip();
 
-		EventBus.Instance.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
+		_resources = this.GetGameContext().Resources;
+		_resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
 	}
 
 	public override void _Ready()
@@ -43,7 +46,7 @@ public partial class ResourceItem : Control
 
 	public override void _ExitTree()
 	{
-		EventBus.Instance.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
+		_resources?.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
 		
 		base._ExitTree();
 	}

@@ -15,6 +15,8 @@ public sealed class TriggerHandlerNode : IDisposable
     private readonly TriggerHandler _handler;
     private bool _disposed;
 
+    private readonly IResourceService _resources;
+
     private TriggerHandlerNode(Trigger trigger, GameContext context)
     {
         _validation = ValidationHandlerNode.Validate(trigger.Validators, context);
@@ -23,7 +25,8 @@ public sealed class TriggerHandlerNode : IDisposable
         
         EventBus.Instance.PhaseStarted += OnPhaseStarted;
         EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
-        EventBus.Instance.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
+        _resources = context.Resources;
+        _resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
     }
 
     public void Dispose()
@@ -33,7 +36,7 @@ public sealed class TriggerHandlerNode : IDisposable
         
         EventBus.Instance.PhaseStarted -= OnPhaseStarted;
         EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
-        EventBus.Instance.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
+        _resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
         _handler.Triggered -= OnTriggered;
 
         _disposed = true;

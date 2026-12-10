@@ -3,8 +3,8 @@ using Godot;
 
 /// <summary>
 /// Engine adapter for the game's <see cref="ResourceLedger"/> (core): starts the ledger's per-phase income when
-/// phases start, publishes its changes on <see cref="EventBus"/> for the existing listeners, and executes the income
-/// effects it triggers (effects are not in the core yet). All resource rules live in <see cref="ResourceLedger"/>.
+/// phases start and executes the income effects it triggers. Its changes are notified by the ledger itself
+/// (<see cref="IResourceService"/> events). All resource rules live in <see cref="ResourceLedger"/>.
 /// </summary>
 public partial class Resources : Node2D
 {
@@ -19,10 +19,6 @@ public partial class Resources : Node2D
         _ledger = ledger;
         _context = context;
 
-        _ledger.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
-        _ledger.ResourcesGained += OnResourcesGained;
-        _ledger.ResourcesSpent += OnResourcesSpent;
-        _ledger.IncomeProviderPaymentUpdated += OnIncomeProviderPaymentUpdated;
         _ledger.IncomeEffectTriggered += OnIncomeEffectTriggered;
     }
 
@@ -38,10 +34,6 @@ public partial class Resources : Node2D
     {
         EventBus.Instance.PhaseStarted -= OnPhaseStarted;
 
-        _ledger.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
-        _ledger.ResourcesGained -= OnResourcesGained;
-        _ledger.ResourcesSpent -= OnResourcesSpent;
-        _ledger.IncomeProviderPaymentUpdated -= OnIncomeProviderPaymentUpdated;
         _ledger.IncomeEffectTriggered -= OnIncomeEffectTriggered;
 
         base._ExitTree();
@@ -62,16 +54,4 @@ public partial class Resources : Node2D
         if (chain.ValidateLast().IsValid)
             chain.ExecuteLast();
     }
-
-    private static void OnPlayerResourcesUpdated(Player player, IList<Payment> stockpile)
-        => EventBus.Instance.RaisePlayerResourcesUpdated(player, stockpile);
-
-    private static void OnResourcesGained(Player player, IList<Payment> gained)
-        => EventBus.Instance.RaiseResourcesGained(player, gained);
-
-    private static void OnResourcesSpent(Player player, IList<Payment> spent, bool isRefund)
-        => EventBus.Instance.RaiseResourcesSpent(player, spent, isRefund);
-
-    private static void OnIncomeProviderPaymentUpdated(IncomeProvider provider, IList<Payment> payment)
-        => EventBus.Instance.RaiseIncomeProviderPaymentUpdated(provider, payment);
 }
