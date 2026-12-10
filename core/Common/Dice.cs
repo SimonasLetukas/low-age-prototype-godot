@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 
-namespace LowAgeCore.Common;
+namespace LowAgeCore;
 
 public static class Dice
 {

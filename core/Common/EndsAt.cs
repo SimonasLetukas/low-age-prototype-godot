@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using Data = LowAgeData.Domain.Common.Durations;
 
-namespace LowAgeCore.Common;
+namespace LowAgeCore;
 
 /// <summary>
 /// Runtime countdown of a <see cref="Data.EndsAt"/> (a behaviour's duration or an ability's cooldown): counts down at the

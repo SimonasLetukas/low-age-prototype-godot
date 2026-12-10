@@ -3,11 +3,10 @@ using System.IO;
 using Godot;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
 using FileAccess = Godot.FileAccess;
 
-public partial class ClientGame : Game
+public partial class ClientGame : GameNode
 {
     public const string ScenePath = @"res://app/client/game/ClientGame.tscn";
     private const string SaveLocation = "user://saves";
@@ -41,7 +40,7 @@ public partial class ClientGame : Game
 
         ConnectSignals();
 
-        var save = Data.Instance.Save;
+        var save = ContentData.Instance.Save;
         if (save is not null)
             LoadGame(save);
         
@@ -61,17 +60,23 @@ public partial class ClientGame : Game
         base._ExitTree();
     }
 
-    protected override GameContext CreateContext(IResourceService resources, IResearchService research)
+    private bool _effectsSubscribed;
+
+    protected override Player GetPerspective() => Players.Instance.Current;
+
+    protected override GameContext CreateContext(Core.Game game)
     {
         var map = GetNode<ClientMap>(nameof(Map));
         return new GameContext
         {
-            Session = this,
+            Session = game,
+            TurnFlow = game.Turns,
             Turns = map,
             Map = map,
             Entities = map.GetNode<Entities>(nameof(Entities)),
-            Resources = resources,
-            Research = research
+            Resources = game.Resources,
+            Research = game.Research,
+            EntityRegistry = game.Entities
         };
     }
 
@@ -104,8 +109,7 @@ public partial class ClientGame : Game
         _map.Entities.EntitySelected += _interface.OnEntitySelected;
         _map.Entities.EntityDeselected += _interface.OnEntityDeselected;
 
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
-        EventBus.Instance.GameLost += OnGameLost;
+        Game.Turns.PhaseStarted += OnPhaseStarted;
         
         _map.UnitMovementIssued += RegisterNewGameEvent;
         _map.EntityAttacked += RegisterNewGameEvent;
@@ -139,8 +143,9 @@ public partial class ClientGame : Game
         _map.Entities.EntitySelected -= _interface.OnEntitySelected;
         _map.Entities.EntityDeselected -= _interface.OnEntityDeselected;
         
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
-        EventBus.Instance.GameLost -= OnGameLost;
+        Game.Turns.PhaseStarted -= OnPhaseStarted;
+        if (_effectsSubscribed)
+            Context.Effects.GameLost -= OnGameLost;
         
         _map.UnitMovementIssued -= RegisterNewGameEvent;
         _map.EntityAttacked -= RegisterNewGameEvent;
@@ -188,7 +193,7 @@ public partial class ClientGame : Game
         }
 
         Events.Add(gameEvent);
-        EnqueueGameEvent(gameEvent); // Executed in order in _Process, see Game.ExecutePendingEvents
+        EnqueueGameEvent(gameEvent); // Executed in order in _Process, see GameNode.ExecutePendingEvents
     }
 
     protected override void ExecuteGameEvent(IGameEvent gameEvent)
@@ -252,7 +257,11 @@ public partial class ClientGame : Game
         _camera.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _interface.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _map.Initialize(mapCreatedEvent, Context);
-        Turns.Initialize(_map.Entities.GetActorsSortedByInitiative, _map.Entities.GetCandidateEntities);
+        
+        // The effect context needs the map's tiles
+        Context.Effects.GameLost += OnGameLost;
+        _effectsSubscribed = true;
+        Turns.Initialize(_map.Entities.GetActorsSortedByInitiative);
     }
 
     private void HandleEvent(InitializationCompletedEvent initializationCompletedEvent)
@@ -300,7 +309,7 @@ public partial class ClientGame : Game
             }),
             Events = Events.Select(EventToString).ToList(),
             GameVersion = Constants.GameVersion,
-            DataHash = Data.Instance.BlueprintHash
+            DataHash = ContentData.Instance.BlueprintHash
         };
 
         try

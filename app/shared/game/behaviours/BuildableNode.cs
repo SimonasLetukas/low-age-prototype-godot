@@ -3,24 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
-using Behaviour = LowAgeCore.Behaviours.Behaviour;
 
-public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable>
+public partial class BuildableNode : BehaviourNode
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/BuildableNode.tscn";
-    private static BuildableNode Instance() => CachedResources.Instantiate<BuildableNode>(ScenePath);
-    public static BuildableNode InstantiateAsChild(Buildable blueprint, Node parentNode, EntityNode parentEntity)
-    {
-        var behaviour = Instance();
-        parentNode.AddChild(behaviour);
-        behaviour.Parent = parentEntity;
-        behaviour.SetBlueprint(blueprint);
-        return behaviour;
-    }
-    
+    public static BuildableNode InstantiateAsChild(Buildable<BuildNode> behaviour, Node parentNode, EntityNode parentEntity) 
+        => InstantiateAsChild<BuildableNode>(ScenePath, behaviour, parentNode, parentEntity);
+
     public event Action<(int DeltaGainedHealth, int DeltaGainedShields)> Updated = delegate { };
     public event Action Completed = delegate { };
     
@@ -28,23 +18,10 @@ public partial class BuildableNode : BehaviourNode, INodeFromBlueprint<Buildable
     public List<Payment> TotalCost => Progress.TotalCost;
     public IReadOnlyList<Payment> PaidSoFar => Progress.PaidSoFar;
 
-    private Buildable<BuildNode> Progress => (Buildable<BuildNode>)Behaviour;
-    private Buildable Blueprint { get; set; } = null!;
-    
-    public void SetBlueprint(Buildable blueprint)
-    {
-        Blueprint = blueprint;
-        base.SetBlueprint(blueprint);
-    }
-
-    protected override Behaviour CreateBehaviour() => new Buildable<BuildNode>(Blueprint, Context.Resources);
+    public Buildable<BuildNode> Progress => (Buildable<BuildNode>)Behaviour;
+    private Buildable Blueprint => Progress.Blueprint;
 
     public void SetTotalCost(IList<Payment> cost) => Progress.SetTotalCost(cost);
-
-    public ValidationResult IsPlacementValid(IList<Tiles.TileInstance?> tiles) => ValidationHandler
-        .Validate(Blueprint.PlacementValidators, Context)
-        .With(tiles.WhereNotNull())
-        .Handle();
 
     /// <inheritdoc cref="Buildable{THelper}.CanAddNewHelper"/>
     public bool CanAddNewHelper() => Progress.CanAddNewHelper();

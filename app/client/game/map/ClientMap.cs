@@ -2,12 +2,8 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Tiles;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Researches;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 
@@ -72,8 +68,8 @@ public partial class ClientMap : Map, IMapQueries
 		Pathfinding.FinishedInitializing += OnPathfindingFinishedInitializing;
 		Pathfinding.PointAdded += OnPathfindingPointAdded;
 		Pathfinding.PointRemoved += OnPathfindingPointRemoved;
-		EventBus.Instance.EntityPlaced += OnEntityPlaced;
-		EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
+		Game.Entities.EntityPlaced += OnCoreEntityPlaced;
+		Game.Entities.EntityDestroyed += OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
 		EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
 	}
@@ -87,8 +83,8 @@ public partial class ClientMap : Map, IMapQueries
 		Pathfinding.FinishedInitializing -= OnPathfindingFinishedInitializing;
 		Pathfinding.PointAdded -= OnPathfindingPointAdded;
 		Pathfinding.PointRemoved -= OnPathfindingPointRemoved;
-		EventBus.Instance.EntityPlaced -= OnEntityPlaced;
-		EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
+		Game.Entities.EntityPlaced -= OnCoreEntityPlaced;
+		Game.Entities.EntityDestroyed -= OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
 		EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
 		
@@ -128,12 +124,13 @@ public partial class ClientMap : Map, IMapQueries
 	public Tiles.TileInstance? GetTile(Vector2Int at, bool isHighGround) => _tileMap.GetTile(at, isHighGround);
 	public Tiles.TileInstance? GetTile(Point point) => _tileMap.GetTile(point);
 	public ICollection<Tiles.TileInstance> RevealedTilesByAllPlayers => _tileMap.RevealedTilesByAllPlayers;
+	public TileGrid Grid => _tileMap.Grid;
 
 	#endregion IMapQueries
 
 	private void InitializePathfinding(ICollection<(Vector2Int, TileId)> tiles)
 	{
-		var blueprint = Data.Instance.Blueprint;
+		var blueprint = ContentData.Instance.Blueprint;
 		var initialPositionsAndTerrainIndexes = tiles
 			.Select(x => (x.Item1, new DijkstraMap.Terrain(blueprint.Tiles
 				.First(y => y.Id.Equals(x.Item2)).Terrain.ToIndex())))
@@ -984,6 +981,8 @@ public partial class ClientMap : Map, IMapQueries
 			_tileMap.Elevatable.ClearAvailableTiles(true);
 	}
 
+	private void OnCoreEntityPlaced(Core.Entity entity) => OnEntityPlaced(entity.ToNode());
+
 	private void OnEntityPlaced(EntityNode entity) => AddOccupation(entity);
 
 	private void OnEntitiesMovementFinished(EntityNode entity)
@@ -1004,6 +1003,9 @@ public partial class ClientMap : Map, IMapQueries
 		UpdateLines();
 	}
 	
+	private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+	    => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
+
 	private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
 	{
 		if (Entities.IsEntitySelected(entity))

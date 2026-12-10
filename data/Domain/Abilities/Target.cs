@@ -1,12 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities.Actors;
-using LowAgeData.Domain.Logic;
-using LowAgeData.Domain.Researches;
-
-namespace LowAgeData.Domain.Abilities
+﻿namespace LowAgeData
 {
     public class Target : Ability
     {
