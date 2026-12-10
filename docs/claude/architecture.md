@@ -64,7 +64,7 @@ Client input/UI ──(C# event)──> ClientGame.RegisterNewGameEvent(IGameEve
                                               RPC OnNewGameEventRegistered(json) to ALL peers (incl. sender),
                                               ServerGame.ExecuteGameEvent (coordination only)
 ClientGame.OnNewGameEventRegistered: dedupe, append to Events, EnqueueGameEvent
-Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> map/entities/turns.HandleEvent(...)
+Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Game.Apply(event, host: ClientGame)
 ```
 
 - `GameNode` (shared base of `ClientGame`/`ServerGame`) holds `Events`, serialization (`EventToString`/`StringToEvent` via `GameNode.EventSerializer`,
@@ -73,8 +73,11 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> map/enti
   batches (`Iterate.Allowed`), never past `MapCreatedEvent` before `Initialized` (turn flow notifications are
   synchronous, see turn flow below). Saved events always finish (`SaveLoadingFinished`) before
   live ones run. The server still executes its (coordination-only) events immediately on receipt.
-- `ClientGame.ExecuteGameEvent` and `ServerGame.ExecuteGameEvent` are `switch`es on event type — **a new event type
-  must be added to whichever switch needs it** (both, often).
+- Clients apply events through the core **`Game.Apply(event, host)`**, a `switch` on event type that applies the core
+  rules itself (turn events incl. cancelling rejected candidates, attacks, unit moves, seed/game id) and hands the
+  parts that are not core yet to its `IGameHost` (`ClientGame`: map/view creation, initialization extras, placement
+  completion, ability execution, game lost). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
+  **A new event type must be added to whichever needs it** (both, often).
 - Server-originated events (e.g. `MapCreatedEvent`, `EntityPlacedResponseEvent`, `ActionPhaseStartedEvent`) go through
   `ServerGame.OnRegisterServerEvent`, same pipeline.
 - Request/Response pairs (`...RequestEvent` from a client, `...ResponseEvent` from the server) are used when the
@@ -381,6 +384,9 @@ Plan / status:
     the dilated path, leaving tiles, `Unit.Move`, occupying, `Unit.Moved` → `EntityRegistry.UnitMoved`) and tells the
     core `IMapView` (`ClientMap`: fog/reveal, occupation views, the animation) in that order. The last `EventBus`
     event went with it and `EventBus` (autoload) was deleted.
+  - ✔ event application: `Game.Apply(event, IGameHost)` is the client's single entry point for game events (see
+    "Game events" above); `ClientGame` is the host. Engine-side parts (abilities, placement completion, views)
+    move into `Game.Apply` as their rules become core.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

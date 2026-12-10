@@ -440,33 +440,6 @@ public partial class Entities : Node2D, IEntityQueries
         });
     }
 
-    public void HandleEvent(EntityAttackedEvent @event)
-    {
-        var source = GetEntityByInstanceId(@event.SourceId) as ActorNode; // TODO how would doodads be able to execute attack?
-        var target = GetEntityByInstanceId(@event.TargetId);
-
-        if (source is null || source.IsBeingDestroyed)
-        {
-            if (Log.DebugEnabled)
-                Log.Info(nameof(Entities), $"{nameof(HandleEvent)}.{nameof(EntityAttackedEvent)}", 
-                    $"Could not apply {nameof(EntityAttackedEvent)} because {nameof(source)} " +
-                    $"'{@event.SourceId}' entity was null or being destroyed: '{source?.IsBeingDestroyed}'.");
-            return;
-        }
-        
-        if (target is null || target.IsBeingDestroyed)
-        {
-            if (Log.DebugEnabled)
-                Log.Info(nameof(Entities), $"{nameof(HandleEvent)}.{nameof(EntityAttackedEvent)}", 
-                    $"Could not apply {nameof(EntityAttackedEvent)} because {nameof(target)} " +
-                    $"'{@event.TargetId}' entity was null or being destroyed: '{target?.IsBeingDestroyed}'.");
-            return;
-        }
-
-        source.ActionEconomy.Attacked(@event.AttackType);
-        target.ReceiveAttack(source, @event.AttackType, false);
-    }
-
     public void HandleEvent(EntityPlacedResponseEvent @event)
     {
         var entity = GetEntityByInstanceId(@event.InstanceId);

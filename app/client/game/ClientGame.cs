@@ -6,7 +6,7 @@ using LowAgeCommon.Extensions;
 using Newtonsoft.Json;
 using FileAccess = Godot.FileAccess;
 
-public partial class ClientGame : GameNode
+public partial class ClientGame : GameNode, IGameHost
 {
     public const string ScenePath = @"res://app/client/game/ClientGame.tscn";
     private const string SaveLocation = "user://saves";
@@ -201,56 +201,24 @@ public partial class ClientGame : GameNode
         Log.Info(nameof(ClientGame), nameof(ExecuteGameEvent), 
             $"Executing event '{EventToString(gameEvent)}'.");
         
-        switch (gameEvent)
+        if (Game.Apply(gameEvent, this) is false)
         {
-            case MapCreatedEvent mapCreatedEvent:
-                HandleEvent(mapCreatedEvent);
-                break;
-            case InitializationCompletedEvent initializationCompletedEvent:
-                HandleEvent(initializationCompletedEvent);
-                break;
-            case UnitMovedAlongPathEvent unitMovedAlongPathEvent:
-                _map.HandleEvent(unitMovedAlongPathEvent);
-                break;
-            case AbilityExecutionRequestedEvent abilityExecutionRequestedEvent:
-                _map.Entities.HandleEvent(abilityExecutionRequestedEvent);
-                break;
-            case EntityAttackedEvent entityAttackedEvent:
-                _map.Entities.HandleEvent(entityAttackedEvent);
-                break;
-            case EntityPlacedResponseEvent entityPlacedEvent:
-                _map.Entities.HandleEvent(entityPlacedEvent);
-                _map.OnEntityPlaced();
-                break;
-            case PlanningPhaseEndedResponseEvent planningPhaseEndedResponseEvent:
-                _map.Entities.HandleCancelledEntities(planningPhaseEndedResponseEvent.CancelledCandidateEntities);
-                Turns.HandleEvent(planningPhaseEndedResponseEvent);
-                break;
-            case ActionPhaseStartedEvent actionPhaseStartedEvent:
-                Turns.HandleEvent(actionPhaseStartedEvent);
-                break;
-            case ActionEndedRequestEvent actionEndedRequestEvent:
-                Turns.HandleEvent(actionEndedRequestEvent);
-                break;
-            case ActionEndedResponseEvent actionEndedResponseEvent:
-                Turns.HandleEvent(actionEndedResponseEvent);
-                break;
-            case GameLostEvent gameLostEvent:
-                HandleEvent(gameLostEvent);
-                break;
-            default:
-                if (Log.VerboseDebugEnabled)
-                    Log.Info(nameof(ClientGame), nameof(ExecuteGameEvent), 
-                        $"Could not execute event '{gameEvent.GetType()}'. Type not implemented or " +
-                        $"not relevant for client.");
-                return;
+            if (Log.VerboseDebugEnabled)
+                Log.Info(nameof(ClientGame), nameof(ExecuteGameEvent), 
+                    $"Could not execute event '{gameEvent.GetType()}'. Type not implemented or " +
+                    $"not relevant for client.");
+            return;
         }
         
         Log.Info(nameof(ClientGame), nameof(ExecuteGameEvent), 
             $"Executed event '{gameEvent.GetType()}'.\n");
     }
 
-    private void HandleEvent(MapCreatedEvent mapCreatedEvent)
+    #region IGameHost
+
+    IMapView IGameHost.MapView => _map;
+
+    void IGameHost.OnMapCreated(MapCreatedEvent mapCreatedEvent)
     {
         MapLocation = mapCreatedEvent.MapLocation;
         MapSize = mapCreatedEvent.MapSize;
@@ -264,10 +232,8 @@ public partial class ClientGame : GameNode
         Turns.Initialize(_map.Entities.GetActorsSortedByInitiative);
     }
 
-    private void HandleEvent(InitializationCompletedEvent initializationCompletedEvent)
+    void IGameHost.OnInitializationCompleted(InitializationCompletedEvent initializationCompletedEvent)
     {
-        SharedRandom.Set(initializationCompletedEvent.RandomSeed);
-        GameId = initializationCompletedEvent.GameId;
         if (LoadingSavedGame is false)
             _map.SetupFactionStart();
         _interface.Visible = true;
@@ -278,12 +244,25 @@ public partial class ClientGame : GameNode
         Callable.From(() => Turns.OnNextTurnButtonClicked()).CallDeferred();
     }
 
-    private void HandleEvent(GameLostEvent gameLostEvent)
+    void IGameHost.OnUnitMoving(Core.Unit unit) => _map.OnUnitMoving(unit);
+
+    void IGameHost.PlaceEntity(EntityPlacedResponseEvent entityPlacedEvent)
+    {
+        _map.Entities.HandleEvent(entityPlacedEvent);
+        _map.OnEntityPlaced();
+    }
+
+    void IGameHost.ExecuteAbility(AbilityExecutionRequestedEvent abilityExecutionRequestedEvent) 
+        => _map.Entities.HandleEvent(abilityExecutionRequestedEvent);
+
+    void IGameHost.OnGameLost(GameLostEvent gameLostEvent)
     {
         Players.Instance.HandleEvent(gameLostEvent);
         _map.HandleEvent(gameLostEvent);
         _interface.HandleEvent(gameLostEvent);
     }
+
+    #endregion IGameHost
 
     private void SaveGame()
     {

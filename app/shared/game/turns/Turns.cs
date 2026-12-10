@@ -73,35 +73,6 @@ public partial class Turns : Node2D
 
 	public void OnNextTurnButtonClicked() => _flow.RequestEnd();
 
-	public void HandleEvent(PlanningPhaseEndedResponseEvent @event) => _flow.HandleEvent(@event);
-
-	public void HandleEvent(ActionPhaseStartedEvent @event) => _flow.HandleEvent(@event);
-
-	public void HandleEvent(ActionEndedRequestEvent @event)
-	{
-		if (Log.DebugEnabled)
-			LogInitiativeQueue($"{nameof(HandleEvent)}.{nameof(ActionEndedRequestEvent)}");
-		
-		_flow.HandleEvent(@event);
-	}
-
-	public void HandleEvent(ActionEndedResponseEvent @event)
-	{
-		if (Log.DebugEnabled)
-			LogInitiativeQueue($"{nameof(HandleEvent)}.{nameof(ActionEndedResponseEvent)}");
-		
-		_flow.HandleEvent(@event);
-	}
-
-	private void LogInitiativeQueue(string method) => Log.Info(nameof(Turns), method, 
-		$"Initiative queue '{JsonConvert.SerializeObject(_flow.CurrentInitiativeQueue
-			.Select(a => new {a.InstanceId, a.Stats.Initiative?.CurrentAmount}))}'");
-
-
-
-
-
-	
 	private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
 	    => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
 

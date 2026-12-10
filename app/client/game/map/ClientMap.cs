@@ -245,16 +245,13 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_focusedTile?.SetPaused(to);
 	}
 	
-	public void HandleEvent(UnitMovedAlongPathEvent @event)
+	/// <summary>
+	/// A unit is about to move (applied by the core map): stop showing it as selected.
+	/// </summary>
+	public void OnUnitMoving(Core.Unit unit)
 	{
-		var entity = Entities.GetEntityByInstanceId(@event.EntityInstanceId);
-		if (entity is not UnitNode unit)
-			return;
-		
-		if (Entities.IsEntitySelected(unit))
+		if (Entities.IsEntitySelected(unit.ToNode()))
 			HandleDeselecting();
-
-		_gameMap.MoveUnit(unit.Unit, @event.Path, this);
 	}
 
 	#region IMapView
