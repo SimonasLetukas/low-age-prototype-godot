@@ -3,16 +3,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Effects;
-using Behaviour = LowAgeCore.Behaviours.Behaviour;
+using Behaviour = LowAgeCore.Behaviour;
 
 /// <summary>
-/// Engine adapter of a core <see cref="LowAgeCore.Behaviours.Behaviour"/> (duration and stacking rules): wires its
+/// Engine adapter of a core <see cref="Core.Behaviour"/> (duration and stacking rules): wires its
 /// duration, triggers and conditional effects to the game and ends it (subclasses add their own effects on ending).
 /// </summary>
-public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.Behaviours.Behaviour>, IBehaviour
+public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>, IBehaviour
 {
     public BehaviourId BlueprintId => Blueprint.Id;
     public Guid InstanceId { get; set; } = Guid.NewGuid();
@@ -24,23 +21,26 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domai
     public EndsAtNode CurrentDuration { get; private set; } = null!;
     public Behaviour Behaviour { get; private set; } = null!;
     public IReadOnlyCollection<Behaviour> Stack => Behaviour.Stack;
-    public Effects History { get; protected set; } = null!;
+    public EffectChain History { get; protected set; } = null!;
 
     protected EntityNode Parent { get; set; } = null!;
     protected GameContext Context => Parent.Context;
     protected bool IsBeingDestroyed => Behaviour.IsBeingDestroyed;
     
-    private LowAgeData.Domain.Behaviours.Behaviour Blueprint { get; set; } = null!;
+    private Data.Behaviour Blueprint { get; set; } = null!;
     
-    private readonly IList<TriggerHandler> _triggerHandlers = [];
+    private readonly IList<TriggerHandlerNode> _triggerHandlers = [];
     
-    public void SetBlueprint(LowAgeData.Domain.Behaviours.Behaviour blueprint)
+    public void SetBlueprint(Data.Behaviour blueprint)
     {
         Blueprint = blueprint;
         Description = Blueprint.Description;
         SpriteLocation = Blueprint.Sprite;
         Alignment = Blueprint.Alignment;
         Behaviour = CreateBehaviour();
+        Behaviour.History = History;
+        Behaviour.EndRequested += OnEndRequested;
+        Parent.Entity.AddBehaviour(Behaviour);
         CurrentDuration = EndsAtNode.InstantiateAsChild(Behaviour.Duration, this, Parent);
         InitializeTriggers();
         
@@ -62,6 +62,8 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domai
         EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
         
         DisposeTriggers();
+        if (Behaviour is not null)
+            Behaviour.EndRequested -= OnEndRequested;
 
         base._ExitTree();
     }
@@ -80,6 +82,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domai
             Log.Info(nameof(BehaviourNode), nameof(Destroy), ToString());
 
         Behaviour.MarkDestroyed();
+        Parent.Entity.RemoveBehaviour(Behaviour);
         QueueFree();
     }
     
@@ -87,7 +90,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domai
     {
         foreach (var effectId in effects)
         {
-            var chain = new Effects(History, effectId, [Parent], Parent.Player, Parent);
+            var chain = new EffectChain(History, effectId, [Parent.Entity], Parent.Player, Parent.Entity);
             var validationResult = chain.ValidateLast();
 
             if (validationResult.IsValid is false)
@@ -115,7 +118,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domai
         
         foreach (var trigger in Blueprint.Triggers)
         {
-            var triggerHandler = TriggerHandler
+            var triggerHandler = TriggerHandlerNode
                 .Setup(trigger, Context)
                 .With(Parent.Player)
                 .With(highestTiles)
@@ -169,6 +172,9 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<LowAgeData.Domai
         Behaviour.ResetDurationsAfterAdded();
     }
     
+    private void OnEndRequested(Behaviour behaviour, bool triggersOnDeathBehaviours) 
+        => EndBehaviour(triggersOnDeathBehaviours);
+
     protected virtual void OnDurationEnded(EndsAtNode duration)
     {
         if (IsBeingDestroyed)

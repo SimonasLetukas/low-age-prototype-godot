@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeCore.Common;
-using Data = LowAgeData.Domain.Behaviours;
 
-namespace LowAgeCore.Behaviours;
+namespace LowAgeCore;
 
 /// <summary>
 /// Runtime state of a <see cref="Data.Behaviour"/> on an entity: its duration and its stack. A stackable behaviour
@@ -16,10 +14,21 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 {
     public event Action<Behaviour> Destroyed = delegate { };
 
+    /// <summary>
+    /// The behaviour's own rules ended it (e.g. its last interception); the owner ends it, with or without on-death
+    /// effects.
+    /// </summary>
+    public event Action<Behaviour, bool> EndRequested = delegate { };
+
     public Data.Behaviour Blueprint { get; }
     public EndsAt Duration { get; }
     public IReadOnlyCollection<Behaviour> Stack => _stack;
     public bool IsBeingDestroyed { get; private set; }
+
+    /// <summary>
+    /// Effect chain that applied the behaviour (none for behaviours added on build).
+    /// </summary>
+    public EffectChain? History { get; set; }
 
     private HashSet<Behaviour> _stack = [];
 
@@ -112,6 +121,8 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         IsBeingDestroyed = true;
         Destroyed(this);
     }
+
+    protected void RequestEnd(bool triggersOnDeathBehaviours) => EndRequested(this, triggersOnDeathBehaviours);
 
     private void OnStackedBehaviourDestroyed(Behaviour stackedBehaviour)
     {

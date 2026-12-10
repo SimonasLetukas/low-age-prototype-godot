@@ -3,11 +3,10 @@ using System.IO;
 using Godot;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
 using FileAccess = Godot.FileAccess;
 
-public partial class ClientGame : Game
+public partial class ClientGame : GameNode
 {
     public const string ScenePath = @"res://app/client/game/ClientGame.tscn";
     private const string SaveLocation = "user://saves";
@@ -41,7 +40,7 @@ public partial class ClientGame : Game
 
         ConnectSignals();
 
-        var save = Data.Instance.Save;
+        var save = ContentData.Instance.Save;
         if (save is not null)
             LoadGame(save);
         
@@ -188,7 +187,7 @@ public partial class ClientGame : Game
         }
 
         Events.Add(gameEvent);
-        EnqueueGameEvent(gameEvent); // Executed in order in _Process, see Game.ExecutePendingEvents
+        EnqueueGameEvent(gameEvent); // Executed in order in _Process, see GameNode.ExecutePendingEvents
     }
 
     protected override void ExecuteGameEvent(IGameEvent gameEvent)
@@ -300,7 +299,7 @@ public partial class ClientGame : Game
             }),
             Events = Events.Select(EventToString).ToList(),
             GameVersion = Constants.GameVersion,
-            DataHash = Data.Instance.BlueprintHash
+            DataHash = ContentData.Instance.BlueprintHash
         };
 
         try

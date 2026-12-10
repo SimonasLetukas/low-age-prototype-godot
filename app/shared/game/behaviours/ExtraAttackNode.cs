@@ -1,12 +1,12 @@
 using Godot;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
+using Behaviour = LowAgeCore.Behaviour;
+using ExtraAttack = LowAgeCore.ExtraAttack;
 
-public partial class ExtraAttackNode : BehaviourNode, INodeFromBlueprint<ExtraAttack>
+public partial class ExtraAttackNode : BehaviourNode, INodeFromBlueprint<Data.ExtraAttack>
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/ExtraAttackNode.tscn";
     private static ExtraAttackNode Instance() => CachedResources.Instantiate<ExtraAttackNode>(ScenePath);
-    public static ExtraAttackNode InstantiateAsChild(ExtraAttack blueprint, Node parentNode, Effects history, 
+    public static ExtraAttackNode InstantiateAsChild(Data.ExtraAttack blueprint, Node parentNode, EffectChain history, 
         EntityNode parentEntity)
     {
         var behaviour = Instance();
@@ -17,42 +17,26 @@ public partial class ExtraAttackNode : BehaviourNode, INodeFromBlueprint<ExtraAt
         return behaviour;
     }
     
-    private ExtraAttack Blueprint { get; set; } = null!;
+    private Data.ExtraAttack Blueprint { get; set; } = null!;
     
-    public void SetBlueprint(ExtraAttack blueprint)
+    public void SetBlueprint(Data.ExtraAttack blueprint)
     {
         Blueprint = blueprint;
         base.SetBlueprint(blueprint);
 
-        if (Parent is not ActorNode actor)
-            return;
-
-        var config = actor.ActionEconomy.Config;
-        foreach (var attackType in Blueprint.AttackTypes)
-        {
-            if (attackType.Equals(AttackType.Melee))
-                config.MaxMeleeAttackActions++;
-
-            if (attackType.Equals(AttackType.Ranged))
-                config.MaxRangedAttackActions++;
-        }
+        if (Parent is ActorNode actor)
+            ExtraAttack.GrantTo(actor.ActionEconomy);
     }
 
     public override void _ExitTree()
     {
-        if (IsInstanceValid(Parent) is false || Parent is not ActorNode actor)
-            return;
-
-        var config = actor.ActionEconomy.Config;
-        foreach (var attackType in Blueprint.AttackTypes)
-        {
-            if (attackType.Equals(AttackType.Melee))
-                config.MaxMeleeAttackActions--;
-
-            if (attackType.Equals(AttackType.Ranged))
-                config.MaxRangedAttackActions--;
-        }
+        if (IsInstanceValid(Parent) && Parent is ActorNode actor)
+            ExtraAttack.RevokeFrom(actor.ActionEconomy);
         
         base._ExitTree();
     }
+
+    protected override Behaviour CreateBehaviour() => new ExtraAttack(Blueprint);
+
+    private ExtraAttack ExtraAttack => (ExtraAttack)Behaviour;
 }
