@@ -1,7 +1,7 @@
 using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common;
+namespace LowAgeData;
 
 [JsonConverter(typeof(SearchHeightJsonConverter))]
 public class SearchHeight : EnumValueObject<SearchHeight, SearchHeight.SearchHeights>

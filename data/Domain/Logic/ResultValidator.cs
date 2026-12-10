@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Effects;
-
-namespace LowAgeData.Domain.Logic
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Used to check a searched area for a condition on found targets.

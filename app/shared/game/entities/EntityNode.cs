@@ -2,11 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Entities;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 
@@ -15,31 +12,48 @@ using Area = LowAgeCommon.Area;
 /// (<see cref="StructureNode"/> or <see cref="UnitNode"/>) with abilities and stats, or a simple
 /// <see cref="DoodadNode"/>.
 /// </summary>
-public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetable
+public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITargetable
 {
     [Export] public Color PlacementColorSuccess { get; set; } = Colors.Green;
     [Export] public Color PlacementColorInvalid { get; set; } = Colors.Red;
 
-    public event Action<EntityNode> Completed = delegate { };
     public event Action<EntityNode, EntityNode?, bool> Destroyed = delegate { };
     public event Action<EntityNode> FinishedMoving = delegate { };
     public event Action<EntityNode, bool> RevealedUpdated = delegate { };
     
     public EntityId BlueprintId { get; private set; } = null!;
 
-    public Guid InstanceId { get; set; } = Guid.NewGuid();
-    public int CreationToken { get; set; }
+    /// <summary>
+    /// Core state of this entity (created by the core <see cref="EntityRegistry"/>; the node is its view).
+    /// </summary>
+    public Core.Entity Entity { get; protected set; } = null!;
 
-    public Player Player { get; protected set; } = null!;
+    public Guid InstanceId
+    {
+        get => Entity?.InstanceId ?? _instanceId;
+        set
+        {
+            _instanceId = value;
+            if (Entity is not null)
+                Entity.InstanceId = value;
+        }
+    }
+    public int CreationToken { get => Entity.CreationToken; set => Entity.CreationToken = value; }
+
+    public Player Player
+    {
+        get => Entity?.Player ?? _player;
+        protected set => _player = value;
+    }
     public EntityRenderer Renderer { get; private set; } = null!;
-    public Vector2Int EntityPrimaryPosition { get; set; }
+    public Vector2Int EntityPrimaryPosition { get => Entity.PrimaryPosition; set => Entity.PrimaryPosition = value; }
     public virtual Tiles.TileInstance EntityPrimaryTile => GetTile(EntityPrimaryPosition, false)!;
-    public Vector2Int EntitySize { get; protected set; } = Vector2Int.One;
+    public Vector2Int EntitySize => Entity.Size;
     public virtual Area RelativeSize => new(Vector2Int.Zero, EntitySize);
-    public IList<Vector2Int> EntityOccupyingPositions => new Area(EntityPrimaryPosition, EntitySize).ToList();
+    public IList<Vector2Int> EntityOccupyingPositions => Entity.OccupyingPositions;
     public virtual IList<Tiles.TileInstance> EntityOccupyingTiles => EntityOccupyingPositions
         .Select(position => GetTile(position, false)).WhereNotNull().ToList();
-    public bool ProvidesHighGround => Behaviours.GetPathfindingUpdatables().IsEmpty() is false;
+    public bool ProvidesHighGround => Entity.ProvidesHighGround;
     public Dictionary<Vector2Int, int> ProvidedHighGroundHeightByOccupyingPosition =>
         _providingHighGroundHeightByLocalEntityPosition.ToDictionary(pair => pair.Key + EntityPrimaryPosition, 
             pair => pair.Value);
@@ -47,11 +61,13 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     public string? SpriteLocation => Blueprint.Sprite;
     public bool CanBePlaced => Lifecycle.CanBePlaced;
     public bool HasCost => Lifecycle.HasCost;
-    public BuildableNode? CreationProgress { get; protected set; }
-    public HashSet<IAbilityNode> TargetedBy { get; } = [];
+    /// <summary>The view of the core entity's build progress (none once completed or without a cost).</summary>
+    public BuildableNode? CreationProgress => Entity.CreationProgress is { } progress 
+        ? Behaviours.ViewOf(progress) as BuildableNode 
+        : null;
     public Behaviours Behaviours { get; protected set; } = null!;
     public bool IsBeingDestroyed => Lifecycle.IsBeingDestroyed;
-    public EntityLifecycle Lifecycle { get; } = new();
+    public EntityLifecycle Lifecycle => Entity.Lifecycle;
     
     /// <summary>
     /// Game this entity belongs to; set by the factory before the entity enters the tree.
@@ -59,23 +75,24 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     public GameContext Context { get; protected set; } = null!;
     protected IList<Tiles.TileInstance?> GetHighestTiles(IList<Vector2Int> at) => Context.Map.GetHighestTiles(at);
     protected Tiles.TileInstance? GetTile(Vector2Int at, bool isHighGround) => Context.Map.GetTile(at, isHighGround);
-    protected IList<EntityModificationFlag> ModificationFlags { get; } = [];
     protected bool Selected { get; private set; } = false;
     protected bool Hovered { get; private set; } = false;
     protected EntityLifecycleState EntityState => Lifecycle.State;
 
     public string CurrentStateName => EntityState.ToString();
-    public IReadOnlyList<EntityModificationFlag> CurrentModificationFlags => ModificationFlags.ToList();
+    public IReadOnlyList<EntityModificationFlag> CurrentModificationFlags => Entity.ModificationFlags.ToList();
     
     protected IList<Tiles.TileInstance> CurrentTileDuringMovement = [];
 
-    private Entity Blueprint { get; set; } = null!;
+    private Data.Entity Blueprint { get; set; } = null!;
+    private Guid _instanceId = Guid.NewGuid();
+    private Player _player = null!;
 
     private IList<Vector2> _moveGlobalPositionPath = [];
     private readonly Dictionary<Vector2Int, int> _providingHighGroundHeightByLocalEntityPosition = new();
     private float _movementDuration;
-    private bool _canBePlacedOnTheWholeMap = false;
     
+    private GameMap? _gameMap;
     public override void _Ready()
     {
         base._Ready();
@@ -86,22 +103,36 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         _movementDuration = GetDurationFromAnimationSpeed();
         
         ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
-        EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
+        _gameMap = Context.Map.GameMap;
+        _gameMap.HighGroundUpdated += OnHighGroundUpdated;
     }
 
     public override void _ExitTree()
     {
         ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
-        EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
+        if (_gameMap is not null)
+            _gameMap.HighGroundUpdated -= OnHighGroundUpdated;
+        // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
+        // docs/claude/core-entity-model.md "Follow-ups".
+        Entity?.Detach();
+        if (Entity is not null)
+            Entity.Destroyed -= OnEntityDestroyed;
+            Entity.Completed -= OnEntityCompleted;
+            Entity.Placing -= OnEntityPlacing;
+            Entity.Placed -= OnEntityPlaced;
         
         base._ExitTree();
     }
 
-    public void SetBlueprint(Entity blueprint)
+    public void SetBlueprint(Data.Entity blueprint)
     {
         Blueprint = blueprint;
+        CoreViews.Register(Entity, this);
+        Entity.Destroyed += OnEntityDestroyed;
+        Entity.Completed += OnEntityCompleted;
+        Entity.Placing += OnEntityPlacing;
+        Entity.Placed += OnEntityPlaced;
+        Behaviours.Initialize(Entity);
         BlueprintId = Blueprint.Id;
         DisplayName = blueprint.DisplayName;
     }
@@ -157,9 +188,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
 
     public void SetForPlacement(bool canBePlacedOnTheWholeMap)
     {
-        Lifecycle.StartPlacement();
-        
-        _canBePlacedOnTheWholeMap = canBePlacedOnTheWholeMap;
+        Entity.StartPlacement(canBePlacedOnTheWholeMap);
         Renderer.MakeDynamic();
         
         UpdateVisuals();
@@ -167,10 +196,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
 
     public bool DeterminePlacementValidity(bool requiresTargetTiles, bool requiresVision)
     {
-        requiresTargetTiles = requiresTargetTiles && _canBePlacedOnTheWholeMap is false;
-        var tiles = GetHighestTiles(EntityOccupyingPositions);
-        Lifecycle.SetPlacementValidity(IsPlacementGenerallyValid(tiles, requiresTargetTiles, requiresVision)
-                                       && Behaviours.GetBuildables().All(x => x.IsPlacementValid(tiles).IsValid));
+        var tiles = GetHighestTiles(EntityOccupyingPositions).Select(tile => tile?.Tile).ToList();
+        Entity.DeterminePlacementValidity(tiles, requiresTargetTiles, requiresVision, Context.Resources, 
+            Context.Research, ContentData.Instance.Blueprint);
         
         // TODO check for masks
         
@@ -178,94 +206,39 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         return CanBePlaced;
     }
     
-    public bool SetAsCandidate()
-    {
-        switch (Lifecycle.TryBecomeCandidate())
-        {
-            case EntityLifecycle.CandidateResult.NotInPlacement:
-                return false;
-            case EntityLifecycle.CandidateResult.InvalidPlacement:
-                Destroy(null);
-                return false;
-        }
-
-        UpdateVisuals();
-        
-        return true;
-    }
+    /// <summary>The core entity became a candidate.</summary>
+    public void ShowAsCandidate() => UpdateVisuals();
 
     public bool IsCandidate() => Lifecycle.IsCandidate;
 
-    public virtual void ForcePlace(EntityPlacedResponseEvent @event)
-    {
-        CreationToken = @event.CreationToken;
-        EntityPrimaryPosition = @event.MapPosition;
-        Lifecycle.ForceCandidate();
+    /// <summary>The core entity is about to be placed: shown to its own player.</summary>
+    private void OnEntityPlacing(Core.Entity entity) => Visible = Player.Equals(Context.Session.Perspective);
 
-        Place();
-    }
-
-    public bool Place()
-    {
-        if (Lifecycle.IsReadyToBePlaced is false)
-        {
-            Destroy(null);
-            return false;
-        }
-        
-        Visible = Player.Equals(Players.Instance.Current);
-        
-        Lifecycle.MarkPlaced();
-        EventBus.Instance.RaiseEntityPlaced(this);
-        UpdateVisuals();
-        
-        if (HasCost is false)
-            Complete();
-        
-        return true;
-    }
+    private void OnEntityPlaced(Core.Entity entity) => UpdateVisuals();
     
-    protected virtual void Complete()
-    {
-        Completed(this);
-        Lifecycle.MarkCompleted();
-        UpdateVisuals();
-    }
+    /// <summary>
+    /// The core entity completed: shows it.
+    /// </summary>
+    protected virtual void OnEntityCompleted(Core.Entity entity) => UpdateVisuals();
     
     public bool IsCompleted() => Lifecycle.IsCompleted;
 
-    public virtual void SetCost(IList<Payment> cost)
-    {
-        if (cost.IsEmpty() || CreationProgress is null)
-        {
-            Lifecycle.RemoveCost();
-            CreationProgress = null;
-            return;
-        }
-        
-        CreationProgress.SetTotalCost(cost);
-    }
     
-    public virtual void AddModificationFlag(EntityModificationFlag flag) => ModificationFlags.Add(flag);
 
-    public virtual void RemoveModificationFlag(EntityModificationFlag flag)
-    {
-        var foundFlag = ModificationFlags.FirstOrDefault(f => f.Equals(flag));
-        if (foundFlag is null)
-            return;
-            
-        ModificationFlags.Remove(foundFlag);
-    }
+    /// <summary>
+    /// Creates the core entity; subclasses with a more specific core entity override it.
+    /// </summary>
 
     public virtual void DropDownToLowGround()
     {
         Renderer.ResetElevationOffset();
     }
     
-    public virtual float MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
+    /// <summary>
+    /// Animates a move along the path (the core entity already moved).
+    /// </summary>
+    public virtual void MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
-        var resultingTile = path.Last();
-        EntityPrimaryPosition = resultingTile.Position;
         Renderer.ResetElevationOffset();
         
         globalPositionPath.Remove(globalPositionPath.First());
@@ -274,85 +247,39 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         CurrentTileDuringMovement = path;
         
         MoveToNextTarget();
-
-        return 0f;
     }
 
-    public virtual bool CanBeMovedOnAt(Point point, Team forTeam)
-    {
-        if (HasHighGroundAt(point, forTeam))
-            return true;
+    /// <inheritdoc cref="Core.Entity.CanBeMovedOnAt"/>
+    public bool CanBeMovedOnAt(Point point, Team forTeam) => Entity.CanBeMovedOnAt(point, forTeam);
 
-        if (point.Position.IsInBoundsOf(EntityPrimaryPosition, EntityPrimaryPosition + EntitySize))
-            return false;
-        
-        return true;
-    }
+    /// <inheritdoc cref="Core.Entity.CanBeMovedThroughAt"/>
+    public bool CanBeMovedThroughAt(Point point, Team forTeam) => Entity.CanBeMovedThroughAt(point, forTeam);
 
-    public virtual bool CanBeMovedThroughAt(Point point, Team forTeam) => true;
+    /// <inheritdoc cref="Core.Entity.CanBeTargetedBy"/>
+    public ValidationResult CanBeTargetedBy(EntityNode source) 
+        => Entity.CanBeTargetedBy(source.Entity, Context.Game.Options.AllowSameTeamCombat);
 
-    public virtual ValidationResult CanBeTargetedBy(EntityNode entity) => Player.Team.IsEnemyTo(entity.Player.Team) 
-                                                                          || Config.Instance.AllowSameTeamCombat 
-        ? ValidationResult.Valid 
-        : ValidationResult.Invalid("Target cannot be on the same team!");
-    
-    public bool HasHighGroundAt(Point point, Team forTeam)
-    {
-        if (point.IsHighGround is false)
-            return false;
+    public bool HasHighGroundAt(Point point, Team forTeam) => Entity.HasHighGroundAt(point, forTeam);
 
-        if (ProvidesHighGround is false)
-            return false;
+    /// <inheritdoc cref="Core.Entity.AllowsConnectionBetweenPoints"/>
+    public bool AllowsConnectionBetweenPoints(Point fromPoint, Point toPoint, Team forTeam) 
+        => Entity.AllowsConnectionBetweenPoints(fromPoint, toPoint, forTeam);
 
-        var position = point.Position;
-        
-        if (position.IsInBoundsOf(EntityPrimaryPosition, EntityPrimaryPosition + EntitySize) is false)
-            return false;
-
-        var result = Behaviours.GetPathfindingUpdatables().Any(x => 
-            x.CanBeMovedOnAt(position, forTeam));
-        
-        return result;
-    }
-
-    public bool AllowsConnectionBetweenPoints(Point fromPoint, Point toPoint, Team forTeam)
-    {
-        var pathfindingUpdatableBehaviours = Behaviours.GetPathfindingUpdatables();
-        if (pathfindingUpdatableBehaviours.IsEmpty())
-            return true;
-        
-        var result = pathfindingUpdatableBehaviours.All(x => 
-            x.AllowsConnectionBetweenPoints(fromPoint, toPoint, forTeam));
-
-        return result;
-    }
-
-    public virtual (int Damage, bool IsLethal) ReceiveAttack(EntityNode source, AttackType attackType, 
-        bool isSimulation) => (0, false);
-
-    protected virtual (int Damage, bool IsLethal) ReceiveDamage(EntityNode source, int amount,
-        bool ignoreShields, bool isSimulation) => (0, false);
-    
     /// <summary>
-    /// Resolves various <see cref="DamageType"/> values into 3 main ones, see <see cref="DamageTypeResolver"/>.
+    /// An attack from the source on this entity (only actors attack and receive attacks), see
+    /// <see cref="Core.Actor.ReceiveAttack"/>.
     /// </summary>
-    public (int Amount, DamageType Type) ResolveDamageType(int damage, DamageType type, 
-        ActorNode from, bool isSimulation) => DamageTypeResolver.Resolve(damage, type,
-        attackType => GetAttackDamage(from, attackType, isSimulation).Amount,
-        attackType => GetAttackDamage(this, attackType, isSimulation).Amount);
-
-    // TODO entities should also be able to receive damage, fix when this is relevant
-    protected virtual (int Amount, DamageType Type) GetAttackDamage(EntityNode from, AttackType attackType, 
-        bool isSimulation) => (0, DamageType.Pure);
-
-    protected virtual int ResolveDamageArmour(int damage, DamageType damageType, bool ignoreArmour) => damage;
+    public (int Damage, bool IsLethal) ReceiveAttack(EntityNode source, AttackType attackType, bool isSimulation) 
+        => Entity is Core.Actor target && source.Entity is Core.Actor attacker
+            ? target.ReceiveAttack(attacker, attackType, isSimulation)
+            : (0, false);
     
-    public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true)
+    public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true) 
+        => Entity.Destroy(source?.Entity, triggersOnDeathBehaviours);
+
+    private void OnEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours)
     {
-        if (Lifecycle.TryBeginDestroy() is false)
-            return;
-        
-        Destroyed(this, source, triggersOnDeathBehaviours);
+        Destroyed(this, source?.ToNode(), triggersOnDeathBehaviours);
         QueueFree();
     }
 
@@ -405,23 +332,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
 
     protected virtual void OnPhaseStarted(int turn, TurnPhase phase) { }
     
-    private bool IsPlacementGenerallyValid(IList<Tiles.TileInstance?> tiles, bool requiresTargetTiles, bool requiresVision)
-    {
-        if (tiles.Any(tile => tile is null))
-            return false;
-
-        if (requiresVision && tiles.Any(tile => tile!.IsVisibleTo(Player)) is false)
-            return false;
-
-        if (requiresTargetTiles && tiles.All(tile => tile!.TargetType is TargetType.None))
-            return false;
-        
-        if (tiles.Any(tile => tile!.IsOccupiedBy<UnitNode>()))
-            return false;
-        
-        return true;
-    }
-    
     private void OnMovementTweenAllCompleted()
     {
         Renderer.UpdateOrigins();
@@ -472,12 +382,12 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     
     private void OnWhenFlattenedChanged(bool to) => UpdateVisuals();
     
-    private void OnPathfindingUpdating(IPathfindingUpdatable data, bool isAdded)
+    private void OnHighGroundUpdated(HighGroundProvider provider, bool isAdded)
     {
-        if (isAdded is false || data.IsParentEntity(this) is false)
+        if (isAdded is false || provider.Owner.Equals(Entity) is false)
             return;
 
-        foreach (var pair in data.FlattenedLocalPositions) 
+        foreach (var pair in provider.FlattenedLocalPositions) 
             _providingHighGroundHeightByLocalEntityPosition[pair.Key] = pair.Value;
     }
 

@@ -1,22 +1,21 @@
 using Godot;
 using System;
-using LowAgeData.Domain.Common;
+using EndsAt = LowAgeCore.EndsAt;
 
 /// <summary>
-/// Engine adapter of a core <see cref="EndsAt"/> (a behaviour's duration or an ability's cooldown): forwards the
-/// phase/action/destruction notifications that count it down. It stays a node so that it subscribes to them at the
-/// same point in the scene tree lifecycle as before (handler order matters for deterministic replays).
+/// View of a core <see cref="EndsAt"/> (a behaviour's duration or an ability's cooldown), which counts itself down
+/// once attached to the game.
 /// </summary>
-public partial class EndsAtNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.Common.Durations.EndsAt>, IComparable<EndsAtNode>
+public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComparable<EndsAtNode>
 {
     public const string ScenePath = @"res://app/shared/game/misc/EndsAtNode.tscn";
     public static EndsAtNode Instance() => CachedResources.Instantiate<EndsAtNode>(ScenePath);
-    public static EndsAtNode InstantiateAsChild(LowAgeData.Domain.Common.Durations.EndsAt blueprint, Node parentNode, EntityNode ownerEntity)
+    public static EndsAtNode InstantiateAsChild(Data.EndsAt blueprint, Node parentNode, EntityNode ownerEntity)
     {
         var endsAt = Instance();
+        endsAt.OwnerEntity = ownerEntity;
         parentNode.AddChild(endsAt);
         endsAt.SetBlueprint(blueprint);
-        endsAt.OwnerEntity = ownerEntity;
         return endsAt;
     }
     
@@ -26,9 +25,9 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.C
     public static EndsAtNode InstantiateAsChild(EndsAt endsAt, Node parentNode, EntityNode ownerEntity)
     {
         var node = Instance();
+        node.OwnerEntity = ownerEntity;
         parentNode.AddChild(node);
         node.Adapt(endsAt);
-        node.OwnerEntity = ownerEntity;
         return node;
     }
 
@@ -41,35 +40,22 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.C
 
     private EntityNode OwnerEntity { get; set; } = null!;
 
-    public override void _Ready()
-    {
-        base._Ready();
-
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
-        EventBus.Instance.PhaseEnded += OnPhaseEnded;
-        EventBus.Instance.ActionStarted += OnActionStarted;
-        EventBus.Instance.ActionEnded += OnActionEnded;
-        EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
-    }
-
     public override void _ExitTree()
     {
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
-        EventBus.Instance.PhaseEnded -= OnPhaseEnded;
-        EventBus.Instance.ActionStarted -= OnActionStarted;
-        EventBus.Instance.ActionEnded -= OnActionEnded;
-        EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
-
         if (EndsAt is not null)
         {
             EndsAt.Updated -= OnEndsAtUpdated;
             EndsAt.Completed -= OnEndsAtCompleted;
+            
+            // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing,
+            // see docs/claude/core-entity-model.md "Follow-ups".
+            EndsAt.Detach();
         }
         
         base._ExitTree();
     }
 
-    public void SetBlueprint(LowAgeData.Domain.Common.Durations.EndsAt endsAt) => Adapt(new EndsAt(endsAt));
+    public void SetBlueprint(Data.EndsAt endsAt) => Adapt(new EndsAt(endsAt));
 
     private void Adapt(EndsAt endsAt)
     {
@@ -78,16 +64,16 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.C
         EndsAt.Completed += OnEndsAtCompleted;
     }
 
-    /// <inheritdoc cref="LowAgeCore.Common.EndsAt.DurationIsFullyReset"/>
+    /// <inheritdoc cref="Core.EndsAt.DurationIsFullyReset"/>
     public bool DurationIsFullyReset() => EndsAt.DurationIsFullyReset();
 
-    /// <inheritdoc cref="LowAgeCore.Common.EndsAt.ResetDuration"/>
+    /// <inheritdoc cref="Core.EndsAt.ResetDuration"/>
     public void ResetDuration() => EndsAt.ResetDuration();
 
-    /// <inheritdoc cref="LowAgeCore.Common.EndsAt.HasCompleted"/>
+    /// <inheritdoc cref="Core.EndsAt.HasCompleted"/>
     public bool HasCompleted() => EndsAt.HasCompleted();
 
-    /// <inheritdoc cref="LowAgeCore.Common.EndsAt.HasDuration"/>
+    /// <inheritdoc cref="Core.EndsAt.HasDuration"/>
     public bool HasDuration() => EndsAt.HasDuration();
 
     public string GetText(bool current = true, bool capitalizeFirstLetter = false, bool cooldownPhrasing = true) 
@@ -105,29 +91,8 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.C
         return EndsAt.CompareTo(other.EndsAt);
     }
 
-    private void OnPhaseStarted(int turn, TurnPhase turnPhase) => EndsAt.OnPhaseStarted(turnPhase);
-
-    private void OnPhaseEnded(int turn, TurnPhase turnPhase) => EndsAt.OnPhaseEnded(turnPhase);
-
-    private void OnActionStarted(ActorNode actor)
-    {
-        if (actor.Equals(OwnerEntity))
-            EndsAt.OnOwnerActionStarted();
-    }
-
-    private void OnActionEnded(ActorNode actor)
-    {
-        if (actor.Equals(OwnerEntity))
-            EndsAt.OnOwnerActionEnded();
-    }
-
-    private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
-    {
-        if (entity.Equals(OwnerEntity))
-            EndsAt.OnOwnerDestroyed();
-    }
-
     private void OnEndsAtUpdated(EndsAt endsAt) => Updated(this);
 
     private void OnEndsAtCompleted(EndsAt endsAt) => Completed(this);
+
 }
