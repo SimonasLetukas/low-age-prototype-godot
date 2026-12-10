@@ -39,7 +39,8 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
   `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild` factory + case in `Behaviours.OnBehaviourAttached`
   (engine-side work in `OnStarted()`).
 - New ability type: `XxxNode : ActiveAbilityNode<...>` (or `AbilityNode<...>`) with nested `ActivationRequest`,
-  `PreProcessingResult`, `Focus`; `.tscn`; case in `Abilities.PopulateFromBlueprint`; validation via the core `AbilityValidator` (node-dependent checks: `AbilityValidatorNode`).
+  `PreProcessingResult` and a core `XxxFocus` (`core/Abilities`, plain serializable data; renaming one later needs an
+  entry in `GameEventSerializer.LegacyNames`); `.tscn`; case in `Abilities.PopulateFromBlueprint`; validation via the core `AbilityValidator` (node-dependent checks: `AbilityValidatorNode`).
 - Rules that change shared state must flow through game events (use `/add-game-event` if a new event is needed) and
   be deterministic (`SharedRandom` only).
 - Follow CLAUDE.md conventions: C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,

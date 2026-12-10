@@ -37,7 +37,8 @@ engine adapter). It is passed explicitly: `ClientGame` → `ClientMap.Initialize
 `UnitNode/StructureNode.InstantiateAsChild(..., context)` → `EntityNode.Context`; `AbilityNode.Context` and
 `BehaviourNode.Context` are their owner's; `Effects` chains carry it (`new Effects(context, ...)`, chained effects
 inherit); `ValidationHandlerNode.Validate(validators, context)`, `TriggerHandlerNode.Setup(trigger, context)`. Serialized
-ability `Focus` objects stay context-free: `ToActivationRequest(context)` takes it as a parameter. UI nodes inside the
+ability focuses (core `*Focus`) are plain data: the ability node turns one back into its activation request
+(`ToActivationRequest(focus, forRequeue)`). UI nodes inside the
 game scene use `this.GetGameContext()` (`NodeExtensions`, engine-side); content definitions come from `ContentData`. `EventBus` is still used as before
 (clean-up planned, step 2c).
 
@@ -99,13 +100,14 @@ Event classes live in the core: `core/Events/XxxEvent.cs` (namespace `LowAgeCore
 ### Event serialization
 
 `GameEventSerializer` (core) = Newtonsoft `TypeNameHandling.Auto` + `GameEventTypeBinder`:
-- **Allowlist** — only `IGameEvent` and `IAbilityFocus` implementations from the core and the game assembly (focus
-  classes live with their ability, e.g. `BuildNode+Focus`) plus `AllowedFrameworkTypes` (`System.Int32[]`). Events come
+- **Allowlist** — only `IGameEvent` and `IAbilityFocus` implementations from the core and the game assembly (the
+  focuses are core types, e.g. `BuildFocus`) plus `AllowedFrameworkTypes` (`System.Int32[]`). Events come
   from other peers over the network; unrestricted type names would let a peer instantiate arbitrary .NET types on the
   server or other clients. Anything else fails with "not an allowed game event type".
 - **Stable names** — written as the type name without namespace/assembly (`"$type":"UnitMovedAlongPathEvent"`), read by
   name ignoring the assembly, so saves from before the binder (`"Name, LowAge"`, ≤ v0.6.3) still load and types can move
-  between projects/namespaces. Renamed types need an entry in the binder's `legacyNames`.
+  between projects/namespaces. Renamed types need an entry in `GameEventSerializer.LegacyNames` (e.g. the focuses
+  that were nested in their ability nodes until v0.6.4: `BuildNode+Focus` → `BuildFocus`).
 
 ## Turn and phase flow (`core/Turns`)
 
@@ -314,6 +316,9 @@ Plan / status:
     `Ended`. Still node-side (frame timing): trigger and owner-destruction wiring, income provider registration,
     extra attack grant/revoke, high ground/ascendable pathfinding. `ActorNode` re-evaluates disabled abilities on
     `Entity.ModificationFlagsChanged`.
+  - ✔ ability focuses: the serialized focuses are core data types (`InstantFocus`, `TargetFocus`, `BuildFocus`,
+    `ResearchFocus`, `ToggleFocus`, `PassiveFocus`, `IActiveAbilityFocus`); the ability nodes convert a focus back to
+    their activation request. Old saves load through `GameEventSerializer.LegacyNames`; game version v0.6.5.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

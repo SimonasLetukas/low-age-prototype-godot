@@ -66,7 +66,8 @@ Facts that shape the design:
   `UnitNode`). During planning each peer's state therefore legitimately differs (hidden information) and converges
   when the events execute.
 - **Movement animation gates only input** (`Entities.EntityMoving`), not rules: the position changes immediately.
-- **Focus types are serialized** inside `AbilityExecutionRequestedEvent` by simple name (`BuildNode+Focus`).
+- **Focus types are serialized** inside `AbilityExecutionRequestedEvent` by simple name (`BuildFocus`; core types
+  since v0.6.5, the old nested names such as `BuildNode+Focus` are legacy names).
 
 ## Target shape
 

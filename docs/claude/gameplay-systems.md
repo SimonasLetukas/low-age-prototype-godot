@@ -36,7 +36,9 @@ Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (gene
 which owns the cooldown as a core `EndsAt` (adapted by an `EndsAtNode`), the consumable/non-consumable cost split and
 `Disabled`; the node keeps the `FocusQueue`) → `ActiveAbilityNode<...>` (action economy, resource reservation /
 payment / refunds, requeue between phases, cancellation, "working on" state) → concrete nodes. Each concrete node
-defines nested `ActivationRequest`, `PreProcessingResult`, `Focus` classes.
+defines nested `ActivationRequest` and `PreProcessingResult` classes; its focus is a core data type (`core/Abilities`,
+e.g. `TargetFocus`, serialized in `AbilityExecutionRequestedEvent`), turned back into a request by
+`ToActivationRequest(focus, forRequeue)`.
 
 Lifecycle (see `docs/abilities.excalidraw` per type): **Activate** (`ValidateActivation` via `AbilityValidator.With([...])`
 → pre-process → reserve resources/action → create & record focus) → **Execution request** (owner raises

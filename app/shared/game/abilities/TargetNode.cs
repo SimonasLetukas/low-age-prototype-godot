@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 public partial class TargetNode : ActiveAbilityNode<
         TargetNode.ActivationRequest, 
         TargetNode.PreProcessingResult, 
-        TargetNode.Focus>,
+        TargetFocus>,
     INodeFromBlueprint<Target>, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/TargetNode.tscn";
@@ -49,7 +49,7 @@ public partial class TargetNode : ActiveAbilityNode<
         var globalPositions = new HashSet<Vector2>();
         foreach (var focus in FocusQueue)
         {
-            var request = focus.ToActivationRequest(Context);
+            var request = ToActivationRequest(focus, false);
             var effects = GetEffects((ActivationRequest)request);
             foreach (var effect in effects)
             {
@@ -155,8 +155,8 @@ public partial class TargetNode : ActiveAbilityNode<
         Reservation = reservation
     };
     
-    protected override Focus CreateFocus(ActivationRequest activationRequest, PreProcessingResult preProcessingResult)
-        => new Focus
+    protected override TargetFocus CreateFocus(ActivationRequest activationRequest, PreProcessingResult preProcessingResult)
+        => new TargetFocus
         {
             Requeued = false,
             Reservation = preProcessingResult.Reservation,
@@ -164,7 +164,7 @@ public partial class TargetNode : ActiveAbilityNode<
             TargetTile = activationRequest.TileToTarget?.Point
         };
 
-    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(Focus focus)
+    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(TargetFocus focus)
     {
         if (focus.Reservation.IsReservedFor(Players.Instance.Current) is false)
         {
@@ -178,7 +178,7 @@ public partial class TargetNode : ActiveAbilityNode<
         return Context.Resources.IsPaymentComplete(NonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
     }
 
-    protected override void ExecuteFocus(Focus focus)
+    protected override void ExecuteFocus(TargetFocus focus)
     {
         if (focus.TargetEntity is not null)
             RemoveTargetedBy(Context.Entities.GetEntityById(focus.TargetEntity.Value));
@@ -188,7 +188,7 @@ public partial class TargetNode : ActiveAbilityNode<
         
         // Must be after clearing TargetedBy because validation may use this ability to check for
         // targeted ability condition.
-        var effects = GetEffects((ActivationRequest)focus.ToActivationRequest(Context)).ToList();
+        var effects = GetEffects((ActivationRequest)ToActivationRequest(focus, false)).ToList();
         var validationResult = AbilityValidator
             .With([new AbilityValidatorNode.EffectsValidatorsPass { Effects = effects }])
             .Validate();
@@ -245,6 +245,14 @@ public partial class TargetNode : ActiveAbilityNode<
         }
     }
     
+    protected override ActivationRequest ToActivationRequest(TargetFocus focus, bool forRequeue) => new()
+    {
+        IsRequeued = forRequeue,
+        UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any(),
+        TileToTarget = focus.TargetTile is null ? null : Context.Map.GetTile(focus.TargetTile),
+        EntityToTarget = focus.TargetEntity is null ? null : Context.Entities.GetEntityById(focus.TargetEntity.Value),
+    };
+
     public class ActivationRequest : IConsumableAbilityActivationRequest
     {
         public bool IsRequeued { get; init; }
@@ -256,48 +264,6 @@ public partial class TargetNode : ActiveAbilityNode<
     public class PreProcessingResult : IActiveAbilityActivationPreProcessingResult
     {
         public AbilityReservationResult Reservation { get; init; } = null!;
-    }
-
-    public class Focus : IActiveAbilityFocus
-    {
-        public bool Requeued { get; set; }
-        public required AbilityReservationResult Reservation { get; set; }
-        public IList<Payment> NonConsumableResourcesPaidSoFar { get; set; } = [];
-        public required Guid? TargetEntity { get; init; }
-        public required Point? TargetTile { get; init; }
-
-        public IConsumableAbilityActivationRequest ToActivationRequest(GameContext context) => new ActivationRequest
-        {
-            IsRequeued = false,
-            UseConsumableResources = Reservation.ReservedConsumableResources.Any(),
-            TileToTarget = TargetTile is null ? null : context.Map.GetTile(TargetTile),
-            EntityToTarget = TargetEntity is null ? null : context.Entities.GetEntityById(TargetEntity.Value),
-        };
-
-        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context) => new ActivationRequest
-        {
-            IsRequeued = true,
-            UseConsumableResources = false,
-            TileToTarget = TargetTile is null ? null : context.Map.GetTile(TargetTile),
-            EntityToTarget = TargetEntity is null ? null : context.Entities.GetEntityById(TargetEntity.Value),
-        };
-
-        private bool Equals(Focus other) => Equals(TargetEntity, other.TargetEntity) 
-                                            && Equals(TargetTile, other.TargetTile);
-
-        public bool Equals(IActiveAbilityFocus? other) => Equals((object?)other);
-
-        public override bool Equals(object? obj)
-        {
-            if (obj is null) return false;
-            if (ReferenceEquals(this, obj)) return true;
-            if (obj.GetType() != GetType()) return false;
-            return Equals((Focus)obj);
-        }
-
-        public override int GetHashCode() 
-            => TargetEntity?.GetHashCode() ?? 0.GetHashCode() 
-                ^ TargetTile?.GetHashCode() ?? 0.GetHashCode();
     }
 
     /// <summary>

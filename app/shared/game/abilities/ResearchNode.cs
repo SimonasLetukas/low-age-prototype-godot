@@ -9,7 +9,7 @@ using ResearchAbility = LowAgeData.Research;
 public partial class ResearchNode : ActiveAbilityNode<
         ResearchNode.ActivationRequest, 
         ResearchNode.PreProcessingResult, 
-        ResearchNode.Focus>,
+        ResearchFocus>,
     INodeFromBlueprint<ResearchAbility>, IAbilityHasSelection
 {
     private const string ScenePath = @"res://app/shared/game/abilities/ResearchNode.tscn";
@@ -202,7 +202,7 @@ public partial class ResearchNode : ActiveAbilityNode<
         Reservation = reservation
     };
 
-    protected override Focus CreateFocus(ActivationRequest activationRequest, PreProcessingResult? preProcessingResult)
+    protected override ResearchFocus CreateFocus(ActivationRequest activationRequest, PreProcessingResult? preProcessingResult)
         => new()
         {
             Requeued = false,
@@ -210,7 +210,7 @@ public partial class ResearchNode : ActiveAbilityNode<
             ResearchId = activationRequest.ResearchId
         };
 
-    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(Focus focus)
+    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(ResearchFocus focus)
     {
         var nonConsumableCost = Context.Resources.GetNonConsumableResources(Selection
             .First(x => x.Name.Equals(focus.ResearchId))
@@ -221,7 +221,7 @@ public partial class ResearchNode : ActiveAbilityNode<
         return Context.Resources.IsPaymentComplete(nonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
     }
     
-    protected override void ExecuteFocus(Focus focus) 
+    protected override void ExecuteFocus(ResearchFocus focus) 
         => Context.Research.GainResearch(OwnerActor.Player, focus.ResearchId);
 
     private IList<Payment> GetCostForSelectedResearch(ResearchId researchId) => Selection
@@ -230,6 +230,13 @@ public partial class ResearchNode : ActiveAbilityNode<
     private IList<Payment> GetNonConsumableStockpile() => Context.Resources.GetNonConsumableResources(
         Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player));
     
+    protected override ActivationRequest ToActivationRequest(ResearchFocus focus, bool forRequeue) => new()
+    {
+        IsRequeued = forRequeue,
+        UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any(),
+        ResearchId = focus.ResearchId
+    };
+
     public class ActivationRequest : IConsumableAbilityActivationRequest
     {
         public bool IsRequeued { get; init; }
@@ -240,41 +247,5 @@ public partial class ResearchNode : ActiveAbilityNode<
     public class PreProcessingResult : IActiveAbilityActivationPreProcessingResult
     {
         public AbilityReservationResult? Reservation { get; init; } = null!;
-    }
-
-    public class Focus : IActiveAbilityFocus
-    {
-        public bool Requeued { get; set; }
-        public required AbilityReservationResult Reservation { get; set; }
-        public IList<Payment> NonConsumableResourcesPaidSoFar { get; set; } = [];
-        public required ResearchId ResearchId { get; init; }
-        
-        public IConsumableAbilityActivationRequest ToActivationRequest(GameContext context) => new ActivationRequest
-        {
-            IsRequeued = false,
-            UseConsumableResources = Reservation.ReservedConsumableResources.Any(),
-            ResearchId = ResearchId
-        };
-
-        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context) => new ActivationRequest
-        {
-            IsRequeued = true,
-            UseConsumableResources = false,
-            ResearchId = ResearchId
-        };
-
-        private bool Equals(Focus other) => Equals(ResearchId, other.ResearchId);
-
-        public bool Equals(IActiveAbilityFocus? other) => Equals((object?)other);
-
-        public override bool Equals(object? obj)
-        {
-            if (obj is null) return false;
-            if (ReferenceEquals(this, obj)) return true;
-            if (obj.GetType() != GetType()) return false;
-            return Equals((Focus)obj);
-        }
-
-        public override int GetHashCode() => ResearchId.GetHashCode();
     }
 }

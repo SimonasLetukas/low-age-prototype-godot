@@ -26,8 +26,25 @@ public class GameEventSerializationTests
         var requested = gameEvent.Should().BeOfType<AbilityExecutionRequestedEvent>().Subject;
         requested.Id.Should().Be(Guid.Parse("47ede123-287e-4302-9248-0e3fbb0e22b3"));
         requested.AbilityId.Should().Be(new AbilityId("ability-slave-build"));
-        requested.Focus.Should().BeOfType<BuildNode.Focus>()
+        requested.Focus.Should().BeOfType<BuildFocus>()
             .Which.EntityToBuildId.Should().Be(Guid.Parse("546c71d4-71ec-458c-8f44-79ddd9a82b9c"));
+    }
+
+    [Theory]
+    [InlineData("BuildNode+Focus", typeof(BuildFocus))]
+    [InlineData("InstantNode+Focus", typeof(InstantFocus))]
+    [InlineData("PassiveNode+Focus", typeof(PassiveFocus))]
+    [InlineData("ResearchNode+Focus", typeof(ResearchFocus))]
+    [InlineData("TargetNode+Focus", typeof(TargetFocus))]
+    [InlineData("ToggleNode+Focus", typeof(ToggleFocus))]
+    public void Binder_ShouldResolveTheFocusNamesOfOlderSaves_ToTheCoreFocuses(string legacyName, Type expected)
+    {
+        Serializer.Binder.BindToType("LowAge", legacyName).Should().Be(expected);
+        Serializer.Binder.BindToType(null, legacyName).Should().Be(expected);
+
+        Serializer.Binder.BindToName(expected, out var assemblyName, out var typeName);
+        assemblyName.Should().BeNull();
+        typeName.Should().Be(expected.Name, "new saves use the core name");
     }
 
     [Fact]
@@ -83,11 +100,11 @@ public class GameEventSerializationTests
     {
         var gameEventTypes = typeof(IGameEvent).Assembly.GetTypes()
             .Where(t => typeof(IGameEvent).IsAssignableFrom(t) && t is { IsInterface: false, IsAbstract: false });
-        var focusTypes = typeof(GameNode).Assembly.GetTypes()
+        var focusTypes = typeof(IAbilityFocus).Assembly.GetTypes()
             .Where(t => typeof(IAbilityFocus).IsAssignableFrom(t) && t is { IsInterface: false, IsAbstract: false });
 
         Serializer.Binder.AllowedTypes.Should().Contain(gameEventTypes).And.Contain(focusTypes);
-        focusTypes.Should().Contain([typeof(BuildNode.Focus), typeof(PassiveNode.Focus), typeof(ResearchNode.Focus),
-            typeof(TargetNode.Focus)]);
+        focusTypes.Should().Contain([typeof(BuildFocus), typeof(InstantFocus), typeof(PassiveFocus),
+            typeof(ResearchFocus), typeof(TargetFocus), typeof(ToggleFocus)]);
     }
 }

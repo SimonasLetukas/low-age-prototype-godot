@@ -12,7 +12,20 @@ public sealed class GameEventSerializer(IEnumerable<Assembly> assemblies)
     private readonly JsonSerializerSettings _settings = new()
     {
         TypeNameHandling = TypeNameHandling.Auto,
-        SerializationBinder = new GameEventTypeBinder(assemblies)
+        SerializationBinder = new GameEventTypeBinder(assemblies, LegacyNames)
+    };
+
+    /// <summary>
+    /// Names of renamed types in older saves.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, Type> LegacyNames = new Dictionary<string, Type>
+    {
+        ["BuildNode+Focus"] = typeof(BuildFocus),
+        ["InstantNode+Focus"] = typeof(InstantFocus),
+        ["PassiveNode+Focus"] = typeof(PassiveFocus),
+        ["ResearchNode+Focus"] = typeof(ResearchFocus),
+        ["TargetNode+Focus"] = typeof(TargetFocus),
+        ["ToggleNode+Focus"] = typeof(ToggleFocus),
     };
 
     public GameEventTypeBinder Binder => (GameEventTypeBinder)_settings.SerializationBinder!;

@@ -45,7 +45,7 @@ public abstract partial class ActiveAbilityNode<
     {
         foreach (var focus in FocusQueue.ToList())
         {
-            var request = focus.ToActivationRequest(Context);
+            var request = ToActivationRequest(focus, false);
             CancelActivation(request);
         }
 
@@ -74,6 +74,11 @@ public abstract partial class ActiveAbilityNode<
     }
     
     protected abstract void CancelActivation(TActivationRequest request);
+
+    /// <summary>
+    /// The activation request a focus came from (to cancel it, or to activate it again when requeued).
+    /// </summary>
+    protected abstract TActivationRequest ToActivationRequest(TFocus focus, bool forRequeue);
 
     protected void RefundAction()
     {
@@ -179,11 +184,7 @@ public abstract partial class ActiveAbilityNode<
             && Context.Session.LoadingSavedGame is false)
             return; // We already spent these when creating reservation (in a non-loading game state)
         
-        var activationRequest = focus.ToActivationRequest(Context);
-        if (activationRequest is not TActivationRequest typedRequest)
-            return;
-        
-        HandleReservation(typedRequest);
+        HandleReservation(ToActivationRequest(focus, false));
     }
 
     protected void ExecuteNonConsumablePayment(TFocus focus, IList<Payment>? nonConsumableCost)
@@ -237,16 +238,7 @@ public abstract partial class ActiveAbilityNode<
             return;
         }
         
-        var activationRequest = focus.ToActivationRequestForRequeue(Context);
-        if (activationRequest is not TActivationRequest typedRequest)
-        {
-            if (Log.DebugEnabled)
-                Log.Info(nameof(ActiveAbilityNode<,,>), nameof(HandleRequeuedFocus), 
-                    "Requeue focus was not the correct type");
-            
-            RemoveFocus(focus);
-            return;
-        }
+        var typedRequest = ToActivationRequest(focus, true);
 
         var validationResult = ValidateActivation(typedRequest);
         if (Loops is false && validationResult.IsValid is false)
@@ -301,7 +293,7 @@ public abstract partial class ActiveAbilityNode<
     {
         foreach (var focus in FocusQueue.ToList())
         {
-            var activationRequest = focus.ToActivationRequest(Context);
+            var activationRequest = ToActivationRequest(focus, false);
             CancelActivation(activationRequest);
         }
     }
@@ -310,7 +302,7 @@ public abstract partial class ActiveAbilityNode<
     {
         foreach (var nonRequeuedFocus in FocusQueue.Where(f => f.Requeued is false).ToList())
         {
-            var activationRequest = nonRequeuedFocus.ToActivationRequest(Context);
+            var activationRequest = ToActivationRequest(nonRequeuedFocus, false);
             CancelActivation(activationRequest);
         }
     }
@@ -418,14 +410,4 @@ public interface IConsumableAbilityActivationRequest : IAbilityActivationRequest
 public interface IActiveAbilityActivationPreProcessingResult : IAbilityActivationPreProcessingResult
 {
     AbilityReservationResult Reservation { get; init; }
-}
-
-public interface IActiveAbilityFocus : IAbilityFocus, IEquatable<IActiveAbilityFocus>
-{
-    bool Requeued { get; set; }
-    AbilityReservationResult Reservation { get; set; }
-    IList<Payment> NonConsumableResourcesPaidSoFar { get; set; }
-    
-    IConsumableAbilityActivationRequest ToActivationRequest(GameContext context);
-    IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context);
 }

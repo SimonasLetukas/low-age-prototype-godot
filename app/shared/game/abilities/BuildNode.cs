@@ -9,7 +9,7 @@ using Newtonsoft.Json;
 public partial class BuildNode : ActiveAbilityNode<
         BuildNode.ActivationRequest, 
         BuildNode.PreProcessingResult, 
-        BuildNode.Focus>, 
+        BuildFocus>, 
     INodeFromBlueprint<Build>, IAbilityHasSelection, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/BuildNode.tscn";
@@ -253,7 +253,7 @@ public partial class BuildNode : ActiveAbilityNode<
         Reservation = reservation
     };
 
-    protected override Focus CreateFocus(ActivationRequest activationRequest, 
+    protected override BuildFocus CreateFocus(ActivationRequest activationRequest, 
         PreProcessingResult preProcessingResult) => new()
     {
         Requeued = false,
@@ -261,7 +261,7 @@ public partial class BuildNode : ActiveAbilityNode<
         EntityToBuildId = activationRequest.EntityToBuild!.InstanceId
     };
 
-    protected override void RequestExecution(Focus focus)
+    protected override void RequestExecution(BuildFocus focus)
     {
         var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
         focus.EfficiencyFactor = entity?.CreationProgress?.CalculateEfficiencyFactor([]);
@@ -269,7 +269,7 @@ public partial class BuildNode : ActiveAbilityNode<
         base.RequestExecution(focus);
     }
 
-    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(Focus focus)
+    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(BuildFocus focus)
     {
         var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
 
@@ -296,7 +296,7 @@ public partial class BuildNode : ActiveAbilityNode<
         return completed;
     }
 
-    protected override bool WasAlreadyCompleted(Focus focus)
+    protected override bool WasAlreadyCompleted(BuildFocus focus)
     {
         var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
 
@@ -306,7 +306,7 @@ public partial class BuildNode : ActiveAbilityNode<
         return false;
     }
 
-    protected override void ExecuteFocus(Focus focus)
+    protected override void ExecuteFocus(BuildFocus focus)
     {
         // Real execution happens during UpdateProgress, so this method is used for cleaning up.
         
@@ -323,7 +323,7 @@ public partial class BuildNode : ActiveAbilityNode<
         
         if (Log.DebugEnabled)
             Log.Info(nameof(BuildNode), nameof(ExecuteFocus), 
-                $"{OwnerActor} completed focus '{JsonConvert.SerializeObject(focus)}'. Focus queue " +
+                $"{OwnerActor} completed focus '{JsonConvert.SerializeObject(focus)}'. BuildFocus queue " +
                 $"{FocusQueue.Count}. Entity is completed {entity.IsCompleted()}");
     }
 
@@ -340,11 +340,19 @@ public partial class BuildNode : ActiveAbilityNode<
             if (focus.EntityToBuildId.Equals(entity.InstanceId) is false)
                 continue;
 
-            var request = focus.ToActivationRequest(Context);
+            var request = ToActivationRequest(focus, false);
             CancelActivation(request);
         }
     }
     
+    protected override ActivationRequest ToActivationRequest(BuildFocus focus, bool forRequeue) => new()
+    {
+        IsRequeued = forRequeue,
+        UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any(),
+        EntityAlreadyPlaced = true,
+        EntityToBuild = Context.Entities.GetEntityById(focus.EntityToBuildId)
+    };
+
     public class ActivationRequest : IConsumableAbilityActivationRequest
     {
         public bool IsRequeued { get; init; }
@@ -356,44 +364,5 @@ public partial class BuildNode : ActiveAbilityNode<
     public class PreProcessingResult : IActiveAbilityActivationPreProcessingResult
     {
         public AbilityReservationResult Reservation { get; init; } = null!;
-    }
-
-    public class Focus : IActiveAbilityFocus
-    {
-        public bool Requeued { get; set; }
-        public required AbilityReservationResult Reservation { get; set; }
-        public IList<Payment> NonConsumableResourcesPaidSoFar { get; set; } = []; 
-        public float? EfficiencyFactor { get; set; }
-        public required Guid EntityToBuildId { get; init; }
-
-        public IConsumableAbilityActivationRequest ToActivationRequest(GameContext context) => new ActivationRequest
-        {
-            IsRequeued = false,
-            UseConsumableResources = Reservation.ReservedConsumableResources.Any(),
-            EntityAlreadyPlaced = true,
-            EntityToBuild = context.Entities.GetEntityById(EntityToBuildId)
-        };
-
-        public IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context) => new ActivationRequest
-        {
-            IsRequeued = true,
-            UseConsumableResources = false,
-            EntityAlreadyPlaced = true,
-            EntityToBuild = context.Entities.GetEntityById(EntityToBuildId)
-        };
-
-        private bool Equals(Focus other) => EntityToBuildId.Equals(other.EntityToBuildId);
-
-        public bool Equals(IActiveAbilityFocus? other) => Equals((object?)other);
-
-        public override bool Equals(object? obj)
-        {
-            if (obj is null) return false;
-            if (ReferenceEquals(this, obj)) return true;
-            if (obj.GetType() != GetType()) return false;
-            return Equals((Focus)obj);
-        }
-
-        public override int GetHashCode() => EntityToBuildId.GetHashCode();
     }
 }

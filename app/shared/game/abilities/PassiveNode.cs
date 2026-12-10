@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 public partial class PassiveNode : AbilityNode<
         PassiveNode.ActivationRequest, 
         PassiveNode.PreProcessingResult, 
-        PassiveNode.Focus>, 
+        PassiveFocus>, 
     INodeFromBlueprint<Passive>, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/PassiveNode.tscn";
@@ -135,7 +135,7 @@ public partial class PassiveNode : AbilityNode<
         ])
         .Validate();
 
-    protected override Focus CreateFocus(ActivationRequest activationRequest, PreProcessingResult? preProcessingResult)
+    protected override PassiveFocus CreateFocus(ActivationRequest activationRequest, PreProcessingResult? preProcessingResult)
         => new()
         {
             TargetEntities = activationRequest.Targets
@@ -151,15 +151,15 @@ public partial class PassiveNode : AbilityNode<
             EffectToExecute = activationRequest.EffectToExecute
         };
 
-    protected override void OnExecutionRequested(Focus focus)
+    protected override void OnExecutionRequested(PassiveFocus focus)
     {
         ExecuteFocus(focus);
         FocusQueue.Remove(focus);
     }
 
-    protected override void ExecuteFocus(Focus focus)
+    protected override void ExecuteFocus(PassiveFocus focus)
     {
-        var effect = GetEffect(focus.ToActivationRequest(Context));
+        var effect = GetEffect(ToActivationRequest(focus));
         var validationResult = AbilityValidator
             .With([new AbilityValidatorNode.EffectsValidatorsPass { Effects = [effect] }])
             .Validate();
@@ -475,6 +475,19 @@ public partial class PassiveNode : AbilityNode<
         }
     }
 
+    private ActivationRequest ToActivationRequest(PassiveFocus focus) => new()
+    {
+        Targets = focus.TargetEntities
+            .Select(id => Context.Entities.GetEntityById(id))
+            .WhereNotNull()
+            .Cast<ITargetable>()
+            .Concat(focus.TargetTiles
+                .Select(p => Context.Map.GetTile(p))
+                .WhereNotNull())
+            .ToList(),
+        EffectToExecute = focus.EffectToExecute
+    };
+
     public class ActivationRequest : IAbilityActivationRequest
     {
         public required IList<ITargetable> Targets { get; init; }
@@ -482,44 +495,4 @@ public partial class PassiveNode : AbilityNode<
     }
 
     public class PreProcessingResult : IAbilityActivationPreProcessingResult;
-
-    public class Focus : IAbilityFocus, IEquatable<Focus>
-    {
-        public required IList<Guid> TargetEntities { get; init; }
-        public required IList<Point> TargetTiles { get; init; }
-        public required EffectId EffectToExecute { get; init; }
-        
-        public ActivationRequest ToActivationRequest(GameContext context) => new()
-        {
-            Targets = TargetEntities
-                .Select(id => context.Entities.GetEntityById(id))
-                .WhereNotNull()
-                .Cast<ITargetable>()
-                .Concat(TargetTiles
-                    .Select(p => context.Map.GetTile(p))
-                    .WhereNotNull())
-                .ToList(),
-            EffectToExecute = EffectToExecute
-        };
-
-        public bool Equals(Focus? other)
-        {
-            if (other is null) return false;
-            if (ReferenceEquals(this, other)) return true;
-            return EffectToExecute.Equals(other.EffectToExecute);
-        }
-
-        public override bool Equals(object? obj)
-        {
-            if (obj is null) return false;
-            if (ReferenceEquals(this, obj)) return true;
-            if (obj.GetType() != GetType()) return false;
-            return Equals((Focus)obj);
-        }
-
-        public override int GetHashCode()
-        {
-            return HashCode.Combine(TargetEntities, TargetTiles, EffectToExecute);
-        }
-    }
 }
