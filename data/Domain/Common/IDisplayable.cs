@@ -1,6 +1,6 @@
 ﻿using LowAgeCommon;
 
-namespace LowAgeData.Domain.Common
+namespace LowAgeData
 {
     public interface IDisplayable
     {

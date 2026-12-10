@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common.Modifications
+namespace LowAgeData
 {
     [JsonConverter(typeof(ChangeJsonConverter))]
     public class Change : EnumValueObject<Change, Change.Changes>

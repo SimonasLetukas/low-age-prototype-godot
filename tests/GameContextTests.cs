@@ -1,8 +1,5 @@
 using FluentAssertions;
 using LowAgeCommon;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Researches;
-using LowAgeData.Domain.Resources;
 using Moq;
 
 namespace LowAgeTests;
@@ -12,9 +9,12 @@ public class GameContextTests
     private static GameContext CreateServerStyleContext() => new()
     {
         Session = Mock.Of<IGameSession>(s => s.MapSize == new Vector2Int(10, 12)),
+        TurnFlow = NoTurns(),
         Resources = Mock.Of<IResourceService>(),
         Research = Mock.Of<IResearchService>()
     };
+
+    private static TurnFlow<LowAgeCore.Actor> NoTurns() => new(() => [], () => [], () => 0);
 
     [Fact]
     public void ClientOnlyServices_ShouldThrowWithClearMessage_WhenNotProvided()
@@ -37,6 +37,7 @@ public class GameContextTests
         var context = new GameContext
         {
             Session = Mock.Of<IGameSession>(s => s.MapSize == new Vector2Int(10, 12)),
+            TurnFlow = NoTurns(),
             Resources = Mock.Of<IResourceService>(r => r.StringifyResources(It.IsAny<IList<Payment>>()) == "1 Scraps"),
             Research = Mock.Of<IResearchService>(),
             Turns = turns
@@ -48,9 +49,21 @@ public class GameContextTests
     }
 
     [Fact]
-    public void TrackedEntitiesByPassiveAbility_ShouldBeSeparatePerContext()
+    public void TrackedEntitiesByPassiveAbility_ShouldBeTheCoreGames_SoEachGameHasItsOwn()
     {
-        CreateServerStyleContext().TrackedEntitiesByPassiveAbility
-            .Should().NotBeSameAs(CreateServerStyleContext().TrackedEntitiesByPassiveAbility);
+        var game = new LowAgeCore.Game(Core.CoreTestData.Blueprint, [Core.CoreTestData.Uee], Core.CoreTestData.Uee);
+        var context = new GameContext
+        {
+            Session = game,
+            Game = game,
+            TurnFlow = game.Turns,
+            Resources = game.Resources,
+            Research = game.Research
+        };
+
+        context.TrackedEntitiesByPassiveAbility.Should().BeSameAs(game.TrackedEntitiesByPassive);
+        game.TrackedEntitiesByPassive.Should().NotBeSameAs(
+            new LowAgeCore.Game(Core.CoreTestData.Blueprint, [Core.CoreTestData.Uee], Core.CoreTestData.Uee)
+                .TrackedEntitiesByPassive);
     }
 }
