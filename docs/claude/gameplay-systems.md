@@ -19,8 +19,8 @@ rotatable. `Entities` (client map) owns all entities, creation, selection and tu
 
 ## Abilities (`app/shared/game/abilities`)
 
-Data type → runtime node, wired in `Abilities.PopulateFromBlueprint` (a `switch` — unimplemented types are silently
-skipped, which is how not-yet-implemented abilities are hidden):
+Data type → core `Ability` (created by `Actor.PopulateAbilities`, which skips types that are not implemented yet — how
+not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `Abilities.OnAbilityAdded`):
 
 | Data (`data/Domain/Abilities`) | Runtime | Notes |
 |---|---|---|
@@ -29,7 +29,7 @@ skipped, which is how not-yet-implemented abilities are hidden):
 | `Passive` | `PassiveNode` | No button use; periodic `Search`, on-hit effects, on-birth effects, on-build behaviour |
 | `Research` | `ResearchNode` | Selection of researchable items, progress per player |
 | `Target` | `TargetNode` | Target area/entity selection, then effects |
-| `Toggle` | `ToggleNode` | **Node exists but is not wired** in `PopulateFromBlueprint` |
+| `Toggle` | `ToggleNode` | **Node exists but is not wired** (skipped by `Actor.PopulateAbilities`) |
 | `Produce` | — | **Not implemented** |
 
 Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (generic base: adapts the core `Ability`,

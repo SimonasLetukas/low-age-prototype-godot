@@ -405,7 +405,7 @@ rule-related. The game may still use data types, but only:
   hands it to core to deserialize; the lobby (factions, maps) goes through a small core content catalogue.
 
 Never in the game layer: rule decisions from blueprint fields, `switch`es mapping data types to runtime logic (they
-become core factories, as `EffectChain.CreateEffect` already is; `Abilities.PopulateFromBlueprint`, `Behaviours.Add` today), or
+become core factories, as `EffectChain.CreateEffect` already is; `Actor.PopulateAbilities`, `Behaviour.Create` today), or
 `ContentData.Instance` lookups for rules. The game keeps a compile-time reference to `LowAgeData` (core's public API exposes
 data types), so the boundary is *what* it uses, not whether it references the project. Once enough has moved,
 enforce it with an architecture test (e.g. NetArchTest: game types may depend on data IDs/value types and
