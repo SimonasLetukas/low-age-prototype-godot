@@ -6,35 +6,40 @@ Content is defined as data (`data/Domain` types + `data/Collections` instances �
 ## Entities
 
 `data`: `Entity` → `Actor` (has stats, abilities, faction) → `Unit` / `Structure`; plus `Doodad` (scenery).
-Runtime: `EntityNode` → `ActorNode` → `UnitNode` / `StructureNode` (`app/shared/game/entities`). Each entity has a core
-`Lifecycle` (`EntityLifecycle`: InPlacement → Candidate → Placed → Completed, placement validity, cost, destroy guard);
+Runtime: `EntityNode` → `ActorNode` → `UnitNode` / `StructureNode` (`app/shared/game/entities`), each adapting a core
+`Entity` → `Actor` → `Unit` / `Structure` that owns the state (id, player, position, size, flags, stats, action
+economy, rotation, footprint). Each entity has a core `Lifecycle` (`EntityLifecycle`: InPlacement → Candidate → Placed → Completed, placement validity, cost, destroy guard);
 each structure a core `Footprint` (`StructureFootprint`: size, center point, walkable areas, rotation). Each actor has
 children `Abilities` and `Behaviours` containers, `ActionEconomy` (pure class: move / melee / ranged / ability actions
 per phase) and `StatBlock` (core `ActorStats`: core `CombatStat`s and `AttackStat`s with base values plus
 temporary modifications, and the vitals rules — healing, shields-then-health damage, armour, attack bonus damage, vitals
-while being built; `ActorNode` keeps the orchestration: damage interception by behaviours, `EventBus` notifications,
-destruction, health bars). Structures can be multi-tile and
+while being built; the damage pipeline is core (`Actor`), notifications are `EntityRegistry` events, and `ActorNode` keeps the
+health bars and views). Structures can be multi-tile and
 rotatable. `Entities` (client map) owns all entities, creation, selection and turns ability requests into game events.
 
 ## Abilities (`app/shared/game/abilities`)
 
-Data type → runtime node, wired in `Abilities.PopulateFromBlueprint` (a `switch` — unimplemented types are silently
-skipped, which is how not-yet-implemented abilities are hidden):
+Data type → core `Ability` (created by `Actor.PopulateAbilities`, which skips types that are not implemented yet — how
+not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `Abilities.OnAbilityAdded`):
 
 | Data (`data/Domain/Abilities`) | Runtime | Notes |
 |---|---|---|
 | `Build` | `BuildNode` | Planning; placement area, helpers, payment progress, candidate entities |
-| `Instant` | `InstantNode` | Executes effects on self immediately (or at phase), validators re-checked at execution |
+| `Instant` | core `Instant` → `InstantNode` (view) | Executes effects on self immediately (or at phase), validators re-checked at execution |
 | `Passive` | `PassiveNode` | No button use; periodic `Search`, on-hit effects, on-birth effects, on-build behaviour |
 | `Research` | `ResearchNode` | Selection of researchable items, progress per player |
 | `Target` | `TargetNode` | Target area/entity selection, then effects |
-| `Toggle` | `ToggleNode` | **Node exists but is not wired** in `PopulateFromBlueprint` |
+| `Toggle` | `ToggleNode` | **Node exists but is not wired** (skipped by `Actor.PopulateAbilities`) |
 | `Produce` | — | **Not implemented** |
 
-Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (generic base: blueprint, cooldown
-`EndsAtNode`, costs, `FocusQueue`, `Disabled`) → `ActiveAbilityNode<...>` (action economy, resource reservation /
-payment / refunds, requeue between phases, cancellation, "working on" state) → concrete nodes. Each concrete node
-defines nested `ActivationRequest`, `PreProcessingResult`, `Focus` classes.
+Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (generic base: adapts the core `Ability`,
+which owns the cooldown as a core `EndsAt` (adapted by an `EndsAtNode`), the consumable/non-consumable cost split and
+`Disabled`; the node keeps the `FocusQueue`) → `ActiveAbilityNode<...>` (action economy, resource reservation /
+refunds, "working on" state; host of the core `ActiveAbilityLifecycle`, which runs the focus queue: execution requests,
+payment, requeue between phases, clean-up, cancellation) → concrete nodes. Each concrete node
+defines nested `ActivationRequest` and `PreProcessingResult` classes; its focus is a core data type (`core/Abilities`,
+e.g. `TargetFocus`, serialized in `AbilityExecutionRequestedEvent`), turned back into a request by
+`ToActivationRequest(focus, forRequeue)`.
 
 Lifecycle (see `docs/abilities.excalidraw` per type): **Activate** (`ValidateActivation` via `AbilityValidator.With([...])`
 → pre-process → reserve resources/action → create & record focus) → **Execution request** (owner raises
@@ -43,19 +48,26 @@ Post-payment** → **Execute focus** (run effects, start cooldown) → **Requeue
 (refund, remove focus, stop working on it). Execution completion is acknowledged by every client
 (`AbilityExecutionCompletedEvent`) so the server can gate phase/action transitions.
 
-`AbilityValidator` provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`, `ActorHasEnoughAction`,
-`CooldownCompleted`, `HasEnoughConsumableResources`, `EffectsValidatorsPass`, ...). Add new checks there.
+The core `AbilityValidator` (`core/Abilities`) provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`,
+`ActorHasEnoughAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
+`HelpApplicableAndAllowed<THelper>`); add new checks there when they only need core types. Checks that still need
+entity nodes or effect chains are in the app's `AbilityValidatorNode` (`BuildableEntityCanBePlaced`,
+`EffectsValidatorsPass`). `AbilityReservationResult` (what an activation reserved) is core too.
 
-## Effects (`app/shared/game/effects`)
+## Effects (core: `core/Effects`)
 
-Effects are **plain C# classes** (not nodes). `Effects` is an effect *chain* (history): an ability starts a chain;
-effects/behaviours extend it. `Effects.CreateEffect` is a `switch` mapping data type → `XxxNode`:
+Effects are core classes named after their blueprints. `EffectChain` is an effect *chain* (history): an ability starts
+a chain; effects/behaviours extend it (behaviours keep it as `History`). `EffectChain.CreateEffect` is a `switch`
+mapping data type → core effect; the chain needs an `EffectContext` (`GameContext.Effects`: content, services, the
+entity registry, the tile grid, the map size and an `IEffectHost`). Operations that still go through entity nodes —
+the damage pipeline, heal notification, destroy, adding behaviour nodes, game lost — are done by the app's
+`EffectHost`; found targets are core targets, mapped to nodes with `CoreViews.ToNode()`.
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
 | `ApplyBehaviour`, `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search` | `CreateEntity`, `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour`, `Teleport` |
 
-`EffectNode` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
+`Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
 `Validate()` (blueprint `Validators` via `ValidationHandler`) → `Execute()`.
 
@@ -67,11 +79,18 @@ Status effects / traits attached to entities. `Behaviours.Add` `switch` (data ty
 |---|---|
 | `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock`, `Tether`, `Wait` |
 
-`BehaviourNode` base (adapter of the core `Behaviour`, which owns the duration and the stacking rules): duration
+Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
+the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).
+
+`BehaviourNode` base (view of the core `Behaviour`, which owns the duration, the stacking rules and the lifecycle:
+created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`, ended by `End`): duration
 (`EndsAt` → core `EndsAt`, adapted by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
-`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. `IPathfindingUpdatable` behaviours notify
-pathfinding via `EventBus.PathfindingUpdating`. `BuildableNode` (an entity's `CreationProgress`) adapts the core
+`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. The type-specific rules of `Buff`,
+`ExtraAttack`, `Income` and `InterceptDamage` live in their core counterparts (`core/Behaviours`, `Buff.Start`/`End`
+apply flags, modifications and effects); the `Behaviours` container creates a view node per behaviour the core attaches,
+and nodes keep engine-side work in `OnStarted()`/`_ExitTree` (income registration, extra attacks, pathfinding). High ground behaviours (`HighGroundNode`/`AscendableNode`)
+add their core `HighGroundProvider` to the core `GameMap` when they start and remove it when freed. `BuildableNode` (an entity's `CreationProgress`) adapts the core
 core `Buildable<BuildNode>` (`core/Behaviours`): total cost, paid non-consumable cost, helpers with their help
 efficiencies (`CalculateEfficiencyFactor`: main builder at full efficiency, each further helper multiplies in its
 efficiency, averaged), `Advance` (one progress step paid from the stockpile, returning the health/shields gained in
@@ -83,11 +102,14 @@ placement validation, the description text and the `Updated`/`Completed` events.
 - `Validator` = list of `Condition`s (**any** passes) + filters. Multiple validators on an item = **all** must pass.
 - `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
   `ResourceCondition`, `TileCondition`, `MaskCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
-  `ConditionFlag`s. Runtime: `misc/logic/ValidationHandler` (fluent: `Validate(...).With(targets).With(history).Handle()`).
-- `Trigger` = `Event` (+ validators). Runtime: `misc/logic/TriggerHandler`. Events: `OriginIsDestroyed`,
+  `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent: `Validate(...).With(targets).With(history,
+  resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`); node callers use the adapter
+  `misc/logic/ValidationHandlerNode`, which maps node targets and runs result validators' searches in the effect chain.
+- `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler` (fed by the adapter `misc/logic/TriggerHandlerNode`,
+  which subscribes to the core domain events: turn flow, entity destroyed, resources). Events: `OriginIsDestroyed`,
   `EntityIsAttacked`, `EntityStartedActionPhase`, `PlayerResourcesStockpileUpdated`, ... (see `data/Domain/Logic/Event.cs`).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
-  `misc/filters/FilterEvaluator` with `FilterContext` (initiator, player, chain).
+  core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`).
 - **When data uses a flag/event/condition not handled by the handlers, it silently does nothing** — check the handler
   `switch`es when implementing content.
 
@@ -95,8 +117,10 @@ placement validation, the description text and the `Updated`/`Completed` events.
 
 - data `EndsAt` → core `EndsAt` (adapted by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
   planning phases, action phases or the owner's actions, until death, or instant; `GetText()` for UI.
-- `Amount` / `AmountNode` — numeric values that can scale (multipliers by flags).
-- Modifications (`StatModification`, `AttackModification`, ...) applied/restored via `ModificationApplier/Restorer`.
+- data `Amount` → core `Amount` (adapted by `AmountNode`, which picks the actor for a location) — numeric values
+  that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
+- Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` via
+  the core `ModificationApplier`/`ModificationRestorer` (other modification types are not handled yet).
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
   income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
   non-consumable (e.g. population) resources; payment can be spread over turns. The `Resources` node

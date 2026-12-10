@@ -1,10 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities.Actors;
-using LowAgeData.Domain.Entities.Actors.Units;
-
-namespace LowAgeData.Domain.Behaviours
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Can be added to an <see cref="Actor"/> to make part of its size host high ground for other <see cref="Unit"/>s

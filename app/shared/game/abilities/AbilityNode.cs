@@ -3,9 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Researches;
+using Ability = LowAgeCore.Ability;
 
 /// <summary>
 /// Note: since visualisation in-game is not needed, this abstract class has no node/scene. 
@@ -14,7 +12,7 @@ public abstract partial class AbilityNode<
     TActivationRequest, 
     TPreProcessingResult, 
     TFocus> 
-    : Node2D, INodeFromBlueprint<Ability>, IAbilityNode
+    : Node2D, INodeFromBlueprint<Data.Ability>, IAbilityNode
     where TActivationRequest : IAbilityActivationRequest 
     where TPreProcessingResult : IAbilityActivationPreProcessingResult 
     where TFocus : IAbilityFocus
@@ -33,17 +31,18 @@ public abstract partial class AbilityNode<
     public ActorNode OwnerActor { get; protected set; } = null!;
     public EndsAtNode RemainingCooldown { get; private set; } = null!;
     public bool HasButton { get; private set; }
-    public bool Disabled { get; private set; }
+    public bool Disabled => Ability.Disabled;
+    public Ability Ability { get; protected set; } = null!;
 
     protected bool Loops { get; private set; }
-    protected IList<Payment> ConsumableCost { get; private set; } = null!;
-    protected IList<Payment> NonConsumableCost { get; private set; } = null!;
+    protected IList<Payment> ConsumableCost => Ability.ConsumableCost;
+    protected IList<Payment> NonConsumableCost => Ability.NonConsumableCost;
     protected IList<TFocus> FocusQueue { get; } = new List<TFocus>();
     protected GameContext Context => OwnerActor.Context;
     
-    private Ability Blueprint { get; set; } = null!;
+    private Data.Ability Blueprint { get; set; } = null!;
 
-    public void SetBlueprint(Ability blueprint)
+    public void SetBlueprint(Data.Ability blueprint)
     {
         Blueprint = blueprint;
         Id = Blueprint.Id;
@@ -52,10 +51,9 @@ public abstract partial class AbilityNode<
         SpriteLocation = Blueprint.Sprite;
         TurnPhase = Blueprint.TurnPhase;
         ResearchNeeded = Blueprint.ResearchNeeded;
-        RemainingCooldown = EndsAtNode.InstantiateAsChild(Blueprint.Cooldown, this, OwnerActor);
+        CoreViews.Register(Ability, this);
+        RemainingCooldown = EndsAtNode.InstantiateAsChild(Ability.Cooldown, this, OwnerActor);
         RemainingCooldown.Completed += OnCooldownEnded;
-        ConsumableCost = Context.Resources.GetConsumableResources(Blueprint.Cost);
-        NonConsumableCost = Context.Resources.GetNonConsumableResources(Blueprint.Cost);
         HasButton = Blueprint.HasButton;
         Loops = Blueprint.Loops;
     }
@@ -66,7 +64,7 @@ public abstract partial class AbilityNode<
         base._ExitTree();
     }
 
-    public virtual void SetDisabled(bool disabled) => Disabled = disabled;
+    public virtual void SetDisabled(bool disabled) => Ability.SetDisabled(disabled);
 
     public ValidationResult Activate(IAbilityActivationRequest request)
     {
@@ -145,7 +143,7 @@ public abstract partial class AbilityNode<
 
     protected virtual void StartCooldown()
     {
-        RemainingCooldown.ResetDuration();
+        Ability.StartCooldown();
     }
     
     protected virtual void OnCooldownEnded(EndsAtNode cooldown)

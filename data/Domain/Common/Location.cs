@@ -1,8 +1,7 @@
-﻿using LowAgeData.Domain.Effects;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common
+namespace LowAgeData
 {
     [JsonConverter(typeof(LocationJsonConverter))]
     public class Location : EnumValueObject<Location, Location.Locations>

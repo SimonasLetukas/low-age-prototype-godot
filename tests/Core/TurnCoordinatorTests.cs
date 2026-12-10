@@ -1,7 +1,5 @@
 using FluentAssertions;
 using LowAgeCommon;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Entities.Actors.Units;
 using Moq;
 
 namespace LowAgeTests.Core;
