@@ -120,7 +120,7 @@ public static class GameStateSnapshot
                 .ToList(),
             WorkingOn = actor?.WorkingOn
                 .Where(w => hidePlanningIntent is false || w.Timing.Equals(TurnPhase.Planning) is false)
-                .Select(w => $"{w.Ability.Id} ({w.Timing}, consumes action: {w.ConsumesAction})")
+                .Select(w => $"{w.Ability.Blueprint.Id} ({w.Timing}, consumes action: {w.ConsumesAction})")
                 .Order()
                 .ToList(),
             Creation = entity.CreationProgress is null ? null : new

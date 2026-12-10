@@ -11,9 +11,10 @@ public partial class ToggleNode : ActiveAbilityNode<
 {
     private const string ScenePath = @"res://app/shared/game/abilities/ToggleNode.tscn"; // TODO
     private static ToggleNode Instance() => CachedResources.Instantiate<ToggleNode>(ScenePath);
-    public static ToggleNode InstantiateAsChild(Toggle blueprint, Node parentNode, ActorNode owner)
+    public static ToggleNode InstantiateAsChild(Core.Ability core, Toggle blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
+        ability.Ability = core;
         ability.OwnerActor = owner;
         parentNode.AddChild(ability);
         ability.SetBlueprint(blueprint);

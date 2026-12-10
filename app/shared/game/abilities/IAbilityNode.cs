@@ -14,6 +14,7 @@ public interface IAbilityNode
     EndsAtNode RemainingCooldown { get; } 
     bool HasButton { get; }
     bool Disabled { get; }
+    Core.Ability Ability { get; }
 
     void SetDisabled(bool disabled);
     ValidationResult Activate(IAbilityActivationRequest request);

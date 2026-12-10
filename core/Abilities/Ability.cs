@@ -14,6 +14,9 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     public IList<Payment> ConsumableCost { get; }
     public IList<Payment> NonConsumableCost { get; }
 
+    /// <summary>The actor the ability belongs to; set when it is added.</summary>
+    public Actor Owner { get; internal set; } = null!;
+
     public Ability(Data.Ability blueprint, IResourceService resources)
     {
         Blueprint = blueprint;

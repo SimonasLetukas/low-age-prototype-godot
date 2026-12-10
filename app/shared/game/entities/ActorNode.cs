@@ -42,7 +42,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
     public IList<ActorAttribute> Attributes => Actor.Attributes;
     public IsometricRotation ActorRotation => Actor.Rotation;
     public Abilities Abilities { get; protected set; } = null!;
-    public IList<WorkingOnAbility> WorkingOn { get; } = new List<WorkingOnAbility>();
+    public IList<WorkingOnAbility> WorkingOn => Actor.WorkingOn;
 
     private Data.Actor Blueprint { get; set; } = null!;
     private TextureProgressBar _health = null!;
@@ -81,7 +81,8 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
     {
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
-        Abilities.PopulateFromBlueprint(Blueprint.Abilities);
+        Abilities.Initialize(Actor);
+        Actor.PopulateAbilities(Blueprint.Abilities, ContentData.Instance.Blueprint, Context.Resources);
         Behaviours.AddOnBuildBehaviours(Abilities.GetPassives());
         CreationProgress = Behaviours.GetBuildables().FirstOrDefault();
         ActionEconomy.Config.MaxAbilitiesInActionPhase = Abilities.GetForActionPhase().Any() ? 1 : 0;
@@ -141,61 +142,14 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
 
     public bool IsOriginallyFrom(FactionId faction) => Blueprint.OriginalFaction.Equals(faction);
 
-    public void RestoreActionEconomy(TurnPhase phase, bool restoringOnlyAbilityAction)
-    {
-        var restoreActionAllowed = IsCompleted()
-                                   && WorkingOn.All(x => x.ConsumesAction is false);
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ActorNode), nameof(RestoreActionEconomy), 
-                $"{this} in {phase}, {nameof(restoringOnlyAbilityAction)} '{restoringOnlyAbilityAction}', " +
-                $"{nameof(restoreActionAllowed)} '{restoreActionAllowed}', {nameof(IsCompleted)} '{IsCompleted()}', " +
-                $"{nameof(WorkingOn)} '{string.Join(", ", WorkingOn.Select(w => w.ToString()))}'");
-        
-        if (restoreActionAllowed)
-            ActionEconomy.Restore(phase, restoringOnlyAbilityAction);
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ActorNode), nameof(RestoreActionEconomy), 
-                $"{this} resulting action economy: melee '{ActionEconomy.MeleeAttackActions}', " +
-                $"ranged '{ActionEconomy.RangedAttackActions}', ability '{ActionEconomy.AbilityActions}', " +
-                $"move '{ActionEconomy.CanMove}'.");
-    }
+    /// <inheritdoc cref="Core.Actor.RestoreActionEconomy"/>
+    public void RestoreActionEconomy(TurnPhase phase, bool restoringOnlyAbilityAction) 
+        => Actor.RestoreActionEconomy(phase, restoringOnlyAbilityAction);
 
-    public bool AddWorkingOnAbility(IAbilityNode ability, TurnPhase timing, bool consumesAction)
-    {
-        var workingOn = new WorkingOnAbility
-        {
-            Ability = ability,
-            Timing = timing,
-            ConsumesAction = consumesAction
-        };
+    public bool AddWorkingOnAbility(IAbilityNode ability, TurnPhase timing, bool consumesAction) 
+        => Actor.AddWorkingOnAbility(ability.Ability, timing, consumesAction);
 
-        if (WorkingOn.Contains(workingOn) is false)
-        {
-            if (Log.DebugEnabled)
-                Log.Info(nameof(ActorNode), nameof(AddWorkingOnAbility), $"{this}: adding {workingOn}.");
-            
-            WorkingOn.Add(workingOn);
-            return true;
-        }
-
-        return false;
-    }
-
-    public void RemoveWorkingOnAbility(IAbilityNode ability)
-    {
-        foreach (var workingOnAbility in WorkingOn
-                     .ToList()
-                     .Where(workingOnAbility => workingOnAbility.Ability.Equals(ability)))
-        {
-            if (Log.DebugEnabled)
-                Log.Info(nameof(ActorNode), nameof(RemoveWorkingOnAbility), 
-                    $"{this}: removing {workingOnAbility}.");
-            
-            WorkingOn.Remove(workingOnAbility);
-        }
-    }
+    public void RemoveWorkingOnAbility(IAbilityNode ability) => Actor.RemoveWorkingOnAbility(ability.Ability);
 
     public void Heal(int amount, bool isShields = false)
     {

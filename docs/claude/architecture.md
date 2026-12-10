@@ -387,6 +387,11 @@ Plan / status:
   - ✔ event application: `Game.Apply(event, IGameHost)` is the client's single entry point for game events (see
     "Game events" above); `ClientGame` is the host. Engine-side parts (abilities, placement completion, views)
     move into `Game.Apply` as their rules become core.
+  - ✔ abilities owned by the core actor (first ability step): `Actor.PopulateAbilities` creates the core `Ability`s
+    (`Owner`, `AbilityAdded`, `GetAbility`) and the `Abilities` container creates a view node per ability (the
+    nodes adopt it, `CoreViews` maps it back). "Working on" (`WorkingOnAbility`, `Add/RemoveWorkingOnAbility`) and
+    `RestoreActionEconomy` are core `Actor` rules. Next: each ability type's rules into core subclasses (instant/
+    toggle, target, research, build, passive), then the actor's birth.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

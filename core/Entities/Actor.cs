@@ -28,6 +28,16 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// </summary>
     public Func<AttackType, Actor, int>? SimulateOnHitDamage { get; set; }
 
+    /// <summary>An ability was added to the actor.</summary>
+    public event Action<Ability> AbilityAdded = delegate { };
+
+    public IReadOnlyList<Ability> Abilities => _abilities;
+
+    /// <summary>Abilities the actor is working on (with a queued focus).</summary>
+    public IList<WorkingOnAbility> WorkingOn { get; } = new List<WorkingOnAbility>();
+
+    private readonly List<Ability> _abilities = [];
+
     public bool CannotBeHealed => HasModificationFlag(EntityModificationFlag.CannotBeHealed);
     public bool AbilitiesDisabled => HasModificationFlag(EntityModificationFlag.AbilitiesDisabled);
 
@@ -51,6 +61,63 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     }
 
     public virtual void RotateClockwise() => Rotation = Rotation.RotatedClockwise();
+
+    /// <summary>
+    /// Adds the actor's abilities from their blueprints (each once, in the order of the content's abilities; types
+    /// that are not implemented yet are skipped).
+    /// </summary>
+    public void PopulateAbilities(IEnumerable<AbilityId> abilityIds, Blueprint content, IResourceService resources)
+    {
+        foreach (var blueprint in content.Abilities.Join(abilityIds.Distinct(), ability => ability.Id, id => id,
+                     (ability, _) => ability))
+        {
+            if (blueprint is not (Data.Build or Data.Instant or Data.Passive or Data.Research or Data.Target))
+                continue;
+
+            var ability = new Ability(blueprint, resources) { Owner = this };
+            _abilities.Add(ability);
+            AbilityAdded(ability);
+        }
+    }
+
+    public Ability? GetAbility(AbilityId id) => _abilities.FirstOrDefault(a => a.Blueprint.Id.Equals(id));
+
+    /// <summary>
+    /// The actor starts working on an ability (once per ability, timing and whether it consumed the action).
+    /// </summary>
+    /// <returns>Whether it was not working on it like this yet.</returns>
+    public bool AddWorkingOnAbility(Ability ability, TurnPhase timing, bool consumesAction)
+    {
+        var workingOn = new WorkingOnAbility
+        {
+            Ability = ability,
+            Timing = timing,
+            ConsumesAction = consumesAction
+        };
+
+        if (WorkingOn.Contains(workingOn))
+            return false;
+
+        WorkingOn.Add(workingOn);
+        return true;
+    }
+
+    public void RemoveWorkingOnAbility(Ability ability)
+    {
+        foreach (var workingOnAbility in WorkingOn.ToList().Where(w => w.Ability.Equals(ability)))
+            WorkingOn.Remove(workingOnAbility);
+    }
+
+    /// <summary>
+    /// Restores the actor's actions for the phase (or only its ability action), unless it is not completed yet or
+    /// works on an ability that consumed its action.
+    /// </summary>
+    public void RestoreActionEconomy(TurnPhase phase, bool restoringOnlyAbilityAction)
+    {
+        var restoreActionAllowed = Lifecycle.IsCompleted && WorkingOn.All(x => x.ConsumesAction is false);
+        if (restoreActionAllowed)
+            ActionEconomy.Restore(phase, restoringOnlyAbilityAction);
+    }
 
     /// <returns>The amount that could actually be healed, or null when the actor cannot be healed or has no such
     /// stat.</returns>

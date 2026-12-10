@@ -32,7 +32,7 @@ public abstract partial class AbilityNode<
     public EndsAtNode RemainingCooldown { get; private set; } = null!;
     public bool HasButton { get; private set; }
     public bool Disabled => Ability.Disabled;
-    public Ability Ability { get; private set; } = null!;
+    public Ability Ability { get; protected set; } = null!;
 
     protected bool Loops { get; private set; }
     protected IList<Payment> ConsumableCost => Ability.ConsumableCost;
@@ -51,7 +51,7 @@ public abstract partial class AbilityNode<
         SpriteLocation = Blueprint.Sprite;
         TurnPhase = Blueprint.TurnPhase;
         ResearchNeeded = Blueprint.ResearchNeeded;
-        Ability = new Ability(blueprint, Context.Resources);
+        CoreViews.Register(Ability, this);
         RemainingCooldown = EndsAtNode.InstantiateAsChild(Ability.Cooldown, this, OwnerActor);
         RemainingCooldown.Completed += OnCooldownEnded;
         HasButton = Blueprint.HasButton;

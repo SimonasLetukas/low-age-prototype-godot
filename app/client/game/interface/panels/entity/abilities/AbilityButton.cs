@@ -80,7 +80,7 @@ public partial class AbilityButton : BaseButton
                             && Ability.OwnerActor.Context.Turns.CurrentPhase.Equals(Ability.TurnPhase) is false)
                         || Ability.OwnerActor.AbilitiesDisabled);
         
-        SetTint(Ability.OwnerActor.WorkingOn.Any(w => w.Ability.Equals(Ability)));
+        SetTint(Ability.OwnerActor.WorkingOn.Any(w => w.Ability.Equals(Ability.Ability)));
     }
 
     private void OnRemainingCooldownUpdated(EndsAtNode cooldown)

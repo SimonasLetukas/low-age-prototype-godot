@@ -12,9 +12,10 @@ public partial class InstantNode : ActiveAbilityNode<
 {
     private const string ScenePath = @"res://app/shared/game/abilities/InstantNode.tscn";
     private static InstantNode Instance() => CachedResources.Instantiate<InstantNode>(ScenePath);
-    public static InstantNode InstantiateAsChild(Instant blueprint, Node parentNode, ActorNode owner)
+    public static InstantNode InstantiateAsChild(Core.Ability core, Instant blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
+        ability.Ability = core;
         ability.OwnerActor = owner;
         parentNode.AddChild(ability);
         ability.SetBlueprint(blueprint);

@@ -15,9 +15,10 @@ public partial class PassiveNode : AbilityNode<
 {
     private const string ScenePath = @"res://app/shared/game/abilities/PassiveNode.tscn";
     private static PassiveNode Instance() => CachedResources.Instantiate<PassiveNode>(ScenePath);
-    public static PassiveNode InstantiateAsChild(Passive blueprint, Node parentNode, ActorNode owner)
+    public static PassiveNode InstantiateAsChild(Core.Ability core, Passive blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
+        ability.Ability = core;
         ability.OwnerActor = owner;
         parentNode.AddChild(ability);
         ability.SetBlueprint(blueprint);

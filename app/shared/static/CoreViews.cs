@@ -9,10 +9,17 @@ public static class CoreViews
 {
     private static readonly ConditionalWeakTable<Core.Entity, EntityNode> EntityNodes = new();
     private static readonly ConditionalWeakTable<Core.Tile, Tiles.TileInstance> TileInstances = new();
+    private static readonly ConditionalWeakTable<Core.Ability, IAbilityNode> AbilityNodes = new();
 
     public static void Register(Core.Entity entity, EntityNode node) => EntityNodes.AddOrUpdate(entity, node);
 
     public static void Register(Core.Tile tile, Tiles.TileInstance instance) => TileInstances.AddOrUpdate(tile, instance);
+
+    public static void Register(Core.Ability ability, IAbilityNode node) => AbilityNodes.AddOrUpdate(ability, node);
+
+    public static IAbilityNode ToNode(this Core.Ability ability) => AbilityNodes.TryGetValue(ability, out var node)
+        ? node
+        : throw new InvalidOperationException($"No view registered for ability '{ability.Blueprint.Id}'.");
 
     public static EntityNode ToNode(this Core.Entity entity) => EntityNodes.TryGetValue(entity, out var node)
         ? node

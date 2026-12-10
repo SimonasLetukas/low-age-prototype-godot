@@ -14,9 +14,10 @@ public partial class ResearchNode : ActiveAbilityNode<
 {
     private const string ScenePath = @"res://app/shared/game/abilities/ResearchNode.tscn";
     private static ResearchNode Instance() => CachedResources.Instantiate<ResearchNode>(ScenePath);
-    public static ResearchNode InstantiateAsChild(ResearchAbility blueprint, Node parentNode, ActorNode owner)
+    public static ResearchNode InstantiateAsChild(Core.Ability core, ResearchAbility blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
+        ability.Ability = core;
         ability.OwnerActor = owner;
         parentNode.AddChild(ability);
         ability.SetBlueprint(blueprint);

@@ -532,7 +532,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		
 		foreach (var workingOnAbility in actor.WorkingOn)
 		{
-			if (workingOnAbility.Ability is not IAbilityHasTargetArea abilityWithTargetArea)
+			if (workingOnAbility.Ability.ToNode() is not IAbilityHasTargetArea abilityWithTargetArea)
 				continue;
 				
 			foreach (var targetGlobalPosition in abilityWithTargetArea.GetGlobalPositionsOfFocusedTargets())
