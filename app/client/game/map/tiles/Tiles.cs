@@ -4,11 +4,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Godot.Collections;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Tiles;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common.Shape;
 using MultipurposePathfinding;
 
 /// <summary>
@@ -20,90 +17,48 @@ using MultipurposePathfinding;
 public partial class Tiles : Node2D
 {
     /// <summary>
-    /// Wrapper of <see cref="Point"/>.
+    /// View of a core <see cref="Tile"/>: adds what only the engine needs (sprite offset, abilities targeting it) and
+    /// mirrors the tile's occupants as nodes, revealing or hiding them for the local player.
     /// </summary>
     public class TileInstance : IEquatable<TileInstance>, ITargetable
     {
-        public Vector2Int Position { get; init; }
-        public required TileId Blueprint { get; init; }
-        public required Terrain Terrain { get; init; }
-        public TargetType TargetType { get; set; }
-        public Point Point { get; set; } = null!;
+        public required Core.Tile Tile { get; init; }
+        public Vector2Int Position => Tile.Position;
+        public TileId Blueprint => Tile.Blueprint.Id;
+        public Terrain Terrain => Tile.Terrain;
+        public TargetType TargetType { get => Tile.TargetType; set => Tile.TargetType = value; }
+        public Point Point { get => Tile.Point; set => Tile.Point = value; }
         public int YSpriteOffset { get; set; }
         public HashSet<IAbilityNode> TargetedBy { get; set; } = [];
-        public Tiles Owner { get; init; } = null!;
-        private List<EntityNode> Occupants { get; } = [];
-        private List<Player> VisibleTo { get; } = [];
+        /// <summary>Occupants that are not being destroyed (views of the core tile's occupants).</summary>
+        public IEnumerable<EntityNode> GetOccupants() => Tile.GetOccupants().Select(occupant => occupant.ToNode());
 
-        public IEnumerable<EntityNode> GetOccupants()
-        {
-            foreach (var occupant in Occupants)
-            {
-                if (occupant.IsBeingDestroyed is false)
-                    yield return occupant;
-            }
-        }
+        public EntityNode? GetFirstOccupantOrNull() => Tile.GetFirstOccupantOrNull()?.ToNode();
+        
+        public EntityNode? GetLastOccupantOrNull() => Tile.GetLastOccupantOrNull()?.ToNode();
+        
+        /// <inheritdoc cref="Core.Tile.IsOccupied"/>
+        public bool IsOccupied(EntityNode? by = null) => Tile.IsOccupied(by?.Entity);
 
-        public EntityNode? GetFirstOccupantOrNull()
-        {
-            var occupant = Occupants.FirstOrDefault();
-            if (occupant == null)
-                return null;
-            if (occupant.IsBeingDestroyed)
-                return null;
-            return occupant;
-        }
-        
-        public EntityNode? GetLastOccupantOrNull()
-        {
-            var occupant = Occupants.LastOrDefault();
-            if (occupant == null)
-                return null;
-            if (occupant.IsBeingDestroyed)
-                return null;
-            return occupant;
-        }
-        
-        public bool IsOccupied(EntityNode? by = null)
-        {
-            if (GetFirstOccupantOrNull() is null)
-                return false;
-            
-            return by is null || Occupants.Contains(by);
-        }
+        public bool IsOccupiedBy<TEntity>() where TEntity : EntityNode 
+            => GetFirstOccupantOrNull() is not null && Tile.Occupants.Any(o => o.ToNode() is TEntity);
 
-        public bool IsOccupiedBy<TEntity>() where TEntity : EntityNode
+        /// <summary>
+        /// The entity started occupying the tile: reveal it if the local player sees the tile.
+        /// </summary>
+        public void OnOccupied(EntityNode entity)
         {
-            if (GetFirstOccupantOrNull() is null)
-                return false;
-            
-            return Occupants.Any(o => o is TEntity);
-        }
-        
-        public void AddOccupant(EntityNode entity)
-        {
-            Occupants.Add(entity);
-            
             if (IsVisibleTo(Players.Instance.Current))
                 entity.SetRevealed(true);
         }
 
-        public void RemoveOccupant(EntityNode entity)
+        public bool IsVisibleTo(Player player) => Tile.IsVisibleTo(player);
+
+        /// <summary>
+        /// The tile was just revealed to a player: reveal its occupants if the local player sees it.
+        /// </summary>
+        public void OnRevealed()
         {
-            Occupants.Remove(entity);
-            
-            entity.SetRevealed(false);
-        }
-
-        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
-        public bool IsVisibleTo(Player player) => Point?.IsHighGround ?? false // Nullability check needed when loading save
-            ? Owner.GetTile(Position, false)?.IsVisibleTo(player) ?? false 
-            : VisibleTo.Contains(player);
-
-        public void AddVisibleTo(Player player)
-        {
-            VisibleTo.Add(player);
-
             foreach (var occupant in GetOccupants())
             {
                 if (IsVisibleTo(Players.Instance.Current))
@@ -111,10 +66,11 @@ public partial class Tiles : Node2D
             }
         }
 
-        public void ClearVisibleToPlayers()
+        /// <summary>
+        /// The tile was just hidden from all players: hide its occupants.
+        /// </summary>
+        public void OnHidden()
         {
-            VisibleTo.Clear();
-
             foreach (var occupant in GetOccupants())
                 occupant.SetRevealed(false);
         }
@@ -123,7 +79,7 @@ public partial class Tiles : Node2D
         {
             if (other is null) return false;
             if (ReferenceEquals(this, other)) return true;
-            return Point.Id.Equals(other.Point.Id);
+            return Tile.Equals(other.Tile);
         }
 
         public override bool Equals(object? obj)
@@ -134,22 +90,26 @@ public partial class Tiles : Node2D
             return Equals((TileInstance)obj);
         }
 
-        public override int GetHashCode() => HashCode.Combine(Position, Terrain);
+        public override int GetHashCode() => Tile.GetHashCode();
         
-        public override string ToString() => $"{Terrain.ToDisplayValue()} tile '{Point.Id}' at {Position}";
+        public override string ToString() => Tile.ToString();
     }
-    
+
     public event Action FinishedInitialInitializing = delegate { };
     public event Action FinishedPointInitialization = delegate { };
     
     public StructureFoundations StructureFoundations { get; private set; } = null!;
     public ElevatableTiles Elevatable { get; private set; } = null!;
 
-    private readonly System.Collections.Generic.Dictionary<(Vector2Int, bool), TileInstance> _tiles = new();
-    private readonly HashSet<TileInstance> _revealedTilesByAllPlayers = [];
-    public ICollection<TileInstance> RevealedTilesByAllPlayers => _revealedTilesByAllPlayers;
+    /// <summary>
+    /// Core tiles of this game; created in <see cref="Initialize"/>.
+    /// </summary>
+    public TileGrid Grid { get; private set; } = null!;
+    public ICollection<TileInstance> RevealedTilesByAllPlayers => Grid.RevealedTilesByAllPlayers
+        .Select(GetInstance).ToList();
+    private readonly System.Collections.Generic.Dictionary<Core.Tile, TileInstance> _instances = 
+        new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Vector2I> _revealedFogPositionsByCurrentPlayer = [];
-    private IList<Tile> _tilesBlueprint = null!;
     private Vector2Int _mapSize;
     private int _mountainsFillOffset;
     private TileMapLayer _grass = null!;
@@ -210,7 +170,6 @@ public partial class Tiles : Node2D
         StructureFoundations = GetNode<StructureFoundations>($"{nameof(StructureFoundations)}");
         Elevatable = GetNode<ElevatableTiles>($"{nameof(ElevatableTiles)}");
 
-
         EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
         EventBus.Instance.HighGroundPointCreated += OnHighGroundPointCreated;
         EventBus.Instance.HighGroundPointRemoved += OnHighGroundPointRemoved;
@@ -223,14 +182,22 @@ public partial class Tiles : Node2D
         EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
         EventBus.Instance.HighGroundPointCreated -= OnHighGroundPointCreated;
         EventBus.Instance.HighGroundPointRemoved -= OnHighGroundPointRemoved;
+
+        if (Grid is not null)
+        {
+            Grid.TileAdded -= OnTileAdded;
+            Grid.TileRemoved -= OnTileRemoved;
+        }
     }
 
     #region Initialization
     
     public void Initialize(Vector2 mapSize, ICollection<(Vector2Int, TileId)> tiles)
     {
-        _tilesBlueprint = Data.Instance.Blueprint.Tiles;
         _mapSize = new Vector2Int((int)mapSize.X, (int)mapSize.Y);
+        Grid = new TileGrid(_mapSize, ContentData.Instance.Blueprint.Tiles);
+        Grid.TileAdded += OnTileAdded;
+        Grid.TileRemoved += OnTileRemoved;
         _mountainsFillOffset = (int)Mathf.Max(mapSize.X, mapSize.Y);
         Elevatable.Initialize(mapSize, this);
         ClearTilemaps();
@@ -312,14 +279,7 @@ public partial class Tiles : Node2D
 
         var (position, blueprintId) = _tilesForDataInitialization[0];
         _tilesForDataInitialization.RemoveAt(0);
-        var tile = new TileInstance
-        {
-            Owner = this,
-            Position = position,
-            Blueprint = blueprintId,
-            Terrain = GetBlueprint(blueprintId).Terrain,
-        };
-        _tiles[(position, false)] = tile;
+        Grid.AddGroundTile(position, blueprintId);
     }
 
     private void IterateVisualInitialization()
@@ -410,8 +370,7 @@ public partial class Tiles : Node2D
         var point = _pointsForInitialization[0];
         _pointsForInitialization.RemoveAt(0);
         
-        var tile = GetTile(point.Position, false);
-        tile!.Point = point;
+        Grid.SetPoint(point);
     }
 
     #endregion Initialization
@@ -439,36 +398,30 @@ public partial class Tiles : Node2D
         ? Terrain.Mountains 
         : GetTerrain(tile.Position, tile.Point.IsHighGround);
     
-    public Terrain GetTerrain(Vector2Int at, bool isHighGround = false) => (at.IsInBoundsOf(_mapSize)
-        ? GetTile(at, isHighGround)?.Terrain
-        : Terrain.Mountains) ?? Terrain.Mountains;
+    public Terrain GetTerrain(Vector2Int at, bool isHighGround = false) => Grid.GetTerrain(at, isHighGround);
     
     public IList<TileInstance?> GetHighestTiles(IList<Vector2Int> at) => at.Select(GetHighestTile).ToList();
 
-    public TileInstance? GetHighestTile(Vector2Int at) => GetTile(at, true) ?? GetTile(at, false);
+    public TileInstance? GetHighestTile(Vector2Int at) => GetInstanceOrNull(Grid.GetHighestTile(at));
 
     public IList<TileInstance?> GetTiles(IList<Vector2Int> at, bool isHighGround) 
         => at.Select(p => GetTile(p, isHighGround)).ToList();
     
-    public TileInstance? GetTile(Vector2Int at, bool isHighGround) => at.IsInBoundsOf(_mapSize) 
-        ? _tiles.ContainsKey((at, isHighGround)) 
-            ? _tiles[(at, isHighGround)] 
-            : null 
-        : null;
+    public TileInstance? GetTile(Vector2Int at, bool isHighGround) => GetInstanceOrNull(Grid.GetTile(at, isHighGround));
     
     public TileInstance? GetTile(Point point) => GetTile(point.Position, point.IsHighGround);
 
-    public Tile GetBlueprint(TileId of) => _tilesBlueprint.Single(x => x.Id.Equals(of));
+    public TileInstance GetInstance(Core.Tile tile) => _instances[tile];
 
+    private TileInstance? GetInstanceOrNull(Core.Tile? tile) => tile is null ? null : _instances[tile];
+
+    /// <summary>
+    /// The entity occupies its tiles (core occupation); revealed where the local player sees it.
+    /// </summary>
     public void AddOccupation(EntityNode entity)
     {
-        foreach (var tile in entity.EntityOccupyingTiles)
-        {
-            if (tile.IsOccupied(entity))
-                continue;
-            
-            tile.AddOccupant(entity);
-        }
+        foreach (var tile in Grid.AddOccupation(entity.Entity))
+            GetInstance(tile).OnOccupied(entity);
         
         if (entity is StructureNode structure)
             StructureFoundations.AddOccupation(structure);
@@ -476,69 +429,33 @@ public partial class Tiles : Node2D
 
     public void RemoveOccupation(EntityNode entity)
     {
-        foreach (var tile in entity.EntityOccupyingTiles)
-        {
-            tile.RemoveOccupant(entity);
-        }
+        foreach (var _ in Grid.RemoveOccupation(entity.Entity))
+            entity.SetRevealed(false);
         
         if (entity is StructureNode structure)
             StructureFoundations.RemoveOccupation(structure);
     }
     
-    public IEnumerable<TileInstance> GetDilated(IEnumerable<Point> points, int size)
-    {
-        var tileSearchSet = new HashSet<(Vector2Int, bool)>();
-        foreach (var point in points)
-        {
-            foreach (var offset in IterateVector2Int.Positions(Vector2Int.One * size))
-            {
-                var resultingCoordinates = point.Position + offset;
-                    
-                if (resultingCoordinates.IsInBoundsOf(_mapSize))
-                    tileSearchSet.Add((resultingCoordinates, point.IsHighGround));
-            }
-        }
-
-        return tileSearchSet
-            .Select(x => GetTile(x.Item1, x.Item2) ?? GetHighestTile(x.Item1))
-            .WhereNotNull();
-    }
+    public IEnumerable<TileInstance> GetDilated(IEnumerable<Point> points, int size) 
+        => Grid.GetDilated(points, size).Select(GetInstance);
 
     public void RevealMap(bool to) => _fog.Visible = to is false;
 
-    public void AddVision(EntityNode entity, IEnumerable<TileInstance> path)
+    /// <summary>
+    /// Adds what an actor sees (along the path it moves on, if given); see <see cref="Core.Actor.GetVision"/>.
+    /// </summary>
+    public void AddVision(EntityNode entity, IEnumerable<TileInstance>? path = null)
     {
-        if (entity is not ActorNode actor || actor.HasVision is false)
-            return;
-
-        var vision = (int)actor.Vision!.CurrentAmount;
-        var player = actor.Player;
-
-        var searchPositions = actor.EntityOccupyingPositions.ToHashSet();
-        foreach (var tile in path)
-            searchPositions.Add(tile.Position);
-        
-        AddVision(searchPositions, vision, player);
-    }
-    
-    public void AddVision(EntityNode entity)
-    {
-        if (entity is not ActorNode actor || actor.HasVision is false)
+        if (entity.Entity is not Core.Actor actor || actor.GetVision(path?.Select(tile => tile.Position)) is not 
+                { } vision)
             return;
         
-        var vision = (int)actor.Vision!.CurrentAmount;
-        var player = actor.Player;
-
-        var searchPositions = actor.EntityOccupyingPositions.ToHashSet();
-        
-        AddVision(searchPositions, vision, player);
+        AddVision(vision.From, vision.Range, actor.Player);
     }
 
     public void ClearVision()
     {
-        foreach (var tile in _revealedTilesByAllPlayers) 
-            tile.ClearVisibleToPlayers();
-        _revealedTilesByAllPlayers.Clear();
+        Grid.ClearVision(tile => GetInstance(tile).OnHidden());
         
         SetFogCells(_revealedFogPositionsByCurrentPlayer, true);
         _revealedFogPositionsByCurrentPlayer.Clear();
@@ -546,82 +463,22 @@ public partial class Tiles : Node2D
     
     private void AddVision(IEnumerable<Vector2Int> searchPositions, int visionRange, Player player)
     {
-        var revealedTiles = GetRevealedTiles(searchPositions, visionRange);
-
         var isCurrentPlayer = player.Equals(Players.Instance.Current);
         var fogToReveal = new List<Vector2I>();
-        foreach (var revealedTile in revealedTiles)
+        
+        Grid.AddVision(searchPositions, visionRange, player, Config.Instance.UseLineOfSight, revealedTile =>
         {
-            revealedTile.AddVisibleTo(player);
-            _revealedTilesByAllPlayers.Add(revealedTile);
+            GetInstance(revealedTile).OnRevealed();
 
             if (isCurrentPlayer is false) 
-                continue;
+                return;
             
             var position = revealedTile.Position.ToGodotVector2I();
             fogToReveal.Add(position);
             _revealedFogPositionsByCurrentPlayer.Add(position);
-        }
+        });
         
         SetFogCells(fogToReveal, false);
-    }
-
-    private IEnumerable<TileInstance> GetRevealedTiles(IEnumerable<Vector2Int> searchPositions, int visionRange)
-    {
-        var revealedTiles = new HashSet<TileInstance>();
-
-        var useShadowCast = Config.Instance.UseLineOfSight;
-        if (useShadowCast is false)
-        {
-            foreach (var searchPosition in searchPositions)
-            {
-                var foundTiles = new Circle(visionRange)
-                    .ToPositions(searchPosition, _mapSize)
-                    .Select(p => GetTile(p, false))
-                    .WhereNotNull();
-
-                foreach (var tile in foundTiles)
-                {
-                    revealedTiles.Add(tile);
-                }
-            }
-
-            return revealedTiles;
-        }
-        
-        foreach (var searchPosition in searchPositions)
-        {
-            var size = new Vector2Int(visionRange + 1, visionRange + 1);
-            var grid = new ShadowCastGrid(
-                searchPosition,
-                size,
-                (x, y) =>
-                {
-                    var tile = GetHighestTile(new Vector2Int(x, y));
-                
-                    if (tile is null)
-                        return true;
-
-                    if (tile.Terrain.Equals(Terrain.Mountains))
-                        return true;
-
-                    if (tile.Point.IsHighGround)
-                        return true;
-
-                    return false;
-                });
-            
-            ShadowCast.ComputeVisibility(grid, size, visionRange + Constants.Pathfinding.SearchIncrement);
-            
-            foreach (var tile in grid.GetLitPositions()
-                         .Select(p => GetTile(p, false))
-                         .WhereNotNull())
-            {
-                revealedTiles.Add(tile);
-            }
-        }
-
-        return revealedTiles;
     }
 
     private void SetFogCells(IEnumerable<Vector2I> at, bool to)
@@ -733,50 +590,21 @@ public partial class Tiles : Node2D
 
         foreach (var (position, ySpriteOffset) in data.FlattenedPositions)
         {
-            var tile = GetTile(position, true);
-            if (tile is null)
-            {
-                tile = new TileInstance
-                {
-                    Owner = this,
-                    Position = position,
-                    Blueprint = TileId.HighGround,
-                    Terrain = Terrain.HighGround, 
-                    TargetType = TargetType.None,
-                    Point = null!,
-                    YSpriteOffset = ySpriteOffset
-                };
-                _tiles[(position, true)] = tile;
-                
-                continue;
-            }
-            
-            tile.YSpriteOffset = ySpriteOffset;
+            var (tile, _) = Grid.EnsureHighGroundTile(position);
+            GetInstance(tile).YSpriteOffset = ySpriteOffset;
         }
     }
 
-    private void OnHighGroundPointCreated(Point point)
+    private void OnHighGroundPointCreated(Point point) => Grid.OnHighGroundPointCreated(point);
+
+    private void OnHighGroundPointRemoved(Point point) => Grid.OnHighGroundPointRemoved(point);
+
+    private void OnTileAdded(Core.Tile tile)
     {
-        var tile = GetTile(point.Position, true);
-        if (tile is null)
-        {
-            tile = new TileInstance
-            {
-                Owner = this,
-                Position = point.Position,
-                Blueprint = TileId.HighGround,
-                Terrain = Terrain.HighGround,
-                TargetType = TargetType.None,
-                Point = point,
-                YSpriteOffset = 0
-            };
-            _tiles[(point.Position, true)] = tile;
-
-            return;
-        }
-
-        tile.Point = point;
+        var instance = new TileInstance { Tile = tile };
+        _instances[tile] = instance;
+        CoreViews.Register(tile, instance);
     }
 
-    private void OnHighGroundPointRemoved(Point point) => _tiles.Remove((point.Position, true));
+    private void OnTileRemoved(Core.Tile tile) => _instances.Remove(tile);
 }

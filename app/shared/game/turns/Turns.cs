@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
 
 /// <summary>
@@ -40,15 +39,6 @@ public partial class Turns : Node2D
 	public int CurrentTurn => _flow.CurrentTurn;
 	public TurnPhase CurrentPhase => _flow.CurrentPhase;
 	public IReadOnlyList<ActorNode> CurrentInitiativeQueue => _flow.CurrentInitiativeQueue;
-
-	/// <summary>
-	/// True while a deferred <see cref="EventBus.PhaseStarted"/> / <see cref="EventBus.ActionStarted"/> is waiting for
-	/// the end of the frame. Replaying a saved game must not execute further events until these ran, otherwise the
-	/// outcome depends on how many events fit into a frame.
-	/// </summary>
-	public bool HasPendingDeferredEvents => _pendingDeferredEvents > 0;
-
-	private int _pendingDeferredEvents;
 
 	private readonly TurnFlow<ActorNode> _flow;
 	private Func<IList<ActorNode>>? _getActorsSortedByInitiative;
@@ -127,27 +117,11 @@ public partial class Turns : Node2D
 		$"Initiative queue '{JsonConvert.SerializeObject(_flow.CurrentInitiativeQueue
 			.Select(a => new {a.InstanceId, a.Initiative?.CurrentAmount}))}'");
 
-	private void OnPhaseStarted(int turn, TurnPhase phase)
-	{
-		_pendingDeferredEvents++;
-		Callable.From(() =>
-		{
-			_pendingDeferredEvents--;
-			EventBus.Instance.RaisePhaseStarted(turn, phase);
-		}).CallDeferred();
-	}
+	private static void OnPhaseStarted(int turn, TurnPhase phase) => EventBus.Instance.RaisePhaseStarted(turn, phase);
 
 	private static void OnPhaseEnded(int turn, TurnPhase phase) => EventBus.Instance.RaisePhaseEnded(turn, phase);
 
-	private void OnActionStarted(ActorNode actor)
-	{
-		_pendingDeferredEvents++;
-		Callable.From(() =>
-		{
-			_pendingDeferredEvents--;
-			EventBus.Instance.RaiseActionStarted(actor);
-		}).CallDeferred();
-	}
+	private static void OnActionStarted(ActorNode actor) => EventBus.Instance.RaiseActionStarted(actor);
 
 	private static void OnActionEnded(ActorNode actor) => EventBus.Instance.RaiseActionEnded(actor);
 

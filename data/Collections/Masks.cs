@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Masks;
-
-namespace LowAgeData.Collections
+﻿namespace LowAgeData.Collections
 {
     public static class MasksCollection
     {
