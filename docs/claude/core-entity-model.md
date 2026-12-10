@@ -198,6 +198,24 @@ Rough size: 10–15 PRs. Steps 3, 5 and 6 carry most of the risk; steps 1–2 ar
 - **Big-bang rewrite of the simulation in core** next to the existing nodes, switching over at the end: avoids the
   mixed states but cannot be verified until the very end and blocks content work for its whole duration.
 
+## Follow-ups (must be done, tracked here)
+
+- **Destruction applied by the core** (agreed 2026-12-10). Some rules still run when a view node is freed
+  (`QueueFree`, end of the frame) instead of when the core entity or behaviour is destroyed. They were kept there on
+  purpose, because moving them alone would change the order of a destruction. Once destruction is processed by the
+  core (step 6 event application / step 7), it must run them itself, in this order: the entity's destruction
+  notifications, dropping units from high ground it provided (`ClientMap.DropAllEntitiesDownToLowGround`, with fall
+  damage), removing occupation, then ending its behaviours' engine-side registrations:
+  - high ground leaving pathfinding (`HighGroundNode`/`AscendableNode._ExitTree` → `GameMap.RemoveHighGround`);
+    removing it earlier deletes the high ground tiles before the units on them are dropped;
+  - income providers unregistering (`IncomeNode._ExitTree` → `IResourceService.UnregisterIncomeProvider`);
+  - extra attacks being revoked (`ExtraAttackNode._ExitTree` → `ExtraAttack.RevokeFrom`);
+  - passive abilities' tracked entities (`PassiveNode._ExitTree`, `GameContext.TrackedEntitiesByPassiveAbility`);
+  - the filters that hide freed-but-not-yet-freed nodes (`Behaviours.GetActive` skipping `IsQueuedForDeletion`,
+    `Entities._entitiesBeingDestroyed` in the initiative order).
+  Each of these is frame-timing dependent today (a game event executed later in the same frame still sees them), so
+  the move should also remove that dependence. Expect replay baseline deviations to review one by one.
+
 ## Open questions
 
 None at the moment; new ones are added here as the steps are designed in detail.

@@ -55,6 +55,8 @@ public partial class PassiveNode : AbilityNode<
         _turnFlow.PhaseStarted -= OnPhaseStarted;
         _turnFlow.PhaseEnded -= OnPhaseEnded;
 
+        // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
+        // docs/claude/core-entity-model.md "Follow-ups".
         if (Context.TrackedEntitiesByPassiveAbility.ContainsKey(this))
             Context.TrackedEntitiesByPassiveAbility.Remove(this);
         

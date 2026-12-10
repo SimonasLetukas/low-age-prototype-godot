@@ -15,6 +15,8 @@ public partial class ExtraAttackNode : BehaviourNode
 
     public override void _ExitTree()
     {
+        // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
+        // docs/claude/core-entity-model.md "Follow-ups".
         if (IsInstanceValid(Parent) && Parent is ActorNode actor)
             ExtraAttack.RevokeFrom(actor.ActionEconomy);
         

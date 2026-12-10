@@ -27,6 +27,8 @@ public partial class IncomeNode : BehaviourNode
 
     public override void _ExitTree()
     {
+        // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
+        // docs/claude/core-entity-model.md "Follow-ups".
         Context.Resources.UnregisterIncomeProvider(_provider);
         
         Context.Resources.IncomeProviderPaymentUpdated -= OnIncomeProviderPaymentUpdated;

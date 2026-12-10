@@ -18,7 +18,8 @@ public partial class HighGroundNode : BehaviourNode
     {
         base._ExitTree();
         
-        // Removed when the view is freed (end of the frame), after the owner's destruction dropped the units on it
+        // Removed when the view is freed (end of the frame), after the owner's destruction dropped the units on it;
+        // moves into the core's destruction processing, see docs/claude/core-entity-model.md "Follow-ups".
         Context.Map.GameMap.RemoveHighGround(Provider);
     }
 }

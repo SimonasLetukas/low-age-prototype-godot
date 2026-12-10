@@ -375,7 +375,8 @@ Plan / status:
     pathfinding, high ground points onto the grid, then `HighGroundUpdated` for the views). `ClientMap`/`Tiles` keep
     input, rendering, reveal and fog. The `EventBus` pathfinding/high ground events and `IPathfindingUpdatable` were
     removed. Known frame timing kept on purpose: high ground leaves pathfinding when its view is freed (end of the
-    frame), after the owner's destruction dropped the units on it; it moves when destruction is applied by the core.
+    frame), after the owner's destruction dropped the units on it; it moves when destruction is applied by the core
+    (tracked with the other end-of-frame rules in core-entity-model.md "Follow-ups").
   - ✔ unit moves and `EventBus` removal: `GameMap.MoveUnit(unit, pathPointIds, view)` applies a move (vision along
     the dilated path, leaving tiles, `Unit.Move`, occupying, `Unit.Moved` → `EntityRegistry.UnitMoved`) and tells the
     core `IMapView` (`ClientMap`: fog/reveal, occupation views, the animation) in that order. The last `EventBus`
