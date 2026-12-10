@@ -2,26 +2,17 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Researches;
+using Ability = LowAgeCore.Ability;
 
 /// <summary>
+/// View of a core <see cref="Core.Ability"/>: shows it (name, description, button, cooldown) and passes requests and
+/// execution requests between the UI, the game events and the core ability.
 /// Note: since visualisation in-game is not needed, this abstract class has no node/scene. 
 /// </summary>
-public abstract partial class AbilityNode<
-    TActivationRequest, 
-    TPreProcessingResult, 
-    TFocus> 
-    : Node2D, INodeFromBlueprint<Ability>, IAbilityNode
-    where TActivationRequest : IAbilityActivationRequest 
-    where TPreProcessingResult : IAbilityActivationPreProcessingResult 
-    where TFocus : IAbilityFocus
+public abstract partial class AbilityNode : Node2D, INodeFromBlueprint<Data.Ability>, IAbilityNode
 {
-    public event Action<AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>> Activated = delegate { };
-    public event Action<AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>, TFocus> ExecutionRequested = delegate { };
-    public event Action<AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>> CooldownEnded = delegate { };
+    /// <summary>A focus should be executed by every peer (sent as a game event).</summary>
+    public event Action<IAbilityNode, IAbilityFocus> ExecutionRequested = delegate { };
     
     public Guid InstanceId { get; set; } = Guid.NewGuid();
     public AbilityId Id { get; private set; } = null!;
@@ -33,17 +24,16 @@ public abstract partial class AbilityNode<
     public ActorNode OwnerActor { get; protected set; } = null!;
     public EndsAtNode RemainingCooldown { get; private set; } = null!;
     public bool HasButton { get; private set; }
-    public bool Disabled { get; private set; }
+    public bool Disabled => Ability.Disabled;
+    public Ability Ability { get; protected set; } = null!;
 
-    protected bool Loops { get; private set; }
-    protected IList<Payment> ConsumableCost { get; private set; } = null!;
-    protected IList<Payment> NonConsumableCost { get; private set; } = null!;
-    protected IList<TFocus> FocusQueue { get; } = new List<TFocus>();
+    protected IList<Payment> ConsumableCost => Ability.ConsumableCost;
+    protected IList<Payment> NonConsumableCost => Ability.NonConsumableCost;
     protected GameContext Context => OwnerActor.Context;
     
-    private Ability Blueprint { get; set; } = null!;
+    private Data.Ability Blueprint { get; set; } = null!;
 
-    public void SetBlueprint(Ability blueprint)
+    public void SetBlueprint(Data.Ability blueprint)
     {
         Blueprint = blueprint;
         Id = Blueprint.Id;
@@ -52,106 +42,17 @@ public abstract partial class AbilityNode<
         SpriteLocation = Blueprint.Sprite;
         TurnPhase = Blueprint.TurnPhase;
         ResearchNeeded = Blueprint.ResearchNeeded;
-        RemainingCooldown = EndsAtNode.InstantiateAsChild(Blueprint.Cooldown, this, OwnerActor);
-        RemainingCooldown.Completed += OnCooldownEnded;
-        ConsumableCost = Context.Resources.GetConsumableResources(Blueprint.Cost);
-        NonConsumableCost = Context.Resources.GetNonConsumableResources(Blueprint.Cost);
+        CoreViews.Register(Ability, this);
+        RemainingCooldown = EndsAtNode.InstantiateAsChild(Ability.Cooldown, this, OwnerActor);
         HasButton = Blueprint.HasButton;
-        Loops = Blueprint.Loops;
-    }
-    
-    public override void _ExitTree()
-    {
-        RemainingCooldown.Completed -= OnCooldownEnded;
-        base._ExitTree();
     }
 
-    public virtual void SetDisabled(bool disabled) => Disabled = disabled;
+    public virtual void SetDisabled(bool disabled) => Ability.SetDisabled(disabled);
 
-    public ValidationResult Activate(IAbilityActivationRequest request)
-    {
-        if (request is not TActivationRequest typedRequest)
-        {
-            Log.Error(nameof(AbilityNode<,,>), nameof(Activate), 
-                $"Invalid {nameof(IAbilityActivationRequest)} type. Expected " +
-                $"'{typeof(TActivationRequest).Name}', but got '{request.GetType().Name}'");
-            return ValidationResult.Invalid("Error in ability activation!");
-        }
+    /// <summary>Activates the ability with a request from the UI.</summary>
+    public abstract ValidationResult Activate(IAbilityActivationRequest request);
 
-        return Activate(typedRequest).ActivationResult;
-    }
-    
-    protected (ValidationResult ActivationResult, TFocus? Focus) Activate(TActivationRequest request)
-    {
-        if (Disabled)
-            return (ValidationResult.Invalid("Ability is disabled."), default);
-        
-        var validationResult = ValidateActivation(request);
-        if (validationResult.IsValid is false)
-            return (validationResult, default);
-
-        var preProcessingResult = PreProcessActivation(request);
-
-        var focus = CreateFocus(request, preProcessingResult);
-        FocusQueue.Add(focus);
-        
-        RaiseActivated();
-        return (ValidationResult.Valid, focus);
-    }
-    
-    protected abstract ValidationResult ValidateActivation(TActivationRequest request);
-
-    protected virtual TPreProcessingResult PreProcessActivation(TActivationRequest request) => default!;
-
-    protected abstract TFocus CreateFocus(TActivationRequest activationRequest, 
-        TPreProcessingResult preProcessingResult);
-
-    protected virtual void RequestExecution()
-    {
-        foreach (var focus in FocusQueue)
-        {
-            RequestExecution(focus);
-        }
-    }
-    
-    protected virtual void RequestExecution(TFocus focus)
-    {
-        ExecutionRequested(this, focus);
-    }
-
-    public void OnExecutionRequested(IAbilityFocus focus)
-    {
-        if (focus is not TFocus typedFocus)
-        {
-            Log.Error(nameof(AbilityNode<,,>), nameof(OnExecutionRequested), 
-                $"Invalid {nameof(IAbilityFocus)} type. Expected '{typeof(TFocus).Name}', but got " +
-                $"'{focus.GetType().Name}'");
-            return;
-        }
-        
-        if (FocusQueue.Contains(typedFocus))
-            typedFocus = FocusQueue.First(f => f.Equals(focus));
-        else
-            FocusQueue.Add(typedFocus);
-
-        OnExecutionRequested(typedFocus);
-    }
-
-    protected virtual void OnExecutionRequested(TFocus focus) => ExecuteFocus(focus);
-
-    protected abstract void ExecuteFocus(TFocus focus);
-    
-    protected void RaiseActivated() => Activated(this);
-
-    protected virtual void StartCooldown()
-    {
-        RemainingCooldown.ResetDuration();
-    }
-    
-    protected virtual void OnCooldownEnded(EndsAtNode cooldown)
-    {
-        CooldownEnded(this);
-    }
+    protected void RaiseExecutionRequested(IAbilityFocus focus) => ExecutionRequested(this, focus);
 
     public override bool Equals(object? obj)
     {
@@ -169,12 +70,7 @@ public abstract partial class AbilityNode<
     public override string ToString() => $"{Blueprint.DisplayName} ability of {OwnerActor}";
 }
 
-public interface IAbilityActivationRequest
-{
-    
-}
-
-public interface IAbilityActivationPreProcessingResult
-{
-    
-}
+/// <summary>
+/// A request from the UI to activate an ability (its view turns it into the core ability's request).
+/// </summary>
+public interface IAbilityActivationRequest;

@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Effects
+namespace LowAgeData
 {
     [JsonConverter(typeof(EffectIdJsonConverter))]
     public class EffectId : Id

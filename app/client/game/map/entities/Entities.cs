@@ -2,15 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Entities.Actors.Structures;
-using LowAgeData.Domain.Entities.Actors.Units;
-using LowAgeData.Domain.Factions;
 using LowAgeCommon;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Modifications;
-using LowAgeData.Domain.Common.Shape;
 using Newtonsoft.Json;
 
 /// <summary>
@@ -21,7 +13,6 @@ public partial class Entities : Node2D, IEntityQueries
     public event Action<EntityPlacedRequestEvent> EntityPlaced = delegate { };
     public event Action<EntityCandidatePlacementCancelledEvent> CandidatePlacementCancelled = delegate { };
     public event Action<AbilityExecutionRequestedEvent> AbilityExecutionRequested = delegate { };
-    public event Action<AbilityExecutionCompletedEvent> AbilityExecutionCompleted = delegate { };
     public event Action<EntityNode> MovementFinished = delegate { };
     public event Action<EntityNode> NewPositionOccupied = delegate { };
     public event Action<EntityNode> EntitySelected = delegate { };
@@ -36,7 +27,7 @@ public partial class Entities : Node2D, IEntityQueries
     private EntityRenderers _renderers = null!;
     private Node2D _units = null!;
     private Node2D _structures = null!;
-    private PlayerPriority _playerPriority = null!;
+    private InitiativeOrder _initiativeOrder = null!;
 
     private readonly Dictionary<Guid, EntityNode> _entitiesByIds = new();
     private readonly List<EntityNode> _entitiesBeingDestroyed = [];
@@ -55,19 +46,24 @@ public partial class Entities : Node2D, IEntityQueries
     /// <summary>
     /// Called when the map is created, before any entity exists.
     /// </summary>
-    public void SetContext(GameContext context) => _context = context;
+    public void SetContext(GameContext context)
+    {
+        _context = context;
+        _context.EntityRegistry.Added += OnEntityAdded;
+    }
     
     public void Initialize()
     {
-        _playerPriority = new PlayerPriority
-        {
-            Queue = Players.Instance.GetAll().OrderBy(x => x.StableId).ToList(),
-        };
+        _initiativeOrder = new InitiativeOrder(Players.Instance.GetAll());
         
     }
 
     public override void _ExitTree()
     {
+        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
+        if (_context is not null)
+            _context.EntityRegistry.Added -= OnEntityAdded;
+
         NewPositionOccupied -= _renderers.UpdateSorting;
         
         foreach (var unit in _units.GetChildren().OfType<UnitNode>())
@@ -114,7 +110,7 @@ public partial class Entities : Node2D, IEntityQueries
         var orderedPositions = GetPositionsFarthestFromMapCenter(startingPositions, mapCenter, 
             startingRectCenter);
 
-        var data = Data.Instance;
+        var data = ContentData.Instance;
         var startingEntities = data.Blueprint.Factions.First(x => x.Id.Equals(factionId))
             .StartingEntities;
 
@@ -150,7 +146,7 @@ public partial class Entities : Node2D, IEntityQueries
         .ToList();
     
     private void PlaceEntityUntilSuccessful(
-        Entity blueprint,
+        Data.Entity blueprint,
         Vector2Int seedPosition,
         IsometricRotation facing,
         Vector2 mapCenter,
@@ -188,14 +184,13 @@ public partial class Entities : Node2D, IEntityQueries
 
     public IList<ActorNode> GetActorsSortedByInitiative()
     {
-        var deterministicInitiative = Config.Instance.DeterministicInitiative;
-        var actorsGroupedBySortedInitiative = GetActorInitiativeMap()
-            .OrderByDescending(pair => deterministicInitiative ? (int)pair.Value : pair.Value)
-            .ThenBy(pair => pair.Key.CreationToken)
-            .GroupBy(pair => deterministicInitiative ? (int)pair.Value : pair.Value)
-            .Select(group => group.Select(pair => pair.Key));
-
-        var finalOrder = ResolveIdenticalInitiatives(actorsGroupedBySortedInitiative);
+        var finalOrder = _initiativeOrder.Sort(
+            _entitiesByIds.Values.OfType<ActorNode>(),
+            actor => actor.Actor,
+            actor => _entitiesBeingDestroyed.Contains(actor)
+                     || actor.WorkingOn.Any(ability => ability.ConsumesAction
+                                                       && ability.Timing.Equals(TurnPhase.Planning)),
+            Config.Instance.DeterministicInitiative);
         
         if (Log.DebugEnabled)
             Log.Info(nameof(Entities), nameof(GetActorsSortedByInitiative), 
@@ -321,11 +316,10 @@ public partial class Entities : Node2D, IEntityQueries
         return topEntity;
     }
     
-    public float MoveEntity(EntityNode entity, IList<Vector2> globalPath, IList<Tiles.TileInstance> path)
+    public void MoveEntity(EntityNode entity, IList<Vector2> globalPath, IList<Tiles.TileInstance> path)
     {
         EntityMoving = true;
-        var movementSpent = entity.MoveUntilFinished(globalPath, path);
-        return movementSpent;
+        entity.MoveUntilFinished(globalPath, path);
     }
     
     public void RegisterRenderer(EntityNode entity)
@@ -337,7 +331,7 @@ public partial class Entities : Node2D, IEntityQueries
     public EntityNode SetEntityForPlacement(EntityId entityId, bool canBePlacedOnTheWholeMap, IList<Payment> cost)
     {
         var player = Players.Instance.Current;
-        var newEntityBlueprint = Data.Instance.GetEntityBlueprintById(entityId);
+        var newEntityBlueprint = ContentData.Instance.GetEntityBlueprintById(entityId);
         var newEntity = InstantiateEntity(newEntityBlueprint, player, cost);
         
         newEntity.SetForPlacement(canBePlacedOnTheWholeMap);
@@ -406,70 +400,16 @@ public partial class Entities : Node2D, IEntityQueries
         });
     }
 
-    public void DestroyPlayerEntities(Player player)
+    /// <summary>
+    /// A player lost (the core destroyed their entities): everyone else's entities are revealed.
+    /// </summary>
+    public void RevealOtherPlayersEntities(Player player)
     {
         foreach (var entity in _entitiesByIds.Values.ToList())
         {
-            if (entity.Player.Equals(player))
-                entity.Destroy(null);
-            else 
+            if (entity.Player.Equals(player) is false)
                 entity.SetRevealed(true); // TODO see ClientMap handling of GameLostEvent
         }
-    }
-
-    public void HandleEvent(AbilityExecutionRequestedEvent @event)
-    {
-        var sourceActor = GetEntityByInstanceId(@event.SourceActorId) as ActorNode;
-        if (sourceActor is null)
-        {
-            Log.Info(nameof(Entities), $"{nameof(HandleEvent)}.{nameof(AbilityExecutionRequestedEvent)}", 
-                $"Could not apply {nameof(AbilityExecutionRequestedEvent)} because {nameof(sourceActor)} " +
-                $"'{@event.SourceActorId}' entity was null.");
-            return;
-        }
-
-        var ability = sourceActor.Abilities.GetById(@event.AbilityId);
-        if (ability is null)
-        {
-            Log.Info(nameof(Entities), $"{nameof(HandleEvent)}.{nameof(AbilityExecutionRequestedEvent)}", 
-                $"Could not apply {nameof(AbilityExecutionRequestedEvent)} because {nameof(ability)} " +
-                $"'{@event.AbilityId}' was not found for {nameof(sourceActor)} '{@event.SourceActorId}'.");
-            return;
-        }
-        
-        ability.OnExecutionRequested(@event.Focus);
-        AbilityExecutionCompleted(new AbilityExecutionCompletedEvent
-        {
-            PlayerStableId = Players.Instance.Current.StableId,
-            AbilityExecutionRequestedEventId = @event.Id
-        });
-    }
-
-    public void HandleEvent(EntityAttackedEvent @event)
-    {
-        var source = GetEntityByInstanceId(@event.SourceId) as ActorNode; // TODO how would doodads be able to execute attack?
-        var target = GetEntityByInstanceId(@event.TargetId);
-
-        if (source is null || source.IsBeingDestroyed)
-        {
-            if (Log.DebugEnabled)
-                Log.Info(nameof(Entities), $"{nameof(HandleEvent)}.{nameof(EntityAttackedEvent)}", 
-                    $"Could not apply {nameof(EntityAttackedEvent)} because {nameof(source)} " +
-                    $"'{@event.SourceId}' entity was null or being destroyed: '{source?.IsBeingDestroyed}'.");
-            return;
-        }
-        
-        if (target is null || target.IsBeingDestroyed)
-        {
-            if (Log.DebugEnabled)
-                Log.Info(nameof(Entities), $"{nameof(HandleEvent)}.{nameof(EntityAttackedEvent)}", 
-                    $"Could not apply {nameof(EntityAttackedEvent)} because {nameof(target)} " +
-                    $"'{@event.TargetId}' entity was null or being destroyed: '{target?.IsBeingDestroyed}'.");
-            return;
-        }
-
-        source.ActionEconomy.Attacked(@event.AttackType);
-        target.ReceiveAttack(source, @event.AttackType, false);
     }
 
     public void HandleEvent(EntityPlacedResponseEvent @event)
@@ -482,7 +422,7 @@ public partial class Entities : Node2D, IEntityQueries
             return;
         }
         
-        var entityBlueprint = Data.Instance.GetEntityBlueprintById(@event.BlueprintId);
+        var entityBlueprint = ContentData.Instance.GetEntityBlueprintById(@event.BlueprintId);
         var player = Players.Instance.GetByStableId(@event.PlayerStableId);
         entity = InstantiateEntity(entityBlueprint, player, @event.Cost, @event.InstanceId);
         entity.ForcePlace(@event);
@@ -509,7 +449,7 @@ public partial class Entities : Node2D, IEntityQueries
     /// <summary>
     /// Used for initializing starting entities
     /// </summary>
-    private EntityNode? PlaceEntity(Entity entityBlueprint, Vector2Int mapPosition, IsometricRotation rotation)
+    private EntityNode? PlaceEntity(Data.Entity entityBlueprint, Vector2Int mapPosition, IsometricRotation rotation)
     {
         var playerId = Players.Instance.Current;
         var entity = InstantiateEntity(entityBlueprint, playerId, []);
@@ -557,40 +497,49 @@ public partial class Entities : Node2D, IEntityQueries
         return placedSuccessfully;
     }
 
-    private EntityNode InstantiateEntity(Entity entityBlueprint, Player player, IList<Payment> cost, 
+    /// <summary>
+    /// Creates a core entity of the game; its view is created when the registry adds it
+    /// (<see cref="OnEntityAdded"/>).
+    /// </summary>
+    private EntityNode InstantiateEntity(Data.Entity entityBlueprint, Player player, IList<Payment> cost, 
         Guid? instanceId = null)
     {
-        EntityNode entity = entityBlueprint switch
-        {
-            Structure structure => InstantiateStructure(structure, player),
-            Unit unit => InstantiateUnit(unit, player),
-            _ => throw new ArgumentOutOfRangeException($"No possible cast for entity '{entityBlueprint.Id}'")
-        };
-
-        entity.RevealedUpdated += OnEntityRevealedUpdated;
-        entity.Destroyed += OnEntityDestroyed;
-
-        if (instanceId != null)
-            entity.InstanceId = (Guid)instanceId;
-        _entitiesByIds[entity.InstanceId] = entity;
+        var core = _context.EntityRegistry.Create(entityBlueprint, player, instanceId ?? Guid.NewGuid());
+        var entity = _entitiesByIds[core.InstanceId];
 
         entity.SetCost(cost);
         
         return entity;
     }
 
-    private StructureNode InstantiateStructure(Structure structureBlueprint, Player player)
+    private void OnEntityAdded(Core.Entity core)
     {
-        var structure = StructureNode.InstantiateAsChild(structureBlueprint, _structures, player, _context);
+        EntityNode entity = core switch
+        {
+            Core.Structure structure => InstantiateStructure(structure),
+            Core.Unit unit => InstantiateUnit(unit),
+            _ => throw new ArgumentOutOfRangeException(nameof(core), core.Blueprint.Id.ToString(), 
+                "No view for this entity.")
+        };
+
+        entity.RevealedUpdated += OnEntityRevealedUpdated;
+        entity.Destroyed += OnEntityDestroyed;
+
+        _entitiesByIds[entity.InstanceId] = entity;
+    }
+
+    private StructureNode InstantiateStructure(Core.Structure core)
+    {
+        var structure = StructureNode.InstantiateAsChild(core, _structures, _context);
 
         structure.Abilities.ExecutionRequested += OnAbilityExecutionRequested;
 
         return structure;
     }
 
-    private UnitNode InstantiateUnit(Unit unitBlueprint, Player player)
+    private UnitNode InstantiateUnit(Core.Unit core)
     {
-        var unit = UnitNode.InstantiateAsChild(unitBlueprint, _units, player, _context);
+        var unit = UnitNode.InstantiateAsChild(core, _units, _context);
 
         unit.FinishedMoving += OnEntityFinishedMoving;
         unit.Abilities.ExecutionRequested += OnAbilityExecutionRequested;
@@ -598,81 +547,6 @@ public partial class Entities : Node2D, IEntityQueries
         return unit;
     }
     
-    private Dictionary<ActorNode, float> GetActorInitiativeMap()
-    {
-        var deterministicInitiative = Config.Instance.DeterministicInitiative;
-        var entityInitiativeMap = new Dictionary<ActorNode, float>();
-        
-        foreach (var entity in _entitiesByIds.Values.OrderBy(e => e.CreationToken))
-        {
-            if (_entitiesBeingDestroyed.Contains(entity))
-                continue;
-            
-            if (entity is not ActorNode actor 
-                || actor.HasInitiative is false 
-                || actor.IsCompleted() is false
-                || actor.WorkingOn.Any(ability => ability.ConsumesAction 
-                                                  && ability.Timing.Equals(TurnPhase.Planning)))
-                continue;
-
-            var initiativeBonus = (actor.Initiative!.MaxAmount - actor.Initiative!.CurrentAmount) / 1.5f;
-
-            var initiative = deterministicInitiative 
-                ? actor.Initiative!.MaxAmount 
-                : Mathf.Max((float)Dice.RollMultiple(19, actor.Initiative!.MaxAmount).Sum() / 10 
-                            + initiativeBonus, 0);
-
-            actor.Initiative.Apply(Change.SetCurrent, initiative);
-            
-            if (Log.DebugEnabled)
-                Log.Info(nameof(Entities), nameof(GetActorInitiativeMap), 
-                    $"{actor} {nameof(initiative)} {initiative}. {nameof(actor.WorkingOn)}: " +
-                         $"{string.Join(", ", actor.WorkingOn.Select(w => w.Ability.DisplayName))}");
-            
-            entityInitiativeMap[actor] = initiative;
-        }
-        
-        return entityInitiativeMap;
-    }
-
-    private List<ActorNode> ResolveIdenticalInitiatives(
-        IEnumerable<IEnumerable<ActorNode>> entitiesGroupedBySortedInitiative)
-    {
-        var finalOrder = new List<ActorNode>();
-
-        foreach (var group in entitiesGroupedBySortedInitiative)
-        {
-            var entitiesByPlayer = new Dictionary<Player, List<ActorNode>>();
-            foreach (var entity in group)
-            {
-                if (entitiesByPlayer.ContainsKey(entity.Player) is false)
-                    entitiesByPlayer[entity.Player] = [];
-                
-                entitiesByPlayer[entity.Player].Add(entity);
-            }
-
-            while (entitiesByPlayer.Values.Any(entities => entities.Count > 0))
-            {
-                var uniquePlayerEntityGroup = new List<ActorNode>();
-                foreach (var player in entitiesByPlayer.Keys
-                             .Where(player => entitiesByPlayer[player].Count > 0)
-                             .OrderBy(player => player.StableId))
-                {
-                    uniquePlayerEntityGroup.Add(entitiesByPlayer[player].First());
-                    entitiesByPlayer[player].RemoveAt(0);
-                }
-
-                uniquePlayerEntityGroup.Sort((entityA, entityB) => 
-                    _playerPriority.Compare(entityA.Player, entityB.Player));
-                _playerPriority.Rotate();
-                
-                finalOrder.AddRange(uniquePlayerEntityGroup);
-            }
-        }
-
-        return finalOrder;
-    }
-
     private void OnEntityFinishedMoving(EntityNode entity)
     {
         EntityMoving = false;
@@ -699,7 +573,6 @@ public partial class Entities : Node2D, IEntityQueries
         if (entity.IsCandidate())
             OnCandidatePlacementCancelled(entity);
         
-        EventBus.Instance.RaiseEntityDestroyed(entity, source, triggersOnDeathBehaviours);
 
         _renderers.UnregisterRenderer(entity.Renderer);
 
@@ -710,26 +583,10 @@ public partial class Entities : Node2D, IEntityQueries
             actor.Abilities.ExecutionRequested -= OnAbilityExecutionRequested;
 
         _entitiesByIds.Remove(entity.InstanceId);
+        _context.EntityRegistry.Remove(entity.Entity);
         _entitiesBeingDestroyed.Remove(entity);
     }
     
     private void OnEntityRevealedUpdated(EntityNode entity, bool isRevealed) 
-        => EventBus.Instance.RaiseEntityRevealedUpdated(entity, isRevealed);
-
-    private class PlayerPriority
-    {
-        public required IList<Player> Queue { private get; init; }
-
-        public int Compare(Player p1, Player p2) => Queue.IndexOf(p1).CompareTo(Queue.IndexOf(p2));
-
-        public void Rotate()
-        {
-            if (Queue.Count < 1)
-                return;
-            
-            var firstPlayer = Queue.First();
-            Queue.RemoveAt(0);
-            Queue.Add(firstPlayer);
-        }
-    }
+        => ClientState.Instance.RaiseEntityRevealedUpdated(entity, isRevealed);
 }

@@ -1,0 +1,197 @@
+using FluentAssertions;
+using LowAgeCommon;
+
+namespace LowAgeTests.Core;
+
+using Game = LowAgeCore.Game;
+
+/// <summary>
+/// Applying game events to the core game: the core rules it applies itself and what it hands to its host.
+/// </summary>
+[Collection(SharedRandomCollection.Name)]
+public class GameApplyTests
+{
+    private readonly Game _sut = new(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators],
+        CoreTestData.Uee);
+    private readonly FakeHost _host = new();
+
+    private LowAgeCore.Unit PlacedUnit(Player player, int health = 10, int meleeAttack = 0)
+    {
+        List<Data.Stat> stats = [new Data.CombatStat(health, true, StatType.Health)];
+        if (meleeAttack > 0)
+            stats.Add(new Data.AttackStat("Claw", meleeAttack, AttackType.Melee, 1, 1));
+        var blueprint = CoreTestData.Blueprint.Entities.Units.First();
+        var unit = (LowAgeCore.Unit)_sut.Entities.Create(new Data.Unit(new UnitId("test-unit"), blueprint.DisplayName,
+            blueprint.Description, blueprint.Sprite!, blueprint.CenterOffset, stats, blueprint.OriginalFaction,
+            blueprint.ActorAttributes, blueprint.Abilities, 1), player, Guid.NewGuid());
+        unit.ForceCandidate(Vector2Int.Zero, 1);
+        unit.TryPlace();
+        return unit;
+    }
+
+    [Fact]
+    public void Attack_ShouldUseTheAttackersActionAndDamageTheTarget()
+    {
+        var attacker = PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
+        var target = PlacedUnit(CoreTestData.Revelators);
+
+        _sut.Apply(new EntityAttackedEvent
+        {
+            SourceId = attacker.InstanceId, TargetId = target.InstanceId, AttackType = AttackType.Melee
+        }, _host).Should().BeTrue();
+
+        target.Stats.Health!.CurrentAmount.Should().Be(7);
+        attacker.ActionEconomy.CanMeleeAttack.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Attack_ShouldBeIgnored_WhenTheTargetIsBeingDestroyed()
+    {
+        var attacker = PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
+        var target = PlacedUnit(CoreTestData.Revelators);
+        target.Destroy(null);
+
+        _sut.Apply(new EntityAttackedEvent
+        {
+            SourceId = attacker.InstanceId, TargetId = target.InstanceId, AttackType = AttackType.Melee
+        }, _host);
+
+        attacker.ActionEconomy.CanMeleeAttack.Should().BeTrue();
+    }
+
+    [Fact]
+    public void PlanningPhaseEnded_ShouldDestroyTheCancelledCandidates_AndEndThePhase()
+    {
+        var candidate = (LowAgeCore.Unit)_sut.Entities.Create(CoreTestData.Blueprint.Entities.Units.First(),
+            CoreTestData.Uee, Guid.NewGuid());
+        candidate.ForceCandidate(Vector2Int.Zero, 1);
+        var placed = PlacedUnit(CoreTestData.Uee);
+        var ended = new List<TurnPhase>();
+        _sut.Turns.PhaseEnded += (_, phase) => ended.Add(phase);
+
+        _sut.Apply(new PlanningPhaseEndedResponseEvent
+        {
+            CancelledCandidateEntities = [candidate.InstanceId, placed.InstanceId]
+        }, _host);
+
+        candidate.Lifecycle.IsBeingDestroyed.Should().BeTrue();
+        placed.Lifecycle.IsBeingDestroyed.Should().BeFalse("only candidates are cancelled");
+        ended.Should().Equal(TurnPhase.Planning);
+    }
+
+    [Fact]
+    public void ActionPhaseStarted_ShouldAdvanceTheTurnFlow()
+    {
+        _sut.Apply(new ActionPhaseStartedEvent { Turn = 1 }, _host);
+
+        _sut.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "the empty action phase ends right away");
+        _sut.Turns.CurrentTurn.Should().Be(2, "action phase 1 ended into planning phase 2");
+    }
+
+    [Fact]
+    public void InitializationCompleted_ShouldSetTheGameId_AndTellTheHost()
+    {
+        var gameId = Guid.NewGuid();
+        var previousSeed = SharedRandom.Seed;
+
+        try
+        {
+            _sut.Apply(new InitializationCompletedEvent { RandomSeed = 42, GameId = gameId }, _host);
+
+            _sut.GameId.Should().Be(gameId);
+            SharedRandom.Seed.Should().Be(42);
+            _host.Log.Should().Equal("initialized");
+        }
+        finally
+        {
+            SharedRandom.Set(previousSeed);
+        }
+    }
+
+    [Fact]
+    public void ServerOnlyEvents_ShouldNotBeApplied()
+    {
+        _sut.Apply(new AbilityExecutionCompletedEvent { PlayerStableId = 1, AbilityExecutionRequestedEventId = Guid.NewGuid() },
+            _host).Should().BeFalse();
+
+        _host.Log.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GameLost_ShouldDefeatThePlayer_DestroyTheirEntities_AndTellTheHost()
+    {
+        var own = PlacedUnit(CoreTestData.Revelators);
+        var other = PlacedUnit(CoreTestData.Uee);
+
+        try
+        {
+            _sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, _host)
+                .Should().BeTrue();
+
+            CoreTestData.Revelators.Defeated.Should().BeTrue();
+            own.Lifecycle.IsBeingDestroyed.Should().BeTrue();
+            other.Lifecycle.IsBeingDestroyed.Should().BeFalse();
+            _host.Log.Should().Equal("lost");
+        }
+        finally
+        {
+            CoreTestData.Revelators.Defeated = false;
+        }
+    }
+
+    [Fact]
+    public void AbilityExecution_ShouldExecuteTheFocus_AndAcknowledgeIt()
+    {
+        var unit = PlacedUnit(CoreTestData.Uee);
+        var requestId = Guid.NewGuid();
+
+        _sut.Apply(new AbilityExecutionRequestedEvent
+        {
+            Id = requestId, SourceActorId = unit.InstanceId, AbilityId = new AbilityId("unknown-ability"),
+            Focus = new InstantFocus
+            {
+                Reservation = new AbilityReservationResult
+                {
+                    PlayerStableId = CoreTestData.Uee.StableId, ActionWasReserved = false, 
+                    ReservedConsumableResources = []
+                }
+            }
+        }, _host);
+        _host.Log.Should().BeEmpty("an unknown ability is skipped without acknowledgement");
+
+        var activeAbilityIds = CoreTestData.Blueprint.Abilities
+            .Where(a => a is Data.Instant or Data.Target or Data.Build or Data.Research)
+            .Select(a => a.Id)
+            .ToList();
+        unit.PopulateAbilities(CoreTestData.Blueprint.Entities.Units
+                .First(u => u.Abilities.Any(activeAbilityIds.Contains)).Abilities,
+            CoreTestData.Blueprint, new AbilityServices
+            {
+                Resources = _sut.Resources, Research = _sut.Research, CurrentPhase = () => _sut.Turns.CurrentPhase,
+                Effects = () => throw new InvalidOperationException("Not executed in this test."),
+                Perspective = () => _sut.Perspective, LoadingSavedGame = () => false,
+                TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
+            });
+        var ability = unit.Abilities.First(a => a is not LowAgeCore.Passive);
+        _sut.Apply(new AbilityExecutionRequestedEvent
+        {
+            Id = requestId, SourceActorId = unit.InstanceId, AbilityId = ability.Blueprint.Id,
+            // A focus of another type is ignored by the ability; the execution is still acknowledged
+            Focus = new PassiveFocus { TargetEntities = [], TargetTiles = [], EffectToExecute = new EffectId("none") }
+        }, _host);
+
+        _host.Log.Should().Equal($"sent {nameof(AbilityExecutionCompletedEvent)}");
+    }
+
+    private class FakeHost : IGameHost
+    {
+        public List<string> Log { get; } = [];
+        public IMapView MapView => throw new NotSupportedException();
+        public void OnMapCreated(MapCreatedEvent @event) => Log.Add("map");
+        public void OnInitializationCompleted(InitializationCompletedEvent @event) => Log.Add("initialized");
+        public void OnUnitMoving(LowAgeCore.Unit unit) => Log.Add("moving");
+        public void PlaceEntity(EntityPlacedResponseEvent @event) => Log.Add("placed");
+        public void Send(IGameEvent gameEvent) => Log.Add($"sent {gameEvent.GetType().Name}");
+        public void OnGameLost(GameLostEvent @event) => Log.Add("lost");
+    }
+}
