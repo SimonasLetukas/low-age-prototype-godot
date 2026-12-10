@@ -1,3 +1,4 @@
+using MultipurposePathfinding;
 using System;
 using LowAgeCommon;
 
@@ -14,6 +15,10 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     /// Whether the unit stands on high ground (on top of a structure providing it).
     /// </summary>
     public bool IsOnHighGround { get; set; }
+
+    /// <summary>Only allies can pass through a unit.</summary>
+    public override bool CanBeMovedThroughAt(Point point, Team forTeam)
+        => Player.Team.IsAllyTo(forTeam) && base.CanBeMovedThroughAt(point, forTeam);
 
     public CombatStat Movement => Stats.Combat.Single(x => x.StatType == StatType.Movement);
 

@@ -341,9 +341,13 @@ Plan / status:
   - ✔ occupation and actor vision: core `TileGrid.GetOccupiedTiles`/`AddOccupation`/`RemoveOccupation` (highest
     tiles for a unit on high ground) own tile occupation; `TileInstance` reads its occupants from its core tile (no
     mirrored node list). `Actor.GetVision(alongPath)` gives where an actor sees from and how far. `Tiles` keeps
-    revealing/hiding views, fog and structure foundations. Still in `ClientMap`: the pathfinding updates (pathfinding
-    entities use the nodes' `CanBeMovedThroughAt`/`AllowsConnectionBetweenPoints`; high ground positions come from
-    `HighGroundNode`/`AscendableNode`).
+    revealing/hiding views, fog and structure foundations.
+  - ✔ high ground and movement permissions: core `HighGroundProvider` (`HighGround`, `Ascendable`) computes its
+    leveled/flattened positions for the owner's rotation and size when it starts and decides connections (a closed
+    ascendable only lets allies up from the low ground). Core `Entity.CanBeMovedOnAt`/`CanBeMovedThroughAt`
+    (`Unit`: allies only; `Structure`: walkable areas)/`HasHighGroundAt`/`AllowsConnectionBetweenPoints`/
+    `ProvidesHighGround`; the nodes delegate. `ClientMap` still feeds the pathfinding library (entities and high
+    ground on `EventBus.PathfindingUpdating`) — it moves with the map into the core `Game`.
   - ✔ core `Game` (step 6 started): one per perspective, built by `GameNode` (`GetPerspective()`: the local player in
     `ClientGame`, none on the server); holds the session facts (`IGameSession` moved to core, with `Perspective`), the
     players, resources, research and entity registry. `GameContext` exposes its parts; ability rules use

@@ -54,7 +54,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public IList<Vector2Int> EntityOccupyingPositions => Entity.OccupyingPositions;
     public virtual IList<Tiles.TileInstance> EntityOccupyingTiles => EntityOccupyingPositions
         .Select(position => GetTile(position, false)).WhereNotNull().ToList();
-    public bool ProvidesHighGround => Behaviours.GetPathfindingUpdatables().IsEmpty() is false;
+    public bool ProvidesHighGround => Entity.ProvidesHighGround;
     public Dictionary<Vector2Int, int> ProvidedHighGroundHeightByOccupyingPosition =>
         _providingHighGroundHeightByLocalEntityPosition.ToDictionary(pair => pair.Key + EntityPrimaryPosition, 
             pair => pair.Value);
@@ -276,54 +276,22 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         return 0f;
     }
 
-    public virtual bool CanBeMovedOnAt(Point point, Team forTeam)
-    {
-        if (HasHighGroundAt(point, forTeam))
-            return true;
+    /// <inheritdoc cref="Core.Entity.CanBeMovedOnAt"/>
+    public bool CanBeMovedOnAt(Point point, Team forTeam) => Entity.CanBeMovedOnAt(point, forTeam);
 
-        if (point.Position.IsInBoundsOf(EntityPrimaryPosition, EntityPrimaryPosition + EntitySize))
-            return false;
-        
-        return true;
-    }
-
-    public virtual bool CanBeMovedThroughAt(Point point, Team forTeam) => true;
+    /// <inheritdoc cref="Core.Entity.CanBeMovedThroughAt"/>
+    public bool CanBeMovedThroughAt(Point point, Team forTeam) => Entity.CanBeMovedThroughAt(point, forTeam);
 
     public virtual ValidationResult CanBeTargetedBy(EntityNode entity) => Player.Team.IsEnemyTo(entity.Player.Team) 
                                                                           || Config.Instance.AllowSameTeamCombat 
         ? ValidationResult.Valid 
         : ValidationResult.Invalid("Target cannot be on the same team!");
-    
-    public bool HasHighGroundAt(Point point, Team forTeam)
-    {
-        if (point.IsHighGround is false)
-            return false;
 
-        if (ProvidesHighGround is false)
-            return false;
+    public bool HasHighGroundAt(Point point, Team forTeam) => Entity.HasHighGroundAt(point, forTeam);
 
-        var position = point.Position;
-        
-        if (position.IsInBoundsOf(EntityPrimaryPosition, EntityPrimaryPosition + EntitySize) is false)
-            return false;
-
-        var result = Behaviours.GetPathfindingUpdatables().Any(x => 
-            x.CanBeMovedOnAt(position, forTeam));
-        
-        return result;
-    }
-
-    public bool AllowsConnectionBetweenPoints(Point fromPoint, Point toPoint, Team forTeam)
-    {
-        var pathfindingUpdatableBehaviours = Behaviours.GetPathfindingUpdatables();
-        if (pathfindingUpdatableBehaviours.IsEmpty())
-            return true;
-        
-        var result = pathfindingUpdatableBehaviours.All(x => 
-            x.AllowsConnectionBetweenPoints(fromPoint, toPoint, forTeam));
-
-        return result;
-    }
+    /// <inheritdoc cref="Core.Entity.AllowsConnectionBetweenPoints"/>
+    public bool AllowsConnectionBetweenPoints(Point fromPoint, Point toPoint, Team forTeam) 
+        => Entity.AllowsConnectionBetweenPoints(fromPoint, toPoint, forTeam);
 
     /// <summary>
     /// An attack from the source on this entity (only actors attack and receive attacks), see

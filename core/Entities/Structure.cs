@@ -1,4 +1,5 @@
 using System;
+using MultipurposePathfinding;
 
 namespace LowAgeCore;
 
@@ -16,6 +17,17 @@ public class Structure : Actor, IClassFromBlueprint<Data.Structure>
         Footprint = new StructureFootprint(blueprint);
         Size = Footprint.Size;
     }
+
+    /// <summary>Units can move on (and through) the structure's walkable areas.</summary>
+    public override bool CanBeMovedOnAt(Point point, Team forTeam)
+    {
+        if (Footprint.WalkablePositionsAt(PrimaryPosition).Any(point.Position.Equals))
+            return true;
+
+        return base.CanBeMovedOnAt(point, forTeam);
+    }
+
+    public override bool CanBeMovedThroughAt(Point point, Team forTeam) => CanBeMovedOnAt(point, forTeam);
 
     public override void RotateClockwise()
     {

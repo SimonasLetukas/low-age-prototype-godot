@@ -45,7 +45,8 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// </summary>
     public static Behaviour? Create(Data.Behaviour blueprint) => blueprint switch
     {
-        Data.Ascendable or Data.HighGround => new Behaviour(blueprint),
+        Data.Ascendable ascendable => new Ascendable(ascendable),
+        Data.HighGround highGround => new HighGround(highGround),
         Data.Buff buff => new Buff(buff),
         Data.ExtraAttack extraAttack => new ExtraAttack(extraAttack),
         Data.Income income => new Income(income),

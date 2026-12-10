@@ -123,11 +123,11 @@ public partial class Behaviours : Node2D
     {
         BehaviourNode node = behaviour.Blueprint switch
         {
-            Data.Ascendable => AscendableNode.InstantiateAsChild(behaviour, this, Parent),
+            Data.Ascendable => AscendableNode.InstantiateAsChild((Core.Ascendable)behaviour, this, Parent),
             Data.Buff => BuffNode.InstantiateAsChild((Core.Buff)behaviour, this, Parent),
             Data.Buildable => BuildableNode.InstantiateAsChild((Buildable<BuildNode>)behaviour, this, Parent),
             Data.ExtraAttack => ExtraAttackNode.InstantiateAsChild((Core.ExtraAttack)behaviour, this, Parent),
-            Data.HighGround => HighGroundNode.InstantiateAsChild(behaviour, this, Parent),
+            Data.HighGround => HighGroundNode.InstantiateAsChild((Core.HighGround)behaviour, this, Parent),
             Data.Income => IncomeNode.InstantiateAsChild((Core.Income)behaviour, this, Parent),
             Data.InterceptDamage => InterceptDamageNode.InstantiateAsChild((Core.InterceptDamage)behaviour, this, 
                 Parent),

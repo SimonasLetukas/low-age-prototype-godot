@@ -59,16 +59,6 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Data.S
 
     protected override void OnRotated() => Renderer.AdjustToRelativeSize(RelativeSize);
 
-    public override bool CanBeMovedOnAt(Point point, Team forTeam)
-    {
-        if (WalkablePositions.Any(point.Position.Equals))
-            return true;
-
-        return base.CanBeMovedOnAt(point, forTeam);
-    }
-
-    public override bool CanBeMovedThroughAt(Point point, Team forTeam) => CanBeMovedOnAt(point, forTeam);
-    
     protected override void UpdateVisuals()
     {
         base.UpdateVisuals();

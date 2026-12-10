@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon;
+using MultipurposePathfinding;
 
 namespace LowAgeCore;
 
@@ -64,6 +65,48 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     };
 
     public void AddBehaviour(Behaviour behaviour) => _behaviours.Add(behaviour);
+
+    /// <summary>Whether a behaviour of the entity provides high ground on it.</summary>
+    public bool ProvidesHighGround => _behaviours.OfType<HighGroundProvider>().Any();
+
+    /// <summary>
+    /// Whether a unit of the team can end its movement on the point: on the entity's high ground, or anywhere
+    /// outside the entity.
+    /// </summary>
+    public virtual bool CanBeMovedOnAt(Point point, Team forTeam)
+    {
+        if (HasHighGroundAt(point, forTeam))
+            return true;
+
+        if (point.Position.IsInBoundsOf(PrimaryPosition, PrimaryPosition + Size))
+            return false;
+
+        return true;
+    }
+
+    /// <summary>Whether a unit of the team can pass through the point (on its way elsewhere).</summary>
+    public virtual bool CanBeMovedThroughAt(Point point, Team forTeam) => true;
+
+    public bool HasHighGroundAt(Point point, Team forTeam)
+    {
+        if (point.IsHighGround is false)
+            return false;
+
+        if (ProvidesHighGround is false)
+            return false;
+
+        var position = point.Position;
+
+        if (position.IsInBoundsOf(PrimaryPosition, PrimaryPosition + Size) is false)
+            return false;
+
+        return _behaviours.OfType<HighGroundProvider>().Any(x => x.CanBeMovedOnAt(position, forTeam));
+    }
+
+    /// <summary>Whether the entity's high ground behaviours allow moving between the points.</summary>
+    public bool AllowsConnectionBetweenPoints(Point fromPoint, Point toPoint, Team forTeam) => _behaviours
+        .OfType<HighGroundProvider>()
+        .All(x => x.AllowsConnectionBetweenPoints(fromPoint, toPoint, forTeam));
 
     /// <summary>Whether the entity, while being placed, may go anywhere on the map (not only on target tiles).</summary>
     public bool CanBePlacedOnTheWholeMap { get; private set; }

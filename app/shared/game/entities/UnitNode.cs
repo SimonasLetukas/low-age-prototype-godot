@@ -63,9 +63,6 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         UpdateVitalsPosition();
     }
 
-    public override bool CanBeMovedThroughAt(Point point, Team forTeam) 
-        => Player.Team.IsAllyTo(forTeam) && base.CanBeMovedThroughAt(point, forTeam);
-
     public override List<Tiles.TileInstance> GetMeleeAttackTargetTiles(Vector2Int mapSize, 
         IEnumerable<Point> availablePoints)
     {
