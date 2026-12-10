@@ -5,8 +5,11 @@ namespace LowAgeCore;
 /// </summary>
 public interface IMapView
 {
-    /// <summary>The unit moves along these tiles: add (and show) what it sees from them.</summary>
-    void AddVision(Unit unit, IList<Tile> alongTiles);
+    /// <summary>These tiles were just hidden from all players.</summary>
+    void HideVision(IList<Tile> hidden);
+
+    /// <summary>These tiles were just revealed to the player.</summary>
+    void ShowVision(Player player, IList<Tile> revealed);
 
     /// <summary>The entity left these tiles.</summary>
     void HideOccupation(Entity entity, IList<Tile> left);

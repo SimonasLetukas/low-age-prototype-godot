@@ -23,6 +23,9 @@ public class Game : IGameSession
     /// <summary>The content definitions the game is played with.</summary>
     public Data.Blueprint Content { get; }
 
+    /// <summary>How the rules are played (this peer's choices).</summary>
+    public IGameOptions Options { get; }
+
     public ResourceLedger Resources { get; }
     public ResearchState Research { get; }
     public EntityRegistry Entities { get; } = new();
@@ -72,9 +75,11 @@ public class Game : IGameSession
     private AbilityServices? _abilityServices;
     private Func<IList<Actor>>? _getActorsSortedByInitiative;
 
-    public Game(Data.Blueprint content, IReadOnlyList<Player> players, Player? perspective)
+    public Game(Data.Blueprint content, IReadOnlyList<Player> players, Player? perspective,
+        IGameOptions? options = null)
     {
         Content = content;
+        Options = options ?? new GameOptions();
         Players = players;
         Perspective = perspective;
         Resources = new ResourceLedger(content, players);
@@ -91,13 +96,15 @@ public class Game : IGameSession
             () => Perspective?.StableId 
                   ?? throw new InvalidOperationException("A game without a perspective has no turn requests."));
         Entities.EntityPlaced += OnEntityPlaced;
+        Turns.PhaseStarted += OnPhaseStarted;
+        Turns.ActionEnded += OnActionEnded;
     }
 
     /// <summary>Creates the game's map, shown by the view.</summary>
     public GameMap CreateMap(LowAgeCommon.Vector2Int size, IMapView view)
     {
         MapSize = size;
-        Map = new GameMap(size, Content);
+        Map = new GameMap(size, Content, Options);
         MapView = view;
         return Map;
     }
@@ -208,6 +215,25 @@ public class Game : IGameSession
 
         var placed = entity.TryPlace();
         host.OnEntityPlaced(entity, placed || created);
+    }
+
+    /// <summary>The action phase starts with vision seen anew.</summary>
+    private void OnPhaseStarted(int turn, TurnPhase phase)
+    {
+        if (phase.Equals(TurnPhase.Action))
+            UpdateVision();
+    }
+
+    /// <summary>Every action ends with vision seen anew.</summary>
+    private void OnActionEnded(Actor actor) => UpdateVision();
+
+    /// <summary>Every actor's vision is seen anew (in the registry's order).</summary>
+    private void UpdateVision()
+    {
+        if (Map is null || MapView is null)
+            return;
+
+        Map.UpdateVision(Entities.All.OfType<Actor>().ToList(), MapView);
     }
 
     /// <summary>A placed entity occupies its tiles.</summary>

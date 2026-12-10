@@ -89,6 +89,28 @@ public class GameMapTests
     }
 
     [Fact]
+    public void UpdateVision_ShouldHideEverything_ThenRevealWhatEachActorSees()
+    {
+        var unit = Unit(CoreTestData.Uee, new Vector2Int(0, 0));
+        var view = new FakeMapView();
+        _sut.AddVision(unit, null, view);
+        _sut.Grid.GetTile(new Vector2Int(0, 0), false)!.IsVisibleTo(CoreTestData.Uee).Should().BeTrue();
+
+        view.Log.Clear();
+        _sut.UpdateVision([], view);
+
+        _sut.Grid.GetTile(new Vector2Int(0, 0), false)!.IsVisibleTo(CoreTestData.Uee).Should().BeFalse();
+        view.Log.Should().ContainSingle().Which.Should().StartWith("hidden ").And.NotBe("hidden 0");
+
+        view.Log.Clear();
+        _sut.UpdateVision([unit], view);
+
+        view.Log.Should().Equal("hidden 0", "vision");
+        _sut.Grid.GetTile(new Vector2Int(0, 0), false)!.IsVisibleTo(CoreTestData.Uee).Should().BeTrue();
+        _sut.Grid.GetTile(new Vector2Int(0, 0), false)!.IsVisibleTo(CoreTestData.Revelators).Should().BeFalse();
+    }
+
+    [Fact]
     public void MoveUnit_ShouldSeeLeaveMoveAndOccupy_InThatOrder_AndReportTheMove()
     {
         var unit = Unit(CoreTestData.Uee, new Vector2Int(0, 0));

@@ -254,8 +254,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	#region IMapView
 
-	void IMapView.AddVision(Core.Unit unit, IList<Core.Tile> alongTiles) 
-		=> _tileMap.AddVision(unit.ToNode(), alongTiles.Select(tile => tile.ToNode()));
+	void IMapView.HideVision(IList<Core.Tile> hidden) => _tileMap.HideVision(hidden);
+
+	void IMapView.ShowVision(Player player, IList<Core.Tile> revealed) => _tileMap.ShowVision(player, revealed);
 
 	void IMapView.HideOccupation(Core.Entity entity, IList<Core.Tile> left)
 	{
@@ -799,15 +800,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			? ValidationResult.Valid 
 			: ValidationResult.Invalid("Cannot execute actions for another player.");
 
-	private void UpdateVision()
-	{
-		_tileMap.ClearVision();
-		
-		var entities = Entities.GetEntities();
-		foreach (var entity in entities) 
-			_tileMap.AddVision(entity);
-	}
-
 	private void ResetLines()
 	{
 		foreach (var node in _lines.GetChildren())
@@ -861,14 +853,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		}
 	}
 
-	protected override void OnPhaseStarted(int turn, TurnPhase phase)
-	{
-		base.OnPhaseStarted(turn, phase);
-
-		if (phase.Equals(TurnPhase.Action))
-			UpdateVision();
-	}
-
 	protected override void OnActionStarted(ActorNode actor)
 	{
 		base.OnActionStarted(actor);
@@ -877,13 +861,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			return;
 		
 		ExecuteEntitySelection(actor);
-	}
-
-	protected override void OnActionEnded(ActorNode actor)
-	{
-		base.OnActionEnded(actor);
-
-		UpdateVision();
 	}
 
 	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? occupants)

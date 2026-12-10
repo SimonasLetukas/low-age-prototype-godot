@@ -182,9 +182,27 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
    local player); `GameContext` moves to core; `EventBus` subscribers switch to domain events one by one, then `EventBus` is deleted;
    `HasPendingDeferredEvents` and the `Turns` adapter's deferral are removed. High risk (ordering).
    Status (2026-12-10): done — the turn flow, map and pathfinding are in the core `Game`, notifications are synchronous
-   core domain events, `EventBus` is deleted, and events are applied by `Game.Apply(event, IGameHost)`; the host
-   (`ClientGame`) still dispatches ability execution, entity placement and game lost to the views; their rules are
-   core now (abilities, placement, birth) and the dispatch moves into `Game.Apply` next (before step 7).
+   core domain events, `EventBus` is deleted, and events are applied by `Game.Apply(event, IGameHost)`, including
+   ability execution, entity creation and placement, and a lost game; the host (`ClientGame`) only shows them.
+6b. **Rules still driven by the engine** (audit 2026-12-10, before step 7). Each is one PR, behaviour-preserving
+   unless noted:
+   1. ✔ vision: the core game sees anew at the action phase's start and after each action, and units see along their
+      path (`GameMap.UpdateVision`/`AddVision`); rule options (line of sight, initiative ties, same team combat)
+      are `IGameOptions` (`Config` on a client).
+   2. notifications forwarded by nodes: income at a phase's start (`Resources`), cooldowns and durations
+      (`EndsAtNode`), triggers (`TriggerHandlerNode`), abilities' phase/action/destruction notifications
+      (`ActiveAbilityNode`, `PassiveNode`), restoring movement (`UnitNode.OnPhaseStarted`) and the turn flow
+      hearing about destroyed actors (`Turns`). The core objects subscribe themselves at the moments their nodes
+      do now: handlers run per entity in creation order (entity, each ability's cooldown then the ability, each
+      behaviour's duration then the behaviour), after the game-level ones.
+   3. initiative order (`Entities.GetActorsSortedByInitiative`) and placing the starting entities
+      (`Entities.SetupStartingEntities`).
+   4. map initialization: tiles, pathfinding and points are created over several frames by `Tiles`/`ClientMap`;
+      the core needs an initialization that runs at once (headless) or in steps (the engine).
+   5. attack targeting (`ActorNode`/`UnitNode` attack target tiles, reach, `EntityNode.CanBeTargetedBy`), which
+      validates players' actions.
+   6. destruction (see "Follow-ups"), expected to change baselines: the current results depend on frame timing
+      (even extra logging changed 14 of 20 replays when tried), and a headless game has no frames.
 7. **Headless runner.** Run `Game`s from a save or a scripted scenario without Godot, one per perspective, with an
    in-process relay: core-level save replay (fast, in `dotnet test`), scenario builders, then the random-player bot
    (a `Game` plus an AI controller).

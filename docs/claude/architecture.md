@@ -443,6 +443,10 @@ Plan / status:
     tiles of placed entities (`IMapView` given with `Game.CreateMap`). The game owns the `EffectContext` (core
     `EffectHost`) and the ability services; entity nodes follow `Entity.Placing`/`Placed`/`Actor.Rotated` and read
     their build progress view from the core's (`Behaviours.ViewOf`).
+  - ✔ vision in the core game: the game sees anew (`GameMap.UpdateVision`, registry order) when the action phase
+    starts and after each action, and a moving unit sees along its path (`GameMap.AddVision`); the map view only
+    shows hidden/revealed tiles (`IMapView.HideVision`/`ShowVision`). Rule options are `IGameOptions` (line of
+    sight, deterministic initiative, same team combat), `Config` on a client.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

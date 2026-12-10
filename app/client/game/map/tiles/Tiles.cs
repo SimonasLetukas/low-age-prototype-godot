@@ -444,41 +444,37 @@ public partial class Tiles : Node2D
     public void RevealMap(bool to) => _fog.Visible = to is false;
 
     /// <summary>
-    /// Adds what an actor sees (along the path it moves on, if given); see <see cref="Core.Actor.GetVision"/>.
+    /// The tiles were hidden from all players (by the core map): their occupants are hidden and the fog returns.
     /// </summary>
-    public void AddVision(EntityNode entity, IEnumerable<TileInstance>? path = null)
+    public void HideVision(IList<Core.Tile> hidden)
     {
-        if (entity.Entity is not Core.Actor actor || actor.GetVision(path?.Select(tile => tile.Position)) is not 
-                { } vision)
-            return;
-        
-        AddVision(vision.From, vision.Range, actor.Player);
-    }
-
-    public void ClearVision()
-    {
-        Grid.ClearVision(tile => GetInstance(tile).OnHidden());
+        foreach (var tile in hidden)
+            GetInstance(tile).OnHidden();
         
         SetFogCells(_revealedFogPositionsByCurrentPlayer, true);
         _revealedFogPositionsByCurrentPlayer.Clear();
     }
     
-    private void AddVision(IEnumerable<Vector2Int> searchPositions, int visionRange, Player player)
+    /// <summary>
+    /// The tiles were revealed to the player (by the core map): their occupants are revealed if the local player
+    /// sees them, and the local player's fog lifts.
+    /// </summary>
+    public void ShowVision(Player player, IList<Core.Tile> revealed)
     {
         var isCurrentPlayer = player.Equals(Players.Instance.Current);
         var fogToReveal = new List<Vector2I>();
         
-        Grid.AddVision(searchPositions, visionRange, player, Config.Instance.UseLineOfSight, revealedTile =>
+        foreach (var revealedTile in revealed)
         {
             GetInstance(revealedTile).OnRevealed();
 
             if (isCurrentPlayer is false) 
-                return;
+                continue;
             
             var position = revealedTile.Position.ToGodotVector2I();
             fogToReveal.Add(position);
             _revealedFogPositionsByCurrentPlayer.Add(position);
-        });
+        }
         
         SetFogCells(fogToReveal, false);
     }

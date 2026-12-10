@@ -3,7 +3,7 @@ using Godot;
 using Newtonsoft.Json;
 using FileAccess = Godot.FileAccess;
 
-public partial class Config : Node
+public partial class Config : Node, IGameOptions
 {
     public const string SavePath = @"user://config.json";
     public static Config Instance = null!;

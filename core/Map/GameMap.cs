@@ -19,11 +19,13 @@ public class GameMap
     public IPathfinding Pathfinding { get; } = new Pathfinding();
 
     private readonly Blueprint _content;
+    private readonly IGameOptions _options;
 
-    public GameMap(Vector2Int size, Blueprint content)
+    public GameMap(Vector2Int size, Blueprint content, IGameOptions? options = null)
     {
         Size = size;
         _content = content;
+        _options = options ?? new GameOptions();
         Grid = new TileGrid(size, content.Tiles);
 
         Pathfinding.PointAdded += OnPathfindingPointAdded;
@@ -130,7 +132,7 @@ public class GameMap
             .Select(id => Pathfinding.GetPointById(id, unit.Player.Team, unit.Size.X))
             .ToList();
 
-        view.AddVision(unit, Grid.GetDilated(path, unit.Size.X).ToList());
+        AddVision(unit, Grid.GetDilated(path, unit.Size.X).Select(tile => tile.Position), view);
 
         view.HideOccupation(unit, RemoveOccupation(unit));
 
@@ -142,6 +144,33 @@ public class GameMap
 
         unit.CompleteMove(movementSpent);
         return movementSpent;
+    }
+
+    /// <summary>
+    /// Vision is seen anew: every tile is hidden, then each actor (in the given order) reveals what it sees.
+    /// </summary>
+    public void UpdateVision(IEnumerable<Actor> actors, IMapView view)
+    {
+        var hidden = new List<Tile>();
+        Grid.ClearVision(hidden.Add);
+        view.HideVision(hidden);
+
+        foreach (var actor in actors)
+            AddVision(actor, null, view);
+    }
+
+    /// <summary>
+    /// The actor reveals what it sees to its player (also along the path it moves on, if given); see
+    /// <see cref="Actor.GetVision"/>.
+    /// </summary>
+    public void AddVision(Actor actor, IEnumerable<Vector2Int>? alongPath, IMapView view)
+    {
+        if (actor.GetVision(alongPath) is not { } vision)
+            return;
+
+        var revealed = new List<Tile>();
+        Grid.AddVision(vision.From, vision.Range, actor.Player, _options.UseLineOfSight, revealed.Add);
+        view.ShowVision(actor.Player, revealed);
     }
 
     private void OnPathfindingPointAdded(Point point)

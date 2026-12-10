@@ -59,7 +59,7 @@ public partial class GameNode : Node2D
         // Composition root of the game's state and services. Created before any child's _Ready (children are readied
         // first), so they can already use the context.
         var players = Players.Instance.GetAll().ToList();
-        Game = new Core.Game(ContentData.Instance.Blueprint, players, GetPerspective());
+        Game = new Core.Game(ContentData.Instance.Blueprint, players, GetPerspective(), Config.Instance);
         
         GetNode<Turns>(nameof(Turns)).SetGame(Game);
         GetNode<Map>(nameof(Map)).SetGame(Game);
