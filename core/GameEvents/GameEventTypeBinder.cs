@@ -2,7 +2,7 @@ using System.Reflection;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 /// <summary>
 /// Restricts and stabilizes the <c>$type</c> names used when (de)serializing game events (network messages and saves).

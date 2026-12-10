@@ -1,4 +1,4 @@
-namespace LowAgeCore.Common;
+namespace LowAgeCore;
 
 public readonly record struct ValidationResult(
     bool IsValid,
