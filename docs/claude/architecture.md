@@ -72,8 +72,8 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> map/enti
 - `GameNode` (shared base of `ClientGame`/`ServerGame`) holds `Events`, serialization (`EventToString`/`StringToEvent` via `GameNode.EventSerializer`,
   see "Event serialization" below) and the **ordered event queue**: saved events (`LoadGame`) and live events
   (`EnqueueGameEvent`, client only) are executed by `ExecutePendingEvents` in `_Process`, in order, in time-sliced
-  batches (`Iterate.Allowed`), never past `MapCreatedEvent` before `Initialized`, and never while
-  `Turns.HasPendingDeferredEvents` (see turn flow below). Saved events always finish (`SaveLoadingFinished`) before
+  batches (`Iterate.Allowed`), never past `MapCreatedEvent` before `Initialized` (turn flow notifications are
+  synchronous, see turn flow below). Saved events always finish (`SaveLoadingFinished`) before
   live ones run. The server still executes its (coordination-only) events immediately on receipt.
 - `ClientGame.ExecuteGameEvent` and `ServerGame.ExecuteGameEvent` are `switch`es on event type — **a new event type
   must be added to whichever switch needs it** (both, often).
@@ -83,8 +83,8 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> map/enti
   server must aggregate all players first (planning end, action end, entity placement conflicts).
 - Determinism: `InitializationCompletedEvent` carries `SharedRandom` seed. Rules must only use `SharedRandom`, and
   must not depend on frame timing, dictionary ordering of unordered sets, or local-only state (e.g. which player is
-  "current") when computing shared outcomes. Frame-timing traps found so far: deferred turn-flow events (guarded by
-  the event queue) and `QueueFree`d nodes still being children until the end of the frame (rule queries such as
+  "current") when computing shared outcomes. Frame-timing traps found so far: deferred turn-flow events (removed: they
+  are synchronous now) and `QueueFree`d nodes still being children until the end of the frame (rule queries such as
   `Behaviours.GetAll` skip `IsQueuedForDeletion()`). The save replay `-CheckLiveDelivery` check detects new ones. Some executions must run for one player only (e.g. the owner requests
   the execution, every peer executes the focus) — see abilities diagram notes.
 - Saves: `ClientGame.SaveGame()` writes `user://saves/<GameId>.save` (`Save` = game id, map, players, list of
@@ -136,13 +136,13 @@ Turn 0 is initialization only. Then per turn:
    emits `ActionEndedResponseEvent` → next actor. Empty queue → next planning phase.
 
 `EventBus.PhaseStarted/PhaseEnded/ActionStarted/ActionEnded` are the hooks most rules (cooldowns, durations, requeues,
-passives) react to. **`PhaseStarted` and `ActionStarted` are raised deferred** (`CallDeferred`, end of frame), while
-`PhaseEnded`/`ActionEnded` are synchronous. If another game event were executed in the same frame after a phase/action
-change, it would run *before* the new phase's handlers (income, requeues, cooldown ticks), and whether that happens
-would depend on frame timing / network packet batching — different per client (desync) and between live play and
-save loading. The event queue therefore stops while `Turns.HasPendingDeferredEvents` (live and loading alike, fixed
-2026-12-06; verified by the save replay `-CheckLiveDelivery` check). The core refactor should make event application
-fully synchronous so this guard becomes unnecessary.
+passives) react to. All four are **synchronous**: they run when the core `TurnFlow` raises them, inside the game
+event that changes the phase or action. Until core step 6 (2026-12-10), `PhaseStarted` and `ActionStarted` were
+deferred to the end of the frame and the event queue waited for them (`HasPendingDeferredEvents`, added 2026-12-06
+against frame-timing desyncs). Making them synchronous changed two orders, neither visible in the verification saves:
+when the action phase starts, its `PhaseStarted` handlers (durations ending, income, requeues) now run *before* the
+initiative queue is built; and with an empty queue (or turn 0) the action phase's `PhaseStarted` now runs before its
+`PhaseEnded` instead of after it.
 
 ## Client composition (`app/client/game`)
 

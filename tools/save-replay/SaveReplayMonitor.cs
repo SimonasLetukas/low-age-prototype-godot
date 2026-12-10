@@ -100,8 +100,7 @@ public partial class SaveReplayMonitor : Node
             return;
         }
 
-        var turns = game.GetNodeOrNull<Turns>(nameof(Turns));
-        if (game.PendingEventCount == 0 && turns?.HasPendingDeferredEvents is false)
+        if (game.PendingEventCount == 0)
             _framesSinceFinished = 0;
     }
 

@@ -55,9 +55,9 @@ Facts that shape the design:
 - **The server does not simulate.** Map, entities and tiles exist only on clients; the save replay runs the client
   path headlessly. This migration keeps it that way (decision 5).
 - **Rule order comes from node lifecycle today.** `EventBus` handlers run in subscription order, and nodes subscribe
-  in `_Ready`, i.e. in creation order (`PhaseStarted` has 10 subscriber files, `EntityDestroyed` 9). `Turns` defers
-  `PhaseStarted`/`ActionStarted` to the end of the frame, and the event queue waits for them
-  (`HasPendingDeferredEvents`). Destroyed entities/behaviours are `QueueFree`d and filtered out of queries until freed.
+  in `_Ready`, i.e. in creation order (`PhaseStarted` has 10 subscriber files, `EntityDestroyed` 9). `Turns`
+  deferred `PhaseStarted`/`ActionStarted` to the end of the frame, and the event queue waited for them
+  (`HasPendingDeferredEvents`; removed in step 6, the notifications are synchronous now). Destroyed entities/behaviours are `QueueFree`d and filtered out of queries until freed.
 - **Some rules read the local player** (`Players.Instance.Current`, 12 uses in `app/shared/game`), in three kinds:
   *intents* (only the owner requests execution, requeues, ends its action: `ActiveAbilityNode`, `PassiveNode`,
   `TurnFlow`), *own plans applied early* (the owner applies its reservation — action, consumable resources, build

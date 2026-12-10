@@ -126,7 +126,7 @@ public partial class GameNode : Node2D
             SaveLoadingFinished();
         }
 
-        if (_pendingEvents.Count == 0 || Turns.HasPendingDeferredEvents)
+        if (_pendingEvents.Count == 0)
             return;
 
         // Map initialization takes several frames; events after MapCreatedEvent rely on it (e.g. entity lookups).
@@ -156,9 +156,6 @@ public partial class GameNode : Node2D
                 SaveLoadingFinished();
                 break; // Live events (if any) only after loading has fully finished
             }
-
-            if (Turns.HasPendingDeferredEvents)
-                break;
         }
     }
 
