@@ -27,21 +27,24 @@ public abstract partial class ActiveAbilityNode<
     private ActiveAbilityLifecycle<TActivationRequest, TFocus>? _lifecycle;
     
     private TurnFlow<Core.Actor> _turnFlow = null!;
+    private EntityRegistry _registry = null!;
+
     public override void _Ready()
     {
         base._Ready();
         
         _turnFlow = Context.TurnFlow;
+        _registry = Context.EntityRegistry;
         _turnFlow.PhaseEnded += OnPhaseEnded;
         _turnFlow.ActionEnded += OnCoreActionEnded;
-        EventBus.Instance.EntityDestroyed += OnOwnerActorDestroyed;
+        _registry.EntityDestroyed += OnCoreOwnerActorDestroyed;
     }
 
     public override void _ExitTree()
     {
         _turnFlow.PhaseEnded -= OnPhaseEnded;
         _turnFlow.ActionEnded -= OnCoreActionEnded;
-        EventBus.Instance.EntityDestroyed -= OnOwnerActorDestroyed;
+        _registry.EntityDestroyed -= OnCoreOwnerActorDestroyed;
 
         if (_lifecycle is not null)
         {
@@ -190,6 +193,9 @@ public abstract partial class ActiveAbilityNode<
 
     private void OnFocusRemoved(TFocus focus) => FocusRemoved(focus);
     
+    private void OnCoreOwnerActorDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+        => OnOwnerActorDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
+
     private void OnOwnerActorDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
     {
         if (entity is not ActorNode actor)

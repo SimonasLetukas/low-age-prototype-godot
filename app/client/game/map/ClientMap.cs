@@ -68,8 +68,8 @@ public partial class ClientMap : Map, IMapQueries
 		Pathfinding.FinishedInitializing += OnPathfindingFinishedInitializing;
 		Pathfinding.PointAdded += OnPathfindingPointAdded;
 		Pathfinding.PointRemoved += OnPathfindingPointRemoved;
-		EventBus.Instance.EntityPlaced += OnEntityPlaced;
-		EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
+		Game.Entities.EntityPlaced += OnCoreEntityPlaced;
+		Game.Entities.EntityDestroyed += OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
 		EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
 	}
@@ -83,8 +83,8 @@ public partial class ClientMap : Map, IMapQueries
 		Pathfinding.FinishedInitializing -= OnPathfindingFinishedInitializing;
 		Pathfinding.PointAdded -= OnPathfindingPointAdded;
 		Pathfinding.PointRemoved -= OnPathfindingPointRemoved;
-		EventBus.Instance.EntityPlaced -= OnEntityPlaced;
-		EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
+		Game.Entities.EntityPlaced -= OnCoreEntityPlaced;
+		Game.Entities.EntityDestroyed -= OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
 		EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
 		
@@ -981,6 +981,8 @@ public partial class ClientMap : Map, IMapQueries
 			_tileMap.Elevatable.ClearAvailableTiles(true);
 	}
 
+	private void OnCoreEntityPlaced(Core.Entity entity) => OnEntityPlaced(entity.ToNode());
+
 	private void OnEntityPlaced(EntityNode entity) => AddOccupation(entity);
 
 	private void OnEntitiesMovementFinished(EntityNode entity)
@@ -1001,6 +1003,9 @@ public partial class ClientMap : Map, IMapQueries
 		UpdateLines();
 	}
 	
+	private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+	    => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
+
 	private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
 	{
 		if (Entities.IsEntitySelected(entity))

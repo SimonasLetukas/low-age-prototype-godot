@@ -9,12 +9,17 @@ public partial class Map : Node2D, ITurnQueries
 	public TurnPhase CurrentPhase { get; private set; } = null!;
 	public ActorNode? ActorInAction { get; private set; }
 	
+	protected Core.Game Game { get; private set; } = null!;
 	private TurnFlow<Core.Actor> _turnFlow = null!;
 
 	/// <summary>
 	/// Called by <see cref="GameNode"/> when it creates the core game (before this node is ready).
 	/// </summary>
-	public void SetTurnFlow(TurnFlow<Core.Actor> turnFlow) => _turnFlow = turnFlow;
+	public void SetGame(Core.Game game)
+	{
+		Game = game;
+		_turnFlow = game.Turns;
+	}
 
 	public override void _Ready()
 	{

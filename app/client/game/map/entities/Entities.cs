@@ -629,7 +629,6 @@ public partial class Entities : Node2D, IEntityQueries
         if (entity.IsCandidate())
             OnCandidatePlacementCancelled(entity);
         
-        EventBus.Instance.RaiseEntityDestroyed(entity, source, triggersOnDeathBehaviours);
 
         _renderers.UnregisterRenderer(entity.Renderer);
 

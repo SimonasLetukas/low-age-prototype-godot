@@ -42,16 +42,19 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComp
     private EntityNode OwnerEntity { get; set; } = null!;
 
     private TurnFlow<Core.Actor> _turnFlow = null!;
+    private EntityRegistry _registry = null!;
+
     public override void _Ready()
     {
         base._Ready();
 
         _turnFlow = OwnerEntity.Context.TurnFlow;
+        _registry = OwnerEntity.Context.EntityRegistry;
         _turnFlow.PhaseStarted += OnPhaseStarted;
         _turnFlow.PhaseEnded += OnPhaseEnded;
         _turnFlow.ActionStarted += OnCoreActionStarted;
         _turnFlow.ActionEnded += OnCoreActionEnded;
-        EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
+        _registry.EntityDestroyed += OnCoreEntityDestroyed;
     }
 
     public override void _ExitTree()
@@ -60,7 +63,7 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComp
         _turnFlow.PhaseEnded -= OnPhaseEnded;
         _turnFlow.ActionStarted -= OnCoreActionStarted;
         _turnFlow.ActionEnded -= OnCoreActionEnded;
-        EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
+        _registry.EntityDestroyed -= OnCoreEntityDestroyed;
 
         if (EndsAt is not null)
         {
@@ -122,6 +125,9 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComp
         if (actor.Equals(OwnerEntity))
             EndsAt.OnOwnerActionEnded();
     }
+
+    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+        => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
 
     private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
     {

@@ -23,6 +23,12 @@ public class EntityRegistry
     /// <summary>An actor of the game was healed.</summary>
     public event Action<Actor, int> ActorHealed = delegate { };
 
+    /// <summary>An entity of the game was destroyed (by the source, if any; see <see cref="Entity.Destroyed"/>).</summary>
+    public event Action<Entity, Entity?, bool> EntityDestroyed = delegate { };
+
+    /// <summary>An entity of the game was placed on the map.</summary>
+    public event Action<Entity> EntityPlaced = delegate { };
+
     public IEnumerable<Entity> All => _entitiesById.Values;
     public int Count => _entitiesById.Count;
 
@@ -62,6 +68,9 @@ public class EntityRegistry
 
     private void StartRelaying(Entity entity)
     {
+        entity.Destroyed += OnEntityDestroyed;
+        entity.Placed += OnEntityPlaced;
+
         if (entity is not Actor actor)
             return;
 
@@ -72,6 +81,9 @@ public class EntityRegistry
 
     private void StopRelaying(Entity entity)
     {
+        entity.Destroyed -= OnEntityDestroyed;
+        entity.Placed -= OnEntityPlaced;
+
         if (entity is not Actor actor)
             return;
 
@@ -87,6 +99,11 @@ public class EntityRegistry
         => FinalDamageDone(to, from, amount, type);
 
     private void OnHealed(Actor actor, int amount) => ActorHealed(actor, amount);
+
+    private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+        => EntityDestroyed(entity, source, triggersOnDeathBehaviours);
+
+    private void OnEntityPlaced(Entity entity) => EntityPlaced(entity);
 
     public Entity? GetById(Guid instanceId) => _entitiesById.GetValueOrDefault(instanceId);
 

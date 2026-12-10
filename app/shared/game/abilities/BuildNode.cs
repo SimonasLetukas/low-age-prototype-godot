@@ -32,12 +32,12 @@ public partial class BuildNode : ActiveAbilityNode<
     {
         base._Ready();
 
-        EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
+        Context.EntityRegistry.EntityDestroyed += OnCoreEntityDestroyed;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
+        Context.EntityRegistry.EntityDestroyed -= OnCoreEntityDestroyed;
         
         base._ExitTree();
     }
@@ -332,6 +332,9 @@ public partial class BuildNode : ActiveAbilityNode<
 
     private IList<Payment> GetNonConsumableStockpile() => Context.Resources.GetNonConsumableResources(
         Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player));
+
+    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+        => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
 
     private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
     {

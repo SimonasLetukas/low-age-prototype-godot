@@ -23,7 +23,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `ContentData` | Reads `res://data/data.json` into `Blueprint`; holds the current `Save`. `GetEntityBlueprintById` |
 | `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
 | `Config` | User settings persisted to `user://` |
-| `EventBus` | Global C# events for game-rule notifications only (entity placed/revealed/destroyed, unit moved, pathfinding/high-ground updates, game lost). Commands are direct service calls; client view events are in `ClientState`. Being replaced by per-game core domain events: resource changes are `IResourceService` events (`ResourceLedger`), damage/heal are `EntityRegistry` events relayed from its actors |
+| `EventBus` | Global C# events for the remaining notifications (entity revealed, unit moved, pathfinding/high-ground updates, game lost). Commands are direct service calls; client view events are in `ClientState`. Being replaced by per-game core domain events: resource changes are `IResourceService` events (`ResourceLedger`), damage/heal are `EntityRegistry` events relayed from its actors |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
 | `GameMetrics` | Per-player stats tracking (damage, healing, ...); `ClientGame` calls `TrackGame`/`StopTracking` with its context |
@@ -364,6 +364,10 @@ Plan / status:
     actors). Its notifications are synchronous (no more `HasPendingDeferredEvents`) and subscribers use them directly
     through `GameContext.TurnFlow` (the `EventBus` phase/action/initiative events were removed); nodes that subscribe
     in `_Ready` get their owner before `AddChild` (abilities, `EndsAtNode`), `Map` gets the flow from `GameNode`.
+  - ✔ entity placed/destroyed as domain events: `EntityRegistry.EntityPlaced` (core `Entity.Placed`, raised by
+    `TryPlace`) and `EntityRegistry.EntityDestroyed` (relayed from `Entity.Destroyed`, so its handlers now run before
+    the entity view's own destruction handling — no replay difference); the `EventBus` events were removed. `Map`
+    holds the core `Game` (`SetGame`).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

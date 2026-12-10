@@ -1,4 +1,5 @@
 using FluentAssertions;
+using LowAgeCommon;
 
 namespace LowAgeTests.Core;
 
@@ -118,5 +119,21 @@ public class EntityRegistryTests
         log.Should().Equal(
             $"raw 2 to {CoreTestData.Uee.StableId} from {CoreTestData.Revelators.StableId}",
             "healed 1");
+    }
+
+    [Fact]
+    public void Registry_ShouldRelayPlacementAndDestructionOfItsEntities()
+    {
+        var sut = new EntityRegistry();
+        var unit = (LowAgeCore.Unit)sut.Create(UnitWithInitiative(), CoreTestData.Uee, Guid.NewGuid());
+        var log = new List<string>();
+        sut.EntityPlaced += _ => log.Add("placed");
+        sut.EntityDestroyed += (_, source, triggers) => log.Add($"destroyed by {source is null} {triggers}");
+
+        unit.ForceCandidate(Vector2Int.Zero, 1);
+        unit.TryPlace();
+        unit.Destroy(null, false);
+
+        log.Should().Equal("placed", "destroyed by True False");
     }
 }

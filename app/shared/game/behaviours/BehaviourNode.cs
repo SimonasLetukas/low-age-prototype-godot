@@ -62,7 +62,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
         InitializeTriggers();
 
         CurrentDuration.Completed += OnDurationEnded;
-        EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
+        Context.EntityRegistry.EntityDestroyed += OnCoreEntityDestroyed;
     }
 
     /// <summary>
@@ -73,7 +73,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     public override void _ExitTree()
     {
         CurrentDuration.Completed -= OnDurationEnded;
-        EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
+        Context.EntityRegistry.EntityDestroyed -= OnCoreEntityDestroyed;
 
         DisposeTriggers();
         Behaviour.Ended -= OnEnded;
@@ -123,6 +123,9 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     private void OnDurationEnded(EndsAtNode duration) => Behaviour.OnDurationEnded();
 
     private void OnTriggered() => Behaviour.OnTriggered();
+
+    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+        => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
 
     private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
     {

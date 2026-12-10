@@ -17,6 +17,7 @@ public sealed class TriggerHandlerNode : IDisposable
 
     private readonly IResourceService _resources;
 
+    private readonly EntityRegistry _registry;
     private readonly TurnFlow<Core.Actor> _turnFlow;
 
     private TriggerHandlerNode(Trigger trigger, GameContext context)
@@ -26,8 +27,9 @@ public sealed class TriggerHandlerNode : IDisposable
         _handler.Triggered += OnTriggered;
         
         _turnFlow = context.TurnFlow;
+        _registry = context.EntityRegistry;
         _turnFlow.PhaseStarted += OnPhaseStarted;
-        EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
+        _registry.EntityDestroyed += OnCoreEntityDestroyed;
         _resources = context.Resources;
         _resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
     }
@@ -38,7 +40,7 @@ public sealed class TriggerHandlerNode : IDisposable
             return;
         
         _turnFlow.PhaseStarted -= OnPhaseStarted;
-        EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
+        _registry.EntityDestroyed -= OnCoreEntityDestroyed;
         _resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
         _handler.Triggered -= OnTriggered;
 
@@ -69,6 +71,9 @@ public sealed class TriggerHandlerNode : IDisposable
     public TriggerHandlerNode With(EntityNode entitySource) => this;
 
     private void OnPhaseStarted(int turn, TurnPhase phase) => _handler.OnPhaseStarted(phase);
+
+    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+        => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
 
     private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours) 
         => _handler.OnEntityDestroyed(entity.Entity);

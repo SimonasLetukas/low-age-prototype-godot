@@ -55,6 +55,7 @@ public partial class GameMetrics : Node
         _context.EntityRegistry.RawDamageDone += OnRawDamageDone;
         _context.EntityRegistry.FinalDamageDone += OnFinalDamageDone;
         _context.EntityRegistry.ActorHealed += OnActorHealed;
+        _context.EntityRegistry.EntityDestroyed += OnCoreEntityDestroyed;
     }
 
     public void StopTracking(GameContext context)
@@ -70,6 +71,7 @@ public partial class GameMetrics : Node
         _context.EntityRegistry.RawDamageDone -= OnRawDamageDone;
         _context.EntityRegistry.FinalDamageDone -= OnFinalDamageDone;
         _context.EntityRegistry.ActorHealed -= OnActorHealed;
+        _context.EntityRegistry.EntityDestroyed -= OnCoreEntityDestroyed;
         _context = null;
     }
 
@@ -105,7 +107,6 @@ public partial class GameMetrics : Node
     public override void _ExitTree()
     {
         EventBus.Instance.UnitMoved -= OnUnitMoved;
-        EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
         if (_context is not null)
             StopTracking(_context);
         
@@ -115,7 +116,6 @@ public partial class GameMetrics : Node
     private void ConnectSignals()
     {
         EventBus.Instance.UnitMoved += OnUnitMoved;
-        EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
     }
 
     private static bool RowIsAlreadySaved(MetricsRow row, string path)
@@ -397,6 +397,9 @@ public partial class GameMetrics : Node
         row.HealingDone += amount;
     }
     
+    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+        => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
+
     private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
     {
         if (source is null || source.Equals(entity))

@@ -17,6 +17,9 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// </summary>
     public event Action<Entity, Entity?, bool> Destroyed = delegate { };
 
+    /// <summary>The entity was placed on the map.</summary>
+    public event Action<Entity> Placed = delegate { };
+
     /// <summary>A behaviour was put on the entity (before it is stacked and started).</summary>
     public event Action<Behaviour> BehaviourAttached = delegate { };
 
@@ -173,6 +176,7 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         }
 
         Lifecycle.MarkPlaced();
+        Placed(this);
         return true;
     }
 

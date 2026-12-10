@@ -28,19 +28,12 @@ public partial class EventBus : Node
 
     #region Events
 
-    public event Action<EntityNode> EntityPlaced = delegate { };
-    public void RaiseEntityPlaced(EntityNode entity) => EntityPlaced(entity);
-
     public event Action<EntityNode, bool> EntityRevealedUpdated = delegate { };
     public void RaiseEntityRevealedUpdated(EntityNode entity, bool isRevealed) => EntityRevealedUpdated(entity, isRevealed);
 
     public event Action<UnitNode, float> UnitMoved = delegate { };
     public void RaiseUnitMoved(UnitNode unit, float movementSpent) => UnitMoved(unit, movementSpent);
 
-    public event Action<EntityNode, EntityNode?, bool> EntityDestroyed = delegate { };
-    public void RaiseEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours) 
-        => EntityDestroyed(entity, source, triggersOnDeathBehaviours);
-    
     public event Action<IPathfindingUpdatable, bool> PathfindingUpdating = delegate { };
     public void RaisePathfindingUpdating(IPathfindingUpdatable data, bool isAdded) => PathfindingUpdating(data, isAdded);
 

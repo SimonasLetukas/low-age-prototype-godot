@@ -39,7 +39,7 @@ public partial class PassiveNode : AbilityNode<
         if (Blueprint.PeriodicSearchEffect is not null)
             Context.TrackedEntitiesByPassiveAbility[this] = _periodicEffectTrackedEntities;
 
-        EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
+        Context.EntityRegistry.EntityDestroyed += OnCoreEntityDestroyed;
         EventBus.Instance.UnitMoved += OnUnitMoved;
         _turnFlow = Context.TurnFlow;
         _turnFlow.ActionEnded += OnCoreActionEnded;
@@ -49,7 +49,7 @@ public partial class PassiveNode : AbilityNode<
 
     public override void _ExitTree()
     {
-        EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
+        Context.EntityRegistry.EntityDestroyed -= OnCoreEntityDestroyed;
         EventBus.Instance.UnitMoved -= OnUnitMoved;
         _turnFlow.ActionEnded -= OnCoreActionEnded;
         _turnFlow.PhaseStarted -= OnPhaseStarted;
@@ -350,6 +350,9 @@ public partial class PassiveNode : AbilityNode<
         }
     }
     
+    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+        => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
+
     private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
     {
         if (entity.Equals(OwnerActor) is false)

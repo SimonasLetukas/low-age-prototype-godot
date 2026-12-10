@@ -224,7 +224,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         if (Entity.TryPlace() is false)
             return false;
         
-        EventBus.Instance.RaiseEntityPlaced(this);
         UpdateVisuals();
         
         if (HasCost is false)

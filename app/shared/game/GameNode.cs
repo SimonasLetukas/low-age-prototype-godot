@@ -62,7 +62,7 @@ public partial class GameNode : Node2D
         Game = new Core.Game(ContentData.Instance.Blueprint, players, GetPerspective());
         
         GetNode<Turns>(nameof(Turns)).SetGame(Game);
-        GetNode<Map>(nameof(Map)).SetTurnFlow(Game.Turns);
+        GetNode<Map>(nameof(Map)).SetGame(Game);
         Context = CreateContext(Game);
         GetNode<Resources>(nameof(Resources)).Initialize(Game.Resources, Context);
     }
