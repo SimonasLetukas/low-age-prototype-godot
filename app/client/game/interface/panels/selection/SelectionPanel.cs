@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Entities;
 using LowAgeCommon;
-using LowAgeData.Domain.Researches;
 
 public partial class SelectionPanel : Control
 {

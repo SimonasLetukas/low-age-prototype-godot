@@ -1,4 +1,4 @@
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 /// <summary>
 /// One-way flow of an entity: <see cref="EntityLifecycleState.InPlacement"/> → <see cref="EntityLifecycleState.Candidate"/>

@@ -1,6 +1,4 @@
-using LowAgeCore.Players;
-
-namespace LowAgeCore.Turns;
+namespace LowAgeCore;
 
 /// <summary>
 /// An entity that takes turns in the action phase (has a place in the initiative queue).
