@@ -6,6 +6,7 @@ namespace LowAgeTests.Core;
 /// <summary>
 /// The core entity registry and the initiative order over core actors.
 /// </summary>
+[Collection(SharedRandomCollection.Name)]
 public class EntityRegistryTests
 {
     private static Data.Unit UnitWithInitiative() => CoreTestData.Blueprint.Entities.Units.First(u =>

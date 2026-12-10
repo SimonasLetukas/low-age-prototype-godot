@@ -8,6 +8,7 @@ using Game = LowAgeCore.Game;
 /// <summary>
 /// Applying game events to the core game: the core rules it applies itself and what it hands to its host.
 /// </summary>
+[Collection(SharedRandomCollection.Name)]
 public class GameApplyTests
 {
     private readonly Game _sut = new(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators],
