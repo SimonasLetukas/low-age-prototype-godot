@@ -405,6 +405,14 @@ Plan / status:
     creates the focus, pays its non-consumable cost step by step and gains the research. Paying a non-consumable
     step is `Ability.PayNonConsumableStep` (the lifecycle uses it too; its unused owner/resources parameters were
     removed). `ResearchNode` keeps the queue plumbing and the selection/progress texts.
+  - ✔ build ability rules in the core: core `Build` validates (`AbilityValidator.BuildableEntityCanBePlaced` is core;
+    `AbilityValidatorNode` was removed), joins/leaves as helper (a candidate nobody builds is destroyed and its cost
+    refunded), pays the consumable cost, fixes the helpers' efficiency for an execution and advances the build
+    progress. The buildable's helpers are core abilities (`Buildable<Ability>`), it advances itself
+    (`Buildable.UpdateProgress`) and raises `ProgressUpdated`/`Completed`/`HelpersChanged`; `BuildableNode` forwards
+    them (the actor's vitals and completion are still node-side) and refreshes its description. The entity's build
+    progress is `Entity.CreationProgress` (mirrored from the node, which clears it for entities without cost and on
+    completion).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

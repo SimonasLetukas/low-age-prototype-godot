@@ -8,17 +8,17 @@ using Newtonsoft.Json;
 public partial class BuildableNode : BehaviourNode
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/BuildableNode.tscn";
-    public static BuildableNode InstantiateAsChild(Buildable<BuildNode> behaviour, Node parentNode, EntityNode parentEntity) 
+    public static BuildableNode InstantiateAsChild(Buildable<Core.Ability> behaviour, Node parentNode, EntityNode parentEntity) 
         => InstantiateAsChild<BuildableNode>(ScenePath, behaviour, parentNode, parentEntity);
 
     public event Action<(int DeltaGainedHealth, int DeltaGainedShields)> Updated = delegate { };
     public event Action Completed = delegate { };
     
-    public Dictionary<BuildNode, float> Helpers => Progress.Helpers;
+    public Dictionary<Core.Ability, float> Helpers => Progress.Helpers;
     public List<Payment> TotalCost => Progress.TotalCost;
     public IReadOnlyList<Payment> PaidSoFar => Progress.PaidSoFar;
 
-    public Buildable<BuildNode> Progress => (Buildable<BuildNode>)Behaviour;
+    public Buildable<Core.Ability> Progress => (Buildable<Core.Ability>)Behaviour;
     private Buildable Blueprint => Progress.Blueprint;
 
     public void SetTotalCost(IList<Payment> cost) => Progress.SetTotalCost(cost);
@@ -26,7 +26,7 @@ public partial class BuildableNode : BehaviourNode
     /// <inheritdoc cref="Buildable{THelper}.CanAddNewHelper"/>
     public bool CanAddNewHelper() => Progress.CanAddNewHelper();
     
-    public int GetRemainingProductionLength(IList<Payment> nonConsumableStockpile, HashSet<BuildNode> skippedHelpers)
+    public int GetRemainingProductionLength(IList<Payment> nonConsumableStockpile, HashSet<Core.Ability> skippedHelpers)
         => Progress.GetRemainingProductionLength(nonConsumableStockpile, skippedHelpers);
 
     public void UpdateDescription(IList<Payment> nonConsumableStockpile)
@@ -47,39 +47,42 @@ public partial class BuildableNode : BehaviourNode
     }
     
     /// <inheritdoc cref="Buildable{THelper}.CalculateEfficiencyFactor"/>
-    public float CalculateEfficiencyFactor(HashSet<BuildNode> skippedHelpers) 
+    public float CalculateEfficiencyFactor(HashSet<Core.Ability> skippedHelpers) 
         => Progress.CalculateEfficiencyFactor(skippedHelpers);
     
-    public void UpdateProgress(IList<Payment> nonConsumableStockpile, float? efficiencyFactor)
+    /// <summary>
+    /// Shows the progress: the actor grows its vitals and completes (still node-side) and the description updates.
+    /// </summary>
+    public override void OnStarted()
     {
-        var maxHealth = 0;
-        var maxShields = 0;
-        if (Parent is ActorNode actor)
-        {
-            maxHealth = actor.HasHealth ? actor.Health!.MaxAmount : 0;
-            maxShields = actor.HasShields ? actor.Shields!.MaxAmount : 0;
-        }
-        
-        var step = Progress.Advance(nonConsumableStockpile, efficiencyFactor, maxHealth, maxShields);
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(BuildableNode), nameof(UpdateProgress), 
-                $"Building progress on {this}: stockpile '{JsonConvert.SerializeObject(nonConsumableStockpile)}', " +
-                $"paid cost '{JsonConvert.SerializeObject(PaidSoFar)}', total cost " +
-                $"'{JsonConvert.SerializeObject(TotalCost)}', helpers {Helpers.Count}, step " +
-                $"'{JsonConvert.SerializeObject(step)}'.");
-        
-        if (step.WasAlreadyComplete)
-        {
-            UpdateDescription(nonConsumableStockpile);
-            Completed();
-            return;
-        }
-
-        Updated((step.DeltaGainedHealth, step.DeltaGainedShields));
-        UpdateDescription(nonConsumableStockpile);
-        
-        if (step.Completed)
-            Completed();
+        Progress.ProgressUpdated += OnProgressUpdated;
+        Progress.Completed += OnProgressCompleted;
+        Progress.HelpersChanged += OnHelpersChanged;
     }
+
+    public override void _ExitTree()
+    {
+        Progress.ProgressUpdated -= OnProgressUpdated;
+        Progress.Completed -= OnProgressCompleted;
+        Progress.HelpersChanged -= OnHelpersChanged;
+        
+        base._ExitTree();
+    }
+
+    private IList<Payment> NonConsumableStockpile => Context.Resources.GetNonConsumableResources(
+        Context.Resources.GetCurrentPlayerStockpile(Parent.Player));
+
+    private void OnProgressUpdated(int deltaGainedHealth, int deltaGainedShields)
+    {
+        Updated((deltaGainedHealth, deltaGainedShields));
+        UpdateDescription(NonConsumableStockpile);
+    }
+
+    private void OnProgressCompleted()
+    {
+        UpdateDescription(NonConsumableStockpile);
+        Completed();
+    }
+
+    private void OnHelpersChanged() => UpdateDescription(NonConsumableStockpile);
 }

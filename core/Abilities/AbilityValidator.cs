@@ -56,6 +56,32 @@ public sealed class AbilityValidator
         }
     }
 
+    /// <summary>
+    /// There is an entity to build, from the selection, that is placed or can be placed where it is.
+    /// </summary>
+    public sealed class BuildableEntityCanBePlaced : IAbilityValidatorItem
+    {
+        public required Entity? Entity { get; init; }
+        public required bool AlreadyPlaced { get; init; }
+        public required IList<Selection<EntityId>> Selection { get; init; }
+
+        public ValidationResult Validate()
+        {
+            if (Entity is null)
+                return ValidationResult.Invalid("There is nothing to build!");
+
+            if (Selection.Any(s => s.Name.Equals(Entity.Blueprint.Id)) is false)
+                return ValidationResult.Invalid("Can only work on something from the available selection.");
+
+            if (AlreadyPlaced)
+                return ValidationResult.Valid;
+
+            return Entity.Lifecycle.CanBePlaced
+                ? ValidationResult.Valid
+                : ValidationResult.Invalid("Cannot be placed here!");
+        }
+    }
+
     public sealed class PlayerHasResearch : IAbilityValidatorItem
     {
         public required Player Player { get; init; }

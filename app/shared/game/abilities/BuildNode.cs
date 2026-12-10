@@ -10,11 +10,11 @@ public partial class BuildNode : ActiveAbilityNode<
         BuildNode.ActivationRequest, 
         BuildNode.PreProcessingResult, 
         BuildFocus>, 
-    INodeFromBlueprint<Build>, IAbilityHasSelection, IAbilityHasTargetArea
+    INodeFromBlueprint<Data.Build>, IAbilityHasSelection, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/BuildNode.tscn";
     private static BuildNode Instance() => CachedResources.Instantiate<BuildNode>(ScenePath);
-    public static BuildNode InstantiateAsChild(Core.Ability core, Build blueprint, Node parentNode, ActorNode owner)
+    public static BuildNode InstantiateAsChild(Core.Ability core, Data.Build blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
         ability.Ability = core;
@@ -26,8 +26,7 @@ public partial class BuildNode : ActiveAbilityNode<
 
     public IList<Selection<EntityId>> Selection { get; private set; } = null!;
     
-    private Build Blueprint { get; set; } = null!;
-    private IShape PlacementArea { get; set; } = null!;
+    private Core.Build Build => (Core.Build)Ability;
 
     public override void _Ready()
     {
@@ -43,28 +42,16 @@ public partial class BuildNode : ActiveAbilityNode<
         base._ExitTree();
     }
 
-    public void SetBlueprint(Build blueprint)
+    public void SetBlueprint(Data.Build blueprint)
     {
         base.SetBlueprint(blueprint);
-        Blueprint = blueprint;
-        PlacementArea = Blueprint.PlacementArea;
-        Selection = Blueprint.Selection;
+        Selection = Build.Selection;
         CasterConsumesAction = blueprint.CasterConsumesAction;
     }
 
-    public bool WholeMapIsTargeted() => PlacementArea is Data.Map 
-                                        && Blueprint.UseWalkableTilesAsPlacementArea is false;
+    public bool WholeMapIsTargeted() => Build.WholeMapIsTargeted;
 
-    public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster)
-    {
-        if (Blueprint.UseWalkableTilesAsPlacementArea && caster is StructureNode structure)
-        {
-            return structure.WalkablePositions;
-        }
-
-        var mapSize = Context.Session.MapSize;
-        return PlacementArea.ToPositions(caster, mapSize);
-    }
+    public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster) => Build.GetTargetPositions();
 
     public IEnumerable<Vector2> GetGlobalPositionsOfFocusedTargets()
     {
@@ -137,18 +124,7 @@ public partial class BuildNode : ActiveAbilityNode<
         if (buildableEntity is null)
             return;
 
-        var creationProgress = buildableEntity.CreationProgress;
-        creationProgress?.Helpers.Remove(this);
-        var nonConsumableStockpile = GetNonConsumableStockpile();
-        creationProgress?.UpdateDescription(nonConsumableStockpile);
-
-        var costOfDestroyedEntity = new List<Payment>();
-        if (buildableEntity.IsCandidate() && creationProgress is not null && creationProgress.Helpers.IsEmpty())
-        {
-            // No one is working on this anymore
-            buildableEntity.Destroy(null); 
-            costOfDestroyedEntity = creationProgress.TotalCost;
-        }
+        var costOfDestroyedEntity = Build.Leave(buildableEntity.Entity);
         
         var focus = FocusQueue.FirstOrDefault(f => f.EntityToBuildId.Equals(buildableEntity.InstanceId));
 
@@ -164,89 +140,19 @@ public partial class BuildNode : ActiveAbilityNode<
             RefundAction();
     }
     
-    protected override ValidationResult ValidateActivation(ActivationRequest request) => AbilityValidator.With([
-            new AbilityValidator.PlayerHasResearch
-            {
-                Research = Context.Research,
-                Player = OwnerActor.Player,
-                ResearchNeeded = Blueprint.ResearchNeeded,
-            },
-            new AbilityValidator.CorrectTurnPhase
-            {
-                CurrentTurnPhase = Context.Turns.CurrentPhase,
-                RequiredTurnPhase = Blueprint.TurnPhase,
-                IsRequeued = request.IsRequeued
-            },
-            new AbilityValidator.ActorHasEnoughAction
-            {
-                ActionEconomy = OwnerActor.ActionEconomy,
-                ActionNeeded = CasterConsumesAction,
-                IsRequeued = request.IsRequeued
-            },
-            new AbilityValidatorNode.BuildableEntityCanBePlaced
-            {
-                Entity = request.EntityToBuild,
-                AlreadyPlaced = request.EntityAlreadyPlaced,
-                Selection = Selection
-            },
-            new AbilityValidator.TargetWithinArea
-            {
-                AvailablePositions = GetTargetPositions(OwnerActor),
-                TargetPositions = request.EntityToBuild?.EntityOccupyingPositions!
-            },
-            new AbilityValidator.HasEnoughConsumableResources
-            {
-                Resources = Context.Resources,
-                UseConsumableResources = request.UseConsumableResources,
-                ConsumableCost = GetCostForSelectedEntity(request.EntityToBuild),
-                Player = OwnerActor.Player
-            },
-            new AbilityValidator.HelpApplicableAndAllowed<BuildNode>
-            {
-                Progress = request.EntityToBuild!.CreationProgress?.Progress,
-                Helper = this,
-                HelpingAllowed = Blueprint.CanHelp,
-                NonConsumableStockpile = GetNonConsumableStockpile(),
-                IsRequeued = request.IsRequeued
-            }
-        ])
-        .Validate();
+    protected override ValidationResult ValidateActivation(ActivationRequest request) 
+        => Build.ValidateActivation(request.EntityToBuild?.Entity, request.EntityAlreadyPlaced, request.IsRequeued,
+            request.UseConsumableResources, CasterConsumesAction);
 
     protected override AbilityReservationResult HandleReservation(ActivationRequest request)
     {
-        if (Log.DebugEnabled)
-            Log.Info(nameof(BuildNode), nameof(HandleReservation), 
-                $"{OwnerActor} trying to reserve request ({request.EntityToBuild}, already placed " +
-                $"{request.EntityAlreadyPlaced}, use consumables {request.UseConsumableResources}). Creation " +
-                $"progress (completed {request.EntityToBuild?.IsCompleted()}, helpers " +
-                $"{request.EntityToBuild?.CreationProgress?.Helpers.Count})");
-
-        if (request.EntityToBuild is null || request.EntityToBuild.IsCompleted())
-        {
-            // This may be true for non-current player clients, in which case just try to pay whatever they paid,
-            // even if one of the helpers managed to complete building in the same timing window just before this
-            // execution.
-            return base.HandleReservation(request);
-        } 
-        
-        request.EntityToBuild!.CreationProgress!.Helpers[this] = Blueprint.HelpEfficiency;
-        
-        var nonConsumableStockpile = GetNonConsumableStockpile();
-        request.EntityToBuild!.CreationProgress!.UpdateDescription(nonConsumableStockpile);
+        Build.JoinAsHelper(request.EntityToBuild?.Entity);
         
         return base.HandleReservation(request);
     }
 
-    protected override IList<Payment> ReserveResources(ActivationRequest request)
-    {
-        if (request.UseConsumableResources is false)
-            return [];
-
-        var cost = GetCostForSelectedEntity(request.EntityToBuild);
-        var consumableCost = Context.Resources.GetConsumableResources(cost);
-        Context.Resources.RequestPayment(OwnerActor.Player, consumableCost, false);
-        return consumableCost;
-    }
+    protected override IList<Payment> ReserveResources(ActivationRequest request) 
+        => Build.ReserveResources(request.EntityToBuild?.Entity, request.UseConsumableResources);
 
     protected override PreProcessingResult CreatePreProcessingResult(ActivationRequest request,
         AbilityReservationResult reservation) => new()
@@ -255,84 +161,29 @@ public partial class BuildNode : ActiveAbilityNode<
     };
 
     protected override BuildFocus CreateFocus(ActivationRequest activationRequest, 
-        PreProcessingResult preProcessingResult) => new()
-    {
-        Requeued = false,
-        Reservation = preProcessingResult.Reservation,
-        EntityToBuildId = activationRequest.EntityToBuild!.InstanceId
-    };
+        PreProcessingResult preProcessingResult) 
+        => Build.CreateFocus(activationRequest.EntityToBuild!.Entity, preProcessingResult.Reservation);
 
     protected override void RequestExecution(BuildFocus focus)
     {
-        var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
-        focus.EfficiencyFactor = entity?.CreationProgress?.CalculateEfficiencyFactor([]);
+        Build.PrepareExecution(focus);
         
         base.RequestExecution(focus);
     }
 
-    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(BuildFocus focus)
-    {
-        var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
+    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(BuildFocus focus) 
+        => Build.AdvanceAndCheckCompleted(focus);
 
-        if (entity?.CreationProgress is null)
-            return true; // For some reason entity or creation progress was not found,
-                         // so it is best to try and complete the ability
-            
-        if (focus.Reservation.IsReservedFor(Context.Session.Perspective!) is false) 
-            entity.CreationProgress.Helpers[this] = Blueprint.HelpEfficiency;
-        
-        var nonConsumableStockpile = GetNonConsumableStockpile();
-        if (Log.DebugEnabled)
-            Log.Info(nameof(BuildNode), nameof(ExecutePostPaymentAndDetermineIfPaymentCompleted), 
-                $"{nameof(nonConsumableStockpile)} '{JsonConvert.SerializeObject(nonConsumableStockpile)}'");
-        
-        entity.CreationProgress.UpdateProgress(nonConsumableStockpile, focus.EfficiencyFactor);
+    protected override bool WasAlreadyCompleted(BuildFocus focus) => Build.WasAlreadyCompleted(focus);
 
-        var completed = entity.IsCompleted();
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(BuildNode), nameof(ExecutePostPaymentAndDetermineIfPaymentCompleted), 
-                $"Building completed '{completed}'");
-        
-        return completed;
-    }
-
-    protected override bool WasAlreadyCompleted(BuildFocus focus)
-    {
-        var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
-
-        if (entity?.CreationProgress is null || entity.IsCompleted()) // Meaning that building has completed
-            return true;
-
-        return false;
-    }
-
+    /// <summary>
+    /// The real work happened while advancing; this only cleans up.
+    /// </summary>
     protected override void ExecuteFocus(BuildFocus focus)
     {
-        // Real execution happens during UpdateProgress, so this method is used for cleaning up.
-        
-        var entity = Context.Entities.GetEntityById(focus.EntityToBuildId);
-        
-        if (entity is null)
-        {
-            // Something is fishy, best to move on
-            RemoveFocus(focus);
-            return; 
-        }
-        
-        entity.CreationProgress?.Helpers.Clear(); // It's OK if CreationProgress doesn't even exist at this point
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(BuildNode), nameof(ExecuteFocus), 
-                $"{OwnerActor} completed focus '{JsonConvert.SerializeObject(focus)}'. BuildFocus queue " +
-                $"{FocusQueue.Count}. Entity is completed {entity.IsCompleted()}");
+        if (Build.Finish(focus) is false)
+            RemoveFocus(focus); // The entity is gone, best to move on
     }
-
-    private IList<Payment> GetCostForSelectedEntity(EntityNode? entityToBuild) => Selection
-        .FirstOrDefault(s => s.Name.Equals(entityToBuild?.BlueprintId))?.Cost ?? [];
-
-    private IList<Payment> GetNonConsumableStockpile() => Context.Resources.GetNonConsumableResources(
-        Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player));
 
     private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
         => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);

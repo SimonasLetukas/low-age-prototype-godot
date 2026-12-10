@@ -28,6 +28,7 @@ public class Ability : IClassFromBlueprint<Data.Ability>
         Data.Instant instant => new Instant(instant, resources),
         Data.Target target => new Target(target, resources),
         Data.Research research => new Research(research, resources),
+        Data.Build build => new Build(build, resources),
         _ => new Ability(blueprint, resources)
     };
 

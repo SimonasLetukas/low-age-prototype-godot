@@ -69,6 +69,11 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
 
     public void AddBehaviour(Behaviour behaviour) => _behaviours.Add(behaviour);
 
+    /// <summary>
+    /// The entity's build progress while it is being built (none once completed, or for an entity without cost).
+    /// </summary>
+    public Buildable<Ability>? CreationProgress { get; set; }
+
     /// <summary>Whether a behaviour of the entity provides high ground on it.</summary>
     public bool ProvidesHighGround => _behaviours.OfType<HighGroundProvider>().Any();
 

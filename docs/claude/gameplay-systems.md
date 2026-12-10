@@ -24,7 +24,7 @@ not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `
 
 | Data (`data/Domain/Abilities`) | Runtime | Notes |
 |---|---|---|
-| `Build` | `BuildNode` | Planning; placement area, helpers, payment progress, candidate entities |
+| `Build` | core `Build` → `BuildNode` (view) | Planning; placement area, helpers, payment progress, candidate entities |
 | `Instant` | core `Instant` → `InstantNode` (view) | Executes effects on self immediately (or at phase), validators re-checked at execution |
 | `Passive` | `PassiveNode` | No button use; periodic `Search`, on-hit effects, on-birth effects, on-build behaviour |
 | `Research` | core `Research` → `ResearchNode` (view) | Selection of researchable items, progress per player |

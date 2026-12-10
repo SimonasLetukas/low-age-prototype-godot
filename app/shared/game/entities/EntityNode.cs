@@ -62,7 +62,16 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public string? SpriteLocation => Blueprint.Sprite;
     public bool CanBePlaced => Lifecycle.CanBePlaced;
     public bool HasCost => Lifecycle.HasCost;
-    public BuildableNode? CreationProgress { get; protected set; }
+    public BuildableNode? CreationProgress
+    {
+        get => _creationProgress;
+        protected set
+        {
+            _creationProgress = value;
+            Entity.CreationProgress = value?.Progress;
+        }
+    }
+    private BuildableNode? _creationProgress;
     public Behaviours Behaviours { get; protected set; } = null!;
     public bool IsBeingDestroyed => Lifecycle.IsBeingDestroyed;
     public EntityLifecycle Lifecycle => Entity.Lifecycle;

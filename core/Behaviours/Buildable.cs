@@ -12,6 +12,15 @@ namespace LowAgeCore;
 /// <typeparam name="THelper">Whatever is helping to build (the build ability).</typeparam>
 public class Buildable<THelper> : Behaviour, IClassFromBlueprint<Data.Buildable> where THelper : notnull
 {
+    /// <summary>A progress step paid part of the cost; the entity's vitals grew by these amounts.</summary>
+    public event Action<int, int> ProgressUpdated = delegate { };
+
+    /// <summary>The cost is paid completely (raised again by a step after completion).</summary>
+    public event Action Completed = delegate { };
+
+    /// <summary>A helper started or stopped helping.</summary>
+    public event Action HelpersChanged = delegate { };
+
     public new Data.Buildable Blueprint { get; }
     public Dictionary<THelper, float> Helpers { get; } = new();
     public List<Payment> TotalCost { get; private set; } = [];
@@ -31,6 +40,49 @@ public class Buildable<THelper> : Behaviour, IClassFromBlueprint<Data.Buildable>
     {
         TotalCost = cost.ToList();
         _nonConsumableCost = _resources.GetNonConsumableResources(cost).ToList();
+    }
+
+    /// <summary>The helper helps with the given efficiency.</summary>
+    public void AddHelper(THelper helper, float efficiency)
+    {
+        Helpers[helper] = efficiency;
+        HelpersChanged();
+    }
+
+    public void RemoveHelper(THelper helper)
+    {
+        Helpers.Remove(helper);
+        HelpersChanged();
+    }
+
+    public void ClearHelpers() => Helpers.Clear();
+
+    /// <summary>
+    /// Pays the next part of the cost from the stockpile (see <see cref="Advance"/>) for the entity being built, and
+    /// tells how its vitals grew and whether it is complete.
+    /// </summary>
+    public void UpdateProgress(IList<Payment> nonConsumableStockpile, float? efficiencyFactor)
+    {
+        var maxHealth = 0;
+        var maxShields = 0;
+        if (Owner is Actor actor)
+        {
+            maxHealth = actor.Stats.HasHealth ? actor.Stats.Health!.MaxAmount : 0;
+            maxShields = actor.Stats.HasShields ? actor.Stats.Shields!.MaxAmount : 0;
+        }
+
+        var step = Advance(nonConsumableStockpile, efficiencyFactor, maxHealth, maxShields);
+
+        if (step.WasAlreadyComplete)
+        {
+            Completed();
+            return;
+        }
+
+        ProgressUpdated(step.DeltaGainedHealth, step.DeltaGainedShields);
+
+        if (step.Completed)
+            Completed();
     }
 
     /// <summary>

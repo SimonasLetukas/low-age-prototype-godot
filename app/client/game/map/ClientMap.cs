@@ -517,7 +517,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		{
 			foreach (var helper in entity.CreationProgress.Helpers.Keys)
 			{
-				ShowArrow(helper.OwnerActor.GlobalPosition, entity.GlobalPosition, helper.OwnerActor.Renderer.ZIndex);
+				var builder = helper.Owner.ToNode();
+				ShowArrow(builder.GlobalPosition, entity.GlobalPosition, builder.Renderer.ZIndex);
 			}
 		}
 

@@ -57,7 +57,7 @@ public partial class Abilities : Node2D
     {
         switch (ability.Blueprint)
         {
-            case Build buildBlueprint:
+            case Data.Build buildBlueprint:
                 var build = BuildNode.InstantiateAsChild(ability, buildBlueprint, this, Parent);
                 build.ExecutionRequested += OnExecutionRequested;
                 break;

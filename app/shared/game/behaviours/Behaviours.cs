@@ -75,7 +75,7 @@ public partial class Behaviours : Node2D
         if (blueprint is not Buildable buildable)
             return;
         
-        Parent.Entity.ApplyBehaviour(new Buildable<BuildNode>(buildable, Parent.Context.Resources), null, false);
+        Parent.Entity.ApplyBehaviour(new Buildable<Core.Ability>(buildable, Parent.Context.Resources), null, false);
     }
 
     public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, EffectChain history)
@@ -123,7 +123,7 @@ public partial class Behaviours : Node2D
         {
             Data.Ascendable => AscendableNode.InstantiateAsChild((Core.Ascendable)behaviour, this, Parent),
             Data.Buff => BuffNode.InstantiateAsChild((Core.Buff)behaviour, this, Parent),
-            Data.Buildable => BuildableNode.InstantiateAsChild((Buildable<BuildNode>)behaviour, this, Parent),
+            Data.Buildable => BuildableNode.InstantiateAsChild((Buildable<Core.Ability>)behaviour, this, Parent),
             Data.ExtraAttack => ExtraAttackNode.InstantiateAsChild((Core.ExtraAttack)behaviour, this, Parent),
             Data.HighGround => HighGroundNode.InstantiateAsChild((Core.HighGround)behaviour, this, Parent),
             Data.Income => IncomeNode.InstantiateAsChild((Core.Income)behaviour, this, Parent),
