@@ -80,9 +80,9 @@ public partial class SaveReplayRunner : Node
                 new Team(savePlayer.Team));
         }
 
-        Data.Instance.ReadBlueprint();
+        ContentData.Instance.ReadBlueprint();
         if (liveDelivery is null)
-            Data.Instance.SetSave(save); // Otherwise the monitor feeds the events through the live receive path
+            ContentData.Instance.SetSave(save); // Otherwise the monitor feeds the events through the live receive path
 
         // This node is freed by the scene change; the monitor reports the result and quits on its own.
         GetTree().Root.AddChild(new SaveReplayMonitor

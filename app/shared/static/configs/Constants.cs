@@ -41,12 +41,13 @@ public static class Constants
     public static class Pathfinding
     {
         public const int MaxSizeForPathfinding = 3;
-        public const float DiagonalCost = Mathf.Sqrt2;
+        /// <inheritdoc cref="Core.MovementRules.DiagonalCost"/>
+        public const float DiagonalCost = Core.MovementRules.DiagonalCost;
         public const int ImpassableIndex = -1;
         public const int HighGroundIndex = -2;
         
-        /// <inheritdoc cref="LowAgeCore.Map.MovementRules.SearchIncrement"/>
-        public const float SearchIncrement = LowAgeCore.Map.MovementRules.SearchIncrement;
+        /// <inheritdoc cref="Core.MovementRules.SearchIncrement"/>
+        public const float SearchIncrement = Core.MovementRules.SearchIncrement;
     }
 
     public static class Os
@@ -73,7 +74,7 @@ public static class Constants
         }
     }
 
-    public const string GameVersion = "v0.6.4";
+    public const string GameVersion = "v0.6.5";
 
     public const int TileWidth = 16;
     public const int TileHeight = 8;
