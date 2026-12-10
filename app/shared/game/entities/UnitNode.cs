@@ -63,30 +63,6 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         UpdateVitalsPosition();
     }
 
-    public override List<Tiles.TileInstance> GetMeleeAttackTargetTiles(Vector2Int mapSize, 
-        IEnumerable<Point> availablePoints)
-    {
-        var availablePointIds = availablePoints.Select(x => x.Id).ToHashSet();
-        var tiles = base.GetMeleeAttackTargetTiles(mapSize, []);
-        return IsOnHighGround 
-            ? tiles.Where(tile => availablePointIds.Contains(tile.Point.Id)).ToList()
-            : tiles.Where(tile => tile.Point.IsLowGround 
-                                  || (tile.Point.IsHighGround && availablePointIds.Contains(tile.Point.Id)))
-                .ToList();
-    }
-
-    public override List<Tiles.TileInstance> GetRangedAttackTargetTiles(Vector2Int mapSize)
-    {
-        var tiles = base.GetRangedAttackTargetTiles(mapSize);
-        var entitiesBelow = IsOnHighGround ? GetEntitiesBelow() : [];
-        var filteredTiles = new HashSet<Tiles.TileInstance>();
-        foreach (var tile in entitiesBelow.SelectMany(entity => entity.EntityOccupyingPositions, 
-                     (_, position) => GetTile(position, false)).OfType<Tiles.TileInstance>()) 
-            filteredTiles.Add(tile);
-
-        return tiles.Except(filteredTiles).ToList();
-    }
-
     public override void DropDownToLowGround()
     {
         base.DropDownToLowGround();
@@ -112,33 +88,6 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         UpdateVitalsPosition();
     }
     
-    public float GetReach()
-    {
-        return Movement.MaxAmount + Constants.Pathfinding.SearchIncrement;
-        
-        var blueprint = GetActorBlueprint();
-        
-        // TODO: take from current max range (in case it is modified by behaviours)
-        
-        var meleeAttack = (Data.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
-            x is Data.AttackStat attackStat
-            && attackStat.AttackType.Equals(Data.AttackType.Melee));
-        var meleeDistance = meleeAttack?.MaximumDistance ?? 0;
-        
-        var rangedAttack = (Data.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
-            x is Data.AttackStat attackStat
-            && attackStat.AttackType.Equals(Data.AttackType.Ranged));
-        var rangedDistance = rangedAttack?.MaximumDistance ?? 0;
-
-        var rangedReach = rangedDistance > 0 ? rangedDistance + 1 : 0;
-        var meleeReach = meleeDistance > 0 ? meleeDistance + Movement.CurrentAmount : 0;
-        return rangedReach > meleeReach ? rangedReach : meleeReach;
-        
-        // TODO logic (outside of this method too) needs to be made more intelligent, because right now this doesn't
-        // take into account targeting logic (however complex it would be) and everything gets calculated through
-        // pathfinding.
-    }
-
     protected override void MoveToNextTarget()
     {
         var currentTile = CurrentTileDuringMovement.First();
@@ -167,19 +116,9 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
 
     
     
-    private List<EntityNode> GetEntitiesBelow()
-    {
-        var entities = new List<EntityNode>();
-        foreach (var position in EntityOccupyingPositions)
-        {
-            var lowGroundTile = GetTile(position, false);
-            var entity = lowGroundTile?.GetFirstOccupantOrNull();
-            if (entity != null && entities.Any(x => x.InstanceId.Equals(entity.InstanceId)) is false)
-                entities.Add(entity);
-        }
-
-        return entities;
-    }
+    private List<EntityNode> GetEntitiesBelow() => Unit.GetEntitiesBelow(Context.Map.Grid)
+        .Select(entity => entity.ToNode())
+        .ToList();
     
     private void OnFinishedMoving(EntityNode entity)
     {

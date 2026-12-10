@@ -14,7 +14,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	public event Action FinishedInitializing = delegate { };
 	public event Action<EntityNode> EntityIsBeingPlaced = delegate { };
 	public event Action<UnitMovedAlongPathEvent> UnitMovementIssued = delegate { };
-	public event Action<EntityAttackedEvent> EntityAttacked = delegate { };
 
 	public Entities Entities { get; private set; } = null!;
 	private IPathfinding Pathfinding => _gameMap.Pathfinding;
@@ -446,20 +445,11 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		
 		_tileMap.Elevatable.ClearTargetTiles(false);
 		
-		var availablePoints = actor is UnitNode unit 
-			? Pathfinding.GetAvailablePoints(
-				unit.EntityPrimaryPosition,
-				unit.MeleeAttack?.MaximumDistance + Constants.Pathfinding.SearchIncrement ?? 0,
-				unit.IsOnHighGround,
-				unit.Player.Team,
-			unit.EntitySize.X) 
-			: [];
-		
 		var targetRangedTiles = showMelee is null or false && actor.ActionEconomy.CanRangedAttack
-			? actor.GetRangedAttackTargetTiles(_mapSize) 
+			? actor.GetAttackTargetTiles(AttackType.Ranged) 
 			: [];
 		var targetMeleeTiles = showMelee is null or true && actor.ActionEconomy.CanMeleeAttack
-			? actor.GetMeleeAttackTargetTiles(_mapSize, availablePoints) 
+			? actor.GetAttackTargetTiles(AttackType.Melee) 
 			: [];
 		
 		// The order is important here, because melee target tiles should always replace ranged ones when both overlap 
@@ -573,28 +563,12 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (selectedEntity.Equals(ActorInAction) is false)
 			return ValidationResult.Invalid("It is not your turn!");
 
-		var canBeTargeted = targetEntity.CanBeTargetedBy(selectedEntity);
-		if (canBeTargeted.IsValid is false)
-			return canBeTargeted;
-		
 		var attackType = focusedTile.TargetType is TargetType.Melee ? AttackType.Melee : AttackType.Ranged;
 		
 		if (selectedEntity is not ActorNode selectedActor) // TODO how would doodads be able to execute attack?
 			return ValidationResult.Invalid("This unit cannot attack!");
 
-		if (selectedActor.CanAttack(attackType) is false)
-			return ValidationResult.Invalid($"This unit has no action for a {attackType} attack.");
-
-		selectedActor.Abilities.OnAttackExecuted(attackType, targetEntity);
-		
-		EntityAttacked(new EntityAttackedEvent
-		{
-			SourceId = selectedEntity.InstanceId,
-			TargetId = targetEntity.InstanceId,
-			AttackType = attackType
-		});
-		
-		return ValidationResult.Valid;
+		return Game.RequestAttack(selectedActor.Actor, targetEntity.Entity, attackType);
 	}
 
 	private ValidationResult ExecuteTarget()
@@ -846,7 +820,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			
 			var temporaryAvailablePoints = Pathfinding.GetAvailablePoints(
 				unit.EntityPrimaryPosition,
-				unit.GetReach(),
+				unit.Unit.Reach,
 				unit.IsOnHighGround,
 				unit.Player.Team,
 				unit.EntitySize.X,

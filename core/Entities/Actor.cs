@@ -99,6 +99,37 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Planning)) ? 1 : 0;
     }
 
+    /// <summary>Whether the actor has an action left for an attack of the type.</summary>
+    public bool CanAttack(AttackType attackType)
+        => (attackType.Equals(AttackType.Melee) && ActionEconomy.CanMeleeAttack)
+           || (attackType.Equals(AttackType.Ranged) && ActionEconomy.CanRangedAttack);
+
+    /// <summary>
+    /// The tiles the actor can attack with its attack of the type: both ground levels at each position within the
+    /// attack's distance (none without such an attack).
+    /// </summary>
+    public virtual IList<Tile> GetAttackTargetTiles(AttackType attackType, GameMap map)
+    {
+        var attack = Stats.GetAttack(attackType);
+        if (attack is null)
+            return [];
+
+        var skip = Math.Max(attack.MinimumDistance - 1, 0);
+        var positions = new Circle(attack.MaximumDistance, skip).ToPositions(this, map.Size);
+
+        var found = new List<Tile>();
+        foreach (var position in positions)
+        {
+            if (map.Grid.GetTile(position, true) is { } highGroundTile)
+                found.Add(highGroundTile);
+
+            if (map.Grid.GetTile(position, false) is { } lowGroundTile)
+                found.Add(lowGroundTile);
+        }
+
+        return found;
+    }
+
     /// <summary>Its action economy is restored for the phase.</summary>
     protected override void OnPhaseStarted(TurnPhase phase)
     {

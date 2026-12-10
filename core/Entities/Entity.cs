@@ -232,6 +232,14 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         return Lifecycle.CanBePlaced;
     }
 
+    /// <summary>
+    /// Whether the source can target this entity: only enemies, unless same team combat is allowed.
+    /// </summary>
+    public virtual ValidationResult CanBeTargetedBy(Entity source, bool allowSameTeamCombat)
+        => Player.Team.IsEnemyTo(source.Player.Team) || allowSameTeamCombat
+            ? ValidationResult.Valid
+            : ValidationResult.Invalid("Target cannot be on the same team!");
+
     /// <summary>The request to place this entity (a candidate) where it stands, as it is.</summary>
     public EntityPlacedRequestEvent ToPlacementRequest() => new()
     {

@@ -212,6 +212,43 @@ public class Game : IGameSession
     }
 
     /// <summary>
+    /// Whether the source can attack the target with an attack of the type: the target can be targeted by it and
+    /// it has an action left for the attack.
+    /// </summary>
+    public ValidationResult ValidateAttack(Actor source, Entity target, AttackType attackType)
+    {
+        var canBeTargeted = target.CanBeTargetedBy(source, Options.AllowSameTeamCombat);
+        if (canBeTargeted.IsValid is false)
+            return canBeTargeted;
+
+        return source.CanAttack(attackType)
+            ? ValidationResult.Valid
+            : ValidationResult.Invalid($"This unit has no action for a {attackType} attack.");
+    }
+
+    /// <summary>
+    /// This peer's actor attacks the target: if valid, its passives react to the attack (e.g. on-hit effects) and the
+    /// attack is requested from all peers.
+    /// </summary>
+    public ValidationResult RequestAttack(Actor source, Entity target, AttackType attackType)
+    {
+        var validation = ValidateAttack(source, target, attackType);
+        if (validation.IsValid is false)
+            return validation;
+
+        foreach (var passive in source.Abilities.OfType<Passive>())
+            passive.OnAttackExecuted(attackType, target);
+
+        EventRequested(new EntityAttackedEvent
+        {
+            SourceId = source.InstanceId,
+            TargetId = target.InstanceId,
+            AttackType = attackType
+        });
+        return ValidationResult.Valid;
+    }
+
+    /// <summary>
     /// This peer's entity becomes a candidate where it stands: its placement is requested from the server and it
     /// occupies its tiles meanwhile. An entity that is not validly placed is destroyed.
     /// </summary>

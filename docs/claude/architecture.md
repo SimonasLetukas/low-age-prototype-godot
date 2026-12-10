@@ -469,6 +469,11 @@ Plan / status:
     `IMapView`), lets the host create its views, then initializes the map at once (`GameMap.Initialize`: ground
     tiles, pathfinding, each tile's point). `Tiles` only paces the visuals over frames, and the client reports it
     finished initializing when they are done.
+  - ✔ attacks requested through the core game: `Game.RequestAttack` validates (`Entity.CanBeTargetedBy` with
+    `IGameOptions.AllowSameTeamCombat`, `Actor.CanAttack`), lets the attacker's passives react (on-hit effects) and
+    requests the `EntityAttackedEvent`; attack target tiles (`Actor`/`Unit.GetAttackTargetTiles`, melee limited by
+    where a unit can get to, ranged skipping the entities right below a unit on high ground) and `Unit.Reach` are
+    core. `ClientMap` keeps the UI checks (hovered target tile, whose turn it is).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

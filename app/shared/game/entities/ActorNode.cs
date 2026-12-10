@@ -123,9 +123,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         ? CanAttack(AttackType.Melee) || CanAttack(AttackType.Ranged) 
         : CanAttack(isMelee is true ? AttackType.Melee : AttackType.Ranged);
 
-    public bool CanAttack(AttackType attackType) 
-        => (attackType.Equals(AttackType.Melee) && ActionEconomy.CanMeleeAttack) 
-           || (attackType.Equals(AttackType.Ranged) && ActionEconomy.CanRangedAttack);
+    public bool CanAttack(AttackType attackType) => Actor.CanAttack(attackType);
 
     public void Rotate() => Actor.RotateClockwise();
 
@@ -141,13 +139,11 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
 
     public void SetActorRotation(IsometricRotation targetRotation) => Actor.RotateTo(targetRotation);
 
-    public virtual List<Tiles.TileInstance> GetMeleeAttackTargetTiles(Vector2Int mapSize, 
-        IEnumerable<Point> availablePoints) 
-        => HasMeleeAttack ? GetAttackTargetTiles(AttackType.Melee, mapSize) : [];
-    
-    public virtual List<Tiles.TileInstance> GetRangedAttackTargetTiles(Vector2Int mapSize) => HasRangedAttack 
-        ? GetAttackTargetTiles(AttackType.Ranged, mapSize)
-        : [];
+    /// <inheritdoc cref="Core.Actor.GetAttackTargetTiles"/>
+    public List<Tiles.TileInstance> GetAttackTargetTiles(AttackType attackType) => Actor
+        .GetAttackTargetTiles(attackType, Context.Map.GameMap)
+        .Select(tile => tile.ToNode())
+        .ToList();
 
     protected Data.Actor GetActorBlueprint() => Blueprint;
     
@@ -188,36 +184,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         }
     }
 
-    private List<Tiles.TileInstance> GetAttackTargetTiles(AttackType attackType, Vector2Int mapSize)
-    {
-        var positions = GetPotentialAttackPositions(attackType, mapSize);
-
-        var foundTiles = new List<Tiles.TileInstance>();
-        foreach (var position in positions)
-        {
-            var highGroundTile = GetTile(position, true);
-            if (highGroundTile is not null)
-                foundTiles.Add(highGroundTile);
-
-            var lowGroundTile = GetTile(position, false);
-            if (lowGroundTile is not null)
-                foundTiles.Add(lowGroundTile);
-        }
-
-        return foundTiles;
-    }
     
-    private IEnumerable<Vector2Int> GetPotentialAttackPositions(AttackType attackType, Vector2Int mapSize)
-    {
-        var attack = StatBlock.GetAttack(attackType);
-        if (attack is null)
-            return [];
-        
-        var radius = attack.MaximumDistance;
-        var skip = Math.Max(attack.MinimumDistance - 1, 0);
-        return new Circle(radius, skip).ToPositions(EntityPrimaryPosition, mapSize, this);
-    }
-
     
     private void OnStatUpdated(Stat stat) => UpdateVitalsValuesForDisplay();
 

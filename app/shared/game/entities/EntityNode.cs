@@ -255,10 +255,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     /// <inheritdoc cref="Core.Entity.CanBeMovedThroughAt"/>
     public bool CanBeMovedThroughAt(Point point, Team forTeam) => Entity.CanBeMovedThroughAt(point, forTeam);
 
-    public virtual ValidationResult CanBeTargetedBy(EntityNode entity) => Player.Team.IsEnemyTo(entity.Player.Team) 
-                                                                          || Config.Instance.AllowSameTeamCombat 
-        ? ValidationResult.Valid 
-        : ValidationResult.Invalid("Target cannot be on the same team!");
+    /// <inheritdoc cref="Core.Entity.CanBeTargetedBy"/>
+    public ValidationResult CanBeTargetedBy(EntityNode source) 
+        => Entity.CanBeTargetedBy(source.Entity, Context.Game.Options.AllowSameTeamCombat);
 
     public bool HasHighGroundAt(Point point, Team forTeam) => Entity.HasHighGroundAt(point, forTeam);
 

@@ -113,7 +113,6 @@ public partial class ClientGame : GameNode, IGameHost
         Game.Turns.PhaseStarted += OnPhaseStarted;
         
         _map.UnitMovementIssued += RegisterNewGameEvent;
-        _map.EntityAttacked += RegisterNewGameEvent;
         _map.Entities.CandidatePlacementCancelled += RegisterNewGameEvent;
         Game.EventRequested += RegisterNewGameEvent;
         
@@ -147,7 +146,6 @@ public partial class ClientGame : GameNode, IGameHost
             Context.Effects.GameLost -= OnGameLost;
         
         _map.UnitMovementIssued -= RegisterNewGameEvent;
-        _map.EntityAttacked -= RegisterNewGameEvent;
         _map.Entities.CandidatePlacementCancelled -= RegisterNewGameEvent;
         Game.EventRequested -= RegisterNewGameEvent;
 

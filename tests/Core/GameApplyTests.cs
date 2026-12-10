@@ -251,6 +251,39 @@ public class GameApplyTests
     }
 
     [Fact]
+    public void RequestAttack_ShouldRequestAValidAttack_AndRejectSameTeamTargetsOrMissingActions()
+    {
+        var attacker = PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
+        var enemy = PlacedUnit(CoreTestData.Revelators);
+        var ally = PlacedUnit(CoreTestData.Uee);
+        var requested = new List<IGameEvent>();
+        _sut.EventRequested += requested.Add;
+
+        _sut.RequestAttack(attacker, ally, AttackType.Melee).Message.Should().Be("Target cannot be on the same team!");
+        _sut.RequestAttack(attacker, enemy, AttackType.Ranged).Message.Should()
+            .Be($"This unit has no action for a {AttackType.Ranged} attack.");
+        requested.Should().BeEmpty();
+
+        _sut.RequestAttack(attacker, enemy, AttackType.Melee).IsValid.Should().BeTrue();
+        requested.Should().ContainSingle().Which.Should().BeOfType<EntityAttackedEvent>()
+            .Which.Should().Match<EntityAttackedEvent>(e => e.SourceId == attacker.InstanceId 
+                && e.TargetId == enemy.InstanceId && e.AttackType.Equals(AttackType.Melee));
+    }
+
+    [Fact]
+    public void AttackTargetTiles_ShouldBeTheTilesWithinTheAttacksDistance()
+    {
+        var attacker = PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
+
+        var melee = attacker.GetAttackTargetTiles(AttackType.Melee, _sut.Map!);
+        var ranged = attacker.GetAttackTargetTiles(AttackType.Ranged, _sut.Map!);
+
+        melee.Select(tile => tile.Position).Should().BeEquivalentTo(
+            [new Vector2Int(1, 0), new Vector2Int(0, 1), new Vector2Int(1, 1)], "its own tile is not a target");
+        ranged.Should().BeEmpty("it has no ranged attack");
+    }
+
+    [Fact]
     public void InitializationCompleted_ShouldSetTheGameId_AndTellTheHost()
     {
         var gameId = Guid.NewGuid();

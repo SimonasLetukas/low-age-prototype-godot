@@ -53,6 +53,55 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
 
     internal void CompleteMove(float movementSpent) => Moved(this, movementSpent);
 
+    /// <summary>How far the unit can reach (its movement and the search increment).</summary>
+    public float Reach => Movement.MaxAmount + MovementRules.SearchIncrement;
+
+    /// <summary>
+    /// Melee: high-ground tiles (and from high ground, all tiles) only where the unit can get to within its melee
+    /// distance. Ranged: not the tiles of the entities right below it when it stands on high ground.
+    /// </summary>
+    public override IList<Tile> GetAttackTargetTiles(AttackType attackType, GameMap map)
+    {
+        var tiles = base.GetAttackTargetTiles(attackType, map);
+        if (attackType.Equals(AttackType.Melee))
+        {
+            var availablePointIds = map.Pathfinding
+                .GetAvailablePoints(PrimaryPosition, 
+                    Stats.GetAttack(AttackType.Melee)?.MaximumDistance + MovementRules.SearchIncrement ?? 0, 
+                    IsOnHighGround, Player.Team, Size.X)
+                .Select(point => point.Id)
+                .ToHashSet();
+
+            return IsOnHighGround
+                ? tiles.Where(tile => availablePointIds.Contains(tile.Point!.Id)).ToList()
+                : tiles.Where(tile => tile.Point!.IsLowGround 
+                                      || (tile.Point.IsHighGround && availablePointIds.Contains(tile.Point.Id)))
+                    .ToList();
+        }
+
+        var entitiesBelow = IsOnHighGround ? GetEntitiesBelow(map.Grid) : [];
+        var tilesBelow = entitiesBelow
+            .SelectMany(entity => entity.OccupyingPositions, (_, position) => map.Grid.GetTile(position, false))
+            .OfType<Tile>()
+            .ToHashSet();
+
+        return tiles.Except(tilesBelow).ToList();
+    }
+
+    /// <summary>The entities on the ground tiles right below the unit (each once).</summary>
+    public List<Entity> GetEntitiesBelow(TileGrid grid)
+    {
+        var entities = new List<Entity>();
+        foreach (var position in OccupyingPositions)
+        {
+            var entity = grid.GetTile(position, false)?.GetFirstOccupantOrNull();
+            if (entity is not null && entities.Any(x => x.InstanceId.Equals(entity.InstanceId)) is false)
+                entities.Add(entity);
+        }
+
+        return entities;
+    }
+
     /// <summary>Its movement is restored, then its action economy.</summary>
     protected override void OnPhaseStarted(TurnPhase phase)
     {

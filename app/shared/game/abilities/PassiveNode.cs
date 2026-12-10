@@ -50,9 +50,6 @@ public partial class PassiveNode : AbilityNode,
         _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
     };
 
-    public void OnAttackExecuted(AttackType attackType, EntityNode targetEntity) 
-        => Passive.OnAttackExecuted(attackType, targetEntity.Entity);
-
 
     public class ActivationRequest : IAbilityActivationRequest
     {

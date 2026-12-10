@@ -203,8 +203,8 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
       (`Game.PlaceStartingEntities`, `StartingPlacement`); candidates are placed by `Game.PlaceCandidate`.
    4. ✔ map initialization: the core game creates its map on `MapCreatedEvent` and initializes it at once
       (`GameMap.Initialize`: ground tiles, pathfinding, points); the engine only paces the tile visuals.
-   5. attack targeting (`ActorNode`/`UnitNode` attack target tiles, reach, `EntityNode.CanBeTargetedBy`), which
-      validates players' actions.
+   5. ✔ attack targeting: `Actor`/`Unit.GetAttackTargetTiles`, `Unit.Reach`, `Entity.CanBeTargetedBy`,
+      `Game.ValidateAttack`/`RequestAttack` (passives react, the attack is requested through `Game.EventRequested`).
    6. destruction (see "Follow-ups"), expected to change baselines: the current results depend on frame timing
       (even extra logging changed 14 of 20 replays when tried), and a headless game has no frames.
 7. **Headless runner.** Run `Game`s from a save or a scripted scenario without Godot, one per perspective, with an
