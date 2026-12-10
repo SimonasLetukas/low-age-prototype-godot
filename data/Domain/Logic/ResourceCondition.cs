@@ -1,7 +1,4 @@
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Resources;
-
-namespace LowAgeData.Domain.Logic;
+namespace LowAgeData;
 
 public class ResourceCondition : Condition
 {

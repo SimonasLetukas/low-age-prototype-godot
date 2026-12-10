@@ -2,14 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
 
 public partial class Abilities : Node2D
 {
     public event Action<ActorNode, IAbilityNode, IAbilityFocus> ExecutionRequested = delegate { };
     
     private ActorNode Parent { get; set; } = null!;
+    private Core.Actor? _actor;
     
     public override void _Ready()
     {
@@ -37,37 +36,47 @@ public partial class Abilities : Node2D
     
     public IList<PassiveNode> GetPassives() => GetChildren().OfType<PassiveNode>().ToList();
     
-    public void PopulateFromBlueprint(IEnumerable<AbilityId> abilities)
+    /// <summary>
+    /// Starts creating a view for each ability the core actor gets.
+    /// </summary>
+    public void Initialize(Core.Actor actor)
     {
-        var allAbilities = Data.Instance.Blueprint.Abilities;
-        foreach (var abilityBlueprint in allAbilities.Join(abilities.Distinct(), ability => ability.Id, 
-                     id => id, (ability, id) => ability))
+        _actor = actor;
+        _actor.AbilityAdded += OnAbilityAdded;
+    }
+
+    public override void _ExitTree()
+    {
+        if (_actor is not null)
+            _actor.AbilityAdded -= OnAbilityAdded;
+        
+        base._ExitTree();
+    }
+
+    private void OnAbilityAdded(Core.Ability ability)
+    {
+        switch (ability.Blueprint)
         {
-            switch (abilityBlueprint)
-            {
-                case Build buildBlueprint:
-                    var build = BuildNode.InstantiateAsChild(buildBlueprint, this, Parent);
-                    build.ExecutionRequested += OnExecutionRequested;
-                    break;
-                case Instant instantBlueprint:
-                    var instant = InstantNode.InstantiateAsChild(instantBlueprint, this, Parent);
-                    instant.ExecutionRequested += OnExecutionRequested;
-                    break;
-                case Passive passiveBlueprint:
-                    var passive = PassiveNode.InstantiateAsChild(passiveBlueprint, this, Parent);
-                    passive.ExecutionRequested += OnExecutionRequested;
-                    break;
-                case Research researchBlueprint:
-                    var research = ResearchNode.InstantiateAsChild(researchBlueprint, this, Parent);
-                    research.ExecutionRequested += OnExecutionRequested;
-                    break;
-                case Target targetBlueprint:
-                    var target = TargetNode.InstantiateAsChild(targetBlueprint, this, Parent);
-                    target.ExecutionRequested += OnExecutionRequested;
-                    break;
-                default:
-                    break;
-            }
+            case Build buildBlueprint:
+                var build = BuildNode.InstantiateAsChild(ability, buildBlueprint, this, Parent);
+                build.ExecutionRequested += OnExecutionRequested;
+                break;
+            case Data.Instant instantBlueprint:
+                var instant = InstantNode.InstantiateAsChild(ability, instantBlueprint, this, Parent);
+                instant.ExecutionRequested += OnExecutionRequested;
+                break;
+            case Passive passiveBlueprint:
+                var passive = PassiveNode.InstantiateAsChild(ability, passiveBlueprint, this, Parent);
+                passive.ExecutionRequested += OnExecutionRequested;
+                break;
+            case Data.Research researchBlueprint:
+                var research = ResearchNode.InstantiateAsChild(ability, researchBlueprint, this, Parent);
+                research.ExecutionRequested += OnExecutionRequested;
+                break;
+            case Data.Target targetBlueprint:
+                var target = TargetNode.InstantiateAsChild(ability, targetBlueprint, this, Parent);
+                target.ExecutionRequested += OnExecutionRequested;
+                break;
         }
     }
 

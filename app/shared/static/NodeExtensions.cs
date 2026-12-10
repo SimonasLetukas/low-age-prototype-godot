@@ -32,7 +32,7 @@ public static class NodeExtensions
     /// </summary>
     public static GameContext GetGameContext(this Node node)
     {
-        var game = node as Game ?? node.GetParentByType<Game>();
+        var game = node as GameNode ?? node.GetParentByType<GameNode>();
         return game?.Context 
                ?? throw new System.InvalidOperationException($"'{node.Name}' is not part of a game scene.");
     }
