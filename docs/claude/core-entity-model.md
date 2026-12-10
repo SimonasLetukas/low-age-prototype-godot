@@ -181,6 +181,9 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
 6. **`Game` and domain events.** Event application moves from `ClientGame` into the core `Game` (built for the
    local player); `GameContext` moves to core; `EventBus` subscribers switch to domain events one by one, then `EventBus` is deleted;
    `HasPendingDeferredEvents` and the `Turns` adapter's deferral are removed. High risk (ordering).
+   Status (2026-12-10): done except moving the event application — the turn flow, map and pathfinding are in the
+   core `Game`, notifications are synchronous core domain events and `EventBus` is deleted; `ClientGame` still
+   dispatches the game events to the core objects through their adapters.
 7. **Headless runner.** Run `Game`s from a save or a scripted scenario without Godot, one per perspective, with an
    in-process relay: core-level save replay (fast, in `dotnet test`), scenario builders, then the random-player bot
    (a `Game` plus an AI controller).

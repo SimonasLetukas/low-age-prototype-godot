@@ -56,6 +56,7 @@ public partial class GameMetrics : Node
         _context.EntityRegistry.FinalDamageDone += OnFinalDamageDone;
         _context.EntityRegistry.ActorHealed += OnActorHealed;
         _context.EntityRegistry.EntityDestroyed += OnCoreEntityDestroyed;
+        _context.EntityRegistry.UnitMoved += OnCoreUnitMoved;
     }
 
     public void StopTracking(GameContext context)
@@ -72,6 +73,7 @@ public partial class GameMetrics : Node
         _context.EntityRegistry.FinalDamageDone -= OnFinalDamageDone;
         _context.EntityRegistry.ActorHealed -= OnActorHealed;
         _context.EntityRegistry.EntityDestroyed -= OnCoreEntityDestroyed;
+        _context.EntityRegistry.UnitMoved -= OnCoreUnitMoved;
         _context = null;
     }
 
@@ -106,7 +108,6 @@ public partial class GameMetrics : Node
 
     public override void _ExitTree()
     {
-        EventBus.Instance.UnitMoved -= OnUnitMoved;
         if (_context is not null)
             StopTracking(_context);
         
@@ -115,7 +116,6 @@ public partial class GameMetrics : Node
 
     private void ConnectSignals()
     {
-        EventBus.Instance.UnitMoved += OnUnitMoved;
     }
 
     private static bool RowIsAlreadySaved(MetricsRow row, string path)
@@ -385,7 +385,7 @@ public partial class GameMetrics : Node
         }
     }
     
-    private void OnUnitMoved(UnitNode unit, float movementSpent)
+    private void OnCoreUnitMoved(Core.Unit unit, float movementSpent)
     {
         var row = _preparedRows.First(r => r.PlayerStableId.Equals(unit.Player.StableId));
         row.MovedAmount += movementSpent;

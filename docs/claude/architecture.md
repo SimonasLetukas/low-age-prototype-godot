@@ -23,7 +23,6 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `ContentData` | Reads `res://data/data.json` into `Blueprint`; holds the current `Save`. `GetEntityBlueprintById` |
 | `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
 | `Config` | User settings persisted to `user://` |
-| `EventBus` | Global C# events for the remaining notification (unit moved). Commands are direct service calls; client view events are in `ClientState`. Being replaced by per-game core domain events: resource changes are `IResourceService` events (`ResourceLedger`), damage/heal are `EntityRegistry` events relayed from its actors |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
 | `GameMetrics` | Per-player stats tracking (damage, healing, ...); `ClientGame` calls `TrackGame`/`StopTracking` with its context |
@@ -41,8 +40,8 @@ and calls `Resources.Initialize(ledger, context)` (the engine adapter). Rules as
 inherit); `ValidationHandlerNode.Validate(validators, context)`, `TriggerHandlerNode.Setup(trigger, context)`. Serialized
 ability focuses (core `*Focus`) are plain data: the ability node turns one back into its activation request
 (`ToActivationRequest(focus, forRequeue)`). UI nodes inside the
-game scene use `this.GetGameContext()` (`NodeExtensions`, engine-side); content definitions come from `ContentData`. `EventBus` is still used as before
-(clean-up planned, step 2c).
+game scene use `this.GetGameContext()` (`NodeExtensions`, engine-side); content definitions come from `ContentData`. Game-rule notifications are core domain
+events on the game's core objects (`TurnFlow`, `EntityRegistry`, `GameMap`, `IResourceService`, `EffectContext`).
 
 `GameContext` is deliberately **app-side, not core**: its services still expose node types (`EntityNode`, `ActorNode`,
 `Tiles.TileInstance`, `PassiveNode` keys) and `IMapQueries.GetGlobalPositionFromMapPosition` returns a Godot `Vector2`
@@ -50,10 +49,9 @@ game scene use `this.GetGameContext()` (`NodeExtensions`, engine-side); content 
 interfaces over core/data types only; the app's `GameContext` becomes the per-game composition root owning that core
 state plus engine-only services, and nodes become views. Done so far: resources and research (step 3, first slice);
 entity/map/turn services follow as those systems move. Pattern for a moved system: the rules become a plain core class
-with C# events and explicit methods (no `EventBus`, `ContentData.Instance`, `Players.Instance`, `Log`); `GameNode` constructs it;
-a thin node (if needed) adapts it to the engine — forwards `EventBus` phase/action events to it (subscribing where the
-old node did, because handler order matters), republishes its events on `EventBus` for existing listeners, and runs
-anything still app-side (e.g. effects).
+with C# events and explicit methods (no `ContentData.Instance`, `Players.Instance`, `Log`); `GameNode` constructs it
+(usually as part of the core `Game`); a thin node (if needed) adapts it to the engine, and its listeners subscribe to its
+events where they subscribed before (handler order matters for replays).
 
 ## Lockstep game events (the core multiplayer model)
 
@@ -117,8 +115,8 @@ Rules in the core: `TurnFlow<TActor>` is one peer's side (turn, phase, initiativ
 requests and resolutions; `TActor` is `ActorNode` via `ITurnActor` until entities move to core), `TurnCoordinator` is
 the server's side (waits for all players / ability acks, cancels overlapping candidates, hands out entity creation
 tokens, decides phase and action ends; raises its decisions as game events). Engine adapters: the `Turns` node
-(`app/shared/game/turns`) drives the flow from game events, republishes its notifications on `EventBus` and defers
-`PhaseStarted`/`ActionStarted`; `ServerGame` passes the turn events to its `TurnCoordinator` and registers what it
+(`app/shared/game/turns`) drives the core `Game`'s flow from game events (listeners subscribe to the flow's
+synchronous notifications through `GameContext.TurnFlow`); `ServerGame` passes the turn events to its `TurnCoordinator` and registers what it
 raises as server events.
 
 Turn 0 is initialization only. Then per turn:
@@ -151,7 +149,7 @@ initiative queue is built; and with an empty queue (or turn 0) the action phase'
 `ClientMap` (`map/`: `Tiles`, `Entities`, pathfinding, fog/shadowcasting, focused tile, placement), `Camera`,
 `Mouse` (Godot signals — engine boundary), `Interface` (`interface/`: entity panel, ability buttons, initiative,
 resources, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
-mostly via `EventBus`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
+through the core domain events (UI looks them up with `GetGameContext()`) and `ClientState`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
 
 ## Layering: refactor toward an engine-independent core (in progress)
 
@@ -164,7 +162,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 |---|---|---|
 | `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>`/`Buff`/`ExtraAttack`/`Income`/`InterceptDamage`, `ModificationApplier`/`ModificationRestorer`, `Ability` + `AbilityValidator` + `AbilityReservationResult`, `EndsAt`, `Amount`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
-| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`), tiles in `Tiles`, `EventBus` global events | Thin adapters/views over core objects |
+| Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode<>`, `BehaviourNode`), tiles in `Tiles` (global events: removed, now core domain events) | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
 
 Conventions for `core/`: one namespace `LowAgeCore` (folders organise files only), file-scoped namespaces, imported
@@ -378,6 +376,10 @@ Plan / status:
     input, rendering, reveal and fog. The `EventBus` pathfinding/high ground events and `IPathfindingUpdatable` were
     removed. Known frame timing kept on purpose: high ground leaves pathfinding when its view is freed (end of the
     frame), after the owner's destruction dropped the units on it; it moves when destruction is applied by the core.
+  - ✔ unit moves and `EventBus` removal: `GameMap.MoveUnit(unit, pathPointIds, view)` applies a move (vision along
+    the dilated path, leaving tiles, `Unit.Move`, occupying, `Unit.Moved` → `EntityRegistry.UnitMoved`) and tells the
+    core `IMapView` (`ClientMap`: fog/reveal, occupation views, the animation) in that order. The last `EventBus`
+    event went with it and `EventBus` (autoload) was deleted.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

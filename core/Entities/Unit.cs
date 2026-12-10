@@ -48,6 +48,11 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
         return movementCost;
     }
 
+    /// <summary>The unit moved (spending the given movement) and occupies its new tiles.</summary>
+    public event Action<Unit, float> Moved = delegate { };
+
+    internal void CompleteMove(float movementSpent) => Moved(this, movementSpent);
+
     /// <summary>
     /// Movement is restored to its maximum (plus the search increment) at the start of each phase.
     /// </summary>

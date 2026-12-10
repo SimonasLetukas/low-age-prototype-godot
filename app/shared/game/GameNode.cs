@@ -116,10 +116,9 @@ public partial class GameNode : Node2D
     protected void EnqueueGameEvent(IGameEvent gameEvent) => _pendingEvents.Add(gameEvent);
 
     /// <summary>
-    /// Executes pending events in order within a per-frame time budget. Never runs an event while turn flow still has
-    /// deferred <see cref="EventBus.PhaseStarted"/>/<see cref="EventBus.ActionStarted"/> handlers waiting for the end
-    /// of the frame — otherwise the outcome would depend on how many events are processed in one frame (frame timing,
-    /// network packet batching), which differs between peers and between live play and loading a save.
+    /// Executes pending events in order within a per-frame time budget. Each event is applied completely (turn flow
+    /// notifications included, they are synchronous), so the outcome does not depend on how many events are
+    /// processed in one frame (frame timing, network packet batching).
     /// </summary>
     private void ExecutePendingEvents()
     {

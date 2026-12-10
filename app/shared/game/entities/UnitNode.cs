@@ -103,16 +103,13 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         Actor.AbsorbDamage(Actor, damage, false, false);
     }
 
-    public override float MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
+    public override void MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
-        var movementCost = Unit.Move(path.Select(tile => tile.Tile).ToList());
         FinalYSpriteOffset = path.Last().YSpriteOffset;
         
         base.MoveUntilFinished(globalPositionPath, path);
         
         UpdateVitalsPosition();
-
-        return movementCost;
     }
     
     public float GetReach()

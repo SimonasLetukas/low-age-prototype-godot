@@ -266,7 +266,10 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Renderer.ResetElevationOffset();
     }
     
-    public virtual float MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
+    /// <summary>
+    /// Animates a move along the path (the core entity already moved).
+    /// </summary>
+    public virtual void MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
         Renderer.ResetElevationOffset();
         
@@ -276,8 +279,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         CurrentTileDuringMovement = path;
         
         MoveToNextTarget();
-
-        return 0f;
     }
 
     /// <inheritdoc cref="Core.Entity.CanBeMovedOnAt"/>

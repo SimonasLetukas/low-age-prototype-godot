@@ -87,4 +87,37 @@ public class GameMapTests
         _sut.Grid.GetTile(new Vector2Int(1, 1), true).Should().NotBeNull();
         updates.Should().Equal(true, false);
     }
+
+    [Fact]
+    public void MoveUnit_ShouldSeeLeaveMoveAndOccupy_InThatOrder_AndReportTheMove()
+    {
+        var unit = Unit(CoreTestData.Uee, new Vector2Int(0, 0));
+        unit.RestoreMovement();
+        _game.Entities.Add(unit);
+        _sut.AddOccupation(unit);
+        var moved = new List<float>();
+        _game.Entities.UnitMoved += (_, spent) => moved.Add(spent);
+        var view = new FakeView();
+        var path = new[] { new Vector2Int(0, 0), new Vector2Int(1, 0), new Vector2Int(2, 0) }
+            .Select(position => _sut.Grid.GetTile(position, false)!.Point.Id);
+
+        var spent = _sut.MoveUnit(unit, path, view);
+
+        view.Log.Should().Equal("vision", "left 1", "moved 3", "occupied 1");
+        spent.Should().Be(2f);
+        moved.Should().Equal(2f);
+        unit.PrimaryPosition.Should().Be(new Vector2Int(2, 0));
+        _sut.Grid.GetTile(new Vector2Int(2, 0), false)!.GetOccupants().Should().Equal(unit);
+        _sut.Grid.GetTile(new Vector2Int(0, 0), false)!.IsOccupied().Should().BeFalse();
+    }
+
+    private class FakeView : IMapView
+    {
+        public List<string> Log { get; } = [];
+        public void AddVision(LowAgeCore.Unit unit, IList<LowAgeCore.Tile> alongTiles) => Log.Add("vision");
+        public void HideOccupation(LowAgeCore.Entity entity, IList<LowAgeCore.Tile> left) => Log.Add($"left {left.Count}");
+        public void ShowMove(LowAgeCore.Unit unit, IList<LowAgeCore.Tile> path) => Log.Add($"moved {path.Count}");
+        public void ShowOccupation(LowAgeCore.Entity entity, IList<LowAgeCore.Tile> occupied) 
+            => Log.Add($"occupied {occupied.Count}");
+    }
 }

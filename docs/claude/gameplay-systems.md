@@ -13,8 +13,8 @@ each structure a core `Footprint` (`StructureFootprint`: size, center point, wal
 children `Abilities` and `Behaviours` containers, `ActionEconomy` (pure class: move / melee / ranged / ability actions
 per phase) and `StatBlock` (core `ActorStats`: core `CombatStat`s and `AttackStat`s with base values plus
 temporary modifications, and the vitals rules — healing, shields-then-health damage, armour, attack bonus damage, vitals
-while being built; `ActorNode` keeps the orchestration: damage interception by behaviours, `EventBus` notifications,
-destruction, health bars). Structures can be multi-tile and
+while being built; the damage pipeline is core (`Actor`), notifications are `EntityRegistry` events, and `ActorNode` keeps the
+health bars and views). Structures can be multi-tile and
 rotatable. `Entities` (client map) owns all entities, creation, selection and turns ability requests into game events.
 
 ## Abilities (`app/shared/game/abilities`)
@@ -106,7 +106,7 @@ placement validation, the description text and the `Updated`/`Completed` events.
   resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`); node callers use the adapter
   `misc/logic/ValidationHandlerNode`, which maps node targets and runs result validators' searches in the effect chain.
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler` (fed by the adapter `misc/logic/TriggerHandlerNode`,
-  which subscribes to `EventBus`). Events: `OriginIsDestroyed`,
+  which subscribes to the core domain events: turn flow, entity destroyed, resources). Events: `OriginIsDestroyed`,
   `EntityIsAttacked`, `EntityStartedActionPhase`, `PlayerResourcesStockpileUpdated`, ... (see `data/Domain/Logic/Event.cs`).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
   core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`).

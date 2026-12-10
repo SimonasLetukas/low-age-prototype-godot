@@ -7,7 +7,7 @@ using LowAgeCommon.Extensions;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 
-public partial class ClientMap : Map, IMapQueries
+public partial class ClientMap : Map, IMapQueries, IMapView
 {
 	[Export] public bool DebugLinesEnabled { get; set; } = false;
 
@@ -253,24 +253,35 @@ public partial class ClientMap : Map, IMapQueries
 		
 		if (Entities.IsEntitySelected(unit))
 			HandleDeselecting();
-		
-		var path = @event.Path
-			.Select(p => Pathfinding.GetPointById(p, unit.Player.Team, unit.EntitySize.X))
-			.ToList();
-		
-		var dilatedPath = _tileMap.GetDilated(path, unit.EntitySize.X);
-		_tileMap.AddVision(unit, dilatedPath);
-		
-		RemoveOccupation(unit);
 
-		var tiles = path.Select(p => _tileMap.GetTile(p)).WhereNotNull().ToList();
-		var globalPath = _tileMap.GetGlobalPositionsFromTiles(tiles).ToList();
-		var movementSpent = Entities.MoveEntity(unit, globalPath, tiles);
-		
-		AddOccupation(unit);
-		
-		EventBus.Instance.RaiseUnitMoved(unit, movementSpent);
+		_gameMap.MoveUnit(unit.Unit, @event.Path, this);
 	}
+
+	#region IMapView
+
+	void IMapView.AddVision(Core.Unit unit, IList<Core.Tile> alongTiles) 
+		=> _tileMap.AddVision(unit.ToNode(), alongTiles.Select(tile => tile.ToNode()));
+
+	void IMapView.HideOccupation(Core.Entity entity, IList<Core.Tile> left)
+	{
+		_tileMap.HideOccupation(entity.ToNode(), left);
+		_tileMap.Elevatable.ClearCache();
+	}
+
+	void IMapView.ShowMove(Core.Unit unit, IList<Core.Tile> path)
+	{
+		var tiles = path.Select(tile => tile.ToNode()).ToList();
+		var globalPath = _tileMap.GetGlobalPositionsFromTiles(tiles).ToList();
+		Entities.MoveEntity(unit.ToNode(), globalPath, tiles);
+	}
+
+	void IMapView.ShowOccupation(Core.Entity entity, IList<Core.Tile> occupied)
+	{
+		_tileMap.Elevatable.ClearCache();
+		_tileMap.ShowOccupation(entity.ToNode(), occupied);
+	}
+
+	#endregion IMapView
 
 	public void HandleEvent(GameLostEvent gameLostEvent)
 	{

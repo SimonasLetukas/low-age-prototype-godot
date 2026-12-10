@@ -317,11 +317,10 @@ public partial class Entities : Node2D, IEntityQueries
         return topEntity;
     }
     
-    public float MoveEntity(EntityNode entity, IList<Vector2> globalPath, IList<Tiles.TileInstance> path)
+    public void MoveEntity(EntityNode entity, IList<Vector2> globalPath, IList<Tiles.TileInstance> path)
     {
         EntityMoving = true;
-        var movementSpent = entity.MoveUntilFinished(globalPath, path);
-        return movementSpent;
+        entity.MoveUntilFinished(globalPath, path);
     }
     
     public void RegisterRenderer(EntityNode entity)

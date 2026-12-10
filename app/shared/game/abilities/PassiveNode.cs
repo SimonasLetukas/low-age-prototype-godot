@@ -40,7 +40,7 @@ public partial class PassiveNode : AbilityNode<
             Context.TrackedEntitiesByPassiveAbility[this] = _periodicEffectTrackedEntities;
 
         Context.EntityRegistry.EntityDestroyed += OnCoreEntityDestroyed;
-        EventBus.Instance.UnitMoved += OnUnitMoved;
+        Context.EntityRegistry.UnitMoved += OnCoreUnitMoved;
         _turnFlow = Context.TurnFlow;
         _turnFlow.ActionEnded += OnCoreActionEnded;
         _turnFlow.PhaseStarted += OnPhaseStarted;
@@ -50,7 +50,7 @@ public partial class PassiveNode : AbilityNode<
     public override void _ExitTree()
     {
         Context.EntityRegistry.EntityDestroyed -= OnCoreEntityDestroyed;
-        EventBus.Instance.UnitMoved -= OnUnitMoved;
+        Context.EntityRegistry.UnitMoved -= OnCoreUnitMoved;
         _turnFlow.ActionEnded -= OnCoreActionEnded;
         _turnFlow.PhaseStarted -= OnPhaseStarted;
         _turnFlow.PhaseEnded -= OnPhaseEnded;
@@ -361,6 +361,9 @@ public partial class PassiveNode : AbilityNode<
         HandlePeriodicEffectReset();
     }
     
+    private void OnCoreUnitMoved(Core.Unit unit, float movementSpent) 
+        => OnUnitMoved((UnitNode)unit.ToNode(), movementSpent);
+
     private void OnUnitMoved(UnitNode unit, float movementSpent)
     {
         if (PassiveCanBeTriggered() is false)

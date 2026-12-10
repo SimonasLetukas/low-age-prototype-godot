@@ -120,6 +120,30 @@ public class GameMap
         HighGroundUpdated(provider, false);
     }
 
+    /// <summary>
+    /// Moves a unit along a path of pathfinding points (as its owner chose them): it sees along the path, leaves its
+    /// tiles, moves (<see cref="Unit.Move"/>), occupies its new tiles and is reported as moved.
+    /// </summary>
+    public float MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view)
+    {
+        var path = pathPointIds
+            .Select(id => Pathfinding.GetPointById(id, unit.Player.Team, unit.Size.X))
+            .ToList();
+
+        view.AddVision(unit, Grid.GetDilated(path, unit.Size.X).ToList());
+
+        view.HideOccupation(unit, RemoveOccupation(unit));
+
+        var tiles = path.Select(Grid.GetTile).OfType<Tile>().ToList();
+        var movementSpent = unit.Move(tiles);
+        view.ShowMove(unit, tiles);
+
+        view.ShowOccupation(unit, AddOccupation(unit));
+
+        unit.CompleteMove(movementSpent);
+        return movementSpent;
+    }
+
     private void OnPathfindingPointAdded(Point point)
     {
         if (point.IsHighGround)

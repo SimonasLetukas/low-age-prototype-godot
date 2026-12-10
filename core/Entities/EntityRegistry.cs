@@ -29,6 +29,9 @@ public class EntityRegistry
     /// <summary>An entity of the game was placed on the map.</summary>
     public event Action<Entity> EntityPlaced = delegate { };
 
+    /// <summary>A unit of the game moved (spending the given movement).</summary>
+    public event Action<Unit, float> UnitMoved = delegate { };
+
     public IEnumerable<Entity> All => _entitiesById.Values;
     public int Count => _entitiesById.Count;
 
@@ -70,6 +73,8 @@ public class EntityRegistry
     {
         entity.Destroyed += OnEntityDestroyed;
         entity.Placed += OnEntityPlaced;
+        if (entity is Unit unit)
+            unit.Moved += OnUnitMoved;
 
         if (entity is not Actor actor)
             return;
@@ -83,6 +88,8 @@ public class EntityRegistry
     {
         entity.Destroyed -= OnEntityDestroyed;
         entity.Placed -= OnEntityPlaced;
+        if (entity is Unit unit)
+            unit.Moved -= OnUnitMoved;
 
         if (entity is not Actor actor)
             return;
@@ -104,6 +111,8 @@ public class EntityRegistry
         => EntityDestroyed(entity, source, triggersOnDeathBehaviours);
 
     private void OnEntityPlaced(Entity entity) => EntityPlaced(entity);
+
+    private void OnUnitMoved(Unit unit, float movementSpent) => UnitMoved(unit, movementSpent);
 
     public Entity? GetById(Guid instanceId) => _entitiesById.GetValueOrDefault(instanceId);
 

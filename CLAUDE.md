@@ -51,7 +51,7 @@ app/startup      Entry scene; routes to client / server / DebugQuickStart by OS 
 app/client       Client-only: menus, lobby, ClientGame, map rendering, camera, mouse, UI (interface/)
 app/server       Server-only: ServerLobby, ServerGame (event relay; phase coordination via core TurnCoordinator), map Creator
 app/shared       Used by both: Game base, game rules still in Godot nodes (game/abilities|behaviours|entities|...),
-                 static/ autoloads (Data, Client, Server, EventBus, Players, Config, GameMetrics, ...)
+                 static/ autoloads (ContentData, Client, Server, Players, Config, ClientState, GameMetrics, ...)
 core/            Pure .NET core rules/state (namespace LowAgeCore, no Godot reference; global usings, aliases Core/Data)
 data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
@@ -91,10 +91,12 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    `IResearchService`, `IGameSession` — the core `Game`, whose `Perspective` is the local player). Only UI may look it up via `node.GetGameContext()`; static content data comes
    from `ContentData` (e.g. `ContentData.Instance.GetResearchBlueprintById`). **Commands go to the service directly** (e.g.
    `Context.Resources.RequestPayment(...)`, `Context.Research.GainResearch(...)`), never as "request" events.
-   `EventBus` now only carries unit moved, and is being replaced by per-game core domain events (the map and
-   pathfinding are the core `GameMap`, `Context.Map.GameMap`, with `HighGroundUpdated`) (a player losing is `EffectContext.GameLost`): phase/action flow and the initiative queue are core `TurnFlow`
-   events (`Context.TurnFlow`, the core `Game`'s), resource changes are `IResourceService` events, damage/heal and
-   entity placed/destroyed are `EntityRegistry` events (`Context.EntityRegistry`); client-only view events live in `ClientState`.
+   Game-rule notifications are per-game **core domain events** (there is no global event bus; `EventBus` was
+   removed 2026-12-10): phase/action flow and the initiative queue are core `TurnFlow` events (`Context.TurnFlow`,
+   the core `Game`'s); resource changes are `IResourceService` events; damage/heal, entity placed/destroyed and unit
+   moved are `EntityRegistry` events (`Context.EntityRegistry`); high ground updates are `GameMap` events
+   (`Context.Map.GameMap`); a player losing is `EffectContext.GameLost`. Client-only view events live in
+   `ClientState`.
    Prefer direct wiring over new events.
 6. **Content is data-driven.** Units/structures/abilities/effects/behaviours are defined in `data/` (C# → `data.json`),
    then a runtime node implements the *type* (e.g. `Instant` → `InstantNode`). New content of an existing type is
