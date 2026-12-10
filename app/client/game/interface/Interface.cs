@@ -1,9 +1,6 @@
 using System;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Researches;
 
 public partial class Interface : CanvasLayer
 {

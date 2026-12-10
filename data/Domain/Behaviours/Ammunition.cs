@@ -1,8 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Effects;
-
-namespace LowAgeData.Domain.Behaviours
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Intercepts selected attack types to check if there's enough ammunition to execute the attack, if so
