@@ -17,6 +17,18 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     /// <summary>The actor the ability belongs to; set when it is added.</summary>
     public Actor Owner { get; internal set; } = null!;
 
+    /// <summary>The game's services the ability uses; set when it is added.</summary>
+    public AbilityServices Services { get; internal set; } = null!;
+
+    /// <summary>
+    /// The core ability for a blueprint (types whose rules are not core yet get the base ability).
+    /// </summary>
+    public static Ability Create(Data.Ability blueprint, IResourceService resources) => blueprint switch
+    {
+        Data.Instant instant => new Instant(instant, resources),
+        _ => new Ability(blueprint, resources)
+    };
+
     public Ability(Data.Ability blueprint, IResourceService resources)
     {
         Blueprint = blueprint;

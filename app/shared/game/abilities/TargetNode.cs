@@ -133,7 +133,7 @@ public partial class TargetNode : ActiveAbilityNode<
                 ConsumableCost = ConsumableCost,
                 Player = OwnerActor.Player
             },
-            new AbilityValidatorNode.EffectsValidatorsPass
+            new AbilityValidator.EffectsValidatorsPass
             {
                 Effects = GetEffects(request)
             }
@@ -191,7 +191,7 @@ public partial class TargetNode : ActiveAbilityNode<
         // targeted ability condition.
         var effects = GetEffects((ActivationRequest)ToActivationRequest(focus, false)).ToList();
         var validationResult = AbilityValidator
-            .With([new AbilityValidatorNode.EffectsValidatorsPass { Effects = effects }])
+            .With([new AbilityValidator.EffectsValidatorsPass { Effects = effects }])
             .Validate();
         
         if (Log.DebugEnabled)

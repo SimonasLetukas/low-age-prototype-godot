@@ -61,7 +61,7 @@ public partial class Abilities : Node2D
                 var build = BuildNode.InstantiateAsChild(ability, buildBlueprint, this, Parent);
                 build.ExecutionRequested += OnExecutionRequested;
                 break;
-            case Instant instantBlueprint:
+            case Data.Instant instantBlueprint:
                 var instant = InstantNode.InstantiateAsChild(ability, instantBlueprint, this, Parent);
                 instant.ExecutionRequested += OnExecutionRequested;
                 break;

@@ -392,6 +392,11 @@ Plan / status:
     nodes adopt it, `CoreViews` maps it back). "Working on" (`WorkingOnAbility`, `Add/RemoveWorkingOnAbility`) and
     `RestoreActionEconomy` are core `Actor` rules. Next: each ability type's rules into core subclasses (instant/
     toggle, target, research, build, passive), then the actor's birth.
+  - ✔ instant ability rules in the core: core `Instant` (`Ability.Create` builds the type's core class; abilities get
+    their game's `AbilityServices`: resources, research, current phase, effect context) validates activation, creates
+    the focus, checks payment and executes the effects on its owner (then starts the cooldown); `InstantNode` only
+    keeps the focus queue plumbing (it collapses into the core once all types moved). `AbilityValidator.
+    EffectsValidatorsPass` is core. Core internals are visible to `LowAgeTests`.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

@@ -36,6 +36,26 @@ public sealed class AbilityValidator
         return ValidationResult.Valid;
     }
 
+    /// <summary>
+    /// The validators of all effects pass (each chain's last effect).
+    /// </summary>
+    public sealed class EffectsValidatorsPass : IAbilityValidatorItem
+    {
+        public required IEnumerable<EffectChain> Effects { get; init; }
+
+        public ValidationResult Validate()
+        {
+            foreach (var effect in Effects)
+            {
+                var result = effect.ValidateLast();
+                if (result.IsValid is false)
+                    return result;
+            }
+
+            return ValidationResult.Valid;
+        }
+    }
+
     public sealed class PlayerHasResearch : IAbilityValidatorItem
     {
         public required Player Player { get; init; }

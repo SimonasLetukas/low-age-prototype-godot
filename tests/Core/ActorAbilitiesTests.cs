@@ -11,6 +11,14 @@ public class ActorAbilitiesTests
 {
     private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
 
+    private AbilityServices Services() => new()
+    {
+        Resources = _resources,
+        Research = new ResearchState(CoreTestData.Blueprint, [CoreTestData.Uee]),
+        CurrentPhase = () => TurnPhase.Planning,
+        Effects = () => throw new InvalidOperationException("No effects in these tests.")
+    };
+
     private static Data.Unit UnitWithAbilities() => CoreTestData.Blueprint.Entities.Units
         .First(u => u.Abilities.Count >= 2);
 
@@ -24,7 +32,7 @@ public class ActorAbilitiesTests
         var added = new List<Ability>();
         sut.AbilityAdded += added.Add;
 
-        sut.PopulateAbilities(blueprint.Abilities.Concat(blueprint.Abilities), CoreTestData.Blueprint, _resources);
+        sut.PopulateAbilities(blueprint.Abilities.Concat(blueprint.Abilities), CoreTestData.Blueprint, Services());
 
         var expected = CoreTestData.Blueprint.Abilities
             .Where(a => blueprint.Abilities.Contains(a.Id) && a is not Data.Toggle)
@@ -40,7 +48,7 @@ public class ActorAbilitiesTests
     {
         var blueprint = UnitWithAbilities();
         var sut = Create(blueprint);
-        sut.PopulateAbilities(blueprint.Abilities, CoreTestData.Blueprint, _resources);
+        sut.PopulateAbilities(blueprint.Abilities, CoreTestData.Blueprint, Services());
         var ability = sut.Abilities[0];
 
         sut.AddWorkingOnAbility(ability, TurnPhase.Planning, true).Should().BeTrue();
@@ -56,7 +64,7 @@ public class ActorAbilitiesTests
     {
         var blueprint = UnitWithAbilities();
         var sut = Create(blueprint);
-        sut.PopulateAbilities(blueprint.Abilities, CoreTestData.Blueprint, _resources);
+        sut.PopulateAbilities(blueprint.Abilities, CoreTestData.Blueprint, Services());
         sut.Lifecycle.ForceCandidate();
         sut.Lifecycle.MarkPlaced();
         sut.Lifecycle.MarkCompleted();

@@ -133,7 +133,7 @@ public partial class PassiveNode : AbilityNode<
                 Player = OwnerActor.Player,
                 ResearchNeeded = Blueprint.ResearchNeeded,
             },
-            new AbilityValidatorNode.EffectsValidatorsPass
+            new AbilityValidator.EffectsValidatorsPass
             {
                 Effects = [GetEffect(request)]
             }
@@ -166,7 +166,7 @@ public partial class PassiveNode : AbilityNode<
     {
         var effect = GetEffect(ToActivationRequest(focus));
         var validationResult = AbilityValidator
-            .With([new AbilityValidatorNode.EffectsValidatorsPass { Effects = [effect] }])
+            .With([new AbilityValidator.EffectsValidatorsPass { Effects = [effect] }])
             .Validate();
 
         if (Log.DebugEnabled)

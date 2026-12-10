@@ -26,4 +26,10 @@
         <Using Include="LowAgeData" Alias="Data" />
     </ItemGroup>
 
+    <ItemGroup>
+        <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+            <_Parameter1>LowAgeTests</_Parameter1>
+        </AssemblyAttribute>
+    </ItemGroup>
+
 </Project>

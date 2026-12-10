@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 /// <summary>
-/// Ability validator items that still need entity nodes or effect chains; the others are in the core
+/// Ability validator items that still need entity nodes; the others are in the core
 /// <see cref="AbilityValidator"/>.
 /// </summary>
 public static class AbilityValidatorNode
@@ -27,23 +27,6 @@ public static class AbilityValidatorNode
             return Entity.CanBePlaced
                 ? ValidationResult.Valid
                 : ValidationResult.Invalid("Cannot be placed here!");
-        }
-    }
-
-    public sealed class EffectsValidatorsPass : AbilityValidator.IAbilityValidatorItem
-    {
-        public required IEnumerable<EffectChain> Effects { get; init; }
-        
-        public ValidationResult Validate()
-        {
-            foreach (var effect in Effects)
-            {
-                var result = effect.ValidateLast();
-                if (result.IsValid is false)
-                    return result;
-            }
-            
-            return ValidationResult.Valid;
         }
     }
 }

@@ -82,7 +82,13 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
         Abilities.Initialize(Actor);
-        Actor.PopulateAbilities(Blueprint.Abilities, ContentData.Instance.Blueprint, Context.Resources);
+        Actor.PopulateAbilities(Blueprint.Abilities, ContentData.Instance.Blueprint, new AbilityServices
+        {
+            Resources = Context.Resources,
+            Research = Context.Research,
+            CurrentPhase = () => Context.Turns.CurrentPhase,
+            Effects = () => Context.Effects
+        });
         Behaviours.AddOnBuildBehaviours(Abilities.GetPassives());
         CreationProgress = Behaviours.GetBuildables().FirstOrDefault();
         ActionEconomy.Config.MaxAbilitiesInActionPhase = Abilities.GetForActionPhase().Any() ? 1 : 0;

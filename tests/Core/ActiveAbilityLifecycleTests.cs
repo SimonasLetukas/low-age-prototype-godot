@@ -22,7 +22,7 @@ public class ActiveAbilityLifecycleTests
 
     private ActiveAbilityLifecycle<string, BuildFocus> Create(TurnPhase phase, bool loops = false)
     {
-        var ability = new Ability(new Instant(new AbilityId("test-ability"), phase, "Test", "", "", [],
+        var ability = new Ability(new Data.Instant(new AbilityId("test-ability"), phase, "Test", "", "", [],
             loops: loops), _resources);
         var blueprint = CoreTestData.Blueprint.Entities.Units.First();
         var owner = new LowAgeCore.Unit(blueprint, CoreTestData.Revelators, Guid.NewGuid());

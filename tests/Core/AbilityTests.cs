@@ -15,7 +15,7 @@ public class AbilityTests
     private readonly ResearchState _research = new(CoreTestData.Blueprint, [CoreTestData.Revelators]);
 
     private Ability Create(EndsAt? cooldown = null, IList<Payment>? cost = null) => new(
-        new Instant(new AbilityId("test-ability"), TurnPhase.Action, "Test", "", "", [],
+        new Data.Instant(new AbilityId("test-ability"), TurnPhase.Action, "Test", "", "", [],
             cooldown: cooldown, cost: cost),
         _resources);
 

@@ -66,7 +66,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// Adds the actor's abilities from their blueprints (each once, in the order of the content's abilities; types
     /// that are not implemented yet are skipped).
     /// </summary>
-    public void PopulateAbilities(IEnumerable<AbilityId> abilityIds, Blueprint content, IResourceService resources)
+    public void PopulateAbilities(IEnumerable<AbilityId> abilityIds, Blueprint content, AbilityServices services)
     {
         foreach (var blueprint in content.Abilities.Join(abilityIds.Distinct(), ability => ability.Id, id => id,
                      (ability, _) => ability))
@@ -74,7 +74,9 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             if (blueprint is not (Data.Build or Data.Instant or Data.Passive or Data.Research or Data.Target))
                 continue;
 
-            var ability = new Ability(blueprint, resources) { Owner = this };
+            var ability = Ability.Create(blueprint, services.Resources);
+            ability.Owner = this;
+            ability.Services = services;
             _abilities.Add(ability);
             AbilityAdded(ability);
         }

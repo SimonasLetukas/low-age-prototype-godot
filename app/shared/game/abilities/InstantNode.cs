@@ -8,11 +8,11 @@ public partial class InstantNode : ActiveAbilityNode<
         InstantNode.ActivationRequest, 
         InstantNode.PreProcessingResult, 
         InstantFocus>,
-    INodeFromBlueprint<Instant>
+    INodeFromBlueprint<Data.Instant>
 {
     private const string ScenePath = @"res://app/shared/game/abilities/InstantNode.tscn";
     private static InstantNode Instance() => CachedResources.Instantiate<InstantNode>(ScenePath);
-    public static InstantNode InstantiateAsChild(Core.Ability core, Instant blueprint, Node parentNode, ActorNode owner)
+    public static InstantNode InstantiateAsChild(Core.Ability core, Data.Instant blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
         ability.Ability = core;
@@ -22,15 +22,9 @@ public partial class InstantNode : ActiveAbilityNode<
         return ability;
     }
     
-    private Instant Blueprint { get; set; } = null!;
-    private IList<EffectId> Effects { get; set; } = null!;
+    private Core.Instant Instant => (Core.Instant)Ability;
     
-    public void SetBlueprint(Instant blueprint)
-    {
-        base.SetBlueprint(blueprint);
-        Blueprint = blueprint;
-        Effects = Blueprint.Effects;
-    }
+    public void SetBlueprint(Data.Instant blueprint) => base.SetBlueprint(blueprint);
     
     protected override void CancelActivation(ActivationRequest request)
     {
@@ -52,42 +46,8 @@ public partial class InstantNode : ActiveAbilityNode<
             RefundAction();
     }
 
-    protected override ValidationResult ValidateActivation(ActivationRequest request) => AbilityValidator.With([
-            new AbilityValidator.PlayerHasResearch
-            {
-                Research = Context.Research,
-                Player = OwnerActor.Player,
-                ResearchNeeded = Blueprint.ResearchNeeded,
-            },
-            new AbilityValidator.CorrectTurnPhase
-            {
-                CurrentTurnPhase = Context.Turns.CurrentPhase,
-                RequiredTurnPhase = Blueprint.TurnPhase,
-                IsRequeued = request.IsRequeued
-            },
-            new AbilityValidator.ActorHasEnoughAction
-            {
-                ActionEconomy = OwnerActor.ActionEconomy,
-                ActionNeeded = CasterConsumesAction,
-                IsRequeued = request.IsRequeued
-            },
-            new AbilityValidator.CooldownCompleted
-            {
-                Cooldown = RemainingCooldown.EndsAt
-            },
-            new AbilityValidator.HasEnoughConsumableResources
-            {
-                Resources = Context.Resources,
-                UseConsumableResources = request.UseConsumableResources,
-                ConsumableCost = ConsumableCost,
-                Player = OwnerActor.Player
-            },
-            new AbilityValidatorNode.EffectsValidatorsPass
-            {
-                Effects = GetEffects()
-            }
-        ])
-        .Validate();
+    protected override ValidationResult ValidateActivation(ActivationRequest request) 
+        => Instant.ValidateActivation(request.IsRequeued, request.UseConsumableResources, CasterConsumesAction);
 
     protected override IList<Payment> ReserveResources(ActivationRequest request) => ReserveResources();
 
@@ -97,42 +57,13 @@ public partial class InstantNode : ActiveAbilityNode<
         Reservation = reservation
     };
     
-    protected override InstantFocus CreateFocus(ActivationRequest activationRequest, PreProcessingResult preProcessingResult)
-        => new()
-        {
-            Requeued = false,
-            Reservation = preProcessingResult.Reservation
-        };
+    protected override InstantFocus CreateFocus(ActivationRequest activationRequest, 
+        PreProcessingResult preProcessingResult) => Instant.CreateFocus(preProcessingResult.Reservation);
 
     protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(InstantFocus focus) 
-        => Context.Resources.IsPaymentComplete(NonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
+        => Instant.IsPaymentComplete(focus);
 
-    protected override void ExecuteFocus(InstantFocus focus)
-    {
-        var effects = GetEffects().ToList();
-        var validationResult = AbilityValidator
-            .With([new AbilityValidatorNode.EffectsValidatorsPass { Effects = effects }])
-            .Validate();
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(InstantNode), nameof(ExecuteFocus), 
-                $"{this} executing focus '{JsonConvert.SerializeObject(focus)}' effects with validation " +
-                $"result '{JsonConvert.SerializeObject(validationResult)}'");
-        
-        if (validationResult.IsValid)
-        {
-            foreach (var effect in effects)
-            {
-                effect.ExecuteLast();
-            }
-            
-            RemainingCooldown.ResetDuration();
-        }
-    }
-    
-    private IEnumerable<EffectChain> GetEffects() => Effects
-        .Select(effectId => new EffectChain(Context.Effects, effectId, [OwnerActor.Entity], OwnerActor.Player, 
-            OwnerActor.Entity));
+    protected override void ExecuteFocus(InstantFocus focus) => Instant.Execute(focus);
 
     protected override ActivationRequest ToActivationRequest(InstantFocus focus, bool forRequeue) => new()
     {
