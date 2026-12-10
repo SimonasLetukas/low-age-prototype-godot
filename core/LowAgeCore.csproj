@@ -21,4 +21,9 @@
         <ProjectReference Include="..\pathfinding\multipurpose\MultipurposePathfinding\MultipurposePathfinding.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Using Include="LowAgeData" />
+        <Using Include="LowAgeData" Alias="Data" />
+    </ItemGroup>
+
 </Project>

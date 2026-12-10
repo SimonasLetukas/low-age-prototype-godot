@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
 
 /// <summary>
@@ -20,9 +19,12 @@ public abstract partial class ActiveAbilityNode<
     public event Action<IActiveAbilityNode> ActivationsCancelled = delegate { };
     public event Action<IActiveAbilityFocus> FocusRemoved = delegate { };
     
-    public bool IsActivated => FocusQueue.Any();
+    public bool IsActivated => Lifecycle.IsActivated;
     
     protected bool CasterConsumesAction { get; set; } = true;
+
+    private ActiveAbilityLifecycle<TActivationRequest, TFocus> Lifecycle => _lifecycle ??= CreateLifecycle();
+    private ActiveAbilityLifecycle<TActivationRequest, TFocus>? _lifecycle;
     
     public override void _Ready()
     {
@@ -39,19 +41,26 @@ public abstract partial class ActiveAbilityNode<
         EventBus.Instance.ActionEnded -= OnActionEnded;
         EventBus.Instance.EntityDestroyed -= OnOwnerActorDestroyed;
 
+        if (_lifecycle is not null)
+        {
+            _lifecycle.ActivationsCancelled -= OnActivationsCancelled;
+            _lifecycle.FocusRemoved -= OnFocusRemoved;
+        }
+
         base._ExitTree();
     }
 
-    public void CancelActivations()
+    private ActiveAbilityLifecycle<TActivationRequest, TFocus> CreateLifecycle()
     {
-        foreach (var focus in FocusQueue.ToList())
-        {
-            var request = focus.ToActivationRequest(Context);
-            CancelActivation(request);
-        }
-
-        ActivationsCancelled(this);
+        var lifecycle = new ActiveAbilityLifecycle<TActivationRequest, TFocus>(new Host(this), Ability, 
+            OwnerActor.Actor, FocusQueue, Context.Resources, () => Players.Instance.Current.StableId, 
+            () => Context.Session.LoadingSavedGame);
+        lifecycle.ActivationsCancelled += OnActivationsCancelled;
+        lifecycle.FocusRemoved += OnFocusRemoved;
+        return lifecycle;
     }
+
+    public void CancelActivations() => Lifecycle.CancelActivations();
 
     public void CancelActivation(IAbilityActivationRequest request)
     {
@@ -75,6 +84,11 @@ public abstract partial class ActiveAbilityNode<
     }
     
     protected abstract void CancelActivation(TActivationRequest request);
+
+    /// <summary>
+    /// The activation request a focus came from (to cancel it, or to activate it again when requeued).
+    /// </summary>
+    protected abstract TActivationRequest ToActivationRequest(TFocus focus, bool forRequeue);
 
     protected void RefundAction()
     {
@@ -141,262 +155,36 @@ public abstract partial class ActiveAbilityNode<
     protected abstract TPreProcessingResult CreatePreProcessingResult(TActivationRequest request, 
         AbilityReservationResult reservation);
 
-    protected override void RequestExecution()
-    {
-        var currentPlayerStableId = Players.Instance.Current.StableId;
-        foreach (var focus in FocusQueue
-                     .Where(focus => focus.Reservation.PlayerStableId.Equals(currentPlayerStableId) is false)
-                     .ToList())
-        {
-            RemoveFocus(focus);
-        }
+    protected override void RequestExecution() => Lifecycle.RequestExecution();
 
-        base.RequestExecution();
-    }
+    protected override void OnExecutionRequested(TFocus focus) => Lifecycle.OnExecutionRequested(focus);
 
-    protected override void OnExecutionRequested(TFocus focus)
-    {
-        SpendActionAndConsumableResources(focus);
-
-        ExecuteNonConsumablePayment(focus, null);
-
-        var paymentCompleted = ExecutePostPaymentAndDetermineIfPaymentCompleted(focus);
-
-        if (paymentCompleted is false)
-        {
-            Requeue(focus);
-            return;
-        }
-        
-        ExecuteFocus(focus);
-        
-        if (Loops)
-            Requeue(focus);
-    }
-    
-    protected void SpendActionAndConsumableResources(TFocus focus)
-    {
-        if (focus.Reservation.PlayerStableId == Players.Instance.Current.StableId
-            && Context.Session.LoadingSavedGame is false)
-            return; // We already spent these when creating reservation (in a non-loading game state)
-        
-        var activationRequest = focus.ToActivationRequest(Context);
-        if (activationRequest is not TActivationRequest typedRequest)
-            return;
-        
-        HandleReservation(typedRequest);
-    }
-
-    protected void ExecuteNonConsumablePayment(TFocus focus, IList<Payment>? nonConsumableCost)
-    {
-        nonConsumableCost ??= NonConsumableCost;
-        if (nonConsumableCost.IsEmpty())
-            return;
-        
-        var currentPlayerStockpile = Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player);
-        var nonConsumableStockpile = Context.Resources.GetNonConsumableResources(currentPlayerStockpile);
-        var (_, updatedPaidSoFar) = Context.Resources.SimulatePayment(nonConsumableCost,
-            nonConsumableStockpile, focus.NonConsumableResourcesPaidSoFar, 1f);
-
-        focus.NonConsumableResourcesPaidSoFar = updatedPaidSoFar;
-    }
+    /// <inheritdoc cref="ActiveAbilityLifecycle{TRequest,TFocus}.ExecuteNonConsumablePayment"/>
+    protected void ExecuteNonConsumablePayment(TFocus focus, IList<Payment>? nonConsumableCost) 
+        => Lifecycle.ExecuteNonConsumablePayment(focus, nonConsumableCost);
     
     protected abstract bool ExecutePostPaymentAndDetermineIfPaymentCompleted(TFocus focus);
 
-    private void Requeue(TFocus focus)
-    {
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ActiveAbilityNode<,,>), nameof(HandleReservation), 
-                $"{OwnerActor} requeue: reservation player ID '{focus.Reservation.PlayerStableId}', " +
-                $"current player stable ID '{Players.Instance.Current.StableId}', " +
-                $"focus '{JsonConvert.SerializeObject(focus)}'");
-        
-        // Only requeue for the owner player for convenience but still allow to cancel if desired,
-        // every other player will receive (or not) a new execution request from the owner player.
-        if (focus.Reservation.PlayerStableId != Players.Instance.Current.StableId)
-            return; 
-        
-        focus.Requeued = true;
-    }
-
-    private void HandleRequeuedFocus(TFocus focus)
-    {
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ActiveAbilityNode<,,>), nameof(HandleRequeuedFocus), 
-                $"Starting requeue for {this}");
-        
-        if (WasAlreadyCompleted(focus))
-        {
-            if (Log.DebugEnabled)
-                Log.Info(nameof(ActiveAbilityNode<,,>), nameof(HandleRequeuedFocus), 
-                    $"{OwnerActor} requeued focus '{JsonConvert.SerializeObject(focus)}' will not be " +
-                    $"handled because it was already completed");
-            
-            ExecuteFocus(focus);
-            RemoveFocus(focus);
-            RefundAction();
-            return;
-        }
-        
-        var activationRequest = focus.ToActivationRequestForRequeue(Context);
-        if (activationRequest is not TActivationRequest typedRequest)
-        {
-            if (Log.DebugEnabled)
-                Log.Info(nameof(ActiveAbilityNode<,,>), nameof(HandleRequeuedFocus), 
-                    "Requeue focus was not the correct type");
-            
-            RemoveFocus(focus);
-            return;
-        }
-
-        var validationResult = ValidateActivation(typedRequest);
-        if (Loops is false && validationResult.IsValid is false)
-        {
-            if (Log.DebugEnabled)
-                Log.Info(nameof(ActiveAbilityNode<,,>), nameof(HandleRequeuedFocus), 
-                    $"{this} could not requeue focus '{JsonConvert.SerializeObject(focus)}' " +
-                    $"because '{validationResult.Message}'");
-            
-            CancelActivation(typedRequest);
-            return;
-        }
-            
-        var reservation = HandleReservation(typedRequest);
-        focus.Reservation = reservation;
-        focus.Requeued = false;
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ActiveAbilityNode<,,>), nameof(HandleRequeuedFocus), 
-                $"{OwnerActor} requeued focus '{JsonConvert.SerializeObject(focus)}' was handled");
-    }
-
-    protected void RemoveFocus(TFocus focus)
-    {
-        FocusQueue.Remove(focus);
-        
-        if (FocusQueue.IsEmpty())
-        {
-            OwnerActor.RemoveWorkingOnAbility(this); 
-        }
-        
-        FocusRemoved(focus);
-    }
+    protected void RemoveFocus(TFocus focus) => Lifecycle.RemoveFocus(focus);
 
     /// <summary>
     /// Relevant for abilities that allow helpers.
     /// </summary>
     protected virtual bool WasAlreadyCompleted(TFocus focus) => false;
 
-    private bool AbilityAllowedAsAnActionInActionPhaseFor(ActorNode actor)
-    {
-        if (TurnPhase.Equals(TurnPhase.Action) is false)
-            return false;
-        
-        if (OwnerActor.Equals(actor) is false)
-            return false;
-
-        return true;
-    }
-
-    private void CleanUpAllFocuses()
-    {
-        foreach (var focus in FocusQueue.ToList())
-        {
-            var activationRequest = focus.ToActivationRequest(Context);
-            CancelActivation(activationRequest);
-        }
-    }
-    
-    private void CleanUpNonRequeuedFocuses()
-    {
-        foreach (var nonRequeuedFocus in FocusQueue.Where(f => f.Requeued is false).ToList())
-        {
-            var activationRequest = nonRequeuedFocus.ToActivationRequest(Context);
-            CancelActivation(activationRequest);
-        }
-    }
-    
-    private void HandleRequeuedAbilityFocuses()
-    {
-        foreach (var focus in FocusQueue.Where(f => f.Requeued).ToList())
-        {
-            HandleRequeuedFocus(focus);
-        }
-    }
-
-    private void HandleEndOfPlanningPhase()
-    {
-        if (TurnPhase.Equals(TurnPhase.Planning) is false)
-            return;
-        
-        if (Context.Session.LoadingSavedGame)
-            CleanUpAllFocuses();
-        
-        RequestExecution();
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ActiveAbilityNode<,,>), nameof(HandleEndOfPlanningPhase), 
-                $"{this} current {nameof(FocusQueue)} (after {nameof(RequestExecution)}): " +
-                $"'{JsonConvert.SerializeObject(FocusQueue)}'");
-    }
-
-    private void HandleEndOfActionPhase()
-    {
-        CleanUpNonRequeuedFocuses();
-        
-        if (TurnPhase.Equals(TurnPhase.Planning) is false)
-            return;
-        
-        if (Context.Session.LoadingSavedGame)
-            return;
-        
-        HandleRequeuedAbilityFocuses();
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ActiveAbilityNode<,,>), nameof(HandleEndOfActionPhase), 
-                $"{this} current {nameof(FocusQueue)} (after {nameof(HandleRequeuedAbilityFocuses)}): " +
-                $"'{JsonConvert.SerializeObject(FocusQueue)}'");
-    }
-    
-    private void OnPhaseEnded(int turn, TurnPhase currentPhase)
-    {
-        if (currentPhase.Equals(TurnPhase.Planning))
-            HandleEndOfPlanningPhase();
-        
-        if (currentPhase.Equals(TurnPhase.Action))
-            HandleEndOfActionPhase();
-    }
-
-    private void OnActionStarted(ActorNode actor)
-    {
-        if (AbilityAllowedAsAnActionInActionPhaseFor(actor) is false)
-            return;
-        
-        if (Context.Session.LoadingSavedGame)
-            return;
-        
-        CleanUpNonRequeuedFocuses();
-        HandleRequeuedAbilityFocuses();
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ActiveAbilityNode<,,>), nameof(OnActionStarted), 
-                $"{this} current {nameof(FocusQueue)}: '{JsonConvert.SerializeObject(FocusQueue)}'");
-    }
+    private void OnPhaseEnded(int turn, TurnPhase currentPhase) => Lifecycle.OnPhaseEnded(currentPhase);
 
     private void OnActionEnded(ActorNode actor)
     {
-        if (AbilityAllowedAsAnActionInActionPhaseFor(actor) is false)
+        if (OwnerActor.Equals(actor) is false)
             return;
         
-        if (Context.Session.LoadingSavedGame)
-            CleanUpAllFocuses();
-        
-        RequestExecution();
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(ActiveAbilityNode<,,>), nameof(OnActionEnded), 
-                $"{this} current {nameof(FocusQueue)}: '{JsonConvert.SerializeObject(FocusQueue)}'");
+        Lifecycle.OnOwnerActionEnded();
     }
+
+    private void OnActivationsCancelled() => ActivationsCancelled(this);
+
+    private void OnFocusRemoved(TFocus focus) => FocusRemoved(focus);
     
     private void OnOwnerActorDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
     {
@@ -408,15 +196,26 @@ public abstract partial class ActiveAbilityNode<
         
         CancelActivations();
     }
-}
 
-public record AbilityReservationResult
-{
-    public required int PlayerStableId { get; init; }
-    public required bool ActionWasReserved { get; init; }
-    public required IList<Payment> ReservedConsumableResources { get; init; }
-
-    public bool IsReservedFor(Player player) => player.StableId == PlayerStableId;
+    /// <summary>
+    /// The node's type-specific steps, for the core lifecycle.
+    /// </summary>
+    private class Host(ActiveAbilityNode<TActivationRequest, TPreProcessingResult, TFocus> node) 
+        : IActiveAbilityHost<TActivationRequest, TFocus>
+    {
+        public ValidationResult ValidateActivation(TActivationRequest request) => node.ValidateActivation(request);
+        public AbilityReservationResult HandleReservation(TActivationRequest request) => node.HandleReservation(request);
+        public void CancelActivation(TActivationRequest request) => node.CancelActivation(request);
+        public TActivationRequest ToActivationRequest(TFocus focus, bool forRequeue) 
+            => node.ToActivationRequest(focus, forRequeue);
+        public void RequestExecution(TFocus focus) => node.RequestExecution(focus);
+        public bool ExecutePostPaymentAndDetermineIfPaymentCompleted(TFocus focus) 
+            => node.ExecutePostPaymentAndDetermineIfPaymentCompleted(focus);
+        public void ExecuteFocus(TFocus focus) => node.ExecuteFocus(focus);
+        public bool WasAlreadyCompleted(TFocus focus) => node.WasAlreadyCompleted(focus);
+        public void StopWorkingOn() => node.OwnerActor.RemoveWorkingOnAbility(node);
+        public void RefundAction() => node.RefundAction();
+    }
 }
 
 public interface IConsumableAbilityActivationRequest : IAbilityActivationRequest
@@ -428,14 +227,4 @@ public interface IConsumableAbilityActivationRequest : IAbilityActivationRequest
 public interface IActiveAbilityActivationPreProcessingResult : IAbilityActivationPreProcessingResult
 {
     AbilityReservationResult Reservation { get; init; }
-}
-
-public interface IActiveAbilityFocus : IAbilityFocus, IEquatable<IActiveAbilityFocus>
-{
-    bool Requeued { get; set; }
-    AbilityReservationResult Reservation { get; set; }
-    IList<Payment> NonConsumableResourcesPaidSoFar { get; set; }
-    
-    IConsumableAbilityActivationRequest ToActivationRequest(GameContext context);
-    IConsumableAbilityActivationRequest ToActivationRequestForRequeue(GameContext context);
 }

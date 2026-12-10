@@ -3,20 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Behaviours;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Effects;
 using MultipurposePathfinding;
 using Newtonsoft.Json;
 
 public partial class PassiveNode : AbilityNode<
         PassiveNode.ActivationRequest, 
         PassiveNode.PreProcessingResult, 
-        PassiveNode.Focus>, 
+        PassiveFocus>, 
     INodeFromBlueprint<Passive>, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/PassiveNode.tscn";
@@ -65,7 +59,7 @@ public partial class PassiveNode : AbilityNode<
         base._ExitTree();
     }
 
-    public bool WholeMapIsTargeted() => _targetArea is LowAgeData.Domain.Common.Shape.Map;
+    public bool WholeMapIsTargeted() => _targetArea is Data.Map;
     
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster)
     {
@@ -81,12 +75,12 @@ public partial class PassiveNode : AbilityNode<
         return Blueprint.OnBuildBehaviour;
     }
     
-    public IList<DamageNode> GetValidOnHitDamageEffects(AttackType attackType, EntityNode targetEntity)
+    public IList<Core.Damage> GetValidOnHitDamageEffects(AttackType attackType, EntityNode targetEntity)
     {
         if (Blueprint.OnHitAttackTypes.Contains(attackType) is false)
             return [];
 
-        var result = new List<DamageNode>();
+        var result = new List<Core.Damage>();
         foreach (var effectId in Blueprint.OnHitEffects)
         {
             var activationRequest = new ActivationRequest
@@ -97,7 +91,7 @@ public partial class PassiveNode : AbilityNode<
             
             var effect = GetEffect(activationRequest);
             
-            if (effect.Last is not DamageNode damage)
+            if (effect.Last is not Core.Damage damage)
                 continue;
             
             if (effect.ValidateLast().IsValid is false)
@@ -134,14 +128,14 @@ public partial class PassiveNode : AbilityNode<
                 Player = OwnerActor.Player,
                 ResearchNeeded = Blueprint.ResearchNeeded,
             },
-            new AbilityValidator.EffectsValidatorsPass
+            new AbilityValidatorNode.EffectsValidatorsPass
             {
                 Effects = [GetEffect(request)]
             }
         ])
         .Validate();
 
-    protected override Focus CreateFocus(ActivationRequest activationRequest, PreProcessingResult? preProcessingResult)
+    protected override PassiveFocus CreateFocus(ActivationRequest activationRequest, PreProcessingResult? preProcessingResult)
         => new()
         {
             TargetEntities = activationRequest.Targets
@@ -157,17 +151,17 @@ public partial class PassiveNode : AbilityNode<
             EffectToExecute = activationRequest.EffectToExecute
         };
 
-    protected override void OnExecutionRequested(Focus focus)
+    protected override void OnExecutionRequested(PassiveFocus focus)
     {
         ExecuteFocus(focus);
         FocusQueue.Remove(focus);
     }
 
-    protected override void ExecuteFocus(Focus focus)
+    protected override void ExecuteFocus(PassiveFocus focus)
     {
-        var effect = GetEffect(focus.ToActivationRequest(Context));
+        var effect = GetEffect(ToActivationRequest(focus));
         var validationResult = AbilityValidator
-            .With([new AbilityValidator.EffectsValidatorsPass { Effects = [effect] }])
+            .With([new AbilityValidatorNode.EffectsValidatorsPass { Effects = [effect] }])
             .Validate();
 
         if (Log.DebugEnabled)
@@ -183,17 +177,17 @@ public partial class PassiveNode : AbilityNode<
         HandlePostPeriodicEffectExecution(effect);
     }
 
-    private void HandlePostPeriodicEffectExecution(Effects effect)
+    private void HandlePostPeriodicEffectExecution(EffectChain effect)
     {
         if (effect.Last.Id.Equals(Blueprint.PeriodicSearchEffect) is false
-            || effect.Last is not SearchNode searchNode)
+            || effect.Last is not Core.Search searchNode)
             return;
 
         var newTrackedEntities = new HashSet<EntityNode>();
 
         foreach (var entity in searchNode.FoundTargets
-                     .Where(t => t is EntityNode)
-                     .Cast<EntityNode>())
+                     .OfType<Core.Entity>()
+                     .Select(e => e.ToNode()))
         {
             newTrackedEntities.Add(entity);
         }
@@ -207,7 +201,7 @@ public partial class PassiveNode : AbilityNode<
         UpdatePeriodicEffectTrackedEntities(newTrackedEntities, searchNode);
     }
 
-    private void UpdatePeriodicEffectTrackedEntities(HashSet<EntityNode> newTrackedEntities, SearchNode searchNode)
+    private void UpdatePeriodicEffectTrackedEntities(HashSet<EntityNode> newTrackedEntities, Core.Search searchNode)
     {
         foreach (var trackedEntity in _periodicEffectTrackedEntities)
         {
@@ -280,17 +274,18 @@ public partial class PassiveNode : AbilityNode<
             RequestExecution(focus);
     }
 
-    private SearchNode? GetPeriodicSearchEffect()
+    private Core.Search? GetPeriodicSearchEffect()
     {
         if (Blueprint.PeriodicSearchEffect is null)
             return null;
 
-        return new Effects(Context, Blueprint.PeriodicSearchEffect, [OwnerActor], OwnerActor.Player, OwnerActor).Last 
-            as SearchNode;
+        return new EffectChain(Context.Effects, Blueprint.PeriodicSearchEffect, [OwnerActor.Entity], 
+            OwnerActor.Player, OwnerActor.Entity).Last as Core.Search;
     }
 
-    private Effects GetEffect(ActivationRequest request)
-        => new(Context, request.EffectToExecute, request.Targets, OwnerActor.Player, OwnerActor);
+    private EffectChain GetEffect(ActivationRequest request)
+        => new(Context.Effects, request.EffectToExecute, request.Targets.ToCore(), OwnerActor.Player, 
+            OwnerActor.Entity);
 
     private bool PassiveCanBeTriggered() => Context.Session.LoadingSavedGame is false
                                             && IsActorOwnedByCurrentPlayer()
@@ -379,7 +374,7 @@ public partial class PassiveNode : AbilityNode<
         
         if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnEnter)) 
             && _periodicEffectTrackedEntities.Contains(unit) is false
-            && search.FoundTargets.Contains(unit) 
+            && search.FoundTargets.Contains(unit.Entity) 
             && search.Validate().IsValid)
         {
             HandlePeriodicEffectActivation();
@@ -387,7 +382,7 @@ public partial class PassiveNode : AbilityNode<
         
         if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.RemovedOnExit))
             && _periodicEffectTrackedEntities.Contains(unit)
-            && search.FoundTargets.Contains(unit) is false
+            && search.FoundTargets.Contains(unit.Entity) is false
             && search.Validate().IsValid)
         {
             HandlePeriodicEffectActivation();
@@ -480,6 +475,19 @@ public partial class PassiveNode : AbilityNode<
         }
     }
 
+    private ActivationRequest ToActivationRequest(PassiveFocus focus) => new()
+    {
+        Targets = focus.TargetEntities
+            .Select(id => Context.Entities.GetEntityById(id))
+            .WhereNotNull()
+            .Cast<ITargetable>()
+            .Concat(focus.TargetTiles
+                .Select(p => Context.Map.GetTile(p))
+                .WhereNotNull())
+            .ToList(),
+        EffectToExecute = focus.EffectToExecute
+    };
+
     public class ActivationRequest : IAbilityActivationRequest
     {
         public required IList<ITargetable> Targets { get; init; }
@@ -487,44 +495,4 @@ public partial class PassiveNode : AbilityNode<
     }
 
     public class PreProcessingResult : IAbilityActivationPreProcessingResult;
-
-    public class Focus : IAbilityFocus, IEquatable<Focus>
-    {
-        public required IList<Guid> TargetEntities { get; init; }
-        public required IList<Point> TargetTiles { get; init; }
-        public required EffectId EffectToExecute { get; init; }
-        
-        public ActivationRequest ToActivationRequest(GameContext context) => new()
-        {
-            Targets = TargetEntities
-                .Select(id => context.Entities.GetEntityById(id))
-                .WhereNotNull()
-                .Cast<ITargetable>()
-                .Concat(TargetTiles
-                    .Select(p => context.Map.GetTile(p))
-                    .WhereNotNull())
-                .ToList(),
-            EffectToExecute = EffectToExecute
-        };
-
-        public bool Equals(Focus? other)
-        {
-            if (other is null) return false;
-            if (ReferenceEquals(this, other)) return true;
-            return EffectToExecute.Equals(other.EffectToExecute);
-        }
-
-        public override bool Equals(object? obj)
-        {
-            if (obj is null) return false;
-            if (ReferenceEquals(this, obj)) return true;
-            if (obj.GetType() != GetType()) return false;
-            return Equals((Focus)obj);
-        }
-
-        public override int GetHashCode()
-        {
-            return HashCode.Combine(TargetEntities, TargetTiles, EffectToExecute);
-        }
-    }
 }

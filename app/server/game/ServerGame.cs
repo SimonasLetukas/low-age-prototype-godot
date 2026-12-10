@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
 
-public partial class ServerGame : Game
+public partial class ServerGame : GameNode
 {
     public const string ScenePath = @"res://app/server/game/ServerGame.tscn";
 
@@ -36,7 +36,7 @@ public partial class ServerGame : Game
             _notInitializedPlayers.Add(player.StableId);
         }
 
-        var save = Data.Instance.Save;
+        var save = ContentData.Instance.Save;
         if (save is not null)
             LoadGame(save);
 
@@ -58,7 +58,7 @@ public partial class ServerGame : Game
         
         if (_notLoadedPlayers.IsEmpty())
         {
-            if (Data.Instance.Save is null)
+            if (ContentData.Instance.Save is null)
             {
                 UnpausePlayersAfterMapGeneration();
                 return;

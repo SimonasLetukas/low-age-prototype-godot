@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Factions
+namespace LowAgeData
 {
     [JsonConverter(typeof(FactionIdJsonConverter))]
     public class FactionId : Id

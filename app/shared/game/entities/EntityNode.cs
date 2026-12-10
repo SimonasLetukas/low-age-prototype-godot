@@ -2,11 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Entities;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 
@@ -15,7 +12,7 @@ using Area = LowAgeCommon.Area;
 /// (<see cref="StructureNode"/> or <see cref="UnitNode"/>) with abilities and stats, or a simple
 /// <see cref="DoodadNode"/>.
 /// </summary>
-public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetable
+public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITargetable
 {
     [Export] public Color PlacementColorSuccess { get; set; } = Colors.Green;
     [Export] public Color PlacementColorInvalid { get; set; } = Colors.Red;
@@ -27,16 +24,34 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     
     public EntityId BlueprintId { get; private set; } = null!;
 
-    public Guid InstanceId { get; set; } = Guid.NewGuid();
-    public int CreationToken { get; set; }
+    /// <summary>
+    /// Core state of this entity; created in <see cref="SetBlueprint"/>.
+    /// </summary>
+    public Core.Entity Entity { get; private set; } = null!;
 
-    public Player Player { get; protected set; } = null!;
+    public Guid InstanceId
+    {
+        get => Entity?.InstanceId ?? _instanceId;
+        set
+        {
+            _instanceId = value;
+            if (Entity is not null)
+                Entity.InstanceId = value;
+        }
+    }
+    public int CreationToken { get => Entity.CreationToken; set => Entity.CreationToken = value; }
+
+    public Player Player
+    {
+        get => Entity?.Player ?? _player;
+        protected set => _player = value;
+    }
     public EntityRenderer Renderer { get; private set; } = null!;
-    public Vector2Int EntityPrimaryPosition { get; set; }
+    public Vector2Int EntityPrimaryPosition { get => Entity.PrimaryPosition; set => Entity.PrimaryPosition = value; }
     public virtual Tiles.TileInstance EntityPrimaryTile => GetTile(EntityPrimaryPosition, false)!;
-    public Vector2Int EntitySize { get; protected set; } = Vector2Int.One;
+    public Vector2Int EntitySize => Entity.Size;
     public virtual Area RelativeSize => new(Vector2Int.Zero, EntitySize);
-    public IList<Vector2Int> EntityOccupyingPositions => new Area(EntityPrimaryPosition, EntitySize).ToList();
+    public IList<Vector2Int> EntityOccupyingPositions => Entity.OccupyingPositions;
     public virtual IList<Tiles.TileInstance> EntityOccupyingTiles => EntityOccupyingPositions
         .Select(position => GetTile(position, false)).WhereNotNull().ToList();
     public bool ProvidesHighGround => Behaviours.GetPathfindingUpdatables().IsEmpty() is false;
@@ -51,7 +66,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     public HashSet<IAbilityNode> TargetedBy { get; } = [];
     public Behaviours Behaviours { get; protected set; } = null!;
     public bool IsBeingDestroyed => Lifecycle.IsBeingDestroyed;
-    public EntityLifecycle Lifecycle { get; } = new();
+    public EntityLifecycle Lifecycle => Entity.Lifecycle;
     
     /// <summary>
     /// Game this entity belongs to; set by the factory before the entity enters the tree.
@@ -59,17 +74,18 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     public GameContext Context { get; protected set; } = null!;
     protected IList<Tiles.TileInstance?> GetHighestTiles(IList<Vector2Int> at) => Context.Map.GetHighestTiles(at);
     protected Tiles.TileInstance? GetTile(Vector2Int at, bool isHighGround) => Context.Map.GetTile(at, isHighGround);
-    protected IList<EntityModificationFlag> ModificationFlags { get; } = [];
     protected bool Selected { get; private set; } = false;
     protected bool Hovered { get; private set; } = false;
     protected EntityLifecycleState EntityState => Lifecycle.State;
 
     public string CurrentStateName => EntityState.ToString();
-    public IReadOnlyList<EntityModificationFlag> CurrentModificationFlags => ModificationFlags.ToList();
+    public IReadOnlyList<EntityModificationFlag> CurrentModificationFlags => Entity.ModificationFlags.ToList();
     
     protected IList<Tiles.TileInstance> CurrentTileDuringMovement = [];
 
-    private Entity Blueprint { get; set; } = null!;
+    private Data.Entity Blueprint { get; set; } = null!;
+    private Guid _instanceId = Guid.NewGuid();
+    private Player _player = null!;
 
     private IList<Vector2> _moveGlobalPositionPath = [];
     private readonly Dictionary<Vector2Int, int> _providingHighGroundHeightByLocalEntityPosition = new();
@@ -95,13 +111,19 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
         EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
         EventBus.Instance.PhaseStarted -= OnPhaseStarted;
+        if (Entity is not null)
+            Entity.Destroyed -= OnEntityDestroyed;
         
         base._ExitTree();
     }
 
-    public void SetBlueprint(Entity blueprint)
+    public void SetBlueprint(Data.Entity blueprint)
     {
         Blueprint = blueprint;
+        Entity = CreateEntity(blueprint);
+        CoreViews.Register(Entity, this);
+        Entity.Destroyed += OnEntityDestroyed;
+        Behaviours.Initialize(Entity);
         BlueprintId = Blueprint.Id;
         DisplayName = blueprint.DisplayName;
     }
@@ -169,7 +191,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     {
         requiresTargetTiles = requiresTargetTiles && _canBePlacedOnTheWholeMap is false;
         var tiles = GetHighestTiles(EntityOccupyingPositions);
-        Lifecycle.SetPlacementValidity(IsPlacementGenerallyValid(tiles, requiresTargetTiles, requiresVision)
+        Lifecycle.SetPlacementValidity(PlacementRules.IsGenerallyValid(
+                                           tiles.Select(tile => tile?.Tile).ToList(), Player, requiresTargetTiles, 
+                                           requiresVision)
                                        && Behaviours.GetBuildables().All(x => x.IsPlacementValid(tiles).IsValid));
         
         // TODO check for masks
@@ -246,16 +270,11 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         CreationProgress.SetTotalCost(cost);
     }
     
-    public virtual void AddModificationFlag(EntityModificationFlag flag) => ModificationFlags.Add(flag);
 
-    public virtual void RemoveModificationFlag(EntityModificationFlag flag)
-    {
-        var foundFlag = ModificationFlags.FirstOrDefault(f => f.Equals(flag));
-        if (foundFlag is null)
-            return;
-            
-        ModificationFlags.Remove(foundFlag);
-    }
+    /// <summary>
+    /// Creates the core entity; subclasses with a more specific core entity override it.
+    /// </summary>
+    protected virtual Core.Entity CreateEntity(Data.Entity blueprint) => new(blueprint, Player, _instanceId);
 
     public virtual void DropDownToLowGround()
     {
@@ -264,8 +283,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     
     public virtual float MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
-        var resultingTile = path.Last();
-        EntityPrimaryPosition = resultingTile.Position;
         Renderer.ResetElevationOffset();
         
         globalPositionPath.Remove(globalPositionPath.First());
@@ -327,32 +344,21 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
         return result;
     }
 
-    public virtual (int Damage, bool IsLethal) ReceiveAttack(EntityNode source, AttackType attackType, 
-        bool isSimulation) => (0, false);
-
-    protected virtual (int Damage, bool IsLethal) ReceiveDamage(EntityNode source, int amount,
-        bool ignoreShields, bool isSimulation) => (0, false);
-    
     /// <summary>
-    /// Resolves various <see cref="DamageType"/> values into 3 main ones, see <see cref="DamageTypeResolver"/>.
+    /// An attack from the source on this entity (only actors attack and receive attacks), see
+    /// <see cref="Core.Actor.ReceiveAttack"/>.
     /// </summary>
-    public (int Amount, DamageType Type) ResolveDamageType(int damage, DamageType type, 
-        ActorNode from, bool isSimulation) => DamageTypeResolver.Resolve(damage, type,
-        attackType => GetAttackDamage(from, attackType, isSimulation).Amount,
-        attackType => GetAttackDamage(this, attackType, isSimulation).Amount);
-
-    // TODO entities should also be able to receive damage, fix when this is relevant
-    protected virtual (int Amount, DamageType Type) GetAttackDamage(EntityNode from, AttackType attackType, 
-        bool isSimulation) => (0, DamageType.Pure);
-
-    protected virtual int ResolveDamageArmour(int damage, DamageType damageType, bool ignoreArmour) => damage;
+    public (int Damage, bool IsLethal) ReceiveAttack(EntityNode source, AttackType attackType, bool isSimulation) 
+        => Entity is Core.Actor target && source.Entity is Core.Actor attacker
+            ? target.ReceiveAttack(attacker, attackType, isSimulation)
+            : (0, false);
     
-    public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true)
+    public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true) 
+        => Entity.Destroy(source?.Entity, triggersOnDeathBehaviours);
+
+    private void OnEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours)
     {
-        if (Lifecycle.TryBeginDestroy() is false)
-            return;
-        
-        Destroyed(this, source, triggersOnDeathBehaviours);
+        Destroyed(this, source?.ToNode(), triggersOnDeathBehaviours);
         QueueFree();
     }
 
@@ -404,23 +410,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Entity>, ITargetabl
     }
 
     protected virtual void OnPhaseStarted(int turn, TurnPhase phase) { }
-    
-    private bool IsPlacementGenerallyValid(IList<Tiles.TileInstance?> tiles, bool requiresTargetTiles, bool requiresVision)
-    {
-        if (tiles.Any(tile => tile is null))
-            return false;
-
-        if (requiresVision && tiles.Any(tile => tile!.IsVisibleTo(Player)) is false)
-            return false;
-
-        if (requiresTargetTiles && tiles.All(tile => tile!.TargetType is TargetType.None))
-            return false;
-        
-        if (tiles.Any(tile => tile!.IsOccupiedBy<UnitNode>()))
-            return false;
-        
-        return true;
-    }
     
     private void OnMovementTweenAllCompleted()
     {
