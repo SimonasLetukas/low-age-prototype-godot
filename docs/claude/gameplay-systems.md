@@ -89,8 +89,8 @@ created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`, ende
 `RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. The type-specific rules of `Buff`,
 `ExtraAttack`, `Income` and `InterceptDamage` live in their core counterparts (`core/Behaviours`, `Buff.Start`/`End`
 apply flags, modifications and effects); the `Behaviours` container creates a view node per behaviour the core attaches,
-and nodes keep engine-side work in `OnStarted()`/`_ExitTree` (income registration, extra attacks, pathfinding). `IPathfindingUpdatable` behaviours notify
-pathfinding via `EventBus.PathfindingUpdating`. `BuildableNode` (an entity's `CreationProgress`) adapts the core
+and nodes keep engine-side work in `OnStarted()`/`_ExitTree` (income registration, extra attacks, pathfinding). High ground behaviours (`HighGroundNode`/`AscendableNode`)
+add their core `HighGroundProvider` to the core `GameMap` when they start and remove it when freed. `BuildableNode` (an entity's `CreationProgress`) adapts the core
 core `Buildable<BuildNode>` (`core/Behaviours`): total cost, paid non-consumable cost, helpers with their help
 efficiencies (`CalculateEfficiencyFactor`: main builder at full efficiency, each further helper multiplies in its
 efficiency, averaged), `Advance` (one progress step paid from the stockpile, returning the health/shields gained in

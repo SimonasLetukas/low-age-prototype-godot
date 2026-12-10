@@ -348,7 +348,7 @@ Plan / status:
     ascendable only lets allies up from the low ground). Core `Entity.CanBeMovedOnAt`/`CanBeMovedThroughAt`
     (`Unit`: allies only; `Structure`: walkable areas)/`HasHighGroundAt`/`AllowsConnectionBetweenPoints`/
     `ProvidesHighGround`; the nodes delegate. `ClientMap` still feeds the pathfinding library (entities and high
-    ground on `EventBus.PathfindingUpdating`) — it moves with the map into the core `Game`.
+    ground) — it moved with the map into the core `Game` (`GameMap`, below).
   - ✔ core `Game` (step 6 started): one per perspective, built by `GameNode` (`GetPerspective()`: the local player in
     `ClientGame`, none on the server); holds the session facts (`IGameSession` moved to core, with `Perspective`), the
     players, resources, research and entity registry. `GameContext` exposes its parts; ability rules use
