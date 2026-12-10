@@ -53,7 +53,7 @@ public abstract partial class ActiveAbilityNode<
     private ActiveAbilityLifecycle<TActivationRequest, TFocus> CreateLifecycle()
     {
         var lifecycle = new ActiveAbilityLifecycle<TActivationRequest, TFocus>(new Host(this), Ability, 
-            OwnerActor.Actor, FocusQueue, Context.Resources, () => Players.Instance.Current.StableId, 
+            OwnerActor.Actor, FocusQueue, Context.Resources, () => Context.Session.Perspective!.StableId, 
             () => Context.Session.LoadingSavedGame);
         lifecycle.ActivationsCancelled += OnActivationsCancelled;
         lifecycle.FocusRemoved += OnFocusRemoved;

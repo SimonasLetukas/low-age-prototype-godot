@@ -17,9 +17,10 @@ public sealed class GameContext
     public required IResearchService Research { get; init; }
 
     /// <summary>
-    /// The game's core entities (filled by <see cref="Entities"/> on the client, in step with its nodes).
+    /// The game's core entities (filled by <see cref="Entities"/> on the client, in step with its nodes); the core
+    /// <see cref="Core.Game"/>'s.
     /// </summary>
-    public EntityRegistry EntityRegistry { get; } = new();
+    public EntityRegistry EntityRegistry { get; init; } = new();
 
     /// <summary>
     /// What core effect chains of this game need (created on first use, once the map exists).

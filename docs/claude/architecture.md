@@ -28,12 +28,14 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
 | `GameMetrics` | Per-player stats tracking (damage, healing, ...); `ClientGame` calls `TrackGame`/`StopTracking` with its context |
 
-`GameContext` (`app/shared/game/context/`) holds one game's services — `IGameSession` (`GameNode`), `ITurnQueries` (`Map`),
+`GameContext` (`app/shared/game/context/`) holds one game's services — `IGameSession` (the core `Game`), `ITurnQueries` (`Map`),
 `IEntityQueries` (`Entities`), `IMapQueries` (`ClientMap`), `IResourceService` (`ResourceLedger`, core),
 `IResearchService` (`ResearchState`, core) — plus per-game state (`TrackedEntitiesByPassiveAbility`). Created in `GameNode._EnterTree` (before children
 are readied) and dropped with the game; client-only services throw on the server. `GameNode` is the composition root: it creates the core
-`ResourceLedger`/`ResearchState` (from the `ContentData` blueprint + `Players`) and `Resources.Initialize(ledger, context)` (the
-engine adapter). It is passed explicitly: `ClientGame` → `ClientMap.Initialize(event, context)` → `Entities.SetContext` →
+`Game` (`GameNode.Game`: session facts, the perspective — the local player on a client, none on the server —, players,
+`ResourceLedger`, `ResearchState` and `EntityRegistry`, from the `ContentData` blueprint + `Players`), builds the context from it
+and calls `Resources.Initialize(ledger, context)` (the engine adapter). Rules ask the context's
+`Session.Perspective` for the local player, not `Players.Instance.Current`. It is passed explicitly: `ClientGame` → `ClientMap.Initialize(event, context)` → `Entities.SetContext` →
 `UnitNode/StructureNode.InstantiateAsChild(..., context)` → `EntityNode.Context`; `AbilityNode.Context` and
 `BehaviourNode.Context` are their owner's; `Effects` chains carry it (`new Effects(context, ...)`, chained effects
 inherit); `ValidationHandlerNode.Validate(validators, context)`, `TriggerHandlerNode.Setup(trigger, context)`. Serialized
@@ -330,6 +332,11 @@ Plan / status:
     entered tile's weight) and `Unit.Move(path)` (spends movement, records the move in the `ActionEconomy`, sets the
     position and high ground) and `Unit.RestoreMovement()`. `UnitNode.MoveUntilFinished` calls it and keeps the
     animation; occupation, vision and pathfinding updates around a move stay in `ClientMap`.
+  - ✔ core `Game` (step 6 started): one per perspective, built by `GameNode` (`GetPerspective()`: the local player in
+    `ClientGame`, none on the server); holds the session facts (`IGameSession` moved to core, with `Perspective`), the
+    players, resources, research and entity registry. `GameContext` exposes its parts; ability rules use
+    `Session.Perspective` instead of `Players.Instance.Current`. Next: event application, the map and the remaining
+    services move into it, then domain events replace `EventBus`.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

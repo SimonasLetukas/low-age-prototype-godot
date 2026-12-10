@@ -291,7 +291,7 @@ public partial class PassiveNode : AbilityNode<
                                             && IsActorOwnedByCurrentPlayer()
                                             && Disabled is false;
 
-    private bool IsActorOwnedByCurrentPlayer() => OwnerActor.Player.Equals(Players.Instance.Current);
+    private bool IsActorOwnedByCurrentPlayer() => OwnerActor.Player.Equals(Context.Session.Perspective);
     
     public void OnAttackExecuted(AttackType attackType, EntityNode targetEntity)
     {

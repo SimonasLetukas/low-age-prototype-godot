@@ -60,17 +60,20 @@ public partial class ClientGame : GameNode
         base._ExitTree();
     }
 
-    protected override GameContext CreateContext(IResourceService resources, IResearchService research)
+    protected override Player GetPerspective() => Players.Instance.Current;
+
+    protected override GameContext CreateContext(Core.Game game)
     {
         var map = GetNode<ClientMap>(nameof(Map));
         return new GameContext
         {
-            Session = this,
+            Session = game,
             Turns = map,
             Map = map,
             Entities = map.GetNode<Entities>(nameof(Entities)),
-            Resources = resources,
-            Research = research
+            Resources = game.Resources,
+            Research = game.Research,
+            EntityRegistry = game.Entities
         };
     }
 

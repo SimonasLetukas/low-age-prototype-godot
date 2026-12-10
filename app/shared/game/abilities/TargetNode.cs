@@ -166,7 +166,7 @@ public partial class TargetNode : ActiveAbilityNode<
 
     protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(TargetFocus focus)
     {
-        if (focus.Reservation.IsReservedFor(Players.Instance.Current) is false)
+        if (focus.Reservation.IsReservedFor(Context.Session.Perspective!) is false)
         {
             if (focus.TargetEntity is not null)
                 AddTargetedBy(Context.Entities.GetEntityById(focus.TargetEntity.Value));

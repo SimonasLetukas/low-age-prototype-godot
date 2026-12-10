@@ -277,7 +277,7 @@ public partial class BuildNode : ActiveAbilityNode<
             return true; // For some reason entity or creation progress was not found,
                          // so it is best to try and complete the ability
             
-        if (focus.Reservation.IsReservedFor(Players.Instance.Current) is false) 
+        if (focus.Reservation.IsReservedFor(Context.Session.Perspective!) is false) 
             entity.CreationProgress.Helpers[this] = Blueprint.HelpEfficiency;
         
         var nonConsumableStockpile = GetNonConsumableStockpile();

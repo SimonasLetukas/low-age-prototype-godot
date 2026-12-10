@@ -10,15 +10,20 @@ using Newtonsoft.Json;
 /// <summary>
 /// Used for changing and synchronizing game state through <see cref="IGameEvent"/>s.
 /// </summary>
-public partial class GameNode : Node2D, IGameSession
+public partial class GameNode : Node2D
 {
     protected event Action SaveLoadingFinished = delegate { };
     
     // In case of out-of-sync, this could be used to get the difference: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/linq/how-to-find-the-set-difference-between-two-lists-linq
     protected List<IGameEvent> Events { get; set; } = [];
-    public Guid GameId { get; protected set; }
-    public Vector2Int MapSize { get; protected set; }
-    public bool LoadingSavedGame { get; protected set; } = false;
+    /// <summary>
+    /// Core state of this game, from this peer's perspective; exists from <see cref="_EnterTree"/> to
+    /// <see cref="_ExitTree"/>.
+    /// </summary>
+    public Core.Game Game { get; private set; } = null!;
+    public Guid GameId { get => Game.GameId; protected set => Game.GameId = value; }
+    public Vector2Int MapSize { get => Game.MapSize; protected set => Game.MapSize = value; }
+    public bool LoadingSavedGame { get => Game.LoadingSavedGame; protected set => Game.LoadingSavedGame = value; }
     protected string MapLocation { get; set; } = "";
 
     /// <summary>
@@ -54,11 +59,10 @@ public partial class GameNode : Node2D, IGameSession
         // Composition root of the game's state and services. Created before any child's _Ready (children are readied
         // first), so they can already use the context.
         var players = Players.Instance.GetAll().ToList();
-        var resources = new ResourceLedger(ContentData.Instance.Blueprint, players);
-        var research = new ResearchState(ContentData.Instance.Blueprint, players);
+        Game = new Core.Game(ContentData.Instance.Blueprint, players, GetPerspective());
         
-        Context = CreateContext(resources, research);
-        GetNode<Resources>(nameof(Resources)).Initialize(resources, Context);
+        Context = CreateContext(Game);
+        GetNode<Resources>(nameof(Resources)).Initialize(Game.Resources, Context);
     }
 
     public override void _Ready()
@@ -67,14 +71,20 @@ public partial class GameNode : Node2D, IGameSession
     }
 
     /// <summary>
+    /// The player this peer plays as; none for the server, which only relays and coordinates.
+    /// </summary>
+    protected virtual Player? GetPerspective() => null;
+
+    /// <summary>
     /// Services available in every game (client and server); <see cref="ClientGame"/> adds the client-only ones.
     /// </summary>
-    protected virtual GameContext CreateContext(IResourceService resources, IResearchService research) => new()
+    protected virtual GameContext CreateContext(Core.Game game) => new()
     {
-        Session = this,
+        Session = game,
         Turns = GetNode<Map>(nameof(Map)),
-        Resources = resources,
-        Research = research
+        Resources = game.Resources,
+        Research = game.Research,
+        EntityRegistry = game.Entities
     };
 
     public override void _Process(double delta)
