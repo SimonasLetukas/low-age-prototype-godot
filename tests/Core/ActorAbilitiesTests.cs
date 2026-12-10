@@ -17,7 +17,9 @@ public class ActorAbilitiesTests
         Research = new ResearchState(CoreTestData.Blueprint, [CoreTestData.Uee]),
         CurrentPhase = () => TurnPhase.Planning,
         Effects = () => throw new InvalidOperationException("No effects in these tests."),
-        Perspective = () => CoreTestData.Uee
+        Perspective = () => CoreTestData.Uee,
+        LoadingSavedGame = () => false,
+        TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
     };
 
     private static Data.Unit UnitWithAbilities() => CoreTestData.Blueprint.Entities.Units

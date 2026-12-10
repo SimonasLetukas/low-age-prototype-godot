@@ -43,7 +43,9 @@ public class BuildTests
                 Research = _effects.Research,
                 CurrentPhase = () => TurnPhase.Planning,
                 Effects = () => _effects,
-                Perspective = () => CoreTestData.Uee
+                Perspective = () => CoreTestData.Uee,
+                LoadingSavedGame = () => false,
+                TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
             }
         };
     }

@@ -11,11 +11,11 @@ public partial class PassiveNode : AbilityNode<
         PassiveNode.ActivationRequest, 
         PassiveNode.PreProcessingResult, 
         PassiveFocus>, 
-    INodeFromBlueprint<Passive>, IAbilityHasTargetArea
+    INodeFromBlueprint<Data.Passive>, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/PassiveNode.tscn";
     private static PassiveNode Instance() => CachedResources.Instantiate<PassiveNode>(ScenePath);
-    public static PassiveNode InstantiateAsChild(Core.Ability core, Passive blueprint, Node parentNode, ActorNode owner)
+    public static PassiveNode InstantiateAsChild(Core.Ability core, Data.Passive blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
         ability.Ability = core;
@@ -25,20 +25,14 @@ public partial class PassiveNode : AbilityNode<
         return ability;
     }
     
-    private Passive Blueprint { get; set; } = null!;
-
-    private IShape? _targetArea;
-    private readonly HashSet<EntityNode> _periodicEffectTrackedEntities = [];
+    private Core.Passive Passive => (Core.Passive)Ability;
     
     private TurnFlow<Core.Actor> _turnFlow = null!;
-    public void SetBlueprint(Passive blueprint)
+    
+    public void SetBlueprint(Data.Passive blueprint)
     {
         base.SetBlueprint(blueprint);
-        Blueprint = blueprint;
-        _targetArea = GetPeriodicSearchEffect()?.Shape;
-
-        if (Blueprint.PeriodicSearchEffect is not null)
-            Context.TrackedEntitiesByPassiveAbility[this] = _periodicEffectTrackedEntities;
+        Passive.RegisterTracking();
 
         Context.EntityRegistry.EntityDestroyed += OnCoreEntityDestroyed;
         Context.EntityRegistry.UnitMoved += OnCoreUnitMoved;
@@ -58,55 +52,19 @@ public partial class PassiveNode : AbilityNode<
 
         // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
         // docs/claude/core-entity-model.md "Follow-ups".
-        if (Context.TrackedEntitiesByPassiveAbility.ContainsKey(this))
-            Context.TrackedEntitiesByPassiveAbility.Remove(this);
+        Passive.UnregisterTracking();
         
         base._ExitTree();
     }
 
-    public bool WholeMapIsTargeted() => _targetArea is Data.Map;
+    public bool WholeMapIsTargeted() => Passive.TargetArea is Data.Map;
     
-    public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster)
-    {
-        var mapSize = Context.Session.MapSize;
-        return _targetArea?.ToPositions(caster, mapSize) ?? [];
-    }
+    public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster) => Passive.GetTargetPositions();
 
     public IEnumerable<Vector2> GetGlobalPositionsOfFocusedTargets() 
-        => _periodicEffectTrackedEntities.Select(entity => entity.GlobalPosition);
+        => Passive.TrackedEntities.Select(entity => entity.ToNode().GlobalPosition);
 
-    public BehaviourId? GetOnBuildBehaviourOrDefault()
-    {
-        return Blueprint.OnBuildBehaviour;
-    }
-    
-    public IList<Core.Damage> GetValidOnHitDamageEffects(AttackType attackType, EntityNode targetEntity)
-    {
-        if (Blueprint.OnHitAttackTypes.Contains(attackType) is false)
-            return [];
-
-        var result = new List<Core.Damage>();
-        foreach (var effectId in Blueprint.OnHitEffects)
-        {
-            var activationRequest = new ActivationRequest
-            {
-                Targets = [targetEntity],
-                EffectToExecute = effectId
-            };
-            
-            var effect = GetEffect(activationRequest);
-            
-            if (effect.Last is not Core.Damage damage)
-                continue;
-            
-            if (effect.ValidateLast().IsValid is false)
-                continue;
-            
-            result.Add(damage);
-        }
-        
-        return result;
-    }
+    public BehaviourId? GetOnBuildBehaviourOrDefault() => Passive.OnBuildBehaviour;
 
     public override void SetDisabled(bool disabled)
     {
@@ -119,42 +77,19 @@ public partial class PassiveNode : AbilityNode<
 
         if (Disabled)
         {
-            HandlePeriodicEffectReset();
+            Passive.ResetPeriodicEffect();
             return;
         }
 
-        HandlePeriodicEffectActivation();
+        ActivatePeriodic(1);
     }
 
-    protected override ValidationResult ValidateActivation(ActivationRequest request) => AbilityValidator.With([
-            new AbilityValidator.PlayerHasResearch
-            {
-                Research = Context.Research,
-                Player = OwnerActor.Player,
-                ResearchNeeded = Blueprint.ResearchNeeded,
-            },
-            new AbilityValidator.EffectsValidatorsPass
-            {
-                Effects = [GetEffect(request)]
-            }
-        ])
-        .Validate();
+    protected override ValidationResult ValidateActivation(ActivationRequest request) 
+        => Passive.ValidateActivation(request.Targets, request.EffectToExecute);
 
-    protected override PassiveFocus CreateFocus(ActivationRequest activationRequest, PreProcessingResult? preProcessingResult)
-        => new()
-        {
-            TargetEntities = activationRequest.Targets
-                .Where(t => t is EntityNode)
-                .Cast<EntityNode>()
-                .Select(e => e.InstanceId)
-                .ToList(),
-            TargetTiles = activationRequest.Targets
-                .Where(t => t is Tiles.TileInstance)
-                .Cast<Tiles.TileInstance>()
-                .Select(t => t.Point)
-                .ToList(),
-            EffectToExecute = activationRequest.EffectToExecute
-        };
+    protected override PassiveFocus CreateFocus(ActivationRequest activationRequest, 
+        PreProcessingResult? preProcessingResult) 
+        => Passive.CreateFocus(activationRequest.Targets, activationRequest.EffectToExecute);
 
     protected override void OnExecutionRequested(PassiveFocus focus)
     {
@@ -162,350 +97,61 @@ public partial class PassiveNode : AbilityNode<
         FocusQueue.Remove(focus);
     }
 
-    protected override void ExecuteFocus(PassiveFocus focus)
+    protected override void ExecuteFocus(PassiveFocus focus) => Passive.Execute(focus);
+
+    public void OnAttackExecuted(AttackType attackType, EntityNode targetEntity) 
+        => ActivateAll(Passive.OnAttackExecuted(attackType, targetEntity.Entity));
+
+    public void OnActorBirth(EntityNode actor) => ActivateAll(Passive.OnActorBirth(actor.Entity));
+
+    /// <summary>
+    /// Activates the passive and (when valid) asks every peer to execute it.
+    /// </summary>
+    private void ActivateAll(IEnumerable<(IList<ITarget> Targets, EffectId Effect)> activations)
     {
-        var effect = GetEffect(ToActivationRequest(focus));
-        var validationResult = AbilityValidator
-            .With([new AbilityValidator.EffectsValidatorsPass { Effects = [effect] }])
-            .Validate();
-
-        if (Log.DebugEnabled)
-            Log.Info(nameof(PassiveNode), nameof(ExecuteFocus),
-                $"{this} executing focus '{JsonConvert.SerializeObject(focus)}' effects with validation " +
-                $"result '{JsonConvert.SerializeObject(validationResult)}'");
-
-        if (validationResult.IsValid is false)
-            return;
-        
-        effect.ExecuteLast();
-
-        HandlePostPeriodicEffectExecution(effect);
-    }
-
-    private void HandlePostPeriodicEffectExecution(EffectChain effect)
-    {
-        if (effect.Last.Id.Equals(Blueprint.PeriodicSearchEffect) is false
-            || effect.Last is not Core.Search searchNode)
-            return;
-
-        var newTrackedEntities = new HashSet<EntityNode>();
-
-        foreach (var entity in searchNode.FoundTargets
-                     .OfType<Core.Entity>()
-                     .Select(e => e.ToNode()))
+        foreach (var (targets, effect) in activations)
         {
-            newTrackedEntities.Add(entity);
-        }
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(PassiveNode), nameof(HandlePostPeriodicEffectExecution), 
-                $"Found new tracked entities '{string.Join(", ", newTrackedEntities.Select(e => 
-                    e.ToString()))}', current tracked entities '{string.Join(", ", _periodicEffectTrackedEntities
-                    .Select(e => e.ToString()))}'.");
-
-        UpdatePeriodicEffectTrackedEntities(newTrackedEntities, searchNode);
-    }
-
-    private void UpdatePeriodicEffectTrackedEntities(HashSet<EntityNode> newTrackedEntities, Core.Search searchNode)
-    {
-        foreach (var trackedEntity in _periodicEffectTrackedEntities)
-        {
-            if (newTrackedEntities.Contains(trackedEntity) 
-                || EntityIsTrackedByAnotherPassive(trackedEntity)) 
-                continue;
-            
-            var behavioursToRemove = trackedEntity.Behaviours.GetAll()
-                // History is null for behaviours not created by an effect chain (e.g. Buildable)
-                .Where(b => b.History?.First.Id.Equals(searchNode.Id) is true)
-                .ToList();
-            
-            if (Log.DebugEnabled)
-                Log.Info(nameof(PassiveNode), nameof(HandlePostPeriodicEffectExecution), 
-                    $"Removing behaviours: {string.Join(", ", behavioursToRemove.Select(b => 
-                        b.ToString()))}");
-                
-            foreach (var behaviour in behavioursToRemove) 
-                behaviour.Remove();
-        }
-
-        _periodicEffectTrackedEntities.Clear();
-        _periodicEffectTrackedEntities.UnionWith(newTrackedEntities);
-    }
-
-    private bool EntityIsTrackedByAnotherPassive(EntityNode entity)
-    {
-        var passivesAlsoTrackingEntity = Context.TrackedEntitiesByPassiveAbility
-            .Where(kvp => kvp.Value.Contains(entity))
-            .Select(kvp => kvp.Key)
-            .ToList();
-
-        if (passivesAlsoTrackingEntity.IsEmpty())
-            return false;
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(PassiveNode), nameof(EntityIsTrackedByAnotherPassive), 
-                $"Entity '{entity}' is tracked by '{string.Join(", ", passivesAlsoTrackingEntity
-                    .Select(p => JsonConvert.SerializeObject(new
-                    {
-                        p.Id, p.InstanceId, OwnerActor = p.OwnerActor.ToString() 
-                    })))}'.");
-
-        return passivesAlsoTrackingEntity
-            .Any(passiveNode => passiveNode.Id.Equals(Id) 
-                                && passiveNode.InstanceId.Equals(InstanceId) is false);
-    }
-
-    private void HandlePeriodicEffectReset()
-    {
-        var searchEffect = GetPeriodicSearchEffect();
-        if (searchEffect is not null)
-            UpdatePeriodicEffectTrackedEntities([], searchEffect);
-    }
-
-    private void HandlePeriodicEffectActivation()
-    {
-        var effectId = Blueprint.PeriodicSearchEffect;
-        if (effectId is null)
-            return;
-        
-        var activationRequest = new ActivationRequest
-        {
-            Targets = [OwnerActor],
-            EffectToExecute = effectId
-        };
-        
-        var (activationResult, focus) = Activate(activationRequest);
-        if (activationResult.IsValid && focus is not null) 
-            RequestExecution(focus);
-    }
-
-    private Core.Search? GetPeriodicSearchEffect()
-    {
-        if (Blueprint.PeriodicSearchEffect is null)
-            return null;
-
-        return new EffectChain(Context.Effects, Blueprint.PeriodicSearchEffect, [OwnerActor.Entity], 
-            OwnerActor.Player, OwnerActor.Entity).Last as Core.Search;
-    }
-
-    private EffectChain GetEffect(ActivationRequest request)
-        => new(Context.Effects, request.EffectToExecute, request.Targets.ToCore(), OwnerActor.Player, 
-            OwnerActor.Entity);
-
-    private bool PassiveCanBeTriggered() => Context.Session.LoadingSavedGame is false
-                                            && IsActorOwnedByCurrentPlayer()
-                                            && Disabled is false;
-
-    private bool IsActorOwnedByCurrentPlayer() => OwnerActor.Player.Equals(Context.Session.Perspective);
-    
-    public void OnAttackExecuted(AttackType attackType, EntityNode targetEntity)
-    {
-        if (PassiveCanBeTriggered() is false)
-            return;
-
-        if (Blueprint.OnHitAttackTypes.Contains(attackType) is false)
-            return;
-        
-        var onHitEffects = Blueprint.OnHitEffects;
-        if (onHitEffects.IsEmpty())
-            return;
-        
-        foreach (var effectId in onHitEffects)
-        {
-            var activationRequest = new ActivationRequest
+            var (activationResult, focus) = Activate(new ActivationRequest
             {
-                Targets = [targetEntity],
-                EffectToExecute = effectId
-            };
-            
-            var (activationResult, focus) = Activate(activationRequest);
-            
-            if (Log.DebugEnabled)
-                Log.Info(nameof(PassiveNode), nameof(OnAttackExecuted), 
-                    $"Activating on-hit effect '{effectId}', source '{OwnerActor}', target '{targetEntity}', " +
-                    $"result '{activationResult.IsValid}', message '{activationResult.Message}'.");
+                Targets = targets,
+                EffectToExecute = effect
+            });
             
             if (activationResult.IsValid && focus is not null) 
                 RequestExecution(focus);
         }
     }
-    
-    public void OnActorBirth(EntityNode actor)
-    {
-        if (PassiveCanBeTriggered() is false)
-            return;
-        
-        var onBirthEffects = Blueprint.OnBirthEffects;
-        if (onBirthEffects.IsEmpty())
-            return;
 
-        foreach (var effectId in onBirthEffects)
+    private void ActivatePeriodic(int times)
+    {
+        for (var i = 0; i < times; i++)
         {
-            var activationRequest = new ActivationRequest
-            {
-                Targets = [actor],
-                EffectToExecute = effectId
-            };
-            
-            var (activationResult, focus) = Activate(activationRequest);
-            if (activationResult.IsValid && focus is not null) 
-                RequestExecution(focus);
+            if (Passive.PeriodicActivation is { } activation)
+                ActivateAll([activation]);
         }
     }
     
-    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
-        => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
-
-    private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
+    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours)
     {
-        if (entity.Equals(OwnerActor) is false)
+        if (entity.Equals(OwnerActor.Entity) is false)
             return;
         
-        HandlePeriodicEffectReset();
+        Passive.ResetPeriodicEffect();
     }
     
-    private void OnCoreUnitMoved(Core.Unit unit, float movementSpent) 
-        => OnUnitMoved((UnitNode)unit.ToNode(), movementSpent);
+    private void OnCoreUnitMoved(Core.Unit unit, float movementSpent) => ActivatePeriodic(Passive.OnUnitMoved(unit));
 
-    private void OnUnitMoved(UnitNode unit, float movementSpent)
-    {
-        if (PassiveCanBeTriggered() is false)
-            return;
-        
-        var search = GetPeriodicSearchEffect();
-        if (search is null)
-            return;
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(PassiveNode), nameof(OnUnitMoved), 
-                $"{nameof(search.TriggerFlags)} '{JsonConvert.SerializeObject(search.TriggerFlags)}', " +
-                $"{nameof(unit)} '{unit}', {nameof(_periodicEffectTrackedEntities)} '{string.Join(", ", 
-                    _periodicEffectTrackedEntities.Select(e => e.ToString()))}', validation " +
-                $"message '{search.Validate().Message}'");
-        
-        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnEnter)) 
-            && _periodicEffectTrackedEntities.Contains(unit) is false
-            && search.FoundTargets.Contains(unit.Entity) 
-            && search.Validate().IsValid)
-        {
-            HandlePeriodicEffectActivation();
-        }
-        
-        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.RemovedOnExit))
-            && _periodicEffectTrackedEntities.Contains(unit)
-            && search.FoundTargets.Contains(unit.Entity) is false
-            && search.Validate().IsValid)
-        {
-            HandlePeriodicEffectActivation();
-        }
-    }
-    
-    private void OnActionEnded(ActorNode actor)
-    {
-        if (PassiveCanBeTriggered() is false)
-            return;
-        
-        var search = GetPeriodicSearchEffect();
-        if (search is null)
-            return;
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(PassiveNode), nameof(OnActionEnded), 
-                $"{nameof(search.TriggerFlags)} '{JsonConvert.SerializeObject(search.TriggerFlags)}', " +
-                $"{nameof(actor)} '{actor}', validation message '{search.Validate().Message}'");
-        
-        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnEveryAction))
-            && search.Validate().IsValid)
-        {
-            HandlePeriodicEffectActivation();
-        }
+    private void OnCoreActionEnded(Core.Actor actor) => ActivatePeriodic(Passive.OnActionEnded(actor));
 
-        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnSourceAction))
-            && actor.Equals(OwnerActor)
-            && search.Validate().IsValid)
-        {
-            HandlePeriodicEffectActivation();
-        }
-    }
+    private void OnPhaseStarted(int turn, TurnPhase phase) => ActivatePeriodic(Passive.OnPhaseStarted(phase));
 
-    private void OnPhaseStarted(int turn, TurnPhase phase)
-    {
-        if (PassiveCanBeTriggered() is false)
-            return;
-        
-        var search = GetPeriodicSearchEffect();
-        if (search is null)
-            return;
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(PassiveNode), nameof(OnPhaseStarted), 
-                $"{nameof(search.TriggerFlags)} '{JsonConvert.SerializeObject(search.TriggerFlags)}', " +
-                $"{nameof(phase)} '{phase}', validation message '{search.Validate().Message}'");
-        
-        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnPlanningPhaseStart))
-            && phase.Equals(TurnPhase.Planning)
-            && search.Validate().IsValid)
-        {
-            HandlePeriodicEffectActivation();
-        }
-        
-        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnActionPhaseStart))
-            && phase.Equals(TurnPhase.Action)
-            && search.Validate().IsValid)
-        {
-            HandlePeriodicEffectActivation();
-        }
-    }
-    
-    private void OnPhaseEnded(int turn, TurnPhase phase)
-    {
-        if (PassiveCanBeTriggered() is false)
-            return;
-        
-        var search = GetPeriodicSearchEffect();
-        if (search is null)
-            return;
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(PassiveNode), nameof(OnPhaseEnded), 
-                $"{nameof(search.TriggerFlags)} '{JsonConvert.SerializeObject(search.TriggerFlags)}', " +
-                $"{nameof(phase)} '{phase}', validation message '{search.Validate().Message}'");
-        
-        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnPlanningPhaseEnd))
-            && phase.Equals(TurnPhase.Planning)
-            && search.Validate().IsValid)
-        {
-            HandlePeriodicEffectActivation();
-        }
-        
-        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnActionPhaseEnd))
-            && phase.Equals(TurnPhase.Action)
-            && search.Validate().IsValid)
-        {
-            HandlePeriodicEffectActivation();
-        }
-    }
-
-    private ActivationRequest ToActivationRequest(PassiveFocus focus) => new()
-    {
-        Targets = focus.TargetEntities
-            .Select(id => Context.Entities.GetEntityById(id))
-            .WhereNotNull()
-            .Cast<ITargetable>()
-            .Concat(focus.TargetTiles
-                .Select(p => Context.Map.GetTile(p))
-                .WhereNotNull())
-            .ToList(),
-        EffectToExecute = focus.EffectToExecute
-    };
+    private void OnPhaseEnded(int turn, TurnPhase phase) => ActivatePeriodic(Passive.OnPhaseEnded(phase));
 
     public class ActivationRequest : IAbilityActivationRequest
     {
-        public required IList<ITargetable> Targets { get; init; }
+        public required IList<ITarget> Targets { get; init; }
         public required EffectId EffectToExecute { get; init; }
     }
 
     public class PreProcessingResult : IAbilityActivationPreProcessingResult;
-
-    private void OnCoreActionEnded(Core.Actor actor) => OnActionEnded((ActorNode)actor.ToNode());
 }

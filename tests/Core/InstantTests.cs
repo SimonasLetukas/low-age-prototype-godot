@@ -54,7 +54,9 @@ public class InstantTests
                 Research = _effects.Research,
                 CurrentPhase = () => _phase,
                 Effects = () => _effects,
-                Perspective = () => CoreTestData.Uee
+                Perspective = () => CoreTestData.Uee,
+                LoadingSavedGame = () => false,
+                TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
             }
         };
     }

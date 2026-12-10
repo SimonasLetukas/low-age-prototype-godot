@@ -70,7 +70,9 @@ public class TargetTests
                 Research = _effects.Research,
                 CurrentPhase = () => TurnPhase.Planning,
                 Effects = () => _effects,
-                Perspective = () => _perspective
+                Perspective = () => _perspective,
+                LoadingSavedGame = () => false,
+                TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
             }
         };
     }

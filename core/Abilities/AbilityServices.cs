@@ -13,4 +13,13 @@ public sealed class AbilityServices
 
     /// <summary>The player of this game's perspective (none for a game without one).</summary>
     public required Func<Player?> Perspective { get; init; }
+
+    /// <summary>Whether a saved game is being replayed.</summary>
+    public required Func<bool> LoadingSavedGame { get; init; }
+
+    /// <summary>
+    /// Entities currently affected by each passive's periodic search, in this game (so passives of the same kind do
+    /// not remove each other's effects).
+    /// </summary>
+    public required IDictionary<Passive, HashSet<Entity>> TrackedEntitiesByPassive { get; init; }
 }

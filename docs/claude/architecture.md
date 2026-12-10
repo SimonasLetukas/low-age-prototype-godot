@@ -413,6 +413,13 @@ Plan / status:
     them (the actor's vitals and completion are still node-side) and refreshes its description. The entity's build
     progress is `Entity.CreationProgress` (mirrored from the node, which clears it for entities without cost and on
     completion).
+  - ✔ passive ability rules in the core: core `Passive` decides when it is triggered (owner's player, enabled, not
+    loading) and what to activate on an attack, a birth, a unit's move, an action's end, a phase's start/end;
+    validates, creates the focus and executes it (updating the entities its periodic search tracks, removing the
+    search's behaviours from those no longer found unless a passive of the same kind tracks them); previews on-hit
+    damage. `AbilityServices` include "loading a save" and the game's tracked-entities-by-passive dictionary
+    (`GameContext.TrackedEntitiesByPassiveAbility`, now keyed by core passives). `PassiveNode` keeps its
+    subscriptions (same order) and the activation plumbing.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

@@ -88,7 +88,9 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
             Research = Context.Research,
             CurrentPhase = () => Context.Turns.CurrentPhase,
             Effects = () => Context.Effects,
-            Perspective = () => Context.Session.Perspective
+            Perspective = () => Context.Session.Perspective,
+            LoadingSavedGame = () => Context.Session.LoadingSavedGame,
+            TrackedEntitiesByPassive = Context.TrackedEntitiesByPassiveAbility
         });
         Behaviours.AddOnBuildBehaviours(Abilities.GetPassives());
         CreationProgress = Behaviours.GetBuildables().FirstOrDefault();
@@ -218,8 +220,8 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
     /// <summary>
     /// Extra damage this actor's passive on-hit effects would deal to the target (for attack previews).
     /// </summary>
-    private int SimulateOnHitDamage(AttackType attackType, Core.Actor target) => Abilities.GetPassives()
-        .Select(passive => passive.GetValidOnHitDamageEffects(attackType, target.ToNode()))
+    private int SimulateOnHitDamage(AttackType attackType, Core.Actor target) => Actor.Abilities.OfType<Core.Passive>()
+        .Select(passive => passive.GetValidOnHitDamageEffects(attackType, target))
         .Select(damageEffects => 
             damageEffects.Sum(damageEffect => 
                 damageEffect.ApplyDamage(Actor, target, true)))

@@ -65,7 +65,7 @@ public sealed class GameContext
     /// Entities currently affected by each passive ability's periodic search (to avoid removing effects that another
     /// passive also applies).
     /// </summary>
-    public Dictionary<PassiveNode, HashSet<EntityNode>> TrackedEntitiesByPassiveAbility { get; } = [];
+    public Dictionary<Core.Passive, HashSet<Core.Entity>> TrackedEntitiesByPassiveAbility { get; } = [];
 
     private readonly ITurnQueries? _turns;
     private readonly IEntityQueries? _entities;

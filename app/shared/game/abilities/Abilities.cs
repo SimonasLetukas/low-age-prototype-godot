@@ -65,7 +65,7 @@ public partial class Abilities : Node2D
                 var instant = InstantNode.InstantiateAsChild(ability, instantBlueprint, this, Parent);
                 instant.ExecutionRequested += OnExecutionRequested;
                 break;
-            case Passive passiveBlueprint:
+            case Data.Passive passiveBlueprint:
                 var passive = PassiveNode.InstantiateAsChild(ability, passiveBlueprint, this, Parent);
                 passive.ExecutionRequested += OnExecutionRequested;
                 break;

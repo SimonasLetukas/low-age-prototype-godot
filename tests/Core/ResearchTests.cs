@@ -29,7 +29,9 @@ public class ResearchTests
                 Research = _research,
                 CurrentPhase = () => _phase,
                 Effects = () => throw new InvalidOperationException("Research has no effects."),
-                Perspective = () => CoreTestData.Revelators
+                Perspective = () => CoreTestData.Revelators,
+                LoadingSavedGame = () => false,
+                TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
             }
         };
     }

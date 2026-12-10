@@ -29,6 +29,7 @@ public class Ability : IClassFromBlueprint<Data.Ability>
         Data.Target target => new Target(target, resources),
         Data.Research research => new Research(research, resources),
         Data.Build build => new Build(build, resources),
+        Data.Passive passive => new Passive(passive, resources),
         _ => new Ability(blueprint, resources)
     };
 
