@@ -1,8 +1,4 @@
-﻿using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities.Doodads;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 
 namespace LowAgeData.Collections
 {

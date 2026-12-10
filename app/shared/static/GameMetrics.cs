@@ -5,8 +5,6 @@ using System.Linq;
 using CsvHelper;
 using CsvHelper.Configuration.Attributes;
 using Godot;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Resources;
 
 public partial class GameMetrics : Node
 {
@@ -43,12 +41,38 @@ public partial class GameMetrics : Node
         Callable.From(ConnectSignals).CallDeferred();
     }
 
-    public void TrackGame(GameContext context) => _context = context;
+    public void TrackGame(GameContext context)
+    {
+        if (_context is not null)
+            StopTracking(_context);
+        
+        _context = context;
+        _context.TurnFlow.PhaseStarted += OnPhaseStarted;
+        _context.TurnFlow.InitiativeQueueUpdated += OnCoreInitiativeQueueUpdated;
+        _context.Resources.ResourcesSpent += OnResourcesSpent;
+        _context.Resources.ResourcesGained += OnResourcesGained;
+        _context.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
+        _context.EntityRegistry.RawDamageDone += OnRawDamageDone;
+        _context.EntityRegistry.FinalDamageDone += OnFinalDamageDone;
+        _context.EntityRegistry.ActorHealed += OnActorHealed;
+        _context.EntityRegistry.EntityDestroyed += OnCoreEntityDestroyed;
+    }
 
     public void StopTracking(GameContext context)
     {
-        if (ReferenceEquals(_context, context))
-            _context = null;
+        if (ReferenceEquals(_context, context) is false)
+            return;
+        
+        _context.TurnFlow.PhaseStarted -= OnPhaseStarted;
+        _context.TurnFlow.InitiativeQueueUpdated -= OnCoreInitiativeQueueUpdated;
+        _context.Resources.ResourcesSpent -= OnResourcesSpent;
+        _context.Resources.ResourcesGained -= OnResourcesGained;
+        _context.Resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
+        _context.EntityRegistry.RawDamageDone -= OnRawDamageDone;
+        _context.EntityRegistry.FinalDamageDone -= OnFinalDamageDone;
+        _context.EntityRegistry.ActorHealed -= OnActorHealed;
+        _context.EntityRegistry.EntityDestroyed -= OnCoreEntityDestroyed;
+        _context = null;
     }
 
     public override void _Process(double delta)
@@ -82,32 +106,16 @@ public partial class GameMetrics : Node
 
     public override void _ExitTree()
     {
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
-        EventBus.Instance.ResourcesSpent -= OnResourcesSpent;
-        EventBus.Instance.ResourcesGained -= OnResourcesGained;
-        EventBus.Instance.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
-        EventBus.Instance.InitiativeQueueUpdated -= OnInitiativeQueueUpdated;
-        EventBus.Instance.RawDamageDone -= OnRawDamageDone;
-        EventBus.Instance.FinalDamageDone -= OnFinalDamageDone;
         EventBus.Instance.UnitMoved -= OnUnitMoved;
-        EventBus.Instance.ActorHealed -= OnActorHealed;
-        EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
+        if (_context is not null)
+            StopTracking(_context);
         
         base._ExitTree();
     }
 
     private void ConnectSignals()
     {
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
-        EventBus.Instance.ResourcesSpent += OnResourcesSpent;
-        EventBus.Instance.ResourcesGained += OnResourcesGained;
-        EventBus.Instance.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
-        EventBus.Instance.InitiativeQueueUpdated += OnInitiativeQueueUpdated;
-        EventBus.Instance.RawDamageDone += OnRawDamageDone;
-        EventBus.Instance.FinalDamageDone += OnFinalDamageDone;
         EventBus.Instance.UnitMoved += OnUnitMoved;
-        EventBus.Instance.ActorHealed += OnActorHealed;
-        EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
     }
 
     private static bool RowIsAlreadySaved(MetricsRow row, string path)
@@ -338,7 +346,7 @@ public partial class GameMetrics : Node
         _initiativeQueueWasUpdatedThisTurn = true;
     }
     
-    private void OnRawDamageDone(EntityNode to, EntityNode from, int amount, DamageType type)
+    private void OnRawDamageDone(Core.Actor to, Core.Actor from, int amount, DamageType type)
     {
         var sourcePlayerRow = _preparedRows.First(r => r.PlayerStableId.Equals(from.Player.StableId));
         
@@ -353,7 +361,7 @@ public partial class GameMetrics : Node
         }
     }
     
-    private void OnFinalDamageDone(EntityNode to, EntityNode from, int amount, DamageType type)
+    private void OnFinalDamageDone(Core.Actor to, Core.Actor from, int amount, DamageType type)
     {
         var targetPlayerRow = _preparedRows.First(r => r.PlayerStableId.Equals(to.Player.StableId));
         var sourcePlayerRow = _preparedRows.First(r => r.PlayerStableId.Equals(from.Player.StableId));
@@ -383,12 +391,15 @@ public partial class GameMetrics : Node
         row.MovedAmount += movementSpent;
     }
     
-    private void OnActorHealed(ActorNode actor, int amount)
+    private void OnActorHealed(Core.Actor actor, int amount)
     {
         var row = _preparedRows.First(r => r.PlayerStableId.Equals(actor.Player.StableId));
         row.HealingDone += amount;
     }
     
+    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+        => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
+
     private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
     {
         if (source is null || source.Equals(entity))
@@ -442,4 +453,6 @@ public partial class GameMetrics : Node
         public int ActorsWithActionAtActionPhaseStart { get; set; }
         public int TilesVisibleStartOfTurn { get; set; }
     }
+
+    private void OnCoreInitiativeQueueUpdated(IList<Core.Actor> actors) => OnInitiativeQueueUpdated(actors.Select(actor => (ActorNode)actor.ToNode()).ToList());
 }
