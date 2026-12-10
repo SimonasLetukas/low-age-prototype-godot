@@ -50,6 +50,25 @@ public class InterceptDamage : Behaviour, IClassFromBlueprint<Data.InterceptDama
         return (adjustedDamage, adjustedDamageType);
     }
 
+    /// <summary>
+    /// Intercepts damage of the owner (the entity this behaviour is on) from an attacker: replaces it with the amount
+    /// and type dealt instead, and requests the end of the behaviour after its last interception.
+    /// </summary>
+    public (int Damage, DamageType DamageType) Resolve(int damage, DamageType damageType, Actor from, Entity owner)
+    {
+        if (CanIntercept(damageType) is false)
+            return (damage, damageType);
+
+        // The chain is only needed when an amount multiplies an actor's vitals.
+        var (adjustedDamage, adjustedDamageType) = GetDamageDealtInstead(damage, damageType,
+            location => History!.StatsAt(from, owner)(location));
+
+        if (ConsumeInterception())
+            RequestEnd(true);
+
+        return (adjustedDamage, adjustedDamageType);
+    }
+
     /// <returns>True when this was the last interception, so the behaviour has to end.</returns>
     public bool ConsumeInterception()
     {

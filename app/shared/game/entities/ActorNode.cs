@@ -67,8 +67,13 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
 
     public override void _ExitTree()
     {
-        if (StatBlock is not null)
-            StatBlock.Updated -= OnStatUpdated;
+        if (Entity is Core.Actor actor)
+        {
+            actor.Stats.Updated -= OnStatUpdated;
+            actor.RawDamageDone -= OnRawDamageDone;
+            actor.FinalDamageDone -= OnFinalDamageDone;
+            actor.SimulateOnHitDamage = null;
+        }
         
         base._ExitTree();
     }
@@ -84,6 +89,9 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         ActionEconomy.Config.MaxAbilitiesInPlanningPhase = Abilities.GetForPlanningPhase().Any() ? 1 : 0;
         
         StatBlock.Updated += OnStatUpdated;
+        Actor.RawDamageDone += OnRawDamageDone;
+        Actor.FinalDamageDone += OnFinalDamageDone;
+        Actor.SimulateOnHitDamage = SimulateOnHitDamage;
         if (CreationProgress is not null)
         {
             CreationProgress.Updated += OnCreationProgressUpdated;
@@ -228,64 +236,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         => (attackType.Equals(AttackType.Melee) && ActionEconomy.CanMeleeAttack) 
            || (attackType.Equals(AttackType.Ranged) && ActionEconomy.CanRangedAttack);
 
-    public override (int Damage, bool IsLethal) ReceiveAttack(EntityNode source, AttackType attackType, 
-        bool isSimulation)
-    {
-        base.ReceiveAttack(source, attackType, isSimulation);
-
-        if (source is not ActorNode attacker)
-            return (0, false);
-
-        var simulatedOnHitDamage = isSimulation ? GetSimulatedOnHitDamage(attacker, attackType) : 0;
-        var (attackDamage, _) = GetAttackDamage(attacker, attackType, isSimulation);
-        var summedDamage = attackDamage + simulatedOnHitDamage;
-        
-        return ReceiveDamage(source, summedDamage, false, isSimulation);
-    }
-
-    public (int Damage, bool IsLethal) ReceiveDamage(ActorNode source, int amount, DamageType type,
-        bool ignoreArmour, bool ignoreShields, bool isSimulation)
-    {
-        if (Log.VerboseDebugEnabled)
-            Log.Info(nameof(ActorNode), nameof(ReceiveDamage), 
-                $"{nameof(source)} '{source}', {nameof(amount)} '{amount}', {nameof(type)} '{type}', " +
-                $"{nameof(ignoreArmour)} '{ignoreArmour}', {nameof(ignoreShields)} '{ignoreShields}', " +
-                $"{nameof(isSimulation)} '{isSimulation}'.");
-        
-        var (finalAmount, finalType) = GetDamage(source, amount, type, ignoreArmour, isSimulation);
-        
-        if (isSimulation is false)
-        {
-            var currentVitals = StatBlock.GetCurrentVitals(ignoreShields);
-            var finalDamageAmount = amount > currentVitals ? currentVitals : amount;
-            EventBus.Instance.RaiseFinalDamageDone(this, source, (int)finalDamageAmount, finalType);
-        }
-        
-        return ReceiveDamage(source, finalAmount, ignoreShields, isSimulation);
-    }
-
-    protected override (int Damage, bool IsLethal) ReceiveDamage(EntityNode source, int amount, 
-        bool ignoreShields, bool isSimulation)
-    {
-        base.ReceiveDamage(source, amount, ignoreShields, isSimulation);
-        
-        if (source is not ActorNode)
-            return (0, false);
-        
-        if (isSimulation)
-            return StatBlock.SimulateDamage(amount, ignoreShields);
-
-        var isDepleted = StatBlock.AbsorbDamage(amount, ignoreShields);
-        if (HasHealth is false)
-            return (0, false);
-
-        if (isDepleted)
-            Destroy(source);
-        
-        UpdateVitalsValuesForDisplay();
-        return (0, false);
-    }
-
     public void Rotate()
     {
         Actor.RotateClockwise();
@@ -333,69 +283,21 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         _shields.Position = new Vector2(_startingShieldsPosition.X, -3) + offset;
     }
     
-    protected (int Amount, DamageType Type) GetDamage(ActorNode from, int damage, DamageType type, 
-        bool ignoreArmour, bool isSimulation)
-    {
-        var (initialAmount, initialType) = ResolveDamageType(damage, type, from, isSimulation);
-        
-        if (Log.VerboseDebugEnabled)
-            Log.Info(nameof(ActorNode), nameof(GetDamage), 
-                $"After resolving: amount '{initialAmount}', type '{type}'.");
-        
-        var (interceptedAmount, interceptedType) = Behaviours.InterceptDamage(initialAmount, initialType, 
-            from, isSimulation);
-        
-        var (adjustedAmount, adjustedType) = ResolveDamageType(interceptedAmount, interceptedType, from, 
-            isSimulation);
-        
-        if (Log.VerboseDebugEnabled)
-            Log.Info(nameof(ActorNode), nameof(GetDamage), 
-                $"After second resolving: amount '{adjustedAmount}', type '{adjustedType}'.");
-        
-        if (isSimulation is false)
-            EventBus.Instance.RaiseRawDamageDone(this, from, adjustedAmount, adjustedType);
-        
-        var amountAfterArmour = ResolveDamageArmour(adjustedAmount, adjustedType, ignoreArmour);
-        
-        if (Log.VerboseDebugEnabled)
-            Log.Info(nameof(ActorNode), nameof(GetDamage), 
-                $"Amount after armour '{amountAfterArmour}'.");
-        
-        return (amountAfterArmour, adjustedType);
-    }
-    
-    protected override (int Amount, DamageType Type) GetAttackDamage(EntityNode from, AttackType attackType, 
-        bool isSimulation)
-    {
-        if (from is not ActorNode fromActor)
-            return base.GetAttackDamage(from, attackType, isSimulation);
-        
-        var attack = attackType.Equals(AttackType.Melee) ? fromActor.MeleeAttack : fromActor.RangedAttack;
-        if (attack is null)
-            return (0, DamageType.Pure);
-        
-        var damage = ActorStats.GetAttackDamage(attack, Attributes);
-
-        var damageType = attackType.Equals(AttackType.Melee) ? DamageType.Melee : DamageType.Ranged;
-        
-        var finalDamage = GetDamage(fromActor, damage, damageType, false, isSimulation);
-        
-        var currentVitals = (Shields?.CurrentAmount ?? 0) + (Health?.CurrentAmount ?? 0);
-        var finalDamageAmount = finalDamage.Amount > currentVitals ? currentVitals : finalDamage.Amount;
-        if (isSimulation is false) 
-            EventBus.Instance.RaiseFinalDamageDone(this, from, (int)finalDamageAmount, finalDamage.Type);
-        return finalDamage;
-    }
-    
-    protected override int ResolveDamageArmour(int damage, DamageType damageType, bool ignoreArmour) 
-        => StatBlock.ResolveArmour(damage, damageType, ignoreArmour);
-    
-    private int GetSimulatedOnHitDamage(ActorNode attacker, AttackType attackType) => attacker.Abilities.GetPassives()
-        .Select(passive => passive.GetValidOnHitDamageEffects(attackType, this))
+    /// <summary>
+    /// Extra damage this actor's passive on-hit effects would deal to the target (for attack previews).
+    /// </summary>
+    private int SimulateOnHitDamage(AttackType attackType, Core.Actor target) => Abilities.GetPassives()
+        .Select(passive => passive.GetValidOnHitDamageEffects(attackType, target.ToNode()))
         .Select(damageEffects => 
             damageEffects.Sum(damageEffect => 
-                damageEffect.ApplyDamage(attacker.Actor, Actor, true)))
+                damageEffect.ApplyDamage(Actor, target, true)))
         .Sum();
+
+    private void OnRawDamageDone(Core.Actor to, Core.Actor from, int amount, DamageType type) 
+        => EventBus.Instance.RaiseRawDamageDone(this, from.ToNode(), amount, type);
+
+    private void OnFinalDamageDone(Core.Actor to, Core.Actor from, int amount, DamageType type) 
+        => EventBus.Instance.RaiseFinalDamageDone(this, from.ToNode(), amount, type);
     
     private List<Tiles.TileInstance> GetAttackTargetTiles(AttackType attackType, Vector2Int mapSize)
     {

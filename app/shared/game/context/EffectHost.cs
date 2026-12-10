@@ -7,8 +7,7 @@ public sealed class EffectHost : IEffectHost
 {
     public (int Damage, bool IsLethal) ReceiveDamage(Core.Actor target, Core.Actor source, int amount, 
         DamageType type, bool ignoreArmour, bool ignoreShields, bool isSimulation) 
-        => ((ActorNode)target.ToNode()).ReceiveDamage((ActorNode)source.ToNode(), amount, type, ignoreArmour, 
-            ignoreShields, isSimulation);
+        => target.ReceiveDamage(source, amount, type, ignoreArmour, ignoreShields, isSimulation);
 
     public void Heal(Core.Actor target, int amount, bool isShields) 
         => ((ActorNode)target.ToNode()).Heal(amount, isShields);

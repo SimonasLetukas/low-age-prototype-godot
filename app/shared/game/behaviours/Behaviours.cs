@@ -120,25 +120,4 @@ public partial class Behaviours : Node2D
             otherBehaviour.OnBehaviourAdded(addedBehaviour);
         }
     }
-
-    public (int Amount, DamageType Type) InterceptDamage(int damage, DamageType type, ActorNode from, bool isSimulation)
-    {
-        var interceptDamageBehaviours = GetChildren().OfType<InterceptDamageNode>()
-            .OrderBy(i => i.HasMultiplication())
-            .ToList();
-
-        if (interceptDamageBehaviours.Count == 0)
-            return (damage, type);
-
-        var currentDamage = damage;
-        var currentType = type;
-        foreach (var interceptDamage in interceptDamageBehaviours)
-        {
-            var (resolvedDamage, resolvedType) = Parent.ResolveDamageType(currentDamage, currentType, 
-                from, isSimulation);
-            (currentDamage, currentType) = interceptDamage.Resolve(resolvedDamage, resolvedType, from);
-        }
-
-        return (currentDamage, currentType);
-    }
 }

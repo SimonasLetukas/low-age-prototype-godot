@@ -297,6 +297,12 @@ Plan / status:
     equality and hash are by instance id (like the nodes), so sets of entities iterate in the same order on every
     peer. The app's `Effects`, `*Node` effects and `AmountNode` were removed; behaviours keep the core chain as
     `History`.
+  - ✔ damage pipeline: core `Actor.ReceiveAttack`/`ReceiveDamage`/`GetDamage`/`AbsorbDamage` (damage type resolution,
+    interception by the actor's core `InterceptDamage` behaviours, armour, shields, health) and core `Entity.Destroy`
+    with a `Destroyed` event (the node raises its own `Destroyed` and frees itself). Raw/final damage are core events
+    forwarded to `EventBus` by `ActorNode`; passive on-hit damage for previews is `Actor.SimulateOnHitDamage`, set by
+    the node. Core behaviours know their `History` and request their end (`EndRequested`). Known pre-existing issue,
+    kept: attack previews run the same pipeline and consume interceptions on the previewing client.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

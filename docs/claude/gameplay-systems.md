@@ -76,6 +76,9 @@ Status effects / traits attached to entities. `Behaviours.Add` `switch` (data ty
 |---|---|
 | `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock`, `Tether`, `Wait` |
 
+Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
+the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).
+
 `BehaviourNode` base (adapter of the core `Behaviour`, which owns the duration and the stacking rules): duration
 (`EndsAt` → core `EndsAt`, adapted by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,

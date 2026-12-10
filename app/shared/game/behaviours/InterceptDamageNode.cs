@@ -28,23 +28,4 @@ public partial class InterceptDamageNode : BehaviourNode, INodeFromBlueprint<Dat
     }
 
     protected override Behaviour CreateBehaviour() => new InterceptDamage(Blueprint);
-
-    private InterceptDamage InterceptDamage => (InterceptDamage)Behaviour;
-
-    /// <inheritdoc cref="Core.InterceptDamage.HasMultiplication"/>
-    public bool HasMultiplication() => InterceptDamage.HasMultiplication();
-
-    public (int Damage, DamageType DamageType) Resolve(int damage, DamageType damageType, ActorNode from)
-    {
-        if (InterceptDamage.CanIntercept(damageType) is false)
-            return (damage, damageType);
-
-        var (adjustedDamage, adjustedDamageType) = InterceptDamage.GetDamageDealtInstead(damage, damageType,
-            History.StatsAt(from.Entity, Parent.Entity));
-
-        if (InterceptDamage.ConsumeInterception())
-            EndBehaviour(true);
-
-        return (adjustedDamage, adjustedDamageType);
-    }
 }

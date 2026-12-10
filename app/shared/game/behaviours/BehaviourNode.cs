@@ -38,6 +38,8 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
         SpriteLocation = Blueprint.Sprite;
         Alignment = Blueprint.Alignment;
         Behaviour = CreateBehaviour();
+        Behaviour.History = History;
+        Behaviour.EndRequested += OnEndRequested;
         Parent.Entity.AddBehaviour(Behaviour);
         CurrentDuration = EndsAtNode.InstantiateAsChild(Behaviour.Duration, this, Parent);
         InitializeTriggers();
@@ -60,6 +62,8 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
         EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
         
         DisposeTriggers();
+        if (Behaviour is not null)
+            Behaviour.EndRequested -= OnEndRequested;
 
         base._ExitTree();
     }
@@ -168,6 +172,9 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
         Behaviour.ResetDurationsAfterAdded();
     }
     
+    private void OnEndRequested(Behaviour behaviour, bool triggersOnDeathBehaviours) 
+        => EndBehaviour(triggersOnDeathBehaviours);
+
     protected virtual void OnDurationEnded(EndsAtNode duration)
     {
         if (IsBeingDestroyed)

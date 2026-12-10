@@ -10,6 +10,12 @@ namespace LowAgeCore;
 /// </summary>
 public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Entity>
 {
+    /// <summary>
+    /// The entity was destroyed (by the source entity, if any); <c>triggersOnDeathBehaviours</c> is false when
+    /// on-death behaviours are blocked.
+    /// </summary>
+    public event Action<Entity, Entity?, bool> Destroyed = delegate { };
+
     public Data.Entity Blueprint { get; }
     public Guid InstanceId { get; set; }
     public int CreationToken { get; set; }
@@ -40,6 +46,17 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public void AddBehaviour(Behaviour behaviour) => _behaviours.Add(behaviour);
 
     public void RemoveBehaviour(Behaviour behaviour) => _behaviours.Remove(behaviour);
+
+    /// <summary>
+    /// Destroys the entity once; later calls are ignored.
+    /// </summary>
+    public void Destroy(Entity? source, bool triggersOnDeathBehaviours = true)
+    {
+        if (Lifecycle.TryBeginDestroy() is false)
+            return;
+
+        Destroyed(this, source, triggersOnDeathBehaviours);
+    }
 
     public bool HasModificationFlag(EntityModificationFlag flag) => _modificationFlags.Contains(flag);
 

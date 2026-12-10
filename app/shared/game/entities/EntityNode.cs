@@ -111,6 +111,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
         EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
         EventBus.Instance.PhaseStarted -= OnPhaseStarted;
+        if (Entity is not null)
+            Entity.Destroyed -= OnEntityDestroyed;
         
         base._ExitTree();
     }
@@ -120,6 +122,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Blueprint = blueprint;
         Entity = CreateEntity(blueprint);
         CoreViews.Register(Entity, this);
+        Entity.Destroyed += OnEntityDestroyed;
         BlueprintId = Blueprint.Id;
         DisplayName = blueprint.DisplayName;
     }
@@ -345,32 +348,21 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         return result;
     }
 
-    public virtual (int Damage, bool IsLethal) ReceiveAttack(EntityNode source, AttackType attackType, 
-        bool isSimulation) => (0, false);
-
-    protected virtual (int Damage, bool IsLethal) ReceiveDamage(EntityNode source, int amount,
-        bool ignoreShields, bool isSimulation) => (0, false);
-    
     /// <summary>
-    /// Resolves various <see cref="DamageType"/> values into 3 main ones, see <see cref="DamageTypeResolver"/>.
+    /// An attack from the source on this entity (only actors attack and receive attacks), see
+    /// <see cref="Core.Actor.ReceiveAttack"/>.
     /// </summary>
-    public (int Amount, DamageType Type) ResolveDamageType(int damage, DamageType type, 
-        ActorNode from, bool isSimulation) => DamageTypeResolver.Resolve(damage, type,
-        attackType => GetAttackDamage(from, attackType, isSimulation).Amount,
-        attackType => GetAttackDamage(this, attackType, isSimulation).Amount);
-
-    // TODO entities should also be able to receive damage, fix when this is relevant
-    protected virtual (int Amount, DamageType Type) GetAttackDamage(EntityNode from, AttackType attackType, 
-        bool isSimulation) => (0, DamageType.Pure);
-
-    protected virtual int ResolveDamageArmour(int damage, DamageType damageType, bool ignoreArmour) => damage;
+    public (int Damage, bool IsLethal) ReceiveAttack(EntityNode source, AttackType attackType, bool isSimulation) 
+        => Entity is Core.Actor target && source.Entity is Core.Actor attacker
+            ? target.ReceiveAttack(attacker, attackType, isSimulation)
+            : (0, false);
     
-    public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true)
+    public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true) 
+        => Entity.Destroy(source?.Entity, triggersOnDeathBehaviours);
+
+    private void OnEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours)
     {
-        if (Lifecycle.TryBeginDestroy() is false)
-            return;
-        
-        Destroyed(this, source, triggersOnDeathBehaviours);
+        Destroyed(this, source?.ToNode(), triggersOnDeathBehaviours);
         QueueFree();
     }
 
