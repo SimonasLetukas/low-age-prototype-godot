@@ -26,19 +26,21 @@ public abstract partial class ActiveAbilityNode<
     private ActiveAbilityLifecycle<TActivationRequest, TFocus> Lifecycle => _lifecycle ??= CreateLifecycle();
     private ActiveAbilityLifecycle<TActivationRequest, TFocus>? _lifecycle;
     
+    private TurnFlow<Core.Actor> _turnFlow = null!;
     public override void _Ready()
     {
         base._Ready();
         
-        EventBus.Instance.PhaseEnded += OnPhaseEnded;
-        EventBus.Instance.ActionEnded += OnActionEnded;
+        _turnFlow = Context.TurnFlow;
+        _turnFlow.PhaseEnded += OnPhaseEnded;
+        _turnFlow.ActionEnded += OnCoreActionEnded;
         EventBus.Instance.EntityDestroyed += OnOwnerActorDestroyed;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.PhaseEnded -= OnPhaseEnded;
-        EventBus.Instance.ActionEnded -= OnActionEnded;
+        _turnFlow.PhaseEnded -= OnPhaseEnded;
+        _turnFlow.ActionEnded -= OnCoreActionEnded;
         EventBus.Instance.EntityDestroyed -= OnOwnerActorDestroyed;
 
         if (_lifecycle is not null)
@@ -173,6 +175,8 @@ public abstract partial class ActiveAbilityNode<
     protected virtual bool WasAlreadyCompleted(TFocus focus) => false;
 
     private void OnPhaseEnded(int turn, TurnPhase currentPhase) => Lifecycle.OnPhaseEnded(currentPhase);
+
+    private void OnCoreActionEnded(Core.Actor actor) => OnActionEnded((ActorNode)actor.ToNode());
 
     private void OnActionEnded(ActorNode actor)
     {

@@ -27,6 +27,13 @@ public class Game : IGameSession
     public ResearchState Research { get; }
     public EntityRegistry Entities { get; } = new();
 
+    /// <summary>
+    /// The turn flow as this game's perspective sees it (driven by the turn game events).
+    /// </summary>
+    public TurnFlow<Actor> Turns { get; }
+
+    private Func<IList<Actor>>? _getActorsSortedByInitiative;
+
     public Game(Data.Blueprint content, IReadOnlyList<Player> players, Player? perspective)
     {
         Content = content;
@@ -34,5 +41,22 @@ public class Game : IGameSession
         Perspective = perspective;
         Resources = new ResourceLedger(content, players);
         Research = new ResearchState(content, players);
+        Turns = new TurnFlow<Actor>(
+            () => _getActorsSortedByInitiative?.Invoke() ?? [],
+            () => Entities.GetCandidates()
+                .Select(entity => new CandidateEntity
+                {
+                    EntityId = entity.InstanceId,
+                    OccupyingPositions = entity.OccupyingPositions.ToList(),
+                })
+                .ToList(),
+            () => Perspective?.StableId 
+                  ?? throw new InvalidOperationException("A game without a perspective has no turn requests."));
     }
+
+    /// <summary>
+    /// How the initiative queue of an action phase is built (until the initiative rules move here).
+    /// </summary>
+    public void SetInitiativeOrder(Func<IList<Actor>> getActorsSortedByInitiative)
+        => _getActorsSortedByInitiative = getActorsSortedByInitiative;
 }

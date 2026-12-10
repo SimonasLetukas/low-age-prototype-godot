@@ -14,6 +14,8 @@ public partial class TurnPanel : Control
 	private RichTextLabel _nextTurnText = null!;
 	private BaseButton _nextTurnButton = null!;
 	
+	private TurnFlow<Core.Actor> _turnFlow = null!;
+
 	public override void _Ready()
 	{
 		base._Ready();
@@ -26,8 +28,9 @@ public partial class TurnPanel : Control
 		_nextTurnButton = GetNode<BaseButton>("NextTurnButton");
 		
 		_nextTurnButton.Clicked += OnNextTurnButtonClicked;
-		EventBus.Instance.PhaseStarted += OnPhaseStarted;
-		EventBus.Instance.ActionStarted += OnActionStarted;
+		_turnFlow = this.GetGameContext().TurnFlow;
+		_turnFlow.PhaseStarted += OnPhaseStarted;
+		_turnFlow.ActionStarted += OnCoreActionStarted;
 	}
 
 	private void OnActionStarted(ActorNode actor)
@@ -39,8 +42,8 @@ public partial class TurnPanel : Control
 	public override void _ExitTree()
 	{
 		_nextTurnButton.Clicked -= OnNextTurnButtonClicked;
-		EventBus.Instance.PhaseStarted -= OnPhaseStarted;
-		EventBus.Instance.ActionStarted -= OnActionStarted;
+		_turnFlow.PhaseStarted -= OnPhaseStarted;
+		_turnFlow.ActionStarted -= OnCoreActionStarted;
 		
 		base._ExitTree();
 	}
@@ -88,4 +91,6 @@ public partial class TurnPanel : Control
 		
 		NextTurnClicked();
 	}
+
+	private void OnCoreActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
 }

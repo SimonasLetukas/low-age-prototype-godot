@@ -68,6 +68,7 @@ public partial class ClientGame : GameNode
         return new GameContext
         {
             Session = game,
+            TurnFlow = game.Turns,
             Turns = map,
             Map = map,
             Entities = map.GetNode<Entities>(nameof(Entities)),
@@ -106,7 +107,7 @@ public partial class ClientGame : GameNode
         _map.Entities.EntitySelected += _interface.OnEntitySelected;
         _map.Entities.EntityDeselected += _interface.OnEntityDeselected;
 
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
+        Game.Turns.PhaseStarted += OnPhaseStarted;
         EventBus.Instance.GameLost += OnGameLost;
         
         _map.UnitMovementIssued += RegisterNewGameEvent;
@@ -141,7 +142,7 @@ public partial class ClientGame : GameNode
         _map.Entities.EntitySelected -= _interface.OnEntitySelected;
         _map.Entities.EntityDeselected -= _interface.OnEntityDeselected;
         
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
+        Game.Turns.PhaseStarted -= OnPhaseStarted;
         EventBus.Instance.GameLost -= OnGameLost;
         
         _map.UnitMovementIssued -= RegisterNewGameEvent;
@@ -254,7 +255,7 @@ public partial class ClientGame : GameNode
         _camera.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _interface.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _map.Initialize(mapCreatedEvent, Context);
-        Turns.Initialize(_map.Entities.GetActorsSortedByInitiative, _map.Entities.GetCandidateEntities);
+        Turns.Initialize(_map.Entities.GetActorsSortedByInitiative);
     }
 
     private void HandleEvent(InitializationCompletedEvent initializationCompletedEvent)

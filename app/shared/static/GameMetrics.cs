@@ -47,6 +47,8 @@ public partial class GameMetrics : Node
             StopTracking(_context);
         
         _context = context;
+        _context.TurnFlow.PhaseStarted += OnPhaseStarted;
+        _context.TurnFlow.InitiativeQueueUpdated += OnCoreInitiativeQueueUpdated;
         _context.Resources.ResourcesSpent += OnResourcesSpent;
         _context.Resources.ResourcesGained += OnResourcesGained;
         _context.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
@@ -60,6 +62,8 @@ public partial class GameMetrics : Node
         if (ReferenceEquals(_context, context) is false)
             return;
         
+        _context.TurnFlow.PhaseStarted -= OnPhaseStarted;
+        _context.TurnFlow.InitiativeQueueUpdated -= OnCoreInitiativeQueueUpdated;
         _context.Resources.ResourcesSpent -= OnResourcesSpent;
         _context.Resources.ResourcesGained -= OnResourcesGained;
         _context.Resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
@@ -100,8 +104,6 @@ public partial class GameMetrics : Node
 
     public override void _ExitTree()
     {
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
-        EventBus.Instance.InitiativeQueueUpdated -= OnInitiativeQueueUpdated;
         EventBus.Instance.UnitMoved -= OnUnitMoved;
         EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
         if (_context is not null)
@@ -112,8 +114,6 @@ public partial class GameMetrics : Node
 
     private void ConnectSignals()
     {
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
-        EventBus.Instance.InitiativeQueueUpdated += OnInitiativeQueueUpdated;
         EventBus.Instance.UnitMoved += OnUnitMoved;
         EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
     }
@@ -450,4 +450,6 @@ public partial class GameMetrics : Node
         public int ActorsWithActionAtActionPhaseStart { get; set; }
         public int TilesVisibleStartOfTurn { get; set; }
     }
+
+    private void OnCoreInitiativeQueueUpdated(IList<Core.Actor> actors) => OnInitiativeQueueUpdated(actors.Select(actor => (ActorNode)actor.ToNode()).ToList());
 }

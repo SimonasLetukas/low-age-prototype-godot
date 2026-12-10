@@ -18,8 +18,8 @@ public partial class TargetNode : ActiveAbilityNode<
     public static TargetNode InstantiateAsChild(Target blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
-        parentNode.AddChild(ability);
         ability.OwnerActor = owner;
+        parentNode.AddChild(ability);
         ability.SetBlueprint(blueprint);
         return ability;
     }

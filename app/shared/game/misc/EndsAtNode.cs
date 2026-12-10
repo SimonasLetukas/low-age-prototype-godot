@@ -14,9 +14,9 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComp
     public static EndsAtNode InstantiateAsChild(Data.EndsAt blueprint, Node parentNode, EntityNode ownerEntity)
     {
         var endsAt = Instance();
+        endsAt.OwnerEntity = ownerEntity;
         parentNode.AddChild(endsAt);
         endsAt.SetBlueprint(blueprint);
-        endsAt.OwnerEntity = ownerEntity;
         return endsAt;
     }
     
@@ -26,9 +26,9 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComp
     public static EndsAtNode InstantiateAsChild(EndsAt endsAt, Node parentNode, EntityNode ownerEntity)
     {
         var node = Instance();
+        node.OwnerEntity = ownerEntity;
         parentNode.AddChild(node);
         node.Adapt(endsAt);
-        node.OwnerEntity = ownerEntity;
         return node;
     }
 
@@ -41,23 +41,25 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComp
 
     private EntityNode OwnerEntity { get; set; } = null!;
 
+    private TurnFlow<Core.Actor> _turnFlow = null!;
     public override void _Ready()
     {
         base._Ready();
 
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
-        EventBus.Instance.PhaseEnded += OnPhaseEnded;
-        EventBus.Instance.ActionStarted += OnActionStarted;
-        EventBus.Instance.ActionEnded += OnActionEnded;
+        _turnFlow = OwnerEntity.Context.TurnFlow;
+        _turnFlow.PhaseStarted += OnPhaseStarted;
+        _turnFlow.PhaseEnded += OnPhaseEnded;
+        _turnFlow.ActionStarted += OnCoreActionStarted;
+        _turnFlow.ActionEnded += OnCoreActionEnded;
         EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
-        EventBus.Instance.PhaseEnded -= OnPhaseEnded;
-        EventBus.Instance.ActionStarted -= OnActionStarted;
-        EventBus.Instance.ActionEnded -= OnActionEnded;
+        _turnFlow.PhaseStarted -= OnPhaseStarted;
+        _turnFlow.PhaseEnded -= OnPhaseEnded;
+        _turnFlow.ActionStarted -= OnCoreActionStarted;
+        _turnFlow.ActionEnded -= OnCoreActionEnded;
         EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
 
         if (EndsAt is not null)
@@ -130,4 +132,8 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComp
     private void OnEndsAtUpdated(EndsAt endsAt) => Updated(this);
 
     private void OnEndsAtCompleted(EndsAt endsAt) => Completed(this);
+
+    private void OnCoreActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
+
+    private void OnCoreActionEnded(Core.Actor actor) => OnActionEnded((ActorNode)actor.ToNode());
 }

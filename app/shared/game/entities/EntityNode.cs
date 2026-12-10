@@ -91,6 +91,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     private readonly Dictionary<Vector2Int, int> _providingHighGroundHeightByLocalEntityPosition = new();
     private float _movementDuration;
     
+    private TurnFlow<Core.Actor> _turnFlow = null!;
     public override void _Ready()
     {
         base._Ready();
@@ -102,14 +103,15 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         
         ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
         EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
+        _turnFlow = Context.TurnFlow;
+        _turnFlow.PhaseStarted += OnPhaseStarted;
     }
 
     public override void _ExitTree()
     {
         ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
         EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
+        _turnFlow.PhaseStarted -= OnPhaseStarted;
         if (Entity is not null)
             Entity.Destroyed -= OnEntityDestroyed;
         

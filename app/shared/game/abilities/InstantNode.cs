@@ -15,8 +15,8 @@ public partial class InstantNode : ActiveAbilityNode<
     public static InstantNode InstantiateAsChild(Instant blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
-        parentNode.AddChild(ability);
         ability.OwnerActor = owner;
+        parentNode.AddChild(ability);
         ability.SetBlueprint(blueprint);
         return ability;
     }

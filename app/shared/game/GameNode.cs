@@ -61,6 +61,8 @@ public partial class GameNode : Node2D
         var players = Players.Instance.GetAll().ToList();
         Game = new Core.Game(ContentData.Instance.Blueprint, players, GetPerspective());
         
+        GetNode<Turns>(nameof(Turns)).SetGame(Game);
+        GetNode<Map>(nameof(Map)).SetTurnFlow(Game.Turns);
         Context = CreateContext(Game);
         GetNode<Resources>(nameof(Resources)).Initialize(Game.Resources, Context);
     }
@@ -81,6 +83,7 @@ public partial class GameNode : Node2D
     protected virtual GameContext CreateContext(Core.Game game) => new()
     {
         Session = game,
+        TurnFlow = game.Turns,
         Turns = GetNode<Map>(nameof(Map)),
         Resources = game.Resources,
         Research = game.Research,

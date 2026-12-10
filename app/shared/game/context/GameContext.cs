@@ -38,6 +38,11 @@ public sealed class GameContext
 
     private EffectContext? _effects;
 
+    /// <summary>
+    /// The game's core turn flow: turn and phase, the initiative queue and their notifications.
+    /// </summary>
+    public required TurnFlow<Core.Actor> TurnFlow { get; init; }
+
     public ITurnQueries Turns
     {
         get => _turns ?? throw ClientOnly(nameof(Turns));

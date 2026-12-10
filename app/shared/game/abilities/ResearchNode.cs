@@ -17,8 +17,8 @@ public partial class ResearchNode : ActiveAbilityNode<
     public static ResearchNode InstantiateAsChild(ResearchAbility blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
-        parentNode.AddChild(ability);
         ability.OwnerActor = owner;
+        parentNode.AddChild(ability);
         ability.SetBlueprint(blueprint);
         return ability;
     }

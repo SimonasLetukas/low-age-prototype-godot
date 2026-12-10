@@ -18,8 +18,8 @@ public partial class PassiveNode : AbilityNode<
     public static PassiveNode InstantiateAsChild(Passive blueprint, Node parentNode, ActorNode owner)
     {
         var ability = Instance();
-        parentNode.AddChild(ability);
         ability.OwnerActor = owner;
+        parentNode.AddChild(ability);
         ability.SetBlueprint(blueprint);
         return ability;
     }
@@ -29,6 +29,7 @@ public partial class PassiveNode : AbilityNode<
     private IShape? _targetArea;
     private readonly HashSet<EntityNode> _periodicEffectTrackedEntities = [];
     
+    private TurnFlow<Core.Actor> _turnFlow = null!;
     public void SetBlueprint(Passive blueprint)
     {
         base.SetBlueprint(blueprint);
@@ -40,18 +41,19 @@ public partial class PassiveNode : AbilityNode<
 
         EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
         EventBus.Instance.UnitMoved += OnUnitMoved;
-        EventBus.Instance.ActionEnded += OnActionEnded;
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
-        EventBus.Instance.PhaseEnded += OnPhaseEnded;
+        _turnFlow = Context.TurnFlow;
+        _turnFlow.ActionEnded += OnCoreActionEnded;
+        _turnFlow.PhaseStarted += OnPhaseStarted;
+        _turnFlow.PhaseEnded += OnPhaseEnded;
     }
 
     public override void _ExitTree()
     {
         EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
         EventBus.Instance.UnitMoved -= OnUnitMoved;
-        EventBus.Instance.ActionEnded -= OnActionEnded;
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
-        EventBus.Instance.PhaseEnded -= OnPhaseEnded;
+        _turnFlow.ActionEnded -= OnCoreActionEnded;
+        _turnFlow.PhaseStarted -= OnPhaseStarted;
+        _turnFlow.PhaseEnded -= OnPhaseEnded;
 
         if (Context.TrackedEntitiesByPassiveAbility.ContainsKey(this))
             Context.TrackedEntitiesByPassiveAbility.Remove(this);
@@ -495,4 +497,6 @@ public partial class PassiveNode : AbilityNode<
     }
 
     public class PreProcessingResult : IAbilityActivationPreProcessingResult;
+
+    private void OnCoreActionEnded(Core.Actor actor) => OnActionEnded((ActorNode)actor.ToNode());
 }

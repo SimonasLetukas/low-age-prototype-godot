@@ -23,7 +23,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `ContentData` | Reads `res://data/data.json` into `Blueprint`; holds the current `Save`. `GetEntityBlueprintById` |
 | `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
 | `Config` | User settings persisted to `user://` |
-| `EventBus` | Global C# events for game-rule notifications only (phase/action flow, entity placed/revealed/destroyed, unit moved, pathfinding/high-ground updates, game lost). Commands are direct service calls; client view events are in `ClientState`. Being replaced by per-game core domain events: resource changes are `IResourceService` events (`ResourceLedger`), damage/heal are `EntityRegistry` events relayed from its actors |
+| `EventBus` | Global C# events for game-rule notifications only (entity placed/revealed/destroyed, unit moved, pathfinding/high-ground updates, game lost). Commands are direct service calls; client view events are in `ClientState`. Being replaced by per-game core domain events: resource changes are `IResourceService` events (`ResourceLedger`), damage/heal are `EntityRegistry` events relayed from its actors |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
 | `GameMetrics` | Per-player stats tracking (damage, healing, ...); `ClientGame` calls `TrackGame`/`StopTracking` with its context |
@@ -135,7 +135,8 @@ Turn 0 is initialization only. Then per turn:
    each client resolves action end (`ActionEndResolvedEvent`) → server, once all resolved and ability acks complete,
    emits `ActionEndedResponseEvent` → next actor. Empty queue → next planning phase.
 
-`EventBus.PhaseStarted/PhaseEnded/ActionStarted/ActionEnded` are the hooks most rules (cooldowns, durations, requeues,
+The core turn flow's `PhaseStarted/PhaseEnded/ActionStarted/ActionEnded` (`Context.TurnFlow`, owned by the core
+`Game`; formerly `EventBus` events) are the hooks most rules (cooldowns, durations, requeues,
 passives) react to. All four are **synchronous**: they run when the core `TurnFlow` raises them, inside the game
 event that changes the phase or action. Until core step 6 (2026-12-10), `PhaseStarted` and `ActionStarted` were
 deferred to the end of the frame and the event queue waited for them (`HasPendingDeferredEvents`, added 2026-12-06
@@ -358,6 +359,11 @@ Plan / status:
     healing (`RawDamageDone`, `FinalDamageDone`, `ActorHealed`) are `EntityRegistry` events relayed from its actors
     (core `Actor.Healed` added). Their `EventBus` events and the forwarding in `Resources`/`ActorNode` were removed;
     `GameMetrics` subscribes per tracked game.
+  - ✔ turn flow in the core `Game`: `Game.Turns` (`TurnFlow<Actor>` over core actors; candidates from the registry,
+    the initiative order still provided by `Entities`). `Turns` is its adapter (turn game events, requests, destroyed
+    actors). Its notifications are synchronous (no more `HasPendingDeferredEvents`) and subscribers use them directly
+    through `GameContext.TurnFlow` (the `EventBus` phase/action/initiative events were removed); nodes that subscribe
+    in `_Ready` get their owner before `AddChild` (abilities, `EndsAtNode`), `Map` gets the flow from `GameNode`.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

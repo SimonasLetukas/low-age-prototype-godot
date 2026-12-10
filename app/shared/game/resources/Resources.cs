@@ -27,12 +27,12 @@ public partial class Resources : Node2D
         base._Ready();
 
         // Subscribed in _Ready (as before the ledger moved to the core): the order of PhaseStarted handlers matters
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
+        _context.TurnFlow.PhaseStarted += OnPhaseStarted;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
+        _context.TurnFlow.PhaseStarted -= OnPhaseStarted;
 
         _ledger.IncomeEffectTriggered -= OnIncomeEffectTriggered;
 

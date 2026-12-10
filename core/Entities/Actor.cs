@@ -8,7 +8,7 @@ namespace LowAgeCore;
 /// <summary>
 /// Entity with stats, an action economy and attributes: a <see cref="Unit"/> or a <see cref="Structure"/>.
 /// </summary>
-public class Actor : Entity, IClassFromBlueprint<Data.Actor>
+public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
 {
     /// <summary>Raw damage (after type resolution and interception, before armour) the actor received.</summary>
     public event Action<Actor, Actor, int, DamageType> RawDamageDone = delegate { };

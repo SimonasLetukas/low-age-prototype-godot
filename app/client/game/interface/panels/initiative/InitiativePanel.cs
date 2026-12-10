@@ -21,6 +21,8 @@ public partial class InitiativePanel : Control
 	private InitiativeButton? _currentlyHoveringButton;
 	private readonly Dictionary<ActorNode, InitiativeButton> _buttonsByActor = new();
 	
+	private TurnFlow<Core.Actor> _turnFlow = null!;
+
 	public override void _Ready()
 	{
 		base._Ready();
@@ -31,14 +33,16 @@ public partial class InitiativePanel : Control
 		Reset();
 		HidePanel();
 
-		EventBus.Instance.InitiativeQueueUpdated += OnInitiativeQueueUpdated;
+		_turnFlow = this.GetGameContext().TurnFlow;
+
+		_turnFlow.InitiativeQueueUpdated += OnCoreInitiativeQueueUpdated;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
 		EventBus.Instance.EntityRevealedUpdated += OnEntityRevealedUpdated;
 	}
 
 	public override void _ExitTree()
 	{
-		EventBus.Instance.InitiativeQueueUpdated -= OnInitiativeQueueUpdated;
+		_turnFlow.InitiativeQueueUpdated -= OnCoreInitiativeQueueUpdated;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
 		EventBus.Instance.EntityRevealedUpdated -= OnEntityRevealedUpdated;
 		
@@ -204,4 +208,6 @@ public partial class InitiativePanel : Control
 		
 		button.UpdateDisplay();
 	}
+
+	private void OnCoreInitiativeQueueUpdated(IList<Core.Actor> actors) => OnInitiativeQueueUpdated(actors.Select(actor => (ActorNode)actor.ToNode()).ToList());
 }

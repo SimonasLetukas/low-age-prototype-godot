@@ -9,25 +9,32 @@ public partial class Map : Node2D, ITurnQueries
 	public TurnPhase CurrentPhase { get; private set; } = null!;
 	public ActorNode? ActorInAction { get; private set; }
 	
+	private TurnFlow<Core.Actor> _turnFlow = null!;
+
+	/// <summary>
+	/// Called by <see cref="GameNode"/> when it creates the core game (before this node is ready).
+	/// </summary>
+	public void SetTurnFlow(TurnFlow<Core.Actor> turnFlow) => _turnFlow = turnFlow;
+
 	public override void _Ready()
 	{
 		if (Log.DebugEnabled) 
 			Log.Info(nameof(Map), nameof(_Ready), "Entering");
 		
-		EventBus.Instance.PhaseStarted += OnPhaseStarted;
-		EventBus.Instance.PhaseEnded += OnPhaseEnded;
-		EventBus.Instance.ActionStarted += OnActionStarted;
-		EventBus.Instance.ActionEnded += OnActionEnded;
+		_turnFlow.PhaseStarted += OnPhaseStarted;
+		_turnFlow.PhaseEnded += OnPhaseEnded;
+		_turnFlow.ActionStarted += OnCoreActionStarted;
+		_turnFlow.ActionEnded += OnCoreActionEnded;
 		
 		base._Ready();
 	}
 
 	public override void _ExitTree()
 	{
-		EventBus.Instance.PhaseStarted -= OnPhaseStarted;
-		EventBus.Instance.PhaseEnded -= OnPhaseEnded;
-		EventBus.Instance.ActionStarted -= OnActionStarted;
-		EventBus.Instance.ActionEnded -= OnActionEnded;
+		_turnFlow.PhaseStarted -= OnPhaseStarted;
+		_turnFlow.PhaseEnded -= OnPhaseEnded;
+		_turnFlow.ActionStarted -= OnCoreActionStarted;
+		_turnFlow.ActionEnded -= OnCoreActionEnded;
 
 		base._ExitTree();
 	}
@@ -52,4 +59,8 @@ public partial class Map : Node2D, ITurnQueries
 	protected virtual void OnActionEnded(ActorNode actor)
 	{
 	}
+
+	private void OnCoreActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
+
+	private void OnCoreActionEnded(Core.Actor actor) => OnActionEnded((ActorNode)actor.ToNode());
 }

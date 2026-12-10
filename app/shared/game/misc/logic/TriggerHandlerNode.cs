@@ -17,13 +17,16 @@ public sealed class TriggerHandlerNode : IDisposable
 
     private readonly IResourceService _resources;
 
+    private readonly TurnFlow<Core.Actor> _turnFlow;
+
     private TriggerHandlerNode(Trigger trigger, GameContext context)
     {
         _validation = ValidationHandlerNode.Validate(trigger.Validators, context);
         _handler = TriggerHandler.Setup(trigger, _validation.ToCore());
         _handler.Triggered += OnTriggered;
         
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
+        _turnFlow = context.TurnFlow;
+        _turnFlow.PhaseStarted += OnPhaseStarted;
         EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
         _resources = context.Resources;
         _resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
@@ -34,7 +37,7 @@ public sealed class TriggerHandlerNode : IDisposable
         if (_disposed) 
             return;
         
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
+        _turnFlow.PhaseStarted -= OnPhaseStarted;
         EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
         _resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
         _handler.Triggered -= OnTriggered;

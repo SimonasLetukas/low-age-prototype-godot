@@ -91,9 +91,10 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    `IResearchService`, `IGameSession` — the core `Game`, whose `Perspective` is the local player). Only UI may look it up via `node.GetGameContext()`; static content data comes
    from `ContentData` (e.g. `ContentData.Instance.GetResearchBlueprintById`). **Commands go to the service directly** (e.g.
    `Context.Resources.RequestPayment(...)`, `Context.Research.GainResearch(...)`), never as "request" events.
-   `EventBus` now only carries game-rule notifications (phase/action flow, entity lifecycle, unit moved, pathfinding,
-   game lost) and is being replaced by per-game core domain events: resource changes are `IResourceService` events,
-   damage/heal are `EntityRegistry` events (`Context.EntityRegistry`); client-only view events live in `ClientState`.
+   `EventBus` now only carries game-rule notifications (entity lifecycle, unit moved, pathfinding, game lost) and is
+   being replaced by per-game core domain events: phase/action flow and the initiative queue are core `TurnFlow`
+   events (`Context.TurnFlow`, the core `Game`'s), resource changes are `IResourceService` events, damage/heal are
+   `EntityRegistry` events (`Context.EntityRegistry`); client-only view events live in `ClientState`.
    Prefer direct wiring over new events.
 6. **Content is data-driven.** Units/structures/abilities/effects/behaviours are defined in `data/` (C# → `data.json`),
    then a runtime node implements the *type* (e.g. `Instant` → `InstantNode`). New content of an existing type is
