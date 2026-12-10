@@ -1,0 +1,401 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using LowAgeCommon;
+using MultipurposePathfinding;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// State of an entity on the map: identity, owner, position and size, lifecycle and modification flags.
+/// </summary>
+public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Entity>
+{
+    /// <summary>
+    /// The entity was destroyed (by the source entity, if any); <c>triggersOnDeathBehaviours</c> is false when
+    /// on-death behaviours are blocked.
+    /// </summary>
+    public event Action<Entity, Entity?, bool> Destroyed = delegate { };
+
+    /// <summary>The entity is about to be placed on the map.</summary>
+    public event Action<Entity> Placing = delegate { };
+
+    /// <summary>The entity was placed on the map.</summary>
+    public event Action<Entity> Placed = delegate { };
+
+    /// <summary>The entity is complete (built, or placed without a cost).</summary>
+    public event Action<Entity> Completed = delegate { };
+
+    /// <summary>A behaviour was taken off the entity without ending (e.g. its buildable on completion).</summary>
+    public event Action<Behaviour> BehaviourDetached = delegate { };
+
+    /// <summary>A behaviour was put on the entity (before it is stacked and started).</summary>
+    public event Action<Behaviour> BehaviourAttached = delegate { };
+
+    /// <summary>A behaviour put on the entity started working.</summary>
+    public event Action<Behaviour> BehaviourStarted = delegate { };
+
+    /// <summary>A modification flag was added or removed.</summary>
+    public event Action ModificationFlagsChanged = delegate { };
+
+    public Data.Entity Blueprint { get; }
+    public Guid InstanceId { get; set; }
+    public int CreationToken { get; set; }
+    public Player Player { get; }
+    public Vector2Int PrimaryPosition { get; set; }
+    public Vector2Int Size { get; protected set; } = Vector2Int.One;
+    public IList<Vector2Int> OccupyingPositions => new Area(PrimaryPosition, Size).ToList();
+    public EntityLifecycle Lifecycle { get; } = new();
+    public IReadOnlyList<EntityModificationFlag> ModificationFlags => _modificationFlags;
+    public ISet<Ability> TargetedBy { get; } = new HashSet<Ability>();
+
+    /// <summary>
+    /// Behaviours currently on the entity, in the order they were added (ended ones are removed right away).
+    /// </summary>
+    public IReadOnlyList<Behaviour> Behaviours => _behaviours;
+
+    private readonly List<Behaviour> _behaviours = [];
+
+    private readonly List<EntityModificationFlag> _modificationFlags = [];
+
+    public Entity(Data.Entity blueprint, Player player, Guid instanceId)
+    {
+        Blueprint = blueprint;
+        Player = player;
+        InstanceId = instanceId;
+    }
+
+    /// <summary>
+    /// The core entity for a blueprint: a unit or a structure.
+    /// </summary>
+    public static Entity Create(Data.Entity blueprint, Player player, Guid instanceId) => blueprint switch
+    {
+        Data.Unit unit => new Unit(unit, player, instanceId),
+        Data.Structure structure => new Structure(structure, player, instanceId),
+        _ => throw new ArgumentOutOfRangeException(nameof(blueprint), blueprint.Id.ToString(),
+            "Only units and structures can be created.")
+    };
+
+    public void AddBehaviour(Behaviour behaviour) => _behaviours.Add(behaviour);
+
+    private GameNotifications? _notifications;
+
+    /// <summary>Starts listening to the game (its phases).</summary>
+    public void Attach(GameNotifications notifications)
+    {
+        _notifications = notifications;
+        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
+    }
+
+    /// <summary>Stops listening to the game.</summary>
+    public void Detach()
+    {
+        if (_notifications is null)
+            return;
+
+        _notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
+        _notifications = null;
+    }
+
+    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+
+    /// <summary>A phase started (once attached to the game).</summary>
+    protected virtual void OnPhaseStarted(TurnPhase phase)
+    {
+    }
+
+    /// <summary>
+    /// Puts the behaviours (each once, in the content's order) on the entity, as applied by an effect chain; types
+    /// that are not implemented yet are skipped.
+    /// </summary>
+    public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, EffectChain history, Blueprint content)
+    {
+        foreach (var blueprint in content.Behaviours.Join(behaviourIds.Distinct(), behaviour => behaviour.Id,
+                     id => id, (behaviour, _) => behaviour))
+        {
+            var behaviour = Behaviour.Create(blueprint);
+            if (behaviour is null)
+                continue;
+
+            ApplyBehaviour(behaviour, history, true);
+        }
+    }
+
+    /// <summary>
+    /// Puts a buildable on the entity when it is built (other on-build behaviour types are not implemented).
+    /// </summary>
+    public void AddOnBuildBehaviour(BehaviourId behaviourId, Blueprint content, IResourceService resources)
+    {
+        var blueprint = content.Behaviours.FirstOrDefault(x => x.Id.Equals(behaviourId));
+        if (blueprint is not Data.Buildable buildable)
+            return;
+
+        ApplyBehaviour(new Buildable<Ability>(buildable, resources), null, false);
+    }
+
+    /// <summary>
+    /// The entity's cost: being built pays it over time; without a cost (or a build progress) the entity is placed
+    /// complete.
+    /// </summary>
+    public virtual void SetCost(IList<Payment> cost)
+    {
+        if (cost.Count == 0 || CreationProgress is null)
+        {
+            Lifecycle.RemoveCost();
+            CreationProgress = null;
+            return;
+        }
+
+        CreationProgress.SetTotalCost(cost);
+    }
+
+    /// <summary>
+    /// The entity's build progress while it is being built (none once completed, or for an entity without cost).
+    /// </summary>
+    public Buildable<Ability>? CreationProgress
+    {
+        get => _creationProgress;
+        set
+        {
+            var previous = _creationProgress;
+            _creationProgress = value;
+            OnCreationProgressChanged(previous, value);
+        }
+    }
+
+    private Buildable<Ability>? _creationProgress;
+
+    /// <summary>Whether a behaviour of the entity provides high ground on it.</summary>
+    public bool ProvidesHighGround => _behaviours.OfType<HighGroundProvider>().Any();
+
+    /// <summary>
+    /// Whether a unit of the team can end its movement on the point: on the entity's high ground, or anywhere
+    /// outside the entity.
+    /// </summary>
+    public virtual bool CanBeMovedOnAt(Point point, Team forTeam)
+    {
+        if (HasHighGroundAt(point, forTeam))
+            return true;
+
+        if (point.Position.IsInBoundsOf(PrimaryPosition, PrimaryPosition + Size))
+            return false;
+
+        return true;
+    }
+
+    /// <summary>Whether a unit of the team can pass through the point (on its way elsewhere).</summary>
+    public virtual bool CanBeMovedThroughAt(Point point, Team forTeam) => true;
+
+    public bool HasHighGroundAt(Point point, Team forTeam)
+    {
+        if (point.IsHighGround is false)
+            return false;
+
+        if (ProvidesHighGround is false)
+            return false;
+
+        var position = point.Position;
+
+        if (position.IsInBoundsOf(PrimaryPosition, PrimaryPosition + Size) is false)
+            return false;
+
+        return _behaviours.OfType<HighGroundProvider>().Any(x => x.CanBeMovedOnAt(position, forTeam));
+    }
+
+    /// <summary>Whether the entity's high ground behaviours allow moving between the points.</summary>
+    public bool AllowsConnectionBetweenPoints(Point fromPoint, Point toPoint, Team forTeam) => _behaviours
+        .OfType<HighGroundProvider>()
+        .All(x => x.AllowsConnectionBetweenPoints(fromPoint, toPoint, forTeam));
+
+    /// <summary>Whether the entity, while being placed, may go anywhere on the map (not only on target tiles).</summary>
+    public bool CanBePlacedOnTheWholeMap { get; private set; }
+
+    /// <summary>
+    /// The entity starts being placed by its player.
+    /// </summary>
+    public void StartPlacement(bool canBePlacedOnTheWholeMap)
+    {
+        Lifecycle.StartPlacement();
+        CanBePlacedOnTheWholeMap = canBePlacedOnTheWholeMap;
+    }
+
+    /// <summary>
+    /// Decides whether the entity can be placed where it is, on the given (highest) tiles it would occupy (see
+    /// <see cref="PlacementRules.IsValid"/>; target tiles are not required when it can go anywhere).
+    /// </summary>
+    public bool DeterminePlacementValidity(IList<Tile?> tiles, bool requiresTargetTiles, bool requiresVision,
+        IResourceService resources, IResearchService research, Blueprint content)
+    {
+        requiresTargetTiles = requiresTargetTiles && CanBePlacedOnTheWholeMap is false;
+        Lifecycle.SetPlacementValidity(PlacementRules.IsValid(this, tiles, requiresTargetTiles, requiresVision,
+            resources, research, content));
+        return Lifecycle.CanBePlaced;
+    }
+
+    /// <summary>The request to place this entity (a candidate) where it stands, as it is.</summary>
+    public EntityPlacedRequestEvent ToPlacementRequest() => new()
+    {
+        BlueprintId = Blueprint.Id,
+        MapPosition = PrimaryPosition,
+        Cost = Lifecycle.HasCost ? CreationProgress?.TotalCost ?? [] : [],
+        InstanceId = InstanceId,
+        ActorRotation = this is Actor actor ? actor.Rotation : IsometricRotation.BottomRight,
+        PlayerStableId = Player.StableId
+    };
+
+    /// <summary>
+    /// The entity is placed as a candidate (waiting for the server to confirm its placement); one that is not
+    /// validly placed is destroyed.
+    /// </summary>
+    public bool TryBecomeCandidate()
+    {
+        switch (Lifecycle.TryBecomeCandidate())
+        {
+            case EntityLifecycle.CandidateResult.NotInPlacement:
+                return false;
+            case EntityLifecycle.CandidateResult.InvalidPlacement:
+                Destroy(null);
+                return false;
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>
+    /// The server confirmed the entity's placement (at the position and with the creation token it decided).
+    /// </summary>
+    public void ForceCandidate(Vector2Int position, int creationToken)
+    {
+        CreationToken = creationToken;
+        PrimaryPosition = position;
+        Lifecycle.ForceCandidate();
+    }
+
+    /// <summary>
+    /// Places the entity when it is ready to be placed (a candidate); otherwise it is destroyed.
+    /// </summary>
+    public bool TryPlace()
+    {
+        if (Lifecycle.IsReadyToBePlaced is false)
+        {
+            Destroy(null);
+            return false;
+        }
+
+        Placing(this);
+        Lifecycle.MarkPlaced();
+        Placed(this);
+
+        if (Lifecycle.HasCost is false)
+            Complete();
+
+        return true;
+    }
+
+    /// <summary>
+    /// The entity is complete: marked so, then its type's completion (e.g. an actor's birth), then notified.
+    /// </summary>
+    public void Complete()
+    {
+        Lifecycle.MarkCompleted();
+        OnCompleted();
+        Completed(this);
+    }
+
+    protected virtual void OnCompleted()
+    {
+    }
+
+    protected virtual void OnCreationProgressChanged(Buildable<Ability>? previous, Buildable<Ability>? current)
+    {
+    }
+
+    /// <summary>Takes a behaviour off the entity without ending it.</summary>
+    protected void DetachBehaviour(Behaviour behaviour)
+    {
+        _behaviours.Remove(behaviour);
+        BehaviourDetached(behaviour);
+    }
+
+    /// <summary>
+    /// Puts a behaviour on the entity: attaches it, stacks it with the entity's behaviours, resets its duration and
+    /// starts it; then (unless it is added on build) tells the other behaviours, which may stack it, end it when it
+    /// does not stack, and reset durations.
+    /// </summary>
+    public void ApplyBehaviour(Behaviour behaviour, EffectChain? history, bool notifyOtherBehaviours)
+    {
+        behaviour.Attach(this, history);
+        _behaviours.Add(behaviour);
+        BehaviourAttached(behaviour);
+        if (_notifications is not null)
+            behaviour.Listen(_notifications);
+
+        behaviour.InitializeStack(_behaviours);
+        behaviour.Duration.ResetDuration();
+        behaviour.Start();
+        if (_notifications is not null)
+            behaviour.StartInGame(_notifications);
+        BehaviourStarted(behaviour);
+
+        if (notifyOtherBehaviours is false)
+            return;
+
+        foreach (var otherBehaviour in _behaviours.ToList())
+        {
+            var outcome = otherBehaviour.OnBehaviourAdded(behaviour);
+            if (outcome is Behaviour.AddedOutcome.Ignored)
+                continue;
+
+            if (outcome is Behaviour.AddedOutcome.AddedMustEnd)
+                behaviour.End(false);
+
+            otherBehaviour.ResetDurationsAfterAdded();
+        }
+    }
+
+    public void RemoveBehaviour(Behaviour behaviour) => _behaviours.Remove(behaviour);
+
+    /// <summary>
+    /// Destroys the entity once; later calls are ignored.
+    /// </summary>
+    public void Destroy(Entity? source, bool triggersOnDeathBehaviours = true)
+    {
+        if (Lifecycle.TryBeginDestroy() is false)
+            return;
+
+        Destroyed(this, source, triggersOnDeathBehaviours);
+    }
+
+    public bool HasModificationFlag(EntityModificationFlag flag) => _modificationFlags.Contains(flag);
+
+    public void AddModificationFlag(EntityModificationFlag flag)
+    {
+        _modificationFlags.Add(flag);
+        ModificationFlagsChanged();
+    }
+
+    /// <summary>
+    /// Removes one occurrence of the flag (flags added by several behaviours stay until all of them removed it).
+    /// </summary>
+    public void RemoveModificationFlag(EntityModificationFlag flag)
+    {
+        var foundFlag = _modificationFlags.FirstOrDefault(f => f.Equals(flag));
+        if (foundFlag is not null)
+            _modificationFlags.Remove(foundFlag);
+
+        // Also raised when the flag was not there: observers re-evaluate the flags either way.
+        ModificationFlagsChanged();
+    }
+
+    /// <summary>
+    /// Entities are equal when their instance ids are, like their views; hashing by the id also makes sets and
+    /// dictionaries of entities iterate in the same order on every peer.
+    /// </summary>
+    public bool Equals(Entity? other) => other is not null && InstanceId.Equals(other.InstanceId);
+
+    public override bool Equals(object? obj) => obj is Entity other && Equals(other);
+
+    public override int GetHashCode() => InstanceId.GetHashCode();
+
+    public override string ToString() => $"{Blueprint.DisplayName} '{InstanceId}' entity at {PrimaryPosition}";
+}

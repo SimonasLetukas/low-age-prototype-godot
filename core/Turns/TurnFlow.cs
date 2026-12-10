@@ -1,8 +1,6 @@
 using LowAgeCommon.Extensions;
-using LowAgeCore.Events;
-using LowAgeData.Domain.Common;
 
-namespace LowAgeCore.Turns;
+namespace LowAgeCore;
 
 /// <summary>
 /// <para>
