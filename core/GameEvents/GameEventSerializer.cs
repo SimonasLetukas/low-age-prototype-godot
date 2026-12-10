@@ -1,7 +1,7 @@
 using System.Reflection;
 using Newtonsoft.Json;
 
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 /// <summary>
 /// Serializes game events for the network and saves, with polymorphic types restricted and named by

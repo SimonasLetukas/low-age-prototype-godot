@@ -2,10 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Entities;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
 using Newtonsoft.Json;
@@ -55,7 +51,7 @@ public partial class BuildNode : ActiveAbilityNode<
         CasterConsumesAction = blueprint.CasterConsumesAction;
     }
 
-    public bool WholeMapIsTargeted() => PlacementArea is LowAgeData.Domain.Common.Shape.Map 
+    public bool WholeMapIsTargeted() => PlacementArea is Data.Map 
                                         && Blueprint.UseWalkableTilesAsPlacementArea is false;
 
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster)
@@ -93,11 +89,11 @@ public partial class BuildNode : ActiveAbilityNode<
     public string GetSelectableItemText(Id selectableItemId)
     {
         var item = Selection.First(x => x.Name.Equals(selectableItemId));
-        var entity = Data.Instance.GetEntityBlueprintById(item.Name);
+        var entity = ContentData.Instance.GetEntityBlueprintById(item.Name);
 
         var cost = item.Cost.Aggregate(string.Empty, (current, payment) 
             => current + $"{payment.Amount} " +
-               $"{Data.Instance.Blueprint.Resources.First(x => x.Id.Equals(payment.Resource)).DisplayName}, ");
+               $"{ContentData.Instance.Blueprint.Resources.First(x => x.Id.Equals(payment.Resource)).DisplayName}, ");
         cost = cost.Remove(cost.Length - 2);
 
         var research = string.Empty;
@@ -182,11 +178,11 @@ public partial class BuildNode : ActiveAbilityNode<
             },
             new AbilityValidator.ActorHasEnoughAction
             {
-                Actor = OwnerActor,
+                ActionEconomy = OwnerActor.ActionEconomy,
                 ActionNeeded = CasterConsumesAction,
                 IsRequeued = request.IsRequeued
             },
-            new AbilityValidator.BuildableEntityCanBePlaced
+            new AbilityValidatorNode.BuildableEntityCanBePlaced
             {
                 Entity = request.EntityToBuild,
                 AlreadyPlaced = request.EntityAlreadyPlaced,
@@ -204,9 +200,9 @@ public partial class BuildNode : ActiveAbilityNode<
                 ConsumableCost = GetCostForSelectedEntity(request.EntityToBuild),
                 Player = OwnerActor.Player
             },
-            new AbilityValidator.HelpApplicableAndAllowed
+            new AbilityValidator.HelpApplicableAndAllowed<BuildNode>
             {
-                EntityToBuild = request.EntityToBuild!,
+                Progress = request.EntityToBuild!.CreationProgress?.Progress,
                 Helper = this,
                 HelpingAllowed = Blueprint.CanHelp,
                 NonConsumableStockpile = GetNonConsumableStockpile(),

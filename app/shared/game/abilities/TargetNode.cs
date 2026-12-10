@@ -4,10 +4,6 @@ using System.Linq;
 using Godot;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Effects;
 using MultipurposePathfinding;
 using Newtonsoft.Json;
 
@@ -40,7 +36,7 @@ public partial class TargetNode : ActiveAbilityNode<
         Effects = Blueprint.Effects;
     }
     
-    public bool WholeMapIsTargeted() => TargetArea is LowAgeData.Domain.Common.Shape.Map;
+    public bool WholeMapIsTargeted() => TargetArea is Data.Map;
 
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster)
     {
@@ -88,8 +84,8 @@ public partial class TargetNode : ActiveAbilityNode<
         
         if (focus is not null)
         {
-            request.EntityToTarget?.TargetedBy.Remove(this);
-            request.TileToTarget?.TargetedBy.Remove(this);
+            RemoveTargetedBy(request.EntityToTarget);
+            RemoveTargetedBy(request.TileToTarget);
             
             if (focus.NonConsumableResourcesPaidSoFar.IsEmpty()) 
                 RefundResources(ConsumableCost);
@@ -116,13 +112,13 @@ public partial class TargetNode : ActiveAbilityNode<
             },
             new AbilityValidator.ActorHasEnoughAction
             {
-                Actor = OwnerActor,
+                ActionEconomy = OwnerActor.ActionEconomy,
                 ActionNeeded = CasterConsumesAction,
                 IsRequeued = request.IsRequeued
             },
             new AbilityValidator.CooldownCompleted
             {
-                Cooldown = RemainingCooldown
+                Cooldown = RemainingCooldown.EndsAt
             },
             new AbilityValidator.TargetWithinArea
             {
@@ -136,7 +132,7 @@ public partial class TargetNode : ActiveAbilityNode<
                 ConsumableCost = ConsumableCost,
                 Player = OwnerActor.Player
             },
-            new AbilityValidator.EffectsValidatorsPass
+            new AbilityValidatorNode.EffectsValidatorsPass
             {
                 Effects = GetEffects(request)
             }
@@ -145,8 +141,8 @@ public partial class TargetNode : ActiveAbilityNode<
 
     protected override AbilityReservationResult HandleReservation(ActivationRequest request)
     {
-        request.EntityToTarget?.TargetedBy.Add(this);
-        request.TileToTarget?.TargetedBy.Add(this);
+        AddTargetedBy(request.EntityToTarget);
+        AddTargetedBy(request.TileToTarget);
         
         return base.HandleReservation(request);
     }
@@ -173,10 +169,10 @@ public partial class TargetNode : ActiveAbilityNode<
         if (focus.Reservation.IsReservedFor(Players.Instance.Current) is false)
         {
             if (focus.TargetEntity is not null)
-                Context.Entities.GetEntityById(focus.TargetEntity.Value)?.TargetedBy.Add(this);
+                AddTargetedBy(Context.Entities.GetEntityById(focus.TargetEntity.Value));
             
             if (focus.TargetTile is not null)
-                Context.Map.GetTile(focus.TargetTile)?.TargetedBy.Add(this);
+                AddTargetedBy(Context.Map.GetTile(focus.TargetTile));
         }
         
         return Context.Resources.IsPaymentComplete(NonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
@@ -185,16 +181,16 @@ public partial class TargetNode : ActiveAbilityNode<
     protected override void ExecuteFocus(Focus focus)
     {
         if (focus.TargetEntity is not null)
-            Context.Entities.GetEntityById(focus.TargetEntity.Value)?.TargetedBy.Remove(this);
+            RemoveTargetedBy(Context.Entities.GetEntityById(focus.TargetEntity.Value));
             
         if (focus.TargetTile is not null)
-            Context.Map.GetTile(focus.TargetTile)?.TargetedBy.Remove(this);
+            RemoveTargetedBy(Context.Map.GetTile(focus.TargetTile));
         
         // Must be after clearing TargetedBy because validation may use this ability to check for
         // targeted ability condition.
         var effects = GetEffects((ActivationRequest)focus.ToActivationRequest(Context)).ToList();
         var validationResult = AbilityValidator
-            .With([new AbilityValidator.EffectsValidatorsPass { Effects = effects }])
+            .With([new AbilityValidatorNode.EffectsValidatorsPass { Effects = effects }])
             .Validate();
         
         if (Log.DebugEnabled)
@@ -231,7 +227,7 @@ public partial class TargetNode : ActiveAbilityNode<
         return positions;
     }
 
-    private IEnumerable<Effects> GetEffects(ActivationRequest request)
+    private IEnumerable<EffectChain> GetEffects(ActivationRequest request)
     {
         var initialTargets = new List<ITargetable>();
         
@@ -243,7 +239,8 @@ public partial class TargetNode : ActiveAbilityNode<
         
         foreach (var effectId in Effects)
         {
-            var effects = new Effects(Context, effectId, initialTargets, OwnerActor.Player, OwnerActor);
+            var effects = new EffectChain(Context.Effects, effectId, initialTargets.ToCore(), OwnerActor.Player, 
+                OwnerActor.Entity);
             yield return effects;
         }
     }
@@ -301,5 +298,26 @@ public partial class TargetNode : ActiveAbilityNode<
         public override int GetHashCode() 
             => TargetEntity?.GetHashCode() ?? 0.GetHashCode() 
                 ^ TargetTile?.GetHashCode() ?? 0.GetHashCode();
+    }
+
+    /// <summary>
+    /// Marks the target (node and core) as targeted by this ability.
+    /// </summary>
+    private void AddTargetedBy(ITargetable? target)
+    {
+        if (target is null)
+            return;
+        
+        target.TargetedBy.Add(this);
+        target.ToCore().TargetedBy.Add(Ability);
+    }
+
+    private void RemoveTargetedBy(ITargetable? target)
+    {
+        if (target is null)
+            return;
+        
+        target.TargetedBy.Remove(this);
+        target.ToCore().TargetedBy.Remove(Ability);
     }
 }

@@ -1,8 +1,5 @@
 using FluentAssertions;
 using LowAgeCommon;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Researches;
-using LowAgeData.Domain.Resources;
 using Moq;
 
 namespace LowAgeTests;
