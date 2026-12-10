@@ -283,8 +283,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     
     public virtual float MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
-        var resultingTile = path.Last();
-        EntityPrimaryPosition = resultingTile.Position;
         Renderer.ResetElevationOffset();
         
         globalPositionPath.Remove(globalPositionPath.First());

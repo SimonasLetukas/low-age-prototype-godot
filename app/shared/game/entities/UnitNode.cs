@@ -24,7 +24,7 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
     
     public bool IsOnHighGround { get => Unit.IsOnHighGround; private set => Unit.IsOnHighGround = value; }
     public int FinalYSpriteOffset { get; private set; }
-    public CombatStat Movement => Stats.Single(x => x.StatType == StatType.Movement);
+    public CombatStat Movement => Unit.Movement;
     public override Tiles.TileInstance EntityPrimaryTile => GetHighestTiles([EntityPrimaryPosition])
         .WhereNotNull().Single();
     public override IList<Tiles.TileInstance> EntityOccupyingTiles => IsOnHighGround
@@ -108,14 +108,8 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
 
     public override float MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
-        var resultingTile = path.Last();
-
-        var movementCost = CalculateMovementCostFrom(path);
-        Movement.Apply(Change.SubtractCurrent, movementCost);
-        ActionEconomy.Moved(movementCost, Movement.CurrentAmount >= 1);
-        
-        IsOnHighGround = resultingTile.Point.IsHighGround;
-        FinalYSpriteOffset = resultingTile.YSpriteOffset;
+        var movementCost = Unit.Move(path.Select(tile => tile.Tile).ToList());
+        FinalYSpriteOffset = path.Last().YSpriteOffset;
         
         base.MoveUntilFinished(globalPositionPath, path);
         
@@ -183,32 +177,8 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         base.OnPhaseStarted(turn, phase);
     }
     
-    private void RestoreMovement()
-    {
-        Movement.Apply(Change.SetCurrent, Movement.MaxAmount + Constants.Pathfinding.SearchIncrement);
-    }
+    private void RestoreMovement() => Unit.RestoreMovement();
     
-    private static float CalculateMovementCostFrom(IList<Tiles.TileInstance> path)
-    {
-        if (path.Count <= 1)
-            return 0f;
-
-        var cost = 0f;
-        for (var i = 1; i < path.Count; i++)
-        {
-            var previousTile = path[i - 1];
-            var currentTile = path[i];
-
-            var length = previousTile.Position.IsDiagonalTo(currentTile.Position)
-                ? Constants.Pathfinding.DiagonalCost
-                : 1f;
-            
-            cost += length * currentTile.Point.Weight;
-        }
-        
-        return cost;
-    }
-
     private List<EntityNode> GetEntitiesBelow()
     {
         var entities = new List<EntityNode>();

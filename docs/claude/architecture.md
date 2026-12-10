@@ -326,6 +326,10 @@ Plan / status:
     loads, cancelling). `ActiveAbilityNode` is its `IActiveAbilityHost` (validation, reservation incl. "working on",
     cancel, execution, request conversion) and forwards the phase/action/destruction notifications; the local player
     and "loading a save" are passed in as functions (until the core `Game` holds the perspective).
+  - ✔ unit movement rules: core `MovementRules.CostOf(path)` (step length, diagonal = `DiagonalCost`, times the
+    entered tile's weight) and `Unit.Move(path)` (spends movement, records the move in the `ActionEconomy`, sets the
+    position and high ground) and `Unit.RestoreMovement()`. `UnitNode.MoveUntilFinished` calls it and keeps the
+    animation; occupation, vision and pathfinding updates around a move stay in `ClientMap`.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

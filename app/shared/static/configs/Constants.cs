@@ -41,7 +41,8 @@ public static class Constants
     public static class Pathfinding
     {
         public const int MaxSizeForPathfinding = 3;
-        public const float DiagonalCost = Mathf.Sqrt2;
+        /// <inheritdoc cref="Core.MovementRules.DiagonalCost"/>
+        public const float DiagonalCost = Core.MovementRules.DiagonalCost;
         public const int ImpassableIndex = -1;
         public const int HighGroundIndex = -2;
         
