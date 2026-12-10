@@ -75,6 +75,9 @@ public class Tile : IClassFromBlueprint<Data.Tile>, IEquatable<Tile>, ITarget
         return _occupants.Any(o => o is TEntity);
     }
 
+    /// <summary>All occupants, including ones being destroyed.</summary>
+    public IReadOnlyList<Entity> Occupants => _occupants;
+
     public void AddOccupant(Entity entity) => _occupants.Add(entity);
 
     public void RemoveOccupant(Entity entity) => _occupants.Remove(entity);

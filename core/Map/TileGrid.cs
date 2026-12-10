@@ -78,6 +78,47 @@ public class TileGrid
 
     public IList<Tile?> GetHighestTiles(IList<Vector2Int> at) => at.Select(GetHighestTile).ToList();
 
+    /// <summary>
+    /// The tiles an entity occupies: the highest ones for a unit on high ground, otherwise the low ground ones.
+    /// </summary>
+    public IList<Tile> GetOccupiedTiles(Entity entity) => (entity is Unit { IsOnHighGround: true }
+            ? GetHighestTiles(entity.OccupyingPositions)
+            : GetTiles(entity.OccupyingPositions, false))
+        .OfType<Tile>()
+        .ToList();
+
+    /// <summary>
+    /// The entity occupies its tiles (those it does not occupy yet).
+    /// </summary>
+    /// <returns>The tiles it newly occupies.</returns>
+    public IList<Tile> AddOccupation(Entity entity)
+    {
+        var added = new List<Tile>();
+        foreach (var tile in GetOccupiedTiles(entity))
+        {
+            if (tile.IsOccupied(entity))
+                continue;
+
+            tile.AddOccupant(entity);
+            added.Add(tile);
+        }
+
+        return added;
+    }
+
+    /// <summary>
+    /// The entity leaves its tiles.
+    /// </summary>
+    /// <returns>The tiles it occupied.</returns>
+    public IList<Tile> RemoveOccupation(Entity entity)
+    {
+        var tiles = GetOccupiedTiles(entity);
+        foreach (var tile in tiles)
+            tile.RemoveOccupant(entity);
+
+        return tiles;
+    }
+
     public IList<Tile?> GetTiles(IList<Vector2Int> at, bool isHighGround)
         => at.Select(p => GetTile(p, isHighGround)).ToList();
 

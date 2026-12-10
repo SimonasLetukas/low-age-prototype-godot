@@ -338,6 +338,12 @@ Plan / status:
     (`PlacementRules.IsValid`: general rules + the buildables' placement validators), `TryBecomeCandidate` (destroys
     an invalid candidate), `ForceCandidate` (server-confirmed position and creation token) and `TryPlace`. Nodes keep
     the visuals, `EventBus.EntityPlaced` and completion (abilities' birth, vitals).
+  - ✔ occupation and actor vision: core `TileGrid.GetOccupiedTiles`/`AddOccupation`/`RemoveOccupation` (highest
+    tiles for a unit on high ground) own tile occupation; `TileInstance` reads its occupants from its core tile (no
+    mirrored node list). `Actor.GetVision(alongPath)` gives where an actor sees from and how far. `Tiles` keeps
+    revealing/hiding views, fog and structure foundations. Still in `ClientMap`: the pathfinding updates (pathfinding
+    entities use the nodes' `CanBeMovedThroughAt`/`AllowsConnectionBetweenPoints`; high ground positions come from
+    `HighGroundNode`/`AscendableNode`).
   - ✔ core `Game` (step 6 started): one per perspective, built by `GameNode` (`GetPerspective()`: the local player in
     `ClientGame`, none on the server); holds the session facts (`IGameSession` moved to core, with `Perspective`), the
     players, resources, research and entity registry. `GameContext` exposes its parts; ability rules use

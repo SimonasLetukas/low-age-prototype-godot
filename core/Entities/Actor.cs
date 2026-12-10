@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LowAgeCommon;
 
 namespace LowAgeCore;
 
@@ -53,6 +54,22 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>
 
     /// <returns>The amount that could actually be healed, or null when the actor cannot be healed or has no such
     /// stat.</returns>
+    /// <summary>
+    /// Where the actor sees from and how far: its occupied positions (plus the positions along a path it moves
+    /// along); null when it has no vision.
+    /// </summary>
+    public (ISet<Vector2Int> From, int Range)? GetVision(IEnumerable<Vector2Int>? alongPath = null)
+    {
+        if (Stats.HasVision is false)
+            return null;
+
+        var from = OccupyingPositions.ToHashSet();
+        foreach (var position in alongPath ?? [])
+            from.Add(position);
+
+        return (from, (int)Stats.Vision!.CurrentAmount);
+    }
+
     /// <summary>The actor was healed (by the given amount).</summary>
     public event Action<Actor, int> Healed = delegate { };
 

@@ -30,68 +30,26 @@ public partial class Tiles : Node2D
         public Point Point { get => Tile.Point; set => Tile.Point = value; }
         public int YSpriteOffset { get; set; }
         public HashSet<IAbilityNode> TargetedBy { get; set; } = [];
-        private List<EntityNode> Occupants { get; } = [];
+        /// <summary>Occupants that are not being destroyed (views of the core tile's occupants).</summary>
+        public IEnumerable<EntityNode> GetOccupants() => Tile.GetOccupants().Select(occupant => occupant.ToNode());
 
-        public IEnumerable<EntityNode> GetOccupants()
-        {
-            foreach (var occupant in Occupants)
-            {
-                if (occupant.IsBeingDestroyed is false)
-                    yield return occupant;
-            }
-        }
+        public EntityNode? GetFirstOccupantOrNull() => Tile.GetFirstOccupantOrNull()?.ToNode();
+        
+        public EntityNode? GetLastOccupantOrNull() => Tile.GetLastOccupantOrNull()?.ToNode();
+        
+        /// <inheritdoc cref="Core.Tile.IsOccupied"/>
+        public bool IsOccupied(EntityNode? by = null) => Tile.IsOccupied(by?.Entity);
 
-        public EntityNode? GetFirstOccupantOrNull()
-        {
-            var occupant = Occupants.FirstOrDefault();
-            if (occupant == null)
-                return null;
-            if (occupant.IsBeingDestroyed)
-                return null;
-            return occupant;
-        }
-        
-        public EntityNode? GetLastOccupantOrNull()
-        {
-            var occupant = Occupants.LastOrDefault();
-            if (occupant == null)
-                return null;
-            if (occupant.IsBeingDestroyed)
-                return null;
-            return occupant;
-        }
-        
-        public bool IsOccupied(EntityNode? by = null)
-        {
-            if (GetFirstOccupantOrNull() is null)
-                return false;
-            
-            return by is null || Occupants.Contains(by);
-        }
+        public bool IsOccupiedBy<TEntity>() where TEntity : EntityNode 
+            => GetFirstOccupantOrNull() is not null && Tile.Occupants.Any(o => o.ToNode() is TEntity);
 
-        public bool IsOccupiedBy<TEntity>() where TEntity : EntityNode
+        /// <summary>
+        /// The entity started occupying the tile: reveal it if the local player sees the tile.
+        /// </summary>
+        public void OnOccupied(EntityNode entity)
         {
-            if (GetFirstOccupantOrNull() is null)
-                return false;
-            
-            return Occupants.Any(o => o is TEntity);
-        }
-        
-        public void AddOccupant(EntityNode entity)
-        {
-            Tile.AddOccupant(entity.Entity);
-            Occupants.Add(entity);
-            
             if (IsVisibleTo(Players.Instance.Current))
                 entity.SetRevealed(true);
-        }
-
-        public void RemoveOccupant(EntityNode entity)
-        {
-            Tile.RemoveOccupant(entity.Entity);
-            Occupants.Remove(entity);
-            
-            entity.SetRevealed(false);
         }
 
         public bool IsVisibleTo(Player player) => Tile.IsVisibleTo(player);
@@ -457,15 +415,13 @@ public partial class Tiles : Node2D
 
     private TileInstance? GetInstanceOrNull(Core.Tile? tile) => tile is null ? null : _instances[tile];
 
+    /// <summary>
+    /// The entity occupies its tiles (core occupation); revealed where the local player sees it.
+    /// </summary>
     public void AddOccupation(EntityNode entity)
     {
-        foreach (var tile in entity.EntityOccupyingTiles)
-        {
-            if (tile.IsOccupied(entity))
-                continue;
-            
-            tile.AddOccupant(entity);
-        }
+        foreach (var tile in Grid.AddOccupation(entity.Entity))
+            GetInstance(tile).OnOccupied(entity);
         
         if (entity is StructureNode structure)
             StructureFoundations.AddOccupation(structure);
@@ -473,10 +429,8 @@ public partial class Tiles : Node2D
 
     public void RemoveOccupation(EntityNode entity)
     {
-        foreach (var tile in entity.EntityOccupyingTiles)
-        {
-            tile.RemoveOccupant(entity);
-        }
+        foreach (var _ in Grid.RemoveOccupation(entity.Entity))
+            entity.SetRevealed(false);
         
         if (entity is StructureNode structure)
             StructureFoundations.RemoveOccupation(structure);
@@ -487,32 +441,16 @@ public partial class Tiles : Node2D
 
     public void RevealMap(bool to) => _fog.Visible = to is false;
 
-    public void AddVision(EntityNode entity, IEnumerable<TileInstance> path)
+    /// <summary>
+    /// Adds what an actor sees (along the path it moves on, if given); see <see cref="Core.Actor.GetVision"/>.
+    /// </summary>
+    public void AddVision(EntityNode entity, IEnumerable<TileInstance>? path = null)
     {
-        if (entity is not ActorNode actor || actor.HasVision is false)
-            return;
-
-        var vision = (int)actor.Vision!.CurrentAmount;
-        var player = actor.Player;
-
-        var searchPositions = actor.EntityOccupyingPositions.ToHashSet();
-        foreach (var tile in path)
-            searchPositions.Add(tile.Position);
-        
-        AddVision(searchPositions, vision, player);
-    }
-    
-    public void AddVision(EntityNode entity)
-    {
-        if (entity is not ActorNode actor || actor.HasVision is false)
+        if (entity.Entity is not Core.Actor actor || actor.GetVision(path?.Select(tile => tile.Position)) is not 
+                { } vision)
             return;
         
-        var vision = (int)actor.Vision!.CurrentAmount;
-        var player = actor.Player;
-
-        var searchPositions = actor.EntityOccupyingPositions.ToHashSet();
-        
-        AddVision(searchPositions, vision, player);
+        AddVision(vision.From, vision.Range, actor.Player);
     }
 
     public void ClearVision()
