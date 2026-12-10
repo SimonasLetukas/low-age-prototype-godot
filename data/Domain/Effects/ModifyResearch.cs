@@ -1,9 +1,4 @@
-﻿using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Logic;
-using LowAgeData.Domain.Researches;
-
-namespace LowAgeData.Domain.Effects
+﻿namespace LowAgeData
 {
     /// <summary>
     /// To be used when <see cref="ResearchId"/> should be activated separate from <see cref="Abilities.Research"/>

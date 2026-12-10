@@ -2,8 +2,6 @@ using System;
 using Godot;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Researches;
 
 public partial class InfoDisplay : MarginContainer
 {
@@ -297,7 +295,7 @@ public partial class InfoDisplay : MarginContainer
         _hasAbilityToCancel = hasAbilityToCancel;
         _hasAbilityToActivate = hasAbilityToActivate;
         _valueResearchText = string.Join(", ", research.Select(x => 
-            Data.Instance.GetResearchBlueprintById(x).DisplayName));
+            ContentData.Instance.GetResearchBlueprintById(x).DisplayName));
         _valueAbilityCooldown = cooldown;
     }
     
