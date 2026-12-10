@@ -32,6 +32,27 @@ public class GameMap
         Pathfinding.PointRemoved += OnPathfindingPointRemoved;
     }
 
+    /// <summary>Whether the map's tiles, pathfinding and the tiles' points are initialized.</summary>
+    public bool IsInitialized { get; private set; }
+
+    /// <summary>
+    /// Initializes the map at once: its ground tiles, pathfinding over their terrain, then each ground tile's
+    /// pathfinding point.
+    /// </summary>
+    public void Initialize(ICollection<(Vector2Int Position, TileId Tile)> tiles)
+    {
+        foreach (var (position, tile) in tiles)
+            Grid.AddGroundTile(position, tile);
+
+        InitializePathfinding(tiles);
+        Pathfinding.IterateInitialization(0); // runs until pathfinding finished initializing
+
+        foreach (var point in Pathfinding.GetTerrainPoints())
+            Grid.SetPoint(point);
+
+        IsInitialized = true;
+    }
+
     /// <summary>
     /// Starts initializing pathfinding over the map's terrain; it continues with
     /// <see cref="IPathfinding.IterateInitialization"/> until <see cref="IPathfinding.FinishedInitializing"/>.

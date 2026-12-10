@@ -201,8 +201,8 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
         map's destruction handling.
    3. ✔ initiative order (`Game.GetActorsSortedByInitiative`) and placing the starting entities
       (`Game.PlaceStartingEntities`, `StartingPlacement`); candidates are placed by `Game.PlaceCandidate`.
-   4. map initialization: tiles, pathfinding and points are created over several frames by `Tiles`/`ClientMap`;
-      the core needs an initialization that runs at once (headless) or in steps (the engine).
+   4. ✔ map initialization: the core game creates its map on `MapCreatedEvent` and initializes it at once
+      (`GameMap.Initialize`: ground tiles, pathfinding, points); the engine only paces the tile visuals.
    5. attack targeting (`ActorNode`/`UnitNode` attack target tiles, reach, `EntityNode.CanBeTargetedBy`), which
       validates players' actions.
    6. destruction (see "Follow-ups"), expected to change baselines: the current results depend on frame timing

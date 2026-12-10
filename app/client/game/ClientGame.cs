@@ -213,6 +213,8 @@ public partial class ClientGame : GameNode, IGameHost
 
     #region IGameHost
 
+    IMapView IGameHost.MapView => _map;
+
     void IGameHost.OnMapCreated(MapCreatedEvent mapCreatedEvent)
     {
         MapLocation = mapCreatedEvent.MapLocation;

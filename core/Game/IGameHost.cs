@@ -6,7 +6,12 @@ namespace LowAgeCore;
 /// </summary>
 public interface IGameHost
 {
-    /// <summary>The map was created: creates it (<see cref="Game.CreateMap"/>) and its views.</summary>
+    /// <summary>Shows the game's map (given to it when the map is created).</summary>
+    IMapView MapView { get; }
+
+    /// <summary>
+    /// The game created its map: its views are created (they see the map's tiles being added right after).
+    /// </summary>
     void OnMapCreated(MapCreatedEvent @event);
 
     /// <summary>The game finished initializing (its random seed and id are set).</summary>

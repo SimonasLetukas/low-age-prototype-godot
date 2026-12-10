@@ -20,21 +20,9 @@ public class GameMapTests
     public GameMapTests()
     {
         _sut = _game.CreateMap(new Vector2Int(Size, Size), new FakeMapView());
-        var tiles = IterateVector2Int.Positions(new Vector2Int(Size, Size))
+        _sut.Initialize(IterateVector2Int.Positions(new Vector2Int(Size, Size))
             .Select(position => (position, TileId.Grass))
-            .ToList();
-        foreach (var (position, tile) in tiles)
-            _sut.Grid.AddGroundTile(position, tile);
-
-        var finished = false;
-        _sut.Pathfinding.FinishedInitializing += () => finished = true;
-        _sut.InitializePathfinding(tiles);
-        for (var i = 0; i < 10_000 && finished is false; i++)
-            _sut.Pathfinding.IterateInitialization(0.01);
-        finished.Should().BeTrue();
-
-        foreach (var point in _sut.Pathfinding.GetTerrainPoints())
-            _sut.Grid.SetPoint(point);
+            .ToList());
     }
 
     private LowAgeCore.Unit Unit(Player player, Vector2Int at) =>

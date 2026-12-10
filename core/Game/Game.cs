@@ -153,7 +153,9 @@ public class Game : IGameSession
         switch (gameEvent)
         {
             case MapCreatedEvent mapCreated:
+                CreateMap(mapCreated.MapSize, host.MapView);
                 host.OnMapCreated(mapCreated);
+                Map!.Initialize(mapCreated.Tiles);
                 return true;
 
             case InitializationCompletedEvent initializationCompleted:

@@ -43,9 +43,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	private Node2D _arrows = null!;
 
 	private bool _tileMapIsInitialized = false;
-	private bool _pathfindingIsInitialized = false;
-	private bool _tileMapPointsStartedInitialization = false;
-	private bool _tileMapPointsInitialized = false;
 
 	private bool _paused = true;
 	
@@ -65,7 +62,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		Entities.MovementFinished += OnEntitiesMovementFinished;
 		Entities.NewPositionOccupied += OnEntitiesNewPositionOccupied;
 		_tileMap.FinishedInitialInitializing += OnTileMapFinishedInitialInitializing;
-		_tileMap.FinishedPointInitialization += OnTileMapFinishedPointInitialization;
 		Game.Entities.EntityDestroyed += OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
 	}
@@ -75,10 +71,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		Entities.MovementFinished -= OnEntitiesMovementFinished;
 		Entities.NewPositionOccupied -= OnEntitiesNewPositionOccupied;
 		_tileMap.FinishedInitialInitializing -= OnTileMapFinishedInitialInitializing;
-		_tileMap.FinishedPointInitialization -= OnTileMapFinishedPointInitialization;
-		// ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
-		if (_gameMap is not null)
-			Pathfinding.FinishedInitializing -= OnPathfindingFinishedInitializing;
 		Game.Entities.EntityDestroyed -= OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
 		
@@ -98,11 +90,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_startingPositions = @event.StartingPositions[_currentPlayer.StableId];
 
 		Position = new Vector2(((float)Mathf.Max(_mapSize.X, _mapSize.Y) * Constants.TileWidth) / 2, Position.Y);
-		_gameMap = Game.CreateMap(_mapSize, this);
-		Pathfinding.FinishedInitializing += OnPathfindingFinishedInitializing;
+		_gameMap = Game.Map!;
 		_tileMap.Initialize(_gameMap, @event.Tiles);
-
-		_gameMap.InitializePathfinding(@event.Tiles);
 
 		_focusedTile = _tileMap.Elevatable.Focused;
 
@@ -134,39 +123,11 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		FinishInitialization();
 	}
 
-	private void OnPathfindingFinishedInitializing()
-	{
-		if (Log.DebugEnabled)
-			Log.Info(nameof(ClientMap), nameof(OnPathfindingFinishedInitializing),
-				$"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
-		_pathfindingIsInitialized = true;
-		FinishInitialization();
-	}
-
-	private void OnTileMapFinishedPointInitialization()
-	{
-		if (Log.DebugEnabled)
-			Log.Info(nameof(ClientMap), nameof(OnTileMapFinishedPointInitialization),
-				$"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
-		_tileMapPointsInitialized = true;
-		FinishInitialization();
-	}
-
 	private void FinishInitialization()
 	{
-		if (_tileMapIsInitialized is false || _pathfindingIsInitialized is false)
+		if (_tileMapIsInitialized is false)
 			return;
-
-		if (_tileMapPointsStartedInitialization is false)
-		{
-			_tileMap.AddPoints(Pathfinding.GetTerrainPoints());
-			_tileMapPointsStartedInitialization = true;
-			return;
-		}
-
-		if (_tileMapPointsInitialized is false)
-			return;
-
+		
 		FinishedInitializing();
 	}
 
@@ -176,12 +137,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	{
 		base._Process(delta);
 
-		if (_pathfindingIsInitialized is false)
-		{
-			// ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
-			_gameMap?.Pathfinding.IterateInitialization(delta);
+		// ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
+		if (_gameMap?.IsInitialized is not true)
 			return;
-		}
 
 		if (_paused)
 			return;

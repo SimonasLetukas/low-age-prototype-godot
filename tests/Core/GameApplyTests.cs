@@ -19,20 +19,31 @@ public class GameApplyTests
 
     public GameApplyTests()
     {
-        var map = _sut.CreateMap(new Vector2Int(MapSize, MapSize), _view);
-        var tiles = IterateVector2Int.Positions(new Vector2Int(MapSize, MapSize))
-            .Select(position => (position, TileId.Grass))
-            .ToList();
-        foreach (var (position, tile) in tiles)
-            map.Grid.AddGroundTile(position, tile);
+        _sut.CreateMap(new Vector2Int(MapSize, MapSize), _view).Initialize(GrassTiles(MapSize));
+    }
 
-        var finished = false;
-        map.Pathfinding.FinishedInitializing += () => finished = true;
-        map.InitializePathfinding(tiles);
-        for (var i = 0; i < 10_000 && finished is false; i++)
-            map.Pathfinding.IterateInitialization(0.01);
-        foreach (var point in map.Pathfinding.GetTerrainPoints())
-            map.Grid.SetPoint(point);
+    private static List<(Vector2Int, TileId)> GrassTiles(int size) => IterateVector2Int
+        .Positions(new Vector2Int(size, size))
+        .Select(position => (position, TileId.Grass))
+        .ToList();
+
+    [Fact]
+    public void MapCreated_ShouldCreateTheMap_LetTheHostShowIt_ThenInitializeIt()
+    {
+        var game = new Game(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
+        var host = new FakeHost();
+        var tilesAddedBeforeTheHostKnew = -1;
+        host.MapCreated = () => tilesAddedBeforeTheHostKnew = game.Map!.Grid.GetTile(Vector2Int.Zero, false) is null 
+            ? 0 : 1;
+
+        game.Apply(new MapCreatedEvent("test", new Vector2Int(4, 4), [], GrassTiles(4)), host).Should().BeTrue();
+
+        tilesAddedBeforeTheHostKnew.Should().Be(0, "the host's views see the tiles being added");
+        game.Map!.Size.Should().Be(new Vector2Int(4, 4));
+        game.MapView.Should().BeSameAs(host.MapView);
+        game.Map.IsInitialized.Should().BeTrue();
+        game.Map.Grid.GetTile(new Vector2Int(3, 3), false)!.Point.Should().NotBeNull();
+        host.Log.Should().Equal("map");
     }
 
     private LowAgeCore.Unit PlacedUnit(Player player, int health = 10, int meleeAttack = 0)
@@ -362,7 +373,14 @@ public class GameApplyTests
     private class FakeHost : IGameHost
     {
         public List<string> Log { get; } = [];
-        public void OnMapCreated(MapCreatedEvent @event) => Log.Add("map");
+        public IMapView MapView { get; } = new FakeMapView();
+        public Action MapCreated { get; set; } = () => { };
+
+        public void OnMapCreated(MapCreatedEvent @event)
+        {
+            MapCreated();
+            Log.Add("map");
+        }
         public void OnInitializationCompleted(InitializationCompletedEvent @event) => Log.Add("initialized");
         public void OnUnitMoving(LowAgeCore.Unit unit) => Log.Add("moving");
         public void OnEntityPlaced(LowAgeCore.Entity entity, bool shown) => Log.Add($"placed {shown}");

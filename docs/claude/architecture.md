@@ -75,7 +75,7 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   live ones run. The server still executes its (coordination-only) events immediately on receipt.
 - Clients apply events through the core **`Game.Apply(event, host)`**, a `switch` on event type that applies the core
   rules itself (turn events incl. cancelling rejected candidates, attacks, unit moves, seed/game id) and hands the
-  parts that are not core yet to its `IGameHost` (`ClientGame`: map/view creation, initialization extras, showing
+  parts that are not core yet to its `IGameHost` (`ClientGame`: the map's views, initialization extras, showing
   placed entities and a lost game, sending new events such as ability execution acknowledgements). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
   **A new event type must be added to whichever needs it** (both, often).
 - Server-originated events (e.g. `MapCreatedEvent`, `EntityPlacedResponseEvent`, `ActionPhaseStartedEvent`) go through
@@ -465,6 +465,10 @@ Plan / status:
     rings when an entity does not fit) and `Game.PlaceCandidate` (become a candidate, request the placement through
     `Game.EventRequested`, occupy the tiles; the map view shows it with `IMapView.ShowCandidate`), also used for the
     player's own placements.
+  - ✔ map initialization in the core game: on `MapCreatedEvent` the game creates its map (with the host's
+    `IMapView`), lets the host create its views, then initializes the map at once (`GameMap.Initialize`: ground
+    tiles, pathfinding, each tile's point). `Tiles` only paces the visuals over frames, and the client reports it
+    finished initializing when they are done.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

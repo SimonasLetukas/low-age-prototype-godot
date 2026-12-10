@@ -95,7 +95,6 @@ public partial class Tiles : Node2D
     }
 
     public event Action FinishedInitialInitializing = delegate { };
-    public event Action FinishedPointInitialization = delegate { };
     
     public StructureFoundations StructureFoundations { get; private set; } = null!;
     public ElevatableTiles Elevatable { get; private set; } = null!;
@@ -144,16 +143,11 @@ public partial class Tiles : Node2D
     };
 
     private const int InitializationChunk = 2000;
-    private bool _dataInitialized = false;
-    private List<(Vector2Int, TileId)> _tilesForDataInitialization = null!;
     private bool _mainVisualsInitialized = false;
     private List<(Vector2Int, TileId)> _tilesForMainVisualsInitialization = null!;
     private bool _outsideVisualsInitialized = false;
     private List<Vector2Int> _positionsForOutsideVisualsInitialization = null!;
     private bool _initialInitializationDone = false;
-    private List<Point> _pointsForInitialization = null!;
-    private bool _pointsStartedInitializing = false;
-    private bool _pointsInitialized = false;
     private bool _initialized = true;
     private readonly Stopwatch _stopwatch = new();
 
@@ -200,7 +194,6 @@ public partial class Tiles : Node2D
         _mountainsFillOffset = (int)Mathf.Max(mapSize.X, mapSize.Y);
         Elevatable.Initialize(mapSize, this, gameMap);
         ClearTilemaps();
-        _tilesForDataInitialization = tiles.ToList();
         _tilesForMainVisualsInitialization = tiles.ToList();
         _positionsForOutsideVisualsInitialization = GetOutsideVisualPositions();
         
@@ -220,12 +213,6 @@ public partial class Tiles : Node2D
 
         while (Iterate.Allowed(_stopwatch.ElapsedMilliseconds))
         {
-            if (_dataInitialized is false)
-            {
-                IterateDataInitialization();
-                continue;
-            }
-
             if (_mainVisualsInitialized is false)
             {
                 IterateVisualInitialization();
@@ -238,10 +225,7 @@ public partial class Tiles : Node2D
                 continue;
             }
 
-            if (_pointsInitialized is false && _pointsStartedInitializing)
-            {
-                IteratePointInitialization();
-            }
+            break;
         }
         
         _stopwatch.Stop();
@@ -249,36 +233,14 @@ public partial class Tiles : Node2D
 
     private void CheckInitialization()
     {
-        if (_pointsInitialized && _pointsStartedInitializing)
-        {
-            FinishedPointInitialization();
-            _initialized = true;
-            return;
-        }
-
-        if (_dataInitialized 
-            && _mainVisualsInitialized 
+        if (_mainVisualsInitialized 
             && _outsideVisualsInitialized
             && _initialInitializationDone is false)
         {
             FinishedInitialInitializing();
             _initialInitializationDone = true;
+            _initialized = true;
         }
-    }
-
-    private void IterateDataInitialization()
-    {
-        if (_tilesForDataInitialization.IsEmpty())
-        {
-            Log.Info(nameof(Tiles), nameof(IterateDataInitialization),
-                $"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} completed.");
-            _dataInitialized = true;
-            return;
-        }
-
-        var (position, blueprintId) = _tilesForDataInitialization[0];
-        _tilesForDataInitialization.RemoveAt(0);
-        Grid.AddGroundTile(position, blueprintId);
     }
 
     private void IterateVisualInitialization()
@@ -350,28 +312,7 @@ public partial class Tiles : Node2D
         SetFogCells(positions, true);
     }
     
-    public void AddPoints(IEnumerable<Point> points)
-    {
-        _pointsForInitialization = points.ToList();
-        _pointsStartedInitializing = true;
-    }
     
-    private void IteratePointInitialization()
-    {
-        if (_pointsForInitialization.IsEmpty())
-        {
-            Log.Info(nameof(Tiles), nameof(IteratePointInitialization),
-                $"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} completed.");
-            _pointsInitialized = true;
-            return;
-        }
-
-        var point = _pointsForInitialization[0];
-        _pointsForInitialization.RemoveAt(0);
-        
-        Grid.SetPoint(point);
-    }
-
     #endregion Initialization
 
     public Vector2Int GetMapPositionFromGlobalPosition(Vector2 globalPosition)
