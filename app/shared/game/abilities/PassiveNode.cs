@@ -87,7 +87,6 @@ public partial class PassiveNode : AbilityNode,
     public void OnAttackExecuted(AttackType attackType, EntityNode targetEntity) 
         => Passive.OnAttackExecuted(attackType, targetEntity.Entity);
 
-    public void OnActorBirth(EntityNode actor) => Passive.OnActorBirth(actor.Entity);
     
     private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
         => Passive.OnEntityDestroyed(entity);

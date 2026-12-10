@@ -26,6 +26,7 @@ public partial class Behaviours : Node2D
         _entity = entity;
         _entity.BehaviourAttached += OnBehaviourAttached;
         _entity.BehaviourStarted += OnBehaviourStarted;
+        _entity.BehaviourDetached += OnBehaviourDetached;
     }
 
     public override void _ExitTree()
@@ -34,6 +35,7 @@ public partial class Behaviours : Node2D
         {
             _entity.BehaviourAttached -= OnBehaviourAttached;
             _entity.BehaviourStarted -= OnBehaviourStarted;
+            _entity.BehaviourDetached -= OnBehaviourDetached;
         }
         
         base._ExitTree();
@@ -95,18 +97,6 @@ public partial class Behaviours : Node2D
         AddBehaviour(behaviourBlueprint, history);
     }
 
-    public void RemoveAll<T>() where T : BehaviourNode
-    {
-        if (IsInstanceValid(this) is false)
-            return;
-        
-        foreach (var behaviour in GetChildren().OfType<T>())
-        {
-            Parent.Entity.RemoveBehaviour(behaviour.Behaviour);
-            behaviour.QueueFree();
-        }
-    }
-
     /// <b>Avoid calling directly</b>, use other overloads instead. Method is public to make automated testing easier.
     public void AddBehaviour(Data.Behaviour behaviourBlueprint, EffectChain history)
     {
@@ -142,5 +132,13 @@ public partial class Behaviours : Node2D
     {
         behaviour.Ended -= OnBehaviourEnded;
         _nodes.Remove(behaviour);
+    }
+
+    /// <summary>The behaviour was taken off without ending: its view goes.</summary>
+    private void OnBehaviourDetached(Core.Behaviour behaviour)
+    {
+        behaviour.Ended -= OnBehaviourEnded;
+        if (_nodes.Remove(behaviour, out var node))
+            node.QueueFree();
     }
 }

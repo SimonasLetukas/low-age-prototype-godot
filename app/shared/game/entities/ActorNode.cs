@@ -100,11 +100,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         StatBlock.Updated += OnStatUpdated;
         Actor.SimulateOnHitDamage = SimulateOnHitDamage;
         Actor.ModificationFlagsChanged += OnModificationFlagsChanged;
-        if (CreationProgress is not null)
-        {
-            CreationProgress.Updated += OnCreationProgressUpdated;
-            CreationProgress.Completed += OnCreationProgressCompleted;
-        }
         
         UpdateVitalsValuesForDisplay();
     }
@@ -122,22 +117,13 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         base.ForcePlace(@event);
     }
 
-    protected override void Complete()
+    /// <summary>
+    /// The core actor was born: its build progress view is gone.
+    /// </summary>
+    protected override void OnEntityCompleted(Core.Entity entity)
     {
-        base.Complete();
-
-        if (CreationProgress is not null)
-        {
-            CreationProgress.Updated -= OnCreationProgressUpdated;
-            CreationProgress.Completed -= OnCreationProgressCompleted;
-        }
-        
-        Behaviours.RemoveAll<BuildableNode>();
-        CreationProgress = null;
-
-        StatBlock.RestoreBaseVision();
-        
-        Abilities.OnActorBirth();
+        base.OnEntityCompleted(entity);
+        ClearCreationProgressView();
     }
 
     public override void SetCost(IList<Payment> cost)
@@ -281,12 +267,4 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
     
     private void OnStatUpdated(Stat stat) => UpdateVitalsValuesForDisplay();
 
-    private void OnCreationProgressUpdated((int DeltaGainedHealth, int DeltaGainedShields) delta)
-    {
-        StatBlock.GainCreationProgress(delta.DeltaGainedHealth, delta.DeltaGainedShields);
-        
-        UpdateVitalsValuesForDisplay();
-    }
-    
-    private void OnCreationProgressCompleted() => Complete();
 }

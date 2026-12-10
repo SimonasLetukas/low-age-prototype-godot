@@ -427,6 +427,12 @@ Plan / status:
     `AbilityNode` is non-generic (presentation, cooldown view, execution requests); `ActiveAbilityNode<TRequest,
     TFocus>` only converts UI requests and forwards notifications. The unused node `Activated`/`CooldownEnded` events
     and the node pre-processing types were removed.
+  - ✔ actor birth in the core: `Entity.Complete()` (placing an entity without a cost completes it in `TryPlace`)
+    marks it completed, runs the type's completion and raises `Completed`; an actor's birth takes its buildables off
+    (`BehaviourDetached`, the views free their nodes), clears `CreationProgress`, restores its base vision and
+    activates its passives' on-birth effects. The actor follows its creation progress (vitals grow with each step,
+    it completes with it). `EntityNode`/`ActorNode` only show it (`OnEntityCompleted`); `BuildableNode` no longer
+    forwards progress events.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

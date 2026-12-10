@@ -63,6 +63,46 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     public virtual void RotateClockwise() => Rotation = Rotation.RotatedClockwise();
 
     /// <summary>
+    /// The actor's birth: its buildables are taken off, its creation progress cleared, its base vision restored and its
+    /// passives' on-birth effects activated.
+    /// </summary>
+    protected override void OnCompleted()
+    {
+        foreach (var buildable in Behaviours.OfType<Buildable<Ability>>().ToList())
+            DetachBehaviour(buildable);
+
+        CreationProgress = null;
+
+        Stats.RestoreBaseVision();
+
+        foreach (var passive in Abilities.OfType<Passive>())
+            passive.OnActorBirth(this);
+    }
+
+    /// <summary>
+    /// While being built, the actor grows its vitals with its creation progress and completes with it.
+    /// </summary>
+    protected override void OnCreationProgressChanged(Buildable<Ability>? previous, Buildable<Ability>? current)
+    {
+        if (previous is not null)
+        {
+            previous.ProgressUpdated -= OnCreationProgressUpdated;
+            previous.Completed -= OnCreationProgressCompleted;
+        }
+
+        if (current is not null)
+        {
+            current.ProgressUpdated += OnCreationProgressUpdated;
+            current.Completed += OnCreationProgressCompleted;
+        }
+    }
+
+    private void OnCreationProgressUpdated(int deltaGainedHealth, int deltaGainedShields)
+        => Stats.GainCreationProgress(deltaGainedHealth, deltaGainedShields);
+
+    private void OnCreationProgressCompleted() => Complete();
+
+    /// <summary>
     /// Adds the actor's abilities from their blueprints (each once, in the order of the content's abilities; types
     /// that are not implemented yet are skipped).
     /// </summary>

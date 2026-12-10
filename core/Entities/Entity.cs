@@ -20,6 +20,12 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// <summary>The entity was placed on the map.</summary>
     public event Action<Entity> Placed = delegate { };
 
+    /// <summary>The entity is complete (built, or placed without a cost).</summary>
+    public event Action<Entity> Completed = delegate { };
+
+    /// <summary>A behaviour was taken off the entity without ending (e.g. its buildable on completion).</summary>
+    public event Action<Behaviour> BehaviourDetached = delegate { };
+
     /// <summary>A behaviour was put on the entity (before it is stacked and started).</summary>
     public event Action<Behaviour> BehaviourAttached = delegate { };
 
@@ -72,7 +78,18 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// <summary>
     /// The entity's build progress while it is being built (none once completed, or for an entity without cost).
     /// </summary>
-    public Buildable<Ability>? CreationProgress { get; set; }
+    public Buildable<Ability>? CreationProgress
+    {
+        get => _creationProgress;
+        set
+        {
+            var previous = _creationProgress;
+            _creationProgress = value;
+            OnCreationProgressChanged(previous, value);
+        }
+    }
+
+    private Buildable<Ability>? _creationProgress;
 
     /// <summary>Whether a behaviour of the entity provides high ground on it.</summary>
     public bool ProvidesHighGround => _behaviours.OfType<HighGroundProvider>().Any();
@@ -182,7 +199,36 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
 
         Lifecycle.MarkPlaced();
         Placed(this);
+
+        if (Lifecycle.HasCost is false)
+            Complete();
+
         return true;
+    }
+
+    /// <summary>
+    /// The entity is complete: marked so, then its type's completion (e.g. an actor's birth), then notified.
+    /// </summary>
+    public void Complete()
+    {
+        Lifecycle.MarkCompleted();
+        OnCompleted();
+        Completed(this);
+    }
+
+    protected virtual void OnCompleted()
+    {
+    }
+
+    protected virtual void OnCreationProgressChanged(Buildable<Ability>? previous, Buildable<Ability>? current)
+    {
+    }
+
+    /// <summary>Takes a behaviour off the entity without ending it.</summary>
+    protected void DetachBehaviour(Behaviour behaviour)
+    {
+        _behaviours.Remove(behaviour);
+        BehaviourDetached(behaviour);
     }
 
     /// <summary>

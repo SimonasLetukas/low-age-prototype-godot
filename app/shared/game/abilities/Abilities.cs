@@ -86,11 +86,6 @@ public partial class Abilities : Node2D
             passive.OnAttackExecuted(attackType, targetEntity);
     }
 
-    public void OnActorBirth()
-    {
-        foreach (var passive in GetPassives()) 
-            passive.OnActorBirth(Parent);
-    }
     
     private void OnExecutionRequested(IAbilityNode abilityNode, IAbilityFocus focus) 
         => ExecutionRequested(Parent, abilityNode, focus);

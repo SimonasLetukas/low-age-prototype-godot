@@ -11,8 +11,6 @@ public partial class BuildableNode : BehaviourNode
     public static BuildableNode InstantiateAsChild(Buildable<Core.Ability> behaviour, Node parentNode, EntityNode parentEntity) 
         => InstantiateAsChild<BuildableNode>(ScenePath, behaviour, parentNode, parentEntity);
 
-    public event Action<(int DeltaGainedHealth, int DeltaGainedShields)> Updated = delegate { };
-    public event Action Completed = delegate { };
     
     public Dictionary<Core.Ability, float> Helpers => Progress.Helpers;
     public List<Payment> TotalCost => Progress.TotalCost;
@@ -51,7 +49,7 @@ public partial class BuildableNode : BehaviourNode
         => Progress.CalculateEfficiencyFactor(skippedHelpers);
     
     /// <summary>
-    /// Shows the progress: the actor grows its vitals and completes (still node-side) and the description updates.
+    /// Shows the progress in the description (the core actor grows its vitals and completes with it).
     /// </summary>
     public override void OnStarted()
     {
@@ -72,17 +70,10 @@ public partial class BuildableNode : BehaviourNode
     private IList<Payment> NonConsumableStockpile => Context.Resources.GetNonConsumableResources(
         Context.Resources.GetCurrentPlayerStockpile(Parent.Player));
 
-    private void OnProgressUpdated(int deltaGainedHealth, int deltaGainedShields)
-    {
-        Updated((deltaGainedHealth, deltaGainedShields));
-        UpdateDescription(NonConsumableStockpile);
-    }
+    private void OnProgressUpdated(int deltaGainedHealth, int deltaGainedShields) 
+        => UpdateDescription(NonConsumableStockpile);
 
-    private void OnProgressCompleted()
-    {
-        UpdateDescription(NonConsumableStockpile);
-        Completed();
-    }
+    private void OnProgressCompleted() => UpdateDescription(NonConsumableStockpile);
 
     private void OnHelpersChanged() => UpdateDescription(NonConsumableStockpile);
 }

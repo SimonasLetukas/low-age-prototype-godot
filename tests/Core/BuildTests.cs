@@ -15,7 +15,8 @@ public class BuildTests
     private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
     private readonly EntityRegistry _registry = new();
     private readonly EffectContext _effects;
-    private readonly Data.Structure _structure = CoreTestData.Blueprint.Entities.Structures.First();
+    private readonly Data.Structure _structure = CoreTestData.Blueprint.Entities.Structures.First(s =>
+        s.Statistics.OfType<Data.CombatStat>().Any(stat => stat.CombatType.Equals(StatType.Health)));
 
     public BuildTests()
     {

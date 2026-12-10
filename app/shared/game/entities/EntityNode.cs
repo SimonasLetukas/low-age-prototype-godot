@@ -17,7 +17,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     [Export] public Color PlacementColorSuccess { get; set; } = Colors.Green;
     [Export] public Color PlacementColorInvalid { get; set; } = Colors.Red;
 
-    public event Action<EntityNode> Completed = delegate { };
     public event Action<EntityNode, EntityNode?, bool> Destroyed = delegate { };
     public event Action<EntityNode> FinishedMoving = delegate { };
     public event Action<EntityNode, bool> RevealedUpdated = delegate { };
@@ -72,6 +71,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         }
     }
     private BuildableNode? _creationProgress;
+
+    /// <summary>Forgets the build progress view (the core entity already cleared its creation progress).</summary>
+    protected void ClearCreationProgressView() => _creationProgress = null;
     public Behaviours Behaviours { get; protected set; } = null!;
     public bool IsBeingDestroyed => Lifecycle.IsBeingDestroyed;
     public EntityLifecycle Lifecycle => Entity.Lifecycle;
@@ -125,6 +127,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         _turnFlow.PhaseStarted -= OnPhaseStarted;
         if (Entity is not null)
             Entity.Destroyed -= OnEntityDestroyed;
+            Entity.Completed -= OnEntityCompleted;
         
         base._ExitTree();
     }
@@ -134,6 +137,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Blueprint = blueprint;
         CoreViews.Register(Entity, this);
         Entity.Destroyed += OnEntityDestroyed;
+        Entity.Completed += OnEntityCompleted;
         Behaviours.Initialize(Entity);
         BlueprintId = Blueprint.Id;
         DisplayName = blueprint.DisplayName;
@@ -237,18 +241,13 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         
         UpdateVisuals();
         
-        if (HasCost is false)
-            Complete();
-        
         return true;
     }
     
-    protected virtual void Complete()
-    {
-        Completed(this);
-        Lifecycle.MarkCompleted();
-        UpdateVisuals();
-    }
+    /// <summary>
+    /// The core entity completed: shows it.
+    /// </summary>
+    protected virtual void OnEntityCompleted(Core.Entity entity) => UpdateVisuals();
     
     public bool IsCompleted() => Lifecycle.IsCompleted;
 
