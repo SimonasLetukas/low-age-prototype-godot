@@ -1,8 +1,7 @@
-﻿using LowAgeData.Domain.Entities.Actors;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common
+namespace LowAgeData
 {
     [JsonConverter(typeof(DamageTypeJsonConverter))]
     public class DamageType : EnumValueObject<DamageType, DamageType.DamageTypes>

@@ -1,13 +1,6 @@
-﻿using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities.Actors;
-using LowAgeData.Domain.Entities.Actors.Units;
-using LowAgeData.Domain.Tiles;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 
-namespace LowAgeData.Domain.Entities.Doodads
+namespace LowAgeData
 {
     public class Doodad : Entity
     { 
