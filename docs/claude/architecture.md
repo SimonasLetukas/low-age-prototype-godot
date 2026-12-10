@@ -397,6 +397,10 @@ Plan / status:
     the focus, checks payment and executes the effects on its owner (then starts the cooldown); `InstantNode` only
     keeps the focus queue plumbing (it collapses into the core once all types moved). `AbilityValidator.
     EffectsValidatorsPass` is core. Core internals are visible to `LowAgeTests`.
+  - ✔ target ability rules in the core: core `Target` validates (incl. the target area), marks its target while a
+    focus is queued (core `TargetedBy` only — the node mirror that fed the UI's arrows was removed, `ClientMap` reads
+    the core sets), creates the focus, checks payment (marking the target of another player's focus when its
+    execution arrives) and executes its effects on the target. Abilities' services include the perspective.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

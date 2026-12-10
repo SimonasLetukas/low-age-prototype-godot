@@ -29,7 +29,6 @@ public partial class Tiles : Node2D
         public TargetType TargetType { get => Tile.TargetType; set => Tile.TargetType = value; }
         public Point Point { get => Tile.Point; set => Tile.Point = value; }
         public int YSpriteOffset { get; set; }
-        public HashSet<IAbilityNode> TargetedBy { get; set; } = [];
         /// <summary>Occupants that are not being destroyed (views of the core tile's occupants).</summary>
         public IEnumerable<EntityNode> GetOccupants() => Tile.GetOccupants().Select(occupant => occupant.ToNode());
 

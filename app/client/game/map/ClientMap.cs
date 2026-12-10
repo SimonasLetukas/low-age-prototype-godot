@@ -521,10 +521,10 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			}
 		}
 
-		foreach (var targetedAbility in entity.TargetedBy)
+		foreach (var targetedAbility in entity.Entity.TargetedBy)
 		{
-			ShowArrow(targetedAbility.OwnerActor.GlobalPosition, entity.GlobalPosition, 
-				targetedAbility.OwnerActor.Renderer.ZIndex);
+			var owner = targetedAbility.Owner.ToNode();
+			ShowArrow(owner.GlobalPosition, entity.GlobalPosition, owner.Renderer.ZIndex);
 		}
 
 		if (entity is not ActorNode actor) 

@@ -87,7 +87,8 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
             Resources = Context.Resources,
             Research = Context.Research,
             CurrentPhase = () => Context.Turns.CurrentPhase,
-            Effects = () => Context.Effects
+            Effects = () => Context.Effects,
+            Perspective = () => Context.Session.Perspective
         });
         Behaviours.AddOnBuildBehaviours(Abilities.GetPassives());
         CreationProgress = Behaviours.GetBuildables().FirstOrDefault();

@@ -73,7 +73,7 @@ public partial class Abilities : Node2D
                 var research = ResearchNode.InstantiateAsChild(ability, researchBlueprint, this, Parent);
                 research.ExecutionRequested += OnExecutionRequested;
                 break;
-            case Target targetBlueprint:
+            case Data.Target targetBlueprint:
                 var target = TargetNode.InstantiateAsChild(ability, targetBlueprint, this, Parent);
                 target.ExecutionRequested += OnExecutionRequested;
                 break;

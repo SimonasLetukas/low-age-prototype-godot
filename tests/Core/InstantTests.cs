@@ -53,7 +53,8 @@ public class InstantTests
                 Resources = _resources,
                 Research = _effects.Research,
                 CurrentPhase = () => _phase,
-                Effects = () => _effects
+                Effects = () => _effects,
+                Perspective = () => CoreTestData.Uee
             }
         };
     }

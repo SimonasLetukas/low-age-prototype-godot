@@ -63,7 +63,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public bool CanBePlaced => Lifecycle.CanBePlaced;
     public bool HasCost => Lifecycle.HasCost;
     public BuildableNode? CreationProgress { get; protected set; }
-    public HashSet<IAbilityNode> TargetedBy { get; } = [];
     public Behaviours Behaviours { get; protected set; } = null!;
     public bool IsBeingDestroyed => Lifecycle.IsBeingDestroyed;
     public EntityLifecycle Lifecycle => Entity.Lifecycle;

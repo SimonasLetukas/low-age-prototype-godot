@@ -16,7 +16,8 @@ public class ActorAbilitiesTests
         Resources = _resources,
         Research = new ResearchState(CoreTestData.Blueprint, [CoreTestData.Uee]),
         CurrentPhase = () => TurnPhase.Planning,
-        Effects = () => throw new InvalidOperationException("No effects in these tests.")
+        Effects = () => throw new InvalidOperationException("No effects in these tests."),
+        Perspective = () => CoreTestData.Uee
     };
 
     private static Data.Unit UnitWithAbilities() => CoreTestData.Blueprint.Entities.Units

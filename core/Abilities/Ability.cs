@@ -26,6 +26,7 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     public static Ability Create(Data.Ability blueprint, IResourceService resources) => blueprint switch
     {
         Data.Instant instant => new Instant(instant, resources),
+        Data.Target target => new Target(target, resources),
         _ => new Ability(blueprint, resources)
     };
 

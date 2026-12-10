@@ -10,4 +10,7 @@ public sealed class AbilityServices
     public required IResearchService Research { get; init; }
     public required Func<TurnPhase> CurrentPhase { get; init; }
     public required Func<EffectContext> Effects { get; init; }
+
+    /// <summary>The player of this game's perspective (none for a game without one).</summary>
+    public required Func<Player?> Perspective { get; init; }
 }
