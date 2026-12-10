@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Entities;
-
-namespace LowAgeData.Domain.Common.Filters
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Should be a specific <see cref="Entity"/>.
