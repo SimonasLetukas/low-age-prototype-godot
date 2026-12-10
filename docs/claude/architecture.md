@@ -332,6 +332,12 @@ Plan / status:
     entered tile's weight) and `Unit.Move(path)` (spends movement, records the move in the `ActionEconomy`, sets the
     position and high ground) and `Unit.RestoreMovement()`. `UnitNode.MoveUntilFinished` calls it and keeps the
     animation; occupation, vision and pathfinding updates around a move stay in `ClientMap`.
+  - ✔ entity creation and placement: the core creates entities (`Entity.Create`, `EntityRegistry.Create`); `Entities`
+    creates the view node when the registry adds one (`UnitNode`/`StructureNode.InstantiateAsChild(core, ...)`, nodes
+    no longer create their core entity). Placement is core: `Entity.StartPlacement`, `DeterminePlacementValidity`
+    (`PlacementRules.IsValid`: general rules + the buildables' placement validators), `TryBecomeCandidate` (destroys
+    an invalid candidate), `ForceCandidate` (server-confirmed position and creation token) and `TryPlace`. Nodes keep
+    the visuals, `EventBus.EntityPlaced` and completion (abilities' birth, vitals).
   - ✔ core `Game` (step 6 started): one per perspective, built by `GameNode` (`GetPerspective()`: the local player in
     `ClientGame`, none on the server); holds the session facts (`IGameSession` moved to core, with `Perspective`), the
     players, resources, research and entity registry. `GameContext` exposes its parts; ability rules use

@@ -47,7 +47,11 @@ public partial class Entities : Node2D, IEntityQueries
     /// <summary>
     /// Called when the map is created, before any entity exists.
     /// </summary>
-    public void SetContext(GameContext context) => _context = context;
+    public void SetContext(GameContext context)
+    {
+        _context = context;
+        _context.EntityRegistry.Added += OnEntityAdded;
+    }
     
     public void Initialize()
     {
@@ -57,6 +61,10 @@ public partial class Entities : Node2D, IEntityQueries
 
     public override void _ExitTree()
     {
+        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
+        if (_context is not null)
+            _context.EntityRegistry.Added -= OnEntityAdded;
+
         NewPositionOccupied -= _renderers.UpdateSorting;
         
         foreach (var unit in _units.GetChildren().OfType<UnitNode>())
@@ -545,41 +553,49 @@ public partial class Entities : Node2D, IEntityQueries
         return placedSuccessfully;
     }
 
+    /// <summary>
+    /// Creates a core entity of the game; its view is created when the registry adds it
+    /// (<see cref="OnEntityAdded"/>).
+    /// </summary>
     private EntityNode InstantiateEntity(Data.Entity entityBlueprint, Player player, IList<Payment> cost, 
         Guid? instanceId = null)
     {
-        EntityNode entity = entityBlueprint switch
-        {
-            Data.Structure structure => InstantiateStructure(structure, player),
-            Data.Unit unit => InstantiateUnit(unit, player),
-            _ => throw new ArgumentOutOfRangeException($"No possible cast for entity '{entityBlueprint.Id}'")
-        };
-
-        entity.RevealedUpdated += OnEntityRevealedUpdated;
-        entity.Destroyed += OnEntityDestroyed;
-
-        if (instanceId != null)
-            entity.InstanceId = (Guid)instanceId;
-        _entitiesByIds[entity.InstanceId] = entity;
-        _context.EntityRegistry.Add(entity.Entity);
+        var core = _context.EntityRegistry.Create(entityBlueprint, player, instanceId ?? Guid.NewGuid());
+        var entity = _entitiesByIds[core.InstanceId];
 
         entity.SetCost(cost);
         
         return entity;
     }
 
-    private StructureNode InstantiateStructure(Data.Structure structureBlueprint, Player player)
+    private void OnEntityAdded(Core.Entity core)
     {
-        var structure = StructureNode.InstantiateAsChild(structureBlueprint, _structures, player, _context);
+        EntityNode entity = core switch
+        {
+            Core.Structure structure => InstantiateStructure(structure),
+            Core.Unit unit => InstantiateUnit(unit),
+            _ => throw new ArgumentOutOfRangeException(nameof(core), core.Blueprint.Id.ToString(), 
+                "No view for this entity.")
+        };
+
+        entity.RevealedUpdated += OnEntityRevealedUpdated;
+        entity.Destroyed += OnEntityDestroyed;
+
+        _entitiesByIds[entity.InstanceId] = entity;
+    }
+
+    private StructureNode InstantiateStructure(Core.Structure core)
+    {
+        var structure = StructureNode.InstantiateAsChild(core, _structures, _context);
 
         structure.Abilities.ExecutionRequested += OnAbilityExecutionRequested;
 
         return structure;
     }
 
-    private UnitNode InstantiateUnit(Data.Unit unitBlueprint, Player player)
+    private UnitNode InstantiateUnit(Core.Unit core)
     {
-        var unit = UnitNode.InstantiateAsChild(unitBlueprint, _units, player, _context);
+        var unit = UnitNode.InstantiateAsChild(core, _units, _context);
 
         unit.FinishedMoving += OnEntityFinishedMoving;
         unit.Abilities.ExecutionRequested += OnAbilityExecutionRequested;

@@ -23,11 +23,6 @@ public partial class BuildableNode : BehaviourNode
 
     public void SetTotalCost(IList<Payment> cost) => Progress.SetTotalCost(cost);
 
-    public ValidationResult IsPlacementValid(IList<Tiles.TileInstance?> tiles) => ValidationHandlerNode
-        .Validate(Blueprint.PlacementValidators, Context)
-        .With(tiles.WhereNotNull())
-        .Handle();
-
     /// <inheritdoc cref="Buildable{THelper}.CanAddNewHelper"/>
     public bool CanAddNewHelper() => Progress.CanAddNewHelper();
     

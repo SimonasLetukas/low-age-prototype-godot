@@ -52,7 +52,86 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         InstanceId = instanceId;
     }
 
+    /// <summary>
+    /// The core entity for a blueprint: a unit or a structure.
+    /// </summary>
+    public static Entity Create(Data.Entity blueprint, Player player, Guid instanceId) => blueprint switch
+    {
+        Data.Unit unit => new Unit(unit, player, instanceId),
+        Data.Structure structure => new Structure(structure, player, instanceId),
+        _ => throw new ArgumentOutOfRangeException(nameof(blueprint), blueprint.Id.ToString(),
+            "Only units and structures can be created.")
+    };
+
     public void AddBehaviour(Behaviour behaviour) => _behaviours.Add(behaviour);
+
+    /// <summary>Whether the entity, while being placed, may go anywhere on the map (not only on target tiles).</summary>
+    public bool CanBePlacedOnTheWholeMap { get; private set; }
+
+    /// <summary>
+    /// The entity starts being placed by its player.
+    /// </summary>
+    public void StartPlacement(bool canBePlacedOnTheWholeMap)
+    {
+        Lifecycle.StartPlacement();
+        CanBePlacedOnTheWholeMap = canBePlacedOnTheWholeMap;
+    }
+
+    /// <summary>
+    /// Decides whether the entity can be placed where it is, on the given (highest) tiles it would occupy (see
+    /// <see cref="PlacementRules.IsValid"/>; target tiles are not required when it can go anywhere).
+    /// </summary>
+    public bool DeterminePlacementValidity(IList<Tile?> tiles, bool requiresTargetTiles, bool requiresVision,
+        IResourceService resources, IResearchService research, Blueprint content)
+    {
+        requiresTargetTiles = requiresTargetTiles && CanBePlacedOnTheWholeMap is false;
+        Lifecycle.SetPlacementValidity(PlacementRules.IsValid(this, tiles, requiresTargetTiles, requiresVision,
+            resources, research, content));
+        return Lifecycle.CanBePlaced;
+    }
+
+    /// <summary>
+    /// The entity is placed as a candidate (waiting for the server to confirm its placement); one that is not
+    /// validly placed is destroyed.
+    /// </summary>
+    public bool TryBecomeCandidate()
+    {
+        switch (Lifecycle.TryBecomeCandidate())
+        {
+            case EntityLifecycle.CandidateResult.NotInPlacement:
+                return false;
+            case EntityLifecycle.CandidateResult.InvalidPlacement:
+                Destroy(null);
+                return false;
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>
+    /// The server confirmed the entity's placement (at the position and with the creation token it decided).
+    /// </summary>
+    public void ForceCandidate(Vector2Int position, int creationToken)
+    {
+        CreationToken = creationToken;
+        PrimaryPosition = position;
+        Lifecycle.ForceCandidate();
+    }
+
+    /// <summary>
+    /// Places the entity when it is ready to be placed (a candidate); otherwise it is destroyed.
+    /// </summary>
+    public bool TryPlace()
+    {
+        if (Lifecycle.IsReadyToBePlaced is false)
+        {
+            Destroy(null);
+            return false;
+        }
+
+        Lifecycle.MarkPlaced();
+        return true;
+    }
 
     /// <summary>
     /// Puts a behaviour on the entity: attaches it, stacks it with the entity's behaviours, resets its duration and

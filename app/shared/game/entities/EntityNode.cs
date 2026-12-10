@@ -25,9 +25,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public EntityId BlueprintId { get; private set; } = null!;
 
     /// <summary>
-    /// Core state of this entity; created in <see cref="SetBlueprint"/>.
+    /// Core state of this entity (created by the core <see cref="EntityRegistry"/>; the node is its view).
     /// </summary>
-    public Core.Entity Entity { get; private set; } = null!;
+    public Core.Entity Entity { get; protected set; } = null!;
 
     public Guid InstanceId
     {
@@ -90,7 +90,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     private IList<Vector2> _moveGlobalPositionPath = [];
     private readonly Dictionary<Vector2Int, int> _providingHighGroundHeightByLocalEntityPosition = new();
     private float _movementDuration;
-    private bool _canBePlacedOnTheWholeMap = false;
     
     public override void _Ready()
     {
@@ -120,7 +119,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public void SetBlueprint(Data.Entity blueprint)
     {
         Blueprint = blueprint;
-        Entity = CreateEntity(blueprint);
         CoreViews.Register(Entity, this);
         Entity.Destroyed += OnEntityDestroyed;
         Behaviours.Initialize(Entity);
@@ -179,9 +177,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     public void SetForPlacement(bool canBePlacedOnTheWholeMap)
     {
-        Lifecycle.StartPlacement();
-        
-        _canBePlacedOnTheWholeMap = canBePlacedOnTheWholeMap;
+        Entity.StartPlacement(canBePlacedOnTheWholeMap);
         Renderer.MakeDynamic();
         
         UpdateVisuals();
@@ -189,12 +185,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     public bool DeterminePlacementValidity(bool requiresTargetTiles, bool requiresVision)
     {
-        requiresTargetTiles = requiresTargetTiles && _canBePlacedOnTheWholeMap is false;
-        var tiles = GetHighestTiles(EntityOccupyingPositions);
-        Lifecycle.SetPlacementValidity(PlacementRules.IsGenerallyValid(
-                                           tiles.Select(tile => tile?.Tile).ToList(), Player, requiresTargetTiles, 
-                                           requiresVision)
-                                       && Behaviours.GetBuildables().All(x => x.IsPlacementValid(tiles).IsValid));
+        var tiles = GetHighestTiles(EntityOccupyingPositions).Select(tile => tile?.Tile).ToList();
+        Entity.DeterminePlacementValidity(tiles, requiresTargetTiles, requiresVision, Context.Resources, 
+            Context.Research, ContentData.Instance.Blueprint);
         
         // TODO check for masks
         
@@ -204,14 +197,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     
     public bool SetAsCandidate()
     {
-        switch (Lifecycle.TryBecomeCandidate())
-        {
-            case EntityLifecycle.CandidateResult.NotInPlacement:
-                return false;
-            case EntityLifecycle.CandidateResult.InvalidPlacement:
-                Destroy(null);
-                return false;
-        }
+        if (Entity.TryBecomeCandidate() is false)
+            return false;
 
         UpdateVisuals();
         
@@ -222,24 +209,19 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     public virtual void ForcePlace(EntityPlacedResponseEvent @event)
     {
-        CreationToken = @event.CreationToken;
-        EntityPrimaryPosition = @event.MapPosition;
-        Lifecycle.ForceCandidate();
+        Entity.ForceCandidate(@event.MapPosition, @event.CreationToken);
 
         Place();
     }
 
     public bool Place()
     {
-        if (Lifecycle.IsReadyToBePlaced is false)
-        {
-            Destroy(null);
+        if (Lifecycle.IsReadyToBePlaced)
+            Visible = Player.Equals(Context.Session.Perspective);
+        
+        if (Entity.TryPlace() is false)
             return false;
-        }
         
-        Visible = Player.Equals(Players.Instance.Current);
-        
-        Lifecycle.MarkPlaced();
         EventBus.Instance.RaiseEntityPlaced(this);
         UpdateVisuals();
         
@@ -274,7 +256,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     /// <summary>
     /// Creates the core entity; subclasses with a more specific core entity override it.
     /// </summary>
-    protected virtual Core.Entity CreateEntity(Data.Entity blueprint) => new(blueprint, Player, _instanceId);
 
     public virtual void DropDownToLowGround()
     {

@@ -31,6 +31,16 @@ public class EntityRegistry
     /// <summary>
     /// Adds the entity, replacing an entity with the same instance id.
     /// </summary>
+    /// <summary>
+    /// Creates an entity of the game and adds it (its views are created when it is added).
+    /// </summary>
+    public Entity Create(Data.Entity blueprint, Player player, Guid instanceId)
+    {
+        var entity = Entity.Create(blueprint, player, instanceId);
+        Add(entity);
+        return entity;
+    }
+
     public void Add(Entity entity)
     {
         if (_entitiesById.TryGetValue(entity.InstanceId, out var replaced))

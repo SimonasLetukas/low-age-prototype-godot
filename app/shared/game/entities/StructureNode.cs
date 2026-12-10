@@ -10,16 +10,19 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Data.S
 {
     private const string ScenePath = @"res://app/shared/game/entities/StructureNode.tscn";
     public static StructureNode Instance() => CachedResources.Instantiate<StructureNode>(ScenePath);
-    public static StructureNode InstantiateAsChild(Data.Structure blueprint, Node parentNode, Player player, GameContext context)
+    /// <summary>
+    /// Creates the view of a core structure (as a child of the given node) and initializes it from its blueprint.
+    /// </summary>
+    public static StructureNode InstantiateAsChild(Core.Structure structure, Node parentNode, GameContext context)
     {
-        var structure = Instance();
-        structure.Context = context;
-        parentNode.AddChild(structure);
+        var node = Instance();
+        node.Context = context;
+        node.Entity = structure;
+        parentNode.AddChild(node);
         
-        structure.Player = player;
-        structure.SetBlueprint(blueprint);
+        node.SetBlueprint(structure.Blueprint);
         
-        return structure;
+        return node;
     }
     
     public override Area RelativeSize => Footprint.RelativeSize;
@@ -55,9 +58,6 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Data.S
     }
 
     protected override void OnRotated() => Renderer.AdjustToRelativeSize(RelativeSize);
-
-    protected override Core.Entity CreateEntity(Data.Entity blueprint) 
-        => new Core.Structure((Data.Structure)blueprint, Player, InstanceId);
 
     public override bool CanBeMovedOnAt(Point point, Team forTeam)
     {

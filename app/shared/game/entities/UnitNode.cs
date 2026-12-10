@@ -10,16 +10,19 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
 {
     private const string ScenePath = @"res://app/shared/game/entities/UnitNode.tscn";
     public static UnitNode Instance() => CachedResources.Instantiate<UnitNode>(ScenePath);
-    public static UnitNode InstantiateAsChild(Data.Unit blueprint, Node parentNode, Player player, GameContext context)
+    /// <summary>
+    /// Creates the view of a core unit (as a child of the given node) and initializes it from its blueprint.
+    /// </summary>
+    public static UnitNode InstantiateAsChild(Core.Unit unit, Node parentNode, GameContext context)
     {
-        var unit = Instance();
-        unit.Context = context;
-        parentNode.AddChild(unit);
+        var node = Instance();
+        node.Context = context;
+        node.Entity = unit;
+        parentNode.AddChild(node);
         
-        unit.Player = player;
-        unit.SetBlueprint(blueprint);
+        node.SetBlueprint(unit.Blueprint);
         
-        return unit;
+        return node;
     }
     
     public bool IsOnHighGround { get => Unit.IsOnHighGround; private set => Unit.IsOnHighGround = value; }
@@ -48,9 +51,6 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
     }
 
     public Core.Unit Unit => (Core.Unit)Entity;
-
-    protected override Core.Entity CreateEntity(Data.Entity blueprint) 
-        => new Core.Unit((Data.Unit)blueprint, Player, InstanceId);
 
     public void SetBlueprint(Data.Unit blueprint)
     {

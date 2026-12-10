@@ -27,4 +27,20 @@ public static class PlacementRules
 
         return true;
     }
+
+    /// <summary>
+    /// Whether the entity can be placed on the given (highest) tiles: the general rules, then the placement
+    /// validators of its buildables (on the existing tiles).
+    /// </summary>
+    public static bool IsValid(Entity entity, IList<Tile?> tiles, bool requiresTargetTiles, bool requiresVision,
+        IResourceService resources, IResearchService research, Blueprint content)
+        => IsGenerallyValid(tiles, entity.Player, requiresTargetTiles, requiresVision)
+           && entity.Behaviours
+               .Select(behaviour => behaviour.Blueprint)
+               .OfType<Data.Buildable>()
+               .All(buildable => ValidationHandler
+                   .Validate(buildable.PlacementValidators, resources, research, content)
+                   .With(tiles.OfType<Tile>())
+                   .Handle()
+                   .IsValid);
 }

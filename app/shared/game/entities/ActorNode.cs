@@ -221,9 +221,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
 
     protected virtual void OnRotated() { }
 
-    protected override Core.Entity CreateEntity(Data.Entity blueprint) 
-        => new Core.Actor((Data.Actor)blueprint, Player, InstanceId);
-
     public void SetActorRotation(IsometricRotation targetRotation)
     {
         var startingRotation = ActorRotation;
