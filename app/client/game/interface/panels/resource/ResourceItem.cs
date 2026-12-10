@@ -2,8 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using Resource = LowAgeData.Domain.Resources.Resource;
+using Resource = LowAgeData.Resource;
 
 public partial class ResourceItem : Control
 {
@@ -83,7 +82,7 @@ public partial class ResourceItem : Control
 			? $"\nGain: {incomeAmount} (at the start of each planning phase)"
 			: string.Empty;
 		
-		var storedAsResource = Data.Instance.Blueprint.Resources
+		var storedAsResource = ContentData.Instance.Blueprint.Resources
 			.FirstOrDefault(r => r.Id.Equals(_resource.StoredAs));
 		var currentlyStored = this.GetGameContext().Resources.GetResourcesStoredAs(_resource.StoredAs, stockpile)
 			.Select(r => r.Amount)

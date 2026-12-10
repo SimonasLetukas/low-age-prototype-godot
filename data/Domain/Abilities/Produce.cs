@@ -1,9 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Entities.Actors.Structures;
-using LowAgeData.Domain.Researches;
-
-namespace LowAgeData.Domain.Abilities
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Used for making a new <see cref="Entity"/> out of an existing <see cref="Entity"/>.

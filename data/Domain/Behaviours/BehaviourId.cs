@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Behaviours
+namespace LowAgeData
 {
     [JsonConverter(typeof(BehaviourIdJsonConverter))]
     public class BehaviourId : Id
