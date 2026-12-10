@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Masks
+namespace LowAgeData
 {
     [JsonConverter(typeof(MaskIdJsonConverter))]
     public class MaskId : Id

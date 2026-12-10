@@ -71,7 +71,6 @@ public partial class ElevatableTiles : Node2D
         Focused = GetNode<FocusedTile>($"{nameof(FocusedTile)}");
 
         ClientState.Instance.EntityZIndexUpdated += OnEntityZIndexUpdated;
-        EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
         
         ClearPath();
         ClearAvailableTiles(true);
@@ -85,11 +84,16 @@ public partial class ElevatableTiles : Node2D
         base._ExitTree();
 
         ClientState.Instance.EntityZIndexUpdated -= OnEntityZIndexUpdated;
-        EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
+        if (_gameMap is not null)
+            _gameMap.HighGroundUpdated -= OnHighGroundUpdated;
     }
 
-    public void Initialize(Vector2 mapSize, Tiles parent)
+    private GameMap? _gameMap;
+
+    public void Initialize(Vector2 mapSize, Tiles parent, GameMap gameMap)
     {
+        _gameMap = gameMap;
+        _gameMap.HighGroundUpdated += OnHighGroundUpdated;
         _tiles = parent;
         Focused.Initialize(parent);
         _tilemapOffset = new Vector2(mapSize.X / 2, (mapSize.Y / 2) * -1);
@@ -554,5 +558,5 @@ public partial class ElevatableTiles : Node2D
         }
     }
     
-    private void OnPathfindingUpdating(IPathfindingUpdatable data, bool isAdded) => ClearCache();
+    private void OnHighGroundUpdated(HighGroundProvider provider, bool isAdded) => ClearCache();
 }

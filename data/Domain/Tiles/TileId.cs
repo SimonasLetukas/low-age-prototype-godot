@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Tiles
+namespace LowAgeData
 {
     [JsonConverter(typeof(TileIdJsonConverter))]
     public class TileId : Id

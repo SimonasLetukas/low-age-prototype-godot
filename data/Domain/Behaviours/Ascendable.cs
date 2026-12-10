@@ -1,9 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Entities.Actors;
-using LowAgeData.Domain.Tiles;
-
-namespace LowAgeData.Domain.Behaviours
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Can be added to an <see cref="Actor"/> to create and specify an entry point of going up to the <see cref="HighGround"/>.

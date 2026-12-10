@@ -1,8 +1,5 @@
 using System;
 using System.Collections.Generic;
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Researches;
 
 public interface IAbilityNode
 {
@@ -17,6 +14,7 @@ public interface IAbilityNode
     EndsAtNode RemainingCooldown { get; } 
     bool HasButton { get; }
     bool Disabled { get; }
+    Core.Ability Ability { get; }
 
     void SetDisabled(bool disabled);
     ValidationResult Activate(IAbilityActivationRequest request);
