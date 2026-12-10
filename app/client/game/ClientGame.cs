@@ -60,6 +60,8 @@ public partial class ClientGame : GameNode
         base._ExitTree();
     }
 
+    private bool _effectsSubscribed;
+
     protected override Player GetPerspective() => Players.Instance.Current;
 
     protected override GameContext CreateContext(Core.Game game)
@@ -108,7 +110,6 @@ public partial class ClientGame : GameNode
         _map.Entities.EntityDeselected += _interface.OnEntityDeselected;
 
         Game.Turns.PhaseStarted += OnPhaseStarted;
-        EventBus.Instance.GameLost += OnGameLost;
         
         _map.UnitMovementIssued += RegisterNewGameEvent;
         _map.EntityAttacked += RegisterNewGameEvent;
@@ -143,7 +144,8 @@ public partial class ClientGame : GameNode
         _map.Entities.EntityDeselected -= _interface.OnEntityDeselected;
         
         Game.Turns.PhaseStarted -= OnPhaseStarted;
-        EventBus.Instance.GameLost -= OnGameLost;
+        if (_effectsSubscribed)
+            Context.Effects.GameLost -= OnGameLost;
         
         _map.UnitMovementIssued -= RegisterNewGameEvent;
         _map.EntityAttacked -= RegisterNewGameEvent;
@@ -255,6 +257,10 @@ public partial class ClientGame : GameNode
         _camera.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _interface.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _map.Initialize(mapCreatedEvent, Context);
+        
+        // The effect context needs the map's tiles
+        Context.Effects.GameLost += OnGameLost;
+        _effectsSubscribed = true;
         Turns.Initialize(_map.Entities.GetActorsSortedByInitiative);
     }
 

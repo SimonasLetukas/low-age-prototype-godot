@@ -47,7 +47,7 @@ public class ModifyPlayer : Effect, IClassFromBlueprint<Data.ModifyPlayer>
         foreach (var flag in Blueprint.ModifyFlags)
         {
             if (flag.Equals(PlayerModificationFlag.GameLost))
-                Context.Host.RaiseGameLost(player);
+                Context.RaiseGameLost(player);
         }
     }
 

@@ -28,9 +28,6 @@ public partial class EventBus : Node
 
     #region Events
 
-    public event Action<EntityNode, bool> EntityRevealedUpdated = delegate { };
-    public void RaiseEntityRevealedUpdated(EntityNode entity, bool isRevealed) => EntityRevealedUpdated(entity, isRevealed);
-
     public event Action<UnitNode, float> UnitMoved = delegate { };
     public void RaiseUnitMoved(UnitNode unit, float movementSpent) => UnitMoved(unit, movementSpent);
 
@@ -43,9 +40,6 @@ public partial class EventBus : Node
     
     public event Action<Point> HighGroundPointRemoved = delegate { };
     public void RaiseHighGroundPointRemoved(Point point) => HighGroundPointRemoved(point);
-
-    public event Action<Player> GameLost = delegate { };
-    public void RaiseGameLost(Player player) => GameLost(player);
 
     #endregion Events
 }

@@ -644,5 +644,5 @@ public partial class Entities : Node2D, IEntityQueries
     }
     
     private void OnEntityRevealedUpdated(EntityNode entity, bool isRevealed) 
-        => EventBus.Instance.RaiseEntityRevealedUpdated(entity, isRevealed);
+        => ClientState.Instance.RaiseEntityRevealedUpdated(entity, isRevealed);
 }

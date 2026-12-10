@@ -42,6 +42,10 @@ public partial class ClientState : Node
     public void RaiseMovementAttackOverlayChanged(EntityNode selectedEntity) 
         => MovementAttackOverlayChanged(selectedEntity);
 
+    public event Action<EntityNode, bool> EntityRevealedUpdated = delegate { };
+    public void RaiseEntityRevealedUpdated(EntityNode entity, bool isRevealed) 
+        => EntityRevealedUpdated(entity, isRevealed);
+
     #endregion Events
 
     public override void _Ready()

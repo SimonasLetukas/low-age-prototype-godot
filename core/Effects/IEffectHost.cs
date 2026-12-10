@@ -17,6 +17,4 @@ public interface IEffectHost
     void Destroy(Entity target, Entity? source, bool triggersOnDeathBehaviours);
 
     void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history);
-
-    void RaiseGameLost(Player player);
 }

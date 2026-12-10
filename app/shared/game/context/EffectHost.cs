@@ -18,5 +18,4 @@ public sealed class EffectHost : IEffectHost
     public void AddBehaviours(Core.Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history) 
         => target.ToNode().Behaviours.AddBehaviours(behaviours, history);
 
-    public void RaiseGameLost(Player player) => EventBus.Instance.RaiseGameLost(player);
 }

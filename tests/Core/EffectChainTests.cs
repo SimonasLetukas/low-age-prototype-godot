@@ -28,13 +28,13 @@ public class EffectChainTests
         public void AddBehaviours(LowAgeCore.Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history)
             => Log.Add($"behaviours {string.Join(",", behaviours)} on {target.CreationToken} origin {history.OriginEntityOrNull?.CreationToken}");
 
-        public void RaiseGameLost(Player player) => Log.Add($"lost {player.StableId}");
     }
 
     private static readonly EffectId Hit = new("test-hit");
     private static readonly EffectId Mend = new("test-mend");
     private static readonly EffectId Burst = new("test-burst");
     private static readonly EffectId Mark = new("test-mark");
+    private static readonly EffectId Lose = new("test-lose");
 
     private readonly FakeHost _host = new();
     private readonly EntityRegistry _registry = new();
@@ -56,6 +56,7 @@ public class EffectChainTests
                 new Data.Search(Burst, new Circle(1), SearchHeight.OnlyLowGround,
                     [new SpecificFlag(FilterFlag.Enemy)], effects: [Hit, Mark], target: Location.Self),
                 new Data.ApplyBehaviour(Mark, [BehaviourId.Shared.HighGroundBuff], target: Location.Entity),
+                new Data.ModifyPlayer(Lose, Location.Self, [PlayerModificationFlag.GameLost]),
             ]
         };
         foreach (var position in IterateVector2Int.Positions(new Vector2Int(9, 9)))
@@ -95,6 +96,20 @@ public class EffectChainTests
 
         chain.Last.FoundTargets.Should().Equal(target);
         _host.Log.Should().Equal("damage 3 to 2 from 1 sim False");
+    }
+
+    [Fact]
+    public void ModifyPlayer_ShouldTellThatThePlayerLost()
+    {
+        var initiator = Place(CoreTestData.Revelators, 0, 0);
+        var lost = new List<Player>();
+        _context.GameLost += lost.Add;
+
+        var chain = new EffectChain(_context, Lose, [initiator], CoreTestData.Revelators, initiator);
+        chain.ValidateLast().IsValid.Should().BeTrue();
+        chain.ExecuteLast();
+
+        lost.Should().Equal(CoreTestData.Revelators);
     }
 
     [Fact]

@@ -37,14 +37,14 @@ public partial class InitiativePanel : Control
 
 		_turnFlow.InitiativeQueueUpdated += OnCoreInitiativeQueueUpdated;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
-		EventBus.Instance.EntityRevealedUpdated += OnEntityRevealedUpdated;
+		ClientState.Instance.EntityRevealedUpdated += OnEntityRevealedUpdated;
 	}
 
 	public override void _ExitTree()
 	{
 		_turnFlow.InitiativeQueueUpdated -= OnCoreInitiativeQueueUpdated;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
-		EventBus.Instance.EntityRevealedUpdated -= OnEntityRevealedUpdated;
+		ClientState.Instance.EntityRevealedUpdated -= OnEntityRevealedUpdated;
 		
 		base._ExitTree();
 	}
