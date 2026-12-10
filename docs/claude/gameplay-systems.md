@@ -35,7 +35,8 @@ skipped, which is how not-yet-implemented abilities are hidden):
 Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (generic base: adapts the core `Ability`,
 which owns the cooldown as a core `EndsAt` (adapted by an `EndsAtNode`), the consumable/non-consumable cost split and
 `Disabled`; the node keeps the `FocusQueue`) → `ActiveAbilityNode<...>` (action economy, resource reservation /
-payment / refunds, requeue between phases, cancellation, "working on" state) → concrete nodes. Each concrete node
+refunds, "working on" state; host of the core `ActiveAbilityLifecycle`, which runs the focus queue: execution requests,
+payment, requeue between phases, clean-up, cancellation) → concrete nodes. Each concrete node
 defines nested `ActivationRequest` and `PreProcessingResult` classes; its focus is a core data type (`core/Abilities`,
 e.g. `TargetFocus`, serialized in `AbilityExecutionRequestedEvent`), turned back into a request by
 `ToActivationRequest(focus, forRequeue)`.

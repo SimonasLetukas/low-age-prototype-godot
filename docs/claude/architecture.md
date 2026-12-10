@@ -319,6 +319,13 @@ Plan / status:
   - ✔ ability focuses: the serialized focuses are core data types (`InstantFocus`, `TargetFocus`, `BuildFocus`,
     `ResearchFocus`, `ToggleFocus`, `PassiveFocus`, `IActiveAbilityFocus`); the ability nodes convert a focus back to
     their activation request. Old saves load through `GameEventSerializer.LegacyNames`; game version v0.6.5.
+  - ✔ ability lifecycle: core `ActiveAbilityLifecycle<TRequest, TFocus>` runs the focus queue of an active ability
+    (execution requests at the end of its phase or of its owner's action, dropping other players' focuses, paying the
+    action/consumable resources once and the non-consumable ones per execution, requeueing unpaid or looping focuses
+    for their owner only, re-reserving or cancelling requeued focuses after the action phase, clean-up while a save
+    loads, cancelling). `ActiveAbilityNode` is its `IActiveAbilityHost` (validation, reservation incl. "working on",
+    cancel, execution, request conversion) and forwards the phase/action/destruction notifications; the local player
+    and "loading a save" are passed in as functions (until the core `Game` holds the perspective).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:
