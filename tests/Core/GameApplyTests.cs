@@ -13,13 +13,14 @@ public class GameApplyTests
 {
     private readonly Game _sut = new(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators],
         CoreTestData.Uee);
+    private const int MapSize = 8;
     private readonly FakeHost _host = new();
     private readonly FakeMapView _view = new();
 
     public GameApplyTests()
     {
-        var map = _sut.CreateMap(new Vector2Int(3, 3), _view);
-        var tiles = IterateVector2Int.Positions(new Vector2Int(3, 3))
+        var map = _sut.CreateMap(new Vector2Int(MapSize, MapSize), _view);
+        var tiles = IterateVector2Int.Positions(new Vector2Int(MapSize, MapSize))
             .Select(position => (position, TileId.Grass))
             .ToList();
         foreach (var (position, tile) in tiles)
@@ -193,6 +194,49 @@ public class GameApplyTests
         owner.Destroy(null);
 
         ended.Should().Equal(untilDeath);
+    }
+
+    [Fact]
+    public void PlaceStartingEntities_ShouldPlaceThePlayersFactionsStartingEntitiesAsCandidates_AndRequestThem()
+    {
+        var requests = new List<EntityPlacedRequestEvent>();
+        _sut.EventRequested += gameEvent => requests.Add((EntityPlacedRequestEvent)gameEvent);
+        var startingEntities = CoreTestData.Blueprint.Factions.First(f => f.Id.Equals(CoreTestData.Uee.Faction))
+            .StartingEntities;
+
+        _sut.PlaceStartingEntities(new Area(new Vector2Int(0, 0), new Vector2Int(4, 4)));
+
+        requests.Should().HaveCount(startingEntities.Count);
+        requests.Select(r => r.BlueprintId).Should().Equal(startingEntities);
+        foreach (var request in requests)
+        {
+            var entity = _sut.Entities.GetById(request.InstanceId)!;
+            entity.Lifecycle.IsCandidate.Should().BeTrue();
+            entity.Player.Should().Be(CoreTestData.Uee);
+            request.ActorRotation.Should().Be(IsometricRotation.BottomLeft, 
+                "the map's centre is diagonal (ties face along y)");
+            _sut.Map!.Grid.GetTile(entity.PrimaryPosition, false)!.GetOccupants().Should().Contain(entity);
+        }
+        _view.Log.Should().Contain(entry => entry.StartsWith("occupied"));
+    }
+
+    [Fact]
+    public void ActorsSortedByInitiative_ShouldSkipActorsWorkingOnPlanningAbilitiesThatConsumeTheAction()
+    {
+        var blueprint = CoreTestData.Blueprint.Entities.Units.First(u => u.Abilities.Count > 0 
+            && new LowAgeCore.Unit(u, CoreTestData.Uee, Guid.NewGuid()).Stats.HasInitiative);
+        List<LowAgeCore.Actor> actors = [];
+        for (var i = 0; i < 2; i++)
+        {
+            var actor = (LowAgeCore.Actor)_sut.CreateEntity(blueprint, CoreTestData.Uee, Guid.NewGuid(), []);
+            actor.Complete();
+            actors.Add(actor);
+        }
+        var ability = actors[1].Abilities.FirstOrDefault() 
+                      ?? throw new InvalidOperationException("The test unit needs an ability.");
+        actors[1].AddWorkingOnAbility(ability, TurnPhase.Planning, true);
+
+        _sut.GetActorsSortedByInitiative().Should().Equal(actors[0]);
     }
 
     [Fact]

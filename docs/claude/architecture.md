@@ -459,6 +459,12 @@ Plan / status:
     tiles), and they end with their duration or owner; their game work when they start is core
     (`Behaviour.StartInGame`: income providers, high ground, extra attacks). `TriggerHandlerNode` and
     `ValidationHandlerNode` were removed; views keep the end work at `_ExitTree` (destruction follow-up).
+  - ✔ initiative and starting entities in the core game: `Game.GetActorsSortedByInitiative` (registry order,
+    skipping actors working on a planning ability that consumes their action; `IGameOptions.DeterministicInitiative`);
+    `Game.PlaceStartingEntities` (`StartingPlacement`: positions farthest from the map's centre, facing it, growing
+    rings when an entity does not fit) and `Game.PlaceCandidate` (become a candidate, request the placement through
+    `Game.EventRequested`, occupy the tiles; the map view shows it with `IMapView.ShowCandidate`), also used for the
+    player's own placements.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

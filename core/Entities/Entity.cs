@@ -232,6 +232,17 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         return Lifecycle.CanBePlaced;
     }
 
+    /// <summary>The request to place this entity (a candidate) where it stands, as it is.</summary>
+    public EntityPlacedRequestEvent ToPlacementRequest() => new()
+    {
+        BlueprintId = Blueprint.Id,
+        MapPosition = PrimaryPosition,
+        Cost = Lifecycle.HasCost ? CreationProgress?.TotalCost ?? [] : [],
+        InstanceId = InstanceId,
+        ActorRotation = this is Actor actor ? actor.Rotation : IsometricRotation.BottomRight,
+        PlayerStableId = Player.StableId
+    };
+
     /// <summary>
     /// The entity is placed as a candidate (waiting for the server to confirm its placement); one that is not
     /// validly placed is destroyed.

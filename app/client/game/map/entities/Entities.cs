@@ -10,7 +10,6 @@ using Newtonsoft.Json;
 /// </summary>
 public partial class Entities : Node2D, IEntityQueries
 {
-    public event Action<EntityPlacedRequestEvent> EntityPlaced = delegate { };
     public event Action<EntityCandidatePlacementCancelledEvent> CandidatePlacementCancelled = delegate { };
     public event Action<EntityNode> MovementFinished = delegate { };
     public event Action<EntityNode> NewPositionOccupied = delegate { };
@@ -26,7 +25,6 @@ public partial class Entities : Node2D, IEntityQueries
     private EntityRenderers _renderers = null!;
     private Node2D _units = null!;
     private Node2D _structures = null!;
-    private InitiativeOrder _initiativeOrder = null!;
 
     private readonly Dictionary<Guid, EntityNode> _entitiesByIds = new();
     private readonly List<EntityNode> _entitiesBeingDestroyed = [];
@@ -51,12 +49,6 @@ public partial class Entities : Node2D, IEntityQueries
         _context.EntityRegistry.Added += OnEntityAdded;
     }
     
-    public void Initialize()
-    {
-        _initiativeOrder = new InitiativeOrder(Players.Instance.GetAll());
-        
-    }
-
     public override void _ExitTree()
     {
         // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
@@ -90,87 +82,6 @@ public partial class Entities : Node2D, IEntityQueries
             _renderers.UpdateSorting();
     }
     
-    #region Setup Starting Entities
-
-    public void SetupStartingEntities(Area startingArea, FactionId factionId)
-    {
-        var mapSize = _context.Session.MapSize.ToGodotVector2();
-        var mapCenter = new Vector2((mapSize.X - 1) / 2f, (mapSize.Y - 1) / 2f);
-
-        var startingRect = startingArea.ToGodotRect2();
-        var startingRectCenter = startingRect.GetCenter();
-
-        var toMapCenter = (mapCenter - startingRectCenter).Normalized();
-        var facing = GetRotationFacingTowards(toMapCenter);
-
-        var startingPositions = startingArea.ToVectors();
-        var orderedPositions = GetPositionsFarthestFromMapCenter(startingPositions, mapCenter, 
-            startingRectCenter);
-
-        var data = ContentData.Instance;
-        var startingEntities = data.Blueprint.Factions.First(x => x.Id.Equals(factionId))
-            .StartingEntities;
-
-        for (var i = 0; i < startingEntities.Count; i++)
-        {
-            var entityBlueprint = data.GetEntityBlueprintById(startingEntities[i]);
-            var seedIndex = i % orderedPositions.Count;
-            PlaceEntityUntilSuccessful(entityBlueprint, orderedPositions[seedIndex], facing, mapCenter, 
-                startingRectCenter);
-        }
-    }
-
-    private static IsometricRotation GetRotationFacingTowards(Vector2 target)
-    {
-        if (Mathf.Abs(target.X) > Mathf.Abs(target.Y))
-        {
-            return target.X > 0
-                ? IsometricRotation.BottomRight
-                : IsometricRotation.TopLeft;
-        }
-
-        return target.Y > 0
-            ? IsometricRotation.BottomLeft
-            : IsometricRotation.TopRight;
-    }
-    
-    private static List<Vector2Int> GetPositionsFarthestFromMapCenter(IEnumerable<Vector2Int> positions, 
-        Vector2 mapCenter, Vector2 startingRectCenter) => positions
-        .OrderByDescending(p => p.ToGodotVector2().DistanceSquaredTo(mapCenter))
-        .ThenBy(p => p.ToGodotVector2().DistanceSquaredTo(startingRectCenter))
-        .ThenBy(p => p.X)
-        .ThenBy(p => p.Y)
-        .ToList();
-    
-    private void PlaceEntityUntilSuccessful(
-        Data.Entity blueprint,
-        Vector2Int seedPosition,
-        IsometricRotation facing,
-        Vector2 mapCenter,
-        Vector2 startingRectCenter)
-    {
-        if (PlaceEntity(blueprint, seedPosition, facing) is not null)
-            return;
-
-        var mapSize = _context.Session.MapSize;
-        const int maxPlacementRadius = 10;
-        for (var radius = 1; radius < maxPlacementRadius; radius++)
-        {
-            var circle = new Circle(radius, radius - 1);
-            var positions = circle.ToPositions(seedPosition, mapSize);
-            var orderedPositions = GetPositionsFarthestFromMapCenter(positions, mapCenter, 
-                startingRectCenter);
-            
-            foreach (var position in orderedPositions)
-            {
-                if (PlaceEntity(blueprint, position, facing) is not null)
-                    return;
-            }
-        }
-    }
-
-    #endregion Setup Starting Entities
-
     public EntityNode? GetEntityById(Guid instanceId) => GetEntityByInstanceId(instanceId);
 
     public EntityNode? GetEntityByInstanceId(Guid instanceId) => _entitiesByIds.ContainsKey(instanceId)
@@ -178,30 +89,6 @@ public partial class Entities : Node2D, IEntityQueries
         : null;
 
     public IEnumerable<EntityNode> GetEntities() => _entitiesByIds.Values;
-
-    public IList<ActorNode> GetActorsSortedByInitiative()
-    {
-        var finalOrder = _initiativeOrder.Sort(
-            _entitiesByIds.Values.OfType<ActorNode>(),
-            actor => actor.Actor,
-            actor => _entitiesBeingDestroyed.Contains(actor)
-                     || actor.WorkingOn.Any(ability => ability.ConsumesAction
-                                                       && ability.Timing.Equals(TurnPhase.Planning)),
-            Config.Instance.DeterministicInitiative);
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(Entities), nameof(GetActorsSortedByInitiative), 
-                $"Final order of actors sorted by initiative: {JsonConvert.SerializeObject(finalOrder
-                    .Select(x => new
-                     {
-                         Id = x.InstanceId, 
-                         Name = x.DisplayName, 
-                         Position = x.EntityPrimaryPosition,
-                         Initiative = x.Initiative?.CurrentAmount,
-                     }).ToList())}");
-        
-        return finalOrder;
-    }
 
     public IList<EntityNode> GetCandidateEntities() => _entitiesByIds.Values
         .Where(e => e.IsCandidate())
@@ -410,6 +297,15 @@ public partial class Entities : Node2D, IEntityQueries
     }
 
     /// <summary>
+    /// The core made an entity a candidate where it stands: shows it so.
+    /// </summary>
+    public void ShowCandidate(EntityNode entity)
+    {
+        entity.ShowAsCandidate();
+        _renderers.UpdateSorting(entity);
+    }
+
+    /// <summary>
     /// The core placed an entity the server confirmed: shows it where it stands.
     /// </summary>
     public void ShowPlaced(Core.Entity core, bool shown)
@@ -431,26 +327,13 @@ public partial class Entities : Node2D, IEntityQueries
             entity.Renderer.MakeStatic();
         
         entity.DeterminePlacementValidity(true, true);
-        return PlaceEntity(entity, true);
+        return PlaceEntity(entity);
     }
     
     /// <summary>
     /// Used for initializing starting entities
     /// </summary>
-    private EntityNode? PlaceEntity(Data.Entity entityBlueprint, Vector2Int mapPosition, IsometricRotation rotation)
-    {
-        var playerId = Players.Instance.Current;
-        var entity = InstantiateEntity(entityBlueprint, playerId, []);
-        entity.EntityPrimaryPosition = mapPosition;
-        entity.Entity.AddOnBuildBehaviour(BehaviourId.Shared.StartingEntityBuildable, _context.Game.Content, 
-            _context.Resources);
-        entity.DeterminePlacementValidity(false, false);
-        if (entity is ActorNode actor)
-            actor.SetActorRotation(rotation);
-        return PlaceEntity(entity, true);
-    }
-
-    private EntityNode? PlaceEntity(EntityNode entity, bool placeAsCandidate)
+    private EntityNode? PlaceEntity(EntityNode entity)
     {
         var instanceId = entity.InstanceId;
         
@@ -458,27 +341,8 @@ public partial class Entities : Node2D, IEntityQueries
             Log.Info(nameof(Entities), nameof(PlaceEntity), $"Placing {entity.DisplayName} " +
                                                             $"'{instanceId}' at {entity.EntityPrimaryPosition}.");
 
-        if (TryPlaceEntity(entity, placeAsCandidate) is false)
-            return null;
-        
-        if (placeAsCandidate)
-            EntityPlaced(new EntityPlacedRequestEvent
-            {
-                BlueprintId = entity.BlueprintId,
-                MapPosition = entity.EntityPrimaryPosition,
-                Cost = entity.HasCost ? entity.CreationProgress?.TotalCost ?? [] : [],
-                InstanceId = instanceId,
-                ActorRotation = entity is ActorNode actor ? actor.ActorRotation : IsometricRotation.BottomRight,
-                PlayerStableId = entity.Player.StableId
-            });
-        
-        NewPositionOccupied(entity);
-        
-        return entity;
+        return _context.Game.PlaceCandidate(entity.Entity) ? entity : null;
     }
-
-    private static bool TryPlaceEntity(EntityNode entity, bool placeAsCandidate) 
-        => placeAsCandidate && entity.SetAsCandidate();
 
     /// <summary>
     /// Creates a core entity of the game; its view is created when the registry adds it

@@ -81,6 +81,7 @@ public class Game : IGameSession
     private EffectContext? _effects;
     private AbilityServices? _abilityServices;
     private Func<IList<Actor>>? _getActorsSortedByInitiative;
+    private readonly InitiativeOrder _initiativeOrder;
 
     public Game(Data.Blueprint content, IReadOnlyList<Player> players, Player? perspective,
         IGameOptions? options = null)
@@ -91,8 +92,9 @@ public class Game : IGameSession
         Perspective = perspective;
         Resources = new ResourceLedger(content, players);
         Research = new ResearchState(content, players);
+        _initiativeOrder = new InitiativeOrder(players);
         Turns = new TurnFlow<Actor>(
-            () => _getActorsSortedByInitiative?.Invoke() ?? [],
+            () => _getActorsSortedByInitiative?.Invoke() ?? GetActorsSortedByInitiative(),
             () => Entities.GetCandidates()
                 .Select(entity => new CandidateEntity
                 {
@@ -206,6 +208,79 @@ public class Game : IGameSession
                 return false;
         }
     }
+
+    /// <summary>
+    /// This peer's entity becomes a candidate where it stands: its placement is requested from the server and it
+    /// occupies its tiles meanwhile. An entity that is not validly placed is destroyed.
+    /// </summary>
+    /// <returns>Whether it became a candidate.</returns>
+    public bool PlaceCandidate(Entity entity)
+    {
+        if (entity.TryBecomeCandidate() is false)
+            return false;
+
+        EventRequested(entity.ToPlacementRequest());
+        MapView!.ShowCandidate(entity);
+        MapView.ShowOccupation(entity, Map!.AddOccupation(entity));
+        return true;
+    }
+
+    /// <summary>
+    /// Places this peer's player's starting entities as candidates in their starting area (see
+    /// <see cref="StartingPlacement"/>).
+    /// </summary>
+    public void PlaceStartingEntities(Area startingArea)
+    {
+        var player = Perspective ?? throw new InvalidOperationException("Only a player places starting entities.");
+        var mapCenter = StartingPlacement.MapCenter(MapSize);
+        var areaCenter = StartingPlacement.AreaCenter(startingArea);
+        var facing = StartingPlacement.Facing(mapCenter, areaCenter);
+        var orderedPositions = StartingPlacement.OrderedFarthestFromMapCenter(startingArea.ToVectors(), mapCenter, 
+            areaCenter);
+
+        var startingEntities = Content.Factions.First(x => x.Id.Equals(player.Faction)).StartingEntities;
+        for (var i = 0; i < startingEntities.Count; i++)
+        {
+            var blueprint = GetEntityBlueprint(startingEntities[i]);
+            var seedPosition = orderedPositions[i % orderedPositions.Count];
+            PlaceStartingEntityUntilSuccessful(blueprint, player, seedPosition, facing, mapCenter, areaCenter);
+        }
+    }
+
+    private void PlaceStartingEntityUntilSuccessful(Data.Entity blueprint, Player player, Vector2Int seedPosition,
+        IsometricRotation facing, (float X, float Y) mapCenter, (float X, float Y) areaCenter)
+    {
+        if (TryPlaceStartingEntity(blueprint, player, seedPosition, facing))
+            return;
+
+        for (var radius = 1; radius < StartingPlacement.MaxPlacementRadius; radius++)
+        {
+            var positions = new Circle(radius, radius - 1).ToPositions(seedPosition, MapSize);
+            foreach (var position in StartingPlacement.OrderedFarthestFromMapCenter(positions, mapCenter, areaCenter))
+            {
+                if (TryPlaceStartingEntity(blueprint, player, position, facing))
+                    return;
+            }
+        }
+    }
+
+    private bool TryPlaceStartingEntity(Data.Entity blueprint, Player player, Vector2Int position, 
+        IsometricRotation facing)
+    {
+        var entity = CreateEntity(blueprint, player, Guid.NewGuid(), []);
+        entity.PrimaryPosition = position;
+        entity.AddOnBuildBehaviour(BehaviourId.Shared.StartingEntityBuildable, Content, Resources);
+        entity.DeterminePlacementValidity(Map!.Grid.GetHighestTiles(entity.OccupyingPositions), false, false, 
+            Resources, Research, Content);
+        if (entity is Actor actor)
+            actor.RotateTo(facing);
+        return PlaceCandidate(entity);
+    }
+
+    private Data.Entity GetEntityBlueprint(EntityId id) 
+        => (Content.Entities.Units.FirstOrDefault(x => x.Id.Equals(id)) 
+            ?? Content.Entities.Structures.FirstOrDefault(x => x.Id.Equals(id)) as Data.Entity) 
+           ?? Content.Entities.Doodads.First(x => x.Id.Equals(id));
 
     /// <summary>
     /// The server confirmed an entity's placement: this peer's candidate is placed, or another player's entity is
@@ -343,6 +418,17 @@ public class Game : IGameSession
     /// <summary>
     /// How the initiative queue of an action phase is built (until the initiative rules move here).
     /// </summary>
+    /// <summary>
+    /// The actors of the action phase in initiative order (rolled now, see <see cref="InitiativeOrder"/>); actors
+    /// working on a planning-phase ability that consumes their action are skipped.
+    /// </summary>
+    public IList<Actor> GetActorsSortedByInitiative() => _initiativeOrder.Sort(
+        Entities.All.OfType<Actor>(),
+        actor => actor,
+        actor => actor.WorkingOn.Any(ability => ability.ConsumesAction && ability.Timing.Equals(TurnPhase.Planning)),
+        Options.DeterministicInitiative);
+
+    /// <summary>Replaces how the action phase's initiative order is decided (e.g. in tests).</summary>
     public void SetInitiativeOrder(Func<IList<Actor>> getActorsSortedByInitiative)
         => _getActorsSortedByInitiative = getActorsSortedByInitiative;
 }

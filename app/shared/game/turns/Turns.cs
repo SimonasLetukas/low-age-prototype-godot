@@ -68,9 +68,6 @@ public partial class Turns : Node2D
 		base._ExitTree();
 	}
 
-	public void Initialize(Func<IList<ActorNode>> getActorsSortedByInitiative) => _game.SetInitiativeOrder(() => 
-		getActorsSortedByInitiative().Select(actor => actor.Actor).ToList());
-
 	public void OnNextTurnButtonClicked() => _flow.RequestEnd();
 
 	private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 

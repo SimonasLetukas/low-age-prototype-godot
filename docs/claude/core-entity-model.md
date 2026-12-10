@@ -199,8 +199,8 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
         they start (`IncomeNode`, `HighGroundNode`, `AscendableNode`, `ExtraAttackNode`.`OnStarted`);
       - the turn flow hearing about destroyed actors (`Turns`) moves with destruction (6), since it runs after the
         map's destruction handling.
-   3. initiative order (`Entities.GetActorsSortedByInitiative`) and placing the starting entities
-      (`Entities.SetupStartingEntities`).
+   3. ✔ initiative order (`Game.GetActorsSortedByInitiative`) and placing the starting entities
+      (`Game.PlaceStartingEntities`, `StartingPlacement`); candidates are placed by `Game.PlaceCandidate`.
    4. map initialization: tiles, pathfinding and points are created over several frames by `Tiles`/`ClientMap`;
       the core needs an initialization that runs at once (headless) or in steps (the engine).
    5. attack targeting (`ActorNode`/`UnitNode` attack target tiles, reach, `EntityNode.CanBeTargetedBy`), which

@@ -167,8 +167,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (_tileMapPointsInitialized is false)
 			return;
 
-		Entities.Initialize();
-		
 		FinishedInitializing();
 	}
 
@@ -231,10 +229,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		HandleMovementAttackToggle();
 	}
 
-	public void SetupFactionStart()
-	{
-		Entities.SetupStartingEntities(_startingPositions, _currentPlayer.Faction);
-	}
+	public void SetupFactionStart() => Game.PlaceStartingEntities(_startingPositions);
 
 	public void SetPaused(bool to)
 	{
@@ -269,6 +264,16 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		var tiles = path.Select(tile => tile.ToNode()).ToList();
 		var globalPath = _tileMap.GetGlobalPositionsFromTiles(tiles).ToList();
 		Entities.MoveEntity(unit.ToNode(), globalPath, tiles);
+	}
+
+	void IMapView.ShowCandidate(Core.Entity entity)
+	{
+		var node = entity.ToNode();
+		Entities.ShowCandidate(node);
+		var globalPosition = _tileMap.GetGlobalPositionFromMapPosition(node.EntityPrimaryPosition);
+		Entities.AdjustGlobalPosition(node, globalPosition);
+		Entities.RegisterRenderer(node);
+		UpdateLines();
 	}
 
 	void IMapView.ShowOccupation(Core.Entity entity, IList<Core.Tile> occupied)

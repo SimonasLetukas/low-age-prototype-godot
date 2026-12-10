@@ -114,7 +114,6 @@ public partial class ClientGame : GameNode, IGameHost
         
         _map.UnitMovementIssued += RegisterNewGameEvent;
         _map.EntityAttacked += RegisterNewGameEvent;
-        _map.Entities.EntityPlaced += RegisterNewGameEvent;
         _map.Entities.CandidatePlacementCancelled += RegisterNewGameEvent;
         Game.EventRequested += RegisterNewGameEvent;
         
@@ -149,7 +148,6 @@ public partial class ClientGame : GameNode, IGameHost
         
         _map.UnitMovementIssued -= RegisterNewGameEvent;
         _map.EntityAttacked -= RegisterNewGameEvent;
-        _map.Entities.EntityPlaced -= RegisterNewGameEvent;
         _map.Entities.CandidatePlacementCancelled -= RegisterNewGameEvent;
         Game.EventRequested -= RegisterNewGameEvent;
 
@@ -226,7 +224,6 @@ public partial class ClientGame : GameNode, IGameHost
         // The effect context needs the map's tiles
         Context.Effects.GameLost += OnGameLost;
         _effectsSubscribed = true;
-        Turns.Initialize(_map.Entities.GetActorsSortedByInitiative);
     }
 
     void IGameHost.OnInitializationCompleted(InitializationCompletedEvent initializationCompletedEvent)

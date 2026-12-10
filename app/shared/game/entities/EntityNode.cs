@@ -206,15 +206,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         return CanBePlaced;
     }
     
-    public bool SetAsCandidate()
-    {
-        if (Entity.TryBecomeCandidate() is false)
-            return false;
-
-        UpdateVisuals();
-        
-        return true;
-    }
+    /// <summary>The core entity became a candidate.</summary>
+    public void ShowAsCandidate() => UpdateVisuals();
 
     public bool IsCandidate() => Lifecycle.IsCandidate;
 

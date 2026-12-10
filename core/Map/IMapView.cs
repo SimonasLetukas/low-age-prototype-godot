@@ -17,6 +17,9 @@ public interface IMapView
     /// <summary>The unit moved along the path (its first tile is where it started).</summary>
     void ShowMove(Unit unit, IList<Tile> path);
 
+    /// <summary>The entity became a candidate where it stands (waiting for the server to confirm it).</summary>
+    void ShowCandidate(Entity entity);
+
     /// <summary>The entity newly occupies these tiles.</summary>
     void ShowOccupation(Entity entity, IList<Tile> occupied);
 }
