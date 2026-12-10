@@ -1,9 +1,6 @@
 using System.Collections.Generic;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Resources;
-using LowAgeCore.Players;
 
-namespace LowAgeCore.Resources;
+namespace LowAgeCore;
 
 /// <summary>
 /// Resource stockpiles, income, payments and payment calculations. Implemented by <see cref="ResourceLedger"/>.

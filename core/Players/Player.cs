@@ -1,7 +1,6 @@
-using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
 
-namespace LowAgeCore.Players;
+namespace LowAgeCore;
 
 public class Player : IEquatable<Player>
 {

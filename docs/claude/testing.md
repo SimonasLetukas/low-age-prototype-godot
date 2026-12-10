@@ -110,7 +110,7 @@ the differences in the PR description.
 - Found and fixed with these checks (2026-12-06): `Turns` raises `PhaseStarted`/`ActionStarted` deferred, and both
   save loading and live event receipt could execute further events before those deferred handlers ran (income,
   requeues, cooldowns), making outcomes depend on frame timing / packet batching (non-deterministic replays,
-  potential multiplayer desyncs). All client events now go through `Game`'s ordered queue, which stops while
+  potential multiplayer desyncs). All client events now go through `GameNode`'s ordered queue, which stops while
   `Turns.HasPendingDeferredEvents` — see architecture.md. Before the fix, live delivery of the same events gave up to
   three different end states per save.
 - Saves created before 2026-12-06 carry no `GameVersion`/`DataHash`, so a replay can diverge from how the game was
