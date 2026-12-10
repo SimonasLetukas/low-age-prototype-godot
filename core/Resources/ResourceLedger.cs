@@ -1,12 +1,7 @@
 using LowAgeCommon.Extensions;
-using LowAgeCore.Players;
 using LowAgeData;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Factions;
-using LowAgeData.Domain.Resources;
 
-namespace LowAgeCore.Resources;
+namespace LowAgeCore;
 
 /// <summary>
 /// <para>

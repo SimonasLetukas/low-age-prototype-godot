@@ -1,0 +1,127 @@
+using FluentAssertions;
+using LowAgeCommon;
+using MultipurposePathfinding;
+using Moq;
+
+namespace LowAgeTests.Core;
+
+using Target = LowAgeCore.Target;
+
+/// <summary>
+/// The core target ability: target area, marking its target, focus and execution of its effects on the target.
+/// </summary>
+public class TargetTests
+{
+    private static readonly EffectId Hit = new("test-hit");
+
+    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee,
+        CoreTestData.Revelators]);
+    private readonly EntityRegistry _registry = new();
+    private readonly TileGrid _grid = new(new Vector2Int(5, 5), CoreTestData.Blueprint.Tiles);
+    private readonly Mock<IEffectHost> _host = new();
+    private readonly EffectContext _effects;
+    private Player _perspective = CoreTestData.Uee;
+
+    public TargetTests()
+    {
+        var content = new Blueprint
+        {
+            Behaviours = CoreTestData.Blueprint.Behaviours,
+            Abilities = CoreTestData.Blueprint.Abilities,
+            Tiles = CoreTestData.Blueprint.Tiles,
+            Effects = [new Data.Damage(Hit, DamageType.Melee, new Data.Amount(3), target: Location.Entity)]
+        };
+        foreach (var position in IterateVector2Int.Positions(new Vector2Int(5, 5)))
+        {
+            _grid.AddGroundTile(position, TileId.Grass);
+            _grid.SetPoint(new Point { Id = position.X * 5 + position.Y, Position = position,
+                HighGroundAscensionLevel = 0, IsHighGround = false });
+        }
+        _effects = new EffectContext
+        {
+            Content = content, Resources = _resources,
+            Research = new ResearchState(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators]),
+            Entities = _registry, Tiles = _grid, MapSize = new Vector2Int(5, 5), Host = _host.Object
+        };
+    }
+
+    private LowAgeCore.Unit Place(Player player, int x, int y)
+    {
+        var unit = (LowAgeCore.Unit)_registry.Create(CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1),
+            player, Guid.NewGuid());
+        unit.PrimaryPosition = new Vector2Int(x, y);
+        unit.ForceCandidate(unit.PrimaryPosition, 1);
+        unit.TryPlace();
+        _grid.AddOccupation(unit);
+        return unit;
+    }
+
+    private Target Create(LowAgeCore.Unit owner, int range = 1)
+    {
+        owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
+        owner.ActionEconomy.Restore(TurnPhase.Planning);
+        return new Target(new Data.Target(new AbilityId("test-target"), TurnPhase.Planning, "Test", "", "",
+            new Circle(range), [Hit]), _resources)
+        {
+            Owner = owner,
+            Services = new AbilityServices
+            {
+                Resources = _resources,
+                Research = _effects.Research,
+                CurrentPhase = () => TurnPhase.Planning,
+                Effects = () => _effects,
+                Perspective = () => _perspective,
+                LoadingSavedGame = () => false,
+                TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
+            }
+        };
+    }
+
+    private static AbilityReservationResult ReservedFor(Player player) => new()
+    {
+        PlayerStableId = player.StableId, ActionWasReserved = true, ReservedConsumableResources = []
+    };
+
+    [Fact]
+    public void ValidateActivation_ShouldNeedTheTargetWithinItsArea()
+    {
+        var owner = Place(CoreTestData.Uee, 0, 0);
+        var near = Place(CoreTestData.Revelators, 1, 0);
+        var far = Place(CoreTestData.Revelators, 4, 4);
+        var sut = Create(owner);
+
+        sut.ValidateActivation(null, near, false, true, true).IsValid.Should().BeTrue();
+        sut.ValidateActivation(null, far, false, true, true).IsValid.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Focus_ShouldMarkItsTarget_UntilExecuted_ThenRunTheEffectsOnIt()
+    {
+        var owner = Place(CoreTestData.Uee, 0, 0);
+        var target = Place(CoreTestData.Revelators, 1, 0);
+        var sut = Create(owner);
+        sut.MarkTargeted(null, target);
+        var focus = sut.CreateFocus(null, target, ReservedFor(CoreTestData.Uee));
+        target.TargetedBy.Should().Contain(sut);
+
+        sut.IsPaymentComplete(focus).Should().BeTrue();
+        sut.Execute(focus);
+
+        target.TargetedBy.Should().BeEmpty();
+        _host.Verify(h => h.ReceiveDamage(target, owner, 3, DamageType.Melee, false, false, false), Times.Once);
+    }
+
+    [Fact]
+    public void OtherPlayersFocus_ShouldMarkItsTarget_WhenItsExecutionArrives()
+    {
+        var owner = Place(CoreTestData.Revelators, 0, 0);
+        var target = Place(CoreTestData.Uee, 1, 0);
+        var sut = Create(owner);
+        var focus = sut.CreateFocus(null, target, ReservedFor(CoreTestData.Revelators));
+
+        sut.IsPaymentComplete(focus);
+
+        target.TargetedBy.Should().Contain(sut, "the owner's peer marked it when activating; others mark it now");
+        sut.TargetsOf(focus).Entity.Should().BeSameAs(target);
+    }
+}
