@@ -1,7 +1,6 @@
 using System;
 using Godot;
 using System.Linq;
-using LowAgeData.Domain.Common;
 
 public partial class EntityPanel : Control
 {
