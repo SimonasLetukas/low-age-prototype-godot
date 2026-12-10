@@ -63,9 +63,9 @@ entity nodes or effect chains are in the app's `AbilityValidatorNode` (`Buildabl
 Effects are core classes named after their blueprints. `EffectChain` is an effect *chain* (history): an ability starts
 a chain; effects/behaviours extend it (behaviours keep it as `History`). `EffectChain.CreateEffect` is a `switch`
 mapping data type → core effect; the chain needs an `EffectContext` (`GameContext.Effects`: content, services, the
-entity registry, the tile grid, the map size and an `IEffectHost`). Operations that still go through entity nodes —
-the damage pipeline, heal notification, destroy, adding behaviour nodes, game lost — are done by the app's
-`EffectHost`; found targets are core targets, mapped to nodes with `CoreViews.ToNode()`.
+entity registry, the tile grid, the map size and an `IEffectHost`); the core `Game` owns it. Its operations (the
+damage pipeline, heal, destroy, adding behaviours) are done by the core `EffectHost` on core entities; views follow
+the core entities' events, and found targets map to nodes with `CoreViews.ToNode()`.
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|

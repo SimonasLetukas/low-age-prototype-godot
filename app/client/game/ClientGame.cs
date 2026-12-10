@@ -70,6 +70,7 @@ public partial class ClientGame : GameNode, IGameHost
         return new GameContext
         {
             Session = game,
+            Game = game,
             TurnFlow = game.Turns,
             Turns = map,
             Map = map,
@@ -214,8 +215,6 @@ public partial class ClientGame : GameNode, IGameHost
 
     #region IGameHost
 
-    IMapView IGameHost.MapView => _map;
-
     void IGameHost.OnMapCreated(MapCreatedEvent mapCreatedEvent)
     {
         MapLocation = mapCreatedEvent.MapLocation;
@@ -244,9 +243,9 @@ public partial class ClientGame : GameNode, IGameHost
 
     void IGameHost.OnUnitMoving(Core.Unit unit) => _map.OnUnitMoving(unit);
 
-    void IGameHost.PlaceEntity(EntityPlacedResponseEvent entityPlacedEvent)
+    void IGameHost.OnEntityPlaced(Core.Entity entity, bool shown)
     {
-        _map.Entities.HandleEvent(entityPlacedEvent);
+        _map.Entities.ShowPlaced(entity, shown);
         _map.OnEntityPlaced();
     }
 

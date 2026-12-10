@@ -35,6 +35,41 @@ public class Game : IGameSession
     /// <summary>The map; created when the game's map is (<see cref="CreateMap"/>).</summary>
     public GameMap? Map { get; private set; }
 
+    /// <summary>Shows the map's changes (given with the map).</summary>
+    public IMapView? MapView { get; private set; }
+
+    /// <summary>What effect chains of this game need (available once the map exists).</summary>
+    public EffectContext Effects => _effects ??= new EffectContext
+    {
+        Content = Content,
+        Resources = Resources,
+        Research = Research,
+        Entities = Entities,
+        Tiles = Map!.Grid,
+        MapSize = MapSize,
+        Host = new EffectHost(Content)
+    };
+
+    /// <summary>
+    /// Entities currently affected by each passive's periodic search (so passives of the same kind do not remove each
+    /// other's effects).
+    /// </summary>
+    public Dictionary<Passive, HashSet<Entity>> TrackedEntitiesByPassive { get; } = [];
+
+    /// <summary>What the actors' abilities need from this game.</summary>
+    public AbilityServices AbilityServices => _abilityServices ??= new AbilityServices
+    {
+        Resources = Resources,
+        Research = Research,
+        CurrentPhase = () => Turns.CurrentPhase,
+        Effects = () => Effects,
+        Perspective = () => Perspective,
+        LoadingSavedGame = () => LoadingSavedGame,
+        TrackedEntitiesByPassive = TrackedEntitiesByPassive
+    };
+
+    private EffectContext? _effects;
+    private AbilityServices? _abilityServices;
     private Func<IList<Actor>>? _getActorsSortedByInitiative;
 
     public Game(Data.Blueprint content, IReadOnlyList<Player> players, Player? perspective)
@@ -55,13 +90,30 @@ public class Game : IGameSession
                 .ToList(),
             () => Perspective?.StableId 
                   ?? throw new InvalidOperationException("A game without a perspective has no turn requests."));
+        Entities.EntityPlaced += OnEntityPlaced;
     }
 
-    public GameMap CreateMap(LowAgeCommon.Vector2Int size)
+    /// <summary>Creates the game's map, shown by the view.</summary>
+    public GameMap CreateMap(LowAgeCommon.Vector2Int size, IMapView view)
     {
         MapSize = size;
         Map = new GameMap(size, Content);
+        MapView = view;
         return Map;
+    }
+
+    /// <summary>
+    /// Creates an entity of the game (its views are created when it is added) and sets it up: an actor's abilities
+    /// and build progress, then its cost.
+    /// </summary>
+    public Entity CreateEntity(Data.Entity blueprint, Player player, Guid instanceId, IList<Payment> cost)
+    {
+        var entity = Entities.Create(blueprint, player, instanceId);
+        if (entity is Actor actor)
+            actor.Initialize(Content, AbilityServices);
+
+        entity.SetCost(cost);
+        return entity;
     }
 
     /// <summary>
@@ -88,7 +140,7 @@ public class Game : IGameSession
                     return true;
 
                 host.OnUnitMoving(unit);
-                Map!.MoveUnit(unit, unitMoved.Path, host.MapView);
+                Map!.MoveUnit(unit, unitMoved.Path, MapView!);
                 return true;
 
             case AbilityExecutionRequestedEvent abilityExecutionRequested:
@@ -100,7 +152,7 @@ public class Game : IGameSession
                 return true;
 
             case EntityPlacedResponseEvent entityPlaced:
-                host.PlaceEntity(entityPlaced);
+                PlaceEntity(entityPlaced, host);
                 return true;
 
             case PlanningPhaseEndedResponseEvent planningPhaseEnded:
@@ -129,6 +181,37 @@ public class Game : IGameSession
                 return false;
         }
     }
+
+    /// <summary>
+    /// The server confirmed an entity's placement: this peer's candidate is placed, or another player's entity is
+    /// created (with its cost and rotation) and placed where the server decided.
+    /// </summary>
+    private void PlaceEntity(EntityPlacedResponseEvent @event, IGameHost host)
+    {
+        var entity = Entities.GetById(@event.InstanceId);
+        var created = entity is null;
+        if (entity is not null)
+        {
+            entity.CreationToken = @event.CreationToken;
+        }
+        else
+        {
+            var blueprint = Content.Entities.Units.Cast<Data.Entity>()
+                .Concat(Content.Entities.Structures)
+                .First(x => x.Id.Equals(@event.BlueprintId));
+            var player = Players.First(p => p.StableId == @event.PlayerStableId);
+            entity = CreateEntity(blueprint, player, @event.InstanceId, @event.Cost);
+            if (entity is Actor actor)
+                actor.RotateTo(@event.ActorRotation);
+            entity.ForceCandidate(@event.MapPosition, @event.CreationToken);
+        }
+
+        var placed = entity.TryPlace();
+        host.OnEntityPlaced(entity, placed || created);
+    }
+
+    /// <summary>A placed entity occupies its tiles.</summary>
+    private void OnEntityPlaced(Entity entity) => MapView!.ShowOccupation(entity, Map!.AddOccupation(entity));
 
     /// <summary>
     /// Executes the focus of the source actor's ability, then acknowledges the execution (the server waits for every

@@ -14,6 +14,25 @@ public class GameApplyTests
     private readonly Game _sut = new(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators],
         CoreTestData.Uee);
     private readonly FakeHost _host = new();
+    private readonly FakeMapView _view = new();
+
+    public GameApplyTests()
+    {
+        var map = _sut.CreateMap(new Vector2Int(3, 3), _view);
+        var tiles = IterateVector2Int.Positions(new Vector2Int(3, 3))
+            .Select(position => (position, TileId.Grass))
+            .ToList();
+        foreach (var (position, tile) in tiles)
+            map.Grid.AddGroundTile(position, tile);
+
+        var finished = false;
+        map.Pathfinding.FinishedInitializing += () => finished = true;
+        map.InitializePathfinding(tiles);
+        for (var i = 0; i < 10_000 && finished is false; i++)
+            map.Pathfinding.IterateInitialization(0.01);
+        foreach (var point in map.Pathfinding.GetTerrainPoints())
+            map.Grid.SetPoint(point);
+    }
 
     private LowAgeCore.Unit PlacedUnit(Player player, int health = 10, int meleeAttack = 0)
     {
@@ -118,6 +137,30 @@ public class GameApplyTests
     }
 
     [Fact]
+    public void EntityPlaced_ShouldCreateAnotherPlayersEntity_FaceItsRotation_AndPlaceIt()
+    {
+        var blueprint = CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1);
+        var instanceId = Guid.NewGuid();
+
+        _sut.Apply(new EntityPlacedResponseEvent
+        {
+            BlueprintId = blueprint.Id, MapPosition = new Vector2Int(1, 1), Cost = [], InstanceId = instanceId,
+            ActorRotation = IsometricRotation.TopLeft, PlayerStableId = CoreTestData.Revelators.StableId,
+            CreationToken = 7
+        }, _host).Should().BeTrue();
+
+        var entity = (LowAgeCore.Unit)_sut.Entities.GetById(instanceId)!;
+        entity.Player.Should().Be(CoreTestData.Revelators);
+        entity.Rotation.Should().Be(IsometricRotation.TopLeft);
+        entity.CreationToken.Should().Be(7);
+        entity.PrimaryPosition.Should().Be(new Vector2Int(1, 1));
+        entity.Lifecycle.IsCompleted.Should().BeTrue("an entity without a cost is placed complete");
+        _sut.Map!.Grid.GetTile(new Vector2Int(1, 1), false)!.GetOccupants().Should().Equal(entity);
+        _view.Log.Should().Equal("occupied 1");
+        _host.Log.Should().Equal("placed True");
+    }
+
+    [Fact]
     public void GameLost_ShouldDefeatThePlayer_DestroyTheirEntities_AndTellTheHost()
     {
         var own = PlacedUnit(CoreTestData.Revelators);
@@ -186,11 +229,10 @@ public class GameApplyTests
     private class FakeHost : IGameHost
     {
         public List<string> Log { get; } = [];
-        public IMapView MapView => throw new NotSupportedException();
         public void OnMapCreated(MapCreatedEvent @event) => Log.Add("map");
         public void OnInitializationCompleted(InitializationCompletedEvent @event) => Log.Add("initialized");
         public void OnUnitMoving(LowAgeCore.Unit unit) => Log.Add("moving");
-        public void PlaceEntity(EntityPlacedResponseEvent @event) => Log.Add("placed");
+        public void OnEntityPlaced(LowAgeCore.Entity entity, bool shown) => Log.Add($"placed {shown}");
         public void Send(IGameEvent gameEvent) => Log.Add($"sent {gameEvent.GetType().Name}");
         public void OnGameLost(GameLostEvent @event) => Log.Add("lost");
     }

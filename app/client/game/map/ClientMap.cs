@@ -66,7 +66,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		Entities.NewPositionOccupied += OnEntitiesNewPositionOccupied;
 		_tileMap.FinishedInitialInitializing += OnTileMapFinishedInitialInitializing;
 		_tileMap.FinishedPointInitialization += OnTileMapFinishedPointInitialization;
-		Game.Entities.EntityPlaced += OnCoreEntityPlaced;
 		Game.Entities.EntityDestroyed += OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
 	}
@@ -80,7 +79,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		// ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
 		if (_gameMap is not null)
 			Pathfinding.FinishedInitializing -= OnPathfindingFinishedInitializing;
-		Game.Entities.EntityPlaced -= OnCoreEntityPlaced;
 		Game.Entities.EntityDestroyed -= OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
 		
@@ -100,7 +98,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_startingPositions = @event.StartingPositions[_currentPlayer.StableId];
 
 		Position = new Vector2(((float)Mathf.Max(_mapSize.X, _mapSize.Y) * Constants.TileWidth) / 2, Position.Y);
-		_gameMap = Game.CreateMap(_mapSize);
+		_gameMap = Game.CreateMap(_mapSize, this);
 		Pathfinding.FinishedInitializing += OnPathfindingFinishedInitializing;
 		_tileMap.Initialize(_gameMap, @event.Tiles);
 
@@ -920,10 +918,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		else
 			_tileMap.Elevatable.ClearAvailableTiles(true);
 	}
-
-	private void OnCoreEntityPlaced(Core.Entity entity) => OnEntityPlaced(entity.ToNode());
-
-	private void OnEntityPlaced(EntityNode entity) => AddOccupation(entity);
 
 	private void OnEntitiesMovementFinished(EntityNode entity)
 	{

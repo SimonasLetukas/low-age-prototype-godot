@@ -57,55 +57,8 @@ public partial class Behaviours : Node2D
             .ToList()
         : [];
 
-    public void AddOnBuildBehaviours(IEnumerable<PassiveNode> passiveAbilities)
-    {
-        foreach (var passive in passiveAbilities)
-        {
-            var onBuildBehaviourId = passive.GetOnBuildBehaviourOrDefault();
-            
-            if (onBuildBehaviourId is null)
-                continue;
-
-            AddOnBuildBehaviour(onBuildBehaviourId);
-        }
-    }
-
-    public void AddOnBuildBehaviour(BehaviourId onBuildBehaviourId)
-    {
-        var allBehaviours = ContentData.Instance.Blueprint.Behaviours;
-        var blueprint = allBehaviours.FirstOrDefault(x => x.Id.Equals(onBuildBehaviourId));
-        if (blueprint is not Buildable buildable)
-            return;
-        
-        Parent.Entity.ApplyBehaviour(new Buildable<Core.Ability>(buildable, Parent.Context.Resources), null, false);
-    }
-
-    public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, EffectChain history)
-    {
-        var allBehaviours = ContentData.Instance.Blueprint.Behaviours;
-        foreach (var behaviourBlueprint in allBehaviours.Join(behaviourIds.Distinct(), ability => ability.Id, 
-                     id => id, (ability, id) => ability))
-        {
-            AddBehaviour(behaviourBlueprint, history);
-        }
-    }
-
-    public void AddBehaviour(BehaviourId behaviourId, EffectChain history)
-    {
-        var allBehaviours = ContentData.Instance.Blueprint.Behaviours;
-        var behaviourBlueprint = allBehaviours.FirstOrDefault(x => x.Id.Equals(behaviourId));
-        AddBehaviour(behaviourBlueprint, history);
-    }
-
-    /// <b>Avoid calling directly</b>, use other overloads instead. Method is public to make automated testing easier.
-    public void AddBehaviour(Data.Behaviour behaviourBlueprint, EffectChain history)
-    {
-        var behaviour = Core.Behaviour.Create(behaviourBlueprint);
-        if (behaviour is null)
-            return;
-        
-        Parent.Entity.ApplyBehaviour(behaviour, history, true);
-    }
+    /// <summary>The view of a core behaviour on the entity (none once it ended).</summary>
+    public BehaviourNode? ViewOf(Core.Behaviour behaviour) => _nodes.GetValueOrDefault(behaviour);
 
     private void OnBehaviourAttached(Core.Behaviour behaviour)
     {

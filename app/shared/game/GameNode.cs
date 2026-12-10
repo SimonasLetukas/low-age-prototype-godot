@@ -83,6 +83,7 @@ public partial class GameNode : Node2D
     protected virtual GameContext CreateContext(Core.Game game) => new()
     {
         Session = game,
+        Game = game,
         TurnFlow = game.Turns,
         Turns = GetNode<Map>(nameof(Map)),
         Resources = game.Resources,

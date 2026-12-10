@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon;
+using LowAgeCommon.Extensions;
 
 namespace LowAgeCore;
 
@@ -27,6 +28,9 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// attack previews. Set by whoever knows the actor's passive abilities.
     /// </summary>
     public Func<AttackType, Actor, int>? SimulateOnHitDamage { get; set; }
+
+    /// <summary>The actor turned clockwise.</summary>
+    public event Action<Actor> Rotated = delegate { };
 
     /// <summary>An ability was added to the actor.</summary>
     public event Action<Ability> AbilityAdded = delegate { };
@@ -60,7 +64,47 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         };
     }
 
-    public virtual void RotateClockwise() => Rotation = Rotation.RotatedClockwise();
+    public virtual void RotateClockwise()
+    {
+        Rotation = Rotation.RotatedClockwise();
+        Rotated(this);
+    }
+
+    /// <summary>Turns clockwise until the actor faces the rotation.</summary>
+    public void RotateTo(IsometricRotation rotation)
+    {
+        var turns = Rotation.CountTo(rotation);
+        for (var i = 0; i < turns; i++)
+            RotateClockwise();
+    }
+
+    /// <summary>
+    /// Sets the actor up once created: its abilities, the buildables of its passives' on-build behaviours, its build
+    /// progress (the first buildable) and its ability actions per phase (one where it has abilities for the phase).
+    /// </summary>
+    public void Initialize(Blueprint content, AbilityServices services)
+    {
+        PopulateAbilities(Blueprint.Abilities, content, services);
+
+        foreach (var passive in _abilities.OfType<Passive>())
+        {
+            if (passive.OnBuildBehaviour is { } onBuildBehaviour)
+                AddOnBuildBehaviour(onBuildBehaviour, content, services.Resources);
+        }
+
+        CreationProgress = Behaviours.OfType<Buildable<Ability>>().FirstOrDefault();
+        ActionEconomy.Config.MaxAbilitiesInActionPhase = 
+            _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Action)) ? 1 : 0;
+        ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 
+            _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Planning)) ? 1 : 0;
+    }
+
+    /// <summary>Being built, the actor starts with minimal vitals that grow with the build progress.</summary>
+    public override void SetCost(IList<Payment> cost)
+    {
+        base.SetCost(cost);
+        Stats.SetStartingVitals(Lifecycle.HasCost);
+    }
 
     /// <summary>
     /// The actor's birth: its buildables are taken off, its creation progress cleared, its base vision restored and its

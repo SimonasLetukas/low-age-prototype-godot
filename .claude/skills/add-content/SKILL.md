@@ -34,7 +34,7 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
 ## 2. Runtime (`app/shared/game/...`)
 
 - New effect type: core `Xxx : Effect` (`core/Effects`, named after its blueprint) + case in
-  `EffectChain.CreateEffect`; operations on entity nodes go through `IEffectHost` (app `EffectHost`).
+  `EffectChain.CreateEffect`; operations on entities go through `IEffectHost` (core `EffectHost`).
 - New behaviour type: core `Xxx : Behaviour` (rules; override `Start`/`End`) + case in `Behaviour.Create`, then the view
   `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild` factory + case in `Behaviours.OnBehaviourAttached`
   (engine-side work in `OnStarted()`).

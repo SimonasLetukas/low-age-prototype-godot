@@ -412,22 +412,13 @@ public partial class Entities : Node2D, IEntityQueries
         }
     }
 
-    public void HandleEvent(EntityPlacedResponseEvent @event)
+    /// <summary>
+    /// The core placed an entity the server confirmed: shows it where it stands.
+    /// </summary>
+    public void ShowPlaced(Core.Entity core, bool shown)
     {
-        var entity = GetEntityByInstanceId(@event.InstanceId);
-        if (entity != null)
-        {
-            entity.CreationToken = @event.CreationToken;
-            PlaceEntity(entity, false);
-            return;
-        }
-        
-        var entityBlueprint = ContentData.Instance.GetEntityBlueprintById(@event.BlueprintId);
-        var player = Players.Instance.GetByStableId(@event.PlayerStableId);
-        entity = InstantiateEntity(entityBlueprint, player, @event.Cost, @event.InstanceId);
-        entity.ForcePlace(@event);
-        
-        NewPositionOccupied(entity);
+        if (shown)
+            NewPositionOccupied(core.ToNode());
     }
 
     public EntityNode? PlaceEntity()
@@ -454,7 +445,8 @@ public partial class Entities : Node2D, IEntityQueries
         var playerId = Players.Instance.Current;
         var entity = InstantiateEntity(entityBlueprint, playerId, []);
         entity.EntityPrimaryPosition = mapPosition;
-        entity.Behaviours.AddOnBuildBehaviour(BehaviourId.Shared.StartingEntityBuildable);
+        entity.Entity.AddOnBuildBehaviour(BehaviourId.Shared.StartingEntityBuildable, _context.Game.Content, 
+            _context.Resources);
         entity.DeterminePlacementValidity(false, false);
         if (entity is ActorNode actor)
             actor.SetActorRotation(rotation);
@@ -488,14 +480,8 @@ public partial class Entities : Node2D, IEntityQueries
         return entity;
     }
 
-    private static bool TryPlaceEntity(EntityNode entity, bool placeAsCandidate)
-    {
-        var placedSuccessfully = placeAsCandidate 
-            ? entity.SetAsCandidate() 
-            : entity.Place();
-        
-        return placedSuccessfully;
-    }
+    private static bool TryPlaceEntity(EntityNode entity, bool placeAsCandidate) 
+        => placeAsCandidate && entity.SetAsCandidate();
 
     /// <summary>
     /// Creates a core entity of the game; its view is created when the registry adds it
@@ -504,12 +490,8 @@ public partial class Entities : Node2D, IEntityQueries
     private EntityNode InstantiateEntity(Data.Entity entityBlueprint, Player player, IList<Payment> cost, 
         Guid? instanceId = null)
     {
-        var core = _context.EntityRegistry.Create(entityBlueprint, player, instanceId ?? Guid.NewGuid());
-        var entity = _entitiesByIds[core.InstanceId];
-
-        entity.SetCost(cost);
-        
-        return entity;
+        var core = _context.Game.CreateEntity(entityBlueprint, player, instanceId ?? Guid.NewGuid(), cost);
+        return _entitiesByIds[core.InstanceId];
     }
 
     private void OnEntityAdded(Core.Entity core)

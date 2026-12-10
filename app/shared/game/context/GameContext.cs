@@ -22,21 +22,19 @@ public sealed class GameContext
     /// </summary>
     public EntityRegistry EntityRegistry { get; init; } = new();
 
-    /// <summary>
-    /// What core effect chains of this game need (created on first use, once the map exists).
-    /// </summary>
-    public EffectContext Effects => _effects ??= new EffectContext
+    /// <summary>The core game (its state and rules, from this peer's perspective).</summary>
+    public Core.Game Game
     {
-        Content = ContentData.Instance.Blueprint,
-        Resources = Resources,
-        Research = Research,
-        Entities = EntityRegistry,
-        Tiles = _map?.Grid!,
-        MapSize = Session.MapSize,
-        Host = new EffectHost()
-    };
+        get => _game ?? throw new InvalidOperationException($"{nameof(GameContext)} has no core game.");
+        init => _game = value;
+    }
 
-    private EffectContext? _effects;
+    private readonly Core.Game? _game;
+
+    /// <summary>
+    /// What core effect chains of this game need (the core game's, available once the map exists).
+    /// </summary>
+    public EffectContext Effects => Game.Effects;
 
     /// <summary>
     /// The game's core turn flow: turn and phase, the initiative queue and their notifications.
@@ -65,7 +63,7 @@ public sealed class GameContext
     /// Entities currently affected by each passive ability's periodic search (to avoid removing effects that another
     /// passive also applies).
     /// </summary>
-    public Dictionary<Core.Passive, HashSet<Core.Entity>> TrackedEntitiesByPassiveAbility { get; } = [];
+    public Dictionary<Core.Passive, HashSet<Core.Entity>> TrackedEntitiesByPassiveAbility => Game.TrackedEntitiesByPassive;
 
     private readonly ITurnQueries? _turns;
     private readonly IEntityQueries? _entities;

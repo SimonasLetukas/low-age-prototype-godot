@@ -61,19 +61,10 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public string? SpriteLocation => Blueprint.Sprite;
     public bool CanBePlaced => Lifecycle.CanBePlaced;
     public bool HasCost => Lifecycle.HasCost;
-    public BuildableNode? CreationProgress
-    {
-        get => _creationProgress;
-        protected set
-        {
-            _creationProgress = value;
-            Entity.CreationProgress = value?.Progress;
-        }
-    }
-    private BuildableNode? _creationProgress;
-
-    /// <summary>Forgets the build progress view (the core entity already cleared its creation progress).</summary>
-    protected void ClearCreationProgressView() => _creationProgress = null;
+    /// <summary>The view of the core entity's build progress (none once completed or without a cost).</summary>
+    public BuildableNode? CreationProgress => Entity.CreationProgress is { } progress 
+        ? Behaviours.ViewOf(progress) as BuildableNode 
+        : null;
     public Behaviours Behaviours { get; protected set; } = null!;
     public bool IsBeingDestroyed => Lifecycle.IsBeingDestroyed;
     public EntityLifecycle Lifecycle => Entity.Lifecycle;
@@ -128,6 +119,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         if (Entity is not null)
             Entity.Destroyed -= OnEntityDestroyed;
             Entity.Completed -= OnEntityCompleted;
+            Entity.Placing -= OnEntityPlacing;
+            Entity.Placed -= OnEntityPlaced;
         
         base._ExitTree();
     }
@@ -138,6 +131,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         CoreViews.Register(Entity, this);
         Entity.Destroyed += OnEntityDestroyed;
         Entity.Completed += OnEntityCompleted;
+        Entity.Placing += OnEntityPlacing;
+        Entity.Placed += OnEntityPlaced;
         Behaviours.Initialize(Entity);
         BlueprintId = Blueprint.Id;
         DisplayName = blueprint.DisplayName;
@@ -224,25 +219,10 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     public bool IsCandidate() => Lifecycle.IsCandidate;
 
-    public virtual void ForcePlace(EntityPlacedResponseEvent @event)
-    {
-        Entity.ForceCandidate(@event.MapPosition, @event.CreationToken);
+    /// <summary>The core entity is about to be placed: shown to its own player.</summary>
+    private void OnEntityPlacing(Core.Entity entity) => Visible = Player.Equals(Context.Session.Perspective);
 
-        Place();
-    }
-
-    public bool Place()
-    {
-        if (Lifecycle.IsReadyToBePlaced)
-            Visible = Player.Equals(Context.Session.Perspective);
-        
-        if (Entity.TryPlace() is false)
-            return false;
-        
-        UpdateVisuals();
-        
-        return true;
-    }
+    private void OnEntityPlaced(Core.Entity entity) => UpdateVisuals();
     
     /// <summary>
     /// The core entity completed: shows it.
@@ -251,17 +231,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     
     public bool IsCompleted() => Lifecycle.IsCompleted;
 
-    public virtual void SetCost(IList<Payment> cost)
-    {
-        if (cost.IsEmpty() || CreationProgress is null)
-        {
-            Lifecycle.RemoveCost();
-            CreationProgress = null;
-            return;
-        }
-        
-        CreationProgress.SetTotalCost(cost);
-    }
     
 
     /// <summary>

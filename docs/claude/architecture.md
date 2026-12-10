@@ -29,7 +29,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 
 `GameContext` (`app/shared/game/context/`) holds one game's services — `IGameSession` (the core `Game`), `ITurnQueries` (`Map`),
 `IEntityQueries` (`Entities`), `IMapQueries` (`ClientMap`), `IResourceService` (`ResourceLedger`, core),
-`IResearchService` (`ResearchState`, core) — plus per-game state (`TrackedEntitiesByPassiveAbility`). Created in `GameNode._EnterTree` (before children
+`IResearchService` (`ResearchState`, core) — plus the core `Game` itself (`Game`: effects, tracked entities by passive). Created in `GameNode._EnterTree` (before children
 are readied) and dropped with the game; client-only services throw on the server. `GameNode` is the composition root: it creates the core
 `Game` (`GameNode.Game`: session facts, the perspective — the local player on a client, none on the server —, players,
 `ResourceLedger`, `ResearchState` and `EntityRegistry`, from the `ContentData` blueprint + `Players`), builds the context from it
@@ -75,8 +75,8 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   live ones run. The server still executes its (coordination-only) events immediately on receipt.
 - Clients apply events through the core **`Game.Apply(event, host)`**, a `switch` on event type that applies the core
   rules itself (turn events incl. cancelling rejected candidates, attacks, unit moves, seed/game id) and hands the
-  parts that are not core yet to its `IGameHost` (`ClientGame`: map/view creation, initialization extras, placement
-  completion, ability execution, game lost). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
+  parts that are not core yet to its `IGameHost` (`ClientGame`: map/view creation, initialization extras, showing
+  placed entities and a lost game, sending new events such as ability execution acknowledgements). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
   **A new event type must be added to whichever needs it** (both, often).
 - Server-originated events (e.g. `MapCreatedEvent`, `EntityPlacedResponseEvent`, `ActionPhaseStartedEvent`) go through
   `ServerGame.OnRegisterServerEvent`, same pipeline.
@@ -299,7 +299,7 @@ Plan / status:
   - ✔ step 4b, effects: core `EffectChain` and `Effect` → `Damage`, `Heal`, `Destroy`, `ModifyPlayer`,
     `ApplyBehaviour`, `Search` (`core/Effects`; targeting by location, filters, validation, searches over the tile
     grid and registry, amount resolution via `EffectChain.StatsAt`). Node-based operations go through
-    `IEffectHost` (app `EffectHost`); `CoreViews` maps core entities/tiles back to their nodes. Core `Entity`
+    `IEffectHost` (now the core `EffectHost`); `CoreViews` maps core entities/tiles back to their nodes. Core `Entity`
     equality and hash are by instance id (like the nodes), so sets of entities iterate in the same order on every
     peer. The app's `Effects`, `*Node` effects and `AmountNode` were removed; behaviours keep the core chain as
     `History`.
@@ -433,6 +433,16 @@ Plan / status:
     activates its passives' on-birth effects. The actor follows its creation progress (vitals grow with each step,
     it completes with it). `EntityNode`/`ActorNode` only show it (`OnEntityCompleted`); `BuildableNode` no longer
     forwards progress events.
+  - ✔ abilities and losing applied by the core game: `Game.Apply` executes an ability's focus on the source actor's
+    core ability (`Ability.Execute`) and acknowledges it through `IGameHost.Send`; a `GameLostEvent` marks the player
+    defeated and destroys their entities (the host reveals the rest and shows the end).
+  - ✔ entity creation and placement in the core game: `Game.CreateEntity` creates the entity, sets an actor up
+    (`Actor.Initialize`: abilities, on-build buildables, build progress, ability actions per phase) and sets its
+    cost (`Entity.SetCost`; actors start with minimal vitals when built); `Game.Apply` places confirmed entities
+    (another player's are created, rotated with `Actor.RotateTo` and forced as candidates) and the game occupies the
+    tiles of placed entities (`IMapView` given with `Game.CreateMap`). The game owns the `EffectContext` (core
+    `EffectHost`) and the ability services; entity nodes follow `Entity.Placing`/`Placed`/`Actor.Rotated` and read
+    their build progress view from the core's (`Behaviours.ViewOf`).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

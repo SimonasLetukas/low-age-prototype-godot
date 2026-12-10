@@ -72,6 +72,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
             actor.Stats.Updated -= OnStatUpdated;
             actor.SimulateOnHitDamage = null;
             actor.ModificationFlagsChanged -= OnModificationFlagsChanged;
+            actor.Rotated -= OnActorRotated;
         }
         
         base._ExitTree();
@@ -82,22 +83,9 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
         Abilities.Initialize(Actor);
-        Actor.PopulateAbilities(Blueprint.Abilities, ContentData.Instance.Blueprint, new AbilityServices
-        {
-            Resources = Context.Resources,
-            Research = Context.Research,
-            CurrentPhase = () => Context.Turns.CurrentPhase,
-            Effects = () => Context.Effects,
-            Perspective = () => Context.Session.Perspective,
-            LoadingSavedGame = () => Context.Session.LoadingSavedGame,
-            TrackedEntitiesByPassive = Context.TrackedEntitiesByPassiveAbility
-        });
-        Behaviours.AddOnBuildBehaviours(Abilities.GetPassives());
-        CreationProgress = Behaviours.GetBuildables().FirstOrDefault();
-        ActionEconomy.Config.MaxAbilitiesInActionPhase = Abilities.GetForActionPhase().Any() ? 1 : 0;
-        ActionEconomy.Config.MaxAbilitiesInPlanningPhase = Abilities.GetForPlanningPhase().Any() ? 1 : 0;
         
         StatBlock.Updated += OnStatUpdated;
+        Actor.Rotated += OnActorRotated;
         Actor.SimulateOnHitDamage = SimulateOnHitDamage;
         Actor.ModificationFlagsChanged += OnModificationFlagsChanged;
         
@@ -111,29 +99,9 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         _shields.Visible = to && HasShields;
     }
 
-    public override void ForcePlace(EntityPlacedResponseEvent @event)
-    {
-        SetActorRotation(@event.ActorRotation);
-        base.ForcePlace(@event);
-    }
-
     /// <summary>
     /// The core actor was born: its build progress view is gone.
     /// </summary>
-    protected override void OnEntityCompleted(Core.Entity entity)
-    {
-        base.OnEntityCompleted(entity);
-        ClearCreationProgressView();
-    }
-
-    public override void SetCost(IList<Payment> cost)
-    {
-        base.SetCost(cost);
-        
-        StatBlock.SetStartingVitals(HasCost);
-        
-        UpdateVitalsValuesForDisplay();
-    }
 
     public bool IsOriginallyFrom(FactionId faction) => Blueprint.OriginalFaction.Equals(faction);
 
@@ -159,9 +127,10 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         => (attackType.Equals(AttackType.Melee) && ActionEconomy.CanMeleeAttack) 
            || (attackType.Equals(AttackType.Ranged) && ActionEconomy.CanRangedAttack);
 
-    public void Rotate()
+    public void Rotate() => Actor.RotateClockwise();
+
+    private void OnActorRotated(Core.Actor actor)
     {
-        Actor.RotateClockwise();
         OnRotated();
 
         UpdateSprite();
@@ -170,12 +139,7 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
 
     protected virtual void OnRotated() { }
 
-    public void SetActorRotation(IsometricRotation targetRotation)
-    {
-        var startingRotation = ActorRotation;
-        for (var r = 0; r < startingRotation.CountTo(targetRotation); r++)
-            Rotate();
-    }
+    public void SetActorRotation(IsometricRotation targetRotation) => Actor.RotateTo(targetRotation);
 
     public virtual List<Tiles.TileInstance> GetMeleeAttackTargetTiles(Vector2Int mapSize, 
         IEnumerable<Point> availablePoints) 

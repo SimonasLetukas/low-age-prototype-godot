@@ -17,6 +17,9 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// </summary>
     public event Action<Entity, Entity?, bool> Destroyed = delegate { };
 
+    /// <summary>The entity is about to be placed on the map.</summary>
+    public event Action<Entity> Placing = delegate { };
+
     /// <summary>The entity was placed on the map.</summary>
     public event Action<Entity> Placed = delegate { };
 
@@ -74,6 +77,51 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     };
 
     public void AddBehaviour(Behaviour behaviour) => _behaviours.Add(behaviour);
+
+    /// <summary>
+    /// Puts the behaviours (each once, in the content's order) on the entity, as applied by an effect chain; types
+    /// that are not implemented yet are skipped.
+    /// </summary>
+    public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, EffectChain history, Blueprint content)
+    {
+        foreach (var blueprint in content.Behaviours.Join(behaviourIds.Distinct(), behaviour => behaviour.Id,
+                     id => id, (behaviour, _) => behaviour))
+        {
+            var behaviour = Behaviour.Create(blueprint);
+            if (behaviour is null)
+                continue;
+
+            ApplyBehaviour(behaviour, history, true);
+        }
+    }
+
+    /// <summary>
+    /// Puts a buildable on the entity when it is built (other on-build behaviour types are not implemented).
+    /// </summary>
+    public void AddOnBuildBehaviour(BehaviourId behaviourId, Blueprint content, IResourceService resources)
+    {
+        var blueprint = content.Behaviours.FirstOrDefault(x => x.Id.Equals(behaviourId));
+        if (blueprint is not Data.Buildable buildable)
+            return;
+
+        ApplyBehaviour(new Buildable<Ability>(buildable, resources), null, false);
+    }
+
+    /// <summary>
+    /// The entity's cost: being built pays it over time; without a cost (or a build progress) the entity is placed
+    /// complete.
+    /// </summary>
+    public virtual void SetCost(IList<Payment> cost)
+    {
+        if (cost.Count == 0 || CreationProgress is null)
+        {
+            Lifecycle.RemoveCost();
+            CreationProgress = null;
+            return;
+        }
+
+        CreationProgress.SetTotalCost(cost);
+    }
 
     /// <summary>
     /// The entity's build progress while it is being built (none once completed, or for an entity without cost).
@@ -197,6 +245,7 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
             return false;
         }
 
+        Placing(this);
         Lifecycle.MarkPlaced();
         Placed(this);
 

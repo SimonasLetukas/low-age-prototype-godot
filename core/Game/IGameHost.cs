@@ -6,9 +6,6 @@ namespace LowAgeCore;
 /// </summary>
 public interface IGameHost
 {
-    /// <summary>Shows the map's changes (available once the map is created).</summary>
-    IMapView MapView { get; }
-
     /// <summary>The map was created: creates it (<see cref="Game.CreateMap"/>) and its views.</summary>
     void OnMapCreated(MapCreatedEvent @event);
 
@@ -18,8 +15,11 @@ public interface IGameHost
     /// <summary>The unit is about to move (e.g. to stop showing it as selected).</summary>
     void OnUnitMoving(Unit unit);
 
-    /// <summary>Places (or creates and places) the entity the server confirmed.</summary>
-    void PlaceEntity(EntityPlacedResponseEvent @event);
+    /// <summary>
+    /// The server confirmed an entity's placement; shown at its position when placed, or when it was created by the
+    /// confirmation (another player's entity).
+    /// </summary>
+    void OnEntityPlaced(Entity entity, bool shown);
 
     /// <summary>Shows that a player lost (the core already destroyed their entities).</summary>
     void OnGameLost(GameLostEvent @event);
