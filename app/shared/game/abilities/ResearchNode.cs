@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -6,10 +7,7 @@ using LowAgeCommon.Extensions;
 using Newtonsoft.Json;
 using ResearchAbility = LowAgeData.Research;
 
-public partial class ResearchNode : ActiveAbilityNode<
-        ResearchNode.ActivationRequest, 
-        ResearchNode.PreProcessingResult, 
-        ResearchFocus>,
+public partial class ResearchNode : ActiveAbilityNode<ResearchRequest, ResearchFocus>,
     INodeFromBlueprint<ResearchAbility>, IAbilityHasSelection
 {
     private const string ScenePath = @"res://app/shared/game/abilities/ResearchNode.tscn";
@@ -135,65 +133,22 @@ public partial class ResearchNode : ActiveAbilityNode<
         
         return (item.ResearchNeeded.Any() && researchEnabled) || alreadyExists;
     }
-    
-    protected override void CancelActivation(ActivationRequest request)
+
+    protected override ResearchRequest ToCoreRequest(IAbilityActivationRequest request) => request switch
     {
-        var focus = FocusQueue.FirstOrDefault();
-        
-        if (Log.VerboseDebugEnabled)
-            Log.Info(nameof(ResearchNeeded), nameof(CancelActivation), 
-                $"Found focus '{JsonConvert.SerializeObject(focus)}'.");
-        
-        if (focus is not null)
+        ActivationRequest r => new ResearchRequest
         {
-            if (focus.NonConsumableResourcesPaidSoFar.IsEmpty()) 
-                RefundResources(ConsumableCost);
-            
-            RemoveFocus(focus);
-        }
-        
-        if (FocusQueue.IsEmpty())
-            RefundAction();
-    }
-
-    protected override ValidationResult ValidateActivation(ActivationRequest request) 
-        => Research.ValidateActivation(request.ResearchId, request.IsRequeued, request.UseConsumableResources, 
-            CasterConsumesAction);
-
-    protected override IList<Payment> ReserveResources(ActivationRequest request) 
-        => Research.ReserveResources(request.ResearchId, request.UseConsumableResources);
-
-    protected override PreProcessingResult CreatePreProcessingResult(ActivationRequest request,
-        AbilityReservationResult reservation) => new()
-    {
-        Reservation = reservation
+            IsRequeued = r.IsRequeued,
+            UseConsumableResources = r.UseConsumableResources,
+            ResearchId = r.ResearchId
+        },
+        _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
     };
 
-    protected override ResearchFocus CreateFocus(ActivationRequest activationRequest, 
-        PreProcessingResult? preProcessingResult) 
-        => Research.CreateFocus(activationRequest.ResearchId, preProcessingResult!.Reservation!);
-
-    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(ResearchFocus focus) 
-        => Research.PayAndCheckCompleted(focus);
-    
-    protected override void ExecuteFocus(ResearchFocus focus) => Research.Execute(focus);
-    
-    protected override ActivationRequest ToActivationRequest(ResearchFocus focus, bool forRequeue) => new()
-    {
-        IsRequeued = forRequeue,
-        UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any(),
-        ResearchId = focus.ResearchId
-    };
-
-    public class ActivationRequest : IConsumableAbilityActivationRequest
+    public class ActivationRequest : IAbilityActivationRequest
     {
         public bool IsRequeued { get; init; }
         public required bool UseConsumableResources { get; init; }
         public required ResearchId ResearchId { get; init; }
-    }
-
-    public class PreProcessingResult : IActiveAbilityActivationPreProcessingResult
-    {
-        public AbilityReservationResult? Reservation { get; init; } = null!;
     }
 }

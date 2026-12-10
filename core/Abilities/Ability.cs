@@ -30,6 +30,7 @@ public class Ability : IClassFromBlueprint<Data.Ability>
         Data.Research research => new Research(research, resources),
         Data.Build build => new Build(build, resources),
         Data.Passive passive => new Passive(passive, resources),
+        Data.Toggle toggle => new Toggle(toggle, resources),
         _ => new Ability(blueprint, resources)
     };
 
@@ -41,7 +42,7 @@ public class Ability : IClassFromBlueprint<Data.Ability>
         NonConsumableCost = resources.GetNonConsumableResources(blueprint.Cost);
     }
 
-    public void SetDisabled(bool disabled) => Disabled = disabled;
+    public virtual void SetDisabled(bool disabled) => Disabled = disabled;
 
     public void StartCooldown() => Cooldown.ResetDuration();
 

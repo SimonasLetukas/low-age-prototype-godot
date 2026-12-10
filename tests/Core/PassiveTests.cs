@@ -80,10 +80,18 @@ public class PassiveTests
         var owner = Place(CoreTestData.Uee, 0, 0);
         var target = Place(CoreTestData.Revelators, 1, 0);
         var sut = Create(owner);
+        var requested = new List<PassiveFocus>();
+        sut.ExecutionRequested += requested.Add;
 
-        sut.OnAttackExecuted(AttackType.Melee, target).Should().ContainSingle()
-            .Which.Effect.Should().Be(Hit);
-        sut.OnAttackExecuted(AttackType.Ranged, target).Should().BeEmpty();
+        sut.OnAttackExecuted(AttackType.Ranged, target);
+        requested.Should().BeEmpty();
+
+        sut.OnAttackExecuted(AttackType.Melee, target);
+        requested.Should().ContainSingle().Which.EffectToExecute.Should().Be(Hit);
+        sut.FocusQueue.Should().ContainSingle("queued until its execution arrives");
+
+        sut.OnExecutionRequested(requested[0]);
+        sut.FocusQueue.Should().BeEmpty();
     }
 
     [Fact]
@@ -92,19 +100,26 @@ public class PassiveTests
         var owner = Place(CoreTestData.Uee, 0, 0);
         var target = Place(CoreTestData.Revelators, 1, 0);
         var sut = Create(owner, onBirth: [Hit]);
-
-        sut.OnActorBirth(owner).Should().ContainSingle();
+        var requested = 0;
+        sut.ExecutionRequested += _ => requested++;
 
         _loading = true;
-        sut.OnActorBirth(owner).Should().BeEmpty("the replay brings the activations");
+        sut.OnActorBirth(target);
+        requested.Should().Be(0, "the replay brings the activations");
         _loading = false;
 
         _perspective = CoreTestData.Revelators;
-        sut.OnAttackExecuted(AttackType.Melee, target).Should().BeEmpty("only the owner's player activates");
+        sut.OnAttackExecuted(AttackType.Melee, target);
+        requested.Should().Be(0, "only the owner's player activates");
         _perspective = CoreTestData.Uee;
 
         sut.SetDisabled(true);
-        sut.OnAttackExecuted(AttackType.Melee, target).Should().BeEmpty();
+        sut.OnAttackExecuted(AttackType.Melee, target);
+        requested.Should().Be(0);
+
+        sut.SetDisabled(false);
+        sut.OnActorBirth(target);
+        requested.Should().Be(1);
     }
 
     [Fact]

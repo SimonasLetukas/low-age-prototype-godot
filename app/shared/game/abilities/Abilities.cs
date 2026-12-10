@@ -92,12 +92,6 @@ public partial class Abilities : Node2D
             passive.OnActorBirth(Parent);
     }
     
-    private void OnExecutionRequested<TActivationRequest, TPreProcessingResult, TFocus>(
-        AbilityNode<TActivationRequest, TPreProcessingResult, TFocus> abilityNode, TFocus focus) 
-        where TActivationRequest : IAbilityActivationRequest 
-        where TPreProcessingResult : IAbilityActivationPreProcessingResult 
-        where TFocus : IAbilityFocus
-    {
-        ExecutionRequested(Parent, abilityNode, focus);
-    }
+    private void OnExecutionRequested(IAbilityNode abilityNode, IAbilityFocus focus) 
+        => ExecutionRequested(Parent, abilityNode, focus);
 }

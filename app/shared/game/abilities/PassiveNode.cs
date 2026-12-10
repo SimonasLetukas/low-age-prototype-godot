@@ -7,10 +7,7 @@ using LowAgeCommon.Extensions;
 using MultipurposePathfinding;
 using Newtonsoft.Json;
 
-public partial class PassiveNode : AbilityNode<
-        PassiveNode.ActivationRequest, 
-        PassiveNode.PreProcessingResult, 
-        PassiveFocus>, 
+public partial class PassiveNode : AbilityNode, 
     INodeFromBlueprint<Data.Passive>, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/PassiveNode.tscn";
@@ -40,6 +37,7 @@ public partial class PassiveNode : AbilityNode<
         _turnFlow.ActionEnded += OnCoreActionEnded;
         _turnFlow.PhaseStarted += OnPhaseStarted;
         _turnFlow.PhaseEnded += OnPhaseEnded;
+        Passive.ExecutionRequested += OnCoreExecutionRequested;
     }
 
     public override void _ExitTree()
@@ -49,6 +47,7 @@ public partial class PassiveNode : AbilityNode<
         _turnFlow.ActionEnded -= OnCoreActionEnded;
         _turnFlow.PhaseStarted -= OnPhaseStarted;
         _turnFlow.PhaseEnded -= OnPhaseEnded;
+        Passive.ExecutionRequested -= OnCoreExecutionRequested;
 
         // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
         // docs/claude/core-entity-model.md "Follow-ups".
@@ -66,86 +65,42 @@ public partial class PassiveNode : AbilityNode<
 
     public BehaviourId? GetOnBuildBehaviourOrDefault() => Passive.OnBuildBehaviour;
 
-    public override void SetDisabled(bool disabled)
+    public override ValidationResult Activate(IAbilityActivationRequest request) => request switch
     {
-        var previousState = Disabled;
-        
-        base.SetDisabled(disabled);
+        ActivationRequest r => Passive.Activate(r.Targets, r.EffectToExecute).Result,
+        _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
+    };
 
-        if (previousState == Disabled)
-            return;
-
-        if (Disabled)
+    public override void OnExecutionRequested(IAbilityFocus focus)
+    {
+        if (focus is not PassiveFocus passiveFocus)
         {
-            Passive.ResetPeriodicEffect();
+            Log.Error(nameof(PassiveNode), nameof(OnExecutionRequested), 
+                $"Invalid {nameof(IAbilityFocus)} type. Expected '{nameof(PassiveFocus)}', but got " +
+                $"'{focus.GetType().Name}'");
             return;
         }
 
-        ActivatePeriodic(1);
+        Passive.OnExecutionRequested(passiveFocus);
     }
-
-    protected override ValidationResult ValidateActivation(ActivationRequest request) 
-        => Passive.ValidateActivation(request.Targets, request.EffectToExecute);
-
-    protected override PassiveFocus CreateFocus(ActivationRequest activationRequest, 
-        PreProcessingResult? preProcessingResult) 
-        => Passive.CreateFocus(activationRequest.Targets, activationRequest.EffectToExecute);
-
-    protected override void OnExecutionRequested(PassiveFocus focus)
-    {
-        ExecuteFocus(focus);
-        FocusQueue.Remove(focus);
-    }
-
-    protected override void ExecuteFocus(PassiveFocus focus) => Passive.Execute(focus);
 
     public void OnAttackExecuted(AttackType attackType, EntityNode targetEntity) 
-        => ActivateAll(Passive.OnAttackExecuted(attackType, targetEntity.Entity));
+        => Passive.OnAttackExecuted(attackType, targetEntity.Entity);
 
-    public void OnActorBirth(EntityNode actor) => ActivateAll(Passive.OnActorBirth(actor.Entity));
-
-    /// <summary>
-    /// Activates the passive and (when valid) asks every peer to execute it.
-    /// </summary>
-    private void ActivateAll(IEnumerable<(IList<ITarget> Targets, EffectId Effect)> activations)
-    {
-        foreach (var (targets, effect) in activations)
-        {
-            var (activationResult, focus) = Activate(new ActivationRequest
-            {
-                Targets = targets,
-                EffectToExecute = effect
-            });
-            
-            if (activationResult.IsValid && focus is not null) 
-                RequestExecution(focus);
-        }
-    }
-
-    private void ActivatePeriodic(int times)
-    {
-        for (var i = 0; i < times; i++)
-        {
-            if (Passive.PeriodicActivation is { } activation)
-                ActivateAll([activation]);
-        }
-    }
+    public void OnActorBirth(EntityNode actor) => Passive.OnActorBirth(actor.Entity);
     
-    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours)
-    {
-        if (entity.Equals(OwnerActor.Entity) is false)
-            return;
-        
-        Passive.ResetPeriodicEffect();
-    }
+    private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+        => Passive.OnEntityDestroyed(entity);
     
-    private void OnCoreUnitMoved(Core.Unit unit, float movementSpent) => ActivatePeriodic(Passive.OnUnitMoved(unit));
+    private void OnCoreUnitMoved(Core.Unit unit, float movementSpent) => Passive.OnUnitMoved(unit);
 
-    private void OnCoreActionEnded(Core.Actor actor) => ActivatePeriodic(Passive.OnActionEnded(actor));
+    private void OnCoreActionEnded(Core.Actor actor) => Passive.OnActionEnded(actor);
 
-    private void OnPhaseStarted(int turn, TurnPhase phase) => ActivatePeriodic(Passive.OnPhaseStarted(phase));
+    private void OnPhaseStarted(int turn, TurnPhase phase) => Passive.OnPhaseStarted(phase);
 
-    private void OnPhaseEnded(int turn, TurnPhase phase) => ActivatePeriodic(Passive.OnPhaseEnded(phase));
+    private void OnPhaseEnded(int turn, TurnPhase phase) => Passive.OnPhaseEnded(phase);
+
+    private void OnCoreExecutionRequested(PassiveFocus focus) => RaiseExecutionRequested(focus);
 
     public class ActivationRequest : IAbilityActivationRequest
     {
@@ -153,5 +108,4 @@ public partial class PassiveNode : AbilityNode<
         public required EffectId EffectToExecute { get; init; }
     }
 
-    public class PreProcessingResult : IAbilityActivationPreProcessingResult;
 }

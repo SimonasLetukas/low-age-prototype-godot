@@ -90,8 +90,8 @@ public class TargetTests
         var far = Place(CoreTestData.Revelators, 4, 4);
         var sut = Create(owner);
 
-        sut.ValidateActivation(null, near, false, true, true).IsValid.Should().BeTrue();
-        sut.ValidateActivation(null, far, false, true, true).IsValid.Should().BeFalse();
+        sut.ValidateActivation(new TargetRequest { Tile = null, Entity = near }).IsValid.Should().BeTrue();
+        sut.ValidateActivation(new TargetRequest { Tile = null, Entity = far }).IsValid.Should().BeFalse();
     }
 
     [Fact]
@@ -100,12 +100,12 @@ public class TargetTests
         var owner = Place(CoreTestData.Uee, 0, 0);
         var target = Place(CoreTestData.Revelators, 1, 0);
         var sut = Create(owner);
-        sut.MarkTargeted(null, target);
-        var focus = sut.CreateFocus(null, target, ReservedFor(CoreTestData.Uee));
-        target.TargetedBy.Should().Contain(sut);
+        var (result, focus) = sut.Activate(new TargetRequest { Tile = null, Entity = target });
+        result.IsValid.Should().BeTrue();
+        target.TargetedBy.Should().Contain(sut, "activating marks the target");
 
-        sut.IsPaymentComplete(focus).Should().BeTrue();
-        sut.Execute(focus);
+        sut.ExecutePostPaymentAndDetermineIfPaymentCompleted(focus!).Should().BeTrue();
+        sut.ExecuteFocus(focus!);
 
         target.TargetedBy.Should().BeEmpty();
         _host.Verify(h => h.ReceiveDamage(target, owner, 3, DamageType.Melee, false, false, false), Times.Once);
@@ -117,9 +117,12 @@ public class TargetTests
         var owner = Place(CoreTestData.Revelators, 0, 0);
         var target = Place(CoreTestData.Uee, 1, 0);
         var sut = Create(owner);
-        var focus = sut.CreateFocus(null, target, ReservedFor(CoreTestData.Revelators));
+        var focus = new TargetFocus
+        {
+            Reservation = ReservedFor(CoreTestData.Revelators), TargetEntity = target.InstanceId, TargetTile = null
+        };
 
-        sut.IsPaymentComplete(focus);
+        sut.ExecutePostPaymentAndDetermineIfPaymentCompleted(focus);
 
         target.TargetedBy.Should().Contain(sut, "the owner's peer marked it when activating; others mark it now");
         sut.TargetsOf(focus).Entity.Should().BeSameAs(target);

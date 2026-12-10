@@ -32,14 +32,18 @@ not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `
 | `Toggle` | `ToggleNode` | **Node exists but is not wired** (skipped by `Actor.PopulateAbilities`) |
 | `Produce` | — | **Not implemented** |
 
-Hierarchy: `AbilityNode<TActivationRequest, TPreProcessingResult, TFocus>` (generic base: adapts the core `Ability`,
-which owns the cooldown as a core `EndsAt` (adapted by an `EndsAtNode`), the consumable/non-consumable cost split and
-`Disabled`; the node keeps the `FocusQueue`) → `ActiveAbilityNode<...>` (action economy, resource reservation /
-refunds, "working on" state; host of the core `ActiveAbilityLifecycle`, which runs the focus queue: execution requests,
-payment, requeue between phases, clean-up, cancellation) → concrete nodes. Each concrete node
-defines nested `ActivationRequest` and `PreProcessingResult` classes; its focus is a core data type (`core/Abilities`,
-e.g. `TargetFocus`, serialized in `AbilityExecutionRequestedEvent`), turned back into a request by
+Core hierarchy (`core/Abilities`): `Ability` (cooldown as a core `EndsAt`, consumable/non-consumable cost split,
+`Disabled`, owner, game services) → `ActiveAbility<TRequest, TFocus>` (activation: validate, cancel the same request,
+reserve the action and consumable resources — "working on" —, queue a focus; refunds; hosts the
+`ActiveAbilityLifecycle`, which runs the focus queue: execution requests, payment, requeue between phases, clean-up,
+cancellation) → `Instant`, `Target`, `Research`, `Build` (`Toggle` is a stub); `Passive` has its own queue (activate,
+request, execute). Requests are core types (`InstantRequest`, `TargetRequest`, ...); focuses are core data
+(`TargetFocus`, ..., serialized in `AbilityExecutionRequestedEvent`), turned back into a request by
 `ToActivationRequest(focus, forRequeue)`.
+Views: `AbilityNode` (presentation, cooldown view, raises execution requests as game events) →
+`ActiveAbilityNode<TRequest, TFocus>` (turns the UI's nested `ActivationRequest` into the core request, forwards the
+turn flow and destruction notifications — subscribed there, keeping the handler order) → concrete nodes (UI helpers:
+target positions, selection texts, arrows).
 
 Lifecycle (see `docs/abilities.excalidraw` per type): **Activate** (`ValidateActivation` via `AbilityValidator.With([...])`
 → pre-process → reserve resources/action → create & record focus) → **Execution request** (owner raises

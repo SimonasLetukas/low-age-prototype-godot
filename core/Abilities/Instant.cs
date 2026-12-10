@@ -3,7 +3,7 @@ namespace LowAgeCore;
 /// <summary>
 /// An ability that executes its effects on its owner when activated (once paid, if it has a non-consumable cost).
 /// </summary>
-public class Instant : Ability, IClassFromBlueprint<Data.Instant>
+public class Instant : ActiveAbility<InstantRequest, InstantFocus>, IClassFromBlueprint<Data.Instant>
 {
     public new Data.Instant Blueprint { get; }
 
@@ -12,9 +12,7 @@ public class Instant : Ability, IClassFromBlueprint<Data.Instant>
         Blueprint = blueprint;
     }
 
-    /// <param name="casterConsumesAction">Whether activating it takes the owner's ability action.</param>
-    public ValidationResult ValidateActivation(bool isRequeued, bool useConsumableResources,
-        bool casterConsumesAction) => AbilityValidator.With([
+    public override ValidationResult ValidateActivation(InstantRequest request) => AbilityValidator.With([
             new AbilityValidator.PlayerHasResearch
             {
                 Research = Services.Research,
@@ -25,13 +23,13 @@ public class Instant : Ability, IClassFromBlueprint<Data.Instant>
             {
                 CurrentTurnPhase = Services.CurrentPhase(),
                 RequiredTurnPhase = Blueprint.TurnPhase,
-                IsRequeued = isRequeued
+                IsRequeued = request.IsRequeued
             },
             new AbilityValidator.ActorHasEnoughAction
             {
                 ActionEconomy = Owner.ActionEconomy,
-                ActionNeeded = casterConsumesAction,
-                IsRequeued = isRequeued
+                ActionNeeded = CasterConsumesAction,
+                IsRequeued = request.IsRequeued
             },
             new AbilityValidator.CooldownCompleted
             {
@@ -40,7 +38,7 @@ public class Instant : Ability, IClassFromBlueprint<Data.Instant>
             new AbilityValidator.HasEnoughConsumableResources
             {
                 Resources = Services.Resources,
-                UseConsumableResources = useConsumableResources,
+                UseConsumableResources = request.UseConsumableResources,
                 ConsumableCost = ConsumableCost,
                 Player = Owner.Player
             },
@@ -51,19 +49,36 @@ public class Instant : Ability, IClassFromBlueprint<Data.Instant>
         ])
         .Validate();
 
-    public InstantFocus CreateFocus(AbilityReservationResult reservation) => new()
+    public override void CancelActivation(InstantRequest request)
+    {
+        var focus = FocusQueue.FirstOrDefault();
+        if (focus is not null)
+        {
+            if (focus.NonConsumableResourcesPaidSoFar.Any() is false)
+                RefundResources(ConsumableCost);
+
+            RemoveFocus(focus);
+        }
+
+        if (FocusQueue.Any() is false)
+            RefundAction();
+    }
+
+    protected override IList<Payment> ReserveResources(InstantRequest request) => ReserveConsumableCost();
+
+    protected override InstantFocus CreateFocus(InstantRequest request, AbilityReservationResult reservation) => new()
     {
         Requeued = false,
         Reservation = reservation
     };
 
-    public bool IsPaymentComplete(InstantFocus focus)
+    public override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(InstantFocus focus)
         => Services.Resources.IsPaymentComplete(NonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
 
     /// <summary>
     /// Executes the effects (when they still validate) and starts the cooldown.
     /// </summary>
-    public void Execute(InstantFocus focus)
+    public override void ExecuteFocus(InstantFocus focus)
     {
         var effects = GetEffects().ToList();
         var validationResult = AbilityValidator
@@ -78,6 +93,12 @@ public class Instant : Ability, IClassFromBlueprint<Data.Instant>
 
         StartCooldown();
     }
+
+    public override InstantRequest ToActivationRequest(InstantFocus focus, bool forRequeue) => new()
+    {
+        IsRequeued = forRequeue,
+        UseConsumableResources = true,
+    };
 
     private IEnumerable<EffectChain> GetEffects() => Blueprint.Effects
         .Select(effectId => new EffectChain(Services.Effects(), effectId, [Owner], Owner.Player, Owner));

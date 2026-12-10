@@ -7,10 +7,7 @@ using LowAgeCommon.Extensions;
 using MultipurposePathfinding;
 using Newtonsoft.Json;
 
-public partial class TargetNode : ActiveAbilityNode<
-        TargetNode.ActivationRequest, 
-        TargetNode.PreProcessingResult, 
-        TargetFocus>,
+public partial class TargetNode : ActiveAbilityNode<TargetRequest, TargetFocus>,
     INodeFromBlueprint<Data.Target>, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/TargetNode.tscn";
@@ -60,77 +57,23 @@ public partial class TargetNode : ActiveAbilityNode<
         return globalPositions;
     }
 
-    protected override void CancelActivation(ActivationRequest request)
+    protected override TargetRequest ToCoreRequest(IAbilityActivationRequest request) => request switch
     {
-        var focus = FocusQueue.FirstOrDefault(f => Equals(f.TargetEntity, request.EntityToTarget?.InstanceId) 
-                                                   && Equals(f.TargetTile, request.TileToTarget?.Point));
-        
-        if (Log.VerboseDebugEnabled)
-            Log.Info(nameof(TargetNode), nameof(CancelActivation), 
-                $"Found focus '{JsonConvert.SerializeObject(focus)}' for requested entity " +
-                $"'{request.EntityToTarget}' and tile '{request.TileToTarget}' in queue " +
-                $"'{JsonConvert.SerializeObject(FocusQueue)}'");
-        
-        if (focus is not null)
+        ActivationRequest r => new TargetRequest
         {
-            Target.UnmarkTargeted(request.TileToTarget?.Tile, request.EntityToTarget?.Entity);
-            
-            if (focus.NonConsumableResourcesPaidSoFar.IsEmpty()) 
-                RefundResources(ConsumableCost);
-            
-            RemoveFocus(focus);
-        }
-        
-        if (FocusQueue.IsEmpty())
-            RefundAction();
-    }
-    
-    protected override ValidationResult ValidateActivation(ActivationRequest request) 
-        => Target.ValidateActivation(request.TileToTarget?.Tile, request.EntityToTarget?.Entity, request.IsRequeued,
-            request.UseConsumableResources, CasterConsumesAction);
-
-    protected override AbilityReservationResult HandleReservation(ActivationRequest request)
-    {
-        Target.MarkTargeted(request.TileToTarget?.Tile, request.EntityToTarget?.Entity);
-        
-        return base.HandleReservation(request);
-    }
-
-    protected override IList<Payment> ReserveResources(ActivationRequest request) => ReserveResources();
-
-    protected override PreProcessingResult CreatePreProcessingResult(ActivationRequest request,
-        AbilityReservationResult reservation) => new()
-    {
-        Reservation = reservation
-    };
-    
-    protected override TargetFocus CreateFocus(ActivationRequest activationRequest, 
-        PreProcessingResult preProcessingResult) => Target.CreateFocus(activationRequest.TileToTarget?.Tile, 
-        activationRequest.EntityToTarget?.Entity, preProcessingResult.Reservation);
-
-    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(TargetFocus focus) 
-        => Target.IsPaymentComplete(focus);
-
-    protected override void ExecuteFocus(TargetFocus focus) => Target.Execute(focus);
-    
-    protected override ActivationRequest ToActivationRequest(TargetFocus focus, bool forRequeue) => new()
-    {
-        IsRequeued = forRequeue,
-        UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any(),
-        TileToTarget = focus.TargetTile is null ? null : Context.Map.GetTile(focus.TargetTile),
-        EntityToTarget = focus.TargetEntity is null ? null : Context.Entities.GetEntityById(focus.TargetEntity.Value),
+            IsRequeued = r.IsRequeued,
+            UseConsumableResources = r.UseConsumableResources,
+            Tile = r.TileToTarget?.Tile,
+            Entity = r.EntityToTarget?.Entity
+        },
+        _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
     };
 
-    public class ActivationRequest : IConsumableAbilityActivationRequest
+    public class ActivationRequest : IAbilityActivationRequest
     {
         public bool IsRequeued { get; init; }
         public bool UseConsumableResources { get; init; } = true;
         public required Tiles.TileInstance? TileToTarget { get; init; }
         public required EntityNode? EntityToTarget { get; init; }
-    }
-
-    public class PreProcessingResult : IActiveAbilityActivationPreProcessingResult
-    {
-        public AbilityReservationResult Reservation { get; init; } = null!;
     }
 }

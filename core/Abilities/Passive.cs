@@ -9,7 +9,12 @@ namespace LowAgeCore;
 /// </summary>
 public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 {
+    /// <summary>A focus should be executed by every peer (sent as a game event).</summary>
+    public event Action<PassiveFocus> ExecutionRequested = delegate { };
+
     public new Data.Passive Blueprint { get; }
+
+    public IList<PassiveFocus> FocusQueue { get; } = new List<PassiveFocus>();
 
     /// <summary>Entities the periodic search currently affects.</summary>
     public HashSet<Entity> TrackedEntities { get; } = [];
@@ -134,26 +139,118 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         ? null
         : ([Owner], Blueprint.PeriodicSearchEffect);
 
-    /// <summary>The on-hit effects to activate when the owner attacked the target.</summary>
-    public IList<(IList<ITarget> Targets, EffectId Effect)> OnAttackExecuted(AttackType attackType, Entity target)
+    /// <summary>
+    /// Activates the passive (validated, queued) for the targets.
+    /// </summary>
+    public (ValidationResult Result, PassiveFocus? Focus) Activate(IList<ITarget> targets, EffectId effectToExecute)
     {
-        if (CanBeTriggered is false || Blueprint.OnHitAttackTypes.Contains(attackType) is false)
-            return [];
+        if (Disabled)
+            return (ValidationResult.Invalid("Ability is disabled."), null);
 
-        return Blueprint.OnHitEffects.Select(effectId => ((IList<ITarget>)[target], effectId)).ToList();
+        var validationResult = ValidateActivation(targets, effectToExecute);
+        if (validationResult.IsValid is false)
+            return (validationResult, null);
+
+        var focus = CreateFocus(targets, effectToExecute);
+        FocusQueue.Add(focus);
+        return (ValidationResult.Valid, focus);
     }
 
-    /// <summary>The on-birth effects to activate when the actor was born.</summary>
-    public IList<(IList<ITarget> Targets, EffectId Effect)> OnActorBirth(Entity actor)
+    public void RequestExecution(PassiveFocus focus) => ExecutionRequested(focus);
+
+    /// <summary>
+    /// A focus arrived to be executed: executes it and drops it from the queue.
+    /// </summary>
+    public void OnExecutionRequested(PassiveFocus focus)
+    {
+        if (FocusQueue.Contains(focus))
+            focus = FocusQueue.First(f => f.Equals(focus));
+        else
+            FocusQueue.Add(focus);
+
+        Execute(focus);
+        FocusQueue.Remove(focus);
+    }
+
+    /// <summary>
+    /// Disabling resets the periodic search's effects; enabling activates it again.
+    /// </summary>
+    public override void SetDisabled(bool disabled)
+    {
+        var previousState = Disabled;
+
+        base.SetDisabled(disabled);
+
+        if (previousState == Disabled)
+            return;
+
+        if (Disabled)
+        {
+            ResetPeriodicEffect();
+            return;
+        }
+
+        ActivatePeriodic(1);
+    }
+
+    /// <summary>The owner attacked the target: activates the on-hit effects.</summary>
+    public void OnAttackExecuted(AttackType attackType, Entity target)
+    {
+        if (CanBeTriggered is false || Blueprint.OnHitAttackTypes.Contains(attackType) is false)
+            return;
+
+        ActivateAll(Blueprint.OnHitEffects.Select(effectId => ((IList<ITarget>)[target], effectId)));
+    }
+
+    /// <summary>The owner was born: activates the on-birth effects.</summary>
+    public void OnActorBirth(Entity actor)
     {
         if (CanBeTriggered is false)
-            return [];
+            return;
 
-        return Blueprint.OnBirthEffects.Select(effectId => ((IList<ITarget>)[actor], effectId)).ToList();
+        ActivateAll(Blueprint.OnBirthEffects.Select(effectId => ((IList<ITarget>)[actor], effectId)));
+    }
+
+    public void OnUnitMoved(Unit unit) => ActivatePeriodic(CountOnUnitMoved(unit));
+
+    public void OnActionEnded(Actor actor) => ActivatePeriodic(CountOnActionEnded(actor));
+
+    public void OnPhaseStarted(TurnPhase phase) => ActivatePeriodic(OnPhaseChanged(phase,
+        SearchTriggerFlag.AppliedOnPlanningPhaseStart, SearchTriggerFlag.AppliedOnActionPhaseStart));
+
+    public void OnPhaseEnded(TurnPhase phase) => ActivatePeriodic(OnPhaseChanged(phase,
+        SearchTriggerFlag.AppliedOnPlanningPhaseEnd, SearchTriggerFlag.AppliedOnActionPhaseEnd));
+
+    /// <summary>The owner was destroyed: the periodic search's effects are reset.</summary>
+    public void OnEntityDestroyed(Entity entity)
+    {
+        if (entity.Equals(Owner) is false)
+            return;
+
+        ResetPeriodicEffect();
+    }
+
+    private void ActivateAll(IEnumerable<(IList<ITarget> Targets, EffectId Effect)> activations)
+    {
+        foreach (var (targets, effect) in activations)
+        {
+            var (result, focus) = Activate(targets, effect);
+            if (result.IsValid && focus is not null)
+                RequestExecution(focus);
+        }
+    }
+
+    private void ActivatePeriodic(int times)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            if (PeriodicActivation is { } activation)
+                ActivateAll([activation]);
+        }
     }
 
     /// <summary>How many periodic activations a unit's move triggers (entering or leaving the search area).</summary>
-    public int OnUnitMoved(Unit unit)
+    private int CountOnUnitMoved(Unit unit)
     {
         if (CanBeTriggered is false || GetPeriodicSearchEffect() is not { } search)
             return 0;
@@ -175,7 +272,7 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     }
 
     /// <summary>How many periodic activations the end of an actor's action triggers.</summary>
-    public int OnActionEnded(Actor actor)
+    private int CountOnActionEnded(Actor actor)
     {
         if (CanBeTriggered is false || GetPeriodicSearchEffect() is not { } search)
             return 0;
@@ -192,14 +289,6 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
         return activations;
     }
-
-    /// <summary>How many periodic activations the start of a phase triggers.</summary>
-    public int OnPhaseStarted(TurnPhase phase) => OnPhaseChanged(phase,
-        SearchTriggerFlag.AppliedOnPlanningPhaseStart, SearchTriggerFlag.AppliedOnActionPhaseStart);
-
-    /// <summary>How many periodic activations the end of a phase triggers.</summary>
-    public int OnPhaseEnded(TurnPhase phase) => OnPhaseChanged(phase,
-        SearchTriggerFlag.AppliedOnPlanningPhaseEnd, SearchTriggerFlag.AppliedOnActionPhaseEnd);
 
     /// <summary>
     /// The periodic search stops affecting its tracked entities (its owner was disabled or destroyed).

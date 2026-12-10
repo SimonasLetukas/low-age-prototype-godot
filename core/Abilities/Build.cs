@@ -7,7 +7,7 @@ namespace LowAgeCore;
 /// its consumable cost when activated, and advances its build progress each execution with the helpers' combined
 /// efficiency until it is complete.
 /// </summary>
-public class Build : Ability, IClassFromBlueprint<Data.Build>
+public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprint<Data.Build>
 {
     public new Data.Build Blueprint { get; }
 
@@ -15,6 +15,8 @@ public class Build : Ability, IClassFromBlueprint<Data.Build>
 
     public bool WholeMapIsTargeted => Blueprint.PlacementArea is Data.Map
                                       && Blueprint.UseWalkableTilesAsPlacementArea is false;
+
+    public override bool CasterConsumesAction => Blueprint.CasterConsumesAction;
 
     public Build(Data.Build blueprint, IResourceService resources) : base(blueprint, resources)
     {
@@ -35,9 +37,7 @@ public class Build : Ability, IClassFromBlueprint<Data.Build>
     /// <summary>The build progress of an entity (null when it cannot be built).</summary>
     public static Buildable<Ability>? ProgressOf(Entity? entity) => entity?.CreationProgress;
 
-    /// <param name="casterConsumesAction">Whether activating it takes the owner's ability action.</param>
-    public ValidationResult ValidateActivation(Entity? entityToBuild, bool entityAlreadyPlaced, bool isRequeued,
-        bool useConsumableResources, bool casterConsumesAction) => AbilityValidator.With([
+    public override ValidationResult ValidateActivation(BuildRequest request) => AbilityValidator.With([
             new AbilityValidator.PlayerHasResearch
             {
                 Research = Services.Research,
@@ -48,39 +48,39 @@ public class Build : Ability, IClassFromBlueprint<Data.Build>
             {
                 CurrentTurnPhase = Services.CurrentPhase(),
                 RequiredTurnPhase = Blueprint.TurnPhase,
-                IsRequeued = isRequeued
+                IsRequeued = request.IsRequeued
             },
             new AbilityValidator.ActorHasEnoughAction
             {
                 ActionEconomy = Owner.ActionEconomy,
-                ActionNeeded = casterConsumesAction,
-                IsRequeued = isRequeued
+                ActionNeeded = CasterConsumesAction,
+                IsRequeued = request.IsRequeued
             },
             new AbilityValidator.BuildableEntityCanBePlaced
             {
-                Entity = entityToBuild,
-                AlreadyPlaced = entityAlreadyPlaced,
+                Entity = request.EntityToBuild,
+                AlreadyPlaced = request.EntityAlreadyPlaced,
                 Selection = Selection
             },
             new AbilityValidator.TargetWithinArea
             {
                 AvailablePositions = GetTargetPositions(),
-                TargetPositions = entityToBuild?.OccupyingPositions!
+                TargetPositions = request.EntityToBuild?.OccupyingPositions!
             },
             new AbilityValidator.HasEnoughConsumableResources
             {
                 Resources = Services.Resources,
-                UseConsumableResources = useConsumableResources,
-                ConsumableCost = GetCost(entityToBuild),
+                UseConsumableResources = request.UseConsumableResources,
+                ConsumableCost = GetCost(request.EntityToBuild),
                 Player = Owner.Player
             },
             new AbilityValidator.HelpApplicableAndAllowed<Ability>
             {
-                Progress = ProgressOf(entityToBuild),
+                Progress = ProgressOf(request.EntityToBuild),
                 Helper = this,
                 HelpingAllowed = Blueprint.CanHelp,
                 NonConsumableStockpile = GetNonConsumableStockpile(),
-                IsRequeued = isRequeued
+                IsRequeued = request.IsRequeued
             }
         ])
         .Validate();
@@ -89,34 +89,68 @@ public class Build : Ability, IClassFromBlueprint<Data.Build>
     /// The owner helps building the entity (unless there is nothing left to build, e.g. on another player's peer
     /// where a helper completed it just before).
     /// </summary>
-    public void JoinAsHelper(Entity? entityToBuild)
+    public override AbilityReservationResult HandleReservation(BuildRequest request)
     {
-        if (entityToBuild is null || entityToBuild.Lifecycle.IsCompleted)
-            return;
+        var entityToBuild = request.EntityToBuild;
+        if (entityToBuild is not null && entityToBuild.Lifecycle.IsCompleted is false)
+            ProgressOf(entityToBuild)!.AddHelper(this, Blueprint.HelpEfficiency);
 
-        ProgressOf(entityToBuild)!.AddHelper(this, Blueprint.HelpEfficiency);
+        return base.HandleReservation(request);
     }
 
     /// <summary>
     /// Pays the selected entity's consumable cost (when it is to be used).
     /// </summary>
     /// <returns>What was paid.</returns>
-    public IList<Payment> ReserveResources(Entity? entityToBuild, bool useConsumableResources)
+    protected override IList<Payment> ReserveResources(BuildRequest request)
     {
-        if (useConsumableResources is false)
+        if (request.UseConsumableResources is false)
             return [];
 
-        var consumableCost = Services.Resources.GetConsumableResources(GetCost(entityToBuild));
+        var consumableCost = Services.Resources.GetConsumableResources(GetCost(request.EntityToBuild));
         Services.Resources.RequestPayment(Owner.Player, consumableCost, false);
         return consumableCost;
     }
 
-    public BuildFocus CreateFocus(Entity entityToBuild, AbilityReservationResult reservation) => new()
+    protected override BuildFocus CreateFocus(BuildRequest request, AbilityReservationResult reservation) => new()
     {
         Requeued = false,
         Reservation = reservation,
-        EntityToBuildId = entityToBuild.InstanceId
+        EntityToBuildId = request.EntityToBuild!.InstanceId
     };
+
+    public override void CancelActivation(BuildRequest request)
+    {
+        var entityToBuild = request.EntityToBuild;
+        if (entityToBuild is null)
+            return;
+
+        var costOfDestroyedEntity = Leave(entityToBuild);
+
+        var focus = FocusQueue.FirstOrDefault(f => f.EntityToBuildId.Equals(entityToBuild.InstanceId));
+        if (focus is not null)
+        {
+            if (costOfDestroyedEntity.Count != 0)
+                RefundResources(costOfDestroyedEntity);
+
+            RemoveFocus(focus);
+        }
+
+        if (FocusQueue.Any() is false)
+            RefundAction();
+    }
+
+    /// <summary>An entity being built was destroyed: its focuses are cancelled.</summary>
+    public void OnBuiltEntityDestroyed(Entity entity)
+    {
+        foreach (var focus in FocusQueue.ToList())
+        {
+            if (focus.EntityToBuildId.Equals(entity.InstanceId) is false)
+                continue;
+
+            CancelActivation(ToActivationRequest(focus, false));
+        }
+    }
 
     /// <summary>
     /// The owner stops helping; a candidate nobody helps anymore is destroyed.
@@ -140,15 +174,18 @@ public class Build : Ability, IClassFromBlueprint<Data.Build>
     /// <summary>
     /// Fixes the helpers' combined efficiency for the execution (so every peer advances by the same step).
     /// </summary>
-    public void PrepareExecution(BuildFocus focus)
-        => focus.EfficiencyFactor = ProgressOf(EntityOf(focus))?.CalculateEfficiencyFactor([]);
+    public override void RequestExecution(BuildFocus focus)
+    {
+        focus.EfficiencyFactor = ProgressOf(EntityOf(focus))?.CalculateEfficiencyFactor([]);
+        base.RequestExecution(focus);
+    }
 
     /// <summary>
     /// Advances the build progress (another player's builder joins as helper here); a missing entity or progress
     /// counts as complete.
     /// </summary>
     /// <returns>Whether the entity is complete.</returns>
-    public bool AdvanceAndCheckCompleted(BuildFocus focus)
+    public override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(BuildFocus focus)
     {
         var entity = EntityOf(focus);
         var progress = ProgressOf(entity);
@@ -164,7 +201,7 @@ public class Build : Ability, IClassFromBlueprint<Data.Build>
     }
 
     /// <summary>Relevant for helpers: the entity was completed (or is gone) meanwhile.</summary>
-    public bool WasAlreadyCompleted(BuildFocus focus)
+    public override bool WasAlreadyCompleted(BuildFocus focus)
     {
         var entity = EntityOf(focus);
         return ProgressOf(entity) is null || entity!.Lifecycle.IsCompleted;
@@ -173,16 +210,25 @@ public class Build : Ability, IClassFromBlueprint<Data.Build>
     /// <summary>
     /// The building finished (the real work happened while advancing): clears the helpers.
     /// </summary>
-    /// <returns>False when the entity is gone (the focus should just be dropped).</returns>
-    public bool Finish(BuildFocus focus)
+    public override void ExecuteFocus(BuildFocus focus)
     {
         var entity = EntityOf(focus);
         if (entity is null)
-            return false;
+        {
+            RemoveFocus(focus); // The entity is gone, best to move on
+            return;
+        }
 
         ProgressOf(entity)?.ClearHelpers();
-        return true;
     }
+
+    public override BuildRequest ToActivationRequest(BuildFocus focus, bool forRequeue) => new()
+    {
+        IsRequeued = forRequeue,
+        UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any(),
+        EntityAlreadyPlaced = true,
+        EntityToBuild = EntityOf(focus)
+    };
 
     public Entity? EntityOf(BuildFocus focus) => Services.Effects().Entities.GetById(focus.EntityToBuildId);
 

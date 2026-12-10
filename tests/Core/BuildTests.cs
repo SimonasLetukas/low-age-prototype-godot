@@ -50,6 +50,11 @@ public class BuildTests
         };
     }
 
+    private static BuildRequest Join(LowAgeCore.Entity entity) => new()
+    {
+        EntityToBuild = entity, EntityAlreadyPlaced = true, UseConsumableResources = false
+    };
+
     private (LowAgeCore.Entity Entity, Buildable<Ability> Progress) Candidate()
     {
         var entity = _registry.Create(_structure, CoreTestData.Uee, Guid.NewGuid());
@@ -70,7 +75,7 @@ public class BuildTests
         var helpersChanged = 0;
         progress.HelpersChanged += () => helpersChanged++;
 
-        sut.JoinAsHelper(entity);
+        sut.HandleReservation(Join(entity));
         progress.Helpers.Keys.Should().Equal(sut);
 
         var refund = sut.Leave(entity);
@@ -87,8 +92,8 @@ public class BuildTests
         var first = CreateBuilder();
         var second = CreateBuilder();
         var (entity, _) = Candidate();
-        first.JoinAsHelper(entity);
-        second.JoinAsHelper(entity);
+        first.HandleReservation(Join(entity));
+        second.HandleReservation(Join(entity));
 
         first.Leave(entity).Should().BeEmpty();
 
@@ -101,19 +106,26 @@ public class BuildTests
         var sut = CreateBuilder();
         var (entity, progress) = Candidate();
         entity.TryPlace();
-        sut.JoinAsHelper(entity);
+        sut.HandleReservation(Join(entity));
         var log = new List<string>();
         progress.ProgressUpdated += (_, _) => log.Add("progress");
         progress.Completed += () => log.Add("completed");
-        var focus = sut.CreateFocus(entity, new AbilityReservationResult
+        var focus = new BuildFocus
         {
-            PlayerStableId = CoreTestData.Uee.StableId, ActionWasReserved = true, ReservedConsumableResources = []
-        });
+            EntityToBuildId = entity.InstanceId,
+            Reservation = new AbilityReservationResult
+            {
+                PlayerStableId = CoreTestData.Uee.StableId, ActionWasReserved = true, ReservedConsumableResources = []
+            }
+        };
         _resources.RequestGain(CoreTestData.Uee, [new Payment(ResourceId.Celestium, 4)]);
+        var requested = new List<BuildFocus>();
+        sut.ExecutionRequested += requested.Add;
 
-        sut.PrepareExecution(focus);
-        focus.EfficiencyFactor.Should().Be(1f);
-        sut.AdvanceAndCheckCompleted(focus);
+        sut.RequestExecution(focus);
+        requested.Should().Equal(focus);
+        focus.EfficiencyFactor.Should().Be(1f, "the efficiency is fixed when the execution is requested");
+        sut.ExecutePostPaymentAndDetermineIfPaymentCompleted(focus);
 
         log.Should().NotBeEmpty();
         log.First().Should().Be("progress");
@@ -133,8 +145,8 @@ public class BuildTests
             }
         };
 
-        sut.AdvanceAndCheckCompleted(focus).Should().BeTrue();
+        sut.ExecutePostPaymentAndDetermineIfPaymentCompleted(focus).Should().BeTrue();
         sut.WasAlreadyCompleted(focus).Should().BeTrue();
-        sut.Finish(focus).Should().BeFalse("there is nothing to clean up");
+        sut.Invoking(b => b.ExecuteFocus(focus)).Should().NotThrow("there is nothing to clean up");
     }
 }

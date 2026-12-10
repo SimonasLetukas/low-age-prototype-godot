@@ -19,6 +19,8 @@ public class ResearchTests
     {
         var owner = new LowAgeCore.Unit(CoreTestData.Blueprint.Entities.Units.First(), CoreTestData.Revelators,
             Guid.NewGuid());
+        owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
+        owner.ActionEconomy.Restore(TurnPhase.Planning);
         return new Research(new Data.Research(new AbilityId("test-research"), "Test", "", "",
             [new Selection<ResearchId>(Slits, cost: [new Payment(ResourceId.Scraps, 2)])]), _resources)
         {
@@ -42,9 +44,9 @@ public class ResearchTests
         var sut = Create();
         _resources.RequestGain(CoreTestData.Revelators, [new Payment(ResourceId.Scraps, 5)]);
 
-        sut.ValidateActivation(Slits, false, true, false).IsValid.Should().BeTrue();
+        sut.ValidateActivation(Request(true)).IsValid.Should().BeTrue();
         _phase = TurnPhase.Action;
-        sut.ValidateActivation(Slits, false, true, false).IsValid.Should().BeFalse();
+        sut.ValidateActivation(Request(true)).IsValid.Should().BeFalse();
     }
 
     [Fact]
@@ -54,9 +56,10 @@ public class ResearchTests
         _resources.RequestGain(CoreTestData.Revelators, [new Payment(ResourceId.Scraps, 5)]);
         var scrapsBefore = Scraps();
 
-        sut.ReserveResources(Slits, useConsumableResources: false).Should().BeEmpty();
-        sut.ReserveResources(Slits, useConsumableResources: true).Should().BeEquivalentTo([new Payment(ResourceId.Scraps, 2)]);
+        var (result, focus) = sut.Activate(Request(true));
 
+        result.IsValid.Should().BeTrue();
+        focus!.Reservation.ReservedConsumableResources.Should().BeEquivalentTo([new Payment(ResourceId.Scraps, 2)]);
         Scraps().Should().Be(scrapsBefore - 2);
     }
 
@@ -64,17 +67,26 @@ public class ResearchTests
     public void Execute_ShouldGainTheFocusedResearch()
     {
         var sut = Create();
-        var focus = sut.CreateFocus(Slits, new AbilityReservationResult
+        var focus = new ResearchFocus
         {
-            PlayerStableId = CoreTestData.Revelators.StableId, ActionWasReserved = false,
-            ReservedConsumableResources = []
-        });
+            ResearchId = Slits,
+            Reservation = new AbilityReservationResult
+            {
+                PlayerStableId = CoreTestData.Revelators.StableId, ActionWasReserved = false,
+                ReservedConsumableResources = []
+            }
+        };
 
-        sut.PayAndCheckCompleted(focus).Should().BeTrue("the research has no non-consumable cost");
-        sut.Execute(focus);
+        sut.ExecutePostPaymentAndDetermineIfPaymentCompleted(focus).Should().BeTrue("no non-consumable cost");
+        sut.ExecuteFocus(focus);
 
         _research.GetResearchByPlayer(CoreTestData.Revelators).Should().Contain(Slits);
     }
+
+    private static ResearchRequest Request(bool useConsumableResources) => new()
+    {
+        ResearchId = Slits, UseConsumableResources = useConsumableResources
+    };
 
     private int Scraps() => _resources.GetCurrentPlayerStockpile(CoreTestData.Revelators)
         .Where(p => p.Resource.Equals(ResourceId.Scraps))

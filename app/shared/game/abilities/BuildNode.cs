@@ -6,10 +6,7 @@ using LowAgeCommon;
 using LowAgeCommon.Extensions;
 using Newtonsoft.Json;
 
-public partial class BuildNode : ActiveAbilityNode<
-        BuildNode.ActivationRequest, 
-        BuildNode.PreProcessingResult, 
-        BuildFocus>, 
+public partial class BuildNode : ActiveAbilityNode<BuildRequest, BuildFocus>, 
     INodeFromBlueprint<Data.Build>, IAbilityHasSelection, IAbilityHasTargetArea
 {
     private const string ScenePath = @"res://app/shared/game/abilities/BuildNode.tscn";
@@ -46,7 +43,6 @@ public partial class BuildNode : ActiveAbilityNode<
     {
         base.SetBlueprint(blueprint);
         Selection = Build.Selection;
-        CasterConsumesAction = blueprint.CasterConsumesAction;
     }
 
     public bool WholeMapIsTargeted() => Build.WholeMapIsTargeted;
@@ -117,107 +113,26 @@ public partial class BuildNode : ActiveAbilityNode<
         return (item.ResearchNeeded.Any() && researchEnabled) || item.GrayOutIfAlreadyExists;
     }
 
-    protected override void CancelActivation(ActivationRequest request)
-    {
-        var buildableEntity = request.EntityToBuild;
-        
-        if (buildableEntity is null)
-            return;
-
-        var costOfDestroyedEntity = Build.Leave(buildableEntity.Entity);
-        
-        var focus = FocusQueue.FirstOrDefault(f => f.EntityToBuildId.Equals(buildableEntity.InstanceId));
-
-        if (focus is not null)
-        {
-            if (costOfDestroyedEntity.Count != 0) 
-                RefundResources(costOfDestroyedEntity);
-            
-            RemoveFocus(focus);
-        }
-        
-        if (FocusQueue.IsEmpty())
-            RefundAction();
-    }
-    
-    protected override ValidationResult ValidateActivation(ActivationRequest request) 
-        => Build.ValidateActivation(request.EntityToBuild?.Entity, request.EntityAlreadyPlaced, request.IsRequeued,
-            request.UseConsumableResources, CasterConsumesAction);
-
-    protected override AbilityReservationResult HandleReservation(ActivationRequest request)
-    {
-        Build.JoinAsHelper(request.EntityToBuild?.Entity);
-        
-        return base.HandleReservation(request);
-    }
-
-    protected override IList<Payment> ReserveResources(ActivationRequest request) 
-        => Build.ReserveResources(request.EntityToBuild?.Entity, request.UseConsumableResources);
-
-    protected override PreProcessingResult CreatePreProcessingResult(ActivationRequest request,
-        AbilityReservationResult reservation) => new()
-    {
-        Reservation = reservation
-    };
-
-    protected override BuildFocus CreateFocus(ActivationRequest activationRequest, 
-        PreProcessingResult preProcessingResult) 
-        => Build.CreateFocus(activationRequest.EntityToBuild!.Entity, preProcessingResult.Reservation);
-
-    protected override void RequestExecution(BuildFocus focus)
-    {
-        Build.PrepareExecution(focus);
-        
-        base.RequestExecution(focus);
-    }
-
-    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(BuildFocus focus) 
-        => Build.AdvanceAndCheckCompleted(focus);
-
-    protected override bool WasAlreadyCompleted(BuildFocus focus) => Build.WasAlreadyCompleted(focus);
-
-    /// <summary>
-    /// The real work happened while advancing; this only cleans up.
-    /// </summary>
-    protected override void ExecuteFocus(BuildFocus focus)
-    {
-        if (Build.Finish(focus) is false)
-            RemoveFocus(focus); // The entity is gone, best to move on
-    }
-
     private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
-        => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
+        => Build.OnBuiltEntityDestroyed(entity);
 
-    private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
+    protected override BuildRequest ToCoreRequest(IAbilityActivationRequest request) => request switch
     {
-        foreach (var focus in FocusQueue.ToList())
+        ActivationRequest r => new BuildRequest
         {
-            if (focus.EntityToBuildId.Equals(entity.InstanceId) is false)
-                continue;
-
-            var request = ToActivationRequest(focus, false);
-            CancelActivation(request);
-        }
-    }
-    
-    protected override ActivationRequest ToActivationRequest(BuildFocus focus, bool forRequeue) => new()
-    {
-        IsRequeued = forRequeue,
-        UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any(),
-        EntityAlreadyPlaced = true,
-        EntityToBuild = Context.Entities.GetEntityById(focus.EntityToBuildId)
+            IsRequeued = r.IsRequeued,
+            UseConsumableResources = r.UseConsumableResources,
+            EntityAlreadyPlaced = r.EntityAlreadyPlaced,
+            EntityToBuild = r.EntityToBuild?.Entity
+        },
+        _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
     };
 
-    public class ActivationRequest : IConsumableAbilityActivationRequest
+    public class ActivationRequest : IAbilityActivationRequest
     {
         public bool IsRequeued { get; init; }
         public required bool UseConsumableResources { get; init; }
         public required bool EntityAlreadyPlaced { get; init; }
         public required EntityNode? EntityToBuild { get; init; }
-    }
-
-    public class PreProcessingResult : IActiveAbilityActivationPreProcessingResult
-    {
-        public AbilityReservationResult Reservation { get; init; } = null!;
     }
 }

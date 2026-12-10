@@ -38,9 +38,11 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
 - New behaviour type: core `Xxx : Behaviour` (rules; override `Start`/`End`) + case in `Behaviour.Create`, then the view
   `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild` factory + case in `Behaviours.OnBehaviourAttached`
   (engine-side work in `OnStarted()`).
-- New ability type: `XxxNode : ActiveAbilityNode<...>` (or `AbilityNode<...>`) with nested `ActivationRequest`,
-  `PreProcessingResult` and a core `XxxFocus` (`core/Abilities`, plain serializable data; renaming one later needs an
-  entry in `GameEventSerializer.LegacyNames`); `.tscn`; the type in `Actor.PopulateAbilities` (core) and a case in `Abilities.OnAbilityAdded` (its view); validation via the core `AbilityValidator` (node-dependent checks: `AbilityValidatorNode`).
+- New ability type: core `Xxx : ActiveAbility<XxxRequest, XxxFocus>` (rules: validation via `AbilityValidator`,
+  cancel, focus, payment, execution) with a core `XxxRequest` and `XxxFocus` (`core/Abilities`, plain serializable
+  data; renaming a focus later needs an entry in `GameEventSerializer.LegacyNames`); the type in `Ability.Create` and
+  `Actor.PopulateAbilities`; the view `XxxNode : ActiveAbilityNode<XxxRequest, XxxFocus>` (nested UI
+  `ActivationRequest` → `ToCoreRequest`) with `.tscn` and a case in `Abilities.OnAbilityAdded`.
 - Rules that change shared state must flow through game events (use `/add-game-event` if a new event is needed) and
   be deterministic (`SharedRandom` only).
 - Follow CLAUDE.md conventions: C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,

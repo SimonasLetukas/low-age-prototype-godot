@@ -6,7 +6,7 @@ namespace LowAgeCore;
 /// An ability aimed at a tile or an entity within its target area: marks its target while a focus is queued and runs
 /// its effects on the target when executed.
 /// </summary>
-public class Target : Ability, IClassFromBlueprint<Data.Target>
+public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBlueprint<Data.Target>
 {
     public new Data.Target Blueprint { get; }
 
@@ -21,9 +21,7 @@ public class Target : Ability, IClassFromBlueprint<Data.Target>
     public IEnumerable<Vector2Int> GetTargetPositions() 
         => Blueprint.TargetArea.ToPositions(Owner, Services.Effects().MapSize);
 
-    /// <param name="casterConsumesAction">Whether activating it takes the owner's ability action.</param>
-    public ValidationResult ValidateActivation(Tile? tile, Entity? entity, bool isRequeued,
-        bool useConsumableResources, bool casterConsumesAction) => AbilityValidator.With([
+    public override ValidationResult ValidateActivation(TargetRequest request) => AbilityValidator.With([
             new AbilityValidator.PlayerHasResearch
             {
                 Research = Services.Research,
@@ -34,13 +32,13 @@ public class Target : Ability, IClassFromBlueprint<Data.Target>
             {
                 CurrentTurnPhase = Services.CurrentPhase(),
                 RequiredTurnPhase = Blueprint.TurnPhase,
-                IsRequeued = isRequeued
+                IsRequeued = request.IsRequeued
             },
             new AbilityValidator.ActorHasEnoughAction
             {
                 ActionEconomy = Owner.ActionEconomy,
-                ActionNeeded = casterConsumesAction,
-                IsRequeued = isRequeued
+                ActionNeeded = CasterConsumesAction,
+                IsRequeued = request.IsRequeued
             },
             new AbilityValidator.CooldownCompleted
             {
@@ -49,18 +47,18 @@ public class Target : Ability, IClassFromBlueprint<Data.Target>
             new AbilityValidator.TargetWithinArea
             {
                 AvailablePositions = GetTargetPositions(),
-                TargetPositions = GetTargetedPositions(tile, entity)
+                TargetPositions = GetTargetedPositions(request.Tile, request.Entity)
             },
             new AbilityValidator.HasEnoughConsumableResources
             {
                 Resources = Services.Resources,
-                UseConsumableResources = useConsumableResources,
+                UseConsumableResources = request.UseConsumableResources,
                 ConsumableCost = ConsumableCost,
                 Player = Owner.Player
             },
             new AbilityValidator.EffectsValidatorsPass
             {
-                Effects = GetEffects(tile, entity)
+                Effects = GetEffects(request.Tile, request.Entity)
             }
         ])
         .Validate();
@@ -78,19 +76,46 @@ public class Target : Ability, IClassFromBlueprint<Data.Target>
         tile?.TargetedBy.Remove(this);
     }
 
-    public TargetFocus CreateFocus(Tile? tile, Entity? entity, AbilityReservationResult reservation) => new()
+    public override void CancelActivation(TargetRequest request)
+    {
+        var focus = FocusQueue.FirstOrDefault(f => Equals(f.TargetEntity, request.Entity?.InstanceId)
+                                                   && Equals(f.TargetTile, request.Tile?.Point));
+        if (focus is not null)
+        {
+            UnmarkTargeted(request.Tile, request.Entity);
+
+            if (focus.NonConsumableResourcesPaidSoFar.Any() is false)
+                RefundResources(ConsumableCost);
+
+            RemoveFocus(focus);
+        }
+
+        if (FocusQueue.Any() is false)
+            RefundAction();
+    }
+
+    /// <summary>Marks the targets, then reserves the action and resources.</summary>
+    public override AbilityReservationResult HandleReservation(TargetRequest request)
+    {
+        MarkTargeted(request.Tile, request.Entity);
+        return base.HandleReservation(request);
+    }
+
+    protected override IList<Payment> ReserveResources(TargetRequest request) => ReserveConsumableCost();
+
+    protected override TargetFocus CreateFocus(TargetRequest request, AbilityReservationResult reservation) => new()
     {
         Requeued = false,
         Reservation = reservation,
-        TargetEntity = entity?.InstanceId,
-        TargetTile = tile?.Point
+        TargetEntity = request.Entity?.InstanceId,
+        TargetTile = request.Tile?.Point
     };
 
     /// <summary>
     /// Whether the focus is paid; a focus of another player marks its targets here (its owner marked them when
     /// activating).
     /// </summary>
-    public bool IsPaymentComplete(TargetFocus focus)
+    public override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(TargetFocus focus)
     {
         if (focus.Reservation.IsReservedFor(Services.Perspective()!) is false)
         {
@@ -107,7 +132,7 @@ public class Target : Ability, IClassFromBlueprint<Data.Target>
     /// <summary>
     /// Stops marking the targets, then executes the effects (when they still validate) and starts the cooldown.
     /// </summary>
-    public void Execute(TargetFocus focus)
+    public override void ExecuteFocus(TargetFocus focus)
     {
         var (tile, entity) = TargetsOf(focus);
         if (focus.TargetEntity is not null)
@@ -143,6 +168,18 @@ public class Target : Ability, IClassFromBlueprint<Data.Target>
 
         foreach (var effectId in Blueprint.Effects)
             yield return new EffectChain(Services.Effects(), effectId, initialTargets, Owner.Player, Owner);
+    }
+
+    public override TargetRequest ToActivationRequest(TargetFocus focus, bool forRequeue)
+    {
+        var (tile, entity) = TargetsOf(focus);
+        return new TargetRequest
+        {
+            IsRequeued = forRequeue,
+            UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any(),
+            Tile = tile,
+            Entity = entity
+        };
     }
 
     public (Tile? Tile, Entity? Entity) TargetsOf(TargetFocus focus)

@@ -1,13 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon.Extensions;
 using Newtonsoft.Json;
 
-public partial class InstantNode : ActiveAbilityNode<
-        InstantNode.ActivationRequest, 
-        InstantNode.PreProcessingResult, 
-        InstantFocus>,
+public partial class InstantNode : ActiveAbilityNode<InstantRequest, InstantFocus>,
     INodeFromBlueprint<Data.Instant>
 {
     private const string ScenePath = @"res://app/shared/game/abilities/InstantNode.tscn";
@@ -22,63 +20,21 @@ public partial class InstantNode : ActiveAbilityNode<
         return ability;
     }
     
-    private Core.Instant Instant => (Core.Instant)Ability;
-    
     public void SetBlueprint(Data.Instant blueprint) => base.SetBlueprint(blueprint);
-    
-    protected override void CancelActivation(ActivationRequest request)
+
+    protected override InstantRequest ToCoreRequest(IAbilityActivationRequest request) => request switch
     {
-        var focus = FocusQueue.FirstOrDefault();
-        
-        if (Log.VerboseDebugEnabled)
-            Log.Info(nameof(InstantNode), nameof(CancelActivation), 
-                $"Found focus '{JsonConvert.SerializeObject(focus)}'.");
-        
-        if (focus is not null)
+        ActivationRequest r => new InstantRequest
         {
-            if (focus.NonConsumableResourcesPaidSoFar.IsEmpty()) 
-                RefundResources(ConsumableCost);
-            
-            RemoveFocus(focus);
-        }
-        
-        if (FocusQueue.IsEmpty())
-            RefundAction();
-    }
-
-    protected override ValidationResult ValidateActivation(ActivationRequest request) 
-        => Instant.ValidateActivation(request.IsRequeued, request.UseConsumableResources, CasterConsumesAction);
-
-    protected override IList<Payment> ReserveResources(ActivationRequest request) => ReserveResources();
-
-    protected override PreProcessingResult CreatePreProcessingResult(ActivationRequest request,
-        AbilityReservationResult reservation) => new()
-    {
-        Reservation = reservation
-    };
-    
-    protected override InstantFocus CreateFocus(ActivationRequest activationRequest, 
-        PreProcessingResult preProcessingResult) => Instant.CreateFocus(preProcessingResult.Reservation);
-
-    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(InstantFocus focus) 
-        => Instant.IsPaymentComplete(focus);
-
-    protected override void ExecuteFocus(InstantFocus focus) => Instant.Execute(focus);
-
-    protected override ActivationRequest ToActivationRequest(InstantFocus focus, bool forRequeue) => new()
-    {
-        IsRequeued = forRequeue,
-        UseConsumableResources = true,
+            IsRequeued = r.IsRequeued,
+            UseConsumableResources = r.UseConsumableResources
+        },
+        _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
     };
 
-    public class ActivationRequest : IConsumableAbilityActivationRequest
+    public class ActivationRequest : IAbilityActivationRequest
     {
         public bool IsRequeued { get; init; }
         public required bool UseConsumableResources { get; init; }
-    }
-
-    public class PreProcessingResult : IActiveAbilityActivationPreProcessingResult
-    {
-        public AbilityReservationResult? Reservation { get; init; }
     }
 }

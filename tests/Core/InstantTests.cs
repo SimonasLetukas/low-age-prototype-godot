@@ -64,7 +64,7 @@ public class InstantTests
     [Fact]
     public void ValidateActivation_ShouldPass_InItsPhase_WithTheActionAvailable()
     {
-        Create().ValidateActivation(false, true, true).IsValid.Should().BeTrue();
+        Create().ValidateActivation(new InstantRequest()).IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -73,23 +73,39 @@ public class InstantTests
         var sut = Create();
         _phase = TurnPhase.Action;
 
-        sut.ValidateActivation(false, true, true).IsValid.Should().BeFalse();
+        sut.ValidateActivation(new InstantRequest()).IsValid.Should().BeFalse();
     }
 
     [Fact]
     public void Execute_ShouldRunTheEffectsOnTheOwner_AndStartTheCooldown()
     {
         var sut = Create(EndsAt.EndOf.Next.ActionPhase);
-        var focus = sut.CreateFocus(new AbilityReservationResult
-        {
-            PlayerStableId = CoreTestData.Uee.StableId, ActionWasReserved = true, ReservedConsumableResources = []
-        });
+        var (result, focus) = sut.Activate(new InstantRequest());
+        result.IsValid.Should().BeTrue();
+        sut.IsActivated.Should().BeTrue();
 
-        sut.IsPaymentComplete(focus).Should().BeTrue("it has no non-consumable cost");
-        sut.Execute(focus);
+        sut.ExecutePostPaymentAndDetermineIfPaymentCompleted(focus!).Should().BeTrue("it has no non-consumable cost");
+        sut.ExecuteFocus(focus!);
 
         _lost.Should().Equal(CoreTestData.Uee);
         sut.Cooldown.HasCompleted().Should().BeFalse();
-        sut.ValidateActivation(false, true, true).IsValid.Should().BeFalse("the cooldown runs");
+        sut.ValidateActivation(new InstantRequest { IsRequeued = true }).IsValid.Should().BeFalse("the cooldown runs");
+    }
+
+    [Fact]
+    public void CancelActivation_ShouldDropTheFocus_AndRefundTheAction()
+    {
+        var sut = Create();
+        sut.Activate(new InstantRequest());
+        sut.Owner.ActionEconomy.CanUseAbilityAction.Should().BeFalse();
+        sut.Owner.Lifecycle.ForceCandidate();
+        sut.Owner.Lifecycle.MarkPlaced();
+        sut.Owner.Lifecycle.MarkCompleted();
+
+        sut.CancelActivation(new InstantRequest());
+
+        sut.IsActivated.Should().BeFalse();
+        sut.Owner.WorkingOn.Should().BeEmpty();
+        sut.Owner.ActionEconomy.CanUseAbilityAction.Should().BeTrue();
     }
 }
