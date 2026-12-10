@@ -1,5 +1,4 @@
 using Godot;
-using LowAgeData.Domain.Common;
 
 /// <summary>
 /// Master node for all map-related object management: instances, visuals and pathfinding of entities, tiles and
@@ -30,7 +29,6 @@ public partial class Map : Node2D, ITurnQueries
 		EventBus.Instance.ActionStarted -= OnActionStarted;
 		EventBus.Instance.ActionEnded -= OnActionEnded;
 
-		
 		base._ExitTree();
 	}
 

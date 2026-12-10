@@ -1,28 +1,19 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Behaviours;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
 using MultipurposePathfinding;
 
-public partial class AscendableNode : BehaviourNode, INodeFromBlueprint<Ascendable>, IPathfindingUpdatable
+public partial class AscendableNode : BehaviourNode, IPathfindingUpdatable
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/AscendableNode.tscn";
-    private static AscendableNode Instance() => CachedResources.Instantiate<AscendableNode>(ScenePath);
-    public static AscendableNode InstantiateAsChild(Ascendable blueprint, Node parentNode, Effects history, 
-        EntityNode parentEntity)
-    {
-        var behaviour = Instance();
-        parentNode.AddChild(behaviour);
-        behaviour.History = history;
-        behaviour.Parent = parentEntity;
-        behaviour.SetBlueprint(blueprint);
-        return behaviour;
-    }
+    public static AscendableNode InstantiateAsChild(Core.Behaviour behaviour, Node parentNode, EntityNode parentEntity) 
+        => InstantiateAsChild<AscendableNode>(ScenePath, behaviour, parentNode, parentEntity);
 
     public bool Opened { get; private set; } = false; // TODO connect with logic that tracks when allies or enemies
                                                       // end movement on any of the ascendable positions
+
     public IList<(IEnumerable<Vector2Int>, int)> LeveledPositions => LeveledLocalPositions
         .Select(x => (x.Item1.Select(y => y + Parent.EntityPrimaryPosition), x.Item2))
         .ToList();
@@ -36,12 +27,10 @@ public partial class AscendableNode : BehaviourNode, INodeFromBlueprint<Ascendab
         .Select(x => x.Key + Parent.EntityPrimaryPosition);
     public Dictionary<Vector2Int, int> FlattenedLocalPositions { get; set; } = new();
     
-    private Ascendable Blueprint { get; set; } = null!;
+    private Ascendable Blueprint => (Ascendable)Behaviour.Blueprint;
 
-    public void SetBlueprint(Ascendable blueprint)
+    public override void OnStarted()
     {
-        Blueprint = blueprint;
-        base.SetBlueprint(blueprint);
 
         SetupPositions();
         

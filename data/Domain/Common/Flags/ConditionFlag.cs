@@ -1,8 +1,7 @@
-﻿using LowAgeData.Domain.Logic;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common.Flags
+namespace LowAgeData
 {
     [JsonConverter(typeof(ConditionFlagJsonConverter))]
     public class ConditionFlag : EnumValueObject<ConditionFlag, ConditionFlag.ConditionFlags>
