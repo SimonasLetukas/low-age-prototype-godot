@@ -1,12 +1,7 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities.Actors;
-using LowAgeData.Domain.Logic;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Behaviours
+namespace LowAgeData
 {
     public class Behaviour : IDisplayable
     {

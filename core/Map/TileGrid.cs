@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using LowAgeCommon;
+using LowAgeCommon.Extensions;
+using MultipurposePathfinding;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// The tiles of one game: a ground tile per position plus high-ground tiles on top of structures that provide high
+/// ground, with terrain queries, dilation and vision (which tiles each player has revealed).
+/// </summary>
+public class TileGrid
+{
+    public event Action<Tile> TileAdded = delegate { };
+    public event Action<Tile> TileRemoved = delegate { };
+
+    public Vector2Int Size { get; }
+    public ICollection<Tile> RevealedTilesByAllPlayers => _revealedTilesByAllPlayers;
+
+    private readonly IList<Data.Tile> _blueprints;
+    private readonly Dictionary<(Vector2Int, bool), Tile> _tiles = new();
+    private readonly HashSet<Tile> _revealedTilesByAllPlayers = [];
+
+    public TileGrid(Vector2Int size, IList<Data.Tile> blueprints)
+    {
+        Size = size;
+        _blueprints = blueprints;
+    }
+
+    public Data.Tile GetBlueprint(TileId of) => _blueprints.Single(x => x.Id.Equals(of));
+
+    public Tile AddGroundTile(Vector2Int position, TileId blueprint)
+    {
+        var tile = new Tile(GetBlueprint(blueprint), position, false, this);
+        Set(position, false, tile);
+        return tile;
+    }
+
+    /// <summary>
+    /// Assigns a ground tile its pathfinding point.
+    /// </summary>
+    public void SetPoint(Point point) => GetTile(point.Position, false)!.Point = point;
+
+    /// <summary>
+    /// High ground provided at a position: the existing high-ground tile, or a new one without a point yet.
+    /// </summary>
+    public (Tile Tile, bool Created) EnsureHighGroundTile(Vector2Int position)
+    {
+        var tile = GetTile(position, true);
+        if (tile is not null)
+            return (tile, false);
+
+        tile = new Tile(GetBlueprint(TileId.HighGround), position, true, this) { TargetType = TargetType.None };
+        Set(position, true, tile);
+        return (tile, true);
+    }
+
+    /// <summary>
+    /// A high-ground pathfinding point was created: its tile gets the point (and is created if missing).
+    /// </summary>
+    public void OnHighGroundPointCreated(Point point) => EnsureHighGroundTile(point.Position).Tile.Point = point;
+
+    public void OnHighGroundPointRemoved(Point point)
+    {
+        if (_tiles.Remove((point.Position, true), out var tile))
+            TileRemoved(tile);
+    }
+
+    public Tile? GetTile(Vector2Int at, bool isHighGround) => at.IsInBoundsOf(Size)
+        ? _tiles.GetValueOrDefault((at, isHighGround))
+        : null;
+
+    public Tile? GetTile(Point point) => GetTile(point.Position, point.IsHighGround);
+
+    public Tile? GetHighestTile(Vector2Int at) => GetTile(at, true) ?? GetTile(at, false);
+
+    public IList<Tile?> GetHighestTiles(IList<Vector2Int> at) => at.Select(GetHighestTile).ToList();
+
+    public IList<Tile?> GetTiles(IList<Vector2Int> at, bool isHighGround)
+        => at.Select(p => GetTile(p, isHighGround)).ToList();
+
+    /// <summary>
+    /// Terrain at a position; outside the map (or without a tile) it counts as mountains.
+    /// </summary>
+    public Terrain GetTerrain(Vector2Int at, bool isHighGround = false) => (at.IsInBoundsOf(Size)
+        ? GetTile(at, isHighGround)?.Terrain
+        : Terrain.Mountains) ?? Terrain.Mountains;
+
+    /// <summary>
+    /// Tiles covered by squares of the given size starting at the points (on the points' level, or the highest tile
+    /// when that level has no tile there).
+    /// </summary>
+    public IEnumerable<Tile> GetDilated(IEnumerable<Point> points, int size)
+    {
+        var tileSearchSet = new HashSet<(Vector2Int, bool)>();
+        foreach (var point in points)
+        {
+            foreach (var offset in IterateVector2Int.Positions(Vector2Int.One * size))
+            {
+                var resultingCoordinates = point.Position + offset;
+
+                if (resultingCoordinates.IsInBoundsOf(Size))
+                    tileSearchSet.Add((resultingCoordinates, point.IsHighGround));
+            }
+        }
+
+        return tileSearchSet
+            .Select(x => GetTile(x.Item1, x.Item2) ?? GetHighestTile(x.Item1))
+            .WhereNotNull();
+    }
+
+    /// <summary>
+    /// Reveals the ground tiles within the vision range of the search positions to the player: a circle, or with
+    /// line of sight, shadow casting where mountains, missing tiles and high ground block the view.
+    /// </summary>
+    /// <param name="onRevealed">Called right after each tile was revealed to the player, before the next one (e.g.
+    /// to reveal the tile's occupants in a view).</param>
+    public void AddVision(IEnumerable<Vector2Int> searchPositions, int visionRange, Player player,
+        bool useLineOfSight, Action<Tile>? onRevealed = null)
+    {
+        var revealedTiles = GetRevealedTiles(searchPositions, visionRange, useLineOfSight);
+        foreach (var revealedTile in revealedTiles)
+        {
+            revealedTile.AddVisibleTo(player);
+            onRevealed?.Invoke(revealedTile);
+            _revealedTilesByAllPlayers.Add(revealedTile);
+        }
+    }
+
+    /// <summary>
+    /// Hides every revealed tile from all players.
+    /// </summary>
+    /// <param name="onCleared">Called right after each tile was hidden, before the next one.</param>
+    public void ClearVision(Action<Tile>? onCleared = null)
+    {
+        foreach (var tile in _revealedTilesByAllPlayers)
+        {
+            tile.ClearVisibleToPlayers();
+            onCleared?.Invoke(tile);
+        }
+        _revealedTilesByAllPlayers.Clear();
+    }
+
+    private IEnumerable<Tile> GetRevealedTiles(IEnumerable<Vector2Int> searchPositions, int visionRange,
+        bool useLineOfSight)
+    {
+        var revealedTiles = new HashSet<Tile>();
+
+        if (useLineOfSight is false)
+        {
+            foreach (var searchPosition in searchPositions)
+            {
+                var foundTiles = new Circle(visionRange)
+                    .ToPositions(searchPosition, Size)
+                    .Select(p => GetTile(p, false))
+                    .WhereNotNull();
+
+                foreach (var tile in foundTiles)
+                    revealedTiles.Add(tile);
+            }
+
+            return revealedTiles;
+        }
+
+        foreach (var searchPosition in searchPositions)
+        {
+            var size = new Vector2Int(visionRange + 1, visionRange + 1);
+            var grid = new ShadowCastGrid(
+                searchPosition,
+                size,
+                (x, y) =>
+                {
+                    var tile = GetHighestTile(new Vector2Int(x, y));
+
+                    if (tile is null)
+                        return true;
+
+                    if (tile.Terrain.Equals(Terrain.Mountains))
+                        return true;
+
+                    if (tile.Point.IsHighGround)
+                        return true;
+
+                    return false;
+                });
+
+            ShadowCast.ComputeVisibility(grid, size, visionRange + MovementRules.SearchIncrement);
+
+            foreach (var tile in grid.GetLitPositions()
+                         .Select(p => GetTile(p, false))
+                         .WhereNotNull())
+            {
+                revealedTiles.Add(tile);
+            }
+        }
+
+        return revealedTiles;
+    }
+
+    private void Set(Vector2Int position, bool isHighGround, Tile tile)
+    {
+        _tiles[(position, isHighGround)] = tile;
+        TileAdded(tile);
+    }
+}

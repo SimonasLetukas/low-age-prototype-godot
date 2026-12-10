@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Services and shared state of one game, created by <see cref="Game"/> when the game scene enters the tree and dropped
+/// Services and shared state of one game, created by <see cref="GameNode"/> when the game scene enters the tree and dropped
 /// with it — nothing leaks from one game into the next.
 /// Rule code receives it explicitly: entities from <see cref="Entities"/> when created, abilities and behaviours from
 /// their owner entity, effect chains from whoever starts them. UI looks it up from the scene tree with
@@ -15,6 +15,28 @@ public sealed class GameContext
     public required IGameSession Session { get; init; }
     public required IResourceService Resources { get; init; }
     public required IResearchService Research { get; init; }
+
+    /// <summary>
+    /// The game's core entities (filled by <see cref="Entities"/> on the client, in step with its nodes); the core
+    /// <see cref="Core.Game"/>'s.
+    /// </summary>
+    public EntityRegistry EntityRegistry { get; init; } = new();
+
+    /// <summary>
+    /// What core effect chains of this game need (created on first use, once the map exists).
+    /// </summary>
+    public EffectContext Effects => _effects ??= new EffectContext
+    {
+        Content = ContentData.Instance.Blueprint,
+        Resources = Resources,
+        Research = Research,
+        Entities = EntityRegistry,
+        Tiles = _map?.Grid!,
+        MapSize = Session.MapSize,
+        Host = new EffectHost()
+    };
+
+    private EffectContext? _effects;
 
     public ITurnQueries Turns
     {

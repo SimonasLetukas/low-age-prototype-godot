@@ -1,8 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Researches;
-
-namespace LowAgeData.Domain.Abilities
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Used for opening a selection of <see cref="ResearchId"/> to be researched by paying the <see cref="Payment"/>.
