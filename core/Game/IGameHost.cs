@@ -21,8 +21,9 @@ public interface IGameHost
     /// <summary>Places (or creates and places) the entity the server confirmed.</summary>
     void PlaceEntity(EntityPlacedResponseEvent @event);
 
-    /// <summary>Executes an ability's focus on this peer.</summary>
-    void ExecuteAbility(AbilityExecutionRequestedEvent @event);
-
+    /// <summary>Shows that a player lost (the core already destroyed their entities).</summary>
     void OnGameLost(GameLostEvent @event);
+
+    /// <summary>Sends a new game event from this peer (requests and acknowledgements).</summary>
+    void Send(IGameEvent gameEvent);
 }

@@ -92,7 +92,7 @@ public class Game : IGameSession
                 return true;
 
             case AbilityExecutionRequestedEvent abilityExecutionRequested:
-                host.ExecuteAbility(abilityExecutionRequested);
+                ExecuteAbility(abilityExecutionRequested, host);
                 return true;
 
             case EntityAttackedEvent entityAttacked:
@@ -121,12 +121,46 @@ public class Game : IGameSession
                 return true;
 
             case GameLostEvent gameLost:
+                Lose(gameLost);
                 host.OnGameLost(gameLost);
                 return true;
 
             default:
                 return false;
         }
+    }
+
+    /// <summary>
+    /// Executes the focus of the source actor's ability, then acknowledges the execution (the server waits for every
+    /// peer's acknowledgement). An unknown actor or ability is skipped without acknowledgement.
+    /// </summary>
+    private void ExecuteAbility(AbilityExecutionRequestedEvent @event, IGameHost host)
+    {
+        if (Entities.GetById(@event.SourceActorId) is not Actor source)
+            return;
+
+        var ability = source.GetAbility(@event.AbilityId);
+        if (ability is null)
+            return;
+
+        ability.Execute(@event.Focus);
+        host.Send(new AbilityExecutionCompletedEvent
+        {
+            PlayerStableId = Perspective!.StableId,
+            AbilityExecutionRequestedEventId = @event.Id
+        });
+    }
+
+    /// <summary>
+    /// The player is defeated and their entities are destroyed.
+    /// </summary>
+    private void Lose(GameLostEvent @event)
+    {
+        var player = Players.First(p => p.StableId == @event.PlayerStableId);
+        player.Defeated = true;
+
+        foreach (var entity in Entities.All.ToList().Where(entity => entity.Player.Equals(player)))
+            entity.Destroy(null);
     }
 
     /// <summary>

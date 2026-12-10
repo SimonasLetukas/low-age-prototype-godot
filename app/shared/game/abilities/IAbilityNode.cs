@@ -18,5 +18,4 @@ public interface IAbilityNode
 
     void SetDisabled(bool disabled);
     ValidationResult Activate(IAbilityActivationRequest request);
-    void OnExecutionRequested(IAbilityFocus focus);
 }

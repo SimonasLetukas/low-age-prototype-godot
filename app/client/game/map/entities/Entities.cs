@@ -13,7 +13,6 @@ public partial class Entities : Node2D, IEntityQueries
     public event Action<EntityPlacedRequestEvent> EntityPlaced = delegate { };
     public event Action<EntityCandidatePlacementCancelledEvent> CandidatePlacementCancelled = delegate { };
     public event Action<AbilityExecutionRequestedEvent> AbilityExecutionRequested = delegate { };
-    public event Action<AbilityExecutionCompletedEvent> AbilityExecutionCompleted = delegate { };
     public event Action<EntityNode> MovementFinished = delegate { };
     public event Action<EntityNode> NewPositionOccupied = delegate { };
     public event Action<EntityNode> EntitySelected = delegate { };
@@ -401,43 +400,16 @@ public partial class Entities : Node2D, IEntityQueries
         });
     }
 
-    public void DestroyPlayerEntities(Player player)
+    /// <summary>
+    /// A player lost (the core destroyed their entities): everyone else's entities are revealed.
+    /// </summary>
+    public void RevealOtherPlayersEntities(Player player)
     {
         foreach (var entity in _entitiesByIds.Values.ToList())
         {
-            if (entity.Player.Equals(player))
-                entity.Destroy(null);
-            else 
+            if (entity.Player.Equals(player) is false)
                 entity.SetRevealed(true); // TODO see ClientMap handling of GameLostEvent
         }
-    }
-
-    public void HandleEvent(AbilityExecutionRequestedEvent @event)
-    {
-        var sourceActor = GetEntityByInstanceId(@event.SourceActorId) as ActorNode;
-        if (sourceActor is null)
-        {
-            Log.Info(nameof(Entities), $"{nameof(HandleEvent)}.{nameof(AbilityExecutionRequestedEvent)}", 
-                $"Could not apply {nameof(AbilityExecutionRequestedEvent)} because {nameof(sourceActor)} " +
-                $"'{@event.SourceActorId}' entity was null.");
-            return;
-        }
-
-        var ability = sourceActor.Abilities.GetById(@event.AbilityId);
-        if (ability is null)
-        {
-            Log.Info(nameof(Entities), $"{nameof(HandleEvent)}.{nameof(AbilityExecutionRequestedEvent)}", 
-                $"Could not apply {nameof(AbilityExecutionRequestedEvent)} because {nameof(ability)} " +
-                $"'{@event.AbilityId}' was not found for {nameof(sourceActor)} '{@event.SourceActorId}'.");
-            return;
-        }
-        
-        ability.OnExecutionRequested(@event.Focus);
-        AbilityExecutionCompleted(new AbilityExecutionCompletedEvent
-        {
-            PlayerStableId = Players.Instance.Current.StableId,
-            AbilityExecutionRequestedEventId = @event.Id
-        });
     }
 
     public void HandleEvent(EntityPlacedResponseEvent @event)

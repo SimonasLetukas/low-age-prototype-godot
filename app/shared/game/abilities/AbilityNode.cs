@@ -52,9 +52,6 @@ public abstract partial class AbilityNode : Node2D, INodeFromBlueprint<Data.Abil
     /// <summary>Activates the ability with a request from the UI.</summary>
     public abstract ValidationResult Activate(IAbilityActivationRequest request);
 
-    /// <summary>A focus arrived (as a game event) to be executed on this peer.</summary>
-    public abstract void OnExecutionRequested(IAbilityFocus focus);
-
     protected void RaiseExecutionRequested(IAbilityFocus focus) => ExecutionRequested(this, focus);
 
     public override bool Equals(object? obj)

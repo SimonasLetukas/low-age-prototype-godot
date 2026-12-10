@@ -109,13 +109,78 @@ public class GameApplyTests
     }
 
     [Fact]
-    public void EngineSideEvents_ShouldGoToTheHost_AndServerOnlyEventsAreNotApplied()
+    public void ServerOnlyEvents_ShouldNotBeApplied()
     {
-        _sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Uee.StableId }, _host).Should().BeTrue();
         _sut.Apply(new AbilityExecutionCompletedEvent { PlayerStableId = 1, AbilityExecutionRequestedEventId = Guid.NewGuid() },
             _host).Should().BeFalse();
 
-        _host.Log.Should().Equal("lost");
+        _host.Log.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GameLost_ShouldDefeatThePlayer_DestroyTheirEntities_AndTellTheHost()
+    {
+        var own = PlacedUnit(CoreTestData.Revelators);
+        var other = PlacedUnit(CoreTestData.Uee);
+
+        try
+        {
+            _sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, _host)
+                .Should().BeTrue();
+
+            CoreTestData.Revelators.Defeated.Should().BeTrue();
+            own.Lifecycle.IsBeingDestroyed.Should().BeTrue();
+            other.Lifecycle.IsBeingDestroyed.Should().BeFalse();
+            _host.Log.Should().Equal("lost");
+        }
+        finally
+        {
+            CoreTestData.Revelators.Defeated = false;
+        }
+    }
+
+    [Fact]
+    public void AbilityExecution_ShouldExecuteTheFocus_AndAcknowledgeIt()
+    {
+        var unit = PlacedUnit(CoreTestData.Uee);
+        var requestId = Guid.NewGuid();
+
+        _sut.Apply(new AbilityExecutionRequestedEvent
+        {
+            Id = requestId, SourceActorId = unit.InstanceId, AbilityId = new AbilityId("unknown-ability"),
+            Focus = new InstantFocus
+            {
+                Reservation = new AbilityReservationResult
+                {
+                    PlayerStableId = CoreTestData.Uee.StableId, ActionWasReserved = false, 
+                    ReservedConsumableResources = []
+                }
+            }
+        }, _host);
+        _host.Log.Should().BeEmpty("an unknown ability is skipped without acknowledgement");
+
+        var activeAbilityIds = CoreTestData.Blueprint.Abilities
+            .Where(a => a is Data.Instant or Data.Target or Data.Build or Data.Research)
+            .Select(a => a.Id)
+            .ToList();
+        unit.PopulateAbilities(CoreTestData.Blueprint.Entities.Units
+                .First(u => u.Abilities.Any(activeAbilityIds.Contains)).Abilities,
+            CoreTestData.Blueprint, new AbilityServices
+            {
+                Resources = _sut.Resources, Research = _sut.Research, CurrentPhase = () => _sut.Turns.CurrentPhase,
+                Effects = () => throw new InvalidOperationException("Not executed in this test."),
+                Perspective = () => _sut.Perspective, LoadingSavedGame = () => false,
+                TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
+            });
+        var ability = unit.Abilities.First(a => a is not LowAgeCore.Passive);
+        _sut.Apply(new AbilityExecutionRequestedEvent
+        {
+            Id = requestId, SourceActorId = unit.InstanceId, AbilityId = ability.Blueprint.Id,
+            // A focus of another type is ignored by the ability; the execution is still acknowledged
+            Focus = new PassiveFocus { TargetEntities = [], TargetTiles = [], EffectToExecute = new EffectId("none") }
+        }, _host);
+
+        _host.Log.Should().Equal($"sent {nameof(AbilityExecutionCompletedEvent)}");
     }
 
     private class FakeHost : IGameHost
@@ -126,7 +191,7 @@ public class GameApplyTests
         public void OnInitializationCompleted(InitializationCompletedEvent @event) => Log.Add("initialized");
         public void OnUnitMoving(LowAgeCore.Unit unit) => Log.Add("moving");
         public void PlaceEntity(EntityPlacedResponseEvent @event) => Log.Add("placed");
-        public void ExecuteAbility(AbilityExecutionRequestedEvent @event) => Log.Add("ability");
+        public void Send(IGameEvent gameEvent) => Log.Add($"sent {gameEvent.GetType().Name}");
         public void OnGameLost(GameLostEvent @event) => Log.Add("lost");
     }
 }

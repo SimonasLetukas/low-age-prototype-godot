@@ -71,19 +71,6 @@ public partial class PassiveNode : AbilityNode,
         _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
     };
 
-    public override void OnExecutionRequested(IAbilityFocus focus)
-    {
-        if (focus is not PassiveFocus passiveFocus)
-        {
-            Log.Error(nameof(PassiveNode), nameof(OnExecutionRequested), 
-                $"Invalid {nameof(IAbilityFocus)} type. Expected '{nameof(PassiveFocus)}', but got " +
-                $"'{focus.GetType().Name}'");
-            return;
-        }
-
-        Passive.OnExecutionRequested(passiveFocus);
-    }
-
     public void OnAttackExecuted(AttackType attackType, EntityNode targetEntity) 
         => Passive.OnAttackExecuted(attackType, targetEntity.Entity);
 

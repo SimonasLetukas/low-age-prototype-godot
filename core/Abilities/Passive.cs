@@ -158,6 +158,12 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
     public void RequestExecution(PassiveFocus focus) => ExecutionRequested(focus);
 
+    public override void Execute(IAbilityFocus focus)
+    {
+        if (focus is PassiveFocus passiveFocus)
+            OnExecutionRequested(passiveFocus);
+    }
+
     /// <summary>
     /// A focus arrived to be executed: executes it and drops it from the queue.
     /// </summary>

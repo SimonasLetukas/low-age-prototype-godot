@@ -116,7 +116,6 @@ public partial class ClientGame : GameNode, IGameHost
         _map.Entities.EntityPlaced += RegisterNewGameEvent;
         _map.Entities.CandidatePlacementCancelled += RegisterNewGameEvent;
         _map.Entities.AbilityExecutionRequested += RegisterNewGameEvent;
-        _map.Entities.AbilityExecutionCompleted += RegisterNewGameEvent;
         
         Turns.PlanningPhaseEnded += RegisterNewGameEvent;
         Turns.PlanningPhaseEndResolved += RegisterNewGameEvent;
@@ -152,7 +151,6 @@ public partial class ClientGame : GameNode, IGameHost
         _map.Entities.EntityPlaced -= RegisterNewGameEvent;
         _map.Entities.CandidatePlacementCancelled -= RegisterNewGameEvent;
         _map.Entities.AbilityExecutionRequested -= RegisterNewGameEvent;
-        _map.Entities.AbilityExecutionCompleted -= RegisterNewGameEvent;
 
         Turns.PlanningPhaseEnded -= RegisterNewGameEvent;
         Turns.PlanningPhaseEndResolved -= RegisterNewGameEvent;
@@ -252,12 +250,10 @@ public partial class ClientGame : GameNode, IGameHost
         _map.OnEntityPlaced();
     }
 
-    void IGameHost.ExecuteAbility(AbilityExecutionRequestedEvent abilityExecutionRequestedEvent) 
-        => _map.Entities.HandleEvent(abilityExecutionRequestedEvent);
+    void IGameHost.Send(IGameEvent gameEvent) => RegisterNewGameEvent(gameEvent);
 
     void IGameHost.OnGameLost(GameLostEvent gameLostEvent)
     {
-        Players.Instance.HandleEvent(gameLostEvent);
         _map.HandleEvent(gameLostEvent);
         _interface.HandleEvent(gameLostEvent);
     }

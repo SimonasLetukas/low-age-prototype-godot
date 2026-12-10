@@ -112,9 +112,4 @@ public partial class Players : Node
 
     #endregion Setters (should only be accessed by the multiplayer-related nodes)
 
-    public void HandleEvent(GameLostEvent gameLostEvent)
-    {
-        var player = GetByStableId(gameLostEvent.PlayerStableId);
-        player.Defeated = true;
-    }
 }

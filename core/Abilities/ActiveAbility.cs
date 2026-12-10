@@ -104,6 +104,12 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
         Lifecycle.OnExecutionRequested(focus);
     }
 
+    public override void Execute(IAbilityFocus focus)
+    {
+        if (focus is TFocus typedFocus)
+            OnExecutionRequested(typedFocus);
+    }
+
     public abstract bool ExecutePostPaymentAndDetermineIfPaymentCompleted(TFocus focus);
 
     public abstract void ExecuteFocus(TFocus focus);

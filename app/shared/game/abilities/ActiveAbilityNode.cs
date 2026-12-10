@@ -55,19 +55,6 @@ public abstract partial class ActiveAbilityNode<TRequest, TFocus> : AbilityNode,
 
     public void CancelActivation(IAbilityActivationRequest request) => Core.CancelActivation(ToCoreRequest(request));
 
-    public override void OnExecutionRequested(IAbilityFocus focus)
-    {
-        if (focus is not TFocus typedFocus)
-        {
-            Log.Error(nameof(ActiveAbilityNode<,>), nameof(OnExecutionRequested), 
-                $"Invalid {nameof(IAbilityFocus)} type. Expected '{typeof(TFocus).Name}', but got " +
-                $"'{focus.GetType().Name}'");
-            return;
-        }
-
-        Core.OnExecutionRequested(typedFocus);
-    }
-
     /// <summary>The core request for a request from the UI.</summary>
     protected abstract TRequest ToCoreRequest(IAbilityActivationRequest request);
 

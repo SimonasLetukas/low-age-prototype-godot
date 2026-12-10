@@ -44,6 +44,14 @@ public class Ability : IClassFromBlueprint<Data.Ability>
 
     public virtual void SetDisabled(bool disabled) => Disabled = disabled;
 
+    /// <summary>
+    /// A focus of the ability arrived (as a game event) to be executed on this peer; ability types that are not
+    /// implemented ignore it.
+    /// </summary>
+    public virtual void Execute(IAbilityFocus focus)
+    {
+    }
+
     public void StartCooldown() => Cooldown.ResetDuration();
 
     /// <summary>
