@@ -1,5 +1,4 @@
 using FluentAssertions;
-using LowAgeData.Domain.Common.Shape;
 using LowAgeCommon;
 
 namespace LowAgeTests
@@ -10,7 +9,7 @@ namespace LowAgeTests
         {
             yield return new object[]
             {
-                new LowAgeData.Domain.Common.Shape.Map(), 
+                new Data.Map(), 
                 new Vector2Int(0, 0),
                 new Vector2Int(1, 1),
                 
@@ -23,7 +22,7 @@ namespace LowAgeTests
             
             yield return new object[]
             {
-                new LowAgeData.Domain.Common.Shape.Map(), 
+                new Data.Map(), 
                 new Vector2Int(0, 0),
                 new Vector2Int(4, 2),
                 
@@ -38,7 +37,7 @@ namespace LowAgeTests
 
         [Theory]
         [MemberData(nameof(GetExpectedPositionsByMapShape))]
-        public void ToPositions_ShouldReturnExpectedPositions_WhenShapeIsMap(LowAgeData.Domain.Common.Shape.Map map,
+        public void ToPositions_ShouldReturnExpectedPositions_WhenShapeIsMap(Data.Map map,
             Vector2Int centerPoint, Vector2Int mapSize, Vector2Int[] expectedPositions)
         {
             map.ToPositions(centerPoint, mapSize).Should().BeEquivalentTo(expectedPositions);

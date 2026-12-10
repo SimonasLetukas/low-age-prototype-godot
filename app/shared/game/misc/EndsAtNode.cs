@@ -1,17 +1,17 @@
 using Godot;
 using System;
-using LowAgeData.Domain.Common;
+using EndsAt = LowAgeCore.EndsAt;
 
 /// <summary>
 /// Engine adapter of a core <see cref="EndsAt"/> (a behaviour's duration or an ability's cooldown): forwards the
 /// phase/action/destruction notifications that count it down. It stays a node so that it subscribes to them at the
 /// same point in the scene tree lifecycle as before (handler order matters for deterministic replays).
 /// </summary>
-public partial class EndsAtNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.Common.Durations.EndsAt>, IComparable<EndsAtNode>
+public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComparable<EndsAtNode>
 {
     public const string ScenePath = @"res://app/shared/game/misc/EndsAtNode.tscn";
     public static EndsAtNode Instance() => CachedResources.Instantiate<EndsAtNode>(ScenePath);
-    public static EndsAtNode InstantiateAsChild(LowAgeData.Domain.Common.Durations.EndsAt blueprint, Node parentNode, EntityNode ownerEntity)
+    public static EndsAtNode InstantiateAsChild(Data.EndsAt blueprint, Node parentNode, EntityNode ownerEntity)
     {
         var endsAt = Instance();
         parentNode.AddChild(endsAt);
@@ -69,7 +69,7 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.C
         base._ExitTree();
     }
 
-    public void SetBlueprint(LowAgeData.Domain.Common.Durations.EndsAt endsAt) => Adapt(new EndsAt(endsAt));
+    public void SetBlueprint(Data.EndsAt endsAt) => Adapt(new EndsAt(endsAt));
 
     private void Adapt(EndsAt endsAt)
     {
@@ -78,16 +78,16 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<LowAgeData.Domain.C
         EndsAt.Completed += OnEndsAtCompleted;
     }
 
-    /// <inheritdoc cref="LowAgeCore.Common.EndsAt.DurationIsFullyReset"/>
+    /// <inheritdoc cref="Core.EndsAt.DurationIsFullyReset"/>
     public bool DurationIsFullyReset() => EndsAt.DurationIsFullyReset();
 
-    /// <inheritdoc cref="LowAgeCore.Common.EndsAt.ResetDuration"/>
+    /// <inheritdoc cref="Core.EndsAt.ResetDuration"/>
     public void ResetDuration() => EndsAt.ResetDuration();
 
-    /// <inheritdoc cref="LowAgeCore.Common.EndsAt.HasCompleted"/>
+    /// <inheritdoc cref="Core.EndsAt.HasCompleted"/>
     public bool HasCompleted() => EndsAt.HasCompleted();
 
-    /// <inheritdoc cref="LowAgeCore.Common.EndsAt.HasDuration"/>
+    /// <inheritdoc cref="Core.EndsAt.HasDuration"/>
     public bool HasDuration() => EndsAt.HasDuration();
 
     public string GetText(bool current = true, bool capitalizeFirstLetter = false, bool cooldownPhrasing = true) 

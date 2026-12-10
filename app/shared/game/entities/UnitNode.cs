@@ -1,40 +1,40 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities.Actors.Units;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common.Modifications;
 using MultipurposePathfinding;
-using CombatStat = LowAgeCore.Entities.CombatStat;
+using CombatStat = LowAgeCore.CombatStat;
 
-public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
+public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
 {
     private const string ScenePath = @"res://app/shared/game/entities/UnitNode.tscn";
     public static UnitNode Instance() => CachedResources.Instantiate<UnitNode>(ScenePath);
-    public static UnitNode InstantiateAsChild(Unit blueprint, Node parentNode, Player player, GameContext context)
+    /// <summary>
+    /// Creates the view of a core unit (as a child of the given node) and initializes it from its blueprint.
+    /// </summary>
+    public static UnitNode InstantiateAsChild(Core.Unit unit, Node parentNode, GameContext context)
     {
-        var unit = Instance();
-        unit.Context = context;
-        parentNode.AddChild(unit);
+        var node = Instance();
+        node.Context = context;
+        node.Entity = unit;
+        parentNode.AddChild(node);
         
-        unit.Player = player;
-        unit.SetBlueprint(blueprint);
+        node.SetBlueprint(unit.Blueprint);
         
-        return unit;
+        return node;
     }
     
-    public bool IsOnHighGround { get; private set; } = false;
+    public bool IsOnHighGround { get => Unit.IsOnHighGround; private set => Unit.IsOnHighGround = value; }
     public int FinalYSpriteOffset { get; private set; }
-    public CombatStat Movement => Stats.Single(x => x.StatType == StatType.Movement);
+    public CombatStat Movement => Unit.Movement;
     public override Tiles.TileInstance EntityPrimaryTile => GetHighestTiles([EntityPrimaryPosition])
         .WhereNotNull().Single();
     public override IList<Tiles.TileInstance> EntityOccupyingTiles => IsOnHighGround
         ? GetHighestTiles(EntityOccupyingPositions).WhereNotNull().ToList()
         : base.EntityOccupyingTiles; 
 
-    private Unit Blueprint { get; set; } = null!;
+    private Data.Unit Blueprint { get; set; } = null!;
     
     public override void _Ready()
     {
@@ -50,11 +50,12 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
         base._ExitTree();
     }
 
-    public void SetBlueprint(Unit blueprint)
+    public Core.Unit Unit => (Core.Unit)Entity;
+
+    public void SetBlueprint(Data.Unit blueprint)
     {
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
-        EntitySize = Vector2Int.One * Blueprint.Size;
 
         RestoreMovement();
         Renderer.Initialize(this, true);
@@ -101,20 +102,14 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
         var vitalsAmount = HasShields 
             ? Shields!.MaxAmount + Health!.MaxAmount
             : Health?.MaxAmount ?? 0;
-        var (damage, _) = GetDamage(this, vitalsAmount / 2, DamageType.Pure, true, false);
-        ReceiveDamage(this, damage, false, false);
+        var (damage, _) = Actor.GetDamage(Actor, vitalsAmount / 2, DamageType.Pure, true, false);
+        Actor.AbsorbDamage(Actor, damage, false, false);
     }
 
     public override float MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
-        var resultingTile = path.Last();
-
-        var movementCost = CalculateMovementCostFrom(path);
-        Movement.Apply(Change.SubtractCurrent, movementCost);
-        ActionEconomy.Moved(movementCost, Movement.CurrentAmount >= 1);
-        
-        IsOnHighGround = resultingTile.Point.IsHighGround;
-        FinalYSpriteOffset = resultingTile.YSpriteOffset;
+        var movementCost = Unit.Move(path.Select(tile => tile.Tile).ToList());
+        FinalYSpriteOffset = path.Last().YSpriteOffset;
         
         base.MoveUntilFinished(globalPositionPath, path);
         
@@ -131,14 +126,14 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
         
         // TODO: take from current max range (in case it is modified by behaviours)
         
-        var meleeAttack = (LowAgeData.Domain.Common.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
-            x is LowAgeData.Domain.Common.AttackStat attackStat
-            && attackStat.AttackType.Equals(LowAgeData.Domain.Common.AttackType.Melee));
+        var meleeAttack = (Data.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
+            x is Data.AttackStat attackStat
+            && attackStat.AttackType.Equals(Data.AttackType.Melee));
         var meleeDistance = meleeAttack?.MaximumDistance ?? 0;
         
-        var rangedAttack = (LowAgeData.Domain.Common.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
-            x is LowAgeData.Domain.Common.AttackStat attackStat
-            && attackStat.AttackType.Equals(LowAgeData.Domain.Common.AttackType.Ranged));
+        var rangedAttack = (Data.AttackStat)blueprint.Statistics.FirstOrDefault(x =>
+            x is Data.AttackStat attackStat
+            && attackStat.AttackType.Equals(Data.AttackType.Ranged));
         var rangedDistance = rangedAttack?.MaximumDistance ?? 0;
 
         var rangedReach = rangedDistance > 0 ? rangedDistance + 1 : 0;
@@ -182,32 +177,8 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Unit>
         base.OnPhaseStarted(turn, phase);
     }
     
-    private void RestoreMovement()
-    {
-        Movement.Apply(Change.SetCurrent, Movement.MaxAmount + Constants.Pathfinding.SearchIncrement);
-    }
+    private void RestoreMovement() => Unit.RestoreMovement();
     
-    private static float CalculateMovementCostFrom(IList<Tiles.TileInstance> path)
-    {
-        if (path.Count <= 1)
-            return 0f;
-
-        var cost = 0f;
-        for (var i = 1; i < path.Count; i++)
-        {
-            var previousTile = path[i - 1];
-            var currentTile = path[i];
-
-            var length = previousTile.Position.IsDiagonalTo(currentTile.Position)
-                ? Constants.Pathfinding.DiagonalCost
-                : 1f;
-            
-            cost += length * currentTile.Point.Weight;
-        }
-        
-        return cost;
-    }
-
     private List<EntityNode> GetEntitiesBelow()
     {
         var entities = new List<EntityNode>();
