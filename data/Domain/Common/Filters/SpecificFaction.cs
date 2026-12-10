@@ -1,8 +1,4 @@
-﻿using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Entities.Actors;
-using LowAgeData.Domain.Factions;
-
-namespace LowAgeData.Domain.Common.Filters
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="Entity"/> blueprint should originally be from a specific <see cref="Faction"/> (checks

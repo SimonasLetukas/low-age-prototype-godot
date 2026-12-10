@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Common.Flags;
-
-namespace LowAgeData.Domain.Common;
+﻿namespace LowAgeData;
 
 public class Amount
 {

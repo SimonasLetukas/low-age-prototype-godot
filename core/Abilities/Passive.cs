@@ -1,0 +1,353 @@
+using LowAgeCommon;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// An ability that works on its own: on-hit effects when its owner attacks, on-birth effects, and a periodic search
+/// effect re-applied when its triggers fire (phases, actions, units entering or leaving its area). Only the owner's
+/// player activates it; every peer executes what that player requests.
+/// </summary>
+public class Passive : Ability, IClassFromBlueprint<Data.Passive>
+{
+    /// <summary>A focus should be executed by every peer (sent as a game event).</summary>
+    public event Action<PassiveFocus> ExecutionRequested = delegate { };
+
+    public new Data.Passive Blueprint { get; }
+
+    public IList<PassiveFocus> FocusQueue { get; } = new List<PassiveFocus>();
+
+    /// <summary>Entities the periodic search currently affects.</summary>
+    public HashSet<Entity> TrackedEntities { get; } = [];
+
+    public BehaviourId? OnBuildBehaviour => Blueprint.OnBuildBehaviour;
+
+    public Passive(Data.Passive blueprint, IResourceService resources) : base(blueprint, resources)
+    {
+        Blueprint = blueprint;
+    }
+
+    /// <summary>The area of the periodic search (none without one).</summary>
+    public IShape? TargetArea => GetPeriodicSearchEffect()?.Shape;
+
+    public IEnumerable<Vector2Int> GetTargetPositions()
+        => TargetArea?.ToPositions(Owner, Services.Effects().MapSize) ?? [];
+
+    /// <summary>
+    /// Starts tracking the periodic search's entities in the game (so passives of the same kind do not remove each
+    /// other's effects).
+    /// </summary>
+    public void RegisterTracking()
+    {
+        if (Blueprint.PeriodicSearchEffect is not null)
+            Services.TrackedEntitiesByPassive[this] = TrackedEntities;
+    }
+
+    public void UnregisterTracking() => Services.TrackedEntitiesByPassive.Remove(this);
+
+    /// <summary>
+    /// The damage effects of the owner's on-hit effects that would apply to the target with an attack of the type.
+    /// </summary>
+    public IList<Damage> GetValidOnHitDamageEffects(AttackType attackType, Entity target)
+    {
+        if (Blueprint.OnHitAttackTypes.Contains(attackType) is false)
+            return [];
+
+        var result = new List<Damage>();
+        foreach (var effectId in Blueprint.OnHitEffects)
+        {
+            var effect = GetEffect([target], effectId);
+
+            if (effect.Last is not Damage damage)
+                continue;
+
+            if (effect.ValidateLast().IsValid is false)
+                continue;
+
+            result.Add(damage);
+        }
+
+        return result;
+    }
+
+    public ValidationResult ValidateActivation(IList<ITarget> targets, EffectId effectToExecute)
+        => AbilityValidator.With([
+            new AbilityValidator.PlayerHasResearch
+            {
+                Research = Services.Research,
+                Player = Owner.Player,
+                ResearchNeeded = Blueprint.ResearchNeeded,
+            },
+            new AbilityValidator.EffectsValidatorsPass
+            {
+                Effects = [GetEffect(targets, effectToExecute)]
+            }
+        ])
+        .Validate();
+
+    public PassiveFocus CreateFocus(IList<ITarget> targets, EffectId effectToExecute) => new()
+    {
+        TargetEntities = targets.OfType<Entity>().Select(e => e.InstanceId).ToList(),
+        TargetTiles = targets.OfType<Tile>().Select(t => t.Point).ToList(),
+        EffectToExecute = effectToExecute
+    };
+
+    /// <summary>The targets of a focus that still exist (entities first, then tiles).</summary>
+    public IList<ITarget> TargetsOf(PassiveFocus focus)
+    {
+        var context = Services.Effects();
+        return focus.TargetEntities
+            .Select(id => context.Entities.GetById(id))
+            .OfType<ITarget>()
+            .Concat(focus.TargetTiles
+                .Select(point => context.Tiles.GetTile(point))
+                .OfType<ITarget>())
+            .ToList();
+    }
+
+    /// <summary>
+    /// Executes the focused effect (when it still validates); after its periodic search, updates the tracked
+    /// entities (removing the search's behaviours from those no longer found).
+    /// </summary>
+    public void Execute(PassiveFocus focus)
+    {
+        var effect = GetEffect(TargetsOf(focus), focus.EffectToExecute);
+        var validationResult = AbilityValidator
+            .With([new AbilityValidator.EffectsValidatorsPass { Effects = [effect] }])
+            .Validate();
+
+        if (validationResult.IsValid is false)
+            return;
+
+        effect.ExecuteLast();
+
+        if (effect.Last.Id.Equals(Blueprint.PeriodicSearchEffect) is false || effect.Last is not Search search)
+            return;
+
+        UpdateTrackedEntities(search.FoundTargets.OfType<Entity>().ToHashSet(), search);
+    }
+
+    /// <summary>
+    /// Whether this peer activates the passive: its owner belongs to the perspective's player, it is not disabled
+    /// and no saved game is loading (the replay brings the activations).
+    /// </summary>
+    public bool CanBeTriggered => Services.LoadingSavedGame() is false
+                                  && Owner.Player.Equals(Services.Perspective())
+                                  && Disabled is false;
+
+    /// <summary>Activation of the periodic search on the owner (none without one).</summary>
+    public (IList<ITarget> Targets, EffectId Effect)? PeriodicActivation => Blueprint.PeriodicSearchEffect is null
+        ? null
+        : ([Owner], Blueprint.PeriodicSearchEffect);
+
+    /// <summary>
+    /// Activates the passive (validated, queued) for the targets.
+    /// </summary>
+    public (ValidationResult Result, PassiveFocus? Focus) Activate(IList<ITarget> targets, EffectId effectToExecute)
+    {
+        if (Disabled)
+            return (ValidationResult.Invalid("Ability is disabled."), null);
+
+        var validationResult = ValidateActivation(targets, effectToExecute);
+        if (validationResult.IsValid is false)
+            return (validationResult, null);
+
+        var focus = CreateFocus(targets, effectToExecute);
+        FocusQueue.Add(focus);
+        return (ValidationResult.Valid, focus);
+    }
+
+    public void RequestExecution(PassiveFocus focus) => ExecutionRequested(focus);
+
+    /// <summary>
+    /// A focus arrived to be executed: executes it and drops it from the queue.
+    /// </summary>
+    public void OnExecutionRequested(PassiveFocus focus)
+    {
+        if (FocusQueue.Contains(focus))
+            focus = FocusQueue.First(f => f.Equals(focus));
+        else
+            FocusQueue.Add(focus);
+
+        Execute(focus);
+        FocusQueue.Remove(focus);
+    }
+
+    /// <summary>
+    /// Disabling resets the periodic search's effects; enabling activates it again.
+    /// </summary>
+    public override void SetDisabled(bool disabled)
+    {
+        var previousState = Disabled;
+
+        base.SetDisabled(disabled);
+
+        if (previousState == Disabled)
+            return;
+
+        if (Disabled)
+        {
+            ResetPeriodicEffect();
+            return;
+        }
+
+        ActivatePeriodic(1);
+    }
+
+    /// <summary>The owner attacked the target: activates the on-hit effects.</summary>
+    public void OnAttackExecuted(AttackType attackType, Entity target)
+    {
+        if (CanBeTriggered is false || Blueprint.OnHitAttackTypes.Contains(attackType) is false)
+            return;
+
+        ActivateAll(Blueprint.OnHitEffects.Select(effectId => ((IList<ITarget>)[target], effectId)));
+    }
+
+    /// <summary>The owner was born: activates the on-birth effects.</summary>
+    public void OnActorBirth(Entity actor)
+    {
+        if (CanBeTriggered is false)
+            return;
+
+        ActivateAll(Blueprint.OnBirthEffects.Select(effectId => ((IList<ITarget>)[actor], effectId)));
+    }
+
+    public void OnUnitMoved(Unit unit) => ActivatePeriodic(CountOnUnitMoved(unit));
+
+    public void OnActionEnded(Actor actor) => ActivatePeriodic(CountOnActionEnded(actor));
+
+    public void OnPhaseStarted(TurnPhase phase) => ActivatePeriodic(OnPhaseChanged(phase,
+        SearchTriggerFlag.AppliedOnPlanningPhaseStart, SearchTriggerFlag.AppliedOnActionPhaseStart));
+
+    public void OnPhaseEnded(TurnPhase phase) => ActivatePeriodic(OnPhaseChanged(phase,
+        SearchTriggerFlag.AppliedOnPlanningPhaseEnd, SearchTriggerFlag.AppliedOnActionPhaseEnd));
+
+    /// <summary>The owner was destroyed: the periodic search's effects are reset.</summary>
+    public void OnEntityDestroyed(Entity entity)
+    {
+        if (entity.Equals(Owner) is false)
+            return;
+
+        ResetPeriodicEffect();
+    }
+
+    private void ActivateAll(IEnumerable<(IList<ITarget> Targets, EffectId Effect)> activations)
+    {
+        foreach (var (targets, effect) in activations)
+        {
+            var (result, focus) = Activate(targets, effect);
+            if (result.IsValid && focus is not null)
+                RequestExecution(focus);
+        }
+    }
+
+    private void ActivatePeriodic(int times)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            if (PeriodicActivation is { } activation)
+                ActivateAll([activation]);
+        }
+    }
+
+    /// <summary>How many periodic activations a unit's move triggers (entering or leaving the search area).</summary>
+    private int CountOnUnitMoved(Unit unit)
+    {
+        if (CanBeTriggered is false || GetPeriodicSearchEffect() is not { } search)
+            return 0;
+
+        var activations = 0;
+        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnEnter))
+            && TrackedEntities.Contains(unit) is false
+            && search.FoundTargets.Contains(unit)
+            && search.Validate().IsValid)
+            activations++;
+
+        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.RemovedOnExit))
+            && TrackedEntities.Contains(unit)
+            && search.FoundTargets.Contains(unit) is false
+            && search.Validate().IsValid)
+            activations++;
+
+        return activations;
+    }
+
+    /// <summary>How many periodic activations the end of an actor's action triggers.</summary>
+    private int CountOnActionEnded(Actor actor)
+    {
+        if (CanBeTriggered is false || GetPeriodicSearchEffect() is not { } search)
+            return 0;
+
+        var activations = 0;
+        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnEveryAction))
+            && search.Validate().IsValid)
+            activations++;
+
+        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnSourceAction))
+            && actor.Equals(Owner)
+            && search.Validate().IsValid)
+            activations++;
+
+        return activations;
+    }
+
+    /// <summary>
+    /// The periodic search stops affecting its tracked entities (its owner was disabled or destroyed).
+    /// </summary>
+    public void ResetPeriodicEffect()
+    {
+        if (GetPeriodicSearchEffect() is { } search)
+            UpdateTrackedEntities([], search);
+    }
+
+    private int OnPhaseChanged(TurnPhase phase, SearchTriggerFlag onPlanning, SearchTriggerFlag onAction)
+    {
+        if (CanBeTriggered is false || GetPeriodicSearchEffect() is not { } search)
+            return 0;
+
+        var activations = 0;
+        if (search.TriggerFlags.Any(t => t.Equals(onPlanning))
+            && phase.Equals(TurnPhase.Planning)
+            && search.Validate().IsValid)
+            activations++;
+
+        if (search.TriggerFlags.Any(t => t.Equals(onAction))
+            && phase.Equals(TurnPhase.Action)
+            && search.Validate().IsValid)
+            activations++;
+
+        return activations;
+    }
+
+    private void UpdateTrackedEntities(HashSet<Entity> newTrackedEntities, Search search)
+    {
+        foreach (var trackedEntity in TrackedEntities)
+        {
+            if (newTrackedEntities.Contains(trackedEntity) || IsTrackedByAnotherPassive(trackedEntity))
+                continue;
+
+            var behavioursToRemove = trackedEntity.Behaviours
+                // History is null for behaviours not created by an effect chain (e.g. Buildable)
+                .Where(b => b.History?.First.Id.Equals(search.Id) is true)
+                .ToList();
+
+            foreach (var behaviour in behavioursToRemove)
+                behaviour.Remove();
+        }
+
+        TrackedEntities.Clear();
+        TrackedEntities.UnionWith(newTrackedEntities);
+    }
+
+    private bool IsTrackedByAnotherPassive(Entity entity) => Services.TrackedEntitiesByPassive
+        .Where(kvp => kvp.Value.Contains(entity))
+        .Select(kvp => kvp.Key)
+        .Any(passive => passive.Blueprint.Id.Equals(Blueprint.Id) && ReferenceEquals(passive, this) is false);
+
+    private Search? GetPeriodicSearchEffect() => Blueprint.PeriodicSearchEffect is null
+        ? null
+        : new EffectChain(Services.Effects(), Blueprint.PeriodicSearchEffect, [Owner], Owner.Player, Owner).Last
+            as Search;
+
+    private EffectChain GetEffect(IList<ITarget> targets, EffectId effectId)
+        => new(Services.Effects(), effectId, targets, Owner.Player, Owner);
+}

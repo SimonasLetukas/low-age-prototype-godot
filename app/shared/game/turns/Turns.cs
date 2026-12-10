@@ -2,14 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
 
 /// <summary>
-/// Engine adapter for this peer's <see cref="TurnFlow{TActor}"/> (core), which holds the turn and phase, the
-/// initiative queue and the local player's turn requests. The adapter publishes the flow's notifications on
-/// <see cref="EventBus"/> — <see cref="EventBus.PhaseStarted"/> and <see cref="EventBus.ActionStarted"/> at the end of
-/// the frame — and tells the flow about destroyed actors.
+/// Engine adapter for the turn flow of this peer's core <see cref="Core.Game"/>, which holds the turn and phase, the
+/// initiative queue and the local player's turn requests. Rules and views subscribe to the flow's notifications
+/// directly (<see cref="GameContext.TurnFlow"/>); the adapter tells the flow about destroyed actors.
 /// </summary>
 public partial class Turns : Node2D
 {
@@ -39,32 +37,18 @@ public partial class Turns : Node2D
 
 	public int CurrentTurn => _flow.CurrentTurn;
 	public TurnPhase CurrentPhase => _flow.CurrentPhase;
-	public IReadOnlyList<ActorNode> CurrentInitiativeQueue => _flow.CurrentInitiativeQueue;
+	public IReadOnlyList<ActorNode> CurrentInitiativeQueue => _flow.CurrentInitiativeQueue.Select(ToNode).ToList();
+
+	private TurnFlow<Core.Actor> _flow = null!;
+	private Core.Game _game = null!;
 
 	/// <summary>
-	/// True while a deferred <see cref="EventBus.PhaseStarted"/> / <see cref="EventBus.ActionStarted"/> is waiting for
-	/// the end of the frame. Replaying a saved game must not execute further events until these ran, otherwise the
-	/// outcome depends on how many events fit into a frame.
+	/// Called by <see cref="GameNode"/> when it creates the core game (before this node is ready).
 	/// </summary>
-	public bool HasPendingDeferredEvents => _pendingDeferredEvents > 0;
-
-	private int _pendingDeferredEvents;
-
-	private readonly TurnFlow<ActorNode> _flow;
-	private Func<IList<ActorNode>>? _getActorsSortedByInitiative;
-	private Func<IList<EntityNode>>? _getCandidateEntities;
-
-	public Turns()
+	public void SetGame(Core.Game game)
 	{
-		_flow = new TurnFlow<ActorNode>(
-			() => _getActorsSortedByInitiative is null ? [] : _getActorsSortedByInitiative(),
-			() => _getCandidateEntities is null ? [] : _getCandidateEntities().Select(x => 
-				new CandidateEntity
-				{
-					EntityId = x.InstanceId,
-					OccupyingPositions = x.EntityOccupyingPositions.ToList(),
-				}).ToList(),
-			() => Players.Instance.Current.StableId);
+		_game = game;
+		_flow = game.Turns;
 	}
 
 	public override void _Ready()
@@ -74,89 +58,29 @@ public partial class Turns : Node2D
 		
 		base._Ready();
 
-		_flow.PhaseStarted += OnPhaseStarted;
-		_flow.PhaseEnded += OnPhaseEnded;
-		_flow.ActionStarted += OnActionStarted;
-		_flow.ActionEnded += OnActionEnded;
-		_flow.InitiativeQueueUpdated += OnInitiativeQueueUpdated;
-		EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
+		_game.Entities.EntityDestroyed += OnCoreEntityDestroyed;
 	}
 
 	public override void _ExitTree()
 	{
-		_flow.PhaseStarted -= OnPhaseStarted;
-		_flow.PhaseEnded -= OnPhaseEnded;
-		_flow.ActionStarted -= OnActionStarted;
-		_flow.ActionEnded -= OnActionEnded;
-		_flow.InitiativeQueueUpdated -= OnInitiativeQueueUpdated;
-		EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
+		_game.Entities.EntityDestroyed -= OnCoreEntityDestroyed;
 		
 		base._ExitTree();
 	}
 
-	public void Initialize(Func<IList<ActorNode>> getActorsSortedByInitiative, 
-		Func<IList<EntityNode>> getCandidateEntities)
-	{
-		_getActorsSortedByInitiative = getActorsSortedByInitiative;
-		_getCandidateEntities = getCandidateEntities;
-	}
+	public void Initialize(Func<IList<ActorNode>> getActorsSortedByInitiative) => _game.SetInitiativeOrder(() => 
+		getActorsSortedByInitiative().Select(actor => actor.Actor).ToList());
 
 	public void OnNextTurnButtonClicked() => _flow.RequestEnd();
 
-	public void HandleEvent(PlanningPhaseEndedResponseEvent @event) => _flow.HandleEvent(@event);
+	private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+	    => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
 
-	public void HandleEvent(ActionPhaseStartedEvent @event) => _flow.HandleEvent(@event);
-
-	public void HandleEvent(ActionEndedRequestEvent @event)
-	{
-		if (Log.DebugEnabled)
-			LogInitiativeQueue($"{nameof(HandleEvent)}.{nameof(ActionEndedRequestEvent)}");
-		
-		_flow.HandleEvent(@event);
-	}
-
-	public void HandleEvent(ActionEndedResponseEvent @event)
-	{
-		if (Log.DebugEnabled)
-			LogInitiativeQueue($"{nameof(HandleEvent)}.{nameof(ActionEndedResponseEvent)}");
-		
-		_flow.HandleEvent(@event);
-	}
-
-	private void LogInitiativeQueue(string method) => Log.Info(nameof(Turns), method, 
-		$"Initiative queue '{JsonConvert.SerializeObject(_flow.CurrentInitiativeQueue
-			.Select(a => new {a.InstanceId, a.Initiative?.CurrentAmount}))}'");
-
-	private void OnPhaseStarted(int turn, TurnPhase phase)
-	{
-		_pendingDeferredEvents++;
-		Callable.From(() =>
-		{
-			_pendingDeferredEvents--;
-			EventBus.Instance.RaisePhaseStarted(turn, phase);
-		}).CallDeferred();
-	}
-
-	private static void OnPhaseEnded(int turn, TurnPhase phase) => EventBus.Instance.RaisePhaseEnded(turn, phase);
-
-	private void OnActionStarted(ActorNode actor)
-	{
-		_pendingDeferredEvents++;
-		Callable.From(() =>
-		{
-			_pendingDeferredEvents--;
-			EventBus.Instance.RaiseActionStarted(actor);
-		}).CallDeferred();
-	}
-
-	private static void OnActionEnded(ActorNode actor) => EventBus.Instance.RaiseActionEnded(actor);
-
-	private static void OnInitiativeQueueUpdated(IList<ActorNode> queue) 
-		=> EventBus.Instance.RaiseInitiativeQueueUpdated(queue);
-	
 	private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
 	{
 		if (entity is ActorNode actor)
-			_flow.OnActorDestroyed(actor);
+			_flow.OnActorDestroyed(actor.Actor);
 	}
+
+	private static ActorNode ToNode(Core.Actor actor) => (ActorNode)actor.ToNode();
 }
