@@ -69,7 +69,7 @@ public partial class Abilities : Node2D
                 var passive = PassiveNode.InstantiateAsChild(ability, passiveBlueprint, this, Parent);
                 passive.ExecutionRequested += OnExecutionRequested;
                 break;
-            case Research researchBlueprint:
+            case Data.Research researchBlueprint:
                 var research = ResearchNode.InstantiateAsChild(ability, researchBlueprint, this, Parent);
                 research.ExecutionRequested += OnExecutionRequested;
                 break;

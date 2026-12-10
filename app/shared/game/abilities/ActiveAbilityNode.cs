@@ -57,8 +57,7 @@ public abstract partial class ActiveAbilityNode<
 
     private ActiveAbilityLifecycle<TActivationRequest, TFocus> CreateLifecycle()
     {
-        var lifecycle = new ActiveAbilityLifecycle<TActivationRequest, TFocus>(new Host(this), Ability, 
-            OwnerActor.Actor, FocusQueue, Context.Resources, () => Context.Session.Perspective!.StableId, 
+        var lifecycle = new ActiveAbilityLifecycle<TActivationRequest, TFocus>(new Host(this), Ability, FocusQueue, () => Context.Session.Perspective!.StableId, 
             () => Context.Session.LoadingSavedGame);
         lifecycle.ActivationsCancelled += OnActivationsCancelled;
         lifecycle.FocusRemoved += OnFocusRemoved;
@@ -164,10 +163,6 @@ public abstract partial class ActiveAbilityNode<
 
     protected override void OnExecutionRequested(TFocus focus) => Lifecycle.OnExecutionRequested(focus);
 
-    /// <inheritdoc cref="ActiveAbilityLifecycle{TRequest,TFocus}.ExecuteNonConsumablePayment"/>
-    protected void ExecuteNonConsumablePayment(TFocus focus, IList<Payment>? nonConsumableCost) 
-        => Lifecycle.ExecuteNonConsumablePayment(focus, nonConsumableCost);
-    
     protected abstract bool ExecutePostPaymentAndDetermineIfPaymentCompleted(TFocus focus);
 
     protected void RemoveFocus(TFocus focus) => Lifecycle.RemoveFocus(focus);

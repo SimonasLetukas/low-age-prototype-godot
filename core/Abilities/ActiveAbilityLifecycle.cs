@@ -19,8 +19,6 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
 
     private readonly IActiveAbilityHost<TRequest, TFocus> _host;
     private readonly Ability _ability;
-    private readonly Actor _owner;
-    private readonly IResourceService _resources;
     private readonly Func<int> _localPlayerStableId;
     private readonly Func<bool> _loadingSavedGame;
 
@@ -30,15 +28,13 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
     /// <param name="focusQueue">The ability's queue of focuses (shared with the caller).</param>
     /// <param name="localPlayerStableId">The player of this peer.</param>
     /// <param name="loadingSavedGame">Whether a saved game is being replayed.</param>
-    public ActiveAbilityLifecycle(IActiveAbilityHost<TRequest, TFocus> host, Ability ability, Actor owner,
-        IList<TFocus> focusQueue, IResourceService resources, Func<int> localPlayerStableId,
+    public ActiveAbilityLifecycle(IActiveAbilityHost<TRequest, TFocus> host, Ability ability,
+        IList<TFocus> focusQueue, Func<int> localPlayerStableId,
         Func<bool> loadingSavedGame)
     {
         _host = host;
         _ability = ability;
-        _owner = owner;
         FocusQueue = focusQueue;
-        _resources = resources;
         _localPlayerStableId = localPlayerStableId;
         _loadingSavedGame = loadingSavedGame;
     }
@@ -92,18 +88,7 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
     /// Pays one step of the non-consumable cost (the ability's, unless given) from the owner's stockpile.
     /// </summary>
     public void ExecuteNonConsumablePayment(TFocus focus, IList<Payment>? nonConsumableCost)
-    {
-        nonConsumableCost ??= _ability.NonConsumableCost;
-        if (nonConsumableCost.Any() is false)
-            return;
-
-        var currentPlayerStockpile = _resources.GetCurrentPlayerStockpile(_owner.Player);
-        var nonConsumableStockpile = _resources.GetNonConsumableResources(currentPlayerStockpile);
-        var (_, updatedPaidSoFar) = _resources.SimulatePayment(nonConsumableCost,
-            nonConsumableStockpile, focus.NonConsumableResourcesPaidSoFar, 1f);
-
-        focus.NonConsumableResourcesPaidSoFar = updatedPaidSoFar;
-    }
+        => _ability.PayNonConsumableStep(focus, nonConsumableCost);
 
     public void RemoveFocus(TFocus focus)
     {

@@ -27,6 +27,7 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     {
         Data.Instant instant => new Instant(instant, resources),
         Data.Target target => new Target(target, resources),
+        Data.Research research => new Research(research, resources),
         _ => new Ability(blueprint, resources)
     };
 
@@ -41,4 +42,21 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     public void SetDisabled(bool disabled) => Disabled = disabled;
 
     public void StartCooldown() => Cooldown.ResetDuration();
+
+    /// <summary>
+    /// Pays one step of a non-consumable cost (the ability's, unless given) for the focus from the owner's stockpile.
+    /// </summary>
+    public void PayNonConsumableStep(IActiveAbilityFocus focus, IList<Payment>? nonConsumableCost = null)
+    {
+        nonConsumableCost ??= NonConsumableCost;
+        if (nonConsumableCost.Any() is false)
+            return;
+
+        var currentPlayerStockpile = Services.Resources.GetCurrentPlayerStockpile(Owner.Player);
+        var nonConsumableStockpile = Services.Resources.GetNonConsumableResources(currentPlayerStockpile);
+        var (_, updatedPaidSoFar) = Services.Resources.SimulatePayment(nonConsumableCost,
+            nonConsumableStockpile, focus.NonConsumableResourcesPaidSoFar, 1f);
+
+        focus.NonConsumableResourcesPaidSoFar = updatedPaidSoFar;
+    }
 }

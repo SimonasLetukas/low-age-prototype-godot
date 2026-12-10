@@ -24,9 +24,7 @@ public class ActiveAbilityLifecycleTests
     {
         var ability = new Ability(new Data.Instant(new AbilityId("test-ability"), phase, "Test", "", "", [],
             loops: loops), _resources);
-        var blueprint = CoreTestData.Blueprint.Entities.Units.First();
-        var owner = new LowAgeCore.Unit(blueprint, CoreTestData.Revelators, Guid.NewGuid());
-        return new ActiveAbilityLifecycle<string, BuildFocus>(_host, ability, owner, _queue, _resources,
+        return new ActiveAbilityLifecycle<string, BuildFocus>(_host, ability, _queue,
             () => LocalPlayer, () => _loading);
     }
 

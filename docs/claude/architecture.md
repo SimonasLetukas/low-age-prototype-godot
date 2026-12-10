@@ -401,6 +401,10 @@ Plan / status:
     focus is queued (core `TargetedBy` only — the node mirror that fed the UI's arrows was removed, `ClientMap` reads
     the core sets), creates the focus, checks payment (marking the target of another player's focus when its
     execution arrives) and executes its effects on the target. Abilities' services include the perspective.
+  - ✔ research ability rules in the core: core `Research` validates, pays the selected research's consumable cost,
+    creates the focus, pays its non-consumable cost step by step and gains the research. Paying a non-consumable
+    step is `Ability.PayNonConsumableStep` (the lifecycle uses it too; its unused owner/resources parameters were
+    removed). `ResearchNode` keeps the queue plumbing and the selection/progress texts.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

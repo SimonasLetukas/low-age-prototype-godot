@@ -26,13 +26,12 @@ public partial class ResearchNode : ActiveAbilityNode<
     
     public IList<Selection<ResearchId>> Selection { get; private set; } = null!;
     
-    private ResearchAbility Blueprint { get; set; } = null!;
+    private Core.Research Research => (Core.Research)Ability;
     
     public void SetBlueprint(ResearchAbility blueprint)
     {
         base.SetBlueprint(blueprint);
-        Blueprint = blueprint;
-        Selection = Blueprint.Selection;
+        Selection = Research.Selection;
     }
 
     public string GetResearchProgressText()
@@ -44,7 +43,7 @@ public partial class ResearchNode : ActiveAbilityNode<
         if (focus is null)
             return string.Empty;
 
-        var cost = GetCostForSelectedResearch(focus.ResearchId);
+        var cost = Research.GetCost(focus.ResearchId);
         var playerStockpile = Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player);
         var remainingUpdateCount = Context.Resources.SimulateProductionLength(
             cost,
@@ -157,45 +156,12 @@ public partial class ResearchNode : ActiveAbilityNode<
             RefundAction();
     }
 
-    protected override ValidationResult ValidateActivation(ActivationRequest request) => AbilityValidator.With([
-            new AbilityValidator.PlayerHasResearch
-            {
-                Research = Context.Research,
-                Player = OwnerActor.Player,
-                ResearchNeeded = Blueprint.ResearchNeeded,
-            },
-            new AbilityValidator.CorrectTurnPhase
-            {
-                CurrentTurnPhase = Context.Turns.CurrentPhase,
-                RequiredTurnPhase = Blueprint.TurnPhase,
-                IsRequeued = request.IsRequeued
-            },
-            new AbilityValidator.ActorHasEnoughAction
-            {
-                ActionEconomy = OwnerActor.ActionEconomy,
-                ActionNeeded = CasterConsumesAction,
-                IsRequeued = request.IsRequeued
-            },
-            new AbilityValidator.HasEnoughConsumableResources
-            {
-                Resources = Context.Resources,
-                UseConsumableResources = request.UseConsumableResources,
-                ConsumableCost = GetCostForSelectedResearch(request.ResearchId),
-                Player = OwnerActor.Player
-            }
-        ])
-        .Validate();
+    protected override ValidationResult ValidateActivation(ActivationRequest request) 
+        => Research.ValidateActivation(request.ResearchId, request.IsRequeued, request.UseConsumableResources, 
+            CasterConsumesAction);
 
-    protected override IList<Payment> ReserveResources(ActivationRequest request)
-    {
-        if (request.UseConsumableResources is false)
-            return [];
-
-        var cost = GetCostForSelectedResearch(request.ResearchId);
-        var consumableCost = Context.Resources.GetConsumableResources(cost);
-        Context.Resources.RequestPayment(OwnerActor.Player, consumableCost, false);
-        return consumableCost;
-    }
+    protected override IList<Payment> ReserveResources(ActivationRequest request) 
+        => Research.ReserveResources(request.ResearchId, request.UseConsumableResources);
 
     protected override PreProcessingResult CreatePreProcessingResult(ActivationRequest request,
         AbilityReservationResult reservation) => new()
@@ -203,33 +169,14 @@ public partial class ResearchNode : ActiveAbilityNode<
         Reservation = reservation
     };
 
-    protected override ResearchFocus CreateFocus(ActivationRequest activationRequest, PreProcessingResult? preProcessingResult)
-        => new()
-        {
-            Requeued = false,
-            Reservation = preProcessingResult.Reservation,
-            ResearchId = activationRequest.ResearchId
-        };
+    protected override ResearchFocus CreateFocus(ActivationRequest activationRequest, 
+        PreProcessingResult? preProcessingResult) 
+        => Research.CreateFocus(activationRequest.ResearchId, preProcessingResult!.Reservation!);
 
-    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(ResearchFocus focus)
-    {
-        var nonConsumableCost = Context.Resources.GetNonConsumableResources(Selection
-            .First(x => x.Name.Equals(focus.ResearchId))
-            .Cost);
-        
-        ExecuteNonConsumablePayment(focus, nonConsumableCost);
-        
-        return Context.Resources.IsPaymentComplete(nonConsumableCost, focus.NonConsumableResourcesPaidSoFar);
-    }
+    protected override bool ExecutePostPaymentAndDetermineIfPaymentCompleted(ResearchFocus focus) 
+        => Research.PayAndCheckCompleted(focus);
     
-    protected override void ExecuteFocus(ResearchFocus focus) 
-        => Context.Research.GainResearch(OwnerActor.Player, focus.ResearchId);
-
-    private IList<Payment> GetCostForSelectedResearch(ResearchId researchId) => Selection
-        .FirstOrDefault(s => s.Name.Equals(researchId))?.Cost ?? [];
-    
-    private IList<Payment> GetNonConsumableStockpile() => Context.Resources.GetNonConsumableResources(
-        Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player));
+    protected override void ExecuteFocus(ResearchFocus focus) => Research.Execute(focus);
     
     protected override ActivationRequest ToActivationRequest(ResearchFocus focus, bool forRequeue) => new()
     {
