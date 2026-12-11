@@ -7,7 +7,7 @@ namespace LowAgeCore;
 /// as the rules require and requests the matching game event from all peers.
 /// </summary>
 public sealed class LocalPlayer(Player player, GameWorld world, Placement placement, Movement movement, 
-    Combat combat, Defeat defeat)
+    Combat combat, Defeat defeat, Vision vision)
 {
     private readonly TurnFlow<Actor> turns = world.Turns;
 
@@ -22,6 +22,14 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
         : Owns(entity)
             ? ValidationResult.Valid
             : ValidationResult.Invalid("Cannot execute actions for another player.");
+
+    /// <summary>Whether the player sees the entity (see <see cref="Vision.IsVisibleTo"/>).</summary>
+    public bool Sees(Entity entity) => vision.IsVisibleTo(entity, Player);
+
+    /// <summary>The player can only act on what they see.</summary>
+    public ValidationResult CanTarget(Entity? entity) => entity is null || Sees(entity)
+        ? ValidationResult.Valid
+        : ValidationResult.Invalid("The target is not visible.");
 
     /// <summary>Moving and attacking need the actor's action (its turn in the action phase).</summary>
     public ValidationResult IsTurnOf(Actor actor) => actor.Equals(turns.ActorInAction)
@@ -71,7 +79,10 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
 
     /// <inheritdoc cref="Combat.ValidateAttack"/>
     public ValidationResult ValidateAttack(Actor source, Entity target, AttackType attackType)
-        => combat.ValidateAttack(source, target, attackType);
+    {
+        var visible = CanTarget(target);
+        return visible.IsValid ? combat.ValidateAttack(source, target, attackType) : visible;
+    }
 
     /// <inheritdoc cref="Combat.RequestAttack"/>
     public ValidationResult RequestAttack(Actor source, Entity target, AttackType attackType)
@@ -80,7 +91,11 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
             return GameIsOver;
 
         var turn = IsTurnOf(source);
-        return turn.IsValid ? combat.RequestAttack(source, target, attackType) : turn;
+        if (turn.IsValid is false)
+            return turn;
+
+        var visible = CanTarget(target);
+        return visible.IsValid ? combat.RequestAttack(source, target, attackType) : visible;
     }
 
     /// <summary>
@@ -127,6 +142,8 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     public ValidationResult UseTarget(Target ability, Tile? tile, Entity? entity)
     {
         var owner = CanActWith(ability.Owner);
+        if (owner.IsValid)
+            owner = CanTarget(entity);
         return owner.IsValid
             ? ability.Activate(new TargetRequest { IsRequeued = false, Tile = tile, Entity = entity }).Result
             : owner;
@@ -136,6 +153,8 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     public ValidationResult HelpBuild(Build ability, Entity? entity)
     {
         var owner = CanActWith(ability.Owner);
+        if (owner.IsValid)
+            owner = CanTarget(entity);
         return owner.IsValid
             ? ability.Activate(new BuildRequest
             {

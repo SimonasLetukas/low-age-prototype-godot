@@ -528,6 +528,11 @@ Plan / status:
     first actor per request, so a double click ended the next actor's action); the game is over once a player lost
     and at most one team is left (`Defeat.IsGameOver`), after which the local player's commands are refused. The turn
     button and the end panel read these.
+  - ✔ visibility in the core (P9): `Vision.IsVisibleTo(entity, player)`: own entities always, another player's
+    candidate never, a structure once the player has seen it (`GameMap.HasSeen`, recorded as tiles are revealed or
+    occupied), anything else while one of its tiles is visible. `LocalPlayer` attacks, targets and helps only what its
+    player sees (`Sees`/`CanTarget`; before, only the UI's hovering of revealed entities kept players from acting on
+    entities in the fog). The views still reveal entities themselves, paced with animations.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

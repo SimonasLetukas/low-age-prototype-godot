@@ -20,6 +20,13 @@ public class GameMap
 
     private readonly Blueprint _content;
     private readonly IGameOptions _options;
+    private readonly HashSet<(Player Player, Structure Structure)> _seenStructures = [];
+
+    /// <summary>
+    /// Whether the player has seen the structure: players remember a structure once one of its tiles was visible to
+    /// them (while it stood there), even after they lose sight of it.
+    /// </summary>
+    public bool HasSeen(Player player, Structure structure) => _seenStructures.Contains((player, structure));
 
     public GameMap(Vector2Int size, Blueprint content, IGameOptions? options = null)
     {
@@ -86,6 +93,9 @@ public class GameMap
         Pathfinding.ClearCache();
 
         var occupied = Grid.AddOccupation(entity);
+        if (entity is Structure structure)
+            foreach (var player in occupied.SelectMany(tile => tile.PlayersSeeing).Distinct().ToList())
+                _seenStructures.Add((player, structure));
 
         var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.PrimaryPosition, entity.Size,
             entity.Player.Team, entity is Unit { IsOnHighGround: true }, entity.CanBeMovedThroughAt,
@@ -103,6 +113,8 @@ public class GameMap
     public IList<Tile> RemoveOccupation(Entity entity)
     {
         var tiles = Grid.RemoveOccupation(entity);
+        if (entity is Structure structure)
+            _seenStructures.RemoveWhere(seen => seen.Structure.Equals(structure));
 
         Pathfinding.RemoveEntity(entity.InstanceId);
         Pathfinding.ClearCache();
@@ -191,6 +203,8 @@ public class GameMap
 
         var revealed = new List<Tile>();
         Grid.AddVision(vision.From, vision.Range, actor.Player, _options.UseLineOfSight, revealed.Add);
+        foreach (var structure in revealed.SelectMany(tile => tile.Occupants).OfType<Structure>().ToList())
+            _seenStructures.Add((actor.Player, structure));
         view.ShowVision(actor.Player, revealed);
     }
 

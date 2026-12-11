@@ -52,6 +52,8 @@ public class CombatTests : GameTestBed
 
         Sut.LocalPlayer!.RequestAttack(attacker, enemy, AttackType.Melee).Message.Should().Be("It is not your turn!");
         StartActionOf(attacker);
+        foreach (var target in new[] { enemy, farEnemy }) // the player sees them (these test units have no vision)
+            Sut.Map!.Grid.GetTile(target.PrimaryPosition, false)!.AddVisibleTo(CoreTestData.Uee);
         Sut.LocalPlayer.RequestAttack(attacker, ally, AttackType.Melee).Message.Should()
             .Be("Target cannot be on the same team!");
         Sut.LocalPlayer.RequestAttack(attacker, farEnemy, AttackType.Melee).Message.Should()

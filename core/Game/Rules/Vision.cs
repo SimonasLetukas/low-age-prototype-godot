@@ -15,6 +15,24 @@ public sealed class Vision
         world.Turns.ActionEnded += OnActionEnded;
     }
 
+    /// <summary>
+    /// Whether the player sees the entity: their own always, another player's candidate never (only its owner knows
+    /// of it), a structure once they have seen it (players remember structures), anything else while one of its
+    /// tiles is visible to them.
+    /// </summary>
+    public bool IsVisibleTo(Entity entity, Player player)
+    {
+        if (entity.Player.Equals(player))
+            return true;
+
+        if (entity.Lifecycle.IsCandidate || _world.Map is not { } map)
+            return false;
+
+        return entity is Structure structure
+            ? map.HasSeen(player, structure)
+            : map.Grid.GetOccupiedTiles(entity).Any(tile => tile.IsVisibleTo(player));
+    }
+
     private void OnPhaseStarted(int turn, TurnPhase phase)
     {
         if (phase.Equals(TurnPhase.Action))

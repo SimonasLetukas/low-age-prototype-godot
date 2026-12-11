@@ -92,6 +92,11 @@ public class Tile : IClassFromBlueprint<Data.Tile>, IEquatable<Tile>, ITarget
 
     public void AddVisibleTo(Player player) => _visibleTo.Add(player);
 
+    /// <summary>The players who see the tile (for a high-ground tile: those who see the ground below).</summary>
+    public IEnumerable<Player> PlayersSeeing => Point?.IsHighGround ?? false
+        ? _grid.GetTile(Position, false)?.PlayersSeeing ?? []
+        : _visibleTo;
+
     public void ClearVisibleToPlayers() => _visibleTo.Clear();
 
     public bool Equals(Tile? other)
