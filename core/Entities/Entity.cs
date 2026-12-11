@@ -392,6 +392,7 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public void AddModificationFlag(EntityModificationFlag flag)
     {
         _modificationFlags.Add(flag);
+        OnModificationFlagsChanged();
         ModificationFlagsChanged();
     }
 
@@ -405,7 +406,13 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
             _modificationFlags.Remove(foundFlag);
 
         // Also raised when the flag was not there: observers re-evaluate the flags either way.
+        OnModificationFlagsChanged();
         ModificationFlagsChanged();
+    }
+
+    /// <summary>The entity's own rules for its flags (re-evaluated on every change, before observers hear of it).</summary>
+    protected virtual void OnModificationFlagsChanged()
+    {
     }
 
     /// <summary>

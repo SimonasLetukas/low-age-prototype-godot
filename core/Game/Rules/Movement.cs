@@ -32,6 +32,14 @@ public sealed class Movement
     public IList<MultipurposePathfinding.Point> GetMoveTargets(Unit unit) => WhereItCanStand(unit, 
         GetAvailableMoves(unit));
 
+    /// <summary>
+    /// How far the unit can get within its reach (its full movement, whatever is left of it): the points it could
+    /// stand on, e.g. for the preview shown when hovering it.
+    /// </summary>
+    public IList<MultipurposePathfinding.Point> GetReach(Unit unit) => WhereItCanStand(unit, _world.RequiredMap
+        .Pathfinding.GetAvailablePoints(unit.PrimaryPosition, unit.Reach, unit.IsOnHighGround, unit.Player.Team,
+            unit.Size.X, true));
+
     /// <summary>The points (e.g. reachable ones) where the unit can stand.</summary>
     public IList<MultipurposePathfinding.Point> WhereItCanStand(Unit unit, 
         IEnumerable<MultipurposePathfinding.Point> points) 

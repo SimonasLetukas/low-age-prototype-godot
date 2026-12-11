@@ -23,11 +23,6 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     public IList<ActorAttribute> Attributes => Blueprint.ActorAttributes;
     public IsometricRotation Rotation { get; private set; } = IsometricRotation.BottomRight;
 
-    /// <summary>
-    /// Extra damage this actor's on-hit effects would deal to a target with an attack of the given type; used in
-    /// attack previews. Set by whoever knows the actor's passive abilities.
-    /// </summary>
-    public Func<AttackType, Actor, int>? SimulateOnHitDamage { get; set; }
 
     /// <summary>The actor turned clockwise.</summary>
     public event Action<Actor> Rotated = delegate { };
@@ -173,6 +168,16 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// <summary>
     /// While being built, the actor grows its vitals with its creation progress and completes with it.
     /// </summary>
+    /// <summary>
+    /// Abilities are disabled while the actor has the "abilities disabled" flag (re-evaluated on every flag change;
+    /// disabling cancels their activations).
+    /// </summary>
+    protected override void OnModificationFlagsChanged()
+    {
+        foreach (var ability in _abilities)
+            ability.SetDisabled(AbilitiesDisabled);
+    }
+
     protected override void OnCreationProgressChanged(Buildable<Ability>? previous, Buildable<Ability>? current)
     {
         if (previous is not null)
@@ -287,14 +292,38 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// <summary>
     /// An attack of the given type from the attacker: its attack damage (in a preview, plus its on-hit damage).
     /// </summary>
+    /// <remarks>
+    /// A preview (simulation) runs the same pipeline but leaves the actor as it was: damage interceptions it uses are
+    /// given back afterwards and don't end their behaviours.
+    /// </remarks>
     public (int Damage, bool IsLethal) ReceiveAttack(Actor attacker, AttackType attackType, bool isSimulation)
     {
-        var simulatedOnHitDamage = isSimulation ? attacker.SimulateOnHitDamage?.Invoke(attackType, this) ?? 0 : 0;
-        var (attackDamage, _) = GetAttackDamage(attacker, attackType, isSimulation);
-        var summedDamage = attackDamage + simulatedOnHitDamage;
+        if (isSimulation is false)
+            return AbsorbDamage(attacker, GetAttackDamage(attacker, attackType, false).Amount, false, false);
 
-        return AbsorbDamage(attacker, summedDamage, false, isSimulation);
+        var interceptionsLeft = Behaviours.OfType<InterceptDamage>()
+            .Select(interceptor => (Interceptor: interceptor, interceptor.InterceptionsLeft))
+            .ToList();
+        try
+        {
+            var simulatedOnHitDamage = attacker.SimulateOnHitDamage(attackType, this);
+            var (attackDamage, _) = GetAttackDamage(attacker, attackType, true);
+            return AbsorbDamage(attacker, attackDamage + simulatedOnHitDamage, false, true);
+        }
+        finally
+        {
+            foreach (var (interceptor, left) in interceptionsLeft)
+                interceptor.RestoreInterceptionsLeft(left);
+        }
     }
+
+    /// <summary>
+    /// Extra damage this actor's passive on-hit effects would deal to the target with an attack of the type (for
+    /// attack previews).
+    /// </summary>
+    public int SimulateOnHitDamage(AttackType attackType, Actor target) => Abilities.OfType<Passive>()
+        .Select(passive => passive.GetValidOnHitDamageEffects(attackType, target))
+        .Sum(damageEffects => damageEffects.Sum(damageEffect => damageEffect.ApplyDamage(this, target, true)));
 
     /// <summary>
     /// Damage of a type from a source: resolved, intercepted and reduced by armour, then absorbed.
@@ -397,7 +426,8 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         foreach (var interceptDamage in interceptDamageBehaviours)
         {
             var (resolvedDamage, resolvedType) = ResolveDamageType(currentDamage, currentType, from, isSimulation);
-            (currentDamage, currentType) = interceptDamage.Resolve(resolvedDamage, resolvedType, from, this);
+            (currentDamage, currentType) = interceptDamage.Resolve(resolvedDamage, resolvedType, from, this,
+                isSimulation);
         }
 
         return (currentDamage, currentType);

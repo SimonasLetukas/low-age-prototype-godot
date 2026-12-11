@@ -48,6 +48,21 @@ public class MovementTests : GameTestBed
     }
 
     [Fact]
+    public void Reach_ShouldBeWhereTheUnitCouldStand_WithItsFullMovement_WhateverIsLeft()
+    {
+        var unit = PlacedUnit(CoreTestData.Uee);
+        var enemy = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(1, 0));
+        var reach = Sut.Movement.GetReach(unit).Select(point => point.Position).ToList();
+
+        unit.ActionEconomy.Moved(3, false);
+        unit.Movement.Apply(Change.SetCurrent, 0);
+
+        reach.Should().Contain(new Vector2Int(0, 3), "3 movement");
+        reach.Should().NotContain(enemy.PrimaryPosition, "an enemy stands there");
+        Sut.Movement.GetReach(unit).Select(point => point.Position).Should().BeEquivalentTo(reach);
+    }
+
+    [Fact]
     public void MoveTargets_ShouldBeReachablePoints_WhereTheUnitCanStand()
     {
         var unit = PlacedUnit(CoreTestData.Uee);

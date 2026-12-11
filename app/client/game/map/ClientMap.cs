@@ -766,13 +766,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			if (Entities.IsEntitySelected(unit))
 				return;
 			
-			var temporaryAvailablePoints = Game.Movement.WhereItCanStand(unit.Unit, Pathfinding.GetAvailablePoints(
-				unit.EntityPrimaryPosition,
-				unit.Unit.Reach,
-				unit.IsOnHighGround,
-				unit.Player.Team,
-				unit.EntitySize.X,
-				true));
+			var temporaryAvailablePoints = Game.Movement.GetReach(unit.Unit);
 
 			// TODO also show target hovering tiles
 			_tileMap.Elevatable.SetAvailableTiles(unit, temporaryAvailablePoints, unit.EntitySize.X, true);

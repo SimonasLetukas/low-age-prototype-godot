@@ -311,7 +311,7 @@ Plan / status:
     with a `Destroyed` event (the node raises its own `Destroyed` and frees itself). Raw/final damage are core events
     forwarded to `EventBus` by `ActorNode`; passive on-hit damage for previews is `Actor.SimulateOnHitDamage`, set by
     the node. Core behaviours know their `History`. Known pre-existing issue, kept: attack previews run the same
-    pipeline and consume interceptions on the previewing client.
+    pipeline and consume interceptions on the previewing client (fixed later, see P5 below).
   - ✔ behaviour lifecycle: the core creates and runs behaviours. `Behaviour.Create(blueprint)` builds the core
     behaviour (buildables are created by their entity), `Entity.ApplyBehaviour` attaches it (`BehaviourAttached`),
     stacks it, resets its duration, starts it (`Buff`: modification flags, initial modifications and effects) and
@@ -518,6 +518,11 @@ Plan / status:
     `InitializationCompletedEvent`; `Dice` folded into it; the server keeps its own for the seed and the starting area
     shuffle) and the defeated players (`Game.Defeat.IsDefeated`; `Player.Defeated` was game state on the player
     objects every game of a process shares). The core tests no longer run one at a time.
+  - ✔ silence, previews and reach in the core (P6, P5, P12): the core actor disables its abilities on its own flag
+    changes (`Actor.OnModificationFlagsChanged`, formerly `ActorNode`); attack previews compute the attacker's on-hit
+    damage in the core (`Actor.SimulateOnHitDamage`, the node-set delegate is gone) and leave the target as it was
+    (interceptions a preview used are given back and don't end their behaviour; before, a hover consumed them on the
+    previewing peer only); the reach preview is `Movement.GetReach`.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

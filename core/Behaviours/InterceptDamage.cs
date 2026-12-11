@@ -52,9 +52,11 @@ public class InterceptDamage : Behaviour, IClassFromBlueprint<Data.InterceptDama
 
     /// <summary>
     /// Intercepts damage of the owner (the entity this behaviour is on) from an attacker: replaces it with the amount
-    /// and type dealt instead, and requests the end of the behaviour after its last interception.
+    /// and type dealt instead, and requests the end of the behaviour after its last interception (not in a preview,
+    /// whose caller gives the interceptions back).
     /// </summary>
-    public (int Damage, DamageType DamageType) Resolve(int damage, DamageType damageType, Actor from, Entity owner)
+    public (int Damage, DamageType DamageType) Resolve(int damage, DamageType damageType, Actor from, Entity owner,
+        bool isSimulation = false)
     {
         if (CanIntercept(damageType) is false)
             return (damage, damageType);
@@ -63,11 +65,14 @@ public class InterceptDamage : Behaviour, IClassFromBlueprint<Data.InterceptDama
         var (adjustedDamage, adjustedDamageType) = GetDamageDealtInstead(damage, damageType,
             location => History!.StatsAt(from, owner)(location));
 
-        if (ConsumeInterception())
+        if (ConsumeInterception() && isSimulation is false)
             End(true);
 
         return (adjustedDamage, adjustedDamageType);
     }
+
+    /// <summary>Gives back the interceptions a preview used.</summary>
+    public void RestoreInterceptionsLeft(int interceptionsLeft) => InterceptionsLeft = interceptionsLeft;
 
     /// <returns>True when this was the last interception, so the behaviour has to end.</returns>
     public bool ConsumeInterception()

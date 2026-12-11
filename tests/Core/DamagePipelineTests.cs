@@ -56,11 +56,10 @@ public class DamagePipelineTests
     }
 
     [Fact]
-    public void Simulation_ShouldTellLethality_WithoutChangingVitals_IncludingOnHitDamage()
+    public void Simulation_ShouldTellLethality_WithoutChangingVitals()
     {
-        var attacker = Actor(CoreTestData.Uee, 10, meleeAttack: 3);
+        var attacker = Actor(CoreTestData.Uee, 10, meleeAttack: 5);
         var target = Actor(CoreTestData.Revelators, 5);
-        attacker.SimulateOnHitDamage = (_, _) => 2;
 
         target.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((5, true));
         target.Stats.Health!.CurrentAmount.Should().Be(5);
@@ -90,17 +89,22 @@ public class DamagePipelineTests
     }
 
     [Fact]
-    public void Interception_IsAlsoConsumedByASimulatedAttack_AsBefore()
+    public void Preview_ShouldShowTheInterceptedDamage_AndLeaveTheInterceptionsAsTheyWere()
     {
         var attacker = Actor(CoreTestData.Uee, 10, meleeAttack: 6);
         var target = Actor(CoreTestData.Revelators, 10);
         var interceptor = new LowAgeCore.InterceptDamage(new Data.InterceptDamage(InterceptorId, "", "", "",
-            Data.EndsAt.Death, numberOfInterceptions: 2, interceptedDamageTypes: [DamageType.Melee]));
+            Data.EndsAt.Death, numberOfInterceptions: 1, interceptedDamageTypes: [DamageType.Melee],
+            amountDealtInstead: new Data.Amount(1)));
+        var ended = 0;
+        interceptor.Ended += _ => ended++;
         target.ApplyBehaviour(interceptor, null, true);
 
-        target.ReceiveAttack(attacker, AttackType.Melee, true);
+        target.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((1, false));
 
-        interceptor.InterceptionsLeft.Should().Be(1, "previews run the same pipeline (pre-existing behaviour)");
+        interceptor.InterceptionsLeft.Should().Be(1, "a preview gives back what it used (it ran only on this peer)");
+        ended.Should().Be(0);
+        target.Behaviours.Should().ContainSingle();
     }
 
     [Fact]

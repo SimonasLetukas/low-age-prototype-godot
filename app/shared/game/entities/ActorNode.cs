@@ -70,8 +70,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         if (Entity is Core.Actor actor)
         {
             actor.Stats.Updated -= OnStatUpdated;
-            actor.SimulateOnHitDamage = null;
-            actor.ModificationFlagsChanged -= OnModificationFlagsChanged;
             actor.Rotated -= OnActorRotated;
         }
         
@@ -86,8 +84,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         
         StatBlock.Updated += OnStatUpdated;
         Actor.Rotated += OnActorRotated;
-        Actor.SimulateOnHitDamage = SimulateOnHitDamage;
-        Actor.ModificationFlagsChanged += OnModificationFlagsChanged;
         
         UpdateVitalsValuesForDisplay();
     }
@@ -150,27 +146,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         _shields.Position = new Vector2(_startingShieldsPosition.X, -3) + offset;
     }
     
-    /// <summary>
-    /// Extra damage this actor's passive on-hit effects would deal to the target (for attack previews).
-    /// </summary>
-    private int SimulateOnHitDamage(AttackType attackType, Core.Actor target) => Actor.Abilities.OfType<Core.Passive>()
-        .Select(passive => passive.GetValidOnHitDamageEffects(attackType, target))
-        .Select(damageEffects => 
-            damageEffects.Sum(damageEffect => 
-                damageEffect.ApplyDamage(Actor, target, true)))
-        .Sum();
-
-    /// <summary>
-    /// Abilities are disabled while the actor has the "abilities disabled" flag (re-evaluated on every flag change).
-    /// </summary>
-    private void OnModificationFlagsChanged()
-    {
-        foreach (var ability in Abilities.GetAll())
-        {
-            ability.SetDisabled(AbilitiesDisabled);
-        }
-    }
-
     
     
     private void OnStatUpdated(Stat stat) => UpdateVitalsValuesForDisplay();
