@@ -1,9 +1,4 @@
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Researches;
-
-namespace LowAgeData.Domain.Logic;
+namespace LowAgeData;
 
 /// <summary>
 /// <see cref="Condition"/> to target a specific <see cref="Abilities.Research"/>ed item.

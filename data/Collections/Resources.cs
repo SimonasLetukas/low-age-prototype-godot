@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Resources;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 
 namespace LowAgeData.Collections
 {
