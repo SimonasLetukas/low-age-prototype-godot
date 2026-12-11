@@ -1,7 +1,4 @@
-using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common.Flags;
-
-namespace LowAgeData.Domain.Logic;
+namespace LowAgeData;
 
 /// <summary>
 /// Used to validate the abilities that have targeted the affected target.
