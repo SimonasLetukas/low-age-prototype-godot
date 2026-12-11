@@ -100,8 +100,7 @@ public partial class SaveReplayMonitor : Node
             return;
         }
 
-        var turns = game.GetNodeOrNull<Turns>(nameof(Turns));
-        if (game.PendingEventCount == 0 && turns?.HasPendingDeferredEvents is false)
+        if (game.PendingEventCount == 0)
             _framesSinceFinished = 0;
     }
 
@@ -121,7 +120,7 @@ public partial class SaveReplayMonitor : Node
 
         try
         {
-            var game = GetTree().CurrentScene as Game
+            var game = GetTree().CurrentScene as GameNode
                        ?? throw new InvalidOperationException("The current scene is not a game.");
             var turns = game.GetNodeOrNull<Turns>(nameof(Turns))
                         ?? throw new InvalidOperationException($"{nameof(Turns)} node not found in the game scene.");
@@ -152,7 +151,7 @@ public partial class SaveReplayMonitor : Node
             Save.GameVersion,
             Save.DataHash,
             CurrentGameVersion = Constants.GameVersion,
-            CurrentDataHash = Data.Instance.BlueprintHash,
+            CurrentDataHash = ContentData.Instance.BlueprintHash,
             Snapshot = snapshot,
             SnapshotError = snapshotError
         });
@@ -162,7 +161,7 @@ public partial class SaveReplayMonitor : Node
     {
         try
         {
-            return (GetTree().CurrentScene as Game)?.LoadingSavedGame;
+            return (GetTree().CurrentScene as GameNode)?.LoadingSavedGame;
         }
         catch (Exception)
         {

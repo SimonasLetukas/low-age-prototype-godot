@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
-using LowAgeData.Domain.Entities;
 using LowAgeCommon;
-using LowAgeData.Domain.Common;
-using LowAgeCore.Entities;
 
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 public class EntityPlacedRequestEvent : IGameEvent
 {
