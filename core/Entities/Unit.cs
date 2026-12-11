@@ -53,6 +53,21 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
 
     internal void CompleteMove(float movementSpent) => Moved(this, movementSpent);
 
+    /// <summary>
+    /// The high ground below the unit is gone: it is on low ground and takes fall damage (half its maximum vitals,
+    /// pure).
+    /// </summary>
+    public void DropToLowGround()
+    {
+        IsOnHighGround = false;
+
+        var vitalsAmount = Stats.HasShields
+            ? Stats.Shields!.MaxAmount + Stats.Health!.MaxAmount
+            : Stats.Health?.MaxAmount ?? 0;
+        var (damage, _) = GetDamage(this, vitalsAmount / 2, DamageType.Pure, true, false);
+        AbsorbDamage(this, damage, false, false);
+    }
+
     /// <summary>How far the unit can reach (its movement and the search increment).</summary>
     public float Reach => Movement.MaxAmount + MovementRules.SearchIncrement;
 

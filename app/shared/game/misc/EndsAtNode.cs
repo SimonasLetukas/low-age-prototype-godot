@@ -46,10 +46,6 @@ public partial class EndsAtNode : Node2D, INodeFromBlueprint<Data.EndsAt>, IComp
         {
             EndsAt.Updated -= OnEndsAtUpdated;
             EndsAt.Completed -= OnEndsAtCompleted;
-            
-            // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing,
-            // see docs/claude/core-entity-model.md "Follow-ups".
-            EndsAt.Detach();
         }
         
         base._ExitTree();

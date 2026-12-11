@@ -19,6 +19,14 @@ public class ExtraAttack : Behaviour, IClassFromBlueprint<Data.ExtraAttack>
             GrantTo(actor.ActionEconomy);
     }
 
+    /// <summary>The extra attack is revoked, then it stops listening.</summary>
+    protected override void LeaveGame(GameNotifications notifications)
+    {
+        if (Owner is Actor actor)
+            RevokeFrom(actor.ActionEconomy);
+        base.LeaveGame(notifications);
+    }
+
     public void GrantTo(ActionEconomy actionEconomy) => Change(actionEconomy, 1);
 
     public void RevokeFrom(ActionEconomy actionEconomy) => Change(actionEconomy, -1);

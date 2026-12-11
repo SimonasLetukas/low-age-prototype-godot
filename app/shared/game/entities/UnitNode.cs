@@ -67,16 +67,9 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
     {
         base.DropDownToLowGround();
 
-        IsOnHighGround = false;
         UpdateVitalsPosition();
         
         Renderer.UpdateElevation(IsOnHighGround, GetTile(EntityPrimaryPosition, false)?.YSpriteOffset, null);
-
-        var vitalsAmount = HasShields 
-            ? Shields!.MaxAmount + Health!.MaxAmount
-            : Health?.MaxAmount ?? 0;
-        var (damage, _) = Actor.GetDamage(Actor, vitalsAmount / 2, DamageType.Pure, true, false);
-        Actor.AbsorbDamage(Actor, damage, false, false);
     }
 
     public override void MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)

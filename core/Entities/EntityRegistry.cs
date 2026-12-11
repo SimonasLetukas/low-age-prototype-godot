@@ -107,8 +107,12 @@ public class EntityRegistry
 
     private void OnHealed(Actor actor, int amount) => ActorHealed(actor, amount);
 
+    /// <summary>Everyone is told about the destruction, then the entity leaves the registry.</summary>
     private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
-        => EntityDestroyed(entity, source, triggersOnDeathBehaviours);
+    {
+        EntityDestroyed(entity, source, triggersOnDeathBehaviours);
+        Remove(entity);
+    }
 
     private void OnEntityPlaced(Entity entity) => EntityPlaced(entity);
 

@@ -233,6 +233,20 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		UpdateLines();
 	}
 
+	void IMapView.ShowDroppedToLowGround(Core.Entity entity)
+	{
+		var node = entity.ToNode();
+		node.DropDownToLowGround();
+		if (entity.Lifecycle.IsBeingDestroyed)
+			return;
+
+		Entities.ShowCandidate(node);
+		var globalPosition = _tileMap.GetGlobalPositionFromMapPosition(node.EntityPrimaryPosition);
+		Entities.AdjustGlobalPosition(node, globalPosition);
+		Entities.RegisterRenderer(node);
+		UpdateLines();
+	}
+
 	void IMapView.ShowOccupation(Core.Entity entity, IList<Core.Tile> occupied)
 	{
 		_tileMap.Elevatable.ClearCache();
@@ -698,39 +712,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_tileMap.ShowOccupation(entity, occupied);
 	}
 
-	private void RemoveOccupation(EntityNode? entity)
-	{
-		if (entity is null)
-			return;
-		
-		var left = _gameMap.RemoveOccupation(entity.Entity);
-		_tileMap.HideOccupation(entity, left);
-		
-		_tileMap.Elevatable.ClearCache();
-	}
-
-	private void DropAllEntitiesDownToLowGround(IList<Vector2Int> positions)
-	{
-		var entities = new HashSet<EntityNode>();
-		foreach (var position in positions)
-		{
-			var highGroundTile = _tileMap.GetTile(position, true);
-			if (highGroundTile is null)
-				continue;
-
-			foreach (var occupant in highGroundTile.GetOccupants())
-			{
-				entities.Add(occupant);
-			}
-		}
-
-		foreach (var entity in entities)
-		{
-			RemoveOccupation(entity);
-		}
-		
-		Entities.DropDownToLowGround(entities);
-	}
 	
 	private ValidationResult IsActionAuthorizedForCurrentPlayerOnSelectedEntity() 
 		=> Players.Instance.IsActionAllowedForCurrentPlayerOn(Entities.SelectedEntity) 
@@ -859,10 +840,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (Entities.IsEntitySelected(entity))
 			HandleDeselecting();
 
-		if (entity.ProvidesHighGround)
-			DropAllEntitiesDownToLowGround(entity.EntityOccupyingPositions);
-			
-		RemoveOccupation(entity);
 	}
 
 	internal void OnMouseLeftReleasedWithoutDrag()

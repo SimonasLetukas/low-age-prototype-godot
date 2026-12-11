@@ -85,8 +85,9 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
 - Determinism: `InitializationCompletedEvent` carries `SharedRandom` seed. Rules must only use `SharedRandom`, and
   must not depend on frame timing, dictionary ordering of unordered sets, or local-only state (e.g. which player is
   "current") when computing shared outcomes. Frame-timing traps found so far: deferred turn-flow events (removed: they
-  are synchronous now) and `QueueFree`d nodes still being children until the end of the frame (rule queries such as
-  `Behaviours.GetAll` skip `IsQueuedForDeletion()`). The save replay `-CheckLiveDelivery` check detects new ones. Some executions must run for one player only (e.g. the owner requests
+  are synchronous now) and rules running when `QueueFree`d nodes left the tree at the end of the frame (removed:
+  destruction and behaviours' end work run in the core; views that list children still skip
+  `IsQueuedForDeletion()`). The save replay `-CheckLiveDelivery` check detects new ones. Some executions must run for one player only (e.g. the owner requests
   the execution, every peer executes the focus) — see abilities diagram notes.
 - Saves: `ClientGame.SaveGame()` writes `user://saves/<GameId>.save` (`Save` = game id, map, players, list of
   serialized events, `GameVersion`, `DataHash`) at the start of every planning phase. Loading = replaying the events.
@@ -377,9 +378,7 @@ Plan / status:
     entity) and high ground (`AddHighGround`/`RemoveHighGround` for core `HighGroundProvider`s: high ground tiles,
     pathfinding, high ground points onto the grid, then `HighGroundUpdated` for the views). `ClientMap`/`Tiles` keep
     input, rendering, reveal and fog. The `EventBus` pathfinding/high ground events and `IPathfindingUpdatable` were
-    removed. Known frame timing kept on purpose: high ground leaves pathfinding when its view is freed (end of the
-    frame), after the owner's destruction dropped the units on it; it moves when destruction is applied by the core
-    (tracked with the other end-of-frame rules in core-entity-model.md "Follow-ups").
+    removed. (High ground left pathfinding when its view was freed until destruction moved into the core.)
   - ✔ unit moves and `EventBus` removal: `GameMap.MoveUnit(unit, pathPointIds, view)` applies a move (vision along
     the dilated path, leaving tiles, `Unit.Move`, occupying, `Unit.Moved` → `EntityRegistry.UnitMoved`) and tells the
     core `IMapView` (`ClientMap`: fog/reveal, occupation views, the animation) in that order. The last `EventBus`
@@ -452,13 +451,12 @@ Plan / status:
     abilities listen to phase/action ends and destroyed entities and send their execution requests through
     `Game.EventRequested` (attached when added to their actor), cooldowns and behaviour durations count down
     (`EndsAt.Attach`), and the core `Game` starts each phase's income (the `Resources` node was removed). They
-    attach at the moments their views used to subscribe, so the handler order is unchanged; the views still detach
-    them when freed (destruction follow-up).
+    attach at the moments their views used to subscribe, so the handler order is unchanged.
   - ✔ behaviours listen to the game in the core (`Behaviour.Listen`, when put on an entity of the game): their
     duration counts down, their triggers listen (core `TriggerHandler.Listen`, validated on the owner's highest
     tiles), and they end with their duration or owner; their game work when they start is core
     (`Behaviour.StartInGame`: income providers, high ground, extra attacks). `TriggerHandlerNode` and
-    `ValidationHandlerNode` were removed; views keep the end work at `_ExitTree` (destruction follow-up).
+    `ValidationHandlerNode` were removed.
   - ✔ initiative and starting entities in the core game: `Game.GetActorsSortedByInitiative` (registry order,
     skipping actors working on a planning ability that consumes their action; `IGameOptions.DeterministicInitiative`);
     `Game.PlaceStartingEntities` (`StartingPlacement`: positions farthest from the map's centre, facing it, growing
@@ -474,6 +472,12 @@ Plan / status:
     requests the `EntityAttackedEvent`; attack target tiles (`Actor`/`Unit.GetAttackTargetTiles`, melee limited by
     where a unit can get to, ranged skipping the entities right below a unit on high ground) and `Unit.Reach` are
     core. `ClientMap` keeps the UI checks (hovered target tile, whose turn it is).
+  - ✔ destruction in the core: the game's first `EntityDestroyed` handler drops the units off the destroyed
+    entity's high ground (`Unit.DropToLowGround`: fall damage; `IMapView.ShowDroppedToLowGround`), removes its
+    occupation and tells the turn flow; behaviours leave the game when they end or are taken off
+    (`Behaviour.LeaveGame`: stop listening and undo their game work), the destroyed entity leaves the game after
+    everyone was told (abilities and the entity stop listening) and the registry removes it. Views only show it;
+    nothing rule-related runs at `_ExitTree` anymore, so outcomes no longer depend on frame timing.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

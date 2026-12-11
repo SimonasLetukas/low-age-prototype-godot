@@ -109,6 +109,20 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// </summary>
     public virtual void StartInGame(GameNotifications notifications) { }
 
+    /// <summary>
+    /// The behaviour ended or was taken off: it stops listening to the game and undoes its game-side work.
+    /// </summary>
+    public void LeaveGame()
+    {
+        if (_notifications is not { } notifications)
+            return;
+
+        LeaveGame(notifications);
+    }
+
+    /// <summary>Stops listening; types with game-side work undo it (before or after, as they need).</summary>
+    protected virtual void LeaveGame(GameNotifications notifications) => StopListening();
+
     private void ListenToTriggers(GameNotifications notifications)
     {
         if (Blueprint.Triggers.Count == 0)
@@ -291,6 +305,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         MarkDestroyed();
         Owner.RemoveBehaviour(this);
         Ended(this);
+        LeaveGame();
     }
 
     private void OnStackedBehaviourDestroyed(Behaviour stackedBehaviour)

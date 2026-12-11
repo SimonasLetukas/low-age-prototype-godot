@@ -11,6 +11,7 @@ internal class FakeMapView : IMapView
     public void HideOccupation(LowAgeCore.Entity entity, IList<LowAgeCore.Tile> left) => Log.Add($"left {left.Count}");
     public void ShowMove(LowAgeCore.Unit unit, IList<LowAgeCore.Tile> path) => Log.Add($"moved {path.Count}");
     public void ShowCandidate(LowAgeCore.Entity entity) => Log.Add("candidate");
+    public void ShowDroppedToLowGround(LowAgeCore.Entity entity) => Log.Add("dropped");
     public void ShowOccupation(LowAgeCore.Entity entity, IList<LowAgeCore.Tile> occupied) 
         => Log.Add($"occupied {occupied.Count}");
 }

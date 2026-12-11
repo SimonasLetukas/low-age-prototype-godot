@@ -205,8 +205,12 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
       (`GameMap.Initialize`: ground tiles, pathfinding, points); the engine only paces the tile visuals.
    5. ✔ attack targeting: `Actor`/`Unit.GetAttackTargetTiles`, `Unit.Reach`, `Entity.CanBeTargetedBy`,
       `Game.ValidateAttack`/`RequestAttack` (passives react, the attack is requested through `Game.EventRequested`).
-   6. destruction (see "Follow-ups"), expected to change baselines: the current results depend on frame timing
-      (even extra logging changed 14 of 20 replays when tried), and a headless game has no frames.
+   6. ✔ destruction in the core (the former "Follow-ups" item): the game drops units off a destroyed entity's high
+      ground (fall damage) and removes its occupation, the turn flow hears about destroyed actors, behaviours leave
+      the game when they end (`Behaviour.LeaveGame`: stop listening, unregister income, remove high ground, revoke
+      extra attacks), destroyed entities leave the game (abilities and the entity stop listening) and the
+      registry. Baselines did not change; before, extra logging changed 14 of 20 replays (frame timing), now the
+      same probe changes none.
 7. **Headless runner.** Run `Game`s from a save or a scripted scenario without Godot, one per perspective, with an
    in-process relay: core-level save replay (fast, in `dotnet test`), scenario builders, then the random-player bot
    (a `Game` plus an AI controller).
@@ -223,24 +227,7 @@ Rough size: 10–15 PRs. Steps 3, 5 and 6 carry most of the risk; steps 1–2 ar
 
 ## Follow-ups (must be done, tracked here)
 
-- **Destruction applied by the core** (agreed 2026-12-10). Some rules still run when a view node is freed
-  (`QueueFree`, end of the frame) instead of when the core entity or behaviour is destroyed. They were kept there on
-  purpose, because moving them alone would change the order of a destruction. Once destruction is processed by the
-  core (step 6 event application / step 7), it must run them itself, in this order: the entity's destruction
-  notifications, dropping units from high ground it provided (`ClientMap.DropAllEntitiesDownToLowGround`, with fall
-  damage), removing occupation, then ending its behaviours' engine-side registrations:
-  - high ground leaving pathfinding (`HighGroundNode`/`AscendableNode._ExitTree` → `GameMap.RemoveHighGround`);
-    removing it earlier deletes the high ground tiles before the units on them are dropped;
-  - income providers unregistering (`IncomeNode._ExitTree` → `IResourceService.UnregisterIncomeProvider`);
-  - extra attacks being revoked (`ExtraAttackNode._ExitTree` → `ExtraAttack.RevokeFrom`);
-  - passive abilities' tracked entities (`PassiveNode._ExitTree`, `GameContext.TrackedEntitiesByPassiveAbility`);
-  - core objects stopping to listen to the game (`Entity`/`Ability`/`EndsAt.Detach`, called by `EntityNode`,
-    `ActiveAbilityNode`, `PassiveNode` and `EndsAtNode._ExitTree`; `Behaviour.StopListening` by
-    `BehaviourNode._ExitTree`);
-  - the filters that hide freed-but-not-yet-freed nodes (`Behaviours.GetActive` skipping `IsQueuedForDeletion`,
-    `Entities._entitiesBeingDestroyed` in the initiative order).
-  Each of these is frame-timing dependent today (a game event executed later in the same frame still sees them), so
-  the move should also remove that dependence. Expect replay baseline deviations to review one by one.
+None at the moment (destruction moved into the core in step 6b.6).
 
 ## Open questions
 

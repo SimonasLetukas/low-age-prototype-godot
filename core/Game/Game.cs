@@ -114,6 +114,7 @@ public class Game : IGameSession
             Request = gameEvent => EventRequested(gameEvent)
         };
         Entities.Added += OnEntityAdded;
+        Entities.EntityDestroyed += OnEntityDestroyed;
         Entities.EntityPlaced += OnEntityPlaced;
         Turns.PhaseStarted += OnPhaseStarted;
         Turns.ActionEnded += OnActionEnded;
@@ -351,6 +352,56 @@ public class Game : IGameSession
 
     /// <summary>An added entity listens to the game.</summary>
     private void OnEntityAdded(Entity entity) => entity.Attach(Notifications);
+
+    /// <summary>
+    /// A destroyed entity first drops the units off the high ground it provided, then leaves its tiles; a destroyed
+    /// actor leaves the turn flow.
+    /// </summary>
+    private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+    {
+        if (Map is not null && MapView is not null)
+        {
+            if (entity.ProvidesHighGround)
+                DropToLowGround(entity.OccupyingPositions);
+
+            MapView.HideOccupation(entity, Map.RemoveOccupation(entity));
+        }
+
+        if (entity is Actor actor)
+            Turns.OnActorDestroyed(actor);
+    }
+
+    /// <summary>
+    /// The entities on the high ground at these positions leave their tiles, drop to low ground (units take fall
+    /// damage) and occupy the tiles below, unless the fall destroyed them.
+    /// </summary>
+    private void DropToLowGround(IList<Vector2Int> positions)
+    {
+        var dropped = new HashSet<Entity>();
+        foreach (var position in positions)
+        {
+            if (Map!.Grid.GetTile(position, true) is not { } highGroundTile)
+                continue;
+
+            foreach (var occupant in highGroundTile.GetOccupants())
+                dropped.Add(occupant);
+        }
+
+        foreach (var entity in dropped)
+            MapView!.HideOccupation(entity, Map!.RemoveOccupation(entity));
+
+        foreach (var entity in dropped)
+        {
+            if (entity is Unit unit)
+                unit.DropToLowGround();
+
+            MapView!.ShowDroppedToLowGround(entity);
+            if (entity.Lifecycle.IsBeingDestroyed)
+                continue;
+
+            MapView.ShowOccupation(entity, Map!.AddOccupation(entity));
+        }
+    }
 
     /// <summary>
     /// The action phase starts with vision seen anew; then the phase's income is paid (the planning phase's income

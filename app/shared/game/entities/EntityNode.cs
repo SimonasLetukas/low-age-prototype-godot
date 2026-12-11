@@ -112,15 +112,15 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
         if (_gameMap is not null)
             _gameMap.HighGroundUpdated -= OnHighGroundUpdated;
-        // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
-        // docs/claude/core-entity-model.md "Follow-ups".
-        Entity?.Detach();
+        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         if (Entity is not null)
+        {
             Entity.Destroyed -= OnEntityDestroyed;
             Entity.Completed -= OnEntityCompleted;
             Entity.Placing -= OnEntityPlacing;
             Entity.Placed -= OnEntityPlaced;
-        
+        }
+
         base._ExitTree();
     }
 

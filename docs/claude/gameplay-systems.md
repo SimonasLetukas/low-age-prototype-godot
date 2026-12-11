@@ -95,7 +95,7 @@ created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`, ende
 apply flags, modifications and effects); the `Behaviours` container creates a view node per behaviour the core attaches,
 and behaviours listen to the game themselves (`Behaviour.Listen`: duration, triggers, owner destruction) and do their game
 work when they start (`Behaviour.StartInGame`: income registration, extra attacks, high ground added to the core
-`GameMap`); nodes undo it in `_ExitTree` for now (destruction follow-up). `BuildableNode` (an entity's `CreationProgress`) adapts the core
+`GameMap`), undone when they leave the game (`Behaviour.LeaveGame`, when they end or are taken off). `BuildableNode` (an entity's `CreationProgress`) adapts the core
 core `Buildable<BuildNode>` (`core/Behaviours`): total cost, paid non-consumable cost, helpers with their help
 efficiencies (`CalculateEfficiencyFactor`: main builder at full efficiency, each further helper multiplies in its
 efficiency, averaged), `Advance` (one progress step paid from the stockpile, returning the health/shields gained in

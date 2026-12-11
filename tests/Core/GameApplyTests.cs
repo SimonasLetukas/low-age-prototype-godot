@@ -46,7 +46,8 @@ public class GameApplyTests
         host.Log.Should().Equal("map");
     }
 
-    private LowAgeCore.Unit PlacedUnit(Player player, int health = 10, int meleeAttack = 0)
+    private LowAgeCore.Unit PlacedUnit(Player player, int health = 10, int meleeAttack = 0, Vector2Int? at = null, 
+        bool onHighGround = false)
     {
         List<Data.Stat> stats = [new Data.CombatStat(health, true, StatType.Health), 
             new Data.CombatStat(3, true, StatType.Movement)];
@@ -56,7 +57,8 @@ public class GameApplyTests
         var unit = (LowAgeCore.Unit)_sut.Entities.Create(new Data.Unit(new UnitId("test-unit"), blueprint.DisplayName,
             blueprint.Description, blueprint.Sprite!, blueprint.CenterOffset, stats, blueprint.OriginalFaction,
             blueprint.ActorAttributes, blueprint.Abilities, 1), player, Guid.NewGuid());
-        unit.ForceCandidate(Vector2Int.Zero, 1);
+        unit.IsOnHighGround = onHighGround;
+        unit.ForceCandidate(at ?? Vector2Int.Zero, 1);
         unit.TryPlace();
         return unit;
     }
@@ -281,6 +283,51 @@ public class GameApplyTests
         melee.Select(tile => tile.Position).Should().BeEquivalentTo(
             [new Vector2Int(1, 0), new Vector2Int(0, 1), new Vector2Int(1, 1)], "its own tile is not a target");
         ranged.Should().BeEmpty("it has no ranged attack");
+    }
+
+    [Fact]
+    public void Destroying_ShouldEndItsBehavioursWork_LeaveItsTiles_TheRegistry_AndTheGame()
+    {
+        var owner = PlacedUnit(CoreTestData.Uee);
+        var extraAttack = new LowAgeCore.ExtraAttack(new Data.ExtraAttack(new BehaviourId("test-extra-attack"), "", 
+            "", "", [AttackType.Ranged]));
+        var rangedActions = owner.ActionEconomy.Config.MaxRangedAttackActions;
+        owner.ApplyBehaviour(extraAttack, null, false);
+        var origin = _sut.Map!.Grid.GetTile(Vector2Int.Zero, false)!;
+
+        owner.Destroy(null);
+
+        owner.ActionEconomy.Config.MaxRangedAttackActions.Should().Be(rangedActions, "the extra attack is revoked");
+        origin.Occupants.Should().NotContain(owner);
+        _sut.Entities.GetById(owner.InstanceId).Should().BeNull();
+        owner.Movement.Apply(Change.SetCurrent, 0);
+        _sut.Apply(new ActionPhaseStartedEvent { Turn = 1 }, _host);
+        owner.Movement.CurrentAmount.Should().Be(0, "a destroyed unit no longer listens to the game");
+    }
+
+    [Fact]
+    public void DestroyingHighGround_ShouldDropTheUnitsOnIt_WithFallDamage_BeforeTheHighGroundGoes()
+    {
+        var structure = _sut.Entities.Create(CoreTestData.Blueprint.Entities.Structures
+            .First(s => s.Size.X >= 2 && s.Size.Y >= 2), CoreTestData.Uee, Guid.NewGuid());
+        structure.ForceCandidate(new Vector2Int(1, 1), 1);
+        structure.TryPlace();
+        structure.ApplyBehaviour(new LowAgeCore.HighGround(new Data.HighGround(new BehaviourId("test-high-ground"), 
+            "", "", "", [new HighGroundArea(new Area(Vector2Int.Zero, Vector2Int.One), new Vector2Int(0, 5))])), 
+            null, false);
+        var highGroundTile = _sut.Map!.Grid.GetTile(new Vector2Int(1, 1), true);
+        highGroundTile.Should().NotBeNull();
+        var unit = PlacedUnit(CoreTestData.Revelators, health: 10, at: new Vector2Int(1, 1), onHighGround: true);
+        highGroundTile!.Occupants.Should().Contain(unit);
+        _view.Log.Clear();
+
+        structure.Destroy(null);
+
+        unit.IsOnHighGround.Should().BeFalse();
+        unit.Stats.Health!.CurrentAmount.Should().Be(5, "the fall deals half its maximum vitals");
+        _sut.Map.Grid.GetTile(new Vector2Int(1, 1), false)!.Occupants.Should().Contain(unit);
+        _view.Log.Should().Contain("dropped");
+        _sut.Map.Grid.GetTile(new Vector2Int(1, 1), true).Should().BeNull("the high ground went after the drop");
     }
 
     [Fact]

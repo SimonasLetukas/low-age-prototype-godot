@@ -58,26 +58,15 @@ public partial class Turns : Node2D
 		
 		base._Ready();
 
-		_game.Entities.EntityDestroyed += OnCoreEntityDestroyed;
 	}
 
 	public override void _ExitTree()
 	{
-		_game.Entities.EntityDestroyed -= OnCoreEntityDestroyed;
 		
 		base._ExitTree();
 	}
 
 	public void OnNextTurnButtonClicked() => _flow.RequestEnd();
-
-	private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
-	    => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
-
-	private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
-	{
-		if (entity is ActorNode actor)
-			_flow.OnActorDestroyed(actor.Actor);
-	}
 
 	private static ActorNode ToNode(Core.Actor actor) => (ActorNode)actor.ToNode();
 }

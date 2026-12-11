@@ -323,6 +323,7 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     {
         _behaviours.Remove(behaviour);
         BehaviourDetached(behaviour);
+        behaviour.LeaveGame();
     }
 
     /// <summary>
@@ -372,6 +373,18 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
             return;
 
         Destroyed(this, source, triggersOnDeathBehaviours);
+        LeaveGame();
+    }
+
+    /// <summary>
+    /// Once destroyed (and everyone was told): its remaining behaviours leave the game, then it stops listening.
+    /// </summary>
+    protected virtual void LeaveGame()
+    {
+        foreach (var behaviour in _behaviours.ToList())
+            behaviour.LeaveGame();
+
+        Detach();
     }
 
     public bool HasModificationFlag(EntityModificationFlag flag) => _modificationFlags.Contains(flag);

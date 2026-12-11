@@ -242,21 +242,6 @@ public partial class Entities : Node2D, IEntityQueries
         EntityInPlacement = null;
     }
 
-    public void DropDownToLowGround(IEnumerable<EntityNode> entities)
-    {
-        foreach (var entity in entities)
-        {
-            entity.DropDownToLowGround();
-            if (entity.IsBeingDestroyed)
-            {
-                _renderers.UnregisterRenderer(entity.Renderer);
-                continue;
-            }
-            
-            NewPositionOccupied(entity);
-        }
-    }
-
     public void HandleCancelledEntities(IEnumerable<Guid> candidateEntities)
     {
         foreach (var cancelledCandidate in candidateEntities)
@@ -409,10 +394,8 @@ public partial class Entities : Node2D, IEntityQueries
         entity.RevealedUpdated -= OnEntityRevealedUpdated;
         entity.FinishedMoving -= OnEntityFinishedMoving;
         entity.Destroyed -= OnEntityDestroyed;
-        if (entity is ActorNode actor)
 
         _entitiesByIds.Remove(entity.InstanceId);
-        _context.EntityRegistry.Remove(entity.Entity);
         _entitiesBeingDestroyed.Remove(entity);
     }
     

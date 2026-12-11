@@ -32,10 +32,6 @@ public abstract partial class ActiveAbilityNode<TRequest, TFocus> : AbilityNode,
         Core.ActivationsCancelled -= OnActivationsCancelled;
         Core.FocusRemoved -= OnFocusRemoved;
 
-        // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
-        // docs/claude/core-entity-model.md "Follow-ups".
-        Core.Detach();
-
         base._ExitTree();
     }
 

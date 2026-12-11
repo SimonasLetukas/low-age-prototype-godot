@@ -26,6 +26,14 @@ public class Income : Behaviour, IClassFromBlueprint<Data.Income>
         notifications.Resources.RegisterIncomeProvider(Provider);
     }
 
+    /// <summary>Its income provider is unregistered, then it stops listening.</summary>
+    protected override void LeaveGame(GameNotifications notifications)
+    {
+        if (Provider is not null)
+            notifications.Resources.UnregisterIncomeProvider(Provider);
+        base.LeaveGame(notifications);
+    }
+
     public IncomeProvider CreateProvider(Guid providerId, Guid entityId, Player player) => new()
     {
         Id = providerId,

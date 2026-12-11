@@ -45,6 +45,13 @@ public abstract class HighGroundProvider : Behaviour
     /// <summary>Its high ground is added to the game's map (and pathfinding).</summary>
     public override void StartInGame(GameNotifications notifications) => notifications.Map().AddHighGround(this);
 
+    /// <summary>It stops listening, then its high ground leaves the map (after units on it were dropped).</summary>
+    protected override void LeaveGame(GameNotifications notifications)
+    {
+        base.LeaveGame(notifications);
+        notifications.Map().RemoveHighGround(this);
+    }
+
     public bool CanBeMovedOnAt(Vector2Int position, Team forTeam) => FlattenedPositions.ContainsKey(position);
 
     public abstract bool AllowsConnectionBetweenPoints(Point fromPoint, Point toPoint, Team forTeam);

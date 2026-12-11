@@ -68,10 +68,6 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     {
         Behaviour.Ended -= OnEnded;
 
-        // Runs when the view is freed (end of the frame) on purpose; moves into the core's destruction processing, see
-        // docs/claude/core-entity-model.md "Follow-ups".
-        Behaviour.StopListening();
-
         base._ExitTree();
     }
 

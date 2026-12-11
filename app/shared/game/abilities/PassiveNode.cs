@@ -26,15 +26,6 @@ public partial class PassiveNode : AbilityNode,
     
     public void SetBlueprint(Data.Passive blueprint) => base.SetBlueprint(blueprint);
 
-    public override void _ExitTree()
-    {
-        // Runs when the view is freed (end of the frame) on purpose (stops listening and tracking); moves into the
-        // core's destruction processing, see docs/claude/core-entity-model.md "Follow-ups".
-        Passive.Detach();
-        
-        base._ExitTree();
-    }
-
     public bool WholeMapIsTargeted() => Passive.TargetArea is Data.Map;
     
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster) => Passive.GetTargetPositions();

@@ -130,6 +130,15 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         return found;
     }
 
+    /// <summary>Its abilities stop listening to the game, then the actor does.</summary>
+    protected override void LeaveGame()
+    {
+        foreach (var ability in _abilities)
+            ability.Detach();
+
+        base.LeaveGame();
+    }
+
     /// <summary>Its action economy is restored for the phase.</summary>
     protected override void OnPhaseStarted(TurnPhase phase)
     {
