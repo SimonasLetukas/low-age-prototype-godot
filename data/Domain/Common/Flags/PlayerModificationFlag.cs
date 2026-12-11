@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common.Flags
+namespace LowAgeData
 {
     [JsonConverter(typeof(ModifyPlayerFlagJsonConverter))]
     public class PlayerModificationFlag : EnumValueObject<PlayerModificationFlag, PlayerModificationFlag.PlayerModificationFlags>
