@@ -6,35 +6,11 @@ using Newtonsoft.Json;
 
 /// <summary>
 /// Engine adapter for the turn flow of this peer's core <see cref="Core.Game"/>, which holds the turn and phase, the
-/// initiative queue and the local player's turn requests. Rules and views subscribe to the flow's notifications
-/// directly (<see cref="GameContext.TurnFlow"/>); the adapter tells the flow about destroyed actors.
+/// initiative queue and the local player's turn requests (sent through the core game). Rules and views subscribe to
+/// the flow's notifications directly (<see cref="GameContext.TurnFlow"/>); this adapter only exposes its state.
 /// </summary>
 public partial class Turns : Node2D
 {
-	public event Action<PlanningPhaseEndedRequestEvent> PlanningPhaseEnded
-	{
-		add => _flow.PlanningPhaseEndRequested += value;
-		remove => _flow.PlanningPhaseEndRequested -= value;
-	}
-
-	public event Action<PlanningPhaseEndResolvedEvent> PlanningPhaseEndResolved
-	{
-		add => _flow.PlanningPhaseEndResolved += value;
-		remove => _flow.PlanningPhaseEndResolved -= value;
-	}
-
-	public event Action<ActionEndedRequestEvent> ActionEnded
-	{
-		add => _flow.ActionEndRequested += value;
-		remove => _flow.ActionEndRequested -= value;
-	}
-
-	public event Action<ActionEndResolvedEvent> ActionEndResolved
-	{
-		add => _flow.ActionEndResolved += value;
-		remove => _flow.ActionEndResolved -= value;
-	}
-
 	public int CurrentTurn => _flow.CurrentTurn;
 	public TurnPhase CurrentPhase => _flow.CurrentPhase;
 	public IReadOnlyList<ActorNode> CurrentInitiativeQueue => _flow.CurrentInitiativeQueue.Select(ToNode).ToList();

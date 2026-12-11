@@ -305,7 +305,7 @@ gets a scenario for it.
    4. ✔ P9 visibility query, used by the views and checked by the commands: unit tests; manual: fog, initiative panel,
       no targeting into fog.
    5. ✔ P7 event pipeline: save replay incl. `-CheckLiveDelivery`.
-   6. P3 a peer's duties (requests, map acknowledgement, start step): unit tests; manual: a fresh two-client game.
+   6. ✔ P3 a peer's duties (requests, map acknowledgement, start step): unit tests; manual: a fresh two-client game.
    7. P2 core saves and when to save: save tests and save replay; manual: an auto-save that loads.
    8. P4 session coordinator, start positions, map definition and text grids, loading a save on the server side:
       unit tests (like `TurnCoordinatorTests`); manual: a fresh two-client game, and a save loaded by both clients.

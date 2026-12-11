@@ -113,10 +113,6 @@ public partial class ClientGame : GameNode, IGameHost
         
         Game.EventRequested += RegisterNewGameEvent;
         
-        Turns.PlanningPhaseEnded += RegisterNewGameEvent;
-        Turns.PlanningPhaseEndResolved += RegisterNewGameEvent;
-        Turns.ActionEnded += RegisterNewGameEvent;
-        Turns.ActionEndResolved += RegisterNewGameEvent;
     }
 
     private void DisconnectSignals()
@@ -142,10 +138,6 @@ public partial class ClientGame : GameNode, IGameHost
         
         Game.EventRequested -= RegisterNewGameEvent;
 
-        Turns.PlanningPhaseEnded -= RegisterNewGameEvent;
-        Turns.PlanningPhaseEndResolved -= RegisterNewGameEvent;
-        Turns.ActionEnded -= RegisterNewGameEvent;
-        Turns.ActionEndResolved -= RegisterNewGameEvent;
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = false)]
@@ -209,16 +201,13 @@ public partial class ClientGame : GameNode, IGameHost
         _map.Initialize(mapCreatedEvent, Context);
     }
 
+    /// <remarks>The core game then starts the game for the local player (starting entities, ending turn 0).</remarks>
     void IGameHost.OnInitializationCompleted(InitializationCompletedEvent initializationCompletedEvent)
     {
-        if (LoadingSavedGame is false)
-            _map.SetupFactionStart();
         _interface.Visible = true;
         
         if (LoadingSavedGame is false)
             SetPaused(false); // Otherwise we wait until all peers loaded their saves
-        
-        Callable.From(EndInitialTurn).CallDeferred();
     }
 
     void IGameHost.OnUnitMoving(Core.Unit unit) => _map.OnUnitMoving(unit);
@@ -296,13 +285,11 @@ public partial class ClientGame : GameNode, IGameHost
             ClientState.Instance.RaiseValidationError(result.Message);
     }
 
-    /// <summary>Turn 0 only initializes the game: every peer ends it right away.</summary>
-    private void EndInitialTurn() => Game.LocalPlayer!.EndTurn();
 
     private void OnMapFinishedInitializing()
     {
         Log.Info(nameof(ClientGame), nameof(OnMapFinishedInitializing), string.Empty);
-        RegisterNewGameEvent(new ClientFinishedInitializingEvent(Players.Instance.Current.StableId));
+        Game.ConfirmMapReady();
 
         Initialized = true;
     }

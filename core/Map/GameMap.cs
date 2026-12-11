@@ -15,6 +15,9 @@ public class GameMap
     public event Action<HighGroundProvider, bool> HighGroundUpdated = delegate { };
 
     public Vector2Int Size { get; }
+
+    /// <summary>Each player's starting area (by stable id), as the map was created with.</summary>
+    public IReadOnlyDictionary<int, Area> StartingAreas { get; set; } = new Dictionary<int, Area>();
     public TileGrid Grid { get; }
     public IPathfinding Pathfinding { get; } = new Pathfinding();
 

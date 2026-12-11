@@ -58,6 +58,20 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// <inheritdoc cref="Placement.PlaceStartingEntities"/>
     public void PlaceStartingEntities(Area startingArea) => placement.PlaceStartingEntities(Player, startingArea);
 
+    /// <summary>
+    /// The game finished initializing: the player places their starting entities in their starting area and ends
+    /// turn 0, which only initializes the game. Not while a save loads: its events already hold all of that.
+    /// </summary>
+    public void StartGame()
+    {
+        if (world.LoadingSavedGame())
+            return;
+
+        if (world.RequiredMap.StartingAreas.TryGetValue(Player.StableId, out var startingArea))
+            PlaceStartingEntities(startingArea);
+        EndTurn();
+    }
+
     /// <inheritdoc cref="Placement.CancelCandidate"/>
     public void CancelCandidate(Entity entity) => placement.CancelCandidate(Player, entity);
 

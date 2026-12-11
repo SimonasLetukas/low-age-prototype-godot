@@ -140,11 +140,9 @@ public partial class GameNode : Node2D
     /// Request server to add a new <see cref="IGameEvent"/> for all clients.
     /// </summary>
     /// <param name="gameEvent"></param>
+    /// <remarks>The core game sends no requests while a save loads (see <see cref="Core.Game.EventRequested"/>).</remarks>
     protected void RegisterNewGameEvent(IGameEvent gameEvent)
     {
-        if (LoadingSavedGame)
-            return;
-
         if (Multiplayer.IsServer())
             return;
         

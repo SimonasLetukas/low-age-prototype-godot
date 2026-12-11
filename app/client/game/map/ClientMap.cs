@@ -18,8 +18,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	private IPathfinding Pathfinding => _gameMap.Pathfinding;
 	private GameMap _gameMap = null!;
 
-	private Player _currentPlayer = null!;
-	private Area _startingPositions;
 	private Vector2Int _mapSize = Vector2Int.Max;
 	private Tiles _tileMap = null!;
 	private FocusedTile _focusedTile = null!;
@@ -83,9 +81,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (Log.DebugEnabled)
 			Log.Info(nameof(ClientMap), nameof(Initialize), 
 				$"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
-		_currentPlayer = Players.Instance.Current;
 		_mapSize = @event.MapSize;
-		_startingPositions = @event.StartingPositions[_currentPlayer.StableId];
 
 		Position = new Vector2(((float)Mathf.Max(_mapSize.X, _mapSize.Y) * Constants.TileWidth) / 2, Position.Y);
 		_gameMap = Game.Map!;
@@ -184,8 +180,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		HandleFlattenInput();
 		HandleMovementAttackToggle();
 	}
-
-	public void SetupFactionStart() => Game.LocalPlayer!.PlaceStartingEntities(_startingPositions);
 
 	public void SetPaused(bool to)
 	{

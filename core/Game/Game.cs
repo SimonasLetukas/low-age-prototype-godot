@@ -159,6 +159,7 @@ public class Game : IGameSession
             Research = Research,
             Entities = Entities,
             Turns = Turns,
+            LoadingSavedGame = () => LoadingSavedGame,
             Request = SendRequest,
             GetMap = () => Map,
             GetMapView = () => MapView,
@@ -181,6 +182,12 @@ public class Game : IGameSession
         Defeat = new Defeat(world);
         LocalPlayer = perspective is null ? null : new LocalPlayer(perspective, world, Placement,
             Movement, Combat, Defeat, Vision);
+
+        // The turn flow's requests and acknowledgements are this peer's requests too
+        Turns.PlanningPhaseEndRequested += SendRequest;
+        Turns.PlanningPhaseEndResolved += SendRequest;
+        Turns.ActionEndRequested += SendRequest;
+        Turns.ActionEndResolved += SendRequest;
     }
 
     /// <summary>Creates the game's map, shown by the view.</summary>
@@ -216,7 +223,7 @@ public class Game : IGameSession
         switch (gameEvent)
         {
             case MapCreatedEvent mapCreated:
-                CreateMap(mapCreated.MapSize, host.MapView);
+                CreateMap(mapCreated.MapSize, host.MapView).StartingAreas = mapCreated.StartingPositions;
                 host.OnMapCreated(mapCreated);
                 Map!.Initialize(mapCreated.Tiles);
                 return true;
@@ -225,6 +232,7 @@ public class Game : IGameSession
                 Random.Set(initializationCompleted.RandomSeed);
                 GameId = initializationCompleted.GameId;
                 host.OnInitializationCompleted(initializationCompleted);
+                LocalPlayer?.StartGame();
                 return true;
 
             case UnitMovedAlongPathEvent unitMoved:
@@ -268,6 +276,16 @@ public class Game : IGameSession
             default:
                 return false;
         }
+    }
+
+    /// <summary>
+    /// The host's views of the map are ready (headless: right after the map was created): this peer tells the server
+    /// it finished initializing (it starts the game once every peer did).
+    /// </summary>
+    public void ConfirmMapReady()
+    {
+        if (Perspective is not null)
+            SendRequest(new ClientFinishedInitializingEvent(Perspective.StableId));
     }
 
     /// <summary>Replaces how the action phase's initiative order is decided (e.g. in tests).</summary>

@@ -22,6 +22,9 @@ public sealed class GameWorld
     public required EntityRegistry Entities { get; init; }
     public required TurnFlow<Actor> Turns { get; init; }
 
+    /// <summary>Whether a saved game is being loaded (its events already hold this peer's requests).</summary>
+    public required Func<bool> LoadingSavedGame { get; init; }
+
     /// <summary>Sends a new game event from this peer.</summary>
     public required Action<IGameEvent> Request { get; init; }
 

@@ -536,6 +536,12 @@ Plan / status:
     entities in the fog). The views still reveal entities themselves, paced with animations.
   - ✔ event pipeline in the core (P7): `GameEventQueue` (`Game.Events`) took over `GameNode`'s ordered queue, event
     record, duplicate check and loading state; the core `Game` sends no requests while a save loads.
+  - ✔ a peer's duties in the core (P3): the turn flow's requests go through `Game.EventRequested` (`ClientGame`
+    subscribed to them separately); the host calls `Game.ConfirmMapReady` once its map views are ready (the
+    `ClientFinishedInitializingEvent`); on `InitializationCompletedEvent` the core game starts it for the local
+    player (`LocalPlayer.StartGame`: starting entities in their area from `MapCreatedEvent`, kept as
+    `GameMap.StartingAreas`, then the end of turn 0), not while a save loads. `ClientMap.SetupFactionStart` and the
+    deferred end of turn 0 were removed.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:
