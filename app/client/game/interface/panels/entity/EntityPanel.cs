@@ -1,7 +1,6 @@
 using System;
 using Godot;
 using System.Linq;
-using LowAgeData.Domain.Common;
 
 public partial class EntityPanel : Control
 {
@@ -262,22 +261,8 @@ public partial class EntityPanel : Control
         _selectedAbility = null;
     }
 
-    private bool AbilityActivationAllowed(IActiveAbilityNode activeAbility)
-    {
-        if (Players.Instance.IsActionAllowedForCurrentPlayerOn(activeAbility.OwnerActor) is false)
-            return false;
-        
-        var turns = activeAbility.OwnerActor.Context.Turns;
-        var currentPhase = turns.CurrentPhase;
-        if (currentPhase.Equals(activeAbility.TurnPhase) is false)
-            return false;
-
-        if (activeAbility.TurnPhase.Equals(TurnPhase.Action) 
-            && activeAbility.OwnerActor.Equals(turns.ActorInAction) is false)
-            return false;
-
-        return true;
-    }
+    private static bool AbilityActivationAllowed(IActiveAbilityNode activeAbility) 
+        => activeAbility.OwnerActor.Context.Game.LocalPlayer!.CanUse(activeAbility.Ability);
 
     private void OnAbilityFocusRemoved(IActiveAbilityFocus focus) => ChangeDisplay();
 
@@ -343,10 +328,7 @@ public partial class EntityPanel : Control
         if (_selectedAbility is not IActiveAbilityNode activeAbility)
             return;
 
-        if (AbilityActivationAllowed(activeAbility) is false)
-            return;
-        
-        activeAbility.CancelActivations();
+        activeAbility.OwnerActor.Context.Game.LocalPlayer!.CancelActivations(activeAbility.Ability);
     }
     
     private void OnInfoDisplayAbilityActivated()
@@ -354,14 +336,10 @@ public partial class EntityPanel : Control
         if (_selectedAbility is not InstantNode instantAbility)
             return;
 
-        if (AbilityActivationAllowed(instantAbility) is false)
+        var result = instantAbility.OwnerActor.Context.Game.LocalPlayer!.UseInstant(
+            (LowAgeCore.Instant)instantAbility.Ability);
+        if (result.IsValid is false)
             return;
-        
-        instantAbility.Activate(new InstantNode.ActivationRequest
-        {
-            IsRequeued = false,
-            UseConsumableResources = true
-        });
         
         ChangeDisplay();
     }
