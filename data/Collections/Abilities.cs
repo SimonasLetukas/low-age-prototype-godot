@@ -1,16 +1,5 @@
-﻿using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Entities.Actors.Structures;
-using LowAgeData.Domain.Entities.Actors.Units;
-using LowAgeData.Domain.Resources;
-using LowAgeCommon;
-using LowAgeData.Domain.Researches;
-using Research = LowAgeData.Domain.Abilities.Research;
+﻿using LowAgeCommon;
+using Research = LowAgeData.Research;
 
 namespace LowAgeData.Collections
 {
