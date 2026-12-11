@@ -67,12 +67,13 @@ ClientGame.OnNewGameEventRegistered: dedupe, append to Events, EnqueueGameEvent
 Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Game.Apply(event, host: ClientGame)
 ```
 
-- `GameNode` (shared base of `ClientGame`/`ServerGame`) holds `Events`, serialization (`EventToString`/`StringToEvent` via `GameNode.EventSerializer`,
-  see "Event serialization" below) and the **ordered event queue**: saved events (`LoadGame`) and live events
-  (`EnqueueGameEvent`, client only) are executed by `ExecutePendingEvents` in `_Process`, in order, in time-sliced
-  batches (`Iterate.Allowed`), never past `MapCreatedEvent` before `Initialized` (turn flow notifications are
-  synchronous, see turn flow below). Saved events always finish (`SaveLoadingFinished`) before
-  live ones run. The server still executes its (coordination-only) events immediately on receipt.
+- The **ordered event queue** is the core `GameEventQueue` (`Game.Events`): it records every event of the game (what
+  a save holds), drops duplicates, runs saved events (`Load`) before live ones (`Receive`), holds the "loading a saved
+  game" state (the game sends no requests while loading; `SaveLoadingFinished`) and waits after `MapCreatedEvent`
+  until the host is ready. `GameNode` (shared base of `ClientGame`/`ServerGame`) drives it in `_Process` in
+  time-sliced batches (`Iterate.Allowed`, ready once `Initialized`) and holds serialization (`EventToString`/
+  `StringToEvent` via `GameNode.EventSerializer`, see "Event serialization" below). The server records events
+  (`Record`) and executes its (coordination-only) events immediately on receipt.
 - Clients apply events through the core **`Game.Apply(event, host)`**, a `switch` on event type that applies the core
   rules itself (turn events incl. cancelling rejected candidates, attacks, unit moves, seed/game id) and hands the
   parts that are not core yet to its `IGameHost` (`ClientGame`: the map's views, initialization extras, showing
@@ -533,6 +534,8 @@ Plan / status:
     occupied), anything else while one of its tiles is visible. `LocalPlayer` attacks, targets and helps only what its
     player sees (`Sees`/`CanTarget`; before, only the UI's hovering of revealed entities kept players from acting on
     entities in the fog). The views still reveal entities themselves, paced with animations.
+  - ✔ event pipeline in the core (P7): `GameEventQueue` (`Game.Events`) took over `GameNode`'s ordered queue, event
+    record, duplicate check and loading state; the core `Game` sends no requests while a save loads.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

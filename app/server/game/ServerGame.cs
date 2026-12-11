@@ -51,6 +51,7 @@ public partial class ServerGame : GameNode
         _creator.MapCreated -= OnRegisterServerEvent;
         _turnCoordinator.EventRaised -= OnRegisterServerEvent;
         Server.Instance.PlayerRemoved -= OnPlayerRemoved;
+        base._ExitTree();
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
@@ -107,14 +108,12 @@ public partial class ServerGame : GameNode
                  $"'{eventBody.TrimForLogs()}'");
 
         var gameEvent = StringToEvent(eventBody);
-        if (Events.Any(x => x.Id.Equals(gameEvent.Id)))
+        if (Game.Events.Record(gameEvent) is false)
         {
             GD.Print($"{nameof(ServerGame)}.{nameof(OnRegisterNewGameEvent)}: event '{gameEvent.Id}' " +
                      "already exists for server");
             return;
         }
-        
-        Events.Add(gameEvent);
 
         Rpc(nameof(OnNewGameEventRegistered), eventBody);
         

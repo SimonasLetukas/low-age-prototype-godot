@@ -27,6 +27,18 @@ public class DefeatTests : GameTestBed
     }
 
     [Fact]
+    public void Requests_ShouldNotBeSent_WhileASaveLoads()
+    {
+        var requested = new List<IGameEvent>();
+        Sut.EventRequested += requested.Add;
+        Sut.Events.Load([new ActionPhaseStartedEvent { Turn = 1 }]);
+
+        Sut.Effects.RaiseGameLost(CoreTestData.Uee);
+
+        requested.Should().BeEmpty("the save already holds the events this peer sent");
+    }
+
+    [Fact]
     public void GameOver_ShouldNeedALoss_EvenWithASingleTeam()
     {
         var alone = new Game(Content, [CoreTestData.Uee], CoreTestData.Uee);

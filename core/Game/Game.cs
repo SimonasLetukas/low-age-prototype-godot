@@ -17,7 +17,11 @@ public class Game : IGameSession
     /// <summary>Set when the map is created.</summary>
     public Vector2Int MapSize { get; set; }
 
-    public bool LoadingSavedGame { get; set; }
+    /// <summary>The game's events in the order they are applied (and its loading state).</summary>
+    public GameEventQueue Events { get; } = new();
+
+    /// <summary>While a save loads, the game sends no requests (its events are already in the save).</summary>
+    public bool LoadingSavedGame => Events.LoadingSavedGame;
 
     public Player? Perspective { get; }
 
@@ -90,7 +94,7 @@ public class Game : IGameSession
         Options = Options
     };
 
-    /// <summary>A new game event this peer sends (requests and acknowledgements).</summary>
+    /// <summary>A new game event this peer sends (requests and acknowledgements; none while a save loads).</summary>
     public event Action<IGameEvent> EventRequested = delegate { };
 
     /// <summary>What the game's core objects listen to and request through.</summary>
@@ -142,7 +146,7 @@ public class Game : IGameSession
             Resources = Resources, 
             Effects = () => Effects,
             Map = () => Map ?? throw new InvalidOperationException("The game has no map yet."),
-            Request = gameEvent => EventRequested(gameEvent)
+            Request = SendRequest
         };
         var world = new GameWorld
         {
@@ -155,7 +159,7 @@ public class Game : IGameSession
             Research = Research,
             Entities = Entities,
             Turns = Turns,
-            Request = gameEvent => EventRequested(gameEvent),
+            Request = SendRequest,
             GetMap = () => Map,
             GetMapView = () => MapView,
             GetEffects = () => Effects,
@@ -269,6 +273,12 @@ public class Game : IGameSession
     /// <summary>Replaces how the action phase's initiative order is decided (e.g. in tests).</summary>
     public void SetInitiativeOrder(Func<IList<Actor>> getActorsSortedByInitiative)
         => _getActorsSortedByInitiative = getActorsSortedByInitiative;
+
+    private void SendRequest(IGameEvent gameEvent)
+    {
+        if (LoadingSavedGame is false)
+            EventRequested(gameEvent);
+    }
 
     /// <summary>An added entity listens to the game.</summary>
     private void OnEntityAdded(Entity entity) => entity.Attach(Notifications);

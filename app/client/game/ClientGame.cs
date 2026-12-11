@@ -173,15 +173,9 @@ public partial class ClientGame : GameNode, IGameHost
                 $"Event '{eventBody.TrimForLogs()}' received for player {player.StableId} '{player.Name}'");
 
         var gameEvent = StringToEvent(eventBody);
-        if (Events.Any(x => x.Id.Equals(gameEvent.Id)))
-        {
+        if (Game.Events.Receive(gameEvent) is false) // Executed in order in _Process, see GameNode.ExecutePendingEvents
             Log.Info(nameof(ClientGame), nameof(OnNewGameEventRegistered), 
                 $"Event '{gameEvent.Id}' already exists for player {player.StableId} '{player.Name}'");
-            return;
-        }
-
-        Events.Add(gameEvent);
-        EnqueueGameEvent(gameEvent); // Executed in order in _Process, see GameNode.ExecutePendingEvents
     }
 
     protected override void ExecuteGameEvent(IGameEvent gameEvent)

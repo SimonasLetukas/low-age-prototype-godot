@@ -14,8 +14,8 @@ public partial class GameNode : Node2D
 {
     protected event Action SaveLoadingFinished = delegate { };
     
-    // In case of out-of-sync, this could be used to get the difference: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/linq/how-to-find-the-set-difference-between-two-lists-linq
-    protected List<IGameEvent> Events { get; set; } = [];
+    /// <summary>Every event of this game so far, in order (see <see cref="GameEventQueue"/>).</summary>
+    protected IReadOnlyList<IGameEvent> Events => Game.Events.Events;
     /// <summary>
     /// Core state of this game, from this peer's perspective; exists from <see cref="_EnterTree"/> to
     /// <see cref="_ExitTree"/>.
@@ -23,7 +23,7 @@ public partial class GameNode : Node2D
     public Core.Game Game { get; private set; } = null!;
     public Guid GameId { get => Game.GameId; protected set => Game.GameId = value; }
     public Vector2Int MapSize { get => Game.MapSize; protected set => Game.MapSize = value; }
-    public bool LoadingSavedGame { get => Game.LoadingSavedGame; protected set => Game.LoadingSavedGame = value; }
+    public bool LoadingSavedGame => Game.LoadingSavedGame;
     protected string MapLocation { get; set; } = "";
 
     /// <summary>
@@ -44,12 +44,7 @@ public partial class GameNode : Node2D
         ? "S"
         : Players.Instance.Current.StableId.ToString();
 
-    /// <summary>
-    /// Events waiting to be executed, in order: first the events of a loaded save, then events received live.
-    /// </summary>
-    private readonly List<IGameEvent> _pendingEvents = [];
-    public int PendingEventCount => _pendingEvents.Count;
-    private int _savedEventsRemaining;
+    public int PendingEventCount => Game.Events.PendingCount;
     private readonly Stopwatch _stopwatch = new();
 
     public override void _EnterTree()
@@ -60,6 +55,7 @@ public partial class GameNode : Node2D
         // first), so they can already use the context.
         var players = Players.Instance.GetAll().ToList();
         Game = new Core.Game(ContentData.Instance.Blueprint, players, GetPerspective(), Config.Instance);
+        Game.Events.SaveLoadingFinished += OnSaveLoadingFinished;
         
         GetNode<Turns>(nameof(Turns)).SetGame(Game);
         GetNode<Map>(nameof(Map)).SetGame(Game);
@@ -90,6 +86,12 @@ public partial class GameNode : Node2D
         EntityRegistry = game.Entities
     };
 
+    public override void _ExitTree()
+    {
+        Game.Events.SaveLoadingFinished -= OnSaveLoadingFinished;
+        base._ExitTree();
+    }
+
     public override void _Process(double delta)
     {
         base._Process(delta);
@@ -99,67 +101,21 @@ public partial class GameNode : Node2D
 
     protected virtual void ExecuteGameEvent(IGameEvent gameEvent) { }
 
-    protected void LoadGame(Save save)
-    {
-        var savedEvents = save.Events.Select(StringToEvent).ToList();
-        Events = savedEvents.ToList();
-
-        _pendingEvents.InsertRange(0, savedEvents);
-        _savedEventsRemaining = savedEvents.Count;
-        LoadingSavedGame = true;
-    }
+    protected void LoadGame(Save save) => Game.Events.Load(save.Events.Select(StringToEvent));
 
     /// <summary>
-    /// Queues an event for ordered execution (see <see cref="ExecutePendingEvents"/>) instead of executing it right
-    /// away, so every peer applies events with the same ordering guarantees regardless of how many arrive per frame.
-    /// </summary>
-    protected void EnqueueGameEvent(IGameEvent gameEvent) => _pendingEvents.Add(gameEvent);
-
-    /// <summary>
-    /// Executes pending events in order within a per-frame time budget. Each event is applied completely (turn flow
-    /// notifications included, they are synchronous), so the outcome does not depend on how many events are
-    /// processed in one frame (frame timing, network packet batching).
+    /// Executes pending events in order (see <see cref="GameEventQueue"/>) within a per-frame time budget, once the
+    /// map's views are ready (<see cref="Initialized"/>).
     /// </summary>
     private void ExecutePendingEvents()
     {
-        if (LoadingSavedGame && _savedEventsRemaining == 0)
-        {
-            LoadingSavedGame = false; // Save without events
-            SaveLoadingFinished();
-        }
-
-        if (_pendingEvents.Count == 0)
-            return;
-
-        // Map initialization takes several frames; events after MapCreatedEvent rely on it (e.g. entity lookups).
-        if (Initialized is false
-            && _pendingEvents.Any(e => e is MapCreatedEvent) is false)
-        {
-            if (Log.VerboseDebugEnabled)
-                Log.Info(nameof(GameNode), nameof(ExecutePendingEvents),
-                    $"Waiting for initialization to complete before executing the remaining " +
-                    $"{_pendingEvents.Count} events.");
-
-            return;
-        }
-
         _stopwatch.Reset();
         _stopwatch.Start();
-
-        while (Iterate.Allowed(_stopwatch.ElapsedMilliseconds) && _pendingEvents.Count != 0)
-        {
-            var eventToExecute = _pendingEvents[0];
-            _pendingEvents.RemoveAt(0);
-            ExecuteGameEvent(eventToExecute);
-
-            if (LoadingSavedGame && --_savedEventsRemaining == 0)
-            {
-                LoadingSavedGame = false;
-                SaveLoadingFinished();
-                break; // Live events (if any) only after loading has fully finished
-            }
-        }
+        Game.Events.ExecutePending(ExecuteGameEvent, () => Initialized,
+            () => Iterate.Allowed(_stopwatch.ElapsedMilliseconds));
     }
+
+    private void OnSaveLoadingFinished() => SaveLoadingFinished();
 
     #region Calls to the server
 
