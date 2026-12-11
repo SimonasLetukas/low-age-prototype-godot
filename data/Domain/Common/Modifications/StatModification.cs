@@ -1,4 +1,4 @@
-﻿namespace LowAgeData.Domain.Common.Modifications;
+﻿namespace LowAgeData;
 
 public record StatModification : Modification
 {

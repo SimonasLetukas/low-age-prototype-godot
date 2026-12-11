@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using Godot;
-using LowAgeData.Domain.Factions;
 
 public partial class Server : Network
 {
@@ -67,7 +66,7 @@ public partial class Server : Network
         }
         
         // Catch the new player up with the added save game
-        if (Data.Instance.Save is not null)
+        if (ContentData.Instance.Save is not null)
         {
             Client.Instance.SyncSaveGame(playerId);
         }

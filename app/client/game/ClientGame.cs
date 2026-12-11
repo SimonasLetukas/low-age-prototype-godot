@@ -3,11 +3,10 @@ using System.IO;
 using Godot;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
 using FileAccess = Godot.FileAccess;
 
-public partial class ClientGame : Game
+public partial class ClientGame : GameNode, IGameHost
 {
     public const string ScenePath = @"res://app/client/game/ClientGame.tscn";
     private const string SaveLocation = "user://saves";
@@ -41,7 +40,7 @@ public partial class ClientGame : Game
 
         ConnectSignals();
 
-        var save = Data.Instance.Save;
+        var save = ContentData.Instance.Save;
         if (save is not null)
             LoadGame(save);
         
@@ -61,17 +60,23 @@ public partial class ClientGame : Game
         base._ExitTree();
     }
 
-    protected override GameContext CreateContext(IResourceService resources, IResearchService research)
+
+    protected override Player GetPerspective() => Players.Instance.Current;
+
+    protected override GameContext CreateContext(Core.Game game)
     {
         var map = GetNode<ClientMap>(nameof(Map));
         return new GameContext
         {
-            Session = this,
+            Session = game,
+            Game = game,
+            TurnFlow = game.Turns,
             Turns = map,
             Map = map,
             Entities = map.GetNode<Entities>(nameof(Entities)),
-            Resources = resources,
-            Research = research
+            Resources = game.Resources,
+            Research = game.Research,
+            EntityRegistry = game.Entities
         };
     }
 
@@ -92,7 +97,7 @@ public partial class ClientGame : Game
         _interface.SelectedToBuild += _map.OnInterfaceSelectedToBuild;
         _interface.SelectedToResearch += _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected += _map.OnInterfaceAttackSelected;
-        _interface.NextTurnClicked += Turns.OnNextTurnButtonClicked;
+        _interface.NextTurnClicked += OnNextTurnClicked;
         _interface.InitiativePanelActorHovered += _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected += _map.OnInitiativePanelActorSelected;
         _interface.AbilitySelected += _map.OnInterfaceAbilitySelected;
@@ -104,20 +109,10 @@ public partial class ClientGame : Game
         _map.Entities.EntitySelected += _interface.OnEntitySelected;
         _map.Entities.EntityDeselected += _interface.OnEntityDeselected;
 
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
-        EventBus.Instance.GameLost += OnGameLost;
+        Game.Turns.PhaseStarted += OnPhaseStarted;
         
-        _map.UnitMovementIssued += RegisterNewGameEvent;
-        _map.EntityAttacked += RegisterNewGameEvent;
-        _map.Entities.EntityPlaced += RegisterNewGameEvent;
-        _map.Entities.CandidatePlacementCancelled += RegisterNewGameEvent;
-        _map.Entities.AbilityExecutionRequested += RegisterNewGameEvent;
-        _map.Entities.AbilityExecutionCompleted += RegisterNewGameEvent;
+        Game.EventRequested += RegisterNewGameEvent;
         
-        Turns.PlanningPhaseEnded += RegisterNewGameEvent;
-        Turns.PlanningPhaseEndResolved += RegisterNewGameEvent;
-        Turns.ActionEnded += RegisterNewGameEvent;
-        Turns.ActionEndResolved += RegisterNewGameEvent;
     }
 
     private void DisconnectSignals()
@@ -127,7 +122,7 @@ public partial class ClientGame : Game
         _interface.SelectedToBuild -= _map.OnInterfaceSelectedToBuild;
         _interface.SelectedToResearch -= _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected -= _map.OnInterfaceAttackSelected;
-        _interface.NextTurnClicked -= Turns.OnNextTurnButtonClicked;
+        _interface.NextTurnClicked -= OnNextTurnClicked;
         _interface.InitiativePanelActorHovered -= _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected -= _map.OnInitiativePanelActorSelected;
         _interface.AbilitySelected -= _map.OnInterfaceAbilitySelected;
@@ -139,20 +134,10 @@ public partial class ClientGame : Game
         _map.Entities.EntitySelected -= _interface.OnEntitySelected;
         _map.Entities.EntityDeselected -= _interface.OnEntityDeselected;
         
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
-        EventBus.Instance.GameLost -= OnGameLost;
+        Game.Turns.PhaseStarted -= OnPhaseStarted;
         
-        _map.UnitMovementIssued -= RegisterNewGameEvent;
-        _map.EntityAttacked -= RegisterNewGameEvent;
-        _map.Entities.EntityPlaced -= RegisterNewGameEvent;
-        _map.Entities.CandidatePlacementCancelled -= RegisterNewGameEvent;
-        _map.Entities.AbilityExecutionRequested -= RegisterNewGameEvent;
-        _map.Entities.AbilityExecutionCompleted -= RegisterNewGameEvent;
+        Game.EventRequested -= RegisterNewGameEvent;
 
-        Turns.PlanningPhaseEnded -= RegisterNewGameEvent;
-        Turns.PlanningPhaseEndResolved -= RegisterNewGameEvent;
-        Turns.ActionEnded -= RegisterNewGameEvent;
-        Turns.ActionEndResolved -= RegisterNewGameEvent;
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = false)]
@@ -180,15 +165,9 @@ public partial class ClientGame : Game
                 $"Event '{eventBody.TrimForLogs()}' received for player {player.StableId} '{player.Name}'");
 
         var gameEvent = StringToEvent(eventBody);
-        if (Events.Any(x => x.Id.Equals(gameEvent.Id)))
-        {
+        if (Game.Events.Receive(gameEvent) is false) // Executed in order in _Process, see GameNode.ExecutePendingEvents
             Log.Info(nameof(ClientGame), nameof(OnNewGameEventRegistered), 
                 $"Event '{gameEvent.Id}' already exists for player {player.StableId} '{player.Name}'");
-            return;
-        }
-
-        Events.Add(gameEvent);
-        EnqueueGameEvent(gameEvent); // Executed in order in _Process, see Game.ExecutePendingEvents
     }
 
     protected override void ExecuteGameEvent(IGameEvent gameEvent)
@@ -196,85 +175,56 @@ public partial class ClientGame : Game
         Log.Info(nameof(ClientGame), nameof(ExecuteGameEvent), 
             $"Executing event '{EventToString(gameEvent)}'.");
         
-        switch (gameEvent)
+        if (Game.Apply(gameEvent, this) is false)
         {
-            case MapCreatedEvent mapCreatedEvent:
-                HandleEvent(mapCreatedEvent);
-                break;
-            case InitializationCompletedEvent initializationCompletedEvent:
-                HandleEvent(initializationCompletedEvent);
-                break;
-            case UnitMovedAlongPathEvent unitMovedAlongPathEvent:
-                _map.HandleEvent(unitMovedAlongPathEvent);
-                break;
-            case AbilityExecutionRequestedEvent abilityExecutionRequestedEvent:
-                _map.Entities.HandleEvent(abilityExecutionRequestedEvent);
-                break;
-            case EntityAttackedEvent entityAttackedEvent:
-                _map.Entities.HandleEvent(entityAttackedEvent);
-                break;
-            case EntityPlacedResponseEvent entityPlacedEvent:
-                _map.Entities.HandleEvent(entityPlacedEvent);
-                _map.OnEntityPlaced();
-                break;
-            case PlanningPhaseEndedResponseEvent planningPhaseEndedResponseEvent:
-                _map.Entities.HandleCancelledEntities(planningPhaseEndedResponseEvent.CancelledCandidateEntities);
-                Turns.HandleEvent(planningPhaseEndedResponseEvent);
-                break;
-            case ActionPhaseStartedEvent actionPhaseStartedEvent:
-                Turns.HandleEvent(actionPhaseStartedEvent);
-                break;
-            case ActionEndedRequestEvent actionEndedRequestEvent:
-                Turns.HandleEvent(actionEndedRequestEvent);
-                break;
-            case ActionEndedResponseEvent actionEndedResponseEvent:
-                Turns.HandleEvent(actionEndedResponseEvent);
-                break;
-            case GameLostEvent gameLostEvent:
-                HandleEvent(gameLostEvent);
-                break;
-            default:
-                if (Log.VerboseDebugEnabled)
-                    Log.Info(nameof(ClientGame), nameof(ExecuteGameEvent), 
-                        $"Could not execute event '{gameEvent.GetType()}'. Type not implemented or " +
-                        $"not relevant for client.");
-                return;
+            if (Log.VerboseDebugEnabled)
+                Log.Info(nameof(ClientGame), nameof(ExecuteGameEvent), 
+                    $"Could not execute event '{gameEvent.GetType()}'. Type not implemented or " +
+                    $"not relevant for client.");
+            return;
         }
         
         Log.Info(nameof(ClientGame), nameof(ExecuteGameEvent), 
             $"Executed event '{gameEvent.GetType()}'.\n");
     }
 
-    private void HandleEvent(MapCreatedEvent mapCreatedEvent)
+    #region IGameHost
+
+    IMapView IGameHost.MapView => _map;
+
+    void IGameHost.OnMapCreated(MapCreatedEvent mapCreatedEvent)
     {
         MapLocation = mapCreatedEvent.MapLocation;
         MapSize = mapCreatedEvent.MapSize;
         _camera.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _interface.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _map.Initialize(mapCreatedEvent, Context);
-        Turns.Initialize(_map.Entities.GetActorsSortedByInitiative, _map.Entities.GetCandidateEntities);
     }
 
-    private void HandleEvent(InitializationCompletedEvent initializationCompletedEvent)
+    /// <remarks>The core game then starts the game for the local player (starting entities, ending turn 0).</remarks>
+    void IGameHost.OnInitializationCompleted(InitializationCompletedEvent initializationCompletedEvent)
     {
-        SharedRandom.Set(initializationCompletedEvent.RandomSeed);
-        GameId = initializationCompletedEvent.GameId;
-        if (LoadingSavedGame is false)
-            _map.SetupFactionStart();
         _interface.Visible = true;
         
         if (LoadingSavedGame is false)
             SetPaused(false); // Otherwise we wait until all peers loaded their saves
-        
-        Callable.From(() => Turns.OnNextTurnButtonClicked()).CallDeferred();
     }
 
-    private void HandleEvent(GameLostEvent gameLostEvent)
+    void IGameHost.OnUnitMoving(Core.Unit unit) => _map.OnUnitMoving(unit);
+
+    void IGameHost.OnEntityPlaced(Core.Entity entity, bool shown)
     {
-        Players.Instance.HandleEvent(gameLostEvent);
+        _map.Entities.ShowPlaced(entity, shown);
+        _map.OnEntityPlaced();
+    }
+
+    void IGameHost.OnGameLost(GameLostEvent gameLostEvent)
+    {
         _map.HandleEvent(gameLostEvent);
         _interface.HandleEvent(gameLostEvent);
     }
+
+    #endregion IGameHost
 
     private void SaveGame()
     {
@@ -300,7 +250,7 @@ public partial class ClientGame : Game
             }),
             Events = Events.Select(EventToString).ToList(),
             GameVersion = Constants.GameVersion,
-            DataHash = Data.Instance.BlueprintHash
+            DataHash = ContentData.Instance.BlueprintHash
         };
 
         try
@@ -328,10 +278,18 @@ public partial class ClientGame : Game
     
     private void OnClientSaveLoadingFinished() => MarkAsLoaded();
 
+    private void OnNextTurnClicked()
+    {
+        var result = Game.LocalPlayer!.EndTurn();
+        if (result.IsValid is false)
+            ClientState.Instance.RaiseValidationError(result.Message);
+    }
+
+
     private void OnMapFinishedInitializing()
     {
         Log.Info(nameof(ClientGame), nameof(OnMapFinishedInitializing), string.Empty);
-        RegisterNewGameEvent(new ClientFinishedInitializingEvent(Players.Instance.Current.StableId));
+        Game.ConfirmMapReady();
 
         Initialized = true;
     }
@@ -340,19 +298,5 @@ public partial class ClientGame : Game
     {
         if (phase.Equals(TurnPhase.Planning))
             SaveGame();
-    }
-    
-    private void OnGameLost(Player player)
-    {
-        var currentPlayer = Players.Instance.Current;
-        if (player.Equals(currentPlayer) is false)
-            return;
-        
-        var gameLostEvent = new GameLostEvent
-        {
-            PlayerStableId = currentPlayer.StableId,
-        };
-        
-        RegisterNewGameEvent(gameLostEvent);
     }
 }

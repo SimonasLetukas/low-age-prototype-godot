@@ -1,6 +1,5 @@
 using FluentAssertions;
 using LowAgeData;
-using LowAgeData.Domain.Factions;
 using Newtonsoft.Json;
 
 namespace LowAgeTests;
