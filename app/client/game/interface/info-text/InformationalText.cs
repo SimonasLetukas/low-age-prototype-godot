@@ -46,7 +46,7 @@ public partial class InformationalText : Control
     {
         Reset();
 
-        var executionAllowed = entity is null || Players.Instance.IsActionAllowedForCurrentPlayerOn(entity);
+        var executionAllowed = entity is null || entity.Context.Game.LocalPlayer!.Owns(entity.Entity);
         
         switch (type)
         {

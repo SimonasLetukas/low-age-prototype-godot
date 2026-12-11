@@ -25,6 +25,8 @@ public partial class Camera : Camera2D
     private Vector2 _viewportSize;
     private bool _cameraIsMoving = false;
     
+    private TurnFlow<Core.Actor> _turnFlow = null!;
+
     public override void _Ready()
     {
         _viewportSize = DisplayServer.WindowGetSize();
@@ -41,12 +43,14 @@ public partial class Camera : Camera2D
 
         SetLimits();
 
-        EventBus.Instance.ActionStarted += OnActionStarted;
+        _turnFlow = this.GetGameContext().TurnFlow;
+
+        _turnFlow.ActionStarted += OnCoreActionStarted;
     }
 
     public override void _ExitTree()
     {
-        EventBus.Instance.ActionStarted -= OnActionStarted;
+        _turnFlow.ActionStarted -= OnCoreActionStarted;
         
         base._ExitTree();
     }
@@ -213,7 +217,7 @@ public partial class Camera : Camera2D
 
     private void OnActionStarted(ActorNode actor)
     {
-        if (Players.Instance.IsActionAllowedForCurrentPlayerOn(actor) is false)
+        if (actor.Context.Game.LocalPlayer!.Owns(actor.Entity) is false)
             return;
 
         var tween = CreateTween();
@@ -230,4 +234,6 @@ public partial class Camera : Camera2D
         Close,
         VeryClose
     }
+
+    private void OnCoreActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
 }

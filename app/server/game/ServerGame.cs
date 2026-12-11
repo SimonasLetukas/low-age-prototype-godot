@@ -4,13 +4,16 @@ using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
 
-public partial class ServerGame : Game
+public partial class ServerGame : GameNode
 {
     public const string ScenePath = @"res://app/server/game/ServerGame.tscn";
 
     private readonly List<int> _notLoadedPlayers = [];
     private readonly List<int> _notInitializedPlayers = [];
     private readonly TurnCoordinator _turnCoordinator = new(() => Players.Instance.GetAllStableIds());
+
+    /// <summary>The session's random source: it shuffles the starting areas and its seed is sent to every peer.</summary>
+    private readonly SharedRandom _random = SharedRandom.WithNewSeed();
     
     private Creator _creator = null!;
     
@@ -36,7 +39,7 @@ public partial class ServerGame : Game
             _notInitializedPlayers.Add(player.StableId);
         }
 
-        var save = Data.Instance.Save;
+        var save = ContentData.Instance.Save;
         if (save is not null)
             LoadGame(save);
 
@@ -58,7 +61,7 @@ public partial class ServerGame : Game
         
         if (_notLoadedPlayers.IsEmpty())
         {
-            if (Data.Instance.Save is null)
+            if (ContentData.Instance.Save is null)
             {
                 UnpausePlayersAfterMapGeneration();
                 return;
@@ -77,7 +80,7 @@ public partial class ServerGame : Game
         GD.Print($"{nameof(ServerGame)}.{nameof(UnpausePlayersAfterMapGeneration)}: all clients have loaded " +
                  $"without a saved game, starting map generation");
             
-        var mapFileLocation = _creator.Generate();
+        var mapFileLocation = _creator.Generate(_random);
         MapLocation = mapFileLocation;
     }
 
@@ -185,7 +188,7 @@ public partial class ServerGame : Game
             
             var @event = new InitializationCompletedEvent
             {
-                RandomSeed = SharedRandom.Seed,
+                RandomSeed = _random.Seed,
                 GameId = Guid.NewGuid()
             };
             OnRegisterServerEvent(@event);

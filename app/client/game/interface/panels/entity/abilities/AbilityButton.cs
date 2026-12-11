@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Common;
 
 public partial class AbilityButton : BaseButton
 {
@@ -24,6 +23,8 @@ public partial class AbilityButton : BaseButton
 
     private Text _cooldown = null!;
 
+    private TurnFlow<Core.Actor> _turnFlow = null!;
+
     public override void _Ready()
     {
         base._Ready();
@@ -32,7 +33,8 @@ public partial class AbilityButton : BaseButton
 
         base.Hovering += OnButtonHovering;
         base.Clicked += OnButtonClicked;
-        EventBus.Instance.PhaseStarted += OnPhaseStarted;
+        _turnFlow = this.GetGameContext().TurnFlow;
+        _turnFlow.PhaseStarted += OnPhaseStarted;
     }
 
     public override void _ExitTree()
@@ -42,7 +44,7 @@ public partial class AbilityButton : BaseButton
         
         base.Hovering -= OnButtonHovering;
         base.Clicked -= OnButtonClicked;
-        EventBus.Instance.PhaseStarted -= OnPhaseStarted;
+        _turnFlow.PhaseStarted -= OnPhaseStarted;
 
         base._ExitTree();
     }
@@ -70,15 +72,14 @@ public partial class AbilityButton : BaseButton
 
         Ability.RemainingCooldown.Updated += OnRemainingCooldownUpdated;
 
-        var hasRequiredResearch = Ability.ResearchNeeded.All(r
-            => Ability.OwnerActor.Context.Research.GetResearchByPlayer(Ability.OwnerActor.Player).Contains(r));
+        var hasRequiredResearch = Ability.Ability.MissingResearch().Count == 0;
         
         DisableVisually(hasRequiredResearch is false
                         || (Ability.TurnPhase.Equals(TurnPhase.Passive) is false 
                             && Ability.OwnerActor.Context.Turns.CurrentPhase.Equals(Ability.TurnPhase) is false)
                         || Ability.OwnerActor.AbilitiesDisabled);
         
-        SetTint(Ability.OwnerActor.WorkingOn.Any(w => w.Ability.Equals(Ability)));
+        SetTint(Ability.OwnerActor.WorkingOn.Any(w => w.Ability.Equals(Ability.Ability)));
     }
 
     private void OnRemainingCooldownUpdated(EndsAtNode cooldown)
