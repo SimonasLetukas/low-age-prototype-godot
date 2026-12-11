@@ -38,7 +38,7 @@ public static class GameStateSnapshot
             FormatVersion,
             Turn = turns.CurrentTurn,
             Phase = turns.CurrentPhase.ToString(),
-            ActorInAction = context.Turns.ActorInAction?.InstanceId,
+            ActorInAction = game.Game.Turns.ActorInAction?.InstanceId,
             InitiativeQueue = turns.CurrentInitiativeQueue.Select(a => a.InstanceId).ToList(),
             Players = Players.Instance.GetAll()
                 .OrderBy(p => p.StableId)

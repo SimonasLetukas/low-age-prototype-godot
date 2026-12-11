@@ -135,7 +135,7 @@ public partial class SelectionPanel : Control
     private void OnBuildSelectionItemPressed(IAbilityHasSelection abilityNode, Id selectionId)
     {
         var buildAbility = (BuildNode)abilityNode;
-        if (Players.Instance.IsActionAllowedForCurrentPlayerOn(buildAbility.OwnerActor) is false)
+        if (buildAbility.OwnerActor.Context.Game.LocalPlayer!.Owns(buildAbility.OwnerActor.Entity) is false)
             return;
         
         SelectedToBuild(buildAbility, (EntityId)selectionId);
@@ -144,7 +144,7 @@ public partial class SelectionPanel : Control
     private void OnResearchSelectionItemPressed(IAbilityHasSelection abilityNode, Id selectionId)
     {
         var researchAbility = (ResearchNode)abilityNode;
-        if (Players.Instance.IsActionAllowedForCurrentPlayerOn(researchAbility.OwnerActor) is false)
+        if (researchAbility.OwnerActor.Context.Game.LocalPlayer!.Owns(researchAbility.OwnerActor.Entity) is false)
             return;
 
         SelectedToResearch(researchAbility, (ResearchId)selectionId);

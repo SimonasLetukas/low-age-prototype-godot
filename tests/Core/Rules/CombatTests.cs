@@ -50,6 +50,8 @@ public class CombatTests : GameTestBed
         var requested = new List<IGameEvent>();
         Sut.EventRequested += requested.Add;
 
+        Sut.LocalPlayer!.RequestAttack(attacker, enemy, AttackType.Melee).Message.Should().Be("It is not your turn!");
+        StartActionOf(attacker);
         Sut.LocalPlayer!.RequestAttack(attacker, ally, AttackType.Melee).Message.Should().Be("Target cannot be on the same team!");
         Sut.LocalPlayer!.RequestAttack(attacker, enemy, AttackType.Ranged).Message.Should()
             .Be($"This unit has no action for a {AttackType.Ranged} attack.");

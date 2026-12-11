@@ -540,8 +540,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	private ValidationResult ExecuteMovement()
 	{
-		if (Entities.SelectedEntity!.Equals(ActorInAction) is false)
-			return ValidationResult.Invalid("It is not your turn!");
+		var turn = IsTurnOf(Entities.SelectedEntity!);
+		if (turn.IsValid is false)
+			return turn;
 		
 		if (_tileMap.Elevatable.IsCurrentlyAvailable(_focusedTile.CurrentTile) is false
 			|| Entities.SelectedEntity!.EntityPrimaryPosition.Equals(_focusedTile.CurrentTile!.Position))
@@ -569,8 +570,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		    || Entities.SelectedEntity is not { } selectedEntity)
 			return ValidationResult.Invalid("Invalid attack target.");
 		
-		if (selectedEntity.Equals(ActorInAction) is false)
-			return ValidationResult.Invalid("It is not your turn!");
+		var turn = IsTurnOf(selectedEntity);
+		if (turn.IsValid is false)
+			return turn;
 
 		var attackType = focusedTile.TargetType is TargetType.Melee ? AttackType.Melee : AttackType.Ranged;
 		
@@ -701,9 +703,12 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	
 	private ValidationResult IsActionAuthorizedForCurrentPlayerOnSelectedEntity() 
-		=> Players.Instance.IsActionAllowedForCurrentPlayerOn(Entities.SelectedEntity) 
-			? ValidationResult.Valid 
-			: ValidationResult.Invalid("Cannot execute actions for another player.");
+		=> Game.LocalPlayer!.CanActWith(Entities.SelectedEntity?.Entity);
+
+	/// <summary>Moving and attacking need the selected actor's turn (see <see cref="LocalPlayer.IsTurnOf"/>).</summary>
+	private ValidationResult IsTurnOf(EntityNode entity) => entity is ActorNode actor
+		? Game.LocalPlayer!.IsTurnOf(actor.Actor)
+		: ValidationResult.Invalid("It is not your turn!");
 
 	private void ResetLines()
 	{
@@ -762,7 +767,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	{
 		base.OnActionStarted(actor);
 
-		if (Players.Instance.IsActionAllowedForCurrentPlayerOn(actor) is false)
+		if (Game.LocalPlayer!.Owns(actor.Entity) is false)
 			return;
 		
 		ExecuteEntitySelection(actor);

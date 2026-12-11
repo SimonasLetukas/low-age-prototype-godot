@@ -33,6 +33,7 @@ public class MovementTests : GameTestBed
     public void RequestMove_ShouldRequestThePathToTheTarget_WhenTheUnitCanMove()
     {
         var unit = PlacedUnit(CoreTestData.Uee);
+        StartActionOf(unit);
         var requested = new List<IGameEvent>();
         Sut.EventRequested += requested.Add;
         var target = Sut.LocalPlayer!.GetAvailableMoves(unit).First(point => point.Position.Equals(new Vector2Int(2, 0)));

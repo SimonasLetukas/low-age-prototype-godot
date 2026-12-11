@@ -4,5 +4,4 @@
 public interface ITurnQueries
 {
     TurnPhase CurrentPhase { get; }
-    ActorNode? ActorInAction { get; }
 }

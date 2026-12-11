@@ -225,9 +225,25 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
    1. ✔ tests build their own content (`TestContent`, `TestBlueprints`); only `RealContentTests` reads `data.json`.
    2. ✔ `Game` composes rule components (`core/Game/Rules`) instead of holding the rules itself; `Game.LocalPlayer`
       is the local player's entry point.
-   3. the UI still orchestrates rules (e.g. `ClientMap.ExecutePlacement` activates the build ability and places the
-      entity; panels check ownership and turns before activating abilities): review every spot, then move each into
-      a `LocalPlayer` command or query.
+   3. the UI still orchestrates rules. Reviewed spots (UI → core), one PR per batch:
+      - ✔ A. who may act and when: `ClientMap` ("It is not your turn!" from the view's `Map.ActorInAction`, "Cannot
+        execute actions for another player"), `EntityPanel.AbilityActivationAllowed` (owner, the ability's phase, the
+        actor in action), `SelectionPanel`/`TurnPanel`/`Camera`/`InformationalText` (owner checks through the
+        peer-id based `Players.IsActionAllowedForCurrentPlayerOn`) → the turn flow's actor in action and
+        `LocalPlayer.Owns`/`CanActWith`/`CanUse`, checked by the commands themselves.
+      - B. using abilities: `EntityPanel` (instants, cancelling), `ClientMap.ExecuteTarget` (targeted abilities,
+        helping to build), `OnInterfaceSelectedToResearch`, and placement (`OnInterfaceSelectedToBuild`,
+        `Entities.SetEntityForPlacement`/`UpdateEntityInPlacement`, `ExecutePlacement`: the build ability is activated
+        before the entity becomes a candidate, without undoing it when that fails) → `LocalPlayer` commands with core
+        requests and a core placement preview (begin, move, rotate, confirm atomically, cancel); the node
+        `ActivationRequest` DTOs and `ToCoreRequest` go away.
+      - C. what can be chosen: `BuildNode`/`ResearchNode.IsSelectableItemDisabled` (research needed,
+        `Config.ResearchEnabled`, already researched), `AbilityButton` (research needed) → core queries on the
+        abilities, the research switch as an `IGameOptions` option.
+      - D. where to move and attack: `ElevatableTiles.SetAvailableTiles` (`CanTileBeMovedOn`, dilation for the
+        unit's size), the attack type of a hovered tile (melee over ranged) → `Movement`/`Combat` queries the
+        overlays draw.
+      Staying in the UI: input, selection, drawing overlays and texts from core queries, animation gating.
 7. **Headless runner.** Run `Game`s from a save or a scripted scenario without Godot, one per perspective, with an
    in-process relay: core-level save replay (fast, in `dotnet test`), scenario builders, then the random-player bot
    (a `Game` plus an AI controller).

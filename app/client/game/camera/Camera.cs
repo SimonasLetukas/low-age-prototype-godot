@@ -217,7 +217,7 @@ public partial class Camera : Camera2D
 
     private void OnActionStarted(ActorNode actor)
     {
-        if (Players.Instance.IsActionAllowedForCurrentPlayerOn(actor) is false)
+        if (actor.Context.Game.LocalPlayer!.Owns(actor.Entity) is false)
             return;
 
         var tween = CreateTween();

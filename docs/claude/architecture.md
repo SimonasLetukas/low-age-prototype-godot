@@ -492,6 +492,12 @@ Plan / status:
     methods named in the entries above moved accordingly (e.g. `Game.RequestAttack` → `Game.LocalPlayer.RequestAttack`,
     `Game.GetActorsSortedByInitiative` → `Game.Initiative`). Components are created in an order that keeps the
     handlers of the same notification in their previous order.
+  - ✔ who may act is core: the turn flow knows the actor in action (`TurnFlow.ActorInAction`, set when an action
+    starts, cleared when a phase ends and when the planning phase starts), and `LocalPlayer` checks ownership
+    (`Owns`/`CanActWith`), the actor's turn (`IsTurnOf`, also checked by its move and attack commands) and whether an
+    ability can be used now (`CanUse`: owner, the ability's phase, its owner's action); `LocalPlayer.EndTurn` ends the
+    turn. The UI asks these instead of the view's `Map.ActorInAction` and the peer-id based
+    `Players.IsActionAllowedForCurrentPlayerOn` (both removed).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

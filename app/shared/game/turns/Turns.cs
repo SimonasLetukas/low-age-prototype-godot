@@ -66,7 +66,6 @@ public partial class Turns : Node2D
 		base._ExitTree();
 	}
 
-	public void OnNextTurnButtonClicked() => _flow.RequestEnd();
 
 	private static ActorNode ToNode(Core.Actor actor) => (ActorNode)actor.ToNode();
 }

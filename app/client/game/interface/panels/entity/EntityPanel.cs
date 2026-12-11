@@ -261,22 +261,8 @@ public partial class EntityPanel : Control
         _selectedAbility = null;
     }
 
-    private bool AbilityActivationAllowed(IActiveAbilityNode activeAbility)
-    {
-        if (Players.Instance.IsActionAllowedForCurrentPlayerOn(activeAbility.OwnerActor) is false)
-            return false;
-        
-        var turns = activeAbility.OwnerActor.Context.Turns;
-        var currentPhase = turns.CurrentPhase;
-        if (currentPhase.Equals(activeAbility.TurnPhase) is false)
-            return false;
-
-        if (activeAbility.TurnPhase.Equals(TurnPhase.Action) 
-            && activeAbility.OwnerActor.Equals(turns.ActorInAction) is false)
-            return false;
-
-        return true;
-    }
+    private static bool AbilityActivationAllowed(IActiveAbilityNode activeAbility) 
+        => activeAbility.OwnerActor.Context.Game.LocalPlayer!.CanUse(activeAbility.Ability);
 
     private void OnAbilityFocusRemoved(IActiveAbilityFocus focus) => ChangeDisplay();
 

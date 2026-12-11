@@ -97,7 +97,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.SelectedToBuild += _map.OnInterfaceSelectedToBuild;
         _interface.SelectedToResearch += _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected += _map.OnInterfaceAttackSelected;
-        _interface.NextTurnClicked += Turns.OnNextTurnButtonClicked;
+        _interface.NextTurnClicked += Game.LocalPlayer!.EndTurn;
         _interface.InitiativePanelActorHovered += _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected += _map.OnInitiativePanelActorSelected;
         _interface.AbilitySelected += _map.OnInterfaceAbilitySelected;
@@ -126,7 +126,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.SelectedToBuild -= _map.OnInterfaceSelectedToBuild;
         _interface.SelectedToResearch -= _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected -= _map.OnInterfaceAttackSelected;
-        _interface.NextTurnClicked -= Turns.OnNextTurnButtonClicked;
+        _interface.NextTurnClicked -= Game.LocalPlayer!.EndTurn;
         _interface.InitiativePanelActorHovered -= _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected -= _map.OnInitiativePanelActorSelected;
         _interface.AbilitySelected -= _map.OnInterfaceAbilitySelected;
@@ -224,7 +224,7 @@ public partial class ClientGame : GameNode, IGameHost
         if (LoadingSavedGame is false)
             SetPaused(false); // Otherwise we wait until all peers loaded their saves
         
-        Callable.From(() => Turns.OnNextTurnButtonClicked()).CallDeferred();
+        Callable.From(Game.LocalPlayer!.EndTurn).CallDeferred();
     }
 
     void IGameHost.OnUnitMoving(Core.Unit unit) => _map.OnUnitMoving(unit);

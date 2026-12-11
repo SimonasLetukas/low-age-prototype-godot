@@ -11,6 +11,35 @@ public sealed class LocalPlayer(Player player, Placement placement, Movement mov
 {
     public Player Player { get; } = player;
 
+    /// <summary>Whether the entity is the player's (nothing is treated as the player's).</summary>
+    public bool Owns(Entity? entity) => entity is null || entity.Player.Equals(Player);
+
+    /// <summary>The player can only act with their own entities.</summary>
+    public ValidationResult CanActWith(Entity? entity) => Owns(entity)
+        ? ValidationResult.Valid
+        : ValidationResult.Invalid("Cannot execute actions for another player.");
+
+    /// <summary>Moving and attacking need the actor's action (its turn in the action phase).</summary>
+    public ValidationResult IsTurnOf(Actor actor) => actor.Equals(turns.ActorInAction)
+        ? ValidationResult.Valid
+        : ValidationResult.Invalid("It is not your turn!");
+
+    /// <summary>
+    /// Whether the player can use (or cancel) the ability now: it is the player's, in the ability's phase, and in the
+    /// action phase during its owner's action.
+    /// </summary>
+    public bool CanUse(Ability ability)
+    {
+        if (Owns(ability.Owner) is false)
+            return false;
+
+        if (turns.CurrentPhase.Equals(ability.Blueprint.TurnPhase) is false)
+            return false;
+
+        return ability.Blueprint.TurnPhase.Equals(TurnPhase.Action) is false 
+               || ability.Owner.Equals(turns.ActorInAction);
+    }
+
     /// <inheritdoc cref="Placement.PlaceCandidate"/>
     public bool PlaceCandidate(Entity entity) => placement.PlaceCandidate(entity);
 
@@ -24,7 +53,11 @@ public sealed class LocalPlayer(Player player, Placement placement, Movement mov
     public IList<MultipurposePathfinding.Point> GetAvailableMoves(Unit unit) => movement.GetAvailableMoves(unit);
 
     /// <inheritdoc cref="Movement.RequestMove"/>
-    public ValidationResult RequestMove(Unit unit, MultipurposePathfinding.Point to) => movement.RequestMove(unit, to);
+    public ValidationResult RequestMove(Unit unit, MultipurposePathfinding.Point to)
+    {
+        var turn = IsTurnOf(unit);
+        return turn.IsValid ? movement.RequestMove(unit, to) : turn;
+    }
 
     /// <inheritdoc cref="Combat.ValidateAttack"/>
     public ValidationResult ValidateAttack(Actor source, Entity target, AttackType attackType)
@@ -32,7 +65,10 @@ public sealed class LocalPlayer(Player player, Placement placement, Movement mov
 
     /// <inheritdoc cref="Combat.RequestAttack"/>
     public ValidationResult RequestAttack(Actor source, Entity target, AttackType attackType)
-        => combat.RequestAttack(source, target, attackType);
+    {
+        var turn = IsTurnOf(source);
+        return turn.IsValid ? combat.RequestAttack(source, target, attackType) : turn;
+    }
 
     /// <summary>The player is done with the current phase or action.</summary>
     public void EndTurn() => turns.RequestEnd();

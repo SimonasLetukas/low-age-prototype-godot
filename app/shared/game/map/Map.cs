@@ -7,7 +7,6 @@ using Godot;
 public partial class Map : Node2D, ITurnQueries
 {
 	public TurnPhase CurrentPhase { get; private set; } = null!;
-	public ActorNode? ActorInAction { get; private set; }
 	
 	protected Core.Game Game { get; private set; } = null!;
 	private TurnFlow<Core.Actor> _turnFlow = null!;
@@ -47,18 +46,14 @@ public partial class Map : Node2D, ITurnQueries
 	protected virtual void OnPhaseStarted(int turn, TurnPhase phase)
 	{
 		CurrentPhase = phase;
-		if (CurrentPhase.Equals(TurnPhase.Planning))
-			ActorInAction = null;
 	}
 
 	protected virtual void OnPhaseEnded(int turn, TurnPhase phase)
 	{
-		ActorInAction = null;
 	}
 
 	protected virtual void OnActionStarted(ActorNode actor)
 	{
-		ActorInAction = actor;
 	}
 	
 	protected virtual void OnActionEnded(ActorNode actor)

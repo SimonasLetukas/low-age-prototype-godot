@@ -31,6 +31,9 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     public int CurrentTurn { get; private set; }
     public TurnPhase CurrentPhase { get; private set; } = TurnPhase.Planning;
+
+    /// <summary>The actor whose action it is (none outside of actions).</summary>
+    public TActor? ActorInAction { get; private set; }
     public IReadOnlyList<TActor> CurrentInitiativeQueue => _initiativeQueue.ToList();
 
     private IList<TActor> _initiativeQueue = [];
@@ -89,6 +92,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     public void HandleEvent(PlanningPhaseEndedResponseEvent @event)
     {
+        ActorInAction = null;
         PhaseEnded(CurrentTurn, CurrentPhase);
         
         PlanningPhaseEndResolved(new PlanningPhaseEndResolvedEvent
@@ -176,17 +180,27 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
             InitiativeQueueUpdated(_initiativeQueue);
     }
 
-    private void AdvanceToNextAction() => ActionStarted(_initiativeQueue.First());
+    private void AdvanceToNextAction()
+    {
+        ActorInAction = _initiativeQueue.First();
+        ActionStarted(ActorInAction);
+    }
 
     private void AdvanceToNextPhase(bool raiseEndTurnEvent = true)
     {
         if (raiseEndTurnEvent)
+        {
+            ActorInAction = null;
             PhaseEnded(CurrentTurn, CurrentPhase);
+        }
 
         CurrentPhase = CurrentPhase.Next();
 
         if (CurrentPhase.Equals(TurnPhase.Planning))
+        {
             CurrentTurn++;
+            ActorInAction = null;
+        }
 
         PhaseStarted(CurrentTurn, CurrentPhase);
     }

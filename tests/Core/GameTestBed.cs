@@ -66,6 +66,13 @@ public abstract class GameTestBed
         return unit;
     }
 
+    /// <summary>The action phase starts with only this actor in the initiative queue: it is its action.</summary>
+    protected void StartActionOf(LowAgeCore.Actor actor)
+    {
+        Sut.SetInitiativeOrder(() => [actor]);
+        Sut.Apply(new ActionPhaseStartedEvent { Turn = 1 }, Host);
+    }
+
     protected class FakeHost : IGameHost
     {
         public List<string> Log { get; } = [];

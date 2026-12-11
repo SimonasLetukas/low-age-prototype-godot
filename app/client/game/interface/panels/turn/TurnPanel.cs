@@ -35,7 +35,7 @@ public partial class TurnPanel : Control
 
 	private void OnActionStarted(ActorNode actor)
 	{
-		var currentPlayerCanPressNextTurn = Players.Instance.IsActionAllowedForCurrentPlayerOn(actor);
+		var currentPlayerCanPressNextTurn = actor.Context.Game.LocalPlayer!.Owns(actor.Entity);
 		SetTurnButtonDisable(currentPlayerCanPressNextTurn is false);
 	}
 
