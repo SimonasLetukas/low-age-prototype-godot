@@ -1,11 +1,4 @@
-﻿using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Entities.Actors.Structures;
-using LowAgeData.Domain.Researches;
-
-namespace LowAgeData.Domain.Abilities
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Used for placing and working on a <see cref="Buildable"/> <see cref="Entity"/> on top of the game map. 

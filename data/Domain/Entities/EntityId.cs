@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Entities
+namespace LowAgeData
 {
     [JsonConverter(typeof(EntityIdJsonConverter))]
     public class EntityId : Id

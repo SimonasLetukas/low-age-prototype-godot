@@ -1,8 +1,6 @@
-using LowAgeCore.Players;
 using LowAgeData;
-using LowAgeData.Domain.Researches;
 
-namespace LowAgeCore.Researches;
+namespace LowAgeCore;
 
 /// <summary>
 /// Research acquired by each player in one game, plus the research definitions from the blueprint. Changed by the
@@ -11,7 +9,7 @@ namespace LowAgeCore.Researches;
 public sealed class ResearchState : IResearchService
 {
     private readonly Dictionary<Player, HashSet<ResearchId>> _researchByPlayer = [];
-    private readonly Dictionary<ResearchId, Research> _researchById = [];
+    private readonly Dictionary<ResearchId, ResearchDefinition> _researchById = [];
 
     public ResearchState(Blueprint blueprint, IEnumerable<Player> players)
     {
@@ -26,5 +24,5 @@ public sealed class ResearchState : IResearchService
 
     public HashSet<ResearchId> GetResearchByPlayer(Player player) => _researchByPlayer[player];
 
-    public Research GetResearchById(ResearchId id) => _researchById[id];
+    public ResearchDefinition GetResearchById(ResearchId id) => _researchById[id];
 }
