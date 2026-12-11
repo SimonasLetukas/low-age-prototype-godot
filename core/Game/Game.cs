@@ -1,0 +1,269 @@
+using LowAgeCommon;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// One game as seen from one perspective: its session facts, players, resources, research, entities and map. Every
+/// peer runs its own <see cref="Game"/>, built for its local player (the server's has no perspective), and all of
+/// them apply the same game events. The game composes its state and rule components (<c>core/Game/Rules</c>: each
+/// owns one area of the rules), dispatches game events to them (<see cref="Apply"/>) and sends this peer's requests
+/// (<see cref="EventRequested"/>); <see cref="LocalPlayer"/> is what this peer's player can do. See
+/// docs/claude/core-entity-model.md.
+/// </summary>
+public class Game : IGameSession
+{
+    public Guid GameId { get; set; }
+
+    /// <summary>Set when the map is created.</summary>
+    public Vector2Int MapSize { get; set; }
+
+    public bool LoadingSavedGame { get; set; }
+
+    public Player? Perspective { get; }
+
+    public IReadOnlyList<Player> Players { get; }
+
+    /// <summary>The content definitions the game is played with.</summary>
+    public Data.Blueprint Content { get; }
+
+    /// <summary>How the rules are played (this peer's choices).</summary>
+    public IGameOptions Options { get; }
+
+    public ResourceLedger Resources { get; }
+    public ResearchState Research { get; }
+    public EntityRegistry Entities { get; } = new();
+
+    /// <summary>
+    /// The turn flow as this game's perspective sees it (driven by the turn game events).
+    /// </summary>
+    public TurnFlow<Actor> Turns { get; }
+
+    /// <summary>The map; created when the game's map is (<see cref="CreateMap"/>).</summary>
+    public GameMap? Map { get; private set; }
+
+    /// <summary>Shows the map's changes (given with the map).</summary>
+    public IMapView? MapView { get; private set; }
+
+    /// <summary>What effect chains of this game need (available once the map exists).</summary>
+    public EffectContext Effects
+    {
+        get
+        {
+            if (_effects is not null)
+                return _effects;
+
+            _effects = new EffectContext
+            {
+                Content = Content,
+                Resources = Resources,
+                Research = Research,
+                Entities = Entities,
+                Tiles = Map!.Grid,
+                MapSize = MapSize,
+                Host = new EffectHost(Content)
+            };
+            Defeat.Listen(_effects);
+            return _effects;
+        }
+    }
+
+    /// <summary>
+    /// Entities currently affected by each passive's periodic search (so passives of the same kind do not remove each
+    /// other's effects).
+    /// </summary>
+    public Dictionary<Passive, HashSet<Entity>> TrackedEntitiesByPassive { get; } = [];
+
+    /// <summary>What the actors' abilities need from this game.</summary>
+    public AbilityServices AbilityServices => _abilityServices ??= new AbilityServices
+    {
+        Resources = Resources,
+        Research = Research,
+        CurrentPhase = () => Turns.CurrentPhase,
+        Effects = () => Effects,
+        Perspective = () => Perspective,
+        LoadingSavedGame = () => LoadingSavedGame,
+        TrackedEntitiesByPassive = TrackedEntitiesByPassive,
+        Notifications = Notifications
+    };
+
+    /// <summary>A new game event this peer sends (requests and acknowledgements).</summary>
+    public event Action<IGameEvent> EventRequested = delegate { };
+
+    /// <summary>What the game's core objects listen to and request through.</summary>
+    public GameNotifications Notifications { get; }
+
+    /// <summary>What this peer's player can do (none on the server).</summary>
+    public LocalPlayer? LocalPlayer { get; }
+
+    /// <summary>The action phase's initiative order.</summary>
+    public Initiative Initiative { get; }
+
+    public Placement Placement { get; }
+    public Movement Movement { get; }
+    public Combat Combat { get; }
+    public Destruction Destruction { get; }
+    public Vision Vision { get; }
+    public PhaseIncome PhaseIncome { get; }
+    public AbilityExecution AbilityExecution { get; }
+    public Defeat Defeat { get; }
+
+    private EffectContext? _effects;
+    private AbilityServices? _abilityServices;
+    private Func<IList<Actor>>? _getActorsSortedByInitiative;
+
+    public Game(Data.Blueprint content, IReadOnlyList<Player> players, Player? perspective,
+        IGameOptions? options = null)
+    {
+        Content = content;
+        Options = options ?? new GameOptions();
+        Players = players;
+        Perspective = perspective;
+        Resources = new ResourceLedger(content, players);
+        Research = new ResearchState(content, players);
+        Turns = new TurnFlow<Actor>(
+            () => _getActorsSortedByInitiative?.Invoke() ?? Initiative!.GetActorsSortedByInitiative(),
+            () => Entities.GetCandidates()
+                .Select(entity => new CandidateEntity
+                {
+                    EntityId = entity.InstanceId,
+                    OccupyingPositions = entity.OccupyingPositions.ToList(),
+                })
+                .ToList(),
+            () => Perspective?.StableId 
+                  ?? throw new InvalidOperationException("A game without a perspective has no turn requests."));
+        Notifications = new GameNotifications
+        {
+            Turns = Turns, 
+            Entities = Entities, 
+            Resources = Resources, 
+            Effects = () => Effects,
+            Map = () => Map ?? throw new InvalidOperationException("The game has no map yet."),
+            Request = gameEvent => EventRequested(gameEvent)
+        };
+        var world = new GameWorld
+        {
+            Content = content,
+            Players = players,
+            Perspective = perspective,
+            Options = Options,
+            Resources = Resources,
+            Research = Research,
+            Entities = Entities,
+            Turns = Turns,
+            Request = gameEvent => EventRequested(gameEvent),
+            GetMap = () => Map,
+            GetMapView = () => MapView,
+            GetEffects = () => Effects,
+            CreateEntity = CreateEntity
+        };
+
+        // Created in this order on purpose: handlers of the same notification run in subscription order (an added
+        // unit's movement is restored before it is attached, then its cancellation is tracked; vision is seen anew
+        // before the phase's income)
+        Initiative = new Initiative(world);
+        Movement = new Movement(world);
+        Entities.Added += OnEntityAdded;
+        Destruction = new Destruction(world);
+        Placement = new Placement(world);
+        Vision = new Vision(world);
+        PhaseIncome = new PhaseIncome(world);
+        Combat = new Combat(world);
+        AbilityExecution = new AbilityExecution(world);
+        Defeat = new Defeat(world);
+        LocalPlayer = perspective is null ? null : new LocalPlayer(perspective, Placement, Movement, Combat, Turns);
+    }
+
+    /// <summary>Creates the game's map, shown by the view.</summary>
+    public GameMap CreateMap(LowAgeCommon.Vector2Int size, IMapView view)
+    {
+        MapSize = size;
+        Map = new GameMap(size, Content, Options);
+        MapView = view;
+        return Map;
+    }
+
+    /// <summary>
+    /// Creates an entity of the game (its views are created when it is added) and sets it up: an actor's abilities
+    /// and build progress, then its cost.
+    /// </summary>
+    public Entity CreateEntity(Data.Entity blueprint, Player player, Guid instanceId, IList<Payment> cost)
+    {
+        var entity = Entities.Create(blueprint, player, instanceId);
+        if (entity is Actor actor)
+            actor.Initialize(Content, AbilityServices);
+
+        entity.SetCost(cost);
+        return entity;
+    }
+
+    /// <summary>
+    /// Applies a game event to this game (every peer applies the same events in the same order): each rule component
+    /// applies its part; the host shows the results.
+    /// </summary>
+    /// <returns>False when the event is not applied by a game (e.g. requests only the server handles).</returns>
+    public bool Apply(IGameEvent gameEvent, IGameHost host)
+    {
+        switch (gameEvent)
+        {
+            case MapCreatedEvent mapCreated:
+                CreateMap(mapCreated.MapSize, host.MapView);
+                host.OnMapCreated(mapCreated);
+                Map!.Initialize(mapCreated.Tiles);
+                return true;
+
+            case InitializationCompletedEvent initializationCompleted:
+                SharedRandom.Set(initializationCompleted.RandomSeed);
+                GameId = initializationCompleted.GameId;
+                host.OnInitializationCompleted(initializationCompleted);
+                return true;
+
+            case UnitMovedAlongPathEvent unitMoved:
+                Movement.Apply(unitMoved, host);
+                return true;
+
+            case AbilityExecutionRequestedEvent abilityExecutionRequested:
+                AbilityExecution.Apply(abilityExecutionRequested);
+                return true;
+
+            case EntityAttackedEvent entityAttacked:
+                Combat.Apply(entityAttacked);
+                return true;
+
+            case EntityPlacedResponseEvent entityPlaced:
+                Placement.ApplyConfirmed(entityPlaced, host);
+                return true;
+
+            case PlanningPhaseEndedResponseEvent planningPhaseEnded:
+                Placement.CancelRejected(planningPhaseEnded.CancelledCandidateEntities);
+                Turns.HandleEvent(planningPhaseEnded);
+                return true;
+
+            case ActionPhaseStartedEvent actionPhaseStarted:
+                Turns.HandleEvent(actionPhaseStarted);
+                return true;
+
+            case ActionEndedRequestEvent actionEndedRequest:
+                Turns.HandleEvent(actionEndedRequest);
+                return true;
+
+            case ActionEndedResponseEvent actionEndedResponse:
+                Turns.HandleEvent(actionEndedResponse);
+                return true;
+
+            case GameLostEvent gameLost:
+                Defeat.Apply(gameLost);
+                host.OnGameLost(gameLost);
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Replaces how the action phase's initiative order is decided (e.g. in tests).</summary>
+    public void SetInitiativeOrder(Func<IList<Actor>> getActorsSortedByInitiative)
+        => _getActorsSortedByInitiative = getActorsSortedByInitiative;
+
+    /// <summary>An added entity listens to the game.</summary>
+    private void OnEntityAdded(Entity entity) => entity.Attach(Notifications);
+}

@@ -1,13 +1,21 @@
 using FluentAssertions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Resources;
 
 namespace LowAgeTests.Core;
 
 public class ResourceLedgerTests
 {
-    private readonly ResourceLedger _sut = new(CoreTestData.Blueprint, [CoreTestData.Revelators, CoreTestData.Uee]);
+    private static readonly Data.Resource Faith = new(ResourceId.Faith, nameof(ResourceId.Faith), "", "",
+        hasLimit: false, isConsumable: false, hasBank: false);
+    private static readonly Data.Resource MeleeWeapon = new(ResourceId.MeleeWeapon, nameof(ResourceId.MeleeWeapon), 
+        "", "", hasLimit: false, isConsumable: true, hasBank: true);
+
+    private readonly ResourceLedger _sut = new(new TestContent()
+        .With(Faith, MeleeWeapon)
+        .With(new Data.Faction(FactionId.Revelators, "", "", [ResourceId.Scraps, ResourceId.MeleeWeapon], [],
+                [new Payment(ResourceId.Scraps, 17), new Payment(ResourceId.MeleeWeapon, 4)]),
+            new Data.Faction(FactionId.Uee, "", "", [ResourceId.Scraps, ResourceId.Celestium, ResourceId.Faith], [],
+                [new Payment(ResourceId.Scraps, 17)]))
+        .Build(), [CoreTestData.Revelators, CoreTestData.Uee]);
 
     private int Amount(Player player, ResourceId resource) => _sut.GetCurrentPlayerStockpile(player)
         .Where(p => p.Resource.Equals(resource)).Sum(p => p.Amount);

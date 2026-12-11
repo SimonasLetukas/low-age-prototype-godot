@@ -1,4 +1,4 @@
-namespace LowAgeCore.Common;
+namespace LowAgeCore;
 
 /// <summary>
 /// Class whose configurable data is a data blueprint (a definition from the content data). The blueprint is the

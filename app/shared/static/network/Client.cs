@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
 using Newtonsoft.Json;
 
@@ -30,7 +29,7 @@ public partial class Client : Network
         LocalPlayerFaction = playerFaction;
         LocalPlayerReady = false;
 
-        Data.Instance.Reset();
+        ContentData.Instance.Reset();
         
         Multiplayer.ConnectedToServer += OnConnectedToServer;
         var peer = new ENetMultiplayerPeer();
@@ -50,7 +49,7 @@ public partial class Client : Network
     {
         GD.Print("Connected to server.");
         
-        Data.Instance.ReadBlueprint();
+        ContentData.Instance.ReadBlueprint();
     }
 
     public void RegisterPlayer(int recipientId, int playerId, int playerStableId, string playerName, bool playerReady, 
@@ -75,7 +74,7 @@ public partial class Client : Network
 
     public void SyncSaveGame(int recipientId)
     {
-        var savePayload = JsonConvert.SerializeObject(Data.Instance.Save);
+        var savePayload = JsonConvert.SerializeObject(ContentData.Instance.Save);
         RpcId(recipientId, nameof(OnSyncSaveGame), savePayload);
     }
 
@@ -91,7 +90,7 @@ public partial class Client : Network
             return;
         }
         
-        Data.Instance.SetSave(save);
+        ContentData.Instance.SetSave(save);
     }
 
     public void StartGame()
