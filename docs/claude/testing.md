@@ -50,10 +50,12 @@ setup; the former `StructureNodeTests`/`EqualityTests` were rewritten that way.
 ### 3. Save replay (headless, real game code)
 
 Replays saved games through the normal `ClientGame` save-loading path, without a server or UI interaction, one Godot
-process per save. Default input is the user's curated verification set,
-`%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification\*.save` (19 saves as of 2026-12-06, all clean) —
-copies kept apart from the `saves` folder the game auto-saves into. Branch-specific saves live in other subfolders
-(e.g. `backup-for-camou-infiltration-branch`).
+process per save. Default input is the curated verification set committed next to its baselines,
+`tests/save-replay/saves/*.save` (20 recorded games, copied on 2026-12-11 from the user's
+`%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification`; `.gitattributes` keeps them byte for byte). To
+add a save to the set, copy it there and commit its baseline (`-UpdateBaselines -Filter <name>.save`) in the same PR.
+Branch-specific saves stay in other folders of the user's saves (e.g. `backup-for-camou-infiltration-branch`); replay
+them with `-SavesPath`.
 
 ```powershell
 dotnet build LowAge.csproj

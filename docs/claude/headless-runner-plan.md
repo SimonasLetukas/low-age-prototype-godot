@@ -317,12 +317,10 @@ gets a scenario for it.
    flow), with the consistency check and its sync points. These need a little content (two factions, a builder, a
    melee unit, a planning ability, as in `GameTestBed`), which milestone 2 grows into the gameplay test blueprint.
 2. **Gameplay test blueprint** (1.1): the concepts as test content, with a smoke scenario per concept group.
-3. **Core snapshot and headless save replay:** `GameSnapshot`, replay of `saves-for-verification` for every
-   perspective with the real content, matching the current baselines (the Godot replay tool switches to the core
-   snapshot, so the format is compared once and then shared). Covers B2–B5 and J1 replays during the transition.
-   The curated saves are user data in `%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification`, outside
-   the repository: the test reads them only and is skipped when they are missing (or copies are committed, section
-   7).
+3. **Core snapshot and headless save replay:** `GameSnapshot`, replay of the curated saves (`tests/save-replay/saves`,
+   decision 5) for every perspective with the real content, matching the current baselines (the Godot replay tool
+   switches to the core snapshot, so the format is compared once and then shared). Covers B2–B5 and J1 replays during
+   the transition.
 4. **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D),
    placement/building (E), movement/map/vision (F), combat incl. metrics (G), abilities (H, incl. H11 through its
    concepts), behaviours (I), game end (J).
@@ -355,13 +353,12 @@ table here is kept up to date.
    implementations, `ClientGame`'s dispatch, the per-frame event pipeline). A minimal Godot-hosted smoke test (load
    one short save headlessly and check it finishes without errors, no baselines) would keep that coverage at little
    cost. To decide at milestone 6.
+5. **Curated saves in the repository:** the save replay's inputs, 20 recorded games (4.2 MB), are committed next to
+   their baselines in `tests/save-replay/saves`, copied from the user's
+   `%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification`. Both replays read them from there, so they run
+   in any clone and never touch the user's saves folder.
 
 ## 7. Open points from the review (2026-12-11)
 
 1. **The likely stall** (section 3, below the table): confirm with the C6 scenario, then fix (e.g. acknowledge a
    skipped execution, or let the coordinator stop waiting for it).
-2. **Where the curated saves live for the headless replay.** The save replay's inputs are the 20 `.save` files in
-   `%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification` (recorded games, 4.2 MB); their baselines are
-   committed in `tests/save-replay/baselines`, the saves are not. Read them from there (the test is skipped where
-   they are missing), or commit copies next to the baselines (self-contained; the repository is public, and saves
-   hold the names typed in the lobby)?

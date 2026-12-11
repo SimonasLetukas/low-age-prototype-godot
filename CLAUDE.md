@@ -35,7 +35,7 @@ dotnet build tests/LowAgeTests.csproj
 & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll" [name-filter...]
 ```
 
-Gameplay regression check — replay the curated saves (`saves\saves-for-verification`) headlessly, classify them and
+Gameplay regression check — replay the curated saves (`tests/save-replay/saves`) headlessly, classify them and
 compare their end state with committed baselines (`tests/save-replay/baselines`), see testing.md:
 
 ```powershell
