@@ -106,19 +106,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
     public bool IsOriginallyFrom(FactionId faction) => Blueprint.OriginalFaction.Equals(faction);
 
     /// <inheritdoc cref="Core.Actor.RestoreActionEconomy"/>
-    public void RestoreActionEconomy(TurnPhase phase, bool restoringOnlyAbilityAction) 
-        => Actor.RestoreActionEconomy(phase, restoringOnlyAbilityAction);
-
-    public bool AddWorkingOnAbility(IAbilityNode ability, TurnPhase timing, bool consumesAction) 
-        => Actor.AddWorkingOnAbility(ability.Ability, timing, consumesAction);
-
-    public void RemoveWorkingOnAbility(IAbilityNode ability) => Actor.RemoveWorkingOnAbility(ability.Ability);
-
-    public void Heal(int amount, bool isShields = false)
-    {
-        Actor.Heal(amount, isShields);
-    }
-
     public bool CanAttack(bool? isMelee) => isMelee is null 
         ? CanAttack(AttackType.Melee) || CanAttack(AttackType.Ranged) 
         : CanAttack(isMelee is true ? AttackType.Melee : AttackType.Ranged);

@@ -57,7 +57,6 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
 
-        Unit.RestoreMovement();
         Renderer.Initialize(this, true);
         UpdateSprite();
         UpdateVitalsPosition();

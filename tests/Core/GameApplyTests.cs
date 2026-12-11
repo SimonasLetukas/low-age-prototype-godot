@@ -331,6 +331,57 @@ public class GameApplyTests
     }
 
     [Fact]
+    public void CancelCandidate_ShouldDestroyThePlayersCandidate_AndRequestTheCancellationOnce()
+    {
+        var blueprint = CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1);
+        var own = _sut.CreateEntity(blueprint, CoreTestData.Uee, Guid.NewGuid(), []);
+        own.ForceCandidate(new Vector2Int(2, 2), 1);
+        var others = _sut.CreateEntity(blueprint, CoreTestData.Revelators, Guid.NewGuid(), []);
+        others.ForceCandidate(new Vector2Int(4, 4), 2);
+        var requested = new List<IGameEvent>();
+        _sut.EventRequested += requested.Add;
+
+        _sut.CancelCandidate(others);
+        _sut.CancelCandidate(own);
+
+        others.Lifecycle.IsBeingDestroyed.Should().BeFalse("only the player's own candidates are cancelled");
+        own.Lifecycle.IsBeingDestroyed.Should().BeTrue();
+        requested.Should().ContainSingle().Which.Should().BeOfType<EntityCandidatePlacementCancelledEvent>()
+            .Which.InstanceId.Should().Be(own.InstanceId);
+    }
+
+    [Fact]
+    public void RequestMove_ShouldRequestThePathToTheTarget_WhenTheUnitCanMove()
+    {
+        var unit = PlacedUnit(CoreTestData.Uee);
+        var requested = new List<IGameEvent>();
+        _sut.EventRequested += requested.Add;
+        var target = _sut.GetAvailableMoves(unit).First(point => point.Position.Equals(new Vector2Int(2, 0)));
+
+        _sut.RequestMove(unit, target).IsValid.Should().BeTrue();
+
+        var move = requested.Should().ContainSingle().Which.Should().BeOfType<UnitMovedAlongPathEvent>().Subject;
+        move.EntityInstanceId.Should().Be(unit.InstanceId);
+        move.Path.Should().HaveCount(3, "from its tile through (1, 0) to (2, 0)");
+
+        unit.ActionEconomy.Moved(3, false);
+        _sut.RequestMove(unit, target).Message.Should().Be("Can't move!");
+    }
+
+    [Fact]
+    public void LosingThroughAnEffect_ShouldBeRequested_OnlyForThisPeersPlayer()
+    {
+        var requested = new List<IGameEvent>();
+        _sut.EventRequested += requested.Add;
+
+        _sut.Effects.RaiseGameLost(CoreTestData.Revelators);
+        _sut.Effects.RaiseGameLost(CoreTestData.Uee);
+
+        requested.Should().ContainSingle().Which.Should().BeOfType<GameLostEvent>()
+            .Which.PlayerStableId.Should().Be(CoreTestData.Uee.StableId);
+    }
+
+    [Fact]
     public void InitializationCompleted_ShouldSetTheGameId_AndTellTheHost()
     {
         var gameId = Guid.NewGuid();

@@ -10,7 +10,6 @@ using Newtonsoft.Json;
 /// </summary>
 public partial class Entities : Node2D, IEntityQueries
 {
-    public event Action<EntityCandidatePlacementCancelledEvent> CandidatePlacementCancelled = delegate { };
     public event Action<EntityNode> MovementFinished = delegate { };
     public event Action<EntityNode> NewPositionOccupied = delegate { };
     public event Action<EntityNode> EntitySelected = delegate { };
@@ -242,32 +241,8 @@ public partial class Entities : Node2D, IEntityQueries
         EntityInPlacement = null;
     }
 
-    public void HandleCancelledEntities(IEnumerable<Guid> candidateEntities)
-    {
-        foreach (var cancelledCandidate in candidateEntities)
-        {
-            if (_entitiesByIds.TryGetValue(cancelledCandidate, out var entity) is false)
-                continue;
-
-            if (entity.IsCandidate() is false)
-                continue;
-            
-            entity.Destroy(null);
-        }
-    }
-
-    public void OnCandidatePlacementCancelled(EntityNode entity)
-    {
-        if (Players.Instance.IsActionAllowedForCurrentPlayerOn(entity) is false)
-            return;
-        
-        HandleCancelledEntities([entity.InstanceId]);
-        CandidatePlacementCancelled(new EntityCandidatePlacementCancelledEvent
-        {
-            InstanceId = entity.InstanceId,
-            PlayerStableId = entity.Player.StableId
-        });
-    }
+    /// <summary>The player cancelled their candidate in the UI.</summary>
+    public void OnCandidatePlacementCancelled(EntityNode entity) => _context.Game.CancelCandidate(entity.Entity);
 
     /// <summary>
     /// A player lost (the core destroyed their entities): everyone else's entities are revealed.
@@ -385,8 +360,6 @@ public partial class Entities : Node2D, IEntityQueries
         if (IsEntityHovered(entity))
             HoveredEntity = null;
         
-        if (entity.IsCandidate())
-            OnCandidatePlacementCancelled(entity);
         
 
         _renderers.UnregisterRenderer(entity.Renderer);

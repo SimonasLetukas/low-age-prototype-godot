@@ -42,16 +42,36 @@ public class Game : IGameSession
     public IMapView? MapView { get; private set; }
 
     /// <summary>What effect chains of this game need (available once the map exists).</summary>
-    public EffectContext Effects => _effects ??= new EffectContext
+    public EffectContext Effects
     {
-        Content = Content,
-        Resources = Resources,
-        Research = Research,
-        Entities = Entities,
-        Tiles = Map!.Grid,
-        MapSize = MapSize,
-        Host = new EffectHost(Content)
-    };
+        get
+        {
+            if (_effects is not null)
+                return _effects;
+
+            _effects = new EffectContext
+            {
+                Content = Content,
+                Resources = Resources,
+                Research = Research,
+                Entities = Entities,
+                Tiles = Map!.Grid,
+                MapSize = MapSize,
+                Host = new EffectHost(Content)
+            };
+            _effects.GameLost += OnGameLost;
+            return _effects;
+        }
+    }
+
+    /// <summary>An effect made a player lose: this peer's player tells everyone.</summary>
+    private void OnGameLost(Player player)
+    {
+        if (player.Equals(Perspective) is false)
+            return;
+
+        EventRequested(new GameLostEvent { PlayerStableId = player.StableId });
+    }
 
     /// <summary>
     /// Entities currently affected by each passive's periodic search (so passives of the same kind do not remove each
@@ -250,6 +270,44 @@ public class Game : IGameSession
     }
 
     /// <summary>
+    /// This peer's player cancels their candidate: it is destroyed (and its cancellation sent to the server).
+    /// </summary>
+    public void CancelCandidate(Entity entity)
+    {
+        if (entity.Lifecycle.IsCandidate is false || entity.Player.Equals(Perspective) is false)
+            return;
+
+        entity.Destroy(null);
+    }
+
+    /// <summary>
+    /// The points the unit can move to with the movement it has left (this also prepares the path search from the
+    /// unit, see <see cref="RequestMove"/>).
+    /// </summary>
+    public IList<MultipurposePathfinding.Point> GetAvailableMoves(Unit unit) => Map!.Pathfinding
+        .GetAvailablePoints(unit.PrimaryPosition, unit.Movement.CurrentAmount, unit.IsOnHighGround, unit.Player.Team, 
+            unit.Size.X)
+        .ToList();
+
+    /// <summary>
+    /// This peer's unit moves to a point the caller chose among the reachable ones (<see cref="GetAvailableMoves"/>,
+    /// or the tiles they cover for a larger unit): if it can move, the path there is requested from all peers.
+    /// </summary>
+    public ValidationResult RequestMove(Unit unit, MultipurposePathfinding.Point to)
+    {
+        if (unit.ActionEconomy.CanMove is false)
+            return ValidationResult.Invalid("Can't move!");
+
+        if (unit.PrimaryPosition.Equals(to.Position))
+            return ValidationResult.Invalid("The target tile is outside of the available movement range.");
+
+        GetAvailableMoves(unit);
+        var path = Map!.Pathfinding.FindPath(to, unit.Player.Team, unit.Size.X).ToList();
+        EventRequested(new UnitMovedAlongPathEvent(unit.InstanceId, path.Select(point => point.Id)));
+        return ValidationResult.Valid;
+    }
+
+    /// <summary>
     /// This peer's entity becomes a candidate where it stands: its placement is requested from the server and it
     /// occupies its tiles meanwhile. An entity that is not validly placed is destroyed.
     /// </summary>
@@ -350,8 +408,35 @@ public class Game : IGameSession
         host.OnEntityPlaced(entity, placed || created);
     }
 
-    /// <summary>An added entity listens to the game.</summary>
-    private void OnEntityAdded(Entity entity) => entity.Attach(Notifications);
+    /// <summary>
+    /// An added entity listens to the game (a unit starts with its movement restored); this peer's candidates are
+    /// cancelled with the server when destroyed.
+    /// </summary>
+    private void OnEntityAdded(Entity entity)
+    {
+        if (entity is Unit unit)
+            unit.RestoreMovement();
+
+        entity.Attach(Notifications);
+        entity.Destroyed += OnEntityDestroyedAfterNotifications;
+    }
+
+    /// <summary>
+    /// A destroyed candidate of this peer's player is cancelled with the server (after everyone was told about the
+    /// destruction).
+    /// </summary>
+    private void OnEntityDestroyedAfterNotifications(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+    {
+        entity.Destroyed -= OnEntityDestroyedAfterNotifications;
+        if (entity.Lifecycle.IsCandidate is false || entity.Player.Equals(Perspective) is false)
+            return;
+
+        EventRequested(new EntityCandidatePlacementCancelledEvent
+        {
+            InstanceId = entity.InstanceId,
+            PlayerStableId = entity.Player.StableId
+        });
+    }
 
     /// <summary>
     /// A destroyed entity first drops the units off the high ground it provided, then leaves its tiles; a destroyed

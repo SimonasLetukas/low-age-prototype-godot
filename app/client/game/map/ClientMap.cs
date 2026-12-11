@@ -13,7 +13,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	public event Action FinishedInitializing = delegate { };
 	public event Action<EntityNode> EntityIsBeingPlaced = delegate { };
-	public event Action<UnitMovedAlongPathEvent> UnitMovementIssued = delegate { };
 
 	public Entities Entities { get; private set; } = null!;
 	private IPathfinding Pathfinding => _gameMap.Pathfinding;
@@ -551,16 +550,12 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (Entities.SelectedEntity is not UnitNode selectedUnit)
 			return ValidationResult.Invalid("Movement is impossible!");
 
-		if (selectedUnit.ActionEconomy.CanMove is false)
-			return ValidationResult.Invalid("Can't move!");
-		
 		// TODO automatically move and melee attack enemy unit; ranged attacks are more tricky
 
-		var path = Pathfinding.FindPath(
-			_focusedTile.CurrentTile.Point,
-			selectedUnit.Player.Team,
-			selectedUnit.EntitySize.X).ToList();
-		UnitMovementIssued(new UnitMovedAlongPathEvent(selectedUnit.InstanceId, path.Select(p => p.Id)));
+		var result = Game.RequestMove(selectedUnit.Unit, _focusedTile.CurrentTile.Point);
+		if (result.IsValid is false)
+			return result;
+		
 		HandleDeselecting();
 		
 		return ValidationResult.Valid;
@@ -704,14 +699,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	private Vector2Int GetMapPositionFromMousePosition()
 		=> _tileMap.GetMapPositionFromGlobalPosition(GetGlobalMousePosition());
 
-	private void AddOccupation(EntityNode entity)
-	{
-		_tileMap.Elevatable.ClearCache();
-		
-		var occupied = _gameMap.AddOccupation(entity.Entity);
-		_tileMap.ShowOccupation(entity, occupied);
-	}
-
 	
 	private ValidationResult IsActionAuthorizedForCurrentPlayerOnSelectedEntity() 
 		=> Players.Instance.IsActionAllowedForCurrentPlayerOn(Entities.SelectedEntity) 
@@ -827,8 +814,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		var globalPosition = _tileMap.GetGlobalPositionFromMapPosition(entity.EntityPrimaryPosition);
 		Entities.AdjustGlobalPosition(entity, globalPosition);
 		Entities.RegisterRenderer(entity);
-
-		AddOccupation(entity);
 		UpdateLines();
 	}
 	

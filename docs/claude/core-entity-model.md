@@ -211,6 +211,16 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
       extra attacks), destroyed entities leave the game (abilities and the entity stop listening) and the
       registry. Baselines did not change; before, extra logging changed 14 of 20 replays (frame timing), now the
       same probe changes none.
+   7. ✔ the local player's requests in the core: moves (`Game.RequestMove`, `GetAvailableMoves`), cancelling
+      candidates (`Game.CancelCandidate`; a destroyed own candidate sends its cancellation), losing through an
+      effect (the game sends `GameLostEvent`), plus a unit's starting movement and the occupation of confirmed
+      placements. Together with `RequestAttack`, `PlaceCandidate`, `PlaceStartingEntities`, ability activation and
+      `TurnFlow.RequestEnd`, a player (or a bot) can play through the core game alone.
+
+   Left in the engine on purpose (not rules): input and the UI's own checks (hovered tiles, whose turn it is,
+   reachable tiles for larger units), rendering and pacing of visuals, the map file being read into a
+   `MapCreatedEvent` (`Creator`, Godot image loading), saving, and the server's session work (relaying events,
+   waiting for every client to load before `InitializationCompletedEvent`); a headless runner provides its own.
 7. **Headless runner.** Run `Game`s from a save or a scripted scenario without Godot, one per perspective, with an
    in-process relay: core-level save replay (fast, in `dotnet test`), scenario builders, then the random-player bot
    (a `Game` plus an AI controller).

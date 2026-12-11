@@ -60,7 +60,6 @@ public partial class ClientGame : GameNode, IGameHost
         base._ExitTree();
     }
 
-    private bool _effectsSubscribed;
 
     protected override Player GetPerspective() => Players.Instance.Current;
 
@@ -112,8 +111,6 @@ public partial class ClientGame : GameNode, IGameHost
 
         Game.Turns.PhaseStarted += OnPhaseStarted;
         
-        _map.UnitMovementIssued += RegisterNewGameEvent;
-        _map.Entities.CandidatePlacementCancelled += RegisterNewGameEvent;
         Game.EventRequested += RegisterNewGameEvent;
         
         Turns.PlanningPhaseEnded += RegisterNewGameEvent;
@@ -142,11 +139,7 @@ public partial class ClientGame : GameNode, IGameHost
         _map.Entities.EntityDeselected -= _interface.OnEntityDeselected;
         
         Game.Turns.PhaseStarted -= OnPhaseStarted;
-        if (_effectsSubscribed)
-            Context.Effects.GameLost -= OnGameLost;
         
-        _map.UnitMovementIssued -= RegisterNewGameEvent;
-        _map.Entities.CandidatePlacementCancelled -= RegisterNewGameEvent;
         Game.EventRequested -= RegisterNewGameEvent;
 
         Turns.PlanningPhaseEnded -= RegisterNewGameEvent;
@@ -220,10 +213,6 @@ public partial class ClientGame : GameNode, IGameHost
         _camera.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _interface.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _map.Initialize(mapCreatedEvent, Context);
-        
-        // The effect context needs the map's tiles
-        Context.Effects.GameLost += OnGameLost;
-        _effectsSubscribed = true;
     }
 
     void IGameHost.OnInitializationCompleted(InitializationCompletedEvent initializationCompletedEvent)
@@ -318,19 +307,5 @@ public partial class ClientGame : GameNode, IGameHost
     {
         if (phase.Equals(TurnPhase.Planning))
             SaveGame();
-    }
-    
-    private void OnGameLost(Player player)
-    {
-        var currentPlayer = Players.Instance.Current;
-        if (player.Equals(currentPlayer) is false)
-            return;
-        
-        var gameLostEvent = new GameLostEvent
-        {
-            PlayerStableId = currentPlayer.StableId,
-        };
-        
-        RegisterNewGameEvent(gameLostEvent);
     }
 }

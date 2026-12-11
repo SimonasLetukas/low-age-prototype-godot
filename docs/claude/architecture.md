@@ -478,6 +478,11 @@ Plan / status:
     (`Behaviour.LeaveGame`: stop listening and undo their game work), the destroyed entity leaves the game after
     everyone was told (abilities and the entity stop listening) and the registry removes it. Views only show it;
     nothing rule-related runs at `_ExitTree` anymore, so outcomes no longer depend on frame timing.
+  - ✔ the local player's requests through the core game: `Game.RequestMove` (path found in the core;
+    `GetAvailableMoves`), `Game.CancelCandidate` (a destroyed own candidate sends its cancellation once),
+    `GameLostEvent` sent by the game when an effect makes its player lose; a unit's movement is restored when it is
+    added and confirmed placements occupy their tiles in the core. `ClientMap`/`Entities`/`ClientGame` only raise
+    UI requests into the game.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:
