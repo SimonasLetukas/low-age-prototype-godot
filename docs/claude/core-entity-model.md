@@ -237,7 +237,7 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
         before the entity becomes a candidate, without undoing it when that fails) → `LocalPlayer` commands with core
         requests and a core placement preview (begin, move, rotate, confirm atomically, cancel); the node
         `ActivationRequest` DTOs and `ToCoreRequest` go away.
-      - C. what can be chosen: `BuildNode`/`ResearchNode.IsSelectableItemDisabled` (research needed,
+      - ✔ C. what can be chosen: `BuildNode`/`ResearchNode.IsSelectableItemDisabled` (research needed,
         `Config.ResearchEnabled`, already researched), `AbilityButton` (research needed) → core queries on the
         abilities, the research switch as an `IGameOptions` option.
       - D. where to move and attack: `ElevatableTiles.SetAvailableTiles` (`CanTileBeMovedOn`, dilation for the

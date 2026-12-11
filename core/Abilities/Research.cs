@@ -10,6 +10,18 @@ public class Research : ActiveAbility<ResearchRequest, ResearchFocus>, IClassFro
 
     public IList<Selection<ResearchId>> Selection => Blueprint.Selection;
 
+    /// <summary>
+    /// Whether the research can be chosen: not when research is played and it needs other research, nor when it is
+    /// greyed out once its player has it.
+    /// </summary>
+    public bool IsSelectable(ResearchId researchId)
+    {
+        var item = Selection.First(x => x.Name.Equals(researchId));
+        var alreadyExists = item.GrayOutIfAlreadyExists
+                            && Services.Research.GetResearchByPlayer(Owner.Player).Contains(item.Name);
+        return (item.ResearchNeeded.Any() && Services.Options.ResearchEnabled) is false && alreadyExists is false;
+    }
+
     public Research(Data.Research blueprint, IResourceService resources) : base(blueprint, resources)
     {
         Blueprint = blueprint;

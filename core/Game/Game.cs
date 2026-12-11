@@ -83,7 +83,8 @@ public class Game : IGameSession
         Perspective = () => Perspective,
         LoadingSavedGame = () => LoadingSavedGame,
         TrackedEntitiesByPassive = TrackedEntitiesByPassive,
-        Notifications = Notifications
+        Notifications = Notifications,
+        Options = Options
     };
 
     /// <summary>A new game event this peer sends (requests and acknowledgements).</summary>

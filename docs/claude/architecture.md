@@ -445,7 +445,7 @@ Plan / status:
   - ✔ vision in the core game: the game sees anew (`GameMap.UpdateVision`, registry order) when the action phase
     starts and after each action, and a moving unit sees along its path (`GameMap.AddVision`); the map view only
     shows hidden/revealed tiles (`IMapView.HideVision`/`ShowVision`). Rule options are `IGameOptions` (line of
-    sight, deterministic initiative, same team combat), `Config` on a client.
+    sight, deterministic initiative, same team combat, later research), `Config` on a client.
   - ✔ core objects listen to the game themselves (`GameNotifications`: turn flow, entities, resources, requests):
     entities restore their movement and action economy when a phase starts (attached when added to the registry),
     abilities listen to phase/action ends and destroyed entities and send their execution requests through
@@ -505,6 +505,9 @@ Plan / status:
     candidate cannot be placed, `CancelPlacement`). The placement area is the ability's (`PlacementRules` takes an
     area check) instead of the tiles the overlay marked. The node `ActivationRequest` DTOs, `ToCoreRequest` and node
     `Activate` were removed.
+  - ✔ what can be chosen is core: `Build.IsSelectable`/`Research.IsSelectable` (not when research is played and the
+    item needs research, nor when greyed out once it exists), `Ability.MissingResearch`; whether research is played
+    is `IGameOptions.ResearchEnabled` (abilities get the options through `AbilityServices`).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

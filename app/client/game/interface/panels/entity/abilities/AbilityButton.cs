@@ -72,8 +72,7 @@ public partial class AbilityButton : BaseButton
 
         Ability.RemainingCooldown.Updated += OnRemainingCooldownUpdated;
 
-        var hasRequiredResearch = Ability.ResearchNeeded.All(r
-            => Ability.OwnerActor.Context.Research.GetResearchByPlayer(Ability.OwnerActor.Player).Contains(r));
+        var hasRequiredResearch = Ability.Ability.MissingResearch().Count == 0;
         
         DisableVisually(hasRequiredResearch is false
                         || (Ability.TurnPhase.Equals(TurnPhase.Passive) is false 

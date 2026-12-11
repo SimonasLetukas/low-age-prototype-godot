@@ -92,10 +92,6 @@ public partial class BuildNode : ActiveAbilityNode<BuildRequest, BuildFocus>,
         return finalMessage.WrapToLines(Constants.MaxTooltipCharCount);
     }
 
-    public bool IsSelectableItemDisabled(Id selectableItemId)
-    {
-        var researchEnabled = Config.Instance.ResearchEnabled;
-        var item = Selection.First(x => x.Name.Equals(selectableItemId));
-        return (item.ResearchNeeded.Any() && researchEnabled) || item.GrayOutIfAlreadyExists;
-    }
+    /// <inheritdoc cref="Core.Build.IsSelectable"/>
+    public bool IsSelectableItemDisabled(Id selectableItemId) => Build.IsSelectable((EntityId)selectableItemId) is false;
 }

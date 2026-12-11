@@ -123,14 +123,7 @@ public partial class ResearchNode : ActiveAbilityNode<ResearchRequest, ResearchF
         return finalMessage.WrapToLines(Constants.MaxTooltipCharCount);
     }
 
-    public bool IsSelectableItemDisabled(Id selectableItemId)
-    {
-        var researchEnabled = Config.Instance.ResearchEnabled;
-        var item = Selection.First(x => x.Name.Equals(selectableItemId));
-        
-        var alreadyExists = item.GrayOutIfAlreadyExists 
-                            && Context.Research.GetResearchByPlayer(OwnerActor.Player).Contains(item.Name);
-        
-        return (item.ResearchNeeded.Any() && researchEnabled) || alreadyExists;
-    }
+    /// <inheritdoc cref="Core.Research.IsSelectable"/>
+    public bool IsSelectableItemDisabled(Id selectableItemId) 
+        => Research.IsSelectable((ResearchId)selectableItemId) is false;
 }

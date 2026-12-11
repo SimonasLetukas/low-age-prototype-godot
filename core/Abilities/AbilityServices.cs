@@ -27,4 +27,7 @@ public sealed class AbilityServices
     /// What the abilities listen to and request through once attached to the game (<see cref="Ability.Attach"/>).
     /// </summary>
     public GameNotifications? Notifications { get; init; }
+
+    /// <summary>How the rules are played.</summary>
+    public IGameOptions Options { get; init; } = new GameOptions();
 }

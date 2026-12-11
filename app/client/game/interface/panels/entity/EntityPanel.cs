@@ -109,10 +109,7 @@ public partial class EntityPanel : Control
             var text = _selectedAbility.Description;
             var abilityIsDisabled = _selectedAbility.Disabled;
             var context = _selectedAbility.OwnerActor.Context;
-            var currentResearch = context.Research.GetResearchByPlayer(_selectedAbility.OwnerActor.Player);
-            var research = _selectedAbility.ResearchNeeded
-                .Where(r => currentResearch.Contains(r) is false)
-                .ToList();
+            var research = _selectedAbility.Ability.MissingResearch();
             var cooldown = _selectedAbility.RemainingCooldown;
             var hasAbilityToCancel = _selectedAbility is IActiveAbilityNode { IsActivated: true };
             var hasAbilityToActivate = _selectedAbility is InstantNode instant 

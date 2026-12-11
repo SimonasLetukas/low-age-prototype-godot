@@ -13,12 +13,16 @@ public interface IGameOptions
 
     /// <summary>Vision is blocked by mountains, missing tiles and high ground.</summary>
     bool UseLineOfSight { get; }
+
+    /// <summary>Research is played: what needs research cannot be chosen yet.</summary>
+    bool ResearchEnabled { get; }
 }
 
 /// <summary>
-/// Fixed game options (defaults: no same team combat, random initiative ties, line of sight).
+/// Fixed game options (defaults: no same team combat, random initiative ties, line of sight, no research).
 /// </summary>
 public sealed record GameOptions(
     bool AllowSameTeamCombat = false,
     bool DeterministicInitiative = false,
-    bool UseLineOfSight = true) : IGameOptions;
+    bool UseLineOfSight = true,
+    bool ResearchEnabled = false) : IGameOptions;

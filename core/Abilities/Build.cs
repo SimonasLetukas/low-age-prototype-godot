@@ -34,6 +34,17 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
         return Blueprint.PlacementArea.ToPositions(Owner, Services.Effects().MapSize);
     }
 
+    /// <summary>
+    /// Whether the selection item can be chosen: not when research is played and it needs research, nor when it is
+    /// greyed out once it exists.
+    /// </summary>
+    public bool IsSelectable(EntityId entityId)
+    {
+        var item = Selection.First(x => x.Name.Equals(entityId));
+        return (item.ResearchNeeded.Any() && Services.Options.ResearchEnabled) is false 
+               && item.GrayOutIfAlreadyExists is false;
+    }
+
     /// <summary>The build progress of an entity (null when it cannot be built).</summary>
     public static Buildable<Ability>? ProgressOf(Entity? entity) => entity?.CreationProgress;
 
