@@ -30,14 +30,11 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Core namespaces available everywhere in the game (see core/LowAgeCore.csproj) -->
-    <Using Include="LowAgeCore.Behaviours" />
-    <Using Include="LowAgeCore.Common" />
-    <Using Include="LowAgeCore.Entities" />
-    <Using Include="LowAgeCore.Events" />
-    <Using Include="LowAgeCore.Map" />
-    <Using Include="LowAgeCore.Players" />
-    <Using Include="LowAgeCore.Researches" />
-    <Using Include="LowAgeCore.Resources" />
-    <Using Include="LowAgeCore.Turns" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="LowAgeCore" />
+    <Using Include="LowAgeData" />
+    <Using Include="LowAgeCore" Alias="Core" />
+    <Using Include="LowAgeData" Alias="Data" />
   </ItemGroup>
 </Project>

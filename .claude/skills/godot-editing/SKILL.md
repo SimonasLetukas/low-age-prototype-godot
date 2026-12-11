@@ -59,8 +59,8 @@ script = ExtResource("1_x")
 - `QueueFree()` frees at the **end of the frame**; until then the node is still a child and still found by
   `GetChildren()`. Game-rule queries over children must skip `IsQueuedForDeletion()` nodes (see
   `Behaviours.GetActive`), otherwise outcomes depend on whether the next game event runs in the same frame.
-- Same for `CallDeferred`: anything deferred in rule code makes outcomes frame-timing dependent unless the event
-  queue waits for it (see `Turns.HasPendingDeferredEvents`). Avoid adding new deferred calls to game rules.
+- Same for `CallDeferred`: anything deferred in rule code makes outcomes frame-timing dependent (the event queue
+  does not wait for deferred calls). Never defer game rules; turn flow notifications are synchronous.
 - Scene-tree changes from other threads or during signal/physics callbacks: use `Callable.From(...).CallDeferred()`.
   Node APIs are main-thread oriented — the headless test runner runs tests sequentially for this reason.
 - 4.3 → 4.5 API drift exists (e.g. `FileAccess.StoreString` now returns `bool`); assemblies built against an older

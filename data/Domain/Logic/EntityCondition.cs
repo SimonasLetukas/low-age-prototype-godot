@@ -1,7 +1,4 @@
-﻿using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Entities;
-
-namespace LowAgeData.Domain.Logic
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="Condition"/> to target specific <see cref="Entity"/>s.

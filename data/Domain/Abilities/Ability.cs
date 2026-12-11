@@ -1,11 +1,7 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Entities.Actors;
-using LowAgeCommon;
-using LowAgeData.Domain.Researches;
+﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Abilities
+namespace LowAgeData
 {
     public class Ability : IDisplayable
     {
