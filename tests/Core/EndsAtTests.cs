@@ -1,9 +1,7 @@
 using FluentAssertions;
-using LowAgeData.Domain.Common;
+using EndsAt = LowAgeCore.EndsAt;
 
 namespace LowAgeTests.Core;
-
-using Data = LowAgeData.Domain.Common.Durations;
 
 public class EndsAtTests
 {

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
 using Newtonsoft.Json;
 
 /// <summary>
@@ -29,7 +28,7 @@ public static class GameStateSnapshot
     /// build helpers only on that player's client until planning ends. Used to compare replays from different player
     /// perspectives.
     /// </param>
-    public static object Capture(Game game, Turns turns, bool sharedOnly = false)
+    public static object Capture(GameNode game, Turns turns, bool sharedOnly = false)
     {
         var context = game.Context;
         var hidePlanningIntent = sharedOnly && turns.CurrentPhase.Equals(TurnPhase.Planning);
@@ -39,7 +38,7 @@ public static class GameStateSnapshot
             FormatVersion,
             Turn = turns.CurrentTurn,
             Phase = turns.CurrentPhase.ToString(),
-            ActorInAction = context.Turns.ActorInAction?.InstanceId,
+            ActorInAction = game.Game.Turns.ActorInAction?.InstanceId,
             InitiativeQueue = turns.CurrentInitiativeQueue.Select(a => a.InstanceId).ToList(),
             Players = Players.Instance.GetAll()
                 .OrderBy(p => p.StableId)
@@ -121,7 +120,7 @@ public static class GameStateSnapshot
                 .ToList(),
             WorkingOn = actor?.WorkingOn
                 .Where(w => hidePlanningIntent is false || w.Timing.Equals(TurnPhase.Planning) is false)
-                .Select(w => $"{w.Ability.Id} ({w.Timing}, consumes action: {w.ConsumesAction})")
+                .Select(w => $"{w.Ability.Blueprint.Id} ({w.Timing}, consumes action: {w.ConsumesAction})")
                 .Order()
                 .ToList(),
             Creation = entity.CreationProgress is null ? null : new

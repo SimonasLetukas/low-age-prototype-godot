@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using Data = LowAgeData.Domain.Common.Durations;
 
-namespace LowAgeCore.Common;
+namespace LowAgeCore;
 
 /// <summary>
 /// Runtime countdown of a <see cref="Data.EndsAt"/> (a behaviour's duration or an ability's cooldown): counts down at the
@@ -148,6 +146,59 @@ public class EndsAt : IClassFromBlueprint<Data.EndsAt>, IComparable<EndsAt>
         return current
             ? Counter.ToString()
             : MaxCounter.ToString();
+    }
+
+    private GameNotifications? _notifications;
+    private Entity? _owner;
+
+    /// <summary>
+    /// Counts down with the game's phases and its owner's actions, and ends on its owner's destruction.
+    /// </summary>
+    public void Attach(GameNotifications notifications, Entity owner)
+    {
+        _notifications = notifications;
+        _owner = owner;
+        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
+        notifications.Turns.PhaseEnded += OnTurnPhaseEnded;
+        notifications.Turns.ActionStarted += OnTurnActionStarted;
+        notifications.Turns.ActionEnded += OnTurnActionEnded;
+        notifications.Entities.EntityDestroyed += OnEntityDestroyed;
+    }
+
+    /// <summary>Stops listening to the game.</summary>
+    public void Detach()
+    {
+        if (_notifications is null)
+            return;
+
+        _notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
+        _notifications.Turns.PhaseEnded -= OnTurnPhaseEnded;
+        _notifications.Turns.ActionStarted -= OnTurnActionStarted;
+        _notifications.Turns.ActionEnded -= OnTurnActionEnded;
+        _notifications.Entities.EntityDestroyed -= OnEntityDestroyed;
+        _notifications = null;
+    }
+
+    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+
+    private void OnTurnPhaseEnded(int turn, TurnPhase phase) => OnPhaseEnded(phase);
+
+    private void OnTurnActionStarted(Actor actor)
+    {
+        if (actor.Equals(_owner))
+            OnOwnerActionStarted();
+    }
+
+    private void OnTurnActionEnded(Actor actor)
+    {
+        if (actor.Equals(_owner))
+            OnOwnerActionEnded();
+    }
+
+    private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+    {
+        if (entity.Equals(_owner))
+            OnOwnerDestroyed();
     }
 
     public void OnPhaseStarted(TurnPhase turnPhase)
