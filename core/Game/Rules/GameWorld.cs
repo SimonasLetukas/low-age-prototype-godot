@@ -14,6 +14,9 @@ public sealed class GameWorld
     public required Player? Perspective { get; init; }
 
     public required IGameOptions Options { get; init; }
+
+    /// <summary>The game's random source (seeded the same on every peer).</summary>
+    public required SharedRandom Random { get; init; }
     public required ResourceLedger Resources { get; init; }
     public required ResearchState Research { get; init; }
     public required EntityRegistry Entities { get; init; }

@@ -6,6 +6,11 @@ namespace LowAgeCore;
 /// </summary>
 public sealed class Defeat(GameWorld world)
 {
+    private readonly HashSet<Player> _defeated = [];
+
+    /// <summary>Whether the player lost this game.</summary>
+    public bool IsDefeated(Player player) => _defeated.Contains(player);
+
     /// <summary>Listens to the effect context's losses (once it exists).</summary>
     public void Listen(EffectContext effects) => effects.GameLost += OnGameLost;
 
@@ -13,7 +18,7 @@ public sealed class Defeat(GameWorld world)
     public void Apply(GameLostEvent @event)
     {
         var player = world.PlayerOf(@event.PlayerStableId);
-        player.Defeated = true;
+        _defeated.Add(player);
 
         foreach (var entity in world.Entities.All.ToList().Where(entity => entity.Player.Equals(player)))
             entity.Destroy(null);

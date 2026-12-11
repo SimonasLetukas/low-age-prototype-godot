@@ -82,7 +82,9 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   `ServerGame.OnRegisterServerEvent`, same pipeline.
 - Request/Response pairs (`...RequestEvent` from a client, `...ResponseEvent` from the server) are used when the
   server must aggregate all players first (planning end, action end, entity placement conflicts).
-- Determinism: `InitializationCompletedEvent` carries `SharedRandom` seed. Rules must only use `SharedRandom`, and
+- Determinism: `InitializationCompletedEvent` carries the server's seed, and each core `Game` seeds its own
+  `SharedRandom` (`Game.Random`) with it, so several games can run in one process. Rules must only use the game's
+  `SharedRandom` (passed to them, e.g. through `GameWorld`), and
   must not depend on frame timing, dictionary ordering of unordered sets, or local-only state (e.g. which player is
   "current") when computing shared outcomes. Frame-timing traps found so far: deferred turn-flow events (removed: they
   are synchronous now) and rules running when `QueueFree`d nodes left the tree at the end of the frame (removed:
@@ -164,7 +166,7 @@ Godot nodes become views/adapters, so the engine or a 3D client can be swapped a
 
 | Layer | Today | Target |
 |---|---|---|
-| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Dice`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>`/`Buff`/`ExtraAttack`/`Income`/`InterceptDamage`, `ModificationApplier`/`ModificationRestorer`, `Ability` + `AbilityValidator` + `AbilityReservationResult`, `EndsAt`, `Amount`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` | All game rules + state, event application, AI/test harness |
+| `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>`/`Buff`/`ExtraAttack`/`Income`/`InterceptDamage`, `ModificationApplier`/`ModificationRestorer`, `Ability` + `AbilityValidator` + `AbilityReservationResult`, `EndsAt`, `Amount`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` | All game rules + state, event application, AI/test harness |
 | Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
 | Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode`, `BehaviourNode`), tiles in `Tiles` (global events: removed, now core domain events) | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
@@ -512,6 +514,10 @@ Plan / status:
     `CanStandOn`; `WhereItCanStand` for the hover preview), checked by `RequestMove`; `Combat.IsInRange` (the target
     stands on one of the attack's target tiles), checked by `ValidateAttack`. The overlays draw the core's points;
     choosing melee or ranged stays the player's input.
+  - ✔ per-game state (headless runner prerequisite P1): each `Game` owns its `SharedRandom` (seeded by
+    `InitializationCompletedEvent`; `Dice` folded into it; the server keeps its own for the seed and the starting area
+    shuffle) and the defeated players (`Game.Defeat.IsDefeated`; `Player.Defeated` was game state on the player
+    objects every game of a process shares). The core tests no longer run one at a time.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

@@ -47,7 +47,7 @@ public static class GameStateSnapshot
                     p.StableId,
                     Team = p.Team.Value,
                     Faction = p.Faction.ToString(),
-                    p.Defeated,
+                    Defeated = game.Game.Defeat.IsDefeated(p),
                     Stockpile = Payments(context.Resources.GetCurrentPlayerStockpile(p)),
                     MaximumIncome = Payments(context.Resources.GetMaximumPlayerIncome(p)),
                     Research = context.Research.GetResearchByPlayer(p).Select(r => r.ToString()).Order().ToList()

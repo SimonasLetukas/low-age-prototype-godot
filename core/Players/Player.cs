@@ -19,7 +19,6 @@ public class Player : IEquatable<Player>
     public required FactionId Faction { get; set; }
     public required Team Team { get; set; }
     public required bool Ready { get; set; }
-    public bool Defeated { get; set; }
 
     public bool Equals(Player? other)
     {

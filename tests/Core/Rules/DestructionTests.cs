@@ -8,7 +8,6 @@ using Game = LowAgeCore.Game;
 /// <summary>
 /// Destroyed entities: their game work ending, leaving their tiles, dropping units off their high ground.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class DestructionTests : GameTestBed
 {
     [Fact]

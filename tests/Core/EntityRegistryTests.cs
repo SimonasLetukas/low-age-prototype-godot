@@ -6,7 +6,6 @@ namespace LowAgeTests.Core;
 /// <summary>
 /// The core entity registry and the initiative order over core actors.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class EntityRegistryTests
 {
     private static Data.Unit UnitWithInitiative() => TestBlueprints.Unit(initiative: 5);
@@ -59,7 +58,7 @@ public class EntityRegistryTests
     [Fact]
     public void InitiativeOrder_ShouldAlternatePlayers_ForEqualInitiative_WithRotatingPriority()
     {
-        var sut = new InitiativeOrder([CoreTestData.Uee, CoreTestData.Revelators]);
+        var sut = new InitiativeOrder([CoreTestData.Uee, CoreTestData.Revelators], new SharedRandom(1));
         var revelators1 = CompletedUnit(CoreTestData.Revelators, 1);
         var revelators2 = CompletedUnit(CoreTestData.Revelators, 2);
         var uee3 = CompletedUnit(CoreTestData.Uee, 3);
@@ -77,7 +76,7 @@ public class EntityRegistryTests
     [Fact]
     public void InitiativeOrder_ShouldSkipActorsThatAreNotCompletedOrSkipped()
     {
-        var sut = new InitiativeOrder([CoreTestData.Uee]);
+        var sut = new InitiativeOrder([CoreTestData.Uee], new SharedRandom(1));
         var completed = CompletedUnit(CoreTestData.Uee, 1);
         var skipped = CompletedUnit(CoreTestData.Uee, 2);
         var notCompleted = new LowAgeCore.Unit(UnitWithInitiative(), CoreTestData.Uee, Guid.NewGuid());
@@ -89,15 +88,32 @@ public class EntityRegistryTests
     [Fact]
     public void InitiativeOrder_ShouldRollTheCurrentInitiative_Deterministically_ForTheSameSeed()
     {
-        IList<int> Roll()
+        IList<int> Roll(SharedRandom random)
         {
-            SharedRandom.Set(42);
             var units = Enumerable.Range(1, 5).Select(i => CompletedUnit(CoreTestData.Uee, i)).ToList();
-            new InitiativeOrder([CoreTestData.Uee]).Sort<LowAgeCore.Actor>(units, a => a, _ => false, deterministic: false);
+            new InitiativeOrder([CoreTestData.Uee], random).Sort<LowAgeCore.Actor>(units, a => a, _ => false,
+                deterministic: false);
             return units.Select(u => (int)(u.Stats.Initiative!.CurrentAmount * 10)).ToList();
         }
 
-        Roll().Should().Equal(Roll());
+        Roll(new SharedRandom(42)).Should().Equal(Roll(new SharedRandom(42)));
+    }
+
+    [Fact]
+    public void InitiativeOrders_OfDifferentGames_ShouldNotShareTheirRandomStream()
+    {
+        var first = new SharedRandom(42);
+        var second = new SharedRandom(42);
+        IList<int> Roll(SharedRandom random)
+        {
+            var units = Enumerable.Range(1, 5).Select(i => CompletedUnit(CoreTestData.Uee, i)).ToList();
+            new InitiativeOrder([CoreTestData.Uee], random).Sort<LowAgeCore.Actor>(units, a => a, _ => false,
+                deterministic: false);
+            return units.Select(u => (int)(u.Stats.Initiative!.CurrentAmount * 10)).ToList();
+        }
+
+        var firstGameRolls = Roll(first);
+        Roll(second).Should().Equal(firstGameRolls, "rolling in one game doesn't advance another game's stream");
     }
 
     [Fact]

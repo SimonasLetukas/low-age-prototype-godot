@@ -14,10 +14,13 @@ namespace LowAgeCore;
 public class InitiativeOrder
 {
     private readonly List<Player> _playerPriority;
+    private readonly SharedRandom _random;
 
-    public InitiativeOrder(IEnumerable<Player> players)
+    /// <param name="random">The game's random source (the rolls).</param>
+    public InitiativeOrder(IEnumerable<Player> players, SharedRandom random)
     {
         _playerPriority = players.OrderBy(player => player.StableId).ToList();
+        _random = random;
     }
 
     /// <param name="actors">Candidates in the order the game keeps its entities.</param>
@@ -39,7 +42,7 @@ public class InitiativeOrder
         return ResolveIdenticalInitiatives(groupedBySortedInitiative, coreOf);
     }
 
-    private static List<(TActor Actor, float Initiative)> Roll<TActor>(IEnumerable<TActor> actors,
+    private List<(TActor Actor, float Initiative)> Roll<TActor>(IEnumerable<TActor> actors,
         Func<TActor, Actor> coreOf, Func<TActor, bool> isSkipped, bool deterministic)
     {
         var rolled = new List<(TActor Actor, float Initiative)>();
@@ -57,7 +60,7 @@ public class InitiativeOrder
 
             var initiative = deterministic
                 ? initiativeStat.MaxAmount
-                : Max((float)Dice.RollMultiple(19, initiativeStat.MaxAmount).Sum() / 10 + initiativeBonus, 0);
+                : Max((float)_random.RollMultiple(19, initiativeStat.MaxAmount).Sum() / 10 + initiativeBonus, 0);
 
             initiativeStat.Apply(Change.SetCurrent, initiative);
 

@@ -6,7 +6,6 @@ namespace LowAgeTests.Core.Rules;
 /// <summary>
 /// What this peer's player may do and when: their own entities, their actor's action, their abilities' phases.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class LocalPlayerTests : GameTestBed
 {
     [Fact]

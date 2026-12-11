@@ -8,7 +8,6 @@ using Game = LowAgeCore.Game;
 /// <summary>
 /// Attacks: validating and requesting them, applying confirmed ones, attack target tiles.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class CombatTests : GameTestBed
 {
     [Fact]

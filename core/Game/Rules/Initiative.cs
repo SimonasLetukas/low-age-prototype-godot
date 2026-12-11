@@ -6,7 +6,7 @@ namespace LowAgeCore;
 /// </summary>
 public sealed class Initiative(GameWorld world)
 {
-    private readonly InitiativeOrder _order = new(world.Players);
+    private readonly InitiativeOrder _order = new(world.Players, world.Random);
 
     /// <summary>The actors of the action phase in initiative order (rolled now).</summary>
     public IList<Actor> GetActorsSortedByInitiative() => _order.Sort(

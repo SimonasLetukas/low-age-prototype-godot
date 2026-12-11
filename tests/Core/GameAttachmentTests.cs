@@ -8,7 +8,6 @@ using Game = LowAgeCore.Game;
 /// <summary>
 /// Core objects attached to the game: durations counting down, behaviours' game work.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class GameAttachmentTests : GameTestBed
 {
     [Fact]

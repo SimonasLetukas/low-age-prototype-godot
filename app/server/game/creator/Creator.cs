@@ -41,7 +41,8 @@ public partial class Creator : Node2D
         }
     }
 
-    public string Generate()
+    /// <param name="random">Shuffles the starting areas between the players.</param>
+    public string Generate(SharedRandom random)
     {
         var image = GD.Load<Image>(MapFileLocation);
         if (image.IsInvisible() || image.IsEmpty())
@@ -77,14 +78,13 @@ public partial class Creator : Node2D
         var mapPath = ResourceUid.GetIdPath(ResourceUid.TextToId(MapFileLocation));
         
         MapCreated(new MapCreatedEvent(mapPath, mapSize, 
-            AssignStartingPositions(startingPositions.ToSquareRects()), tiles));
+            AssignStartingPositions(startingPositions.ToSquareRects(), random), tiles));
 
         return MapFileLocation;
     }
 
-    private static Dictionary<int, Area> AssignStartingPositions(IList<Area> positions)
+    private static Dictionary<int, Area> AssignStartingPositions(IList<Area> positions, SharedRandom random)
     {
-        var random = SharedRandom.Instance;
         var shuffledPositionsArray = positions.ToArray();
         random.Shuffle(shuffledPositionsArray);
         var shuffledPositions = shuffledPositionsArray.ToList();

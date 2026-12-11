@@ -23,6 +23,9 @@ public class Game : IGameSession
 
     public IReadOnlyList<Player> Players { get; }
 
+    /// <summary>The game's random source: every peer seeds it the same when the game finished initializing.</summary>
+    public SharedRandom Random { get; } = SharedRandom.WithNewSeed();
+
     /// <summary>The content definitions the game is played with.</summary>
     public Data.Blueprint Content { get; }
 
@@ -147,6 +150,7 @@ public class Game : IGameSession
             Players = players,
             Perspective = perspective,
             Options = Options,
+            Random = Random,
             Resources = Resources,
             Research = Research,
             Entities = Entities,
@@ -213,7 +217,7 @@ public class Game : IGameSession
                 return true;
 
             case InitializationCompletedEvent initializationCompleted:
-                SharedRandom.Set(initializationCompleted.RandomSeed);
+                Random.Set(initializationCompleted.RandomSeed);
                 GameId = initializationCompleted.GameId;
                 host.OnInitializationCompleted(initializationCompleted);
                 return true;

@@ -8,7 +8,6 @@ using Game = LowAgeCore.Game;
 /// <summary>
 /// Placing entities: starting entities, cancelling candidates, the server's confirmations.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class PlacementTests : GameTestBed
 {
     [Fact]

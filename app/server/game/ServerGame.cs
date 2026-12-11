@@ -11,6 +11,9 @@ public partial class ServerGame : GameNode
     private readonly List<int> _notLoadedPlayers = [];
     private readonly List<int> _notInitializedPlayers = [];
     private readonly TurnCoordinator _turnCoordinator = new(() => Players.Instance.GetAllStableIds());
+
+    /// <summary>The session's random source: it shuffles the starting areas and its seed is sent to every peer.</summary>
+    private readonly SharedRandom _random = SharedRandom.WithNewSeed();
     
     private Creator _creator = null!;
     
@@ -77,7 +80,7 @@ public partial class ServerGame : GameNode
         GD.Print($"{nameof(ServerGame)}.{nameof(UnpausePlayersAfterMapGeneration)}: all clients have loaded " +
                  $"without a saved game, starting map generation");
             
-        var mapFileLocation = _creator.Generate();
+        var mapFileLocation = _creator.Generate(_random);
         MapLocation = mapFileLocation;
     }
 
@@ -185,7 +188,7 @@ public partial class ServerGame : GameNode
             
             var @event = new InitializationCompletedEvent
             {
-                RandomSeed = SharedRandom.Seed,
+                RandomSeed = _random.Seed,
                 GameId = Guid.NewGuid()
             };
             OnRegisterServerEvent(@event);

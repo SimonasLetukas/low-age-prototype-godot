@@ -8,7 +8,6 @@ using Game = LowAgeCore.Game;
 /// <summary>
 /// Units moving: movement restored when phases start, move requests.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class MovementTests : GameTestBed
 {
     [Fact]

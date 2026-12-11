@@ -7,7 +7,6 @@ namespace LowAgeTests.Core.Rules;
 /// The local player using abilities: instants, and building with a placement preview (its area, validity,
 /// confirmation and cancellation).
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class AbilityCommandTests : GameTestBed
 {
     private LowAgeCore.Build BuildAbilityOf(LowAgeCore.Actor builder) 

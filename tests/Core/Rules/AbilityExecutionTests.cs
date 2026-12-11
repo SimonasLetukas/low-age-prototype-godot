@@ -8,7 +8,6 @@ using Game = LowAgeCore.Game;
 /// <summary>
 /// Executing abilities and requesting their execution through the game.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class AbilityExecutionTests : GameTestBed
 {
     [Fact]

@@ -8,7 +8,6 @@ using Game = LowAgeCore.Game;
 /// <summary>
 /// Applying game events to the core game: what it dispatches itself and what it hands to its host.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class GameApplyTests : GameTestBed
 {
     [Fact]
@@ -63,20 +62,12 @@ public class GameApplyTests : GameTestBed
     public void InitializationCompleted_ShouldSetTheGameId_AndTellTheHost()
     {
         var gameId = Guid.NewGuid();
-        var previousSeed = SharedRandom.Seed;
 
-        try
-        {
-            Sut.Apply(new InitializationCompletedEvent { RandomSeed = 42, GameId = gameId }, Host);
+        Sut.Apply(new InitializationCompletedEvent { RandomSeed = 42, GameId = gameId }, Host);
 
-            Sut.GameId.Should().Be(gameId);
-            SharedRandom.Seed.Should().Be(42);
-            Host.Log.Should().Equal("initialized");
-        }
-        finally
-        {
-            SharedRandom.Set(previousSeed);
-        }
+        Sut.GameId.Should().Be(gameId);
+        Sut.Random.Seed.Should().Be(42);
+        Host.Log.Should().Equal("initialized");
     }
 
     [Fact]

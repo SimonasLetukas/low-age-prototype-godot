@@ -8,7 +8,6 @@ using Game = LowAgeCore.Game;
 /// <summary>
 /// The action phase's initiative order.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class InitiativeTests : GameTestBed
 {
     [Fact]

@@ -78,7 +78,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 4. **Game state changes only through game events** (`IGameEvent`). A client action that changes shared state must be
    raised as an event → `RegisterNewGameEvent` → server relays to all peers → each peer's `ExecuteGameEvent` applies it.
    Never mutate shared state directly from input/UI. Events must be **deterministic** to replay (saves are event lists);
-   use `SharedRandom` (server-seeded), never `System.Random`/`GD.Randi` for rules. Event classes live in
+   use the game's `SharedRandom` (`Game.Random`, server-seeded), never `System.Random`/`GD.Randi` for rules. Event classes live in
    `core/Events` and are JSON-serialized by `GameEventSerializer` (Newtonsoft `TypeNameHandling.Auto` restricted by the
    `GameEventTypeBinder` allowlist, stable names without assembly) → `init` properties, `required` where appropriate,
    `Guid Id { get; init; } = Guid.NewGuid()`.

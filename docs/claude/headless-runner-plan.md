@@ -297,7 +297,7 @@ gets a scenario for it.
    covers only part of them: it runs neither the server, nor a fresh game's start (loading a save skips the starting
    placement, #68), nor attack previews. The others come with core unit tests and a manual two-client check in their
    PR.
-   1. P1 random and defeat per game: save replay (same rolls); the core tests no longer need
+   1. ✔ P1 random and defeat per game: save replay (same rolls); the core tests no longer need
       `SharedRandomCollection`.
    2. P6 silence (save replay), P5 previews (unit tests: the on-hit part, interceptions untouched) and P12 reach
       query (unit test).

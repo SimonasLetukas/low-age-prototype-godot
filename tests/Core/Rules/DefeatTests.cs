@@ -8,7 +8,6 @@ using Game = LowAgeCore.Game;
 /// <summary>
 /// Losing: a confirmed loss and losing through an effect.
 /// </summary>
-[Collection(SharedRandomCollection.Name)]
 public class DefeatTests : GameTestBed
 {
     [Fact]
@@ -17,20 +16,24 @@ public class DefeatTests : GameTestBed
         var own = PlacedUnit(CoreTestData.Revelators);
         var other = PlacedUnit(CoreTestData.Uee);
 
-        try
-        {
-            Sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, Host)
-                .Should().BeTrue();
+        Sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, Host)
+            .Should().BeTrue();
 
-            CoreTestData.Revelators.Defeated.Should().BeTrue();
-            own.Lifecycle.IsBeingDestroyed.Should().BeTrue();
-            other.Lifecycle.IsBeingDestroyed.Should().BeFalse();
-            Host.Log.Should().Equal("lost");
-        }
-        finally
-        {
-            CoreTestData.Revelators.Defeated = false;
-        }
+        Sut.Defeat.IsDefeated(CoreTestData.Revelators).Should().BeTrue();
+        Sut.Defeat.IsDefeated(CoreTestData.Uee).Should().BeFalse();
+        own.Lifecycle.IsBeingDestroyed.Should().BeTrue();
+        other.Lifecycle.IsBeingDestroyed.Should().BeFalse();
+        Host.Log.Should().Equal("lost");
+    }
+
+    [Fact]
+    public void Defeat_ShouldBelongToTheGame_NotToThePlayersSharedWithOtherGames()
+    {
+        var otherGame = new Game(Content, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Revelators);
+
+        Sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, Host);
+
+        otherGame.Defeat.IsDefeated(CoreTestData.Revelators).Should().BeFalse();
     }
 
     [Fact]
