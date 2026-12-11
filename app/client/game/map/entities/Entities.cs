@@ -242,7 +242,7 @@ public partial class Entities : Node2D, IEntityQueries
     }
 
     /// <summary>The player cancelled their candidate in the UI.</summary>
-    public void OnCandidatePlacementCancelled(EntityNode entity) => _context.Game.CancelCandidate(entity.Entity);
+    public void OnCandidatePlacementCancelled(EntityNode entity) => _context.Game.LocalPlayer!.CancelCandidate(entity.Entity);
 
     /// <summary>
     /// A player lost (the core destroyed their entities): everyone else's entities are revealed.
@@ -301,7 +301,7 @@ public partial class Entities : Node2D, IEntityQueries
             Log.Info(nameof(Entities), nameof(PlaceEntity), $"Placing {entity.DisplayName} " +
                                                             $"'{instanceId}' at {entity.EntityPrimaryPosition}.");
 
-        return _context.Game.PlaceCandidate(entity.Entity) ? entity : null;
+        return _context.Game.LocalPlayer!.PlaceCandidate(entity.Entity) ? entity : null;
     }
 
     /// <summary>

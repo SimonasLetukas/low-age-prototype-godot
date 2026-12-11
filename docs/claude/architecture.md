@@ -483,6 +483,15 @@ Plan / status:
     `GameLostEvent` sent by the game when an effect makes its player lose; a unit's movement is restored when it is
     added and confirmed placements occupy their tiles in the core. `ClientMap`/`Entities`/`ClientGame` only raise
     UI requests into the game.
+  - ✔ `Game` split into rule components (`core/Game/Rules`): `Game` composes the state and services, dispatches
+    events (`Apply`) and sends requests (`EventRequested`); the rules live in `Placement` (candidates, starting
+    entities, confirmations, rejections, occupation of placed entities), `Movement` (starting movement, reachable
+    points, move requests, confirmed moves), `Combat`, `Destruction`, `Vision`, `PhaseIncome`, `AbilityExecution`,
+    `Defeat` and `Initiative`, sharing a `GameWorld`. `Game.LocalPlayer` is this peer's player's entry point
+    (place/cancel candidates, starting entities, moves, attacks, ending the turn); the server's game has none. The
+    methods named in the entries above moved accordingly (e.g. `Game.RequestAttack` → `Game.LocalPlayer.RequestAttack`,
+    `Game.GetActorsSortedByInitiative` → `Game.Initiative`). Components are created in an order that keeps the
+    handlers of the same notification in their previous order.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

@@ -1,0 +1,85 @@
+using LowAgeCommon;
+
+namespace LowAgeTests.Core;
+
+using Game = LowAgeCore.Game;
+
+/// <summary>
+/// A core game for Uee (with Revelators as the other player) on an initialized 8×8 grass map, with content for its
+/// rules' tests, a fake host and map view, and helpers.
+/// </summary>
+public abstract class GameTestBed
+{
+    protected static readonly Data.Passive Passive = new(new AbilityId("test-passive"), "", "", null);
+    protected static readonly Data.Instant Instant = new(new AbilityId("test-instant"), TurnPhase.Planning, "", "", "",
+        []);
+    protected static readonly Data.Unit Plain = TestBlueprints.Unit("test-plain", vision: 4);
+    protected static readonly Data.Unit WithPassive = TestBlueprints.Unit("test-with-passive", abilities: [Passive.Id]);
+    protected static readonly Data.Unit WithInstant = TestBlueprints.Unit("test-with-instant", initiative: 5,
+        abilities: [Instant.Id]);
+    protected static readonly Data.Structure Big = TestBlueprints.Structure("test-big", size: new Vector2Int(2, 2));
+
+    /// <summary>Starting entities are placed on unoccupied low ground (like the real starting buildable).</summary>
+    protected static readonly Data.Buildable StartingBuildable = new(BehaviourId.Shared.StartingEntityBuildable, "",
+        "", "", placementValidators:
+        [
+            new Validator([new Condition(ConditionFlag.TargetIsUnoccupied)]),
+            new Validator([new Condition(ConditionFlag.TargetIsLowGround)])
+        ]);
+
+    protected static readonly Blueprint Content = new TestContent()
+        .With(Passive, Instant)
+        .With(Plain, WithPassive, WithInstant)
+        .With(Big)
+        .With(StartingBuildable)
+        .With(new Data.Faction(FactionId.Uee, "", "", [ResourceId.Scraps, ResourceId.Celestium], 
+            [Plain.Id, Big.Id]))
+        .Build();
+
+    protected readonly Game Sut = new(Content, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
+    protected const int MapSize = 8;
+    protected readonly FakeHost Host = new();
+    protected readonly FakeMapView View = new();
+
+    protected GameTestBed()
+    {
+        Sut.CreateMap(new Vector2Int(MapSize, MapSize), View).Initialize(GrassTiles(MapSize));
+    }
+
+    protected static List<(Vector2Int, TileId)> GrassTiles(int size) => IterateVector2Int
+        .Positions(new Vector2Int(size, size))
+        .Select(position => (position, TileId.Grass))
+        .ToList();
+
+    protected LowAgeCore.Unit PlacedUnit(Player player, int health = 10, int meleeAttack = 0, Vector2Int? at = null, 
+        bool onHighGround = false)
+    {
+        List<Data.Stat> stats = [new Data.CombatStat(health, true, StatType.Health), 
+            new Data.CombatStat(3, true, StatType.Movement)];
+        if (meleeAttack > 0)
+            stats.Add(new Data.AttackStat("Claw", meleeAttack, AttackType.Melee, 1, 1));
+        var unit = (LowAgeCore.Unit)Sut.Entities.Create(new Data.Unit(new UnitId("test-unit"), "test-unit", "", "",
+            Vector2Int.Zero, stats, FactionId.Uee, [], [], 1), player, Guid.NewGuid());
+        unit.IsOnHighGround = onHighGround;
+        unit.ForceCandidate(at ?? Vector2Int.Zero, 1);
+        unit.TryPlace();
+        return unit;
+    }
+
+    protected class FakeHost : IGameHost
+    {
+        public List<string> Log { get; } = [];
+        public IMapView MapView { get; } = new FakeMapView();
+        public Action MapCreated { get; set; } = () => { };
+
+        public void OnMapCreated(MapCreatedEvent @event)
+        {
+            MapCreated();
+            Log.Add("map");
+        }
+        public void OnInitializationCompleted(InitializationCompletedEvent @event) => Log.Add("initialized");
+        public void OnUnitMoving(LowAgeCore.Unit unit) => Log.Add("moving");
+        public void OnEntityPlaced(LowAgeCore.Entity entity, bool shown) => Log.Add($"placed {shown}");
+        public void OnGameLost(GameLostEvent @event) => Log.Add("lost");
+    }
+}

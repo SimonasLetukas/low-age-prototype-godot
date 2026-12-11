@@ -185,7 +185,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		HandleMovementAttackToggle();
 	}
 
-	public void SetupFactionStart() => Game.PlaceStartingEntities(_startingPositions);
+	public void SetupFactionStart() => Game.LocalPlayer!.PlaceStartingEntities(_startingPositions);
 
 	public void SetPaused(bool to)
 	{
@@ -552,7 +552,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 		// TODO automatically move and melee attack enemy unit; ranged attacks are more tricky
 
-		var result = Game.RequestMove(selectedUnit.Unit, _focusedTile.CurrentTile.Point);
+		var result = Game.LocalPlayer!.RequestMove(selectedUnit.Unit, _focusedTile.CurrentTile.Point);
 		if (result.IsValid is false)
 			return result;
 		
@@ -577,7 +577,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (selectedEntity is not ActorNode selectedActor) // TODO how would doodads be able to execute attack?
 			return ValidationResult.Invalid("This unit cannot attack!");
 
-		return Game.RequestAttack(selectedActor.Actor, targetEntity.Entity, attackType);
+		return Game.LocalPlayer!.RequestAttack(selectedActor.Actor, targetEntity.Entity, attackType);
 	}
 
 	private ValidationResult ExecuteTarget()

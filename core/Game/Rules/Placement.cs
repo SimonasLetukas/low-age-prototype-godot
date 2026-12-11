@@ -1,0 +1,165 @@
+using LowAgeCommon;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// Placing entities: this peer's candidates (its starting entities and its player's placements), their cancellation,
+/// the server's confirmations and rejections, and placed entities occupying their tiles.
+/// </summary>
+public sealed class Placement
+{
+    private readonly GameWorld _world;
+
+    public Placement(GameWorld world)
+    {
+        _world = world;
+        world.Entities.Added += OnEntityAdded;
+        world.Entities.EntityPlaced += OnEntityPlaced;
+    }
+
+    /// <summary>
+    /// This peer's entity becomes a candidate where it stands: its placement is requested from the server and it
+    /// occupies its tiles meanwhile. An entity that is not validly placed is destroyed.
+    /// </summary>
+    /// <returns>Whether it became a candidate.</returns>
+    public bool PlaceCandidate(Entity entity)
+    {
+        if (entity.TryBecomeCandidate() is false)
+            return false;
+
+        _world.Request(entity.ToPlacementRequest());
+        var view = _world.RequiredMapView;
+        view.ShowCandidate(entity);
+        view.ShowOccupation(entity, _world.RequiredMap.AddOccupation(entity));
+        return true;
+    }
+
+    /// <summary>
+    /// Places the player's starting entities as candidates in their starting area (see
+    /// <see cref="StartingPlacement"/>).
+    /// </summary>
+    public void PlaceStartingEntities(Player player, Area startingArea)
+    {
+        var mapSize = _world.RequiredMap.Size;
+        var mapCenter = StartingPlacement.MapCenter(mapSize);
+        var areaCenter = StartingPlacement.AreaCenter(startingArea);
+        var facing = StartingPlacement.Facing(mapCenter, areaCenter);
+        var orderedPositions = StartingPlacement.OrderedFarthestFromMapCenter(startingArea.ToVectors(), mapCenter,
+            areaCenter);
+
+        var startingEntities = _world.Content.Factions.First(x => x.Id.Equals(player.Faction)).StartingEntities;
+        for (var i = 0; i < startingEntities.Count; i++)
+        {
+            var blueprint = _world.EntityBlueprint(startingEntities[i]);
+            var seedPosition = orderedPositions[i % orderedPositions.Count];
+            PlaceStartingEntityUntilSuccessful(blueprint, player, seedPosition, facing, mapCenter, areaCenter);
+        }
+    }
+
+    /// <summary>
+    /// The player cancels their candidate: it is destroyed (and its cancellation sent to the server).
+    /// </summary>
+    public void CancelCandidate(Player player, Entity entity)
+    {
+        if (entity.Lifecycle.IsCandidate is false || entity.Player.Equals(player) is false)
+            return;
+
+        entity.Destroy(null);
+    }
+
+    /// <summary>
+    /// The server confirmed an entity's placement: this peer's candidate is placed, or another player's entity is
+    /// created (with its cost and rotation) and placed where the server decided.
+    /// </summary>
+    public void ApplyConfirmed(EntityPlacedResponseEvent @event, IGameHost host)
+    {
+        var entity = _world.Entities.GetById(@event.InstanceId);
+        var created = entity is null;
+        if (entity is not null)
+        {
+            entity.CreationToken = @event.CreationToken;
+        }
+        else
+        {
+            var blueprint = _world.Content.Entities.Units.Cast<Data.Entity>()
+                .Concat(_world.Content.Entities.Structures)
+                .First(x => x.Id.Equals(@event.BlueprintId));
+            entity = _world.CreateEntity(blueprint, _world.PlayerOf(@event.PlayerStableId), @event.InstanceId,
+                @event.Cost);
+            if (entity is Actor actor)
+                actor.RotateTo(@event.ActorRotation);
+            entity.ForceCandidate(@event.MapPosition, @event.CreationToken);
+        }
+
+        var placed = entity.TryPlace();
+        host.OnEntityPlaced(entity, placed || created);
+    }
+
+    /// <summary>Candidates the server rejected (e.g. overlapping another player's) are destroyed.</summary>
+    public void CancelRejected(IEnumerable<Guid> cancelledCandidates)
+    {
+        foreach (var id in cancelledCandidates)
+        {
+            var entity = _world.Entities.GetById(id);
+            if (entity is null || entity.Lifecycle.IsCandidate is false)
+                continue;
+
+            entity.Destroy(null);
+        }
+    }
+
+    private void PlaceStartingEntityUntilSuccessful(Data.Entity blueprint, Player player, Vector2Int seedPosition,
+        IsometricRotation facing, (float X, float Y) mapCenter, (float X, float Y) areaCenter)
+    {
+        if (TryPlaceStartingEntity(blueprint, player, seedPosition, facing))
+            return;
+
+        var mapSize = _world.RequiredMap.Size;
+        for (var radius = 1; radius < StartingPlacement.MaxPlacementRadius; radius++)
+        {
+            var positions = new Circle(radius, radius - 1).ToPositions(seedPosition, mapSize);
+            foreach (var position in StartingPlacement.OrderedFarthestFromMapCenter(positions, mapCenter, areaCenter))
+            {
+                if (TryPlaceStartingEntity(blueprint, player, position, facing))
+                    return;
+            }
+        }
+    }
+
+    private bool TryPlaceStartingEntity(Data.Entity blueprint, Player player, Vector2Int position,
+        IsometricRotation facing)
+    {
+        var entity = _world.CreateEntity(blueprint, player, Guid.NewGuid(), []);
+        entity.PrimaryPosition = position;
+        entity.AddOnBuildBehaviour(BehaviourId.Shared.StartingEntityBuildable, _world.Content, _world.Resources);
+        entity.DeterminePlacementValidity(_world.RequiredMap.Grid.GetHighestTiles(entity.OccupyingPositions), false,
+            false, _world.Resources, _world.Research, _world.Content);
+        if (entity is Actor actor)
+            actor.RotateTo(facing);
+        return PlaceCandidate(entity);
+    }
+
+    /// <summary>A placed entity occupies its tiles.</summary>
+    private void OnEntityPlaced(Entity entity)
+        => _world.RequiredMapView.ShowOccupation(entity, _world.RequiredMap.AddOccupation(entity));
+
+    /// <summary>This peer's candidates are cancelled with the server when destroyed.</summary>
+    private void OnEntityAdded(Entity entity) => entity.Destroyed += OnEntityDestroyedAfterNotifications;
+
+    /// <summary>
+    /// A destroyed candidate of this peer's player is cancelled with the server (after everyone was told about the
+    /// destruction).
+    /// </summary>
+    private void OnEntityDestroyedAfterNotifications(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+    {
+        entity.Destroyed -= OnEntityDestroyedAfterNotifications;
+        if (entity.Lifecycle.IsCandidate is false || entity.Player.Equals(_world.Perspective) is false)
+            return;
+
+        _world.Request(new EntityCandidatePlacementCancelledEvent
+        {
+            InstanceId = entity.InstanceId,
+            PlayerStableId = entity.Player.StableId
+        });
+    }
+}

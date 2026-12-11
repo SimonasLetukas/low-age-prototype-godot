@@ -3,7 +3,7 @@ namespace LowAgeTests.Core;
 /// <summary>
 /// Records what the core map asks its view to show.
 /// </summary>
-internal class FakeMapView : IMapView
+public class FakeMapView : IMapView
 {
     public List<string> Log { get; } = [];
     public void HideVision(IList<LowAgeCore.Tile> hidden) => Log.Add($"hidden {hidden.Count}");

@@ -1,0 +1,60 @@
+namespace LowAgeCore;
+
+/// <summary>
+/// Attacks: whether an actor can attack a target, this peer's attack requests (the attacker's passives react) and
+/// applying confirmed attacks.
+/// </summary>
+public sealed class Combat(GameWorld world)
+{
+    /// <summary>
+    /// Whether the source can attack the target with an attack of the type: the target can be targeted by it and
+    /// it has an action left for the attack.
+    /// </summary>
+    public ValidationResult ValidateAttack(Actor source, Entity target, AttackType attackType)
+    {
+        var canBeTargeted = target.CanBeTargetedBy(source, world.Options.AllowSameTeamCombat);
+        if (canBeTargeted.IsValid is false)
+            return canBeTargeted;
+
+        return source.CanAttack(attackType)
+            ? ValidationResult.Valid
+            : ValidationResult.Invalid($"This unit has no action for a {attackType} attack.");
+    }
+
+    /// <summary>
+    /// The actor attacks the target: if valid, its passives react to the attack (e.g. on-hit effects) and the attack
+    /// is requested from all peers.
+    /// </summary>
+    public ValidationResult RequestAttack(Actor source, Entity target, AttackType attackType)
+    {
+        var validation = ValidateAttack(source, target, attackType);
+        if (validation.IsValid is false)
+            return validation;
+
+        foreach (var passive in source.Abilities.OfType<Passive>())
+            passive.OnAttackExecuted(attackType, target);
+
+        world.Request(new EntityAttackedEvent
+        {
+            SourceId = source.InstanceId,
+            TargetId = target.InstanceId,
+            AttackType = attackType
+        });
+        return ValidationResult.Valid;
+    }
+
+    /// <summary>A confirmed attack: the attacker uses its action on the target (neither may be being destroyed).</summary>
+    public void Apply(EntityAttackedEvent @event)
+    {
+        if (world.Entities.GetById(@event.SourceId) is not Actor source || source.Lifecycle.IsBeingDestroyed)
+            return;
+
+        var target = world.Entities.GetById(@event.TargetId);
+        if (target is null || target.Lifecycle.IsBeingDestroyed)
+            return;
+
+        source.ActionEconomy.Attacked(@event.AttackType);
+        if (target is Actor actor)
+            actor.ReceiveAttack(source, @event.AttackType, false);
+    }
+}

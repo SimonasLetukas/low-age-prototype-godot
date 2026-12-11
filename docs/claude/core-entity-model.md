@@ -221,6 +221,13 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
    reachable tiles for larger units), rendering and pacing of visuals, the map file being read into a
    `MapCreatedEvent` (`Creator`, Godot image loading), saving, and the server's session work (relaying events,
    waiting for every client to load before `InitializationCompletedEvent`); a headless runner provides its own.
+6c. **Review follow-ups** (2026-12-11):
+   1. ✔ tests build their own content (`TestContent`, `TestBlueprints`); only `RealContentTests` reads `data.json`.
+   2. ✔ `Game` composes rule components (`core/Game/Rules`) instead of holding the rules itself; `Game.LocalPlayer`
+      is the local player's entry point.
+   3. the UI still orchestrates rules (e.g. `ClientMap.ExecutePlacement` activates the build ability and places the
+      entity; panels check ownership and turns before activating abilities): review every spot, then move each into
+      a `LocalPlayer` command or query.
 7. **Headless runner.** Run `Game`s from a save or a scripted scenario without Godot, one per perspective, with an
    in-process relay: core-level save replay (fast, in `dotnet test`), scenario builders, then the random-player bot
    (a `Game` plus an AI controller).
