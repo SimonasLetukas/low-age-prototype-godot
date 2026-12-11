@@ -8,9 +8,13 @@ repo). Pathfinding libraries have their own test projects under `pathfinding/`.
 
 ### 1. Pure .NET tests (default, fast)
 
-Core rules (`core/`) are tested here directly, without Godot — prefer this for new rule logic. `tests/Core/CoreTestData`
-provides the real content data (`data/data.json`, located via the test's source path because the test output is
-outside the repository) and sample players; see `ResourceLedgerTests` for the style. Server-side rules are only
+Core rules (`core/`) are tested here directly, without Godot — prefer this for new rule logic. Tests build the
+content they need instead of reading the real content: `tests/Core/TestContent` assembles a data `Blueprint` from what
+a test declares (plus default tiles, scraps/celestium and the test players' factions), `TestBlueprints` creates units
+and structures with neutral defaults (a test states the values it relies on), and `CoreTestData` provides the sample
+players; see `ResourceLedgerTests` or `GameApplyTests` for the style. Only `RealContentTests` reads `data/data.json`
+(located via the test's source path because the test output is outside the repository), to check that the real
+content loads, its references exist and every definition creates its core object. Server-side rules are only
 covered here (the save replay runs the client path): e.g. `TurnCoordinatorTests` for the server's phase coordination.
 
 ```powershell
@@ -110,8 +114,9 @@ the differences in the PR description.
 - Found and fixed with these checks (2026-12-06): `Turns` raises `PhaseStarted`/`ActionStarted` deferred, and both
   save loading and live event receipt could execute further events before those deferred handlers ran (income,
   requeues, cooldowns), making outcomes depend on frame timing / packet batching (non-deterministic replays,
-  potential multiplayer desyncs). All client events now go through `Game`'s ordered queue, which stops while
-  `Turns.HasPendingDeferredEvents` — see architecture.md. Before the fix, live delivery of the same events gave up to
+  potential multiplayer desyncs). All client events now go through `GameNode`'s ordered queue, which stopped while
+  `Turns.HasPendingDeferredEvents` (since core step 6 the turn notifications are synchronous and the guard is gone)
+  — see architecture.md. Before the fix, live delivery of the same events gave up to
   three different end states per save.
 - Saves created before 2026-12-06 carry no `GameVersion`/`DataHash`, so a replay can diverge from how the game was
   originally played without errors; that's acceptable for characterization (the baseline is what *today's* code does).

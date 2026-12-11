@@ -22,4 +22,8 @@
         <ProjectReference Include="..\LowAgeData.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Using Include="LowAgeData" />
+    </ItemGroup>
+
 </Project>
