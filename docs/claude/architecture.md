@@ -25,7 +25,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `Config` | User settings persisted to `user://` |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
-| `GameMetrics` | Per-player stats tracking (damage, healing, ...); `ClientGame` calls `TrackGame`/`StopTracking` with its context |
+| `GameMetrics` | Writes the rows the core `Metrics` publishes (the local player's stats per turn) as CSV; `ClientGame` calls `TrackGame`/`StopTracking` with its context |
 
 `GameContext` (`app/shared/game/context/`) holds one game's services — `IGameSession` (the core `Game`), `ITurnQueries` (`Map`),
 `IEntityQueries` (`Entities`), `IMapQueries` (`ClientMap`), `IResourceService` (`ResourceLedger`, core),
@@ -553,6 +553,10 @@ Plan / status:
     "Turn and phase flow"); maps are a core `MapDefinition` (`FromTextGrid` for tests and the runner, the
     `Creator` reads images into one). `ServerGame` keeps the transport, waiting for every client to load the
     scene, and unpausing after a loaded save.
+  - ✔ metrics in the core (P8): `Metrics` (`Game.Metrics`) collects this peer's player's statistics and publishes a
+    row per turn (`MetricsRow`) when the next planning phase starts; each peer publishes only its own player's rows
+    (once per player per session; the server none). `GameMetrics` only writes them as CSV. The unit and structure
+    HP sums now add health and shields (an operator precedence slip summed health only).
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

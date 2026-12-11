@@ -124,6 +124,9 @@ public class Game : IGameSession
     public AbilityExecution AbilityExecution { get; }
     public Defeat Defeat { get; }
 
+    /// <summary>This peer's player's statistics, published per turn.</summary>
+    public Metrics Metrics { get; }
+
     private EffectContext? _effects;
     private AbilityServices? _abilityServices;
     private Func<IList<Actor>>? _getActorsSortedByInitiative;
@@ -189,6 +192,7 @@ public class Game : IGameSession
         Combat = new Combat(world);
         AbilityExecution = new AbilityExecution(world);
         Defeat = new Defeat(world);
+        Metrics = new Metrics(world); // last: it only observes, after the rules
         LocalPlayer = perspective is null ? null : new LocalPlayer(perspective, world, Placement,
             Movement, Combat, Defeat, Vision);
 

@@ -309,7 +309,7 @@ gets a scenario for it.
    7. ✔ P2 core saves and when to save: save tests and save replay; manual: an auto-save that loads.
    8. ✔ P4 session coordinator, start positions, map definition and text grids, loading a save on the server side:
       unit tests (like `TurnCoordinatorTests`); manual: a fresh two-client game, and a save loaded by both clients.
-   9. P8 core metrics: unit tests; manual: the CSV.
+   9. ✔ P8 core metrics: unit tests; manual: the CSV.
    10. P10 options in the session: save replay with the options the baselines were recorded with; manual: options
        chosen in the lobby.
 1. **Runner skeleton:** `runner/LowAgeRunner` with session, peers, recording host and view, scenario builder, the
