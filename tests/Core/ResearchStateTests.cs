@@ -4,12 +4,16 @@ namespace LowAgeTests.Core;
 
 public class ResearchStateTests
 {
-    private readonly ResearchState _sut = new(CoreTestData.Blueprint, [CoreTestData.Revelators, CoreTestData.Uee]);
+    private static readonly Data.ResearchDefinition Definition = new(new ResearchId("test-research"), "", "",
+        FactionId.Revelators, "");
+
+    private readonly ResearchState _sut = new(new TestContent().With(Definition).Build(),
+        [CoreTestData.Revelators, CoreTestData.Uee]);
 
     [Fact]
     public void GainResearch_ShouldOnlyAffectThatPlayer()
     {
-        var research = CoreTestData.Blueprint.Researches.First().Id;
+        var research = Definition.Id;
 
         _sut.GainResearch(CoreTestData.Revelators, research);
 
@@ -20,15 +24,13 @@ public class ResearchStateTests
     [Fact]
     public void GetResearchById_ShouldReturnDefinitionFromBlueprint()
     {
-        var definition = CoreTestData.Blueprint.Researches.First();
-
-        _sut.GetResearchById(definition.Id).Should().BeSameAs(definition);
+        _sut.GetResearchById(Definition.Id).Should().BeSameAs(Definition);
     }
 
     [Fact]
     public void GetResearchByPlayer_ShouldAcceptAnotherInstanceOfTheSamePlayer()
     {
-        var research = CoreTestData.Blueprint.Researches.First().Id;
+        var research = Definition.Id;
         _sut.GainResearch(CoreTestData.Uee, research);
 
         var reconnected = CoreTestData.CreatePlayer(stableId: 1, Data.FactionId.Uee);

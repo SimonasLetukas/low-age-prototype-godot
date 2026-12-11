@@ -9,12 +9,26 @@ using Ability = LowAgeCore.Ability;
 /// </summary>
 public class ActorAbilitiesTests
 {
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
+    private static readonly Data.Instant First = new(new AbilityId("test-first"), TurnPhase.Planning, "", "", "", []);
+    private static readonly Data.Toggle NotImplemented = new(new AbilityId("test-toggle"), TurnPhase.Action, "", "", 
+        "", [], []);
+    private static readonly Data.Instant Second = new(new AbilityId("test-second"), TurnPhase.Action, "", "", "", []);
+
+    /// <summary>A unit with two implemented abilities and a toggle between them (toggles are not implemented).</summary>
+    private static readonly Data.Unit UnitWithAbilities = TestBlueprints.Unit(
+        abilities: [First.Id, NotImplemented.Id, Second.Id]);
+
+    private static readonly Blueprint Content = new TestContent()
+        .With(First, NotImplemented, Second)
+        .With(UnitWithAbilities)
+        .Build();
+
+    private readonly ResourceLedger _resources = new(Content, [CoreTestData.Uee]);
 
     private AbilityServices Services() => new()
     {
         Resources = _resources,
-        Research = new ResearchState(CoreTestData.Blueprint, [CoreTestData.Uee]),
+        Research = new ResearchState(Content, [CoreTestData.Uee]),
         CurrentPhase = () => TurnPhase.Planning,
         Effects = () => throw new InvalidOperationException("No effects in these tests."),
         Perspective = () => CoreTestData.Uee,
@@ -22,25 +36,19 @@ public class ActorAbilitiesTests
         TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
     };
 
-    private static Data.Unit UnitWithAbilities() => CoreTestData.Blueprint.Entities.Units
-        .First(u => u.Abilities.Count >= 2);
-
     private LowAgeCore.Unit Create(Data.Unit blueprint) => new(blueprint, CoreTestData.Uee, Guid.NewGuid());
 
     [Fact]
     public void PopulateAbilities_ShouldAddEachImplementedAbilityOnce_InContentOrder_AndNotifyIt()
     {
-        var blueprint = UnitWithAbilities();
+        var blueprint = UnitWithAbilities;
         var sut = Create(blueprint);
         var added = new List<Ability>();
         sut.AbilityAdded += added.Add;
 
-        sut.PopulateAbilities(blueprint.Abilities.Concat(blueprint.Abilities), CoreTestData.Blueprint, Services());
+        sut.PopulateAbilities(blueprint.Abilities.Concat(blueprint.Abilities), Content, Services());
 
-        var expected = CoreTestData.Blueprint.Abilities
-            .Where(a => blueprint.Abilities.Contains(a.Id) && a is not Data.Toggle)
-            .Select(a => a.Id);
-        sut.Abilities.Select(a => a.Blueprint.Id).Should().Equal(expected);
+        sut.Abilities.Select(a => a.Blueprint.Id).Should().Equal(First.Id, Second.Id);
         added.Should().Equal(sut.Abilities);
         sut.Abilities.Should().AllSatisfy(a => a.Owner.Should().BeSameAs(sut));
         sut.GetAbility(sut.Abilities[0].Blueprint.Id).Should().BeSameAs(sut.Abilities[0]);
@@ -49,9 +57,9 @@ public class ActorAbilitiesTests
     [Fact]
     public void WorkingOn_ShouldBeAddedOnce_AndRemovedPerAbility()
     {
-        var blueprint = UnitWithAbilities();
+        var blueprint = UnitWithAbilities;
         var sut = Create(blueprint);
-        sut.PopulateAbilities(blueprint.Abilities, CoreTestData.Blueprint, Services());
+        sut.PopulateAbilities(blueprint.Abilities, Content, Services());
         var ability = sut.Abilities[0];
 
         sut.AddWorkingOnAbility(ability, TurnPhase.Planning, true).Should().BeTrue();
@@ -65,9 +73,9 @@ public class ActorAbilitiesTests
     [Fact]
     public void RestoreActionEconomy_ShouldWait_WhileWorkingOnAnAbilityThatConsumedTheAction()
     {
-        var blueprint = UnitWithAbilities();
+        var blueprint = UnitWithAbilities;
         var sut = Create(blueprint);
-        sut.PopulateAbilities(blueprint.Abilities, CoreTestData.Blueprint, Services());
+        sut.PopulateAbilities(blueprint.Abilities, Content, Services());
         sut.Lifecycle.ForceCandidate();
         sut.Lifecycle.MarkPlaced();
         sut.Lifecycle.MarkCompleted();

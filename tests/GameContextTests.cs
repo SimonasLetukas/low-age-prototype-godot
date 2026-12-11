@@ -51,7 +51,7 @@ public class GameContextTests
     [Fact]
     public void TrackedEntitiesByPassiveAbility_ShouldBeTheCoreGames_SoEachGameHasItsOwn()
     {
-        var game = new LowAgeCore.Game(Core.CoreTestData.Blueprint, [Core.CoreTestData.Uee], Core.CoreTestData.Uee);
+        var game = new LowAgeCore.Game(Core.TestContent.Default, [Core.CoreTestData.Uee], Core.CoreTestData.Uee);
         var context = new GameContext
         {
             Session = game,
@@ -63,7 +63,7 @@ public class GameContextTests
 
         context.TrackedEntitiesByPassiveAbility.Should().BeSameAs(game.TrackedEntitiesByPassive);
         game.TrackedEntitiesByPassive.Should().NotBeSameAs(
-            new LowAgeCore.Game(Core.CoreTestData.Blueprint, [Core.CoreTestData.Uee], Core.CoreTestData.Uee)
+            new LowAgeCore.Game(Core.TestContent.Default, [Core.CoreTestData.Uee], Core.CoreTestData.Uee)
                 .TrackedEntitiesByPassive);
     }
 }

@@ -12,26 +12,29 @@ using Ability = LowAgeCore.Ability;
 /// </summary>
 public class BuildTests
 {
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
+    private static readonly Data.Structure Structure = TestBlueprints.Structure(health: 10);
+    private static readonly Data.Unit Builder = TestBlueprints.Unit("test-builder");
+    private static readonly Blueprint Content = new TestContent().With(Structure).With(Builder).Build();
+
+    private readonly ResourceLedger _resources = new(Content, [CoreTestData.Uee]);
     private readonly EntityRegistry _registry = new();
     private readonly EffectContext _effects;
-    private readonly Data.Structure _structure = CoreTestData.Blueprint.Entities.Structures.First(s =>
-        s.Statistics.OfType<Data.CombatStat>().Any(stat => stat.CombatType.Equals(StatType.Health)));
+    private readonly Data.Structure _structure = Structure;
 
     public BuildTests()
     {
         _effects = new EffectContext
         {
-            Content = CoreTestData.Blueprint, Resources = _resources,
-            Research = new ResearchState(CoreTestData.Blueprint, [CoreTestData.Uee]),
-            Entities = _registry, Tiles = new TileGrid(new Vector2Int(9, 9), CoreTestData.Blueprint.Tiles),
+            Content = Content, Resources = _resources,
+            Research = new ResearchState(Content, [CoreTestData.Uee]),
+            Entities = _registry, Tiles = new TileGrid(new Vector2Int(9, 9), Content.Tiles),
             MapSize = new Vector2Int(9, 9), Host = Mock.Of<IEffectHost>()
         };
     }
 
     private Build CreateBuilder(bool canHelp = true)
     {
-        var owner = (LowAgeCore.Unit)_registry.Create(CoreTestData.Blueprint.Entities.Units.First(), CoreTestData.Uee,
+        var owner = (LowAgeCore.Unit)_registry.Create(Builder, CoreTestData.Uee,
             Guid.NewGuid());
         return new Build(new Data.Build(new AbilityId("test-build"), "Build", "", "", new Circle(3), false,
             [new Selection<EntityId>(_structure.Id, cost: [new Payment(ResourceId.Celestium, 4)])],

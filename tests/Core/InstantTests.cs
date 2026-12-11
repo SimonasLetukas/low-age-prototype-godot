@@ -14,7 +14,7 @@ public class InstantTests
 {
     private static readonly EffectId Lose = new("test-lose");
 
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
+    private readonly ResourceLedger _resources = new(TestContent.Default, [CoreTestData.Uee]);
     private readonly EffectContext _effects;
     private readonly List<Player> _lost = [];
     private TurnPhase _phase = TurnPhase.Planning;
@@ -23,16 +23,16 @@ public class InstantTests
     {
         var content = new Blueprint
         {
-            Behaviours = CoreTestData.Blueprint.Behaviours,
-            Abilities = CoreTestData.Blueprint.Abilities,
-            Tiles = CoreTestData.Blueprint.Tiles,
+            Behaviours = [],
+            Abilities = [],
+            Tiles = TestContent.DefaultTiles,
             Effects = [new Data.ModifyPlayer(Lose, Location.Self, [PlayerModificationFlag.GameLost])]
         };
         _effects = new EffectContext
         {
             Content = content, Resources = _resources,
-            Research = new ResearchState(CoreTestData.Blueprint, [CoreTestData.Uee]),
-            Entities = new EntityRegistry(), Tiles = new TileGrid(Vector2Int.One, CoreTestData.Blueprint.Tiles),
+            Research = new ResearchState(TestContent.Default, [CoreTestData.Uee]),
+            Entities = new EntityRegistry(), Tiles = new TileGrid(Vector2Int.One, TestContent.DefaultTiles),
             MapSize = Vector2Int.One, Host = Mock.Of<IEffectHost>()
         };
         _effects.GameLost += _lost.Add;
@@ -40,7 +40,7 @@ public class InstantTests
 
     private Instant Create(EndsAt? cooldown = null)
     {
-        var owner = new LowAgeCore.Unit(CoreTestData.Blueprint.Entities.Units.First(), CoreTestData.Uee,
+        var owner = new LowAgeCore.Unit(TestBlueprints.Unit(), CoreTestData.Uee,
             Guid.NewGuid());
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);

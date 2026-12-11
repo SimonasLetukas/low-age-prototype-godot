@@ -10,12 +10,14 @@ using Game = LowAgeCore.Game;
 /// </summary>
 public class GameTests
 {
+    private static readonly Blueprint Content = new TestContent().With(TestBlueprints.Unit()).Build();
+
     private static readonly List<Player> Players = [CoreTestData.Uee, CoreTestData.Revelators];
 
     [Fact]
     public void New_ShouldHoldItsPerspective_AndStateForEveryPlayer()
     {
-        var sut = new Game(CoreTestData.Blueprint, Players, CoreTestData.Uee)
+        var sut = new Game(Content, Players, CoreTestData.Uee)
         {
             GameId = Guid.NewGuid(),
             MapSize = new Vector2Int(10, 12)
@@ -23,7 +25,7 @@ public class GameTests
 
         sut.Perspective.Should().Be(CoreTestData.Uee);
         sut.Players.Should().Equal(Players);
-        sut.Content.Should().BeSameAs(CoreTestData.Blueprint);
+        sut.Content.Should().BeSameAs(Content);
         sut.Resources.GetCurrentPlayerStockpile(CoreTestData.Revelators).Should().NotBeNull();
         sut.Entities.Should().NotBeNull();
         sut.MapSize.Should().Be(new Vector2Int(10, 12));
@@ -33,9 +35,9 @@ public class GameTests
     [Fact]
     public void GamesOfDifferentPerspectives_ShouldNotShareState()
     {
-        var uee = new Game(CoreTestData.Blueprint, Players, CoreTestData.Uee);
-        var revelators = new Game(CoreTestData.Blueprint, Players, CoreTestData.Revelators);
-        var server = new Game(CoreTestData.Blueprint, Players, null);
+        var uee = new Game(Content, Players, CoreTestData.Uee);
+        var revelators = new Game(Content, Players, CoreTestData.Revelators);
+        var server = new Game(Content, Players, null);
 
         uee.Resources.Should().NotBeSameAs(revelators.Resources);
         uee.Research.Should().NotBeSameAs(revelators.Research);

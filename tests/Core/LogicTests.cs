@@ -9,8 +9,11 @@ namespace LowAgeTests.Core;
 /// </summary>
 public class LogicTests
 {
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators]);
-    private readonly ResearchState _research = new(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators]);
+    private static readonly Data.Buff Buff = new(new BehaviourId("test-buff"), "", "", "");
+    private static readonly Blueprint Content = new TestContent().With(Buff).Build();
+
+    private readonly ResourceLedger _resources = new(Content, [CoreTestData.Uee, CoreTestData.Revelators]);
+    private readonly ResearchState _research = new(Content, [CoreTestData.Uee, CoreTestData.Revelators]);
 
     private sealed class History : IEffectHistory
     {
@@ -21,14 +24,14 @@ public class LogicTests
     }
 
     private ValidationHandler Validate(params Condition[] conditions) =>
-        ValidationHandler.Validate([new Validator(conditions)], _resources, _research, CoreTestData.Blueprint);
+        ValidationHandler.Validate([new Validator(conditions)], _resources, _research, Content);
 
     private ValidationHandler NoValidators() =>
-        ValidationHandler.Validate([], _resources, _research, CoreTestData.Blueprint);
+        ValidationHandler.Validate([], _resources, _research, Content);
 
     private static LowAgeCore.Unit Unit(Player player, bool completed = true)
     {
-        var unit = new LowAgeCore.Unit(CoreTestData.Blueprint.Entities.Units.First(), player, Guid.NewGuid());
+        var unit = new LowAgeCore.Unit(TestBlueprints.Unit(), player, Guid.NewGuid());
         if (completed)
         {
             unit.Lifecycle.ForceCandidate();
@@ -40,7 +43,7 @@ public class LogicTests
 
     private static LowAgeCore.Tile Tile(TileId id)
     {
-        var grid = new TileGrid(Vector2Int.One, CoreTestData.Blueprint.Tiles);
+        var grid = new TileGrid(Vector2Int.One, TestContent.DefaultTiles);
         var tile = grid.AddGroundTile(Vector2Int.Zero, id);
         grid.SetPoint(new Point { Id = 1, Position = Vector2Int.Zero, HighGroundAscensionLevel = 0, IsHighGround = false });
         return tile;
@@ -50,8 +53,8 @@ public class LogicTests
     public void BehaviourCondition_ShouldCountTheTargetsBehaviours()
     {
         var unit = Unit(CoreTestData.Uee);
-        var buffId = BehaviourId.Shared.HighGroundBuff;
-        var buff = new LowAgeCore.Behaviour(CoreTestData.Blueprint.Behaviours.First(b => b.Id.Equals(buffId)));
+        var buffId = Buff.Id;
+        var buff = new LowAgeCore.Behaviour(Buff);
 
         Validate(new BehaviourCondition(ConditionFlag.Exists, buffId)).With([unit]).Handle().IsValid.Should().BeFalse();
 
@@ -74,7 +77,7 @@ public class LogicTests
         ValidationHandler.Validate([
                 new Validator([new Condition(ConditionFlag.TargetIsLowGround)]),
                 new Validator([new Condition(ConditionFlag.TargetIsCompleted)])
-            ], _resources, _research, CoreTestData.Blueprint)
+            ], _resources, _research, Content)
             .With([notCompleted]).Handle().Message.Should().Be("Target is not yet completed.");
     }
 
@@ -101,14 +104,14 @@ public class LogicTests
             new ResultValidator(new EffectId("search"), [new Condition(ConditionFlag.NoActorTargetsFound)])
         };
 
-        ValidationHandler.Validate(validators, _resources, _research, CoreTestData.Blueprint).Handle()
+        ValidationHandler.Validate(validators, _resources, _research, Content).Handle()
             .Message.Should().Be("Result could not be validated.");
 
-        ValidationHandler.Validate(validators, _resources, _research, CoreTestData.Blueprint)
+        ValidationHandler.Validate(validators, _resources, _research, Content)
             .With(new History(), _ => null).Handle()
             .Message.Should().Be("Result could not be validated: incorrect configuration.");
 
-        ValidationHandler.Validate(validators, _resources, _research, CoreTestData.Blueprint)
+        ValidationHandler.Validate(validators, _resources, _research, Content)
             .With(new History(), _ => [unit]).Handle().IsValid.Should().BeFalse("the search found an actor");
     }
 

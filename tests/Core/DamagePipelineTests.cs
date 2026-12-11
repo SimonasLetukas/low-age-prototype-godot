@@ -1,4 +1,5 @@
 using FluentAssertions;
+using LowAgeCommon;
 
 namespace LowAgeTests.Core;
 
@@ -21,10 +22,8 @@ public class DamagePipelineTests
         if (meleeAttack > 0)
             stats.Add(new Data.AttackStat("Claw", meleeAttack, AttackType.Melee, 1, 1));
 
-        var blueprint = CoreTestData.Blueprint.Entities.Units.First();
-        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), blueprint.DisplayName, blueprint.Description,
-            blueprint.Sprite!, blueprint.CenterOffset, stats, blueprint.OriginalFaction, blueprint.ActorAttributes,
-            blueprint.Abilities, blueprint.Size);
+        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), "test-unit", "", "", Vector2Int.Zero, stats,
+            FactionId.Uee, [], [], 1);
         return new LowAgeCore.Unit(unitBlueprint, player, Guid.NewGuid());
     }
 

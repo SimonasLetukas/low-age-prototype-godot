@@ -10,11 +10,10 @@ using Ability = LowAgeCore.Ability;
 /// </summary>
 public class ActorBirthTests
 {
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
+    private readonly ResourceLedger _resources = new(TestContent.Default, [CoreTestData.Uee]);
     private readonly EntityRegistry _registry = new();
 
-    private static Data.Structure StructureWithHealth() => CoreTestData.Blueprint.Entities.Structures.First(s =>
-        s.Statistics.OfType<Data.CombatStat>().Any(stat => stat.CombatType.Equals(StatType.Health)));
+    private static Data.Structure StructureWithHealth() => TestBlueprints.Structure(health: 10);
 
     private (LowAgeCore.Actor Actor, Buildable<Ability> Progress) BeingBuilt()
     {

@@ -8,9 +8,13 @@ repo). Pathfinding libraries have their own test projects under `pathfinding/`.
 
 ### 1. Pure .NET tests (default, fast)
 
-Core rules (`core/`) are tested here directly, without Godot — prefer this for new rule logic. `tests/Core/CoreTestData`
-provides the real content data (`data/data.json`, located via the test's source path because the test output is
-outside the repository) and sample players; see `ResourceLedgerTests` for the style. Server-side rules are only
+Core rules (`core/`) are tested here directly, without Godot — prefer this for new rule logic. Tests build the
+content they need instead of reading the real content: `tests/Core/TestContent` assembles a data `Blueprint` from what
+a test declares (plus default tiles, scraps/celestium and the test players' factions), `TestBlueprints` creates units
+and structures with neutral defaults (a test states the values it relies on), and `CoreTestData` provides the sample
+players; see `ResourceLedgerTests` or `GameApplyTests` for the style. Only `RealContentTests` reads `data/data.json`
+(located via the test's source path because the test output is outside the repository), to check that the real
+content loads, its references exist and every definition creates its core object. Server-side rules are only
 covered here (the save replay runs the client path): e.g. `TurnCoordinatorTests` for the server's phase coordination.
 
 ```powershell

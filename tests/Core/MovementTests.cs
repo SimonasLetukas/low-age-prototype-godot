@@ -20,7 +20,7 @@ public class MovementTests
             [-2] = 1f }
     };
 
-    private readonly TileGrid _grid = new(new Vector2Int(5, 5), CoreTestData.Blueprint.Tiles);
+    private readonly TileGrid _grid = new(new Vector2Int(5, 5), TestContent.DefaultTiles);
 
     private Tile At(int x, int y, int terrain = Plain, bool highGround = false)
     {
@@ -43,10 +43,8 @@ public class MovementTests
             new Data.CombatStat(10, true, StatType.Health),
             new Data.CombatStat(movement, true, StatType.Movement, allowsOverflow: true),
         ];
-        var blueprint = CoreTestData.Blueprint.Entities.Units.First();
-        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), blueprint.DisplayName, blueprint.Description,
-            blueprint.Sprite!, blueprint.CenterOffset, stats, blueprint.OriginalFaction, blueprint.ActorAttributes,
-            blueprint.Abilities, 1);
+        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), "test-unit", "", "", Vector2Int.Zero, stats,
+            FactionId.Uee, [], [], 1);
         return new LowAgeCore.Unit(unitBlueprint, CoreTestData.Uee, Guid.NewGuid());
     }
 

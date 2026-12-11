@@ -13,7 +13,7 @@ public class ActiveAbilityLifecycleTests
     private const int LocalPlayer = 1;
     private const int OtherPlayer = 2;
 
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Revelators]);
+    private readonly ResourceLedger _resources = new(TestContent.Default, [CoreTestData.Revelators]);
     private readonly List<BuildFocus> _queue = [];
     private readonly FakeHost _host;
     private bool _loading;

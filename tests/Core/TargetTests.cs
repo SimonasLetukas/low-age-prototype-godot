@@ -14,10 +14,10 @@ public class TargetTests
 {
     private static readonly EffectId Hit = new("test-hit");
 
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee,
+    private readonly ResourceLedger _resources = new(TestContent.Default, [CoreTestData.Uee,
         CoreTestData.Revelators]);
     private readonly EntityRegistry _registry = new();
-    private readonly TileGrid _grid = new(new Vector2Int(5, 5), CoreTestData.Blueprint.Tiles);
+    private readonly TileGrid _grid = new(new Vector2Int(5, 5), TestContent.DefaultTiles);
     private readonly Mock<IEffectHost> _host = new();
     private readonly EffectContext _effects;
     private Player _perspective = CoreTestData.Uee;
@@ -26,9 +26,9 @@ public class TargetTests
     {
         var content = new Blueprint
         {
-            Behaviours = CoreTestData.Blueprint.Behaviours,
-            Abilities = CoreTestData.Blueprint.Abilities,
-            Tiles = CoreTestData.Blueprint.Tiles,
+            Behaviours = [],
+            Abilities = [],
+            Tiles = TestContent.DefaultTiles,
             Effects = [new Data.Damage(Hit, DamageType.Melee, new Data.Amount(3), target: Location.Entity)]
         };
         foreach (var position in IterateVector2Int.Positions(new Vector2Int(5, 5)))
@@ -40,14 +40,14 @@ public class TargetTests
         _effects = new EffectContext
         {
             Content = content, Resources = _resources,
-            Research = new ResearchState(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators]),
+            Research = new ResearchState(TestContent.Default, [CoreTestData.Uee, CoreTestData.Revelators]),
             Entities = _registry, Tiles = _grid, MapSize = new Vector2Int(5, 5), Host = _host.Object
         };
     }
 
     private LowAgeCore.Unit Place(Player player, int x, int y)
     {
-        var unit = (LowAgeCore.Unit)_registry.Create(CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1),
+        var unit = (LowAgeCore.Unit)_registry.Create(TestBlueprints.Unit(),
             player, Guid.NewGuid());
         unit.PrimaryPosition = new Vector2Int(x, y);
         unit.ForceCandidate(unit.PrimaryPosition, 1);

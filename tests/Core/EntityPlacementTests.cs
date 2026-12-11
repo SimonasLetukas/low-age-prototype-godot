@@ -12,9 +12,26 @@ using Tile = LowAgeCore.Tile;
 /// </summary>
 public class EntityPlacementTests
 {
-    private readonly TileGrid _grid = new(new Vector2Int(3, 1), CoreTestData.Blueprint.Tiles);
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
-    private readonly ResearchState _research = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
+    private readonly TileGrid _grid = new(new Vector2Int(3, 1), TestContent.DefaultTiles);
+    /// <summary>A unit in production: placed on low ground, not on mountains.</summary>
+    private static readonly Data.Buildable InProduction = new(new BehaviourId("test-in-production"), "", "", "",
+        placementValidators:
+        [
+            new Validator([new Condition(ConditionFlag.TargetIsLowGround)]),
+            new Validator([new TileCondition(ConditionFlag.DoesNotExist, TileId.Mountains)])
+        ],
+        maximumHelpers: 1);
+
+    private static readonly Data.Unit UnitBlueprint = TestBlueprints.Unit();
+    private static readonly Data.Structure StructureBlueprint = TestBlueprints.Structure();
+    private static readonly Blueprint Content = new TestContent()
+        .With(InProduction)
+        .With(UnitBlueprint)
+        .With(StructureBlueprint)
+        .Build();
+
+    private readonly ResourceLedger _resources = new(Content, [CoreTestData.Uee]);
+    private readonly ResearchState _research = new(Content, [CoreTestData.Uee]);
 
     public EntityPlacementTests()
     {
@@ -30,17 +47,14 @@ public class EntityPlacementTests
 
     private LowAgeCore.Unit UnitInProduction()
     {
-        var unit = (LowAgeCore.Unit)new EntityRegistry().Create(CoreTestData.Blueprint.Entities.Units.First(),
-            CoreTestData.Uee, Guid.NewGuid());
-        var buildable = (Data.Buildable)CoreTestData.Blueprint.Behaviours
-            .First(b => b.Id.Equals(BehaviourId.Shared.UnitInProductionBuildable));
-        unit.ApplyBehaviour(new Buildable<object>(buildable, _resources), null, false);
+        var unit = (LowAgeCore.Unit)new EntityRegistry().Create(UnitBlueprint, CoreTestData.Uee, Guid.NewGuid());
+        unit.ApplyBehaviour(new Buildable<object>(InProduction, _resources), null, false);
         return unit;
     }
 
     private bool Validity(LowAgeCore.Entity entity, Tile? tile, bool requiresTargetTiles = false)
         => entity.DeterminePlacementValidity([tile], requiresTargetTiles, false, _resources, _research,
-            CoreTestData.Blueprint);
+            Content);
 
     [Fact]
     public void Create_ShouldBuildTheEntityOfTheBlueprintType_AndAddIt()
@@ -50,7 +64,7 @@ public class EntityPlacementTests
         registry.Added += added.Add;
         var id = Guid.NewGuid();
 
-        var created = registry.Create(CoreTestData.Blueprint.Entities.Structures.First(), CoreTestData.Uee, id);
+        var created = registry.Create(StructureBlueprint, CoreTestData.Uee, id);
 
         created.Should().BeOfType<LowAgeCore.Structure>();
         created.InstanceId.Should().Be(id);

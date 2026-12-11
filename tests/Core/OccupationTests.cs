@@ -9,7 +9,7 @@ namespace LowAgeTests.Core;
 /// </summary>
 public class OccupationTests
 {
-    private readonly TileGrid _grid = new(new Vector2Int(4, 4), CoreTestData.Blueprint.Tiles);
+    private readonly TileGrid _grid = new(new Vector2Int(4, 4), TestContent.DefaultTiles);
 
     public OccupationTests()
     {
@@ -22,7 +22,7 @@ public class OccupationTests
     }
 
     private static LowAgeCore.Unit Unit(Vector2Int at) =>
-        new(CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1), CoreTestData.Uee, Guid.NewGuid())
+        new(TestBlueprints.Unit(vision: 4), CoreTestData.Uee, Guid.NewGuid())
         {
             PrimaryPosition = at
         };

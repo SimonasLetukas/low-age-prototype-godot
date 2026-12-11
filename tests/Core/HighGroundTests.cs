@@ -16,14 +16,14 @@ public class HighGroundTests
     private static Team Enemies => CoreTestData.Revelators.Team;
 
     private static LowAgeCore.Unit Unit(Player player, Vector2Int at) =>
-        new(CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1), player, Guid.NewGuid())
+        new(TestBlueprints.Unit(), player, Guid.NewGuid())
         {
             PrimaryPosition = at
         };
 
     private static LowAgeCore.Structure Structure(Vector2Int at)
     {
-        var blueprint = CoreTestData.Blueprint.Entities.Structures.First(s => s.Size.X >= 2 && s.Size.Y >= 2);
+        var blueprint = TestBlueprints.Structure(size: new Vector2Int(2, 2));
         return new LowAgeCore.Structure(blueprint, CoreTestData.Uee, Guid.NewGuid()) { PrimaryPosition = at };
     }
 

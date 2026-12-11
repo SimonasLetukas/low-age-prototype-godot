@@ -18,7 +18,7 @@ public class TileGridTests
 
     private static TileGrid Grass(int size)
     {
-        var grid = new TileGrid(new Vector2Int(size, size), CoreTestData.Blueprint.Tiles);
+        var grid = new TileGrid(new Vector2Int(size, size), TestContent.DefaultTiles);
         foreach (var position in IterateVector2Int.Positions(new Vector2Int(size, size)))
         {
             grid.AddGroundTile(position, TileId.Grass);
@@ -28,7 +28,7 @@ public class TileGridTests
     }
 
     private static LowAgeCore.Unit Unit(Player player) =>
-        new(CoreTestData.Blueprint.Entities.Units.First(), player, Guid.NewGuid());
+        new(TestBlueprints.Unit(), player, Guid.NewGuid());
 
     [Fact]
     public void GetTile_ShouldFindGroundTiles_AndNothingOutsideTheMap()
@@ -118,7 +118,7 @@ public class TileGridTests
     [Fact]
     public void AddVision_WithLineOfSight_ShouldBeBlockedByMountains()
     {
-        var sut = new TileGrid(new Vector2Int(7, 1), CoreTestData.Blueprint.Tiles);
+        var sut = new TileGrid(new Vector2Int(7, 1), TestContent.DefaultTiles);
         for (var x = 0; x < 7; x++)
         {
             var position = new Vector2Int(x, 0);

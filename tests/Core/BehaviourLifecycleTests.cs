@@ -1,4 +1,5 @@
 using FluentAssertions;
+using LowAgeCommon;
 using EndsAt = LowAgeData.EndsAt;
 
 namespace LowAgeTests.Core;
@@ -20,10 +21,8 @@ public class BehaviourLifecycleTests
             new Data.CombatStat(10, true, StatType.Health),
             new Data.CombatStat(4, false, StatType.Vision),
         ];
-        var blueprint = CoreTestData.Blueprint.Entities.Units.First();
-        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), blueprint.DisplayName, blueprint.Description,
-            blueprint.Sprite!, blueprint.CenterOffset, stats, blueprint.OriginalFaction, blueprint.ActorAttributes,
-            blueprint.Abilities, blueprint.Size);
+        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), "test-unit", "", "", Vector2Int.Zero, stats,
+            FactionId.Uee, [], [], 1);
         return new LowAgeCore.Unit(unitBlueprint, CoreTestData.Uee, Guid.NewGuid());
     }
 

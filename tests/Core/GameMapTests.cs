@@ -13,7 +13,8 @@ public class GameMapTests
 {
     private const int Size = 6;
 
-    private readonly Game _game = new(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators],
+    private readonly Game _game = new(new TestContent().With(TestBlueprints.Unit(vision: 4)).Build(), 
+        [CoreTestData.Uee, CoreTestData.Revelators],
         CoreTestData.Uee);
     private readonly GameMap _sut;
 
@@ -26,7 +27,7 @@ public class GameMapTests
     }
 
     private LowAgeCore.Unit Unit(Player player, Vector2Int at) =>
-        new(CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1), player, Guid.NewGuid())
+        new(TestBlueprints.Unit(vision: 4), player, Guid.NewGuid())
         {
             PrimaryPosition = at
         };
@@ -61,7 +62,7 @@ public class GameMapTests
     public void HighGround_ShouldCreateHighGroundTiles_AndNotifyTheViews()
     {
         var structure = new LowAgeCore.Structure(
-            CoreTestData.Blueprint.Entities.Structures.First(s => s.Size.X >= 2 && s.Size.Y >= 2),
+            TestBlueprints.Structure(size: new Vector2Int(2, 2)),
             CoreTestData.Uee, Guid.NewGuid()) { PrimaryPosition = new Vector2Int(1, 1) };
         var highGround = new LowAgeCore.HighGround(new Data.HighGround(new BehaviourId("test-high-ground"), "", "",
             "", [new HighGroundArea(new Area(Vector2Int.Zero, Vector2Int.One), new Vector2Int(0, 5))]));

@@ -35,10 +35,11 @@ public class EffectChainTests
     private static readonly EffectId Burst = new("test-burst");
     private static readonly EffectId Mark = new("test-mark");
     private static readonly EffectId Lose = new("test-lose");
+    private static readonly Data.Buff Marked = new(new BehaviourId("test-marked"), "", "", "");
 
     private readonly FakeHost _host = new();
     private readonly EntityRegistry _registry = new();
-    private readonly TileGrid _grid = new(new Vector2Int(9, 9), CoreTestData.Blueprint.Tiles);
+    private readonly TileGrid _grid = new(new Vector2Int(9, 9), TestContent.DefaultTiles);
     private readonly EffectContext _context;
     private int _nextToken = 1;
 
@@ -46,16 +47,16 @@ public class EffectChainTests
     {
         var content = new Blueprint
         {
-            Behaviours = CoreTestData.Blueprint.Behaviours,
-            Abilities = CoreTestData.Blueprint.Abilities,
-            Tiles = CoreTestData.Blueprint.Tiles,
+            Behaviours = [Marked],
+            Abilities = [],
+            Tiles = TestContent.DefaultTiles,
             Effects =
             [
                 new Data.Damage(Hit, DamageType.Melee, new Data.Amount(3), target: Location.Entity),
                 new Data.Heal(Mend, StatType.Health, new Data.Amount(2), target: Location.Self),
                 new Data.Search(Burst, new Circle(1), SearchHeight.OnlyLowGround,
                     [new SpecificFlag(FilterFlag.Enemy)], effects: [Hit, Mark], target: Location.Self),
-                new Data.ApplyBehaviour(Mark, [BehaviourId.Shared.HighGroundBuff], target: Location.Entity),
+                new Data.ApplyBehaviour(Mark, [Marked.Id], target: Location.Entity),
                 new Data.ModifyPlayer(Lose, Location.Self, [PlayerModificationFlag.GameLost]),
             ]
         };
@@ -66,18 +67,18 @@ public class EffectChainTests
                 HighGroundAscensionLevel = 0, IsHighGround = false });
         }
 
-        var resources = new ResourceLedger(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators]);
+        var resources = new ResourceLedger(TestContent.Default, [CoreTestData.Uee, CoreTestData.Revelators]);
         _context = new EffectContext
         {
             Content = content, Resources = resources,
-            Research = new ResearchState(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators]),
+            Research = new ResearchState(TestContent.Default, [CoreTestData.Uee, CoreTestData.Revelators]),
             Entities = _registry, Tiles = _grid, MapSize = new Vector2Int(9, 9), Host = _host
         };
     }
 
     private LowAgeCore.Unit Place(Player player, int x, int y)
     {
-        var unit = new LowAgeCore.Unit(CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1), player,
+        var unit = new LowAgeCore.Unit(TestBlueprints.Unit(), player,
             Guid.NewGuid()) { CreationToken = _nextToken++, PrimaryPosition = new Vector2Int(x, y) };
         _registry.Add(unit);
         _grid.GetTile(unit.PrimaryPosition, false)!.AddOccupant(unit);
@@ -150,7 +151,7 @@ public class EffectChainTests
         chain.Last.FoundTargets.Should().Equal(enemyNear);
         _host.Log.Should().Equal(
             "damage 3 to 2 from 1 sim False",
-            "behaviours behaviour-shared-high-ground-buff on 2 origin 1");
+            "behaviours test-marked on 2 origin 1");
     }
 
     [Fact]

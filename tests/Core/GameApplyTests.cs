@@ -11,8 +11,33 @@ using Game = LowAgeCore.Game;
 [Collection(SharedRandomCollection.Name)]
 public class GameApplyTests
 {
-    private readonly Game _sut = new(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators],
-        CoreTestData.Uee);
+    private static readonly Data.Passive Passive = new(new AbilityId("test-passive"), "", "", null);
+    private static readonly Data.Instant Instant = new(new AbilityId("test-instant"), TurnPhase.Planning, "", "", "",
+        []);
+    private static readonly Data.Unit Plain = TestBlueprints.Unit("test-plain", vision: 4);
+    private static readonly Data.Unit WithPassive = TestBlueprints.Unit("test-with-passive", abilities: [Passive.Id]);
+    private static readonly Data.Unit WithInstant = TestBlueprints.Unit("test-with-instant", initiative: 5,
+        abilities: [Instant.Id]);
+    private static readonly Data.Structure Big = TestBlueprints.Structure("test-big", size: new Vector2Int(2, 2));
+
+    /// <summary>Starting entities are placed on unoccupied low ground (like the real starting buildable).</summary>
+    private static readonly Data.Buildable StartingBuildable = new(BehaviourId.Shared.StartingEntityBuildable, "",
+        "", "", placementValidators:
+        [
+            new Validator([new Condition(ConditionFlag.TargetIsUnoccupied)]),
+            new Validator([new Condition(ConditionFlag.TargetIsLowGround)])
+        ]);
+
+    private static readonly Blueprint Content = new TestContent()
+        .With(Passive, Instant)
+        .With(Plain, WithPassive, WithInstant)
+        .With(Big)
+        .With(StartingBuildable)
+        .With(new Data.Faction(FactionId.Uee, "", "", [ResourceId.Scraps, ResourceId.Celestium], 
+            [Plain.Id, Big.Id]))
+        .Build();
+
+    private readonly Game _sut = new(Content, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
     private const int MapSize = 8;
     private readonly FakeHost _host = new();
     private readonly FakeMapView _view = new();
@@ -30,7 +55,7 @@ public class GameApplyTests
     [Fact]
     public void MapCreated_ShouldCreateTheMap_LetTheHostShowIt_ThenInitializeIt()
     {
-        var game = new Game(CoreTestData.Blueprint, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
+        var game = new Game(Content, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
         var host = new FakeHost();
         var tilesAddedBeforeTheHostKnew = -1;
         host.MapCreated = () => tilesAddedBeforeTheHostKnew = game.Map!.Grid.GetTile(Vector2Int.Zero, false) is null 
@@ -53,10 +78,8 @@ public class GameApplyTests
             new Data.CombatStat(3, true, StatType.Movement)];
         if (meleeAttack > 0)
             stats.Add(new Data.AttackStat("Claw", meleeAttack, AttackType.Melee, 1, 1));
-        var blueprint = CoreTestData.Blueprint.Entities.Units.First();
-        var unit = (LowAgeCore.Unit)_sut.Entities.Create(new Data.Unit(new UnitId("test-unit"), blueprint.DisplayName,
-            blueprint.Description, blueprint.Sprite!, blueprint.CenterOffset, stats, blueprint.OriginalFaction,
-            blueprint.ActorAttributes, blueprint.Abilities, 1), player, Guid.NewGuid());
+        var unit = (LowAgeCore.Unit)_sut.Entities.Create(new Data.Unit(new UnitId("test-unit"), "test-unit", "", "",
+            Vector2Int.Zero, stats, FactionId.Uee, [], [], 1), player, Guid.NewGuid());
         unit.IsOnHighGround = onHighGround;
         unit.ForceCandidate(at ?? Vector2Int.Zero, 1);
         unit.TryPlace();
@@ -96,7 +119,7 @@ public class GameApplyTests
     [Fact]
     public void PlanningPhaseEnded_ShouldDestroyTheCancelledCandidates_AndEndThePhase()
     {
-        var candidate = (LowAgeCore.Unit)_sut.Entities.Create(CoreTestData.Blueprint.Entities.Units.First(),
+        var candidate = (LowAgeCore.Unit)_sut.Entities.Create(Plain,
             CoreTestData.Uee, Guid.NewGuid());
         candidate.ForceCandidate(Vector2Int.Zero, 1);
         var placed = PlacedUnit(CoreTestData.Uee);
@@ -125,7 +148,7 @@ public class GameApplyTests
     [Fact]
     public void PhaseStarted_ShouldRestoreTheMovementOfTheGamesUnits_UntilTheyAreDetached()
     {
-        var unit = (LowAgeCore.Unit)_sut.CreateEntity(CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1),
+        var unit = (LowAgeCore.Unit)_sut.CreateEntity(Plain,
             CoreTestData.Uee, Guid.NewGuid(), []);
         unit.Movement.Apply(Change.SetCurrent, 0);
 
@@ -143,9 +166,7 @@ public class GameApplyTests
     [Fact]
     public void AttachedAbility_ShouldRequestItsExecutionThroughTheGame()
     {
-        var actor = (LowAgeCore.Actor)_sut.CreateEntity(CoreTestData.Blueprint.Entities.Units
-            .First(u => u.Abilities.Any(id => CoreTestData.Blueprint.Abilities.Any(a => a.Id.Equals(id) 
-                && a is Data.Passive))), CoreTestData.Uee, Guid.NewGuid(), []);
+        var actor = (LowAgeCore.Actor)_sut.CreateEntity(WithPassive, CoreTestData.Uee, Guid.NewGuid(), []);
         var passive = actor.Abilities.OfType<LowAgeCore.Passive>().First();
         var requested = new List<IGameEvent>();
         _sut.EventRequested += requested.Add;
@@ -214,8 +235,7 @@ public class GameApplyTests
     {
         var requests = new List<EntityPlacedRequestEvent>();
         _sut.EventRequested += gameEvent => requests.Add((EntityPlacedRequestEvent)gameEvent);
-        var startingEntities = CoreTestData.Blueprint.Factions.First(f => f.Id.Equals(CoreTestData.Uee.Faction))
-            .StartingEntities;
+        var startingEntities = Content.Factions.First(f => f.Id.Equals(CoreTestData.Uee.Faction)).StartingEntities;
 
         _sut.PlaceStartingEntities(new Area(new Vector2Int(0, 0), new Vector2Int(4, 4)));
 
@@ -236,8 +256,7 @@ public class GameApplyTests
     [Fact]
     public void ActorsSortedByInitiative_ShouldSkipActorsWorkingOnPlanningAbilitiesThatConsumeTheAction()
     {
-        var blueprint = CoreTestData.Blueprint.Entities.Units.First(u => u.Abilities.Count > 0 
-            && new LowAgeCore.Unit(u, CoreTestData.Uee, Guid.NewGuid()).Stats.HasInitiative);
+        var blueprint = WithInstant;
         List<LowAgeCore.Actor> actors = [];
         for (var i = 0; i < 2; i++)
         {
@@ -308,8 +327,7 @@ public class GameApplyTests
     [Fact]
     public void DestroyingHighGround_ShouldDropTheUnitsOnIt_WithFallDamage_BeforeTheHighGroundGoes()
     {
-        var structure = _sut.Entities.Create(CoreTestData.Blueprint.Entities.Structures
-            .First(s => s.Size.X >= 2 && s.Size.Y >= 2), CoreTestData.Uee, Guid.NewGuid());
+        var structure = _sut.Entities.Create(Big, CoreTestData.Uee, Guid.NewGuid());
         structure.ForceCandidate(new Vector2Int(1, 1), 1);
         structure.TryPlace();
         structure.ApplyBehaviour(new LowAgeCore.HighGround(new Data.HighGround(new BehaviourId("test-high-ground"), 
@@ -333,7 +351,7 @@ public class GameApplyTests
     [Fact]
     public void CancelCandidate_ShouldDestroyThePlayersCandidate_AndRequestTheCancellationOnce()
     {
-        var blueprint = CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1);
+        var blueprint = Plain;
         var own = _sut.CreateEntity(blueprint, CoreTestData.Uee, Guid.NewGuid(), []);
         own.ForceCandidate(new Vector2Int(2, 2), 1);
         var others = _sut.CreateEntity(blueprint, CoreTestData.Revelators, Guid.NewGuid(), []);
@@ -413,7 +431,7 @@ public class GameApplyTests
     [Fact]
     public void EntityPlaced_ShouldCreateAnotherPlayersEntity_FaceItsRotation_AndPlaceIt()
     {
-        var blueprint = CoreTestData.Blueprint.Entities.Units.First(u => u.Size == 1);
+        var blueprint = Plain;
         var instanceId = Guid.NewGuid();
 
         _sut.Apply(new EntityPlacedResponseEvent
@@ -477,13 +495,7 @@ public class GameApplyTests
         }, _host);
         _host.Log.Should().BeEmpty("an unknown ability is skipped without acknowledgement");
 
-        var activeAbilityIds = CoreTestData.Blueprint.Abilities
-            .Where(a => a is Data.Instant or Data.Target or Data.Build or Data.Research)
-            .Select(a => a.Id)
-            .ToList();
-        unit.PopulateAbilities(CoreTestData.Blueprint.Entities.Units
-                .First(u => u.Abilities.Any(activeAbilityIds.Contains)).Abilities,
-            CoreTestData.Blueprint, new AbilityServices
+        unit.PopulateAbilities(WithInstant.Abilities, Content, new AbilityServices
             {
                 Resources = _sut.Resources, Research = _sut.Research, CurrentPhase = () => _sut.Turns.CurrentPhase,
                 Effects = () => throw new InvalidOperationException("Not executed in this test."),

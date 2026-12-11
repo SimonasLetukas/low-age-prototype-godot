@@ -11,8 +11,18 @@ using Ability = LowAgeCore.Ability;
 /// </summary>
 public class AbilityTests
 {
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Revelators]);
-    private readonly ResearchState _research = new(CoreTestData.Blueprint, [CoreTestData.Revelators]);
+    private static readonly Data.ResearchDefinition PoisonedSlits = new(new ResearchId("test-poisoned-slits"),
+        "Poisoned Slits", "", FactionId.Revelators, "");
+
+    /// <summary>Revelators start with 3 scraps; the research needed below exists.</summary>
+    private static readonly Blueprint Content = new TestContent()
+        .With(new Data.Faction(FactionId.Revelators, "", "", [ResourceId.Scraps, ResourceId.Celestium], [],
+            [new Payment(ResourceId.Scraps, 3)]))
+        .With(PoisonedSlits)
+        .Build();
+
+    private readonly ResourceLedger _resources = new(Content, [CoreTestData.Revelators]);
+    private readonly ResearchState _research = new(Content, [CoreTestData.Revelators]);
 
     private Ability Create(EndsAt? cooldown = null, IList<Payment>? cost = null) => new(
         new Data.Instant(new AbilityId("test-ability"), TurnPhase.Action, "Test", "", "", [],
@@ -114,7 +124,7 @@ public class AbilityTests
     {
         var result = new AbilityValidator.PlayerHasResearch
         {
-            Player = CoreTestData.Revelators, ResearchNeeded = [ResearchId.Revelators.PoisonedSlits],
+            Player = CoreTestData.Revelators, ResearchNeeded = [PoisonedSlits.Id],
             Research = _research
         }.Validate();
 

@@ -9,8 +9,7 @@ namespace LowAgeTests.Core;
 [Collection(SharedRandomCollection.Name)]
 public class EntityRegistryTests
 {
-    private static Data.Unit UnitWithInitiative() => CoreTestData.Blueprint.Entities.Units.First(u =>
-        u.Statistics.OfType<Data.CombatStat>().Any(s => s.CombatType.Equals(StatType.Initiative)));
+    private static Data.Unit UnitWithInitiative() => TestBlueprints.Unit(initiative: 5);
 
     private static LowAgeCore.Unit CompletedUnit(Player player, int creationToken)
     {

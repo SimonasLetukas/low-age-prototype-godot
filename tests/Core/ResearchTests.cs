@@ -9,15 +9,18 @@ using Research = LowAgeCore.Research;
 /// </summary>
 public class ResearchTests
 {
-    private static readonly ResearchId Slits = ResearchId.Revelators.PoisonedSlits;
+    private static readonly Data.ResearchDefinition Definition = new(new ResearchId("test-poisoned-slits"),
+        "Poisoned Slits", "", FactionId.Revelators, "");
+    private static readonly ResearchId Slits = Definition.Id;
+    private static readonly Blueprint Content = new TestContent().With(Definition).Build();
 
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Revelators]);
-    private readonly ResearchState _research = new(CoreTestData.Blueprint, [CoreTestData.Revelators]);
+    private readonly ResourceLedger _resources = new(Content, [CoreTestData.Revelators]);
+    private readonly ResearchState _research = new(Content, [CoreTestData.Revelators]);
     private TurnPhase _phase = TurnPhase.Planning;
 
     private Research Create()
     {
-        var owner = new LowAgeCore.Unit(CoreTestData.Blueprint.Entities.Units.First(), CoreTestData.Revelators,
+        var owner = new LowAgeCore.Unit(TestBlueprints.Unit(faction: FactionId.Revelators), CoreTestData.Revelators,
             Guid.NewGuid());
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);
