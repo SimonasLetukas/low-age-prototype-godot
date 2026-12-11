@@ -42,25 +42,33 @@ public class CombatTests : GameTestBed
     }
 
     [Fact]
-    public void RequestAttack_ShouldRequestAValidAttack_AndRejectSameTeamTargetsOrMissingActions()
+    public void RequestAttack_ShouldRequestAValidAttack_AndRejectOtherTurns_SameTeam_OutOfRangeOrMissingActions()
     {
-        var attacker = PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
-        var enemy = PlacedUnit(CoreTestData.Revelators);
-        var ally = PlacedUnit(CoreTestData.Uee);
+        var attacker = PlacedUnit(CoreTestData.Uee, meleeAttack: 3, at: new Vector2Int(2, 2));
+        var enemy = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(3, 2));
+        var farEnemy = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(6, 6));
+        var ally = PlacedUnit(CoreTestData.Uee, at: new Vector2Int(2, 3));
         var requested = new List<IGameEvent>();
         Sut.EventRequested += requested.Add;
 
         Sut.LocalPlayer!.RequestAttack(attacker, enemy, AttackType.Melee).Message.Should().Be("It is not your turn!");
         StartActionOf(attacker);
-        Sut.LocalPlayer!.RequestAttack(attacker, ally, AttackType.Melee).Message.Should().Be("Target cannot be on the same team!");
-        Sut.LocalPlayer!.RequestAttack(attacker, enemy, AttackType.Ranged).Message.Should()
-            .Be($"This unit has no action for a {AttackType.Ranged} attack.");
+        Sut.LocalPlayer.RequestAttack(attacker, ally, AttackType.Melee).Message.Should()
+            .Be("Target cannot be on the same team!");
+        Sut.LocalPlayer.RequestAttack(attacker, farEnemy, AttackType.Melee).Message.Should()
+            .Be("Invalid attack target.");
+        Sut.LocalPlayer.RequestAttack(attacker, enemy, AttackType.Ranged).Message.Should()
+            .Be("Invalid attack target.", "it has no ranged attack, so nothing is in its range");
         requested.Should().BeEmpty();
 
-        Sut.LocalPlayer!.RequestAttack(attacker, enemy, AttackType.Melee).IsValid.Should().BeTrue();
+        Sut.LocalPlayer.RequestAttack(attacker, enemy, AttackType.Melee).IsValid.Should().BeTrue();
         requested.Should().ContainSingle().Which.Should().BeOfType<EntityAttackedEvent>()
             .Which.Should().Match<EntityAttackedEvent>(e => e.SourceId == attacker.InstanceId 
                 && e.TargetId == enemy.InstanceId && e.AttackType.Equals(AttackType.Melee));
+
+        Sut.Apply((EntityAttackedEvent)requested.Single(), Host);
+        Sut.LocalPlayer.RequestAttack(attacker, enemy, AttackType.Melee).Message.Should()
+            .Be($"This unit has no action for a {AttackType.Melee} attack.");
     }
 
     [Fact]

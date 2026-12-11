@@ -431,12 +431,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			return;
 		
 		var size = unit.EntitySize.X;
-		var availablePoints = Pathfinding.GetAvailablePoints(
-			unit.EntityPrimaryPosition,
-			unit.Movement.CurrentAmount,
-			unit.IsOnHighGround,
-			unit.Player.Team,
-			size);
+		var availablePoints = Game.LocalPlayer!.GetMoveTargets(unit.Unit);
 		_tileMap.Elevatable.ClearAvailableTiles(false);
 		_tileMap.Elevatable.SetAvailableTiles(unit, availablePoints, size, false);
 		
@@ -544,12 +539,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (turn.IsValid is false)
 			return turn;
 		
-		if (_tileMap.Elevatable.IsCurrentlyAvailable(_focusedTile.CurrentTile) is false
-			|| Entities.SelectedEntity!.EntityPrimaryPosition.Equals(_focusedTile.CurrentTile!.Position))
+		// Only units have move targets (see Movement.GetMoveTargets)
+		if (Entities.SelectedEntity is not UnitNode selectedUnit || _focusedTile.CurrentTile is null)
 			return ValidationResult.Invalid("The target tile is outside of the available movement range.");
-		
-		if (Entities.SelectedEntity is not UnitNode selectedUnit)
-			return ValidationResult.Invalid("Movement is impossible!");
 
 		// TODO automatically move and melee attack enemy unit; ranged attacks are more tricky
 
@@ -774,13 +766,13 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			if (Entities.IsEntitySelected(unit))
 				return;
 			
-			var temporaryAvailablePoints = Pathfinding.GetAvailablePoints(
+			var temporaryAvailablePoints = Game.Movement.WhereItCanStand(unit.Unit, Pathfinding.GetAvailablePoints(
 				unit.EntityPrimaryPosition,
 				unit.Unit.Reach,
 				unit.IsOnHighGround,
 				unit.Player.Team,
 				unit.EntitySize.X,
-				true);
+				true));
 
 			// TODO also show target hovering tiles
 			_tileMap.Elevatable.SetAvailableTiles(unit, temporaryAvailablePoints, unit.EntitySize.X, true);

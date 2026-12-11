@@ -54,6 +54,9 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// <inheritdoc cref="Movement.GetAvailableMoves"/>
     public IList<MultipurposePathfinding.Point> GetAvailableMoves(Unit unit) => movement.GetAvailableMoves(unit);
 
+    /// <inheritdoc cref="Movement.GetMoveTargets"/>
+    public IList<MultipurposePathfinding.Point> GetMoveTargets(Unit unit) => movement.GetMoveTargets(unit);
+
     /// <inheritdoc cref="Movement.RequestMove"/>
     public ValidationResult RequestMove(Unit unit, MultipurposePathfinding.Point to)
     {

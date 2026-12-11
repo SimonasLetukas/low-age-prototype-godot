@@ -16,10 +16,18 @@ public sealed class Combat(GameWorld world)
         if (canBeTargeted.IsValid is false)
             return canBeTargeted;
 
+        if (IsInRange(source, target, attackType) is false)
+            return ValidationResult.Invalid("Invalid attack target.");
+
         return source.CanAttack(attackType)
             ? ValidationResult.Valid
             : ValidationResult.Invalid($"This unit has no action for a {attackType} attack.");
     }
+
+    /// <summary>The target stands on one of the tiles the source can attack with the attack type.</summary>
+    public bool IsInRange(Actor source, Entity target, AttackType attackType) => source
+        .GetAttackTargetTiles(attackType, world.RequiredMap)
+        .Any(tile => tile.GetOccupants().Contains(target));
 
     /// <summary>
     /// The actor attacks the target: if valid, its passives react to the attack (e.g. on-hit effects) and the attack

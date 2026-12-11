@@ -47,4 +47,20 @@ public class MovementTests : GameTestBed
         unit.ActionEconomy.Moved(3, false);
         Sut.LocalPlayer!.RequestMove(unit, target).Message.Should().Be("Can't move!");
     }
+
+    [Fact]
+    public void MoveTargets_ShouldBeReachablePoints_WhereTheUnitCanStand()
+    {
+        var unit = PlacedUnit(CoreTestData.Uee);
+        var enemy = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(1, 0));
+        StartActionOf(unit);
+
+        var targets = Sut.LocalPlayer!.GetMoveTargets(unit);
+
+        targets.Should().Contain(point => point.Position.Equals(new Vector2Int(0, 1)));
+        targets.Should().NotContain(point => point.Position.Equals(enemy.PrimaryPosition), "an enemy stands there");
+        var occupied = Sut.Map!.Grid.GetTile(enemy.PrimaryPosition, false)!.Point!;
+        Sut.LocalPlayer.RequestMove(unit, occupied).Message.Should()
+            .Be("The target tile is outside of the available movement range.");
+    }
 }

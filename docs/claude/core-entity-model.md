@@ -240,7 +240,7 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
       - ✔ C. what can be chosen: `BuildNode`/`ResearchNode.IsSelectableItemDisabled` (research needed,
         `Config.ResearchEnabled`, already researched), `AbilityButton` (research needed) → core queries on the
         abilities, the research switch as an `IGameOptions` option.
-      - D. where to move and attack: `ElevatableTiles.SetAvailableTiles` (`CanTileBeMovedOn`, dilation for the
+      - ✔ D. where to move and attack: `ElevatableTiles.SetAvailableTiles` (`CanTileBeMovedOn`, dilation for the
         unit's size), the attack type of a hovered tile (melee over ranged) → `Movement`/`Combat` queries the
         overlays draw.
       Staying in the UI: input, selection, drawing overlays and texts from core queries, animation gating.

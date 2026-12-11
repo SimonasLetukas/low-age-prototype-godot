@@ -508,6 +508,10 @@ Plan / status:
   - ✔ what can be chosen is core: `Build.IsSelectable`/`Research.IsSelectable` (not when research is played and the
     item needs research, nor when greyed out once it exists), `Ability.MissingResearch`; whether research is played
     is `IGameOptions.ResearchEnabled` (abilities get the options through `AbilityServices`).
+  - ✔ where to move and attack is core: `Movement.GetMoveTargets` (reachable points where the unit can stand,
+    `CanStandOn`; `WhereItCanStand` for the hover preview), checked by `RequestMove`; `Combat.IsInRange` (the target
+    stands on one of the attack's target tiles), checked by `ValidateAttack`. The overlays draw the core's points;
+    choosing melee or ranged stays the player's input.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:
