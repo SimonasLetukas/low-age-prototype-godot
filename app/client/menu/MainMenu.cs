@@ -47,7 +47,7 @@ public partial class MainMenu : Control
         _settings.FactionSelected += OnFactionSelectionSelected;
         _settings.Visible = false;
 
-        _gameVersion!.Text = Constants.GameVersion;
+        _gameVersion!.Text = Save.CurrentGameVersion;
         
         _currentlySelectedFaction = _factionSelection.GetSelectedFaction();
 

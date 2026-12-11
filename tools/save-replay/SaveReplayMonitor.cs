@@ -150,7 +150,7 @@ public partial class SaveReplayMonitor : Node
             Seconds = Math.Round(_elapsedSeconds, 2),
             Save.GameVersion,
             Save.DataHash,
-            CurrentGameVersion = Constants.GameVersion,
+            CurrentGameVersion = Save.CurrentGameVersion,
             CurrentDataHash = ContentData.Instance.BlueprintHash,
             Snapshot = snapshot,
             SnapshotError = snapshotError

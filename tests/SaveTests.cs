@@ -1,6 +1,5 @@
 using FluentAssertions;
 using LowAgeData;
-using Newtonsoft.Json;
 
 namespace LowAgeTests;
 
@@ -19,7 +18,7 @@ public class SaveTests
     [Fact]
     public void Deserialize_ShouldLoadSaveCreatedBeforeVersionInfo_WithNullVersionFields()
     {
-        var save = JsonConvert.DeserializeObject<Save>(SaveWithoutVersionInfo)!;
+        var save = Save.FromJson(SaveWithoutVersionInfo);
 
         save.GameId.Should().Be(Guid.Parse("5e18ba14-0000-0000-0000-000000000000"));
         save.Players[1].FactionId.Should().Be(FactionId.Revelators);
@@ -31,13 +30,13 @@ public class SaveTests
     [Fact]
     public void SerializeAndDeserialize_ShouldKeepVersionInfo_WhenRoundTripped()
     {
-        var save = JsonConvert.DeserializeObject<Save>(SaveWithoutVersionInfo)! with
+        var save = Save.FromJson(SaveWithoutVersionInfo) with
         {
             GameVersion = "v9.9.9",
             DataHash = "0123456789ab"
         };
 
-        var roundTripped = JsonConvert.DeserializeObject<Save>(JsonConvert.SerializeObject(save))!;
+        var roundTripped = Save.FromJson(save.ToJson());
 
         roundTripped.GameVersion.Should().Be("v9.9.9");
         roundTripped.DataHash.Should().Be("0123456789ab");

@@ -81,8 +81,7 @@ public partial class ServerGame : GameNode
         GD.Print($"{nameof(ServerGame)}.{nameof(UnpausePlayersAfterMapGeneration)}: all clients have loaded " +
                  $"without a saved game, starting map generation");
             
-        var mapFileLocation = _creator.Generate(_random);
-        MapLocation = mapFileLocation;
+        _creator.Generate(_random);
     }
 
     private void UnpausePlayersAfterLoadingSave()
@@ -135,9 +134,6 @@ public partial class ServerGame : GameNode
         {
             case ClientFinishedInitializingEvent clientFinishedInitializingEvent:
                 HandleEvent(clientFinishedInitializingEvent);
-                break;
-            case MapCreatedEvent mapCreatedEvent:
-                HandleEvent(mapCreatedEvent);
                 break;
             case InitializationCompletedEvent initializationCompletedEvent:
                 HandleEvent(initializationCompletedEvent);
@@ -197,11 +193,6 @@ public partial class ServerGame : GameNode
         
         GD.Print($"{nameof(ServerGame)}.{nameof(ClientFinishedInitializingEvent)}: still waiting for " +
                  $"{_notInitializedPlayers.Count} players to initialize");
-    }
-
-    private void HandleEvent(MapCreatedEvent mapCreatedEvent)
-    {
-        MapLocation = mapCreatedEvent.MapLocation;
     }
 
     private void HandleEvent(InitializationCompletedEvent initializationCompletedEvent)

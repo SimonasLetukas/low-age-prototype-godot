@@ -17,6 +17,9 @@ public class Game : IGameSession
     /// <summary>Set when the map is created.</summary>
     public Vector2Int MapSize { get; set; }
 
+    /// <summary>Where the map was read from (kept in saves); set when the map is created.</summary>
+    public string MapLocation { get; private set; } = "";
+
     /// <summary>The game's events in the order they are applied (and its loading state).</summary>
     public GameEventQueue Events { get; } = new();
 
@@ -93,6 +96,12 @@ public class Game : IGameSession
         Notifications = Notifications,
         Options = Options
     };
+
+    /// <summary>
+    /// Time to save the game (at the start of each planning phase, not while a save loads); the engine writes it
+    /// (<see cref="Save.Of"/>).
+    /// </summary>
+    public event Action SaveDue = delegate { };
 
     /// <summary>A new game event this peer sends (requests and acknowledgements; none while a save loads).</summary>
     public event Action<IGameEvent> EventRequested = delegate { };
@@ -183,6 +192,8 @@ public class Game : IGameSession
         LocalPlayer = perspective is null ? null : new LocalPlayer(perspective, world, Placement,
             Movement, Combat, Defeat, Vision);
 
+        Turns.PhaseStarted += OnPhaseStarted;
+
         // The turn flow's requests and acknowledgements are this peer's requests too
         Turns.PlanningPhaseEndRequested += SendRequest;
         Turns.PlanningPhaseEndResolved += SendRequest;
@@ -223,6 +234,7 @@ public class Game : IGameSession
         switch (gameEvent)
         {
             case MapCreatedEvent mapCreated:
+                MapLocation = mapCreated.MapLocation;
                 CreateMap(mapCreated.MapSize, host.MapView).StartingAreas = mapCreated.StartingPositions;
                 host.OnMapCreated(mapCreated);
                 Map!.Initialize(mapCreated.Tiles);
@@ -296,6 +308,12 @@ public class Game : IGameSession
     {
         if (LoadingSavedGame is false)
             EventRequested(gameEvent);
+    }
+
+    private void OnPhaseStarted(int turn, TurnPhase phase)
+    {
+        if (phase.Equals(TurnPhase.Planning) && LoadingSavedGame is false)
+            SaveDue();
     }
 
     /// <summary>An added entity listens to the game.</summary>

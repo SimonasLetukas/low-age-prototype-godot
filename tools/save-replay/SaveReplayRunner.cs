@@ -53,8 +53,7 @@ public partial class SaveReplayRunner : Node
             using var file = FileAccess.Open(savePath, FileAccess.ModeFlags.Read);
             if (file is null)
                 throw new InvalidOperationException($"Could not open '{savePath}': {FileAccess.GetOpenError()}.");
-            save = JsonConvert.DeserializeObject<Save>(file.GetAsText())
-                   ?? throw new InvalidOperationException("Save deserialized to null.");
+            save = Save.FromJson(file.GetAsText());
         }
         catch (Exception e)
         {

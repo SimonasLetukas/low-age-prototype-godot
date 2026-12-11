@@ -83,7 +83,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    `GameEventTypeBinder` allowlist, stable names without assembly) → `init` properties, `required` where appropriate,
    `Guid Id { get; init; } = Guid.NewGuid()`.
    **Any change to an existing event's shape (added/removed/renamed field or type) must bump
-   `Constants.GameVersion`** — saves record the game version (plus a `data.json` hash) they were created with.
+   `Save.CurrentGameVersion`** — saves record the game version (plus a `data.json` hash) they were created with.
 5. **Game services come from the per-game `GameContext`** (`app/shared/game/context/`), passed explicitly — there is
    no global service locator (`GlobalRegistry` was removed 2026-12-06). Entities get it from `Entities` when created
    (`EntityNode.Context`); abilities, behaviours and effect chains use their owner's (`Context` properties); helpers

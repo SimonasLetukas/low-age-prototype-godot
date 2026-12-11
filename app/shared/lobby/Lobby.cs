@@ -98,10 +98,10 @@ public partial class Lobby : VBoxContainer
             return;
         }
 
-        if (save.GameVersion != Constants.GameVersion || save.DataHash != ContentData.Instance.BlueprintHash)
+        if (save.GameVersion != Save.CurrentGameVersion || save.DataHash != ContentData.Instance.BlueprintHash)
             Log.Info(nameof(Lobby), nameof(UpdateSaveAdded),
                 $"Saved game was created with game version '{save.GameVersion ?? "unknown"}' and data hash " +
-                $"'{save.DataHash ?? "unknown"}', current game version '{Constants.GameVersion}' and data hash " +
+                $"'{save.DataHash ?? "unknown"}', current game version '{Save.CurrentGameVersion}' and data hash " +
                 $"'{ContentData.Instance.BlueprintHash}'. Replay may differ from the original game.");
 
         ContentData.Instance.SetSave(save);

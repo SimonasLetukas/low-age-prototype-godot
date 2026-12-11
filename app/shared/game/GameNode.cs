@@ -24,7 +24,6 @@ public partial class GameNode : Node2D
     public Guid GameId { get => Game.GameId; protected set => Game.GameId = value; }
     public Vector2Int MapSize { get => Game.MapSize; protected set => Game.MapSize = value; }
     public bool LoadingSavedGame => Game.LoadingSavedGame;
-    protected string MapLocation { get; set; } = "";
 
     /// <summary>
     /// Services and shared state of this game; exists from <see cref="_EnterTree"/> to <see cref="_ExitTree"/>.

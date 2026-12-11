@@ -92,9 +92,10 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   destruction and behaviours' end work run in the core; views that list children still skip
   `IsQueuedForDeletion()`). The save replay `-CheckLiveDelivery` check detects new ones. Some executions must run for one player only (e.g. the owner requests
   the execution, every peer executes the focus) — see abilities diagram notes.
-- Saves: `ClientGame.SaveGame()` writes `user://saves/<GameId>.save` (`Save` = game id, map, players, list of
-  serialized events, `GameVersion`, `DataHash`) at the start of every planning phase. Loading = replaying the events.
-  Consequence: **changing an event's schema breaks old saves** — bump `Constants.GameVersion` when doing so. Content
+- Saves: the core `Save` (game id, map, players, list of serialized events, `GameVersion`, `DataHash`; `Save.Of(game,
+  ...)`, `ToJson`/`FromJson`) is due at the start of every planning phase (`Game.SaveDue`, not while loading), and
+  `ClientGame.SaveGame()` writes it to `user://saves/<GameId>.save`. Loading = replaying the events.
+  Consequence: **changing an event's schema breaks old saves** — bump `Save.CurrentGameVersion` when doing so. Content
   changes (`data.json`, tracked by `DataHash` = `Blueprint.ComputeHash`) can make replays diverge without errors. The
   lobby logs a note when a loaded save's version/hash differs from the current one. Saves created before 2026-12-06
   have no version info (fields are null). Replay pauses after `MapCreatedEvent` until `Game.Initialized` is true
@@ -542,6 +543,9 @@ Plan / status:
     player (`LocalPlayer.StartGame`: starting entities in their area from `MapCreatedEvent`, kept as
     `GameMap.StartingAreas`, then the end of turn 0), not while a save loads. `ClientMap.SetupFactionStart` and the
     deferred end of turn 0 were removed.
+  - ✔ saves in the core (P2): `Save`/`SavePlayer` and the game version (`Save.CurrentGameVersion`, formerly
+    `Constants.GameVersion`) are core; `Save.Of(game, ...)` builds a save from the game (its map location is now
+    `Game.MapLocation`), `Game.SaveDue` says when; the engine keeps the file location.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

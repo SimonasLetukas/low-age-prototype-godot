@@ -3,7 +3,6 @@ using System.IO;
 using Godot;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using Newtonsoft.Json;
 using FileAccess = Godot.FileAccess;
 
 public partial class ClientGame : GameNode, IGameHost
@@ -109,7 +108,7 @@ public partial class ClientGame : GameNode, IGameHost
         _map.Entities.EntitySelected += _interface.OnEntitySelected;
         _map.Entities.EntityDeselected += _interface.OnEntityDeselected;
 
-        Game.Turns.PhaseStarted += OnPhaseStarted;
+        Game.SaveDue += SaveGame;
         
         Game.EventRequested += RegisterNewGameEvent;
         
@@ -134,7 +133,7 @@ public partial class ClientGame : GameNode, IGameHost
         _map.Entities.EntitySelected -= _interface.OnEntitySelected;
         _map.Entities.EntityDeselected -= _interface.OnEntityDeselected;
         
-        Game.Turns.PhaseStarted -= OnPhaseStarted;
+        Game.SaveDue -= SaveGame;
         
         Game.EventRequested -= RegisterNewGameEvent;
 
@@ -194,7 +193,6 @@ public partial class ClientGame : GameNode, IGameHost
 
     void IGameHost.OnMapCreated(MapCreatedEvent mapCreatedEvent)
     {
-        MapLocation = mapCreatedEvent.MapLocation;
         MapSize = mapCreatedEvent.MapSize;
         _camera.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
         _interface.SetMapSize(mapCreatedEvent.MapSize.ToGodotVector2());
@@ -226,9 +224,10 @@ public partial class ClientGame : GameNode, IGameHost
 
     #endregion IGameHost
 
+    /// <summary>Writes the game's save (when the core game says it is due) to <see cref="SaveLocation"/>.</summary>
     private void SaveGame()
     {
-        if (LoadingSavedGame || SavingEnabled is false)
+        if (SavingEnabled is false)
             return;
 
         if (DirAccess.Open(SaveLocation) is null)
@@ -237,25 +236,11 @@ public partial class ClientGame : GameNode, IGameHost
             dir.MakeDirRecursive(SaveLocation);
         }
 
-        var save = new Save
-        {
-            GameId = GameId,
-            MapLocation = MapLocation,
-            SavedAtUtc = DateTimeOffset.UtcNow,
-            Players = Players.Instance.GetAll().ToDictionary(p => p.StableId, p => new SavePlayer
-            {
-                FactionId = p.Faction,
-                Team = p.Team.Value,
-                OriginalName = p.Name
-            }),
-            Events = Events.Select(EventToString).ToList(),
-            GameVersion = Constants.GameVersion,
-            DataHash = ContentData.Instance.BlueprintHash
-        };
+        var save = Save.Of(Game, EventToString, ContentData.Instance.BlueprintHash, DateTimeOffset.UtcNow);
 
         try
         {
-            var json = JsonConvert.SerializeObject(save);
+            var json = save.ToJson();
             using var file = FileAccess.Open($"{SaveLocation}/{GameId}.save", FileAccess.ModeFlags.WriteRead);
             file.Resize(0);
             file.StoreString(json);
@@ -294,9 +279,4 @@ public partial class ClientGame : GameNode, IGameHost
         Initialized = true;
     }
     
-    private void OnPhaseStarted(int turn, TurnPhase phase)
-    {
-        if (phase.Equals(TurnPhase.Planning))
-            SaveGame();
-    }
 }
