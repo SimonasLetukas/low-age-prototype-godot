@@ -56,24 +56,4 @@ public partial class TargetNode : ActiveAbilityNode<TargetRequest, TargetFocus>,
 
         return globalPositions;
     }
-
-    protected override TargetRequest ToCoreRequest(IAbilityActivationRequest request) => request switch
-    {
-        ActivationRequest r => new TargetRequest
-        {
-            IsRequeued = r.IsRequeued,
-            UseConsumableResources = r.UseConsumableResources,
-            Tile = r.TileToTarget?.Tile,
-            Entity = r.EntityToTarget?.Entity
-        },
-        _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
-    };
-
-    public class ActivationRequest : IAbilityActivationRequest
-    {
-        public bool IsRequeued { get; init; }
-        public bool UseConsumableResources { get; init; } = true;
-        public required Tiles.TileInstance? TileToTarget { get; init; }
-        public required EntityNode? EntityToTarget { get; init; }
-    }
 }

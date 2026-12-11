@@ -133,22 +133,4 @@ public partial class ResearchNode : ActiveAbilityNode<ResearchRequest, ResearchF
         
         return (item.ResearchNeeded.Any() && researchEnabled) || alreadyExists;
     }
-
-    protected override ResearchRequest ToCoreRequest(IAbilityActivationRequest request) => request switch
-    {
-        ActivationRequest r => new ResearchRequest
-        {
-            IsRequeued = r.IsRequeued,
-            UseConsumableResources = r.UseConsumableResources,
-            ResearchId = r.ResearchId
-        },
-        _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
-    };
-
-    public class ActivationRequest : IAbilityActivationRequest
-    {
-        public bool IsRequeued { get; init; }
-        public required bool UseConsumableResources { get; init; }
-        public required ResearchId ResearchId { get; init; }
-    }
 }

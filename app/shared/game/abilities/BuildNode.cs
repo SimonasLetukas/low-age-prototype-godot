@@ -98,24 +98,4 @@ public partial class BuildNode : ActiveAbilityNode<BuildRequest, BuildFocus>,
         var item = Selection.First(x => x.Name.Equals(selectableItemId));
         return (item.ResearchNeeded.Any() && researchEnabled) || item.GrayOutIfAlreadyExists;
     }
-
-    protected override BuildRequest ToCoreRequest(IAbilityActivationRequest request) => request switch
-    {
-        ActivationRequest r => new BuildRequest
-        {
-            IsRequeued = r.IsRequeued,
-            UseConsumableResources = r.UseConsumableResources,
-            EntityAlreadyPlaced = r.EntityAlreadyPlaced,
-            EntityToBuild = r.EntityToBuild?.Entity
-        },
-        _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
-    };
-
-    public class ActivationRequest : IAbilityActivationRequest
-    {
-        public bool IsRequeued { get; init; }
-        public required bool UseConsumableResources { get; init; }
-        public required bool EntityAlreadyPlaced { get; init; }
-        public required EntityNode? EntityToBuild { get; init; }
-    }
 }

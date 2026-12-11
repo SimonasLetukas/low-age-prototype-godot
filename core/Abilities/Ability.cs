@@ -44,6 +44,11 @@ public class Ability : IClassFromBlueprint<Data.Ability>
 
     public virtual void SetDisabled(bool disabled) => Disabled = disabled;
 
+    /// <summary>Cancels every activation (abilities that are not activated have none).</summary>
+    public virtual void CancelActivations()
+    {
+    }
+
     /// <summary>
     /// Starts listening to the game (its turn flow and entities) and requesting executions through it; ability types
     /// that are not implemented do not listen.

@@ -41,8 +41,8 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
 - New ability type: core `Xxx : ActiveAbility<XxxRequest, XxxFocus>` (rules: validation via `AbilityValidator`,
   cancel, focus, payment, execution) with a core `XxxRequest` and `XxxFocus` (`core/Abilities`, plain serializable
   data; renaming a focus later needs an entry in `GameEventSerializer.LegacyNames`); the type in `Ability.Create` and
-  `Actor.PopulateAbilities`; the view `XxxNode : ActiveAbilityNode<XxxRequest, XxxFocus>` (nested UI
-  `ActivationRequest` → `ToCoreRequest`) with `.tscn` and a case in `Abilities.OnAbilityAdded`.
+  `Actor.PopulateAbilities`; a `LocalPlayer` command using it (the UI calls that); the view
+  `XxxNode : ActiveAbilityNode<XxxRequest, XxxFocus>` with `.tscn` and a case in `Abilities.OnAbilityAdded`.
 - Rules that change shared state must flow through game events (use `/add-game-event` if a new event is needed) and
   be deterministic (`SharedRandom` only).
 - Follow CLAUDE.md conventions: C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,

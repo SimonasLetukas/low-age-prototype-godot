@@ -26,13 +26,4 @@ public partial class ToggleNode : ActiveAbilityNode<ToggleRequest, ToggleFocus>,
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
     }
-
-    protected override ToggleRequest ToCoreRequest(IAbilityActivationRequest request) 
-        => throw new System.NotImplementedException();
-
-    public class ActivationRequest : IAbilityActivationRequest
-    {
-        public bool IsRequeued { get; init; }
-        public required bool UseConsumableResources { get; init; }
-    }
 }

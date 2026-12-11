@@ -46,7 +46,7 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
         return (ValidationResult.Valid, focus);
     }
 
-    public void CancelActivations() => Lifecycle.CancelActivations();
+    public override void CancelActivations() => Lifecycle.CancelActivations();
 
     /// <summary>Cancels the focus of the request (if queued), refunding what applies.</summary>
     public abstract void CancelActivation(TRequest request);

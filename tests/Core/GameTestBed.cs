@@ -18,6 +18,18 @@ public abstract class GameTestBed
     protected static readonly Data.Unit WithInstant = TestBlueprints.Unit("test-with-instant", initiative: 5,
         abilities: [Instant.Id]);
     protected static readonly Data.Structure Big = TestBlueprints.Structure("test-big", size: new Vector2Int(2, 2));
+    /// <summary>A small structure is built over turns (its passive gives it a build progress when built).</summary>
+    protected static readonly Data.Buildable SmallBuildable = new(new BehaviourId("test-small-buildable"), "", "", "");
+    protected static readonly Data.Passive BuiltOverTurns = new(new AbilityId("test-built-over-turns"), "", "", null,
+        onBuildBehaviour: SmallBuildable.Id);
+    protected static readonly Data.Structure Small = TestBlueprints.Structure("test-small", 
+        size: new Vector2Int(1, 1), abilities: [BuiltOverTurns.Id]);
+
+    /// <summary>Builds a small structure (for celestium, paid over turns) within 2 tiles of its owner.</summary>
+    protected static readonly Data.Build BuildSmall = new(new AbilityId("test-build"), "", "", "", new Circle(2), 
+        false, [new Selection<EntityId>(Small.Id, cost: [new Payment(ResourceId.Celestium, 4)])]);
+    protected static readonly Data.Unit Builder = TestBlueprints.Unit("test-builder", vision: 4, 
+        abilities: [BuildSmall.Id]);
 
     /// <summary>Starting entities are placed on unoccupied low ground (like the real starting buildable).</summary>
     protected static readonly Data.Buildable StartingBuildable = new(BehaviourId.Shared.StartingEntityBuildable, "",
@@ -28,10 +40,10 @@ public abstract class GameTestBed
         ]);
 
     protected static readonly Blueprint Content = new TestContent()
-        .With(Passive, Instant)
-        .With(Plain, WithPassive, WithInstant)
-        .With(Big)
-        .With(StartingBuildable)
+        .With(Passive, Instant, BuildSmall, BuiltOverTurns)
+        .With(Plain, WithPassive, WithInstant, Builder)
+        .With(Big, Small)
+        .With(StartingBuildable, SmallBuildable)
         .With(new Data.Faction(FactionId.Uee, "", "", [ResourceId.Scraps, ResourceId.Celestium], 
             [Plain.Id, Big.Id]))
         .Build();
@@ -64,6 +76,20 @@ public abstract class GameTestBed
         unit.ForceCandidate(at ?? Vector2Int.Zero, 1);
         unit.TryPlace();
         return unit;
+    }
+
+    /// <summary>
+    /// A completed actor of the blueprint placed at the position, seeing around it, with its actions for the
+    /// planning phase.
+    /// </summary>
+    protected LowAgeCore.Actor ReadyActor(Data.Actor blueprint, Player player, Vector2Int at)
+    {
+        var actor = (LowAgeCore.Actor)Sut.CreateEntity(blueprint, player, Guid.NewGuid(), []);
+        actor.ForceCandidate(at, 1);
+        actor.TryPlace();
+        Sut.Map!.UpdateVision(Sut.Entities.All.OfType<LowAgeCore.Actor>().ToList(), View);
+        actor.RestoreActionEconomy(TurnPhase.Planning, false);
+        return actor;
     }
 
     /// <summary>The action phase starts with only this actor in the initiative queue: it is its action.</summary>

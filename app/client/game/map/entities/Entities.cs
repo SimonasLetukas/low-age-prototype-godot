@@ -19,6 +19,7 @@ public partial class Entities : Node2D, IEntityQueries
     public bool EntityMoving { get; private set; } = false;
     public EntityNode? SelectedEntity { get; private set; } = null;
     public EntityNode? EntityInPlacement { get; private set; } = null;
+    private Core.PlacementPreview? _placement;
     public EntityNode? HoveredEntity { get; private set; } = null;
     
     private EntityRenderers _renderers = null!;
@@ -74,8 +75,8 @@ public partial class Entities : Node2D, IEntityQueries
         if (EntitiesBeingDestroyed)
             return;
         
-        if (Input.IsActionJustPressed(Constants.Input.Rotate) && EntityInPlacement is ActorNode actor) 
-            actor.Rotate();
+        if (Input.IsActionJustPressed(Constants.Input.Rotate)) 
+            _placement?.Rotate();
         
         if (EntityMoving || EntityInPlacement != null)
             _renderers.UpdateSorting();
@@ -211,13 +212,13 @@ public partial class Entities : Node2D, IEntityQueries
         _renderers.UpdateSorting();
     }
 
-    public EntityNode SetEntityForPlacement(EntityId entityId, bool canBePlacedOnTheWholeMap, IList<Payment> cost)
+    /// <summary>Starts placing an entity to build with the ability (see <see cref="Core.LocalPlayer.BeginPlacement"/>).</summary>
+    public EntityNode SetEntityForPlacement(BuildNode buildAbility, EntityId entityId)
     {
-        var player = Players.Instance.Current;
-        var newEntityBlueprint = ContentData.Instance.GetEntityBlueprintById(entityId);
-        var newEntity = InstantiateEntity(newEntityBlueprint, player, cost);
+        _placement = _context.Game.LocalPlayer!.BeginPlacement((Core.Build)buildAbility.Ability, entityId);
+        var newEntity = _placement.Entity.ToNode();
         
-        newEntity.SetForPlacement(canBePlacedOnTheWholeMap);
+        newEntity.ShowInPlacement();
         EntityInPlacement = newEntity;
         
         _renderers.RegisterRenderer(EntityInPlacement.Renderer);
@@ -230,14 +231,16 @@ public partial class Entities : Node2D, IEntityQueries
         if (EntityInPlacement is null)
             return;
         
-        EntityInPlacement.EntityPrimaryPosition = mapPosition;
+        _placement!.MoveTo(mapPosition);
         EntityInPlacement.SnapTo(globalPosition);
-        EntityInPlacement.DeterminePlacementValidity(true, true);
+        EntityInPlacement.ShowPlacementValidity();
     }
 
     public void CancelPlacement()
     {
-        EntityInPlacement?.Destroy(null);
+        if (_placement is not null)
+            _context.Game.LocalPlayer!.CancelPlacement(_placement);
+        _placement = null;
         EntityInPlacement = null;
     }
 
@@ -261,6 +264,14 @@ public partial class Entities : Node2D, IEntityQueries
     /// </summary>
     public void ShowCandidate(EntityNode entity)
     {
+        if (ReferenceEquals(entity, EntityInPlacement))
+        {
+            EntityInPlacement = null;
+            _renderers.UnregisterRenderer(entity.Renderer);
+            if (entity is StructureNode)
+                entity.Renderer.MakeStatic();
+        }
+        
         entity.ShowAsCandidate();
         _renderers.UpdateSorting(entity);
     }
@@ -274,34 +285,24 @@ public partial class Entities : Node2D, IEntityQueries
             NewPositionOccupied(core.ToNode());
     }
 
-    public EntityNode? PlaceEntity()
-    {
-        if (EntityInPlacement is null)
-            return null;
-        
-        var entity = EntityInPlacement;
-        EntityInPlacement = null;
-        
-        _renderers.UnregisterRenderer(entity.Renderer);
-        if (entity is StructureNode)
-            entity.Renderer.MakeStatic();
-        
-        entity.DeterminePlacementValidity(true, true);
-        return PlaceEntity(entity);
-    }
-    
     /// <summary>
-    /// Used for initializing starting entities
+    /// Builds the entity being placed where it stands (see <see cref="Core.LocalPlayer.ConfirmPlacement"/>); it stays
+    /// in placement when the build could not be activated.
     /// </summary>
-    private EntityNode? PlaceEntity(EntityNode entity)
+    public ValidationResult ConfirmPlacement()
     {
-        var instanceId = entity.InstanceId;
-        
-        if (Log.DebugEnabled) 
-            Log.Info(nameof(Entities), nameof(PlaceEntity), $"Placing {entity.DisplayName} " +
-                                                            $"'{instanceId}' at {entity.EntityPrimaryPosition}.");
+        if (_placement is null)
+            return ValidationResult.Invalid("Placement was not successful.");
 
-        return _context.Game.LocalPlayer!.PlaceCandidate(entity.Entity) ? entity : null;
+        if (Log.DebugEnabled) 
+            Log.Info(nameof(Entities), nameof(ConfirmPlacement), $"Placing {EntityInPlacement?.DisplayName} " +
+                                                               $"'{_placement.Entity.InstanceId}' at " +
+                                                               $"{_placement.Entity.PrimaryPosition}.");
+
+        var result = _context.Game.LocalPlayer!.ConfirmPlacement(_placement);
+        if (result.IsValid)
+            _placement = null;
+        return result;
     }
 
     /// <summary>

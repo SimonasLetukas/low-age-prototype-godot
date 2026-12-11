@@ -35,16 +35,6 @@ public abstract partial class ActiveAbilityNode<TRequest, TFocus> : AbilityNode,
         base._ExitTree();
     }
 
-    public override ValidationResult Activate(IAbilityActivationRequest request) 
-        => Core.Activate(ToCoreRequest(request)).Result;
-
-    public void CancelActivations() => Core.CancelActivations();
-
-    public void CancelActivation(IAbilityActivationRequest request) => Core.CancelActivation(ToCoreRequest(request));
-
-    /// <summary>The core request for a request from the UI.</summary>
-    protected abstract TRequest ToCoreRequest(IAbilityActivationRequest request);
-
     private void OnActivationsCancelled() => ActivationsCancelled(this);
 
     private void OnFocusRemoved(TFocus focus) => FocusRemoved(focus);

@@ -46,9 +46,6 @@ public abstract partial class AbilityNode : Node2D, INodeFromBlueprint<Data.Abil
 
     public virtual void SetDisabled(bool disabled) => Ability.SetDisabled(disabled);
 
-    /// <summary>Activates the ability with a request from the UI.</summary>
-    public abstract ValidationResult Activate(IAbilityActivationRequest request);
-
     public override bool Equals(object? obj)
     {
         if (obj is null) return false;
@@ -64,8 +61,3 @@ public abstract partial class AbilityNode : Node2D, INodeFromBlueprint<Data.Abil
 
     public override string ToString() => $"{Blueprint.DisplayName} ability of {OwnerActor}";
 }
-
-/// <summary>
-/// A request from the UI to activate an ability (its view turns it into the core ability's request).
-/// </summary>
-public interface IAbilityActivationRequest;

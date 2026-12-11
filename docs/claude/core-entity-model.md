@@ -231,7 +231,7 @@ Each step is a PR (or a short chain), behaviour-preserving unless stated. Progre
         actor in action), `SelectionPanel`/`TurnPanel`/`Camera`/`InformationalText` (owner checks through the
         peer-id based `Players.IsActionAllowedForCurrentPlayerOn`) → the turn flow's actor in action and
         `LocalPlayer.Owns`/`CanActWith`/`CanUse`, checked by the commands themselves.
-      - B. using abilities: `EntityPanel` (instants, cancelling), `ClientMap.ExecuteTarget` (targeted abilities,
+      - ✔ B. using abilities: `EntityPanel` (instants, cancelling), `ClientMap.ExecuteTarget` (targeted abilities,
         helping to build), `OnInterfaceSelectedToResearch`, and placement (`OnInterfaceSelectedToBuild`,
         `Entities.SetEntityForPlacement`/`UpdateEntityInPlacement`, `ExecutePlacement`: the build ability is activated
         before the entity becomes a candidate, without undoing it when that fails) → `LocalPlayer` commands with core

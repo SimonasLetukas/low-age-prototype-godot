@@ -328,10 +328,7 @@ public partial class EntityPanel : Control
         if (_selectedAbility is not IActiveAbilityNode activeAbility)
             return;
 
-        if (AbilityActivationAllowed(activeAbility) is false)
-            return;
-        
-        activeAbility.CancelActivations();
+        activeAbility.OwnerActor.Context.Game.LocalPlayer!.CancelActivations(activeAbility.Ability);
     }
     
     private void OnInfoDisplayAbilityActivated()
@@ -339,14 +336,10 @@ public partial class EntityPanel : Control
         if (_selectedAbility is not InstantNode instantAbility)
             return;
 
-        if (AbilityActivationAllowed(instantAbility) is false)
+        var result = instantAbility.OwnerActor.Context.Game.LocalPlayer!.UseInstant(
+            (LowAgeCore.Instant)instantAbility.Ability);
+        if (result.IsValid is false)
             return;
-        
-        instantAbility.Activate(new InstantNode.ActivationRequest
-        {
-            IsRequeued = false,
-            UseConsumableResources = true
-        });
         
         ChangeDisplay();
     }

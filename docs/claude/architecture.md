@@ -498,6 +498,13 @@ Plan / status:
     ability can be used now (`CanUse`: owner, the ability's phase, its owner's action); `LocalPlayer.EndTurn` ends the
     turn. The UI asks these instead of the view's `Map.ActorInAction` and the peer-id based
     `Players.IsActionAllowedForCurrentPlayerOn` (both removed).
+  - ✔ using abilities is core: `LocalPlayer.UseInstant`/`UseTarget`/`HelpBuild`/`Research`/`CancelActivations` build
+    the core requests; building goes through a core `PlacementPreview` (`BeginPlacement` creates the entity with the
+    selection's cost, `MoveTo`/`Rotate` decide its validity inside the build ability's placement area,
+    `ConfirmPlacement` activates the build and places the candidate together, cancelling the activation if the
+    candidate cannot be placed, `CancelPlacement`). The placement area is the ability's (`PlacementRules` takes an
+    area check) instead of the tiles the overlay marked. The node `ActivationRequest` DTOs, `ToCoreRequest` and node
+    `Activate` were removed.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

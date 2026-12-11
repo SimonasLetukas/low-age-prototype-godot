@@ -587,31 +587,23 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (_selectedAbility is PassiveNode)
 			return ValidationResult.Invalid("Cannot execute a passive ability.");
 		
-		IAbilityActivationRequest? request = _selectedAbility switch
+		var player = Game.LocalPlayer!;
+		ValidationResult? result = _selectedAbility switch
 		{
-			TargetNode => new TargetNode.ActivationRequest
-			{
-				TileToTarget = _focusedTile.CurrentTile,
-				EntityToTarget = Entities.HoveredEntity
-			},
-			BuildNode => new BuildNode.ActivationRequest
-			{
-				UseConsumableResources = false, // Should have been consumed when placing
-				EntityAlreadyPlaced = true,
-				EntityToBuild = Entities.HoveredEntity
-			},
+			TargetNode target => player.UseTarget((Core.Target)target.Ability, _focusedTile.CurrentTile?.Tile,
+				Entities.HoveredEntity?.Entity),
+			BuildNode build => player.HelpBuild((Core.Build)build.Ability, Entities.HoveredEntity?.Entity),
 			_ => null
 		};
 
-		if (request is null || _selectedAbility is null)
+		if (result is not { } activation)
 		{
 			ExecuteCancellation();
 			return ValidationResult.Invalid("This ability cannot target an area.");
 		}
 		
-		var result = _selectedAbility.Activate(request);
-		if (result.IsValid is false)
-			return result;
+		if (activation.IsValid is false)
+			return activation;
 		
 		ExecuteCancellation();
 		return ValidationResult.Valid;
@@ -625,22 +617,13 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			return ValidationResult.Invalid("This ability cannot execute placement action.");
 		}
 
-		var request = new BuildNode.ActivationRequest
-		{
-			UseConsumableResources = true,
-			EntityAlreadyPlaced = false, 
-			EntityToBuild = Entities.EntityInPlacement,
-		};
-		
-		var result = buildAbility.Activate(request);
+		var result = Entities.ConfirmPlacement();
 		if (result.IsValid is false)
-			return result;
-		
-		var placedEntity = Entities.PlaceEntity();
-		if (placedEntity is null)
 		{
-			ExecuteCancellation();
-			return ValidationResult.Invalid("Placement was not successful.");
+			// The build was not activated (the entity is still being placed), or it could not become a candidate
+			if (Entities.EntityInPlacement is null || Entities.EntityInPlacement.IsBeingDestroyed)
+				ExecuteCancellation();
+			return result;
 		}
 
 		if (Input.IsActionPressed(Constants.Input.RepeatPlacement) && _previousBuildSelection.Item1 != null)
@@ -861,9 +844,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		var wholeMapIsTargeted = buildAbility.WholeMapIsTargeted();
 		_tileMap.Elevatable.SetTargetTiles(targetTiles, wholeMapIsTargeted, false, 
 			ElevatableTiles.TargetPurpose.Placement);
-		var cost = buildAbility.GetSelectableItemCost(entityId);
-
-		var entity = Entities.SetEntityForPlacement(entityId, wholeMapIsTargeted, cost);
+		var entity = Entities.SetEntityForPlacement(buildAbility, entityId);
 
 		_selectedAbility = buildAbility;
 		_selectionOverlay = SelectionOverlay.Placement;
@@ -872,12 +853,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	internal void OnInterfaceSelectedToResearch(ResearchNode buildAbility, ResearchId researchId)
 	{
-		var result = buildAbility.Activate(new ResearchNode.ActivationRequest
-		{
-			IsRequeued = false,
-			UseConsumableResources = true,
-			ResearchId = researchId
-		});
+		var result = Game.LocalPlayer!.Research((Core.Research)buildAbility.Ability, researchId);
 
 		if (result.IsValid is false) 
 			ClientState.Instance.RaiseValidationError(result.Message);

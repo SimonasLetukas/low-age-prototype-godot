@@ -34,18 +34,4 @@ public partial class PassiveNode : AbilityNode,
         => Passive.TrackedEntities.Select(entity => entity.ToNode().GlobalPosition);
 
     public BehaviourId? GetOnBuildBehaviourOrDefault() => Passive.OnBuildBehaviour;
-
-    public override ValidationResult Activate(IAbilityActivationRequest request) => request switch
-    {
-        ActivationRequest r => Passive.Activate(r.Targets, r.EffectToExecute).Result,
-        _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
-    };
-
-
-    public class ActivationRequest : IAbilityActivationRequest
-    {
-        public required IList<ITarget> Targets { get; init; }
-        public required EffectId EffectToExecute { get; init; }
-    }
-
 }

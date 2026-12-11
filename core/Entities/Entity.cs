@@ -221,13 +221,13 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
 
     /// <summary>
     /// Decides whether the entity can be placed where it is, on the given (highest) tiles it would occupy (see
-    /// <see cref="PlacementRules.IsValid"/>; target tiles are not required when it can go anywhere).
+    /// <see cref="PlacementRules.IsValid"/>; there is no placement area to stay in when it can go anywhere).
     /// </summary>
-    public bool DeterminePlacementValidity(IList<Tile?> tiles, bool requiresTargetTiles, bool requiresVision,
-        IResourceService resources, IResearchService research, Blueprint content)
+    public bool DeterminePlacementValidity(IList<Tile?> tiles, Func<Tile, bool>? isInPlacementArea, 
+        bool requiresVision, IResourceService resources, IResearchService research, Blueprint content)
     {
-        requiresTargetTiles = requiresTargetTiles && CanBePlacedOnTheWholeMap is false;
-        Lifecycle.SetPlacementValidity(PlacementRules.IsValid(this, tiles, requiresTargetTiles, requiresVision,
+        isInPlacementArea = CanBePlacedOnTheWholeMap ? null : isInPlacementArea;
+        Lifecycle.SetPlacementValidity(PlacementRules.IsValid(this, tiles, isInPlacementArea, requiresVision,
             resources, research, content));
         return Lifecycle.CanBePlaced;
     }

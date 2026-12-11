@@ -132,7 +132,7 @@ public sealed class Placement
         var entity = _world.CreateEntity(blueprint, player, Guid.NewGuid(), []);
         entity.PrimaryPosition = position;
         entity.AddOnBuildBehaviour(BehaviourId.Shared.StartingEntityBuildable, _world.Content, _world.Resources);
-        entity.DeterminePlacementValidity(_world.RequiredMap.Grid.GetHighestTiles(entity.OccupyingPositions), false,
+        entity.DeterminePlacementValidity(_world.RequiredMap.Grid.GetHighestTiles(entity.OccupyingPositions), null,
             false, _world.Resources, _world.Research, _world.Content);
         if (entity is Actor actor)
             actor.RotateTo(facing);

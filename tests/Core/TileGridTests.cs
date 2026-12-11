@@ -145,21 +145,22 @@ public class TileGridTests
     }
 
     [Fact]
-    public void PlacementRules_ShouldNeedTiles_Vision_TargetableTiles_AndNoUnits()
+    public void PlacementRules_ShouldNeedTiles_Vision_ThePlacementArea_AndNoUnits()
     {
         var sut = Grass(2);
         IList<LowAgeCore.Tile?> tiles = [sut.GetTile(Vector2Int.Zero, false), sut.GetTile(Vector2Int.One, false)];
 
-        PlacementRules.IsGenerallyValid([tiles[0], null], CoreTestData.Uee, false, false).Should().BeFalse();
-        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, false, requiresVision: true).Should().BeFalse();
+        PlacementRules.IsGenerallyValid([tiles[0], null], CoreTestData.Uee, null, false).Should().BeFalse();
+        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, null, requiresVision: true).Should().BeFalse();
         tiles[1]!.AddVisibleTo(CoreTestData.Uee);
-        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, false, requiresVision: true).Should().BeTrue();
+        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, null, requiresVision: true).Should().BeTrue();
 
-        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, requiresTargetTiles: true, false).Should().BeFalse();
-        tiles[0]!.TargetType = TargetType.Normal;
-        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, requiresTargetTiles: true, false).Should().BeTrue();
+        HashSet<LowAgeCore.Tile> area = [];
+        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, area.Contains, false).Should().BeFalse();
+        area.Add(tiles[0]!);
+        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, area.Contains, false).Should().BeTrue();
 
         tiles[0]!.AddOccupant(Unit(CoreTestData.Revelators));
-        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, false, false).Should().BeFalse();
+        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, null, false).Should().BeFalse();
     }
 }

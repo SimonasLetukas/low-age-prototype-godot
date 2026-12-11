@@ -17,5 +17,4 @@ public interface IAbilityNode
     Core.Ability Ability { get; }
 
     void SetDisabled(bool disabled);
-    ValidationResult Activate(IAbilityActivationRequest request);
 }

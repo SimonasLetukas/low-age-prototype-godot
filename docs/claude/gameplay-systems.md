@@ -40,10 +40,11 @@ cancellation) → `Instant`, `Target`, `Research`, `Build` (`Toggle` is a stub);
 request, execute). Requests are core types (`InstantRequest`, `TargetRequest`, ...); focuses are core data
 (`TargetFocus`, ..., serialized in `AbilityExecutionRequestedEvent`), turned back into a request by
 `ToActivationRequest(focus, forRequeue)`.
-Views: `AbilityNode` (presentation, cooldown view, raises execution requests as game events) →
-`ActiveAbilityNode<TRequest, TFocus>` (turns the UI's nested `ActivationRequest` into the core request, forwards the
-turn flow and destruction notifications — subscribed there, keeping the handler order) → concrete nodes (UI helpers:
-target positions, selection texts, arrows).
+The UI uses abilities through `Game.LocalPlayer` (`UseInstant`, `UseTarget`, `HelpBuild`, `Research`,
+`CancelActivations`, and building with a `PlacementPreview`: `BeginPlacement`, `MoveTo`/`Rotate`, `ConfirmPlacement`
+activating the build and placing the candidate together, `CancelPlacement`). Views: `AbilityNode` (presentation,
+cooldown view) → `ActiveAbilityNode<TRequest, TFocus>` (forwards cancellations and removed foci to the UI) → concrete
+nodes (UI helpers: target positions, selection texts, arrows).
 
 Lifecycle (see `docs/abilities.excalidraw` per type): **Activate** (`ValidateActivation` via `AbilityValidator.With([...])`
 → pre-process → reserve resources/action → create & record focus) → **Execution request** (the ability, attached to

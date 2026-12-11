@@ -186,25 +186,17 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Renderer.UpdateSpriteBounds();
     }
 
-    public void SetForPlacement(bool canBePlacedOnTheWholeMap)
+    /// <summary>The core entity is being placed (it follows the cursor).</summary>
+    public void ShowInPlacement()
     {
-        Entity.StartPlacement(canBePlacedOnTheWholeMap);
         Renderer.MakeDynamic();
         
         UpdateVisuals();
     }
 
-    public bool DeterminePlacementValidity(bool requiresTargetTiles, bool requiresVision)
-    {
-        var tiles = GetHighestTiles(EntityOccupyingPositions).Select(tile => tile?.Tile).ToList();
-        Entity.DeterminePlacementValidity(tiles, requiresTargetTiles, requiresVision, Context.Resources, 
-            Context.Research, ContentData.Instance.Blueprint);
-        
-        // TODO check for masks
-        
-        UpdateVisuals();
-        return CanBePlaced;
-    }
+    /// <summary>Shows whether the entity in placement can be placed where it stands.</summary>
+    public void ShowPlacementValidity() => UpdateVisuals();
+
     
     /// <summary>The core entity became a candidate.</summary>
     public void ShowAsCandidate() => UpdateVisuals();

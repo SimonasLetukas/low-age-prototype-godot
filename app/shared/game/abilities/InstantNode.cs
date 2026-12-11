@@ -21,20 +21,4 @@ public partial class InstantNode : ActiveAbilityNode<InstantRequest, InstantFocu
     }
     
     public void SetBlueprint(Data.Instant blueprint) => base.SetBlueprint(blueprint);
-
-    protected override InstantRequest ToCoreRequest(IAbilityActivationRequest request) => request switch
-    {
-        ActivationRequest r => new InstantRequest
-        {
-            IsRequeued = r.IsRequeued,
-            UseConsumableResources = r.UseConsumableResources
-        },
-        _ => throw new ArgumentException($"Unexpected request '{request.GetType().Name}'.", nameof(request))
-    };
-
-    public class ActivationRequest : IAbilityActivationRequest
-    {
-        public bool IsRequeued { get; init; }
-        public required bool UseConsumableResources { get; init; }
-    }
 }
