@@ -122,10 +122,13 @@ Event classes live in the core: `core/Events/XxxEvent.cs` (namespace `LowAgeCore
 Rules in the core: `TurnFlow<TActor>` is one peer's side (turn, phase, initiative queue, the local player's end
 requests and resolutions; `TActor` is `ActorNode` via `ITurnActor` until entities move to core), `TurnCoordinator` is
 the server's side (waits for all players / ability acks, cancels overlapping candidates, hands out entity creation
-tokens, decides phase and action ends; raises its decisions as game events). Engine adapters: the `Turns` node
-(`app/shared/game/turns`) drives the core `Game`'s flow from game events (listeners subscribe to the flow's
-synchronous notifications through `GameContext.TurnFlow`); `ServerGame` passes the turn events to its `TurnCoordinator` and registers what it
-raises as server events.
+tokens, decides phase and action ends; raises its decisions as game events). It is part of the core
+`SessionCoordinator`, the server's session rules: creating the map from a `MapDefinition` (starting areas reserved or
+shuffled with the session's `SharedRandom`; the engine's `Creator` reads map images into one, tests read text grids),
+the initialization handshake (`ClientFinishedInitializingEvent` from every player → `InitializationCompletedEvent`
+with the seed and a game id, once), the coordination switch, and raising nothing while a save loads. `ServerGame`
+passes it every event and relays what it raises. The `Turns` node (`app/shared/game/turns`) only exposes a peer's
+flow (listeners subscribe to the flow's synchronous notifications through `GameContext.TurnFlow`).
 
 Turn 0 is initialization only. Then per turn:
 
@@ -546,6 +549,10 @@ Plan / status:
   - ✔ saves in the core (P2): `Save`/`SavePlayer` and the game version (`Save.CurrentGameVersion`, formerly
     `Constants.GameVersion`) are core; `Save.Of(game, ...)` builds a save from the game (its map location is now
     `Game.MapLocation`), `Game.SaveDue` says when; the engine keeps the file location.
+  - ✔ the session in the core (P4): `SessionCoordinator` (`core/Session`) took over `ServerGame`'s session rules (see
+    "Turn and phase flow"); maps are a core `MapDefinition` (`FromTextGrid` for tests and the runner, the
+    `Creator` reads images into one). `ServerGame` keeps the transport, waiting for every client to load the
+    scene, and unpausing after a loaded save.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:
