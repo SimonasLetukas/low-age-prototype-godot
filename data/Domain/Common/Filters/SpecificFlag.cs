@@ -1,7 +1,4 @@
-﻿using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Entities;
-
-namespace LowAgeData.Domain.Common.Filters
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="Entity"/> should adhere to a specific <see cref="FilterFlag"/>.
