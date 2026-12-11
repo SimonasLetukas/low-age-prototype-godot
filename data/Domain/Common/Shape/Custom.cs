@@ -1,6 +1,6 @@
 ﻿using LowAgeCommon;
 
-namespace LowAgeData.Domain.Common.Shape
+namespace LowAgeData
 {
     /// <summary>
     /// <see cref="IShape"/> composed of a collection of custom <see cref="Area"/>s.

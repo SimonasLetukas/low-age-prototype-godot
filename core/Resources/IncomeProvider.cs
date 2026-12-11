@@ -1,10 +1,7 @@
 using System;
 using System.Collections.Generic;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeCore.Players;
 
-namespace LowAgeCore.Resources;
+namespace LowAgeCore;
 
 public class IncomeProvider : IEquatable<IncomeProvider>
 {

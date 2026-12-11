@@ -1,0 +1,48 @@
+namespace LowAgeCore;
+
+/// <summary>
+/// What the rule components of one game share: its content, players and options, its state (resources, research,
+/// entities, turn flow, map) and how it sends requests. Created by <see cref="Game"/>; the map and its view exist
+/// once the map is created.
+/// </summary>
+public sealed class GameWorld
+{
+    public required Data.Blueprint Content { get; init; }
+    public required IReadOnlyList<Player> Players { get; init; }
+
+    /// <summary>This peer's player (none on the server).</summary>
+    public required Player? Perspective { get; init; }
+
+    public required IGameOptions Options { get; init; }
+    public required ResourceLedger Resources { get; init; }
+    public required ResearchState Research { get; init; }
+    public required EntityRegistry Entities { get; init; }
+    public required TurnFlow<Actor> Turns { get; init; }
+
+    /// <summary>Sends a new game event from this peer.</summary>
+    public required Action<IGameEvent> Request { get; init; }
+
+    public required Func<GameMap?> GetMap { get; init; }
+    public required Func<IMapView?> GetMapView { get; init; }
+    public required Func<EffectContext> GetEffects { get; init; }
+
+    /// <summary>Creates and sets up an entity of the game (see <see cref="Game.CreateEntity"/>).</summary>
+    public required Func<Data.Entity, Player, Guid, IList<Payment>, Entity> CreateEntity { get; init; }
+
+    public GameMap? Map => GetMap();
+    public IMapView? MapView => GetMapView();
+
+    /// <summary>The map (once created).</summary>
+    public GameMap RequiredMap => Map ?? throw new InvalidOperationException("The game has no map yet.");
+
+    /// <summary>The map's view (once the map is created).</summary>
+    public IMapView RequiredMapView 
+        => MapView ?? throw new InvalidOperationException("The game's map has no view yet.");
+
+    public Player PlayerOf(int stableId) => Players.First(p => p.StableId == stableId);
+
+    public Data.Entity EntityBlueprint(EntityId id)
+        => (Content.Entities.Units.FirstOrDefault(x => x.Id.Equals(id))
+            ?? Content.Entities.Structures.FirstOrDefault(x => x.Id.Equals(id)) as Data.Entity)
+           ?? Content.Entities.Doodads.First(x => x.Id.Equals(id));
+}
