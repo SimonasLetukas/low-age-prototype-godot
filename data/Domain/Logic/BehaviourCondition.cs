@@ -1,9 +1,4 @@
-﻿using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Entities.Actors;
-
-namespace LowAgeData.Domain.Logic
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="Condition"/> to target a specific <see cref="Behaviour"/>.

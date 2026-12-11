@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
 
 /// <summary>
@@ -113,9 +112,4 @@ public partial class Players : Node
 
     #endregion Setters (should only be accessed by the multiplayer-related nodes)
 
-    public void HandleEvent(GameLostEvent gameLostEvent)
-    {
-        var player = GetByStableId(gameLostEvent.PlayerStableId);
-        player.Defeated = true;
-    }
 }
