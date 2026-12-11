@@ -11,6 +11,16 @@ public sealed class Defeat(GameWorld world)
     /// <summary>Whether the player lost this game.</summary>
     public bool IsDefeated(Player player) => _defeated.Contains(player);
 
+    /// <summary>
+    /// The game is over once a player lost and at most one team is left (a game that starts with one team, e.g. for
+    /// testing, goes on until its player loses).
+    /// </summary>
+    public bool IsGameOver => _defeated.Count > 0
+                              && world.Players.Where(player => _defeated.Contains(player) is false)
+                                  .Select(player => player.Team)
+                                  .Distinct()
+                                  .Count() <= 1;
+
     /// <summary>Listens to the effect context's losses (once it exists).</summary>
     public void Listen(EffectContext effects) => effects.GameLost += OnGameLost;
 

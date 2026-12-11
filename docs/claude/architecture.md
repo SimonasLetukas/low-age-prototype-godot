@@ -523,6 +523,11 @@ Plan / status:
     damage in the core (`Actor.SimulateOnHitDamage`, the node-set delegate is gone) and leave the target as it was
     (interceptions a preview used are given back and don't end their behaviour; before, a hover consumed them on the
     previewing peer only); the reach preview is `Movement.GetReach`.
+  - ✔ turn-ending rules and game over in the core (P11): `LocalPlayer.EndTurn`/`CanEndTurn` refuse another player's
+    action (only the UI's button did) and the turn flow sends one end request per action (every peer ends the queue's
+    first actor per request, so a double click ended the next actor's action); the game is over once a player lost
+    and at most one team is left (`Defeat.IsGameOver`), after which the local player's commands are refused. The turn
+    button and the end panel read these.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:

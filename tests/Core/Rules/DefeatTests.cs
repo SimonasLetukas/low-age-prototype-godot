@@ -27,6 +27,14 @@ public class DefeatTests : GameTestBed
     }
 
     [Fact]
+    public void GameOver_ShouldNeedALoss_EvenWithASingleTeam()
+    {
+        var alone = new Game(Content, [CoreTestData.Uee], CoreTestData.Uee);
+
+        alone.Defeat.IsGameOver.Should().BeFalse("one team from the start is not a win");
+    }
+
+    [Fact]
     public void Defeat_ShouldBelongToTheGame_NotToThePlayersSharedWithOtherGames()
     {
         var otherGame = new Game(Content, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Revelators);

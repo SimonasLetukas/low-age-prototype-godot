@@ -97,7 +97,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.SelectedToBuild += _map.OnInterfaceSelectedToBuild;
         _interface.SelectedToResearch += _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected += _map.OnInterfaceAttackSelected;
-        _interface.NextTurnClicked += Game.LocalPlayer!.EndTurn;
+        _interface.NextTurnClicked += OnNextTurnClicked;
         _interface.InitiativePanelActorHovered += _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected += _map.OnInitiativePanelActorSelected;
         _interface.AbilitySelected += _map.OnInterfaceAbilitySelected;
@@ -126,7 +126,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.SelectedToBuild -= _map.OnInterfaceSelectedToBuild;
         _interface.SelectedToResearch -= _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected -= _map.OnInterfaceAttackSelected;
-        _interface.NextTurnClicked -= Game.LocalPlayer!.EndTurn;
+        _interface.NextTurnClicked -= OnNextTurnClicked;
         _interface.InitiativePanelActorHovered -= _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected -= _map.OnInitiativePanelActorSelected;
         _interface.AbilitySelected -= _map.OnInterfaceAbilitySelected;
@@ -224,7 +224,7 @@ public partial class ClientGame : GameNode, IGameHost
         if (LoadingSavedGame is false)
             SetPaused(false); // Otherwise we wait until all peers loaded their saves
         
-        Callable.From(Game.LocalPlayer!.EndTurn).CallDeferred();
+        Callable.From(EndInitialTurn).CallDeferred();
     }
 
     void IGameHost.OnUnitMoving(Core.Unit unit) => _map.OnUnitMoving(unit);
@@ -294,6 +294,16 @@ public partial class ClientGame : GameNode, IGameHost
     }
     
     private void OnClientSaveLoadingFinished() => MarkAsLoaded();
+
+    private void OnNextTurnClicked()
+    {
+        var result = Game.LocalPlayer!.EndTurn();
+        if (result.IsValid is false)
+            ClientState.Instance.RaiseValidationError(result.Message);
+    }
+
+    /// <summary>Turn 0 only initializes the game: every peer ends it right away.</summary>
+    private void EndInitialTurn() => Game.LocalPlayer!.EndTurn();
 
     private void OnMapFinishedInitializing()
     {

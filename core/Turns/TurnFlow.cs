@@ -38,6 +38,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     private IList<TActor> _initiativeQueue = [];
     private bool _waitingForServerResponse;
+    private bool _actionEndRequested;
 
     private readonly Func<IList<TActor>> _getActorsSortedByInitiative;
     private readonly Func<IList<CandidateEntity>> _getCandidateEntities;
@@ -56,7 +57,8 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     /// <summary>
     /// The local player wants to end the planning phase (ignored while waiting for the server to end it) or the
-    /// action of the actor in action.
+    /// action of the actor in action (once per action: every peer ends the queue's first actor for each request, so a
+    /// second one would end the next actor's action).
     /// </summary>
     public void RequestEnd()
     {
@@ -80,9 +82,10 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         if (CurrentPhase.Equals(TurnPhase.Action))
         {
             var actorInAction = _initiativeQueue.FirstOrDefault();
-            if (actorInAction is null) 
+            if (actorInAction is null || _actionEndRequested)
                 return;
-            
+
+            _actionEndRequested = true;
             ActionEndRequested(new ActionEndedRequestEvent
             {
                 ActorInAction = actorInAction.InstanceId,
@@ -165,9 +168,10 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         var currentActorInActionWasDestroyed = _initiativeQueue.First().Equals(actor);
         if (currentActorInActionWasDestroyed)
         {
-            if (actor.Player.StableId != _getLocalPlayerStableId())
-                return; 
-            
+            if (actor.Player.StableId != _getLocalPlayerStableId() || _actionEndRequested)
+                return;
+
+            _actionEndRequested = true;
             ActionEndRequested(new ActionEndedRequestEvent
             {
                 ActorInAction = actor.InstanceId,
@@ -183,6 +187,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     private void AdvanceToNextAction()
     {
         ActorInAction = _initiativeQueue.First();
+        _actionEndRequested = false;
         ActionStarted(ActorInAction);
     }
 

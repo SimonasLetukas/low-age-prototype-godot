@@ -175,7 +175,8 @@ public class Game : IGameSession
         Combat = new Combat(world);
         AbilityExecution = new AbilityExecution(world);
         Defeat = new Defeat(world);
-        LocalPlayer = perspective is null ? null : new LocalPlayer(perspective, world, Placement, Movement, Combat);
+        LocalPlayer = perspective is null ? null : new LocalPlayer(perspective, world, Placement,
+            Movement, Combat, Defeat);
     }
 
     /// <summary>Creates the game's map, shown by the view.</summary>

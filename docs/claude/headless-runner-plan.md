@@ -301,7 +301,7 @@ gets a scenario for it.
       `SharedRandomCollection`.
    2. ✔ P6 silence (save replay), P5 previews (unit tests: the on-hit part, interceptions untouched) and P12 reach
       query (unit test).
-   3. P11 turn-ending rules and game over: unit tests; manual: the next-turn button and the end panel.
+   3. ✔ P11 turn-ending rules and game over: unit tests; manual: the next-turn button and the end panel.
    4. P9 visibility query, used by the views and checked by the commands: unit tests; manual: fog, initiative panel,
       no targeting into fog.
    5. P7 event pipeline: save replay incl. `-CheckLiveDelivery`.

@@ -54,4 +54,47 @@ public class LocalPlayerTests : GameTestBed
 
         requested.Should().ContainSingle().Which.PlayerStableId.Should().Be(CoreTestData.Uee.StableId);
     }
+
+    [Fact]
+    public void EndTurn_ShouldBeRefused_ForAnotherPlayersAction()
+    {
+        var enemy = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(2, 2));
+        var requested = new List<ActionEndedRequestEvent>();
+        Sut.Turns.ActionEndRequested += requested.Add;
+        StartActionOf(enemy);
+
+        Sut.LocalPlayer!.EndTurn().Message.Should().Be("Only the owner of the actor in action can end its action.");
+
+        requested.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void EndTurn_ShouldEndTheirOwnActorsAction_OnlyOnce()
+    {
+        var own = PlacedUnit(CoreTestData.Uee);
+        var requested = new List<ActionEndedRequestEvent>();
+        Sut.Turns.ActionEndRequested += requested.Add;
+        StartActionOf(own);
+
+        Sut.LocalPlayer!.EndTurn().IsValid.Should().BeTrue();
+        Sut.LocalPlayer.EndTurn();
+
+        requested.Should().ContainSingle("a second request would end the next actor's action on every peer")
+            .Which.ActorInAction.Should().Be(own.InstanceId);
+    }
+
+    [Fact]
+    public void Commands_ShouldBeRefused_OnceTheGameIsOver()
+    {
+        var own = PlacedUnit(CoreTestData.Uee);
+        var actor = (LowAgeCore.Actor)Sut.CreateEntity(WithInstant, CoreTestData.Uee, Guid.NewGuid(), []);
+        Sut.Defeat.IsGameOver.Should().BeFalse();
+
+        Sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, Host);
+
+        Sut.Defeat.IsGameOver.Should().BeTrue("only one team is left");
+        Sut.LocalPlayer!.EndTurn().Message.Should().Be("The game is over.");
+        Sut.LocalPlayer.CanActWith(own).Message.Should().Be("The game is over.");
+        Sut.LocalPlayer.CanUse(actor.Abilities.Single()).Should().BeFalse();
+    }
 }

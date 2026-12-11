@@ -7,7 +7,7 @@ namespace LowAgeCore;
 /// as the rules require and requests the matching game event from all peers.
 /// </summary>
 public sealed class LocalPlayer(Player player, GameWorld world, Placement placement, Movement movement, 
-    Combat combat)
+    Combat combat, Defeat defeat)
 {
     private readonly TurnFlow<Actor> turns = world.Turns;
 
@@ -16,10 +16,12 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// <summary>Whether the entity is the player's (nothing is treated as the player's).</summary>
     public bool Owns(Entity? entity) => entity is null || entity.Player.Equals(Player);
 
-    /// <summary>The player can only act with their own entities.</summary>
-    public ValidationResult CanActWith(Entity? entity) => Owns(entity)
-        ? ValidationResult.Valid
-        : ValidationResult.Invalid("Cannot execute actions for another player.");
+    /// <summary>The player can only act with their own entities, and not once the game is over.</summary>
+    public ValidationResult CanActWith(Entity? entity) => defeat.IsGameOver
+        ? GameIsOver
+        : Owns(entity)
+            ? ValidationResult.Valid
+            : ValidationResult.Invalid("Cannot execute actions for another player.");
 
     /// <summary>Moving and attacking need the actor's action (its turn in the action phase).</summary>
     public ValidationResult IsTurnOf(Actor actor) => actor.Equals(turns.ActorInAction)
@@ -32,7 +34,7 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// </summary>
     public bool CanUse(Ability ability)
     {
-        if (Owns(ability.Owner) is false)
+        if (defeat.IsGameOver || Owns(ability.Owner) is false)
             return false;
 
         if (turns.CurrentPhase.Equals(ability.Blueprint.TurnPhase) is false)
@@ -60,6 +62,9 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// <inheritdoc cref="Movement.RequestMove"/>
     public ValidationResult RequestMove(Unit unit, MultipurposePathfinding.Point to)
     {
+        if (defeat.IsGameOver)
+            return GameIsOver;
+
         var turn = IsTurnOf(unit);
         return turn.IsValid ? movement.RequestMove(unit, to) : turn;
     }
@@ -71,12 +76,37 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// <inheritdoc cref="Combat.RequestAttack"/>
     public ValidationResult RequestAttack(Actor source, Entity target, AttackType attackType)
     {
+        if (defeat.IsGameOver)
+            return GameIsOver;
+
         var turn = IsTurnOf(source);
         return turn.IsValid ? combat.RequestAttack(source, target, attackType) : turn;
     }
 
-    /// <summary>The player is done with the current phase or action.</summary>
-    public void EndTurn() => turns.RequestEnd();
+    /// <summary>
+    /// Whether the player can end the turn now: the planning phase, or their own actor's action; not once the game
+    /// is over.
+    /// </summary>
+    public ValidationResult CanEndTurn()
+    {
+        if (defeat.IsGameOver)
+            return GameIsOver;
+
+        if (turns.CurrentPhase.Equals(TurnPhase.Action)
+            && (turns.ActorInAction is not { } actor || Owns(actor) is false))
+            return ValidationResult.Invalid("Only the owner of the actor in action can end its action.");
+
+        return ValidationResult.Valid;
+    }
+
+    /// <summary>The player is done with the current phase or their actor's action (see <see cref="CanEndTurn"/>).</summary>
+    public ValidationResult EndTurn()
+    {
+        var canEndTurn = CanEndTurn();
+        if (canEndTurn.IsValid)
+            turns.RequestEnd();
+        return canEndTurn;
+    }
 
     /// <summary>Uses an instant ability now (paying its consumable cost now), when it can be used.</summary>
     public ValidationResult UseInstant(Instant ability) => CanUse(ability)
@@ -174,4 +204,5 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     public void CancelPlacement(PlacementPreview preview) => preview.Entity.Destroy(null);
 
     private static ValidationResult CannotUseNow => ValidationResult.Invalid("This ability cannot be used now.");
+    private static ValidationResult GameIsOver => ValidationResult.Invalid("The game is over.");
 }

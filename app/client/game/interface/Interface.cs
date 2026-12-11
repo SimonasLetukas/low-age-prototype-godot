@@ -92,7 +92,8 @@ public partial class Interface : CanvasLayer
     {
         var game = this.GetGameContext().Game;
         var currentPlayerDefeated = game.Defeat.IsDefeated(game.Perspective!);
-        _turnPanel.SetGameEnd(currentPlayerDefeated);
+        if (game.Defeat.IsGameOver || currentPlayerDefeated)
+            _turnPanel.SetGameEnd(currentPlayerDefeated);
     }
     
     private void OnControlMouseEntered(Control which)
