@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using LowAgeData.Domain.Common;
 
 public partial class TurnPanel : Control
 {
@@ -15,6 +14,9 @@ public partial class TurnPanel : Control
 	private RichTextLabel _nextTurnText = null!;
 	private BaseButton _nextTurnButton = null!;
 	
+	private TurnFlow<Core.Actor> _turnFlow = null!;
+	private Core.LocalPlayer _localPlayer = null!;
+
 	public override void _Ready()
 	{
 		base._Ready();
@@ -27,21 +29,19 @@ public partial class TurnPanel : Control
 		_nextTurnButton = GetNode<BaseButton>("NextTurnButton");
 		
 		_nextTurnButton.Clicked += OnNextTurnButtonClicked;
-		EventBus.Instance.PhaseStarted += OnPhaseStarted;
-		EventBus.Instance.ActionStarted += OnActionStarted;
+		_turnFlow = this.GetGameContext().TurnFlow;
+		_localPlayer = this.GetGameContext().Game.LocalPlayer!;
+		_turnFlow.PhaseStarted += OnPhaseStarted;
+		_turnFlow.ActionStarted += OnCoreActionStarted;
 	}
 
-	private void OnActionStarted(ActorNode actor)
-	{
-		var currentPlayerCanPressNextTurn = Players.Instance.IsActionAllowedForCurrentPlayerOn(actor);
-		SetTurnButtonDisable(currentPlayerCanPressNextTurn is false);
-	}
+	private void OnActionStarted(ActorNode actor) => SetTurnButtonDisable(_localPlayer.CanEndTurn().IsValid is false);
 
 	public override void _ExitTree()
 	{
 		_nextTurnButton.Clicked -= OnNextTurnButtonClicked;
-		EventBus.Instance.PhaseStarted -= OnPhaseStarted;
-		EventBus.Instance.ActionStarted -= OnActionStarted;
+		_turnFlow.PhaseStarted -= OnPhaseStarted;
+		_turnFlow.ActionStarted -= OnCoreActionStarted;
 		
 		base._ExitTree();
 	}
@@ -55,7 +55,7 @@ public partial class TurnPanel : Control
 	public void OnPhaseStarted(int turn, TurnPhase phase)
 	{
 		_currentPhase = phase;
-		SetTurnButtonDisable(false);
+		SetTurnButtonDisable(_localPlayer.CanEndTurn().IsValid is false); // in the action phase, until an action starts
 		
 		SetTurnCounter(turn);
 		SetPhaseLabel(phase);
@@ -89,4 +89,6 @@ public partial class TurnPanel : Control
 		
 		NextTurnClicked();
 	}
+
+	private void OnCoreActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
 }

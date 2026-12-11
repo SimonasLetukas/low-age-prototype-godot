@@ -4,13 +4,14 @@ using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
 
-public partial class ServerGame : Game
+public partial class ServerGame : GameNode
 {
     public const string ScenePath = @"res://app/server/game/ServerGame.tscn";
 
     private readonly List<int> _notLoadedPlayers = [];
-    private readonly List<int> _notInitializedPlayers = [];
-    private readonly TurnCoordinator _turnCoordinator = new(() => Players.Instance.GetAllStableIds());
+
+    /// <summary>The session's rules (map creation, initialization, turns); this node relays what it raises.</summary>
+    private SessionCoordinator _session = null!;
     
     private Creator _creator = null!;
     
@@ -22,8 +23,8 @@ public partial class ServerGame : Game
         
         _creator = GetNode<Creator>($"{nameof(Creator)}");
         
-        _creator.MapCreated += OnRegisterServerEvent;
-        _turnCoordinator.EventRaised += OnRegisterServerEvent;
+        _session = new SessionCoordinator(() => Players.Instance.GetAllStableIds(), () => LoadingSavedGame);
+        _session.EventRaised += OnRegisterServerEvent;
         Server.Instance.PlayerRemoved += OnPlayerRemoved;
         SaveLoadingFinished += OnServerSaveLoadingFinished;
 
@@ -31,12 +32,9 @@ public partial class ServerGame : Game
         await ToSignal(GetTree().Root.GetChild(GetTree().Root.GetChildCount() - 1), "ready");
         
         foreach (var player in Players.Instance.GetAll())
-        {
             _notLoadedPlayers.Add(player.Id);
-            _notInitializedPlayers.Add(player.StableId);
-        }
 
-        var save = Data.Instance.Save;
+        var save = ContentData.Instance.Save;
         if (save is not null)
             LoadGame(save);
 
@@ -45,9 +43,9 @@ public partial class ServerGame : Game
     
     public override void _ExitTree()
     {
-        _creator.MapCreated -= OnRegisterServerEvent;
-        _turnCoordinator.EventRaised -= OnRegisterServerEvent;
+        _session.EventRaised -= OnRegisterServerEvent;
         Server.Instance.PlayerRemoved -= OnPlayerRemoved;
+        base._ExitTree();
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
@@ -58,7 +56,7 @@ public partial class ServerGame : Game
         
         if (_notLoadedPlayers.IsEmpty())
         {
-            if (Data.Instance.Save is null)
+            if (ContentData.Instance.Save is null)
             {
                 UnpausePlayersAfterMapGeneration();
                 return;
@@ -77,8 +75,8 @@ public partial class ServerGame : Game
         GD.Print($"{nameof(ServerGame)}.{nameof(UnpausePlayersAfterMapGeneration)}: all clients have loaded " +
                  $"without a saved game, starting map generation");
             
-        var mapFileLocation = _creator.Generate();
-        MapLocation = mapFileLocation;
+        if (_creator.Read() is { } map)
+            _session.CreateMap(map);
     }
 
     private void UnpausePlayersAfterLoadingSave()
@@ -104,107 +102,33 @@ public partial class ServerGame : Game
                  $"'{eventBody.TrimForLogs()}'");
 
         var gameEvent = StringToEvent(eventBody);
-        if (Events.Any(x => x.Id.Equals(gameEvent.Id)))
+        if (Game.Events.Record(gameEvent) is false)
         {
             GD.Print($"{nameof(ServerGame)}.{nameof(OnRegisterNewGameEvent)}: event '{gameEvent.Id}' " +
                      "already exists for server");
             return;
         }
-        
-        Events.Add(gameEvent);
 
         Rpc(nameof(OnNewGameEventRegistered), eventBody);
         
         ExecuteGameEvent(gameEvent);
     }
 
+    /// <remarks>The session raises nothing while a save loads.</remarks>
     private void OnRegisterServerEvent(IGameEvent gameEvent)
     {
-        if (LoadingSavedGame)
-            return;
-        
         GD.Print($"{nameof(ServerGame)}.{nameof(OnRegisterServerEvent)}: called with {gameEvent.GetType()}");
         OnRegisterNewGameEvent(EventToString(gameEvent));
     }
     
     protected override void ExecuteGameEvent(IGameEvent gameEvent)
     {
-        switch (gameEvent)
-        {
-            case ClientFinishedInitializingEvent clientFinishedInitializingEvent:
-                HandleEvent(clientFinishedInitializingEvent);
-                break;
-            case MapCreatedEvent mapCreatedEvent:
-                HandleEvent(mapCreatedEvent);
-                break;
-            case InitializationCompletedEvent initializationCompletedEvent:
-                HandleEvent(initializationCompletedEvent);
-                break;
-            case EntityPlacedRequestEvent entityPlacedRequestEvent:
-                _turnCoordinator.HandleEvent(entityPlacedRequestEvent);
-                break;
-            case EntityCandidatePlacementCancelledEvent candidatePlacementCancelledEvent:
-                _turnCoordinator.HandleEvent(candidatePlacementCancelledEvent);
-                break;
-            case PlanningPhaseEndedRequestEvent planningPhaseEndedRequestEvent:
-                _turnCoordinator.HandleEvent(planningPhaseEndedRequestEvent);
-                break;
-            case ActionEndedRequestEvent actionEndedRequestEvent:
-                _turnCoordinator.HandleEvent(actionEndedRequestEvent);
-                break;
-            case AbilityExecutionRequestedEvent abilityExecutionRequestedEvent:
-                _turnCoordinator.HandleEvent(abilityExecutionRequestedEvent);
-                break;
-            case AbilityExecutionCompletedEvent abilityExecutionCompletedEvent:
-                _turnCoordinator.HandleEvent(abilityExecutionCompletedEvent);
-                break;
-            case PlanningPhaseEndResolvedEvent planningPhaseEndResolvedEvent:
-                _turnCoordinator.HandleEvent(planningPhaseEndResolvedEvent);
-                break;
-            case ActionEndResolvedEvent actionEndResolvedEvent:
-                _turnCoordinator.HandleEvent(actionEndResolvedEvent);
-                break;
-            default:
-                GD.Print($"{nameof(ServerGame)}.{nameof(ExecuteGameEvent)}: could not execute event " +
-                         $"'{EventToString(gameEvent).TrimForLogs(50)}...'. Type not implemented or not relevant " +
-                         $"for server.");
-                break;
-        }
-    }
-
-    private void HandleEvent(ClientFinishedInitializingEvent clientFinishedInitializingEvent)
-    {
-        var playerStableId = clientFinishedInitializingEvent.PlayerStableId;
-        GD.Print($"{nameof(ServerGame)}.{nameof(ClientFinishedInitializingEvent)}: '{playerStableId}' client initialized");
-        _notInitializedPlayers.Remove(playerStableId);
-        
-        if (_notInitializedPlayers.IsEmpty())
-        {
-            GD.Print($"{nameof(ServerGame)}.{nameof(ClientFinishedInitializingEvent)}: all clients have loaded, " +
-                     "notifying all players");
-            
-            var @event = new InitializationCompletedEvent
-            {
-                RandomSeed = SharedRandom.Seed,
-                GameId = Guid.NewGuid()
-            };
-            OnRegisterServerEvent(@event);
-            
+        if (_session.HandleEvent(gameEvent))
             return;
-        }
-        
-        GD.Print($"{nameof(ServerGame)}.{nameof(ClientFinishedInitializingEvent)}: still waiting for " +
-                 $"{_notInitializedPlayers.Count} players to initialize");
-    }
 
-    private void HandleEvent(MapCreatedEvent mapCreatedEvent)
-    {
-        MapLocation = mapCreatedEvent.MapLocation;
-    }
-
-    private void HandleEvent(InitializationCompletedEvent initializationCompletedEvent)
-    {
-        GameId = initializationCompletedEvent.GameId;
+        GD.Print($"{nameof(ServerGame)}.{nameof(ExecuteGameEvent)}: could not execute event " +
+                 $"'{EventToString(gameEvent).TrimForLogs(50)}...'. Type not implemented or not relevant " +
+                 $"for server.");
     }
 
     private void OnPlayerRemoved(long playerId)
