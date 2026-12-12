@@ -1,10 +1,9 @@
 using System;
 using Godot;
-using LowAgeData.Domain.Factions;
 using Newtonsoft.Json;
 using FileAccess = Godot.FileAccess;
 
-public partial class Config : Node
+public partial class Config : Node, IGameOptions
 {
     public const string SavePath = @"user://config.json";
     public static Config Instance = null!;
@@ -115,6 +114,13 @@ public partial class Config : Node
         get => GetData().UseLineOfSight;
         set => GetData().UseLineOfSight = value;
     }
+
+    /// <summary>
+    /// The gameplay options (the rules, synced to every player when this player starts a game); the other settings
+    /// are this player's own.
+    /// </summary>
+    public GameOptions ToGameOptions() => new(AllowSameTeamCombat, DeterministicInitiative, UseLineOfSight,
+        ResearchEnabled);
 
     public void SetGameplayDefaults()
     {

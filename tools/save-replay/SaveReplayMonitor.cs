@@ -4,7 +4,7 @@ using Godot;
 /// <summary>
 /// Created by <see cref="SaveReplayRunner"/>; lives at the scene tree root so it survives the scene change to
 /// <see cref="ClientGame"/>, and watches the save-loading progress until it finishes or times out. When finished it
-/// lets deferred work settle for a few frames, optionally writes a <see cref="GameStateSnapshot"/>, then quits.
+/// lets deferred work settle for a few frames, optionally writes a core <see cref="GameSnapshot"/>, then quits.
 /// </summary>
 public partial class SaveReplayMonitor : Node
 {
@@ -100,8 +100,7 @@ public partial class SaveReplayMonitor : Node
             return;
         }
 
-        var turns = game.GetNodeOrNull<Turns>(nameof(Turns));
-        if (game.PendingEventCount == 0 && turns?.HasPendingDeferredEvents is false)
+        if (game.PendingEventCount == 0)
             _framesSinceFinished = 0;
     }
 
@@ -121,15 +120,12 @@ public partial class SaveReplayMonitor : Node
 
         try
         {
-            var game = GetTree().CurrentScene as Game
+            var game = GetTree().CurrentScene as GameNode
                        ?? throw new InvalidOperationException("The current scene is not a game.");
-            var turns = game.GetNodeOrNull<Turns>(nameof(Turns))
-                        ?? throw new InvalidOperationException($"{nameof(Turns)} node not found in the game scene.");
             if (SnapshotPath is not null)
-                System.IO.File.WriteAllText(SnapshotPath, GameStateSnapshot.ToJson(GameStateSnapshot.Capture(game, turns)));
+                System.IO.File.WriteAllText(SnapshotPath, GameSnapshot.Capture(game.Game));
             if (SharedSnapshotPath is not null)
-                System.IO.File.WriteAllText(SharedSnapshotPath, 
-                    GameStateSnapshot.ToJson(GameStateSnapshot.Capture(game, turns, sharedOnly: true)));
+                System.IO.File.WriteAllText(SharedSnapshotPath, GameSnapshot.Capture(game.Game, sharedOnly: true));
             Complete(0, "finished", SnapshotPath);
         }
         catch (Exception e)
@@ -151,8 +147,8 @@ public partial class SaveReplayMonitor : Node
             Seconds = Math.Round(_elapsedSeconds, 2),
             Save.GameVersion,
             Save.DataHash,
-            CurrentGameVersion = Constants.GameVersion,
-            CurrentDataHash = Data.Instance.BlueprintHash,
+            CurrentGameVersion = Save.CurrentGameVersion,
+            CurrentDataHash = ContentData.Instance.BlueprintHash,
             Snapshot = snapshot,
             SnapshotError = snapshotError
         });
@@ -162,7 +158,7 @@ public partial class SaveReplayMonitor : Node
     {
         try
         {
-            return (GetTree().CurrentScene as Game)?.LoadingSavedGame;
+            return (GetTree().CurrentScene as GameNode)?.LoadingSavedGame;
         }
         catch (Exception)
         {

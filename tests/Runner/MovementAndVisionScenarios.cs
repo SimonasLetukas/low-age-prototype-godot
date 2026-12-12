@@ -1,0 +1,314 @@
+using FluentAssertions;
+using LowAgeCommon;
+using LowAgeRunner;
+using LowAgeTests.Core;
+using static LowAgeTests.Runner.GameplayTestBlueprint;
+
+namespace LowAgeTests.Runner;
+
+using Point = MultipurposePathfinding.Point;
+using Structure = LowAgeCore.Structure;
+using Target = LowAgeCore.Target;
+using Unit = LowAgeCore.Unit;
+
+/// <summary>
+/// Catalogue section F of the headless runner plan (movement, map, vision and high ground), on the gameplay test
+/// blueprint. Grass costs 1 to enter, marsh 2, a diagonal step √2 times that; mountains can't be entered.
+/// </summary>
+public class MovementAndVisionScenarios
+{
+    private static Player A => CoreTestData.Revelators;
+    private static Player B => CoreTestData.Uee;
+
+    [Fact]
+    public void F1_AMove_ShouldCostItsStepsTimesTerrain_LeaveTheRest_AndBeTheSameOnEveryPeer_UntilRestored()
+    {
+        var session = Scenario([Fighter]).WithMap("""
+            0.~.....
+            ........
+            ........
+            .......1
+            """).Start();
+        var fighter = Play.EntityOf<Unit>(session.Peer(A), A, Fighter);
+        Play.UntilInAction(session, fighter);
+
+        Move(session, fighter, new Vector2Int(1, 1)).IsValid.Should().BeTrue("a diagonal step");
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Fighter);
+            seen.PrimaryPosition.Should().Be(new Vector2Int(1, 1), "every peer sees it arrive");
+            seen.Movement.CurrentAmount.Should().BeApproximately(3 - MovementRules.DiagonalCost, 0.001f);
+            seen.ActionEconomy.CanMove.Should().BeTrue("at least 1 movement is left");
+        }
+
+        Move(session, fighter, new Vector2Int(1, 0)).IsValid.Should().BeTrue("a straight step");
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Fighter);
+            seen.Movement.CurrentAmount.Should().BeApproximately(2 - MovementRules.DiagonalCost, 0.001f);
+            seen.ActionEconomy.CanMove.Should().BeFalse("less than 1 movement is left");
+        }
+
+        session.Peer(A).LocalPlayer.RequestMove(fighter, session.Peer(A).Game.Movement.GetMoveTargets(fighter)
+            .FirstOrDefault() ?? AnyPoint(session.Peer(A), fighter)).IsValid.Should().BeFalse();
+
+        Play.EndTurnOf(session, fighter);
+        Play.UntilInAction(session, fighter);
+        fighter.Movement.CurrentAmount.Should().Be(3, "movement is restored the next action phase");
+        Move(session, fighter, new Vector2Int(2, 0)).IsValid.Should().BeTrue("into the marsh");
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Fighter).Movement.CurrentAmount.Should().Be(1, "a marsh step costs 2");
+    }
+
+    [Fact]
+    public void F1_AProducedUnit_ShouldStartWithFullMovement()
+    {
+        var session = Scenario([Hall, Leader]).WithMap("""
+            00......
+            00......
+            ........
+            ........
+            ......11
+            ......11
+            """).Start();
+        var peerA = session.Peer(A);
+        var preview = peerA.LocalPlayer.BeginPlacement(
+            (LowAgeCore.Build)Play.EntityOf<Structure>(peerA, A, Hall).GetAbility(Train)!, Fighter);
+        _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
+        peerA.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var fighter = (Unit)peer.Game.Entities.GetById(preview.Entity.InstanceId)!;
+            fighter.Movement.CurrentAmount.Should().Be(fighter.Movement.MaxAmount);
+        }
+    }
+
+    [Fact]
+    public void F2_MoveTargets_ShouldLeaveOutTilesWhereTheUnitDoesNotFit_AndRefuseMovesOutsideThem()
+    {
+        var session = Scenario([Brute, Fighter]).WithMap("""
+            00......
+            00......
+            ........
+            ........
+            ......11
+            ......11
+            """).Start();
+        var peerA = session.Peer(A);
+        var brute = Play.EntityOf<Unit>(peerA, A, Brute);
+        Play.UntilInAction(session, brute);
+
+        var occupied = peerA.Game.Entities.All
+            .Where(entity => entity.Equals(brute) is false)
+            .SelectMany(entity => entity.OccupyingPositions)
+            .ToHashSet();
+        var targets = peerA.Game.Movement.GetMoveTargets(brute);
+        targets.Should().NotBeEmpty();
+        targets.Should().OnlyContain(point => !Footprint(point.Position, 2).Any(occupied.Contains),
+            "a size 2 unit needs all four tiles free");
+
+        var far = AnyPoint(peerA, brute, new Vector2Int(7, 0));
+        targets.Should().NotContain(point => point.Id == far.Id);
+        peerA.LocalPlayer.RequestMove(brute, far).Message
+            .Should().Be("The target tile is outside of the available movement range.");
+    }
+
+    [Fact]
+    public void F3_AUnit_ShouldPassThroughAllies_ButNotThroughEnemies()
+    {
+        var session = Scenario([Builder, Builder]).WithMap("""
+            ^^^^^^^^^
+            00.11....
+            ^^^^^^^^^
+            """).Start();
+        var peerA = session.Peer(A);
+        var back = UnitAt(peerA, new Vector2Int(0, 1));
+        var front = UnitAt(peerA, new Vector2Int(1, 1));
+
+        var backTargets = Positions(peerA.Game.Movement.GetAvailableMoves(back));
+        backTargets.Should().Contain(new Vector2Int(2, 1), "it passes through its ally");
+        Positions(peerA.Game.Movement.GetMoveTargets(back)).Should().NotContain(new Vector2Int(1, 1),
+            "it can't stand on its ally");
+
+        Positions(peerA.Game.Movement.GetAvailableMoves(front)).Should()
+            .NotContain(new[] { new Vector2Int(5, 1), new Vector2Int(6, 1) }, "enemies block the corridor");
+    }
+
+    [Fact]
+    public void F4_F5_AUnit_ShouldClimbItsTowerByThePath_TheEnemyNot_AndFallWhenTheTowerIsDestroyed()
+    {
+        // Start areas away from the map's edges: the tower's path must not face the edge
+        var session = Scenario([Tower, Fighter]).WithMap("""
+            .........
+            .000.....
+            .000.....
+            .000.111.
+            .....111.
+            .....111.
+            .........
+            """).Start();
+        var peerA = session.Peer(A);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var tower = Play.EntityOf<Structure>(peerA, A, Tower);
+
+        for (var turn = 0; turn < 3 && fighter.IsOnHighGround is false; turn++)
+        {
+            Play.UntilInAction(session, fighter);
+            var highGround = peerA.Game.Movement.GetMoveTargets(fighter).Where(point => point.IsHighGround).ToList();
+            var target = highGround.FirstOrDefault()
+                         ?? peerA.Game.Movement.GetMoveTargets(fighter)
+                             .MinBy(point => Distance(point.Position, tower.PrimaryPosition))!;
+            peerA.LocalPlayer.RequestMove(fighter, target).IsValid.Should().BeTrue();
+            session.Run();
+            Play.EndTurnOf(session, fighter);
+        }
+
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Fighter).IsOnHighGround.Should().BeTrue("it climbed its tower by the path");
+
+        var peerB = session.Peer(B);
+        var enemy = Play.EntityOf<Unit>(peerB, B, Fighter);
+        var towerTiles = tower.OccupyingPositions.ToHashSet();
+        peerB.Game.Movement.GetReach(enemy)
+            .Should().NotContain(point => point.IsHighGround && towerTiles.Contains(point.Position),
+                "the path closes for enemies");
+
+        var smite = (Target)Play.Own(peerB, Fighter).GetAbility(Smite)!;
+        Play.PlayActionPhase(session);
+        peerB.LocalPlayer.UseTarget(smite, null, peerB.Game.Entities.GetById(tower.InstanceId)).Message
+            .Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(tower.InstanceId).Should().BeNull();
+            var fallen = Play.EntityOf<Unit>(peer, A, Fighter);
+            fallen.IsOnHighGround.Should().BeFalse("it fell");
+            fallen.Stats.Health!.CurrentAmount.Should().Be(5, "half its maximum health as pure damage");
+            var standOn = peer.Game.Map!.Grid.GetTile(fallen.PrimaryPosition, false)!;
+            standOn.GetOccupants().Should().Contain(fallen);
+        }
+    }
+
+    [Fact]
+    public void F6_EachPlayer_ShouldSeeAroundTheirOwnEntities_EnemiesAppearAndHide_AndSeenStructuresStayShown()
+    {
+        var session = Scenario([Fighter, Marker])
+            .WithOptions(new GameOptions(UseLineOfSight: true))
+            .WithMap("""
+                00................
+                ..................
+                ..................
+                ................11
+                """).Start();
+        var peerA = session.Peer(A);
+        var fighterA = Play.EntityOf<Unit>(peerA, A, Fighter);
+        Play.EndPlanningPhase(session); // vision is seen anew when the action phase starts
+
+        foreach (var peer in session.Peers)
+        {
+            var game = peer.Game;
+            game.Map!.Grid.GetTile(new Vector2Int(1, 1), false)!.IsVisibleTo(A).Should().BeTrue("next to A's units");
+            game.Map.Grid.GetTile(new Vector2Int(1, 1), false)!.IsVisibleTo(B).Should().BeFalse("far from B's");
+            game.Vision.IsVisibleTo(Play.EntityOf<Unit>(peer, B, Fighter), A).Should().BeFalse("out of A's vision");
+        }
+
+        // A's fighter walks toward B until B's fighter is within its vision (6)
+        var fighterBSeenFromA = Play.EntityOf<Unit>(peerA, B, Fighter);
+        for (var turn = 0; turn < 6 && Distance(fighterA.PrimaryPosition, fighterBSeenFromA.PrimaryPosition) > 5;
+             turn++)
+        {
+            Play.UntilInAction(session, fighterA);
+            var towardB = peerA.Game.Movement.GetMoveTargets(fighterA)
+                .MinBy(point => Distance(point.Position, fighterBSeenFromA.PrimaryPosition))!;
+            peerA.LocalPlayer.RequestMove(fighterA, towardB).IsValid.Should().BeTrue();
+            session.Run();
+            Play.EndTurnOf(session, fighterA);
+        }
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Vision.IsVisibleTo(Play.EntityOf<Unit>(peer, B, Fighter), A)
+                .Should().BeTrue("A's fighter came close enough");
+            peer.Game.Vision.IsVisibleTo(Play.EntityOf<Structure>(peer, B, Marker), A).Should().BeTrue();
+        }
+
+        // B's fighter walks away and A's fighter back: the fighter hides, the seen marker stays shown
+        var peerB = session.Peer(B);
+        var fighterB = Play.EntityOf<Unit>(peerB, B, Fighter);
+        for (var turn = 0; turn < 2; turn++)
+        {
+            Play.UntilInAction(session, fighterA);
+            peerA.LocalPlayer.RequestMove(fighterA, peerA.Game.Movement.GetMoveTargets(fighterA)
+                .MinBy(point => point.Position.X)!).IsValid.Should().BeTrue();
+            session.Run();
+            Play.EndTurnOf(session, fighterA);
+        }
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Vision.IsVisibleTo(Play.EntityOf<Unit>(peer, B, Fighter), A).Should().BeFalse("it hid again");
+            peer.Game.Vision.IsVisibleTo(Play.EntityOf<Structure>(peer, B, Marker), A)
+                .Should().BeTrue("a seen structure stays shown");
+        }
+
+        _ = fighterB;
+    }
+
+    [Fact]
+    public void F8_TheReach_ShouldBeWhereTheUnitCouldStandWithItsFullMovement_WhateverIsLeft()
+    {
+        var session = Scenario([Fighter]).WithMap("""
+            0.......
+            ........
+            ........
+            .......1
+            """).Start();
+        var peerA = session.Peer(A);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        Play.UntilInAction(session, fighter);
+        var reach = Positions(peerA.Game.Movement.GetReach(fighter));
+        Positions(peerA.Game.Movement.GetMoveTargets(fighter)).Should().BeSubsetOf(reach);
+
+        Move(session, fighter, new Vector2Int(1, 0)).IsValid.Should().BeTrue();
+
+        Positions(peerA.Game.Movement.GetMoveTargets(fighter)).Count.Should().BeLessThan(reach.Count,
+            "less movement is left");
+        Positions(peerA.Game.Movement.GetReach(fighter)).Count.Should().BeGreaterThan(
+            Positions(peerA.Game.Movement.GetMoveTargets(fighter)).Count, "the reach is the full movement's");
+    }
+
+    private static LowAgeCore.ValidationResult Move(Session session, Unit unit, Vector2Int to)
+    {
+        var peer = session.Peer(unit.Player);
+        var target = peer.Game.Movement.GetMoveTargets(unit).FirstOrDefault(point => point.Position.Equals(to)
+                                                                                    && point.IsHighGround is false);
+        if (target is null)
+            return ValidationResult.Invalid($"{to} is not a move target.");
+
+        var result = peer.LocalPlayer.RequestMove(unit, target);
+        session.Run();
+        return result;
+    }
+
+    private static Point AnyPoint(Peer peer, Unit unit, Vector2Int? at = null)
+    {
+        var position = at ?? unit.PrimaryPosition;
+        return peer.Game.Map!.Grid.GetTile(position, false)!.Point!;
+    }
+
+    private static Unit UnitAt(Peer peer, Vector2Int position) => peer.Game.Entities.All.OfType<Unit>()
+        .Single(unit => unit.PrimaryPosition.Equals(position));
+
+    private static HashSet<Vector2Int> Positions(IEnumerable<Point> points)
+        => points.Select(point => point.Position).ToHashSet();
+
+    private static IEnumerable<Vector2Int> Footprint(Vector2Int position, int size)
+        => IterateVector2Int.Positions(size, size).Select(offset => position + offset);
+
+    private static float Distance(Vector2Int a, Vector2Int b)
+        => MathF.Sqrt(MathF.Pow(a.X - b.X, 2) + MathF.Pow(a.Y - b.Y, 2));
+}

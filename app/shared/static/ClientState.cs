@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using LowAgeCommon;
-using LowAgeData.Domain.Common;
 
 /// <summary>
 /// Client-only view state and the events of the local presentation (input feedback, view toggles, rendering order).
@@ -42,6 +41,10 @@ public partial class ClientState : Node
     public event Action<EntityNode> MovementAttackOverlayChanged = delegate { };
     public void RaiseMovementAttackOverlayChanged(EntityNode selectedEntity) 
         => MovementAttackOverlayChanged(selectedEntity);
+
+    public event Action<EntityNode, bool> EntityRevealedUpdated = delegate { };
+    public void RaiseEntityRevealedUpdated(EntityNode entity, bool isRevealed) 
+        => EntityRevealedUpdated(entity, isRevealed);
 
     #endregion Events
 
