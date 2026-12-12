@@ -74,4 +74,8 @@ coverage label), and note whether its rule could move further into the core and 
 it. **Turn the coverable steps into runner scenarios** (`tests/Runner`, see testing.md "Headless runner scenarios"):
 add the new concept to the gameplay test blueprint (`GameplayTestBlueprint`: a generalized version of the content, not
 a copy of its numbers) and play the step on every peer — e.g. "the other client sees the same result" is the
-session's consistency check. Only the UI-only part stays a manual step.
+session's consistency check. **For steps the runner cannot play yet, migrate first:** find the game logic behind the
+step that still lives in Godot nodes (rules, not drawing or input) and move it to the core whenever possible
+(behaviour-preserving, save replay baselines matching), then write the scenario. If the migration is too big for this
+PR, record it in the plan (section 3) as a follow-up and say so in the PR. Only true UI (what the player sees or
+clicks) stays a manual step.

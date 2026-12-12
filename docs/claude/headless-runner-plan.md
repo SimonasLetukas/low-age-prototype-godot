@@ -302,6 +302,10 @@ ground don't get the buff. A content feature to implement, not a migration gap; 
 
 ## 4. Not coverable by the runner (to review)
 
+A step lands here only when it is truly UI or tooling. A step the runner cannot play because its rules still live in
+Godot nodes is a migration to do (CLAUDE.md "Definition of done", step 5): its game logic moves to the core, with the
+PR that touches it when possible, otherwise as a follow-up in section 3.
+
 - **Tooling and editor (T):** A1, A2, A3 (a dotnet test could regenerate data and diff), B7.
 - **UI and engine only (U):** A4, A7, C10, E10, G8, I8, and the visual parts of A6, C5, C9, D3, D5, D7, E2, E5, E6,
   F2, F4, F6, F7, F8, H1, H3, H12, H13, I1, I2, J1, J2: tints, tooltips and descriptions, panels and buttons, sprites

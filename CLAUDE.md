@@ -161,5 +161,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
      it as a prerequisite or follow-up) and (b) whether a headless runner scenario can cover it (S, S+M, R) or it is
      UI only (U); commit the catalogue update in the same PR. Write the runner scenario test for each step the
      runner can play (`tests/Runner`, named after its catalogue ID, on the gameplay test blueprint), so the step is
-     checked automatically from then on; only the UI-only part stays manual. Once the runner's scenarios cover the
+     checked automatically from then on. For each step the runner **cannot** play yet, find the game logic behind it
+     that still lives in the engine layer (rules in Godot nodes, not drawing or input) and migrate it to the core in
+     the same PR whenever possible (behaviour-preserving, save replay baselines matching), then write its scenario.
+     When the migration is too big for the PR, record it in the plan (section 3) as a follow-up and say so in the PR.
+     Only what is truly UI (what the player sees or clicks) stays manual. Once the runner's scenarios cover the
      catalogue, check against the implemented scenarios instead.

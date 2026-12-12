@@ -39,5 +39,8 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
 7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done"), and run the
    scenario coverage check for them (step 5 there: each step's item in the headless runner plan's catalogue). For each
    step the runner can play (S, S+M), write its scenario test in `tests/Runner` (named after the catalogue ID, on the
-   gameplay test blueprint; extend the blueprint when a concept is missing) instead of leaving it manual only.
+   gameplay test blueprint; extend the blueprint when a concept is missing) instead of leaving it manual only. For
+   each step it cannot play yet, check whether game logic behind it still lives in the engine layer and migrate that
+   to the core whenever possible (behaviour-preserving, baselines matching), then write the scenario; if that is too
+   big for the change, record it as a follow-up in the plan (section 3) and tell the user. Only true UI stays manual.
 8. If the change bumped `Save.CurrentGameVersion`, tag the bumping commit `vX.Y.Z` and push the tag (CLAUDE.md, rule 4).
