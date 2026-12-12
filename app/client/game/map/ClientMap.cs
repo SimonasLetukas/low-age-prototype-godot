@@ -2,29 +2,22 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Tiles;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Researches;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 
-public partial class ClientMap : Map, IMapQueries
+public partial class ClientMap : Map, IMapQueries, IMapView
 {
 	[Export] public bool DebugLinesEnabled { get; set; } = false;
 
 	public event Action FinishedInitializing = delegate { };
 	public event Action<EntityNode> EntityIsBeingPlaced = delegate { };
-	public event Action<UnitMovedAlongPathEvent> UnitMovementIssued = delegate { };
-	public event Action<EntityAttackedEvent> EntityAttacked = delegate { };
 
 	public Entities Entities { get; private set; } = null!;
-	private IPathfinding Pathfinding { get; set; } = new Pathfinding();
+	private IPathfinding Pathfinding => _gameMap.Pathfinding;
+	private GameMap _gameMap = null!;
 
-	private Player _currentPlayer = null!;
-	private Area _startingPositions;
 	private Vector2Int _mapSize = Vector2Int.Max;
 	private Tiles _tileMap = null!;
 	private FocusedTile _focusedTile = null!;
@@ -46,9 +39,6 @@ public partial class ClientMap : Map, IMapQueries
 	private Node2D _arrows = null!;
 
 	private bool _tileMapIsInitialized = false;
-	private bool _pathfindingIsInitialized = false;
-	private bool _tileMapPointsStartedInitialization = false;
-	private bool _tileMapPointsInitialized = false;
 
 	private bool _paused = true;
 	
@@ -68,14 +58,8 @@ public partial class ClientMap : Map, IMapQueries
 		Entities.MovementFinished += OnEntitiesMovementFinished;
 		Entities.NewPositionOccupied += OnEntitiesNewPositionOccupied;
 		_tileMap.FinishedInitialInitializing += OnTileMapFinishedInitialInitializing;
-		_tileMap.FinishedPointInitialization += OnTileMapFinishedPointInitialization;
-		Pathfinding.FinishedInitializing += OnPathfindingFinishedInitializing;
-		Pathfinding.PointAdded += OnPathfindingPointAdded;
-		Pathfinding.PointRemoved += OnPathfindingPointRemoved;
-		EventBus.Instance.EntityPlaced += OnEntityPlaced;
-		EventBus.Instance.EntityDestroyed += OnEntityDestroyed;
+		Game.Entities.EntityDestroyed += OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
-		EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
 	}
 
 	public override void _ExitTree()
@@ -83,14 +67,8 @@ public partial class ClientMap : Map, IMapQueries
 		Entities.MovementFinished -= OnEntitiesMovementFinished;
 		Entities.NewPositionOccupied -= OnEntitiesNewPositionOccupied;
 		_tileMap.FinishedInitialInitializing -= OnTileMapFinishedInitialInitializing;
-		_tileMap.FinishedPointInitialization -= OnTileMapFinishedPointInitialization;
-		Pathfinding.FinishedInitializing -= OnPathfindingFinishedInitializing;
-		Pathfinding.PointAdded -= OnPathfindingPointAdded;
-		Pathfinding.PointRemoved -= OnPathfindingPointRemoved;
-		EventBus.Instance.EntityPlaced -= OnEntityPlaced;
-		EventBus.Instance.EntityDestroyed -= OnEntityDestroyed;
+		Game.Entities.EntityDestroyed -= OnCoreEntityDestroyed;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
-		EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
 		
 		base._ExitTree();
 	}
@@ -103,14 +81,11 @@ public partial class ClientMap : Map, IMapQueries
 		if (Log.DebugEnabled)
 			Log.Info(nameof(ClientMap), nameof(Initialize), 
 				$"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
-		_currentPlayer = Players.Instance.Current;
 		_mapSize = @event.MapSize;
-		_startingPositions = @event.StartingPositions[_currentPlayer.StableId];
 
 		Position = new Vector2(((float)Mathf.Max(_mapSize.X, _mapSize.Y) * Constants.TileWidth) / 2, Position.Y);
-		_tileMap.Initialize(_mapSize.ToGodotVector2(), @event.Tiles);
-
-		InitializePathfinding(@event.Tiles);
+		_gameMap = Game.Map!;
+		_tileMap.Initialize(_gameMap, @event.Tiles);
 
 		_focusedTile = _tileMap.Elevatable.Focused;
 
@@ -128,28 +103,10 @@ public partial class ClientMap : Map, IMapQueries
 	public Tiles.TileInstance? GetTile(Vector2Int at, bool isHighGround) => _tileMap.GetTile(at, isHighGround);
 	public Tiles.TileInstance? GetTile(Point point) => _tileMap.GetTile(point);
 	public ICollection<Tiles.TileInstance> RevealedTilesByAllPlayers => _tileMap.RevealedTilesByAllPlayers;
+	public TileGrid Grid => _gameMap.Grid;
+	public GameMap GameMap => _gameMap;
 
 	#endregion IMapQueries
-
-	private void InitializePathfinding(ICollection<(Vector2Int, TileId)> tiles)
-	{
-		var blueprint = Data.Instance.Blueprint;
-		var initialPositionsAndTerrainIndexes = tiles
-			.Select(x => (x.Item1, new DijkstraMap.Terrain(blueprint.Tiles
-				.First(y => y.Id.Equals(x.Item2)).Terrain.ToIndex())))
-			.ToList();
-		Pathfinding.Initialize(initialPositionsAndTerrainIndexes, new Configuration
-		{
-			MapSize = _mapSize,
-			TerrainWeights = blueprint.Tiles.ToDictionary(
-				tile => tile.Terrain.ToIndex(),
-				tile => tile.MovementCost),
-			MaxSizeForPathfinding = blueprint.Entities.Units.Max(x => x.Size),
-			MaxNumberOfTeams = 2, // TODO
-			DiagonalCost = Mathf.Sqrt2,
-			DebugEnabled = false
-		});
-	}
 
 	private void OnTileMapFinishedInitialInitializing()
 	{
@@ -160,40 +117,10 @@ public partial class ClientMap : Map, IMapQueries
 		FinishInitialization();
 	}
 
-	private void OnPathfindingFinishedInitializing()
-	{
-		if (Log.DebugEnabled)
-			Log.Info(nameof(ClientMap), nameof(OnPathfindingFinishedInitializing),
-				$"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
-		_pathfindingIsInitialized = true;
-		FinishInitialization();
-	}
-
-	private void OnTileMapFinishedPointInitialization()
-	{
-		if (Log.DebugEnabled)
-			Log.Info(nameof(ClientMap), nameof(OnTileMapFinishedPointInitialization),
-				$"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
-		_tileMapPointsInitialized = true;
-		FinishInitialization();
-	}
-
 	private void FinishInitialization()
 	{
-		if (_tileMapIsInitialized is false || _pathfindingIsInitialized is false)
+		if (_tileMapIsInitialized is false)
 			return;
-
-		if (_tileMapPointsStartedInitialization is false)
-		{
-			_tileMap.AddPoints(Pathfinding.GetTerrainPoints());
-			_tileMapPointsStartedInitialization = true;
-			return;
-		}
-
-		if (_tileMapPointsInitialized is false)
-			return;
-
-		Entities.Initialize();
 		
 		FinishedInitializing();
 	}
@@ -204,11 +131,9 @@ public partial class ClientMap : Map, IMapQueries
 	{
 		base._Process(delta);
 
-		if (_pathfindingIsInitialized is false)
-		{
-			Pathfinding.IterateInitialization(delta);
+		// ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
+		if (_gameMap?.IsInitialized is not true)
 			return;
-		}
 
 		if (_paused)
 			return;
@@ -256,11 +181,6 @@ public partial class ClientMap : Map, IMapQueries
 		HandleMovementAttackToggle();
 	}
 
-	public void SetupFactionStart()
-	{
-		Entities.SetupStartingEntities(_startingPositions, _currentPlayer.Faction);
-	}
-
 	public void SetPaused(bool to)
 	{
 		_paused = to;
@@ -268,37 +188,70 @@ public partial class ClientMap : Map, IMapQueries
 		_focusedTile?.SetPaused(to);
 	}
 	
-	public void HandleEvent(UnitMovedAlongPathEvent @event)
+	/// <summary>
+	/// A unit is about to move (applied by the core map): stop showing it as selected.
+	/// </summary>
+	public void OnUnitMoving(Core.Unit unit)
 	{
-		var entity = Entities.GetEntityByInstanceId(@event.EntityInstanceId);
-		if (entity is not UnitNode unit)
-			return;
-		
-		if (Entities.IsEntitySelected(unit))
+		if (Entities.IsEntitySelected(unit.ToNode()))
 			HandleDeselecting();
-		
-		var path = @event.Path
-			.Select(p => Pathfinding.GetPointById(p, unit.Player.Team, unit.EntitySize.X))
-			.ToList();
-		
-		var dilatedPath = _tileMap.GetDilated(path, unit.EntitySize.X);
-		_tileMap.AddVision(unit, dilatedPath);
-		
-		RemoveOccupation(unit);
-
-		var tiles = path.Select(p => _tileMap.GetTile(p)).WhereNotNull().ToList();
-		var globalPath = _tileMap.GetGlobalPositionsFromTiles(tiles).ToList();
-		var movementSpent = Entities.MoveEntity(unit, globalPath, tiles);
-		
-		AddOccupation(unit);
-		
-		EventBus.Instance.RaiseUnitMoved(unit, movementSpent);
 	}
+
+	#region IMapView
+
+	void IMapView.HideVision(IList<Core.Tile> hidden) => _tileMap.HideVision(hidden);
+
+	void IMapView.ShowVision(Player player, IList<Core.Tile> revealed) => _tileMap.ShowVision(player, revealed);
+
+	void IMapView.HideOccupation(Core.Entity entity, IList<Core.Tile> left)
+	{
+		_tileMap.HideOccupation(entity.ToNode(), left);
+		_tileMap.Elevatable.ClearCache();
+	}
+
+	void IMapView.ShowMove(Core.Unit unit, IList<Core.Tile> path)
+	{
+		var tiles = path.Select(tile => tile.ToNode()).ToList();
+		var globalPath = _tileMap.GetGlobalPositionsFromTiles(tiles).ToList();
+		Entities.MoveEntity(unit.ToNode(), globalPath, tiles);
+	}
+
+	void IMapView.ShowCandidate(Core.Entity entity)
+	{
+		var node = entity.ToNode();
+		Entities.ShowCandidate(node);
+		var globalPosition = _tileMap.GetGlobalPositionFromMapPosition(node.EntityPrimaryPosition);
+		Entities.AdjustGlobalPosition(node, globalPosition);
+		Entities.RegisterRenderer(node);
+		UpdateLines();
+	}
+
+	void IMapView.ShowDroppedToLowGround(Core.Entity entity)
+	{
+		var node = entity.ToNode();
+		node.DropDownToLowGround();
+		if (entity.Lifecycle.IsBeingDestroyed)
+			return;
+
+		Entities.ShowCandidate(node);
+		var globalPosition = _tileMap.GetGlobalPositionFromMapPosition(node.EntityPrimaryPosition);
+		Entities.AdjustGlobalPosition(node, globalPosition);
+		Entities.RegisterRenderer(node);
+		UpdateLines();
+	}
+
+	void IMapView.ShowOccupation(Core.Entity entity, IList<Core.Tile> occupied)
+	{
+		_tileMap.Elevatable.ClearCache();
+		_tileMap.ShowOccupation(entity.ToNode(), occupied);
+	}
+
+	#endregion IMapView
 
 	public void HandleEvent(GameLostEvent gameLostEvent)
 	{
 		var player = Players.Instance.GetByStableId(gameLostEvent.PlayerStableId);
-		Entities.DestroyPlayerEntities(player);
+		Entities.RevealOtherPlayersEntities(player);
 		
 		// TODO handle more players when not 1v1 (only reveal to everyone if the game ended but always
 		// to the player who lost)
@@ -472,12 +425,7 @@ public partial class ClientMap : Map, IMapQueries
 			return;
 		
 		var size = unit.EntitySize.X;
-		var availablePoints = Pathfinding.GetAvailablePoints(
-			unit.EntityPrimaryPosition,
-			unit.Movement.CurrentAmount,
-			unit.IsOnHighGround,
-			unit.Player.Team,
-			size);
+		var availablePoints = Game.LocalPlayer!.GetMoveTargets(unit.Unit);
 		_tileMap.Elevatable.ClearAvailableTiles(false);
 		_tileMap.Elevatable.SetAvailableTiles(unit, availablePoints, size, false);
 		
@@ -499,20 +447,11 @@ public partial class ClientMap : Map, IMapQueries
 		
 		_tileMap.Elevatable.ClearTargetTiles(false);
 		
-		var availablePoints = actor is UnitNode unit 
-			? Pathfinding.GetAvailablePoints(
-				unit.EntityPrimaryPosition,
-				unit.MeleeAttack?.MaximumDistance + Constants.Pathfinding.SearchIncrement ?? 0,
-				unit.IsOnHighGround,
-				unit.Player.Team,
-			unit.EntitySize.X) 
-			: [];
-		
 		var targetRangedTiles = showMelee is null or false && actor.ActionEconomy.CanRangedAttack
-			? actor.GetRangedAttackTargetTiles(_mapSize) 
+			? actor.GetAttackTargetTiles(AttackType.Ranged) 
 			: [];
 		var targetMeleeTiles = showMelee is null or true && actor.ActionEconomy.CanMeleeAttack
-			? actor.GetMeleeAttackTargetTiles(_mapSize, availablePoints) 
+			? actor.GetAttackTargetTiles(AttackType.Melee) 
 			: [];
 		
 		// The order is important here, because melee target tiles should always replace ranged ones when both overlap 
@@ -532,14 +471,15 @@ public partial class ClientMap : Map, IMapQueries
 		{
 			foreach (var helper in entity.CreationProgress.Helpers.Keys)
 			{
-				ShowArrow(helper.OwnerActor.GlobalPosition, entity.GlobalPosition, helper.OwnerActor.Renderer.ZIndex);
+				var builder = helper.Owner.ToNode();
+				ShowArrow(builder.GlobalPosition, entity.GlobalPosition, builder.Renderer.ZIndex);
 			}
 		}
 
-		foreach (var targetedAbility in entity.TargetedBy)
+		foreach (var targetedAbility in entity.Entity.TargetedBy)
 		{
-			ShowArrow(targetedAbility.OwnerActor.GlobalPosition, entity.GlobalPosition, 
-				targetedAbility.OwnerActor.Renderer.ZIndex);
+			var owner = targetedAbility.Owner.ToNode();
+			ShowArrow(owner.GlobalPosition, entity.GlobalPosition, owner.Renderer.ZIndex);
 		}
 
 		if (entity is not ActorNode actor) 
@@ -547,7 +487,7 @@ public partial class ClientMap : Map, IMapQueries
 		
 		foreach (var workingOnAbility in actor.WorkingOn)
 		{
-			if (workingOnAbility.Ability is not IAbilityHasTargetArea abilityWithTargetArea)
+			if (workingOnAbility.Ability.ToNode() is not IAbilityHasTargetArea abilityWithTargetArea)
 				continue;
 				
 			foreach (var targetGlobalPosition in abilityWithTargetArea.GetGlobalPositionsOfFocusedTargets())
@@ -589,26 +529,20 @@ public partial class ClientMap : Map, IMapQueries
 
 	private ValidationResult ExecuteMovement()
 	{
-		if (Entities.SelectedEntity!.Equals(ActorInAction) is false)
-			return ValidationResult.Invalid("It is not your turn!");
+		var turn = IsTurnOf(Entities.SelectedEntity!);
+		if (turn.IsValid is false)
+			return turn;
 		
-		if (_tileMap.Elevatable.IsCurrentlyAvailable(_focusedTile.CurrentTile) is false
-			|| Entities.SelectedEntity!.EntityPrimaryPosition.Equals(_focusedTile.CurrentTile!.Position))
+		// Only units have move targets (see Movement.GetMoveTargets)
+		if (Entities.SelectedEntity is not UnitNode selectedUnit || _focusedTile.CurrentTile is null)
 			return ValidationResult.Invalid("The target tile is outside of the available movement range.");
-		
-		if (Entities.SelectedEntity is not UnitNode selectedUnit)
-			return ValidationResult.Invalid("Movement is impossible!");
 
-		if (selectedUnit.ActionEconomy.CanMove is false)
-			return ValidationResult.Invalid("Can't move!");
-		
 		// TODO automatically move and melee attack enemy unit; ranged attacks are more tricky
 
-		var path = Pathfinding.FindPath(
-			_focusedTile.CurrentTile.Point,
-			selectedUnit.Player.Team,
-			selectedUnit.EntitySize.X).ToList();
-		UnitMovementIssued(new UnitMovedAlongPathEvent(selectedUnit.InstanceId, path.Select(p => p.Id)));
+		var result = Game.LocalPlayer!.RequestMove(selectedUnit.Unit, _focusedTile.CurrentTile.Point);
+		if (result.IsValid is false)
+			return result;
+		
 		HandleDeselecting();
 		
 		return ValidationResult.Valid;
@@ -622,31 +556,16 @@ public partial class ClientMap : Map, IMapQueries
 		    || Entities.SelectedEntity is not { } selectedEntity)
 			return ValidationResult.Invalid("Invalid attack target.");
 		
-		if (selectedEntity.Equals(ActorInAction) is false)
-			return ValidationResult.Invalid("It is not your turn!");
+		var turn = IsTurnOf(selectedEntity);
+		if (turn.IsValid is false)
+			return turn;
 
-		var canBeTargeted = targetEntity.CanBeTargetedBy(selectedEntity);
-		if (canBeTargeted.IsValid is false)
-			return canBeTargeted;
-		
 		var attackType = focusedTile.TargetType is TargetType.Melee ? AttackType.Melee : AttackType.Ranged;
 		
 		if (selectedEntity is not ActorNode selectedActor) // TODO how would doodads be able to execute attack?
 			return ValidationResult.Invalid("This unit cannot attack!");
 
-		if (selectedActor.CanAttack(attackType) is false)
-			return ValidationResult.Invalid($"This unit has no action for a {attackType} attack.");
-
-		selectedActor.Abilities.OnAttackExecuted(attackType, targetEntity);
-		
-		EntityAttacked(new EntityAttackedEvent
-		{
-			SourceId = selectedEntity.InstanceId,
-			TargetId = targetEntity.InstanceId,
-			AttackType = attackType
-		});
-		
-		return ValidationResult.Valid;
+		return Game.LocalPlayer!.RequestAttack(selectedActor.Actor, targetEntity.Entity, attackType);
 	}
 
 	private ValidationResult ExecuteTarget()
@@ -654,31 +573,23 @@ public partial class ClientMap : Map, IMapQueries
 		if (_selectedAbility is PassiveNode)
 			return ValidationResult.Invalid("Cannot execute a passive ability.");
 		
-		IAbilityActivationRequest? request = _selectedAbility switch
+		var player = Game.LocalPlayer!;
+		ValidationResult? result = _selectedAbility switch
 		{
-			TargetNode => new TargetNode.ActivationRequest
-			{
-				TileToTarget = _focusedTile.CurrentTile,
-				EntityToTarget = Entities.HoveredEntity
-			},
-			BuildNode => new BuildNode.ActivationRequest
-			{
-				UseConsumableResources = false, // Should have been consumed when placing
-				EntityAlreadyPlaced = true,
-				EntityToBuild = Entities.HoveredEntity
-			},
+			TargetNode target => player.UseTarget((Core.Target)target.Ability, _focusedTile.CurrentTile?.Tile,
+				Entities.HoveredEntity?.Entity),
+			BuildNode build => player.HelpBuild((Core.Build)build.Ability, Entities.HoveredEntity?.Entity),
 			_ => null
 		};
 
-		if (request is null || _selectedAbility is null)
+		if (result is not { } activation)
 		{
 			ExecuteCancellation();
 			return ValidationResult.Invalid("This ability cannot target an area.");
 		}
 		
-		var result = _selectedAbility.Activate(request);
-		if (result.IsValid is false)
-			return result;
+		if (activation.IsValid is false)
+			return activation;
 		
 		ExecuteCancellation();
 		return ValidationResult.Valid;
@@ -692,22 +603,13 @@ public partial class ClientMap : Map, IMapQueries
 			return ValidationResult.Invalid("This ability cannot execute placement action.");
 		}
 
-		var request = new BuildNode.ActivationRequest
-		{
-			UseConsumableResources = true,
-			EntityAlreadyPlaced = false, 
-			EntityToBuild = Entities.EntityInPlacement,
-		};
-		
-		var result = buildAbility.Activate(request);
+		var result = Entities.ConfirmPlacement();
 		if (result.IsValid is false)
-			return result;
-		
-		var placedEntity = Entities.PlaceEntity();
-		if (placedEntity is null)
 		{
-			ExecuteCancellation();
-			return ValidationResult.Invalid("Placement was not successful.");
+			// The build was not activated (the entity is still being placed), or it could not become a candidate
+			if (Entities.EntityInPlacement is null || Entities.EntityInPlacement.IsBeingDestroyed)
+				ExecuteCancellation();
+			return result;
 		}
 
 		if (Input.IsActionPressed(Constants.Input.RepeatPlacement) && _previousBuildSelection.Item1 != null)
@@ -768,69 +670,14 @@ public partial class ClientMap : Map, IMapQueries
 	private Vector2Int GetMapPositionFromMousePosition()
 		=> _tileMap.GetMapPositionFromGlobalPosition(GetGlobalMousePosition());
 
-	private void AddOccupation(EntityNode entity)
-	{
-		Pathfinding.ClearCache();
-		_tileMap.Elevatable.ClearCache();
-		
-		_tileMap.AddOccupation(entity);
-
-		var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.EntityPrimaryPosition,
-			entity.EntitySize, entity.Player.Team, entity is UnitNode { IsOnHighGround: true },
-			entity.CanBeMovedThroughAt, entity.AllowsConnectionBetweenPoints);
-		Pathfinding.AddOrUpdateEntity(pathfindingEntity);
-		Pathfinding.UpdateAround(entity.InstanceId);
-	}
-
-	private void RemoveOccupation(EntityNode? entity)
-	{
-		if (entity is null)
-			return;
-		
-		_tileMap.RemoveOccupation(entity);
-
-		Pathfinding.RemoveEntity(entity.InstanceId);
-		
-		Pathfinding.ClearCache();
-		_tileMap.Elevatable.ClearCache();
-	}
-
-	private void DropAllEntitiesDownToLowGround(IList<Vector2Int> positions)
-	{
-		var entities = new HashSet<EntityNode>();
-		foreach (var position in positions)
-		{
-			var highGroundTile = _tileMap.GetTile(position, true);
-			if (highGroundTile is null)
-				continue;
-
-			foreach (var occupant in highGroundTile.GetOccupants())
-			{
-				entities.Add(occupant);
-			}
-		}
-
-		foreach (var entity in entities)
-		{
-			RemoveOccupation(entity);
-		}
-		
-		Entities.DropDownToLowGround(entities);
-	}
 	
 	private ValidationResult IsActionAuthorizedForCurrentPlayerOnSelectedEntity() 
-		=> Players.Instance.IsActionAllowedForCurrentPlayerOn(Entities.SelectedEntity) 
-			? ValidationResult.Valid 
-			: ValidationResult.Invalid("Cannot execute actions for another player.");
+		=> Game.LocalPlayer!.CanActWith(Entities.SelectedEntity?.Entity);
 
-	private void UpdateVision()
-	{
-		_tileMap.ClearVision();
-		
-		var entities = Entities.GetEntities();
-		foreach (var entity in entities) 
-			_tileMap.AddVision(entity);
-	}
+	/// <summary>Moving and attacking need the selected actor's turn (see <see cref="LocalPlayer.IsTurnOf"/>).</summary>
+	private ValidationResult IsTurnOf(EntityNode entity) => entity is ActorNode actor
+		? Game.LocalPlayer!.IsTurnOf(actor.Actor)
+		: ValidationResult.Invalid("It is not your turn!");
 
 	private void ResetLines()
 	{
@@ -885,70 +732,14 @@ public partial class ClientMap : Map, IMapQueries
 		}
 	}
 
-	protected override void OnPhaseStarted(int turn, TurnPhase phase)
-	{
-		base.OnPhaseStarted(turn, phase);
-
-		if (phase.Equals(TurnPhase.Action))
-			UpdateVision();
-	}
-
 	protected override void OnActionStarted(ActorNode actor)
 	{
 		base.OnActionStarted(actor);
 
-		if (Players.Instance.IsActionAllowedForCurrentPlayerOn(actor) is false)
+		if (Game.LocalPlayer!.Owns(actor.Entity) is false)
 			return;
 		
 		ExecuteEntitySelection(actor);
-	}
-
-	protected override void OnActionEnded(ActorNode actor)
-	{
-		base.OnActionEnded(actor);
-
-		UpdateVision();
-	}
-
-	private void OnPathfindingUpdating(IPathfindingUpdatable data, bool isAdded)
-	{
-		Pathfinding.ClearCache();
-		var entityId = data.GetParentEntity().InstanceId;
-		switch (data)
-		{
-			case AscendableNode _:
-				if (isAdded)
-					Pathfinding.AddAscendableHighGround(entityId,
-						data.LeveledPositionsWithoutSpriteOffset);
-				else
-					Pathfinding.RemoveAscendableHighGround(entityId);
-				break;
-			case HighGroundNode _:
-				if (isAdded)
-					Pathfinding.AddHighGround(entityId,
-						data.FlattenedPositionsWithoutSpriteOffset);
-				else
-					Pathfinding.RemoveHighGround(entityId);
-				break;
-		}
-		
-		Pathfinding.UpdateAround(entityId);
-	}
-
-	private static void OnPathfindingPointAdded(Point point)
-	{
-		if (point.IsLowGround)
-			return;
-		
-		EventBus.Instance.RaiseHighGroundPointCreated(point);
-	}
-
-	private static void OnPathfindingPointRemoved(Point point)
-	{
-		if (point.IsLowGround)
-			return;
-		
-		EventBus.Instance.RaiseHighGroundPointRemoved(point);
 	}
 
 	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? occupants)
@@ -969,13 +760,7 @@ public partial class ClientMap : Map, IMapQueries
 			if (Entities.IsEntitySelected(unit))
 				return;
 			
-			var temporaryAvailablePoints = Pathfinding.GetAvailablePoints(
-				unit.EntityPrimaryPosition,
-				unit.GetReach(),
-				unit.IsOnHighGround,
-				unit.Player.Team,
-				unit.EntitySize.X,
-				true);
+			var temporaryAvailablePoints = Game.Movement.GetReach(unit.Unit);
 
 			// TODO also show target hovering tiles
 			_tileMap.Elevatable.SetAvailableTiles(unit, temporaryAvailablePoints, unit.EntitySize.X, true);
@@ -983,8 +768,6 @@ public partial class ClientMap : Map, IMapQueries
 		else
 			_tileMap.Elevatable.ClearAvailableTiles(true);
 	}
-
-	private void OnEntityPlaced(EntityNode entity) => AddOccupation(entity);
 
 	private void OnEntitiesMovementFinished(EntityNode entity)
 	{
@@ -999,20 +782,17 @@ public partial class ClientMap : Map, IMapQueries
 		var globalPosition = _tileMap.GetGlobalPositionFromMapPosition(entity.EntityPrimaryPosition);
 		Entities.AdjustGlobalPosition(entity, globalPosition);
 		Entities.RegisterRenderer(entity);
-
-		AddOccupation(entity);
 		UpdateLines();
 	}
 	
+	private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
+	    => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
+
 	private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
 	{
 		if (Entities.IsEntitySelected(entity))
 			HandleDeselecting();
 
-		if (entity.ProvidesHighGround)
-			DropAllEntitiesDownToLowGround(entity.EntityOccupyingPositions);
-			
-		RemoveOccupation(entity);
 	}
 
 	internal void OnMouseLeftReleasedWithoutDrag()
@@ -1044,9 +824,7 @@ public partial class ClientMap : Map, IMapQueries
 		var wholeMapIsTargeted = buildAbility.WholeMapIsTargeted();
 		_tileMap.Elevatable.SetTargetTiles(targetTiles, wholeMapIsTargeted, false, 
 			ElevatableTiles.TargetPurpose.Placement);
-		var cost = buildAbility.GetSelectableItemCost(entityId);
-
-		var entity = Entities.SetEntityForPlacement(entityId, wholeMapIsTargeted, cost);
+		var entity = Entities.SetEntityForPlacement(buildAbility, entityId);
 
 		_selectedAbility = buildAbility;
 		_selectionOverlay = SelectionOverlay.Placement;
@@ -1055,12 +833,7 @@ public partial class ClientMap : Map, IMapQueries
 
 	internal void OnInterfaceSelectedToResearch(ResearchNode buildAbility, ResearchId researchId)
 	{
-		var result = buildAbility.Activate(new ResearchNode.ActivationRequest
-		{
-			IsRequeued = false,
-			UseConsumableResources = true,
-			ResearchId = researchId
-		});
+		var result = Game.LocalPlayer!.Research((Core.Research)buildAbility.Ability, researchId);
 
 		if (result.IsValid is false) 
 			ClientState.Instance.RaiseValidationError(result.Message);

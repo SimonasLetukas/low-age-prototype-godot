@@ -1,11 +1,4 @@
-﻿using LowAgeData.Domain.Logic;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Entities;
-
-namespace LowAgeData.Domain.Effects
+﻿namespace LowAgeData
 {
     public class Search : Effect
     {

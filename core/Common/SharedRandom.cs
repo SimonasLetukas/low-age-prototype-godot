@@ -1,18 +1,33 @@
-using System;
-
-namespace LowAgeCore.Common;
+namespace LowAgeCore;
 
 /// <summary>
-/// <see cref="Random"/> with synchronized seed between server and all clients.
+/// A random source that every peer of a game seeds the same (the server's seed arrives with
+/// <see cref="InitializationCompletedEvent"/>), so rolls match on every peer. Each game owns one, so several games can
+/// run in one process.
 /// </summary>
-public static class SharedRandom
+public sealed class SharedRandom
 {
-    public static int Seed { get; private set; } = Guid.NewGuid().GetHashCode();
-    public static Random Instance { get; private set; } = new(Seed);
+    public int Seed { get; private set; }
 
-    public static void Set(int seed)
+    private Random _random = null!;
+
+    public SharedRandom(int seed) => Set(seed);
+
+    /// <summary>A random source with a new random seed (e.g. the server's, or a game's until its seed arrives).</summary>
+    public static SharedRandom WithNewSeed() => new(Guid.NewGuid().GetHashCode());
+
+    /// <summary>Starts the stream again from the seed.</summary>
+    public void Set(int seed)
     {
         Seed = seed;
-        Instance = new Random(seed);
+        _random = new Random(seed);
     }
+
+    /// <summary>Rolls a die with the given number of sides (1 to sides).</summary>
+    public int Roll(int sides) => _random.Next(1, sides + 1);
+
+    public int[] RollMultiple(int sides, int count)
+        => Enumerable.Range(0, count).Select(_ => Roll(sides)).ToArray();
+
+    public void Shuffle<T>(T[] values) => _random.Shuffle(values);
 }
