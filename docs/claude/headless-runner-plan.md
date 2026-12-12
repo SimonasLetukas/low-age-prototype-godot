@@ -51,12 +51,11 @@ still to migrate into the core. Decisions taken on the open questions are in sec
     helpers and "targeted by" marks when activating, the other peers when its execution arrives
     (`ActiveAbilityLifecycle`, `Target`/`Build` `IsReservedFor`); requeued focuses are re-reserved by their owner
     only; candidates, the tiles they occupy and the entity being placed exist only on their owner's peer. So the
-    check compares the full shared snapshots where no plan can be pending (to be pinned down with the first
-    scenarios; likely right after `ActionPhaseStartedEvent` and after each `ActionEndedResponseEvent`) and the shared
-    projection without the pending state after every other event (like the replay tool's `--shared-snapshot`,
-    extended by resources and "targeted by"). Perspectives have so far only been compared on loaded saves at the
-    start of a planning phase (`-AllPerspectives`), never in live play, so the first S+M scenarios may find real
-    differences (decided one by one). Every "on both clients" step becomes an automatic check in every scenario.
+    check compares the peers' shared snapshots (core `GameSnapshot`, like the replay tool's `--shared-snapshot`:
+    during planning without the reservations of queued plans, never candidates or the entity being placed) at the
+    sync points where no plan can be pending: right after `ActionPhaseStartedEvent` and after each
+    `ActionEndedResponseEvent` (milestone 1; comparing a projection after every other event was dropped as not
+    needed so far). Every "on both clients" step becomes an automatic check in every scenario.
   - `SaveReplay`: loads a `.save`, replays it for every perspective (one `Game` each, requests dropped while
     loading) and compares with baselines. It uses the real content (`data/data.json`) and the options the baselines
     were recorded with (P10). It runs inside `dotnet test` and bridges the transition: `tools/save-replay` (Godot)
@@ -158,8 +157,8 @@ part.
 | C3 | Overlapping candidates of two players are both cancelled and refunded; others are built (#20, #54) | S+M |
 | C4 | Initiative: same queue on every client; higher first, ties alternate between players; actors building with their action and unfinished structures are left out; a buff ending at the action phase's start no longer counts; deterministic option (#20, #34, #48, #68) | S+M (randomness **P1**; the deterministic option **P10**) |
 | C5 | Only the owner of the actor in action ends its action; next turn only for own actors; moving or attacking outside the actor's turn: "It is not your turn!"; acting with another player's entity: "Cannot execute actions for another player." ; a repeated end request ends the action only once (#20, #75, #82) | S (**P11** ✔: the core refuses another player's action); the messages: S; button state: U |
-| C6 | Planning abilities execute on every client before the action phase; nothing waits forever for acknowledgements (#20, #63, #66) | S+M, incl. an execution whose source was destroyed before it arrived (a likely stall, section 3) |
-| C7 | A destroyed actor leaves the queue; if it was in action, its owner ends the action and the next actor starts (#20, #34, #50, #71) | S+M |
+| C6 | Planning abilities execute on every client before the action phase; nothing waits forever for acknowledgements ; an execution whose source was destroyed before it arrived is still acknowledged (#20, #63, #66, #90) | S+M, incl. an execution whose source was destroyed before it arrived (`TurnFlowScenarios`) |
+| C7 | A destroyed actor leaves the queue; if it was in action, its owner ends the action and the next actor starts ; an actor destroyed during the planning phase ends no action (#20, #34, #50, #71, #90) | S+M |
 | C8 | A turn where no actor can act goes straight to the next planning phase (#48) | S |
 | C9 | Turn and phase shown; camera jumps to own actor in action (#49, #75) | S for turn/phase values; display and camera: U |
 | C10 | No visible input lag from the event queue (#10) | U |
@@ -274,11 +273,15 @@ Named P1–P12 (P for prerequisite) so they don't clash with the catalogue's IDs
 Also noted (UI, not blocking): `ClientMap`'s "Cannot execute while another unit is moving" is animation gating and
 stays in the UI.
 
-Also found (a likely bug, not a migration gap; found by reading, not reproduced): an ability execution whose source
-actor is gone when it arrives (e.g. destroyed by another player's execution relayed just before it) is skipped by
-every peer without an acknowledgement (`AbilityExecution.Apply`), while the coordinator waits for every player's
-acknowledgement (`TurnCoordinator.AllPlayersCompletedAbilityExecution`), so the phase or action never moves on. C6
-gets a scenario for it.
+Also found (a bug, not a migration gap; confirmed by the C6 scenario and fixed in milestone 1): an ability execution
+whose source actor is gone when it arrives (e.g. destroyed by another player's execution relayed just before it) was
+skipped by every peer without an acknowledgement (`AbilityExecution.Apply`), while the coordinator waits for every
+player's acknowledgement, so the phase never moved on. Peers now acknowledge a skipped execution.
+
+Found by the first scenarios (milestone 1, fixed): turn 0 rolled an initiative queue and kept it through turn 1's
+planning phase, so an actor destroyed then (e.g. by a planning ability) looked like the actor in action: its owner's
+peer requested the end of an action during the planning phase, and the server cleared the pending ability
+acknowledgements because of it.
 
 ## 4. Not coverable by the runner (to review)
 
@@ -314,7 +317,7 @@ gets a scenario for it.
    9. ✔ P8 core metrics: unit tests; manual: the CSV.
    10. ✔ P10 options in the session: save replay with the options the baselines were recorded with; manual: options
        chosen in the lobby.
-1. **Runner skeleton:** `runner/LowAgeRunner` with session, peers, recording host and view, scenario builder, the
+1. ✔ **Runner skeleton:** `runner/LowAgeRunner` with session, peers, recording host and view, scenario builder, the
    standard 20×20 text map; first scenarios: C2, C5, C6 (incl. the destroyed source, section 3), C8, C11 (turn
    flow), with the consistency check and its sync points. These need a little content (two factions, a builder, a
    melee unit, a planning ability, as in `GameTestBed`), which milestone 2 grows into the gameplay test blueprint.
@@ -362,5 +365,5 @@ table here is kept up to date.
 
 ## 7. Open points from the review (2026-12-11)
 
-1. **The likely stall** (section 3, below the table): confirm with the C6 scenario, then fix (e.g. acknowledge a
-   skipped execution, or let the coordinator stop waiting for it).
+1. ✔ **The likely stall** (section 3, below the table): confirmed by the C6 scenario and fixed in milestone 1 (peers
+   acknowledge a skipped execution).

@@ -44,6 +44,7 @@
       <ProjectReference Include="..\core\LowAgeCore.csproj" />
       <ProjectReference Include="..\data\LowAgeData.csproj" />
       <ProjectReference Include="..\LowAge.csproj" />
+      <ProjectReference Include="..\runner\LowAgeRunner\LowAgeRunner.csproj" />
     </ItemGroup>
 
     <ItemGroup>

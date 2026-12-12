@@ -115,6 +115,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         
         if (CurrentTurn == 0) // Turn 0 is used for initialization only
         {
+            _initiativeQueue = []; // rolled (as every action phase does), but nobody acts in turn 0
             InitiativeQueueUpdated([]);
             AdvanceToNextPhase();
             return;

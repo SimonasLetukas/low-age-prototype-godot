@@ -29,7 +29,9 @@ public class AbilityExecutionTests : GameTestBed
                 }
             }
         }, Host);
-        Host.Log.Should().BeEmpty("an unknown ability is skipped without acknowledgement");
+        Host.Log.Should().Equal([$"sent {nameof(AbilityExecutionCompletedEvent)}"],
+            "an unknown ability is skipped, but acknowledged (the server waits for every peer)");
+        Host.Log.Clear();
 
         unit.PopulateAbilities(WithInstant.Abilities, Content, new AbilityServices
             {

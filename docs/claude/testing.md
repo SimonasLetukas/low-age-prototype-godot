@@ -24,6 +24,20 @@ dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"
 Without the filter, `UnitTest1.cs` (`MyTest.Test1`) calls `GD.Print` and **crashes the test host** (no Godot runtime),
 aborting the run. All other tests pass under plain `dotnet test`.
 
+### Headless runner scenarios (pure .NET)
+
+`runner/LowAgeRunner` plays whole games without Godot: a `Session` holds the relay (ordered event log plus the core
+`SessionCoordinator`, like the server) and one `Peer` per player (a core `Game` from that player's perspective with
+its event queue, a `RecordingHost` and `RecordingMapView`). Peers' requests are relayed in order; with
+`WithShuffledDelivery(seed)` requests of several peers are interleaved and events applied in random batches (like
+network timing varies). At every sync point (right after `ActionPhaseStartedEvent` and each
+`ActionEndedResponseEvent`) all peers' shared `GameSnapshot`s must be equal, otherwise `PeersDivergedException`
+names the differing line. Scenarios are built with `ScenarioBuilder` (content, players, a text-grid map — the
+standard 20×20 one by default —, gameplay options, seed), drive each peer's `LocalPlayer` and `session.Run()` until
+settled. They live in `tests/Runner` (one test per catalogue item of `docs/claude/headless-runner-plan.md`, named
+after its ID) with their test content in `RunnerContent`; see `TurnFlowScenarios` for the style. They run with the
+pure .NET tests.
+
 ### 2. Godot-hosted tests (tests that create nodes / call `GD.*`)
 
 `tests/GodotTestEntryPoint.cs` gives the test assembly a `Main` that runs xUnit in-process **sequentially**
