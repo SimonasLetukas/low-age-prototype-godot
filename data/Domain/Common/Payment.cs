@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Resources;
-
-namespace LowAgeData.Domain.Common
+﻿namespace LowAgeData
 {
     public class Payment
     {
