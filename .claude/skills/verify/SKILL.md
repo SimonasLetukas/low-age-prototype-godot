@@ -14,7 +14,11 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests:
    `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
-   Baseline (2026-12-10): 357 passed, 0 failed. Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
+   Baseline (2026-12-12): 453 passed, 0 failed. Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
+   This includes the **headless runner scenarios** (whole games of every peer without Godot, with the consistency
+   check): report them on their own with
+   `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName~LowAgeTests.Runner"` (a
+   `PeersDivergedException` means the peers' states differed: a desync, never "flaky").
 4. Godot-hosted tests (if you touched code those tests cover, or Godot-dependent tests):
    ```powershell
    dotnet build tests/LowAgeTests.csproj -nologo -v q
@@ -33,4 +37,7 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
 6. Self-review the diff: no Godot signals added in inner layers, every `+=` has a `-=`, no `System.Random`, no
    leftover files (`*.orig`, temp, commented-out experiments), docs/diagrams updated if a process changed.
 7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done"), and run the
-   scenario coverage check for them (step 5 there: each step's item in the headless runner plan's catalogue).
+   scenario coverage check for them (step 5 there: each step's item in the headless runner plan's catalogue). For each
+   step the runner can play (S, S+M), write its scenario test in `tests/Runner` (named after the catalogue ID, on the
+   gameplay test blueprint; extend the blueprint when a concept is missing) instead of leaving it manual only.
+8. If the change bumped `Save.CurrentGameVersion`, tag the bumping commit `vX.Y.Z` and push the tag (CLAUDE.md, rule 4).

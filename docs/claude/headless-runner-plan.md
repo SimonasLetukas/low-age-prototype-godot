@@ -208,7 +208,7 @@ part.
 | F1 | Move cost (diagonals, terrain), remaining movement, moving while ≥ 1 left, restored next phase, new units start with full movement, structures can't move, same tile and movement on every client (#11, #33, #42, #66, #72) | S+M |
 | F2 | Move targets for size 1 and larger units around enemies and structures; occupied tiles refused; "outside of the available movement range"; "Can't move!" (#17, #46, #72, #78) | S; overlay drawing: U |
 | F3 | Pass through allies, not enemies; structures block except their walkable areas (#47, #52) | S |
-| F4 | High ground and ascendables (rotated), closing ascendables block enemies, High Ground Buff (+1 range and vision), targetable high-ground tiles (#22, #29, #35, #42, #47, #52, #67) | S (the High Ground Buff likely isn't applied: collision effects aren't implemented, section 3); elevation look: U |
+| F4 | High ground and ascendables (rotated), closing ascendables block enemies, High Ground Buff (+1 range and vision), targetable high-ground tiles (#22, #29, #35, #42, #47, #52, #67) | S; the High Ground Buff once collision effects are implemented (never were, section 3); elevation look: U |
 | F5 | Destroying a high-ground structure drops units (half max vitals as pure damage), frees tiles, updates pathfinding (#38, #46, #47, #50, #52, #71, #74) | S |
 | F6 | Vision: around own entities, along paths, enemies appear and hide; seen anew at the action phase start and after each action; line of sight option ; a seen enemy structure stays shown (#35, #46, #53, #65, #83) | S (tile and entity visibility per player, **P9**; the line of sight option **P10**); fog drawing: U |
 | F7 | A moving selected unit is deselected; move animation; the other client sees it arrive (#53, #54) | S+M for arrival; deselection and animation: U |
@@ -295,10 +295,10 @@ planning phase, so an actor destroyed then (e.g. by a planning ability) looked l
 peer requested the end of an action during the planning phase, and the server cleared the pending ability
 acknowledgements because of it.
 
-Found while building the gameplay test blueprint (milestone 2, to check with the F4 scenario): the High Ground Buff
-(+1 ranged distance and vision) is applied by the high ground's collision effect (`HighGround.OnCollisionEffects`,
-by default the shared high ground search), and the core does not implement collision effects, so units on high
-ground most likely don't get the buff. Not a migration regression: nothing referred to the search for a long time.
+Found while building the gameplay test blueprint (milestone 2): the High Ground Buff (+1 ranged distance and vision)
+is meant to come from the high ground's collision effect (`HighGround.OnCollisionEffects`, by default the shared high
+ground search), and collision effects were never implemented (confirmed by the user, 2026-12-12), so units on high
+ground don't get the buff. A content feature to implement, not a migration gap; F4's buff part waits for it.
 
 ## 4. Not coverable by the runner (to review)
 

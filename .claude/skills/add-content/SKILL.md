@@ -71,4 +71,7 @@ Propose a commit message in the repo's style (`Implemented X's Y ability; ...`) 
 Before opening the PR, run the **scenario coverage check** (CLAUDE.md "Definition of done", step 5): map each manual
 step to its item in the catalogue of `docs/claude/headless-runner-plan.md` (add the PR number or a new item with its
 coverage label), and note whether its rule could move further into the core and whether a runner scenario can cover
-it.
+it. **Turn the coverable steps into runner scenarios** (`tests/Runner`, see testing.md "Headless runner scenarios"):
+add the new concept to the gameplay test blueprint (`GameplayTestBlueprint`: a generalized version of the content, not
+a copy of its numbers) and play the step on every peer — e.g. "the other client sees the same result" is the
+session's consistency check. Only the UI-only part stays a manual step.

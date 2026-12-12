@@ -41,5 +41,6 @@ simulates. Saves are lists of serialized events, so events must replay determini
 6. **Saves/replay**: make sure replay during `LoadingSavedGame` behaves (registering is suppressed while loading;
    handlers still run). Adding a *new* event type is compatible with old saves. **Changing an existing event's shape
    requires bumping `Save.CurrentGameVersion` (core)** (saves store `GameVersion` + `DataHash`) and telling the user old saves
-   may no longer replay.
+   may no longer replay. Then tag the commit that bumps it with the new version, like the earlier versions (lightweight tags `vX.Y.Z`
+   on the bumping commit, e.g. `v0.6.6`): `git tag vX.Y.Z <commit>` and `git push origin vX.Y.Z`.
 7. Update `docs/turns.excalidraw` / `docs/claude/architecture.md` if the turn handshake changed. Run `/verify`.

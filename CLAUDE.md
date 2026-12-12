@@ -84,7 +84,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    `GameEventTypeBinder` allowlist, stable names without assembly) → `init` properties, `required` where appropriate,
    `Guid Id { get; init; } = Guid.NewGuid()`.
    **Any change to an existing event's shape (added/removed/renamed field or type) must bump
-   `Save.CurrentGameVersion`** — saves record the game version (plus a `data.json` hash) they were created with.
+   `Save.CurrentGameVersion`** — saves record the game version (plus a `data.json` hash) they were created with. Tag the
+   commit that bumps it with the new version (lightweight `vX.Y.Z`, pushed: `git tag vX.Y.Z <commit>`,
+   `git push origin vX.Y.Z`), like every earlier version.
 5. **Game services come from the per-game `GameContext`** (`app/shared/game/context/`), passed explicitly — there is
    no global service locator (`GlobalRegistry` was removed 2026-12-06). Entities get it from `Entities` when created
    (`EntityNode.Context`); abilities, behaviours and effect chains use their owner's (`Context` properties); helpers
@@ -146,7 +148,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   `.cs`/assets run `godot --headless --path . --import` to generate `.uid` sidecars, and commit them.
 - **Definition of done** for a feature:
   1. `dotnet build LowAge.csproj` has 0 errors; `data.json` regenerated if `data/` changed (commit both).
-  2. Relevant tests pass (pure .NET; Godot-hosted if touched); add tests for new pure logic. Save replay check
+  2. Relevant tests pass (pure .NET incl. the headless runner scenarios; Godot-hosted if touched); add tests for new
+     pure logic. Save replay check
      (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean and matches baselines — or baselines were deliberately
      updated and the differences explained in the PR.
   3. Diagrams/docs updated if a process changed.
@@ -156,5 +159,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
      of `docs/claude/headless-runner-plan.md` (section 2) and add the PR number to its item, or add a new item with
      its coverage label. For each step decide (a) whether the rule behind it could move further into the core (note
      it as a prerequisite or follow-up) and (b) whether a headless runner scenario can cover it (S, S+M, R) or it is
-     UI only (U); commit the catalogue update in the same PR. Once the runner's scenario tests exist, check against
-     the implemented scenarios instead.
+     UI only (U); commit the catalogue update in the same PR. Write the runner scenario test for each step the
+     runner can play (`tests/Runner`, named after its catalogue ID, on the gameplay test blueprint), so the step is
+     checked automatically from then on; only the UI-only part stays manual. Once the runner's scenarios cover the
+     catalogue, check against the implemented scenarios instead.
