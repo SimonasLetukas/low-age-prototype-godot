@@ -5,12 +5,16 @@ using static LowAgeTests.Runner.GameplayTestBlueprint;
 namespace LowAgeTests.Runner;
 
 using Actor = LowAgeCore.Actor;
+using Instant = LowAgeCore.Instant;
+using Research = LowAgeCore.Research;
 using Structure = LowAgeCore.Structure;
 using Target = LowAgeCore.Target;
+using Unit = LowAgeCore.Unit;
 
 /// <summary>
-/// Catalogue section H of the headless runner plan (abilities), on the gameplay test blueprint. The rest of the
-/// section comes with the abilities pack (milestone 4).
+/// Catalogue section H of the headless runner plan (abilities), on the gameplay test blueprint. Build abilities (H5)
+/// and multi-turn builds (H10) are in <see cref="PlacementAndBuildingScenarios"/>, research (H4, H12) in
+/// <see cref="ResourceAndResearchScenarios"/>.
 /// </summary>
 public class AbilityScenarios
 {
@@ -48,4 +52,281 @@ public class AbilityScenarios
             fighter.ActionEconomy.AbilityActions.Should().Be(1, "the ability action is restored each turn");
         }
     }
+
+    [Fact]
+    public void H1_H9_AnAbility_ShouldUseTheAbilityAction_AndWorkOnItUntilExecuted_ThenTheActionIsRestored()
+    {
+        var session = Scenario([Fighter]).WithMap("0...1").Start();
+        var peerA = session.Peer(A);
+        var fighter = Play.Own(peerA, Fighter);
+        fighter.Abilities.Select(ability => ability.Blueprint.Id).Where(id => id.Equals(InProduction) is false)
+            .Should().Equal([Rally, Focus, Frenzy, Venom, Smite], "in the blueprint's order");
+        var rally = (Instant)fighter.GetAbility(Rally)!;
+
+        peerA.LocalPlayer.UseInstant(rally).IsValid.Should().BeTrue();
+        fighter.ActionEconomy.AbilityActions.Should().Be(0, "the ability action is used");
+        fighter.WorkingOn.Select(working => working.Ability).Should().Equal([rally]);
+        rally.FocusQueue.Should().ContainSingle();
+
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Actor>(peer, A, Fighter).Stats.MeleeAttack!.MaxAmount.Should().Be(5, "rallied");
+
+        Play.PlayActionPhase(session);
+        fighter.WorkingOn.Should().BeEmpty("the rally was executed");
+        fighter.ActionEconomy.AbilityActions.Should().Be(1, "restored for the new planning phase");
+    }
+
+    [Fact]
+    public void H9_AnActionTakingBuild_ShouldKeepTheBuilderWorking_UntilDone_AndCancellingRefundsTheAction()
+    {
+        var session = Scenario([Leader, Builder]).WithMap("""
+            s..^..
+            .00^..
+            s00...
+            ......
+            ....11
+            ....11
+            """).Start();
+        var peerA = session.Peer(A);
+        var builder = Play.Own(peerA, Builder);
+        var construct = (LowAgeCore.Build)builder.GetAbility(Construct)!;
+        var preview = peerA.LocalPlayer.BeginPlacement(construct, Mine);
+        _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
+        peerA.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+
+        for (var turn = 0; turn < 2; turn++)
+        {
+            Play.Turn(session);
+            builder.WorkingOn.Should().ContainSingle("the 3 turn mine isn't done yet");
+            builder.ActionEconomy.AbilityActions.Should().Be(0, "the build keeps its action");
+        }
+
+        peerA.LocalPlayer.CancelActivations(construct).IsValid.Should().BeTrue();
+        builder.WorkingOn.Should().BeEmpty();
+        builder.ActionEconomy.AbilityActions.Should().Be(1, "cancelling gives the action back");
+    }
+
+    [Fact]
+    public void H2_AnInstant_ShouldBeRefusedOutOfPhase_WithoutAction_OnCooldown_AndWaitForItsNonConsumableCost()
+    {
+        var session = Scenario([Fighter]).WithMap("0...1").Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var fighterA = Play.Own(peerA, Fighter);
+        var rally = (Instant)fighterA.GetAbility(Rally)!;
+
+        peerA.LocalPlayer.UseInstant((Instant)fighterA.GetAbility(Frenzy)!).Message
+            .Should().Be("This ability cannot be used now.", "frenzy is for the action phase");
+        peerA.LocalPlayer.UseInstant(rally).IsValid.Should().BeTrue();
+        peerA.LocalPlayer.UseInstant((Instant)fighterA.GetAbility(Focus)!).Message
+            .Should().Be("Ability action is not available.");
+
+        // Faction B has no essence: its focus (10 essence) waits
+        var focusB = (Instant)Play.Own(peerB, Fighter).GetAbility(Focus)!;
+        peerB.LocalPlayer.UseInstant(focusB).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Actor>(peer, A, Fighter).Stats.MeleeAttack!.MaxAmount.Should().Be(5, "the rally applied");
+            Play.EntityOf<Actor>(peer, B, Fighter).Stats.MeleeAttack!.MaxAmount
+                .Should().Be(3, "the focus waits for its essence");
+        }
+
+        rally.Cooldown.HasCompleted().Should().BeFalse("its cooldown started");
+        focusB.FocusQueue.Should().ContainSingle("it is still queued");
+        Play.PlayActionPhase(session);
+
+        peerA.LocalPlayer.UseInstant(rally).Message.Should().StartWith(
+            "Ability cannot be activated until cooldown completes (remaining: end of 2 action phases");
+        peerB.LocalPlayer.CancelActivations(focusB).IsValid.Should().BeTrue();
+        focusB.FocusQueue.Should().BeEmpty();
+        Play.Own(peerB, Fighter).ActionEconomy.AbilityActions.Should().Be(1, "cancelling refunds the action");
+    }
+
+    [Fact]
+    public void H7_ACooldown_ShouldCountDownAtTheEndOfEachActionPhase_UntilItsLast()
+    {
+        var session = Scenario([Fighter]).WithMap("0...1").Start();
+        var peerA = session.Peer(A);
+        var rally = (Instant)Play.Own(peerA, Fighter).GetAbility(Rally)!;
+        peerA.LocalPlayer.UseInstant(rally).IsValid.Should().BeTrue();
+
+        // Executed when turn 1's planning ends: "end of the second action phase" after this one is turn 3's
+        var remaining = new List<string>();
+        for (var turn = 1; turn <= 3; turn++)
+        {
+            Play.Turn(session);
+            remaining.Add(rally.Cooldown.GetText());
+            peerA.LocalPlayer.UseInstant(rally).IsValid.Should().Be(turn == 3, $"in turn {turn + 1}'s planning phase");
+        }
+
+        remaining.Should().Equal(["end of 2 action phases", "end of 1 action phases", "end of 0 action phases"]);
+    }
+
+    [Fact]
+    public void H3_ATargetedAbility_ShouldStayInItsArea_MarkItsTarget_ExecuteAtTheActionEnd_AndRefundWhenCancelled()
+    {
+        var session = Scenario([Leader, Fighter]).WithMap("00...11").Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var leader = Play.Own(peerA, Leader);
+        var hex = (Target)leader.GetAbility(Hex)!;
+        var enemy = Play.EntityOf<Unit>(peerA, B, Fighter);
+
+        peerA.LocalPlayer.UseTarget(hex, null, enemy).IsValid.Should().BeTrue();
+        enemy.TargetedBy.Should().Contain(hex, "the owner marks the target when activating");
+        Play.EntityOf<Unit>(peerB, B, Fighter).TargetedBy.Should().BeEmpty("other peers don't know of it yet");
+        peerA.LocalPlayer.CancelActivations(hex).IsValid.Should().BeTrue();
+        enemy.TargetedBy.Should().BeEmpty();
+        leader.ActionEconomy.AbilityActions.Should().Be(1, "cancelling refunds the action");
+
+        var mend = (Target)leader.GetAbility(Mend)!;
+        Play.UntilInAction(session, leader);
+        var far = peerA.Game.Entities.All.OfType<Unit>().Where(unit => unit.Player.Equals(B))
+            .MaxBy(unit => unit.PrimaryPosition.X)!;
+        peerA.LocalPlayer.UseTarget(mend, null, far).Message.Should().Be("Target must be within the allowed range.");
+
+        var fighter = Play.Own(peerA, Fighter);
+        peerA.LocalPlayer.UseTarget(mend, null, fighter).IsValid.Should().BeTrue();
+        mend.FocusQueue.Should().ContainSingle("it executes when the leader's action ends");
+        var beforeActionEnd = session.Log.Count;
+        session.Log.OfType<AbilityExecutionRequestedEvent>().Should().NotContain(request => request.AbilityId.Equals(Mend));
+        Play.EndTurnOf(session, leader);
+        session.Log.Skip(beforeActionEnd).OfType<AbilityExecutionRequestedEvent>()
+            .Should().ContainSingle(request => request.AbilityId.Equals(Mend), "executed when the action ended");
+    }
+
+    [Fact]
+    public void H4_CancellingAResearch_ShouldRefundItsConsumableCost()
+    {
+        var session = Scenario([GameplayTestBlueprint.Core]).WithMap("""
+            00...11
+            00...11
+            """).Start();
+        var peerB = session.Peer(B);
+        var study = (Research)Play.Own(peerB, GameplayTestBlueprint.Core).GetAbility(Study)!;
+        peerB.LocalPlayer.Research(study, Sharpening).IsValid.Should().BeTrue();
+        Play.Stockpile(peerB, B, Material).Should().Be(12);
+
+        peerB.LocalPlayer.CancelActivations(study).IsValid.Should().BeTrue();
+
+        Play.Stockpile(peerB, B, Material).Should().Be(17, "refunded");
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Research.GetResearchByPlayer(B).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void H6_AnAura_ShouldApplyOnEnter_RemoveOnExit_AndEndWithItsOwner()
+    {
+        var session = Scenario([Leader, Fighter]).WithMap("""
+            00........
+            ..........
+            ..........
+            ........11
+            """).Start();
+        var peerA = session.Peer(A);
+        var fighter = (Unit)Play.Own(peerA, Fighter);
+        Dreaded(fighter).Should().BeTrue("its leader's aura covers it");
+
+        Play.UntilInAction(session, fighter);
+        peerA.LocalPlayer.RequestMove(fighter, peerA.Game.Movement.GetMoveTargets(fighter)
+            .MaxBy(point => point.Position.X + point.Position.Y)!).IsValid.Should().BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, fighter);
+        foreach (var peer in session.Peers)
+            Dreaded(Play.EntityOf<Actor>(peer, A, Fighter)).Should().BeFalse("it left the aura (3)");
+    }
+
+    [Fact]
+    public void H6_TwoSameAuras_ShouldNotRemoveEachOthersEffects_AndAnAuraShouldEndWithItsOwner()
+    {
+        var session = Scenario([Leader, Fighter, Leader]).WithMap("""
+            000.......
+            ..........
+            ..........
+            .......111
+            """).Start();
+        var peerA = session.Peer(A);
+        var fighter = Play.Own(peerA, Fighter);
+        var leaders = peerA.Game.Entities.All.OfType<Unit>()
+            .Where(unit => unit.Player.Equals(A) && unit.Blueprint.Id.Equals(Leader)).ToList();
+        Dreaded(fighter).Should().BeTrue();
+
+        // One leader walks away: the other's aura still covers the fighter
+        var leaving = leaders[0];
+        Play.UntilInAction(session, leaving);
+        peerA.LocalPlayer.RequestMove(leaving, peerA.Game.Movement.GetMoveTargets(leaving)
+            .MaxBy(point => point.Position.X + point.Position.Y)!).IsValid.Should().BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, leaving);
+        foreach (var peer in session.Peers)
+            Dreaded(Play.EntityOf<Actor>(peer, A, Fighter)).Should().BeTrue("the other leader's aura still covers it");
+    }
+
+    [Fact]
+    public void H8_Silence_ShouldDisableAbilities_AndRemoveTheAurasEffects_UntilItEnds()
+    {
+        var session = Scenario([Leader, Fighter]).WithMap("""
+            00....
+            ......
+            ....11
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        Dreaded(Play.Own(peerA, Fighter)).Should().BeTrue();
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Leader).GetAbility(Hex)!, null,
+            Play.EntityOf<Actor>(peerB, A, Leader)).IsValid.Should().BeTrue();
+
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Actor>(peer, A, Leader).AbilitiesDisabled.Should().BeTrue();
+            Dreaded(Play.EntityOf<Actor>(peer, A, Fighter)).Should().BeFalse("the silenced leader's aura is off");
+        }
+
+        Play.PlayActionPhase(session);
+        peerA.LocalPlayer.UseInstant((Instant)Play.Own(peerA, Leader).GetAbility(Tithe)!).IsValid
+            .Should().BeFalse("its abilities are disabled");
+
+        for (var turn = 0; turn < 3 && Play.Own(peerA, Leader).AbilitiesDisabled; turn++)
+            Play.Turn(session);
+        Play.EndPlanningPhase(session); // auras apply again when the action phase starts
+
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Actor>(peer, A, Leader).AbilitiesDisabled.Should().BeFalse("the hex ended");
+            Dreaded(Play.EntityOf<Actor>(peer, A, Fighter)).Should().BeTrue("the aura is restored");
+        }
+    }
+
+    [Fact]
+    public void H14_ADestroyedActorsPlannedActivations_ShouldBeCancelled_AndNeverExecute()
+    {
+        var session = Scenario([Fighter]).WithMap("0...1").Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var fighterA = Play.Own(peerA, Fighter);
+
+        // Faction A has no essence: its focus stays queued (requeued each turn) until it can be paid
+        peerA.LocalPlayer.UseInstant((Instant)fighterA.GetAbility(Focus)!).IsValid.Should().BeTrue();
+        Play.Turn(session);
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Actor>(peerB, A, Fighter)).IsValid.Should().BeTrue();
+        Play.Turn(session);
+        var destroyedAt = session.Log.Count;
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(fighterA.InstanceId).Should().BeNull();
+        session.Log.Skip(destroyedAt).OfType<AbilityExecutionRequestedEvent>()
+            .Should().NotContain(request => request.SourceActorId.Equals(fighterA.InstanceId),
+                "its planned focus was cancelled");
+    }
+
+    private static bool Dreaded(Actor actor) => actor.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(
+        GameplayTestBlueprint.Dreaded));
 }

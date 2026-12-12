@@ -27,7 +27,9 @@ still to migrate into the core. Decisions taken on the open questions are in sec
     flow's own requests (`TurnFlow.PlanningPhaseEndRequested`/`PlanningPhaseEndResolved`/`ActionEndRequested`/
     `ActionEndResolved`, which `ClientGame` subscribes to separately). The relay works like `ServerGame`: it drops
     duplicate ids, appends the event to the log, delivers it to every peer's queue, then lets the coordinator react
-    (what it raises is appended after it). Every peer applies the same order, the order a save records.
+    (what it raises is appended after it). Every peer applies the same order, the order a save records. Like the
+    network, it serializes each event once and every peer (and the coordinator) gets its own deserialized copy, so no
+    peer shares an object carried by an event (e.g. an ability focus) with another.
   - Delivery order: requests a peer raises while applying an event are relayed after that event. Over the network,
     the order of requests that different peers raise at the same time depends on timing; the relay uses a fixed
     order by default (peer order) and has a seeded mode that shuffles them and varies how many events a peer applies
@@ -230,20 +232,20 @@ part.
 ### H. Abilities
 | ID | Step | Coverage |
 |---|---|---|
-| H1 | Ability buttons in order, cooldown counters, "working on" tint, arrows to focused targets (#55, #57, #61) | S (order, cooldowns, working on, foci); visuals: U |
-| H2 | Instant: refused in the wrong phase, without action, on cooldown (messages); effects at the phase end on every client; cooldown starts; waits for non-consumable cost; cancel refunds (#30, #56, #61, #76) | S+M |
-| H3 | Targeted: area, outside refused, executes at the action end, cancel refunds; "targeted by" marks (the owner's when activating, the other peers' when the execution arrives) and conditions (#36, #41, #57, #76) | S+M; arrows: U |
-| H4 | Research ability: consumable cost now, non-consumable over turns, gained on every client, cancel refunds (#58, #76) | S+M |
-| H5 | Build ability: see E2–E8 (#59, #76) | S |
-| H6 | Passives: on-hit, auras entering/leaving, two same auras don't remove each other's effects, on-birth, periodic and phase triggers, owner killed removes its aura effects (#37, #49, #53, #60, #61, #63, #66) | S+M |
-| H7 | Cooldowns count down at the right boundaries; "remaining: …" message (#26, #30, #48, #49, #66) | S |
-| H8 | Silence (abilities disabled) disables abilities and cancels their planned activations; removing it restores auras (#30, #33, #39, #41, #60, #61, #81) | S (**P6** ✔: the core actor applies it) |
-| H9 | Ability action used and restored; working on an action-consuming ability keeps it until done; cancelling refunds (#30, #33, #55, #66) | S |
-| H10 | Multi-turn builds and research requeue across phases (#9, #40, #41, #48, #61) | S+M |
+| H1 | Ability buttons in order, cooldown counters, "working on" tint, arrows to focused targets (#55, #57, #61) | S (order, cooldowns, working on, foci: `AbilityScenarios`); visuals: U |
+| H2 | Instant: refused in the wrong phase, without action, on cooldown (messages); effects at the phase end on every client; cooldown starts; waits for non-consumable cost; cancel refunds (#30, #56, #61, #76) | S+M (`AbilityScenarios`) |
+| H3 | Targeted: area, outside refused, executes at the action end, cancel refunds; "targeted by" marks (the owner's when activating, the other peers' when the execution arrives) and conditions (#36, #41, #57, #76) | S+M (`AbilityScenarios`); arrows: U |
+| H4 | Research ability: consumable cost now, non-consumable over turns, gained on every client, cancel refunds (#58, #76) | S+M (`AbilityScenarios`: cancel refunds, fixed in this pack; `ResourceAndResearchScenarios` D6) |
+| H5 | Build ability: see E2–E8 (#59, #76) | S (`PlacementAndBuildingScenarios`) |
+| H6 | Passives: on-hit, auras entering/leaving, two same auras don't remove each other's effects, on-birth, periodic and phase triggers, owner killed removes its aura effects (#37, #49, #53, #60, #61, #63, #66) | S+M (`AbilityScenarios`: entering and leaving, two same auras; on-hit G2, on-birth E9, phase triggers `BlueprintSmokeScenarios`); still to add: the owner killed removes its aura's effects |
+| H7 | Cooldowns count down at the right boundaries; "remaining: …" message (#26, #30, #48, #49, #66) | S (`AbilityScenarios`: "end of the second action phase" after this one is turn 3's, usable again in turn 4) |
+| H8 | Silence (abilities disabled) disables abilities and cancels their planned activations; removing it restores auras (#30, #33, #39, #41, #60, #61, #81) | S (**P6** ✔: the core actor applies it; `AbilityScenarios`) |
+| H9 | Ability action used and restored; working on an action-consuming ability keeps it until done; cancelling refunds (#30, #33, #55, #66) | S (`AbilityScenarios`) |
+| H10 | Multi-turn builds and research requeue across phases (#9, #40, #41, #48, #61) | S+M (`PlacementAndBuildingScenarios` E6, `ResourceAndResearchScenarios` D6) |
 | H11 | Faction abilities: Slave *Manual Labour* (Hut buff each turn), Leader *Menacing Presence*, Gorger/Leader resource abilities, Big Bad Bull *Unleash The Rage*, Shaman *Wondrous Goo*, Obelisk *Celestium Discharge*, Barricade *Protective Shield*, UEE Power Dependency, Leader *All for One* (#10, #14, #16, #17, #26, #28, #30, #37, #51) | S through their concepts in the gameplay test blueprint (1.1); the real abilities themselves: the bot |
-| H12 | Selections and missing research (#77) | S (values); grey look: U |
-| H13 | Entity panel: research requirement text, activate/cancel buttons (#16, #30) | S (`CanUse`, missing research); panel: U |
-| H14 | A destroyed actor's planned activations are cancelled (#41, #61) | S |
+| H12 | Selections and missing research (#77) | S (values: `SelectionTests`, `ResourceAndResearchScenarios` D7); grey look: U |
+| H13 | Entity panel: research requirement text, activate/cancel buttons (#16, #30) | S (`CanUse`, missing research: `AbilityScenarios` H2, `ResourceAndResearchScenarios` D6); panel: U |
+| H14 | A destroyed actor's planned activations are cancelled (#41, #61) | S (`AbilityScenarios`) |
 | H15 | A targeted ability whose target is destroyed (e.g. by itself) is not executed again; peers keep the same action economy (found and fixed by the D pack) | S+M (`AbilityScenarios`) |
 
 ### I. Behaviours
@@ -329,9 +331,19 @@ Found by the placement and building scenarios (milestone 4, E and G packs; not c
   starting entities as candidates, growing them around its start area; when two players' candidates overlap, the
   server cancels both at the planning phase's end (its rule for conflicting candidates). With close start areas (a
   test map: both cores grew into the column between the areas) neither player gets that entity, e.g. their key
-  structure. Real maps keep start areas apart; to decide whether starting entities need a guarantee.
+  structure. Real maps keep start areas apart: fine as it is (decided by the user, 2026-12-12); scenario maps keep
+  start areas far enough apart.
 - **"Already working on this" can't show for builders whose build takes their action:** the action check runs first
   ("Ability action is not available."). Only builders whose build doesn't take an action can see it.
+- **Fixed (H pack):** cancelling a research refunded the research *ability's* own consumable cost (none) instead of
+  the selected research's cost its activation paid (e.g. 5 scraps lost). Long-standing (April 2026); it now refunds
+  what the activation reserved.
+- **Fixed in the runner (H pack):** the relay delivered the same event object to every peer, so peers shared objects
+  carried by events (e.g. an ability focus: one peer's handling changed another peer's queued focus). The relay now
+  serializes each event once and every peer and the coordinator get their own copy, like the network. All earlier
+  scenarios still pass; the D pack's desync (H15) still fails without its fix, so it was a game bug.
+- Observed, as designed: an actor working on an action-taking planning ability (e.g. a rally) sits out that turn's
+  action phase (it isn't in the initiative queue).
 - **Fixed (G pack):** the "no action" refusal read "This unit has no action for a AttackType.Melee attack."; it says
   "melee" or "ranged" now.
 - The test blueprint gained what real content has and the scenarios needed: a shared "in production" passive for units
@@ -389,7 +401,7 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    replay ends in the same shared state. All 20 saves matched the baselines on the first run, so the core alone
    reproduces what the Godot game does with them.
 4. **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D ✔),
-   placement/building (E ✔), movement/map/vision (F ✔), combat incl. metrics (G ✔), abilities (H, incl. H11 through its
+   placement/building (E ✔), movement/map/vision (F ✔), combat incl. metrics (G ✔), abilities (H ✔, incl. H11 through its
    concepts), behaviours (I), game end (J).
 5. **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no
    exceptions, peers consistent, own save replays to the same shared state, games progress, reach combat and end).

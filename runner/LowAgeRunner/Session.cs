@@ -8,6 +8,10 @@ namespace LowAgeRunner;
 /// raises is logged right after) — like the server does.
 /// </para>
 /// <para>
+/// Like the network, the relay serializes each event once and every peer (and the coordinator) gets its own
+/// deserialized copy: no peer shares an object (e.g. an ability focus) with another, or with the request it raised.
+/// </para>
+/// <para>
 /// Delivery: requests a peer raises while applying events are relayed after them. Requests of several peers pending
 /// at once are relayed in peer order by default; with a delivery seed they are interleaved at random (each peer's own
 /// order kept) and peers apply random batches of events, like network timing varies.
@@ -105,11 +109,13 @@ public sealed class Session
     private void Relay(IGameEvent gameEvent)
     {
         _relayed.Add(gameEvent.Id);
-        _log.Add(gameEvent);
+        var json = SaveReplay.Serializer.Serialize(gameEvent);
+        var logged = SaveReplay.Serializer.Deserialize(json);
+        _log.Add(logged);
         foreach (var peer in Peers)
-            peer.Game.Events.Receive(gameEvent);
+            peer.Game.Events.Receive(SaveReplay.Serializer.Deserialize(json));
 
-        Coordinator.HandleEvent(gameEvent);
+        Coordinator.HandleEvent(logged);
     }
 
     private void CompareSyncPoints()
