@@ -1,5 +1,4 @@
 using Godot;
-using LowAgeData.Domain.Common;
 
 public partial class AbilitySubtitle : MarginContainer
 {

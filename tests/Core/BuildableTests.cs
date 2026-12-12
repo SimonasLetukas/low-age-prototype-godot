@@ -1,13 +1,10 @@
 using FluentAssertions;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Resources;
 
 namespace LowAgeTests.Core;
 
 public class BuildableTests
 {
-    private readonly ResourceLedger _resources = new(CoreTestData.Blueprint, [CoreTestData.Uee]);
+    private readonly ResourceLedger _resources = new(TestContent.Default, [CoreTestData.Uee]);
 
     // Scraps are consumable (paid upfront), Celestium is non-consumable (paid by building over turns).
     private static readonly IList<Payment> Cost = [new Payment(ResourceId.Scraps, 3), new Payment(ResourceId.Celestium, 10)];
