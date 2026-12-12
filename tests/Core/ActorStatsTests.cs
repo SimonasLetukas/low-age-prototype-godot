@@ -1,11 +1,7 @@
 using FluentAssertions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Modifications;
-using Stat = LowAgeCore.Entities.Stat;
+using Stat = LowAgeCore.Stat;
 
 namespace LowAgeTests.Core;
-
-using Data = LowAgeData.Domain.Common;
 
 public class ActorStatsTests
 {

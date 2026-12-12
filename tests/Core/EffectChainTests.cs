@@ -1,0 +1,173 @@
+using FluentAssertions;
+using LowAgeCommon;
+using MultipurposePathfinding;
+
+namespace LowAgeTests.Core;
+
+/// <summary>
+/// The core effect chain: target locations, searches, filters and execution through the host.
+/// </summary>
+public class EffectChainTests
+{
+    private sealed class FakeHost : IEffectHost
+    {
+        public List<string> Log { get; } = [];
+
+        public (int Damage, bool IsLethal) ReceiveDamage(LowAgeCore.Actor target, LowAgeCore.Actor source, int amount,
+            DamageType type, bool ignoreArmour, bool ignoreShields, bool isSimulation)
+        {
+            Log.Add($"damage {amount} to {target.CreationToken} from {source.CreationToken} sim {isSimulation}");
+            return (amount, false);
+        }
+
+        public void Heal(LowAgeCore.Actor target, int amount, bool isShields) => Log.Add($"heal {amount} {target.CreationToken}");
+
+        public void Destroy(LowAgeCore.Entity target, LowAgeCore.Entity? source, bool triggersOnDeathBehaviours)
+            => Log.Add($"destroy {target.CreationToken}");
+
+        public void AddBehaviours(LowAgeCore.Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history)
+            => Log.Add($"behaviours {string.Join(",", behaviours)} on {target.CreationToken} origin {history.OriginEntityOrNull?.CreationToken}");
+
+    }
+
+    private static readonly EffectId Hit = new("test-hit");
+    private static readonly EffectId Mend = new("test-mend");
+    private static readonly EffectId Burst = new("test-burst");
+    private static readonly EffectId Mark = new("test-mark");
+    private static readonly EffectId Lose = new("test-lose");
+    private static readonly Data.Buff Marked = new(new BehaviourId("test-marked"), "", "", "");
+
+    private readonly FakeHost _host = new();
+    private readonly EntityRegistry _registry = new();
+    private readonly TileGrid _grid = new(new Vector2Int(9, 9), TestContent.DefaultTiles);
+    private readonly EffectContext _context;
+    private int _nextToken = 1;
+
+    public EffectChainTests()
+    {
+        var content = new Blueprint
+        {
+            Behaviours = [Marked],
+            Abilities = [],
+            Tiles = TestContent.DefaultTiles,
+            Effects =
+            [
+                new Data.Damage(Hit, DamageType.Melee, new Data.Amount(3), target: Location.Entity),
+                new Data.Heal(Mend, StatType.Health, new Data.Amount(2), target: Location.Self),
+                new Data.Search(Burst, new Circle(1), SearchHeight.OnlyLowGround,
+                    [new SpecificFlag(FilterFlag.Enemy)], effects: [Hit, Mark], target: Location.Self),
+                new Data.ApplyBehaviour(Mark, [Marked.Id], target: Location.Entity),
+                new Data.ModifyPlayer(Lose, Location.Self, [PlayerModificationFlag.GameLost]),
+            ]
+        };
+        foreach (var position in IterateVector2Int.Positions(new Vector2Int(9, 9)))
+        {
+            _grid.AddGroundTile(position, TileId.Grass);
+            _grid.SetPoint(new Point { Id = position.X * 9 + position.Y, Position = position,
+                HighGroundAscensionLevel = 0, IsHighGround = false });
+        }
+
+        var resources = new ResourceLedger(TestContent.Default, [CoreTestData.Uee, CoreTestData.Revelators]);
+        _context = new EffectContext
+        {
+            Content = content, Resources = resources,
+            Research = new ResearchState(TestContent.Default, [CoreTestData.Uee, CoreTestData.Revelators]),
+            Entities = _registry, Tiles = _grid, MapSize = new Vector2Int(9, 9), Host = _host
+        };
+    }
+
+    private LowAgeCore.Unit Place(Player player, int x, int y)
+    {
+        var unit = new LowAgeCore.Unit(TestBlueprints.Unit(), player,
+            Guid.NewGuid()) { CreationToken = _nextToken++, PrimaryPosition = new Vector2Int(x, y) };
+        _registry.Add(unit);
+        _grid.GetTile(unit.PrimaryPosition, false)!.AddOccupant(unit);
+        return unit;
+    }
+
+    [Fact]
+    public void Damage_ShouldHitTheTargetEntity_DealtByTheInitiator()
+    {
+        var attacker = Place(CoreTestData.Uee, 0, 0);
+        var target = Place(CoreTestData.Revelators, 1, 0);
+
+        var chain = new EffectChain(_context, Hit, [target], CoreTestData.Uee, attacker);
+        chain.ValidateLast().IsValid.Should().BeTrue();
+        chain.ExecuteLast();
+
+        chain.Last.FoundTargets.Should().Equal(target);
+        _host.Log.Should().Equal("damage 3 to 2 from 1 sim False");
+    }
+
+    [Fact]
+    public void ModifyPlayer_ShouldTellThatThePlayerLost()
+    {
+        var initiator = Place(CoreTestData.Revelators, 0, 0);
+        var lost = new List<Player>();
+        _context.GameLost += lost.Add;
+
+        var chain = new EffectChain(_context, Lose, [initiator], CoreTestData.Revelators, initiator);
+        chain.ValidateLast().IsValid.Should().BeTrue();
+        chain.ExecuteLast();
+
+        lost.Should().Equal(CoreTestData.Revelators);
+    }
+
+    [Fact]
+    public void Execute_ShouldDoNothing_WithoutValidation()
+    {
+        var attacker = Place(CoreTestData.Uee, 0, 0);
+        var target = Place(CoreTestData.Revelators, 1, 0);
+
+        new EffectChain(_context, Hit, [target], CoreTestData.Uee, attacker).ExecuteLast();
+
+        _host.Log.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Heal_ShouldTargetTheInitiator_WhenItsLocationIsSelf()
+    {
+        var healer = Place(CoreTestData.Uee, 0, 0);
+
+        var chain = new EffectChain(_context, Mend, [], CoreTestData.Uee, healer);
+        chain.ValidateLast();
+        chain.ExecuteLast();
+
+        _host.Log.Should().Equal("heal 2 1");
+    }
+
+    [Fact]
+    public void Search_ShouldRunItsEffectsOnFilteredEntitiesAround_ContinuingTheChain()
+    {
+        var caster = Place(CoreTestData.Uee, 4, 4);
+        var enemyNear = Place(CoreTestData.Revelators, 5, 4);
+        Place(CoreTestData.Uee, 4, 5);
+        Place(CoreTestData.Revelators, 8, 8);
+
+        var chain = new EffectChain(_context, Burst, [], CoreTestData.Uee, caster);
+        chain.ValidateLast();
+        chain.ExecuteLast();
+
+        chain.Last.FoundTargets.Should().Equal(enemyNear);
+        _host.Log.Should().Equal(
+            "damage 3 to 2 from 1 sim False",
+            "behaviours test-marked on 2 origin 1");
+    }
+
+    [Fact]
+    public void Chain_ShouldExposeOriginAndSource_AndResolveAmountTargetsFromIt()
+    {
+        var origin = Place(CoreTestData.Uee, 0, 0);
+        var source = Place(CoreTestData.Uee, 1, 0);
+        var target = Place(CoreTestData.Revelators, 2, 0);
+
+        var first = new EffectChain(_context, Mend, [], CoreTestData.Uee, origin);
+        var second = new EffectChain(first, Hit, [target], CoreTestData.Uee, source);
+
+        ((IEffectHistory)second).OriginEntityOrNull.Should().Be(origin);
+        second.SourceEntityOrNull.Should().Be(origin);
+        second.StatsAt(source, target)(Location.Entity).Should().BeSameAs(target.Stats);
+        second.StatsAt(source, target)(Location.Self).Should().BeSameAs(source.Stats);
+        second.StatsAt(source, target)(Location.Origin).Should().BeSameAs(origin.Stats);
+    }
+}
