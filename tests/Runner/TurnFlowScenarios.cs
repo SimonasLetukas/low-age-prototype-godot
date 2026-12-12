@@ -18,13 +18,25 @@ public class TurnFlowScenarios
     private static Peer Revelators(Session session) => session.Peer(CoreTestData.Revelators);
     private static Peer Uee(Session session) => session.Peer(CoreTestData.Uee);
 
+    /// <summary>
+    /// Each player starts with one fighter (gameplay test blueprint), close enough to see each other's (targeting needs
+    /// it).
+    /// </summary>
+    private static ScenarioBuilder Scenario() => GameplayTestBlueprint.Scenario([GameplayTestBlueprint.Fighter])
+        .WithMap("""
+            00..11..
+            00..11..
+            ........
+            ........
+            """);
+
     private static Actor FighterOf(Peer peer, Player owner)
         => peer.Game.Entities.All.OfType<Actor>().Single(actor => actor.Player.Equals(owner));
 
     [Fact]
     public void Start_ShouldReachTheFirstPlanningPhase_WithEachPlayersStartingEntity_OnEveryPeer()
     {
-        var session = RunnerContent.Scenario().Start();
+        var session = Scenario().Start();
 
         foreach (var peer in session.Peers)
         {
@@ -41,7 +53,7 @@ public class TurnFlowScenarios
     [Fact]
     public void C2_ThePlanningPhase_ShouldEndOnlyWhenEveryPlayerEndedIt_AndEndingItAgainDoesNothing()
     {
-        var session = RunnerContent.Scenario().Start();
+        var session = Scenario().Start();
 
         Revelators(session).LocalPlayer.EndTurn();
         Revelators(session).LocalPlayer.EndTurn();
@@ -59,7 +71,7 @@ public class TurnFlowScenarios
     [Fact]
     public void C5_OnlyTheOwnerOfTheActorInAction_ShouldEndItsAction_Once()
     {
-        var session = RunnerContent.Scenario().Start();
+        var session = Scenario().Start();
         EndPlanningPhase(session);
         var actorInAction = Revelators(session).Game.Turns.ActorInAction!;
         var owner = session.Peer(actorInAction.Player);
@@ -81,10 +93,10 @@ public class TurnFlowScenarios
     [Fact]
     public void C6_PlanningAbilities_ShouldExecuteOnEveryPeer_BeforeTheActionPhaseStarts()
     {
-        var session = RunnerContent.Scenario().Start();
+        var session = Scenario().Start();
         foreach (var peer in session.Peers)
         {
-            var rally = (Instant)FighterOf(peer, peer.Player).GetAbility(RunnerContent.Rally.Id)!;
+            var rally = (Instant)FighterOf(peer, peer.Player).GetAbility(GameplayTestBlueprint.Rally)!;
             peer.LocalPlayer.UseInstant(rally).IsValid.Should().BeTrue();
         }
 
@@ -102,13 +114,13 @@ public class TurnFlowScenarios
     [Fact]
     public void C6_AnExecutionWhoseSourceWasDestroyedBeforeItArrived_ShouldNotStallTheGame()
     {
-        var session = RunnerContent.Scenario().Start();
+        var session = Scenario().Start();
         var revelators = Revelators(session);
         var uee = Uee(session);
-        var smite = (Target)FighterOf(revelators, revelators.Player).GetAbility(RunnerContent.Smite.Id)!;
+        var smite = (Target)FighterOf(revelators, revelators.Player).GetAbility(GameplayTestBlueprint.Smite)!;
         var ueeFighter = FighterOf(revelators, uee.Player);
         revelators.LocalPlayer.UseTarget(smite, null, ueeFighter).IsValid.Should().BeTrue();
-        var rally = (Instant)FighterOf(uee, uee.Player).GetAbility(RunnerContent.Rally.Id)!;
+        var rally = (Instant)FighterOf(uee, uee.Player).GetAbility(GameplayTestBlueprint.Rally)!;
         uee.LocalPlayer.UseInstant(rally).IsValid.Should().BeTrue();
 
         EndPlanningPhase(session);
@@ -123,10 +135,10 @@ public class TurnFlowScenarios
     [Fact]
     public void C8_ATurnWhereNoActorCanAct_ShouldGoStraightToTheNextPlanningPhase()
     {
-        var session = RunnerContent.Scenario().Start();
+        var session = Scenario().Start();
         var revelators = Revelators(session);
         var uee = Uee(session);
-        var smite = (Target)FighterOf(revelators, revelators.Player).GetAbility(RunnerContent.Smite.Id)!;
+        var smite = (Target)FighterOf(revelators, revelators.Player).GetAbility(GameplayTestBlueprint.Smite)!;
         revelators.LocalPlayer.UseTarget(smite, null, FighterOf(revelators, uee.Player));
         EndPlanningPhase(session);
         PlayActionPhase(session);
@@ -142,14 +154,18 @@ public class TurnFlowScenarios
     [InlineData(3)]
     public void C11_EveryPeer_ShouldHaveTheSameState_AtEverySyncPoint_WhateverTheDeliveryOrder(int deliverySeed)
     {
-        var session = RunnerContent.Scenario().WithShuffledDelivery(deliverySeed).Start();
+        var session = Scenario().WithShuffledDelivery(deliverySeed).Start();
 
         for (var turn = 0; turn < 3; turn++)
         {
-            // One player rallies (their fighter sits out the action phase), the other one's fighter acts
-            var rallying = session.Peers[turn % 2];
-            var rally = (Instant)FighterOf(rallying, rallying.Player).GetAbility(RunnerContent.Rally.Id)!;
-            rallying.LocalPlayer.UseInstant(rally).IsValid.Should().BeTrue();
+            // In the first two turns one player rallies (their fighter sits out the action phase; the rally's
+            // cooldown is longer than that), the other one's fighter acts
+            if (turn < 2)
+            {
+                var rallying = session.Peers[turn % 2];
+                var rally = (Instant)FighterOf(rallying, rallying.Player).GetAbility(GameplayTestBlueprint.Rally)!;
+                rallying.LocalPlayer.UseInstant(rally).IsValid.Should().BeTrue();
+            }
 
             EndPlanningPhase(session);
             PlayActionPhase(session);
@@ -157,30 +173,10 @@ public class TurnFlowScenarios
 
         session.Peers.Should().OnlyContain(peer => peer.Game.Turns.CurrentTurn == 4);
         session.ConsistencyChecks.Should().BeGreaterThanOrEqualTo(7,
-            "turn 0's action phase, then each turn's action phase start and its action's end");
+            "turn 0's action phase, then each turn's action phase start and its actions' ends");
     }
 
-    private static void EndPlanningPhase(Session session)
-    {
-        foreach (var peer in session.Peers)
-            peer.LocalPlayer.EndTurn();
-        session.Run();
-    }
+    private static void EndPlanningPhase(Session session) => Play.EndPlanningPhase(session);
 
-    /// <summary>Each actor in action's owner ends its action until the next planning phase.</summary>
-    private static void PlayActionPhase(Session session)
-    {
-        for (var actions = 0; actions < 100; actions++)
-        {
-            var peer = session.Peers[0];
-            if (peer.Game.Turns.CurrentPhase.Equals(TurnPhase.Planning))
-                return;
-
-            var actor = peer.Game.Turns.ActorInAction!;
-            session.Peer(actor.Player).LocalPlayer.EndTurn();
-            session.Run();
-        }
-
-        throw new InvalidOperationException("The action phase didn't end.");
-    }
+    private static void PlayActionPhase(Session session) => Play.PlayActionPhase(session);
 }

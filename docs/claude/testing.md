@@ -35,7 +35,9 @@ network timing varies). At every sync point (right after `ActionPhaseStartedEven
 names the differing line. Scenarios are built with `ScenarioBuilder` (content, players, a text-grid map — the
 standard 20×20 one by default —, gameplay options, seed), drive each peer's `LocalPlayer` and `session.Run()` until
 settled. They live in `tests/Runner` (one test per catalogue item of `docs/claude/headless-runner-plan.md`, named
-after its ID) with their test content in `RunnerContent`; see `TurnFlowScenarios` for the style. They run with the
+after its ID) on the gameplay test blueprint (`GameplayTestBlueprint`: test content with the gameplay concepts the
+real content uses; `Scenario(startingEntities)` and small text maps set a scenario up, `Play` holds common steps); see
+`TurnFlowScenarios` and `BlueprintSmokeScenarios` for the style. They run with the
 pure .NET tests.
 
 ### 2. Godot-hosted tests (tests that create nodes / call `GD.*`)

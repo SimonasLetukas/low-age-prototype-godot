@@ -103,8 +103,20 @@ The faction-specific steps of the catalogue (H11) map onto these concepts, e.g. 
 applies a buff to a structure every turn while working", *Menacing Presence* → aura.
 
 The blueprint also needs what the core refers to by id: the high-ground tile (`TileId.HighGround`) and the
-starting entities' buildable (`BehaviourId.Shared.StartingEntityBuildable`). `TestContent` already adds the tiles, and
-`GameTestBed` shows the buildable.
+starting entities' buildable (`BehaviourId.Shared.StartingEntityBuildable`); data `HighGround` behaviours refer to
+the shared high ground search by default (`EffectId.Shared.HighGroundSearch`, its apply effect and
+`BehaviourId.Shared.HighGroundBuff`), so the blueprint has those too.
+
+Built in milestone 2: `tests/Runner/GameplayTestBlueprint.cs` (content, ids and `Scenario(startingEntities)` to start
+both factions with other entities), checked by `GameplayTestBlueprintTests` (every referenced id exists, every
+definition creates its core object for both factions, a game starts) and one smoke scenario per concept group
+(`BlueprintSmokeScenarios`). Faction A (Revelators' id): leader (the game is lost when it dies; aura, heal, silence,
+resources, a spreading plague), builder, fighter; material and weapons stored in the leader's stash. Faction B (UEE's
+id): core (the game is lost when it is destroyed; research), builder, fighter; material and a faith-like morale. Further
+entities: archer (targeted damage: flat with a bonus against armoured, health-scaled, a special damage type), brute
+(size 2, armoured and shielded, interception), hall (multi-tile, walkable area, production), tower (high ground with a
+closing ascendable path), mine (on a material tile, helper limit, income with a cost and diminishing return), shrine
+(morale income, placed onto a mine), marker (no cost).
 
 ### 1.2 Maps
 
@@ -114,9 +126,9 @@ close to each other, so random play reaches combat reliably. Scenarios may use s
 text grids into a `MapDefinition` (tiles and start areas, P4); the engine keeps reading its map images into the
 same definition.
 
-Start tiles are grass. Adjacent start tiles form square areas (`ToSquareRects` in `common`). A digit gives a start area
-to that player (scenarios); an unnumbered start marker is assigned the way the `Creator` does it, shuffled with the
-session's seed (the standard map, the bot). The session turns the definition into the same `MapCreatedEvent` the
+Start tiles are grass. A digit reserves a start area for that player: the bounding box of its tiles (scenarios). The
+free start marker `*` forms square areas (`ToSquareRects` in `common`), assigned the way the `Creator` does it,
+shuffled with the session's seed (the standard map, the bot). The session turns the definition into the same `MapCreatedEvent` the
 server sends (size, tiles, a start area per player), so peers and saves see no difference.
 
 ## 2. Verification steps, deduplicated
@@ -196,7 +208,7 @@ part.
 | F1 | Move cost (diagonals, terrain), remaining movement, moving while ≥ 1 left, restored next phase, new units start with full movement, structures can't move, same tile and movement on every client (#11, #33, #42, #66, #72) | S+M |
 | F2 | Move targets for size 1 and larger units around enemies and structures; occupied tiles refused; "outside of the available movement range"; "Can't move!" (#17, #46, #72, #78) | S; overlay drawing: U |
 | F3 | Pass through allies, not enemies; structures block except their walkable areas (#47, #52) | S |
-| F4 | High ground and ascendables (rotated), closing ascendables block enemies, High Ground Buff (+1 range and vision), targetable high-ground tiles (#22, #29, #35, #42, #47, #52, #67) | S; elevation look: U |
+| F4 | High ground and ascendables (rotated), closing ascendables block enemies, High Ground Buff (+1 range and vision), targetable high-ground tiles (#22, #29, #35, #42, #47, #52, #67) | S (the High Ground Buff likely isn't applied: collision effects aren't implemented, section 3); elevation look: U |
 | F5 | Destroying a high-ground structure drops units (half max vitals as pure damage), frees tiles, updates pathfinding (#38, #46, #47, #50, #52, #71, #74) | S |
 | F6 | Vision: around own entities, along paths, enemies appear and hide; seen anew at the action phase start and after each action; line of sight option ; a seen enemy structure stays shown (#35, #46, #53, #65, #83) | S (tile and entity visibility per player, **P9**; the line of sight option **P10**); fog drawing: U |
 | F7 | A moving selected unit is deselected; move animation; the other client sees it arrive (#53, #54) | S+M for arrival; deselection and animation: U |
@@ -283,6 +295,11 @@ planning phase, so an actor destroyed then (e.g. by a planning ability) looked l
 peer requested the end of an action during the planning phase, and the server cleared the pending ability
 acknowledgements because of it.
 
+Found while building the gameplay test blueprint (milestone 2, to check with the F4 scenario): the High Ground Buff
+(+1 ranged distance and vision) is applied by the high ground's collision effect (`HighGround.OnCollisionEffects`,
+by default the shared high ground search), and the core does not implement collision effects, so units on high
+ground most likely don't get the buff. Not a migration regression: nothing referred to the search for a long time.
+
 ## 4. Not coverable by the runner (to review)
 
 - **Tooling and editor (T):** A1, A2, A3 (a dotnet test could regenerate data and diff), B7.
@@ -321,7 +338,7 @@ acknowledgements because of it.
    standard 20×20 text map; first scenarios: C2, C5, C6 (incl. the destroyed source, section 3), C8, C11 (turn
    flow), with the consistency check and its sync points. These need a little content (two factions, a builder, a
    melee unit, a planning ability, as in `GameTestBed`), which milestone 2 grows into the gameplay test blueprint.
-2. **Gameplay test blueprint** (1.1): the concepts as test content, with a smoke scenario per concept group.
+2. ✔ **Gameplay test blueprint** (1.1): the concepts as test content, with a smoke scenario per concept group.
 3. **Core snapshot and headless save replay:** `GameSnapshot`, replay of the curated saves (`tests/save-replay/saves`,
    decision 5) for every perspective with the real content, matching the current baselines (the Godot replay tool
    switches to the core snapshot, so the format is compared once and then shared). Covers B2–B5 and J1 replays during

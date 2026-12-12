@@ -15,9 +15,9 @@ public sealed record MapDefinition(
 {
     /// <summary>
     /// Reads a map from a text grid, one character per tile, a row per line: <c>.</c> grass, <c>^</c> mountains,
-    /// <c>~</c> marsh, <c>s</c> scraps, <c>c</c> celestium; start tiles are grass: a digit reserves them for the
-    /// player with that stable id, <c>*</c> for whoever gets them. Adjacent start tiles of the same kind form square
-    /// areas.
+    /// <c>~</c> marsh, <c>s</c> scraps, <c>c</c> celestium; start tiles are grass: a digit reserves a starting area
+    /// (the bounding box of its tiles) for the player with that stable id, <c>*</c> tiles form free square areas for
+    /// whoever gets them.
     /// </summary>
     public static MapDefinition FromTextGrid(string grid, string location = "text-grid")
     {
@@ -48,11 +48,20 @@ public sealed record MapDefinition(
         }
 
         var startingAreas = startTiles
-            .SelectMany(pair => pair.Value.ToSquareRects().Select(area =>
-                new StartingArea(area, char.IsDigit(pair.Key) ? pair.Key - '0' : null)))
+            .SelectMany(pair => char.IsDigit(pair.Key)
+                ? [new StartingArea(BoundingArea(pair.Value), pair.Key - '0')]
+                : pair.Value.ToSquareRects().Select(area => new StartingArea(area)))
             .ToList();
 
         return new MapDefinition(location, new Vector2Int(rows[0].Length, rows.Count), tiles, startingAreas);
+    }
+
+    private static Area BoundingArea(IList<Vector2Int> positions)
+    {
+        var minX = positions.Min(position => position.X);
+        var minY = positions.Min(position => position.Y);
+        return new Area(minX, minY, positions.Max(position => position.X) - minX + 1,
+            positions.Max(position => position.Y) - minY + 1);
     }
 
     private static TileId TileOf(char character, Vector2Int position) => character switch
