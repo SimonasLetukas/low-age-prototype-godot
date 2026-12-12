@@ -1,0 +1,425 @@
+using FluentAssertions;
+using LowAgeCommon;
+using LowAgeRunner;
+using LowAgeTests.Core;
+using static LowAgeTests.Runner.GameplayTestBlueprint;
+
+namespace LowAgeTests.Runner;
+
+using Actor = LowAgeCore.Actor;
+using Build = LowAgeCore.Build;
+using Entity = LowAgeCore.Entity;
+using Structure = LowAgeCore.Structure;
+using Target = LowAgeCore.Target;
+using Unit = LowAgeCore.Unit;
+
+/// <summary>
+/// Catalogue section E of the headless runner plan (entities, placement and building), on the gameplay test
+/// blueprint. The test mine (on a material tile, 80 essence, up to 2 builders) takes 3 turns with faction A's 30
+/// essence a turn.
+/// </summary>
+public class PlacementAndBuildingScenarios
+{
+    /// <summary>Material tiles and a mountain around faction A's start, faction B in sight.</summary>
+    private const string Yard = """
+        s..^....
+        .00^....
+        s00.....
+        ........
+        ........
+        ......11
+        ......11
+        """;
+
+    private static Player A => CoreTestData.Revelators;
+    private static Player B => CoreTestData.Uee;
+
+    [Fact]
+    public void E1_StartingEntities_ShouldGrowAroundTheirPlayersStartArea_FacingTheCentre_NotOverlapping_AndComplete()
+    {
+        var session = Scenario().Start();
+
+        foreach (var peer in session.Peers)
+        {
+            var map = peer.Game.Map!;
+            map.StartingAreas[A.StableId].Should().NotBe(map.StartingAreas[B.StableId]);
+            var centres = map.StartingAreas.ToDictionary(pair => pair.Key,
+                pair => StartingPlacement.AreaCenter(pair.Value));
+            var occupied = new HashSet<Vector2Int>();
+            foreach (var entity in peer.Game.Entities.All.OfType<Actor>())
+            {
+                // Placement grows the entities around the start area (they may reach past it), so each is nearest
+                // to its own player's area
+                var area = map.StartingAreas[entity.Player.StableId];
+                centres.MinBy(pair => Distance(entity.PrimaryPosition, pair.Value)).Key
+                    .Should().Be(entity.Player.StableId, $"{entity.Blueprint.Id} grows around its player's start area");
+                entity.OccupyingPositions.Should().OnlyContain(position => occupied.Add(position), "nothing overlaps");
+                entity.Lifecycle.IsCompleted.Should().BeTrue();
+                entity.Stats.Health!.CurrentAmount.Should().Be(entity.Stats.Health.MaxAmount);
+                entity.Rotation.Should().Be(StartingPlacement.Facing(StartingPlacement.MapCenter(map.Size),
+                    StartingPlacement.AreaCenter(area)), "it faces the map centre");
+            }
+
+            Play.Stockpile(peer, A, Storage).Should().Be(20, "the leader's stash (a passive) works");
+        }
+    }
+
+    [Fact]
+    public void E2_APlacementPreview_ShouldBeValidOnlyOnFreeTilesInTheArea_RefusedOutside_AndCancellable()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(Yard).Start();
+        var peerA = session.Peer(A);
+        var construct = (Build)Play.Own(peerA, Builder).GetAbility(Construct)!;
+        var material = Play.Stockpile(peerA, A, Material);
+        var preview = peerA.LocalPlayer.BeginPlacement(construct, Marker);
+
+        var area = preview.PlacementArea.ToList();
+        preview.MoveTo(area.First(tile => tile.GetOccupants().Any() is false && tile.Terrain.Equals(Terrain.Grass))
+            .Position).Should().BeTrue("a free grass tile in the area");
+        preview.MoveTo(area.First(tile => tile.IsOccupiedBy<Unit>()).Position).Should().BeFalse("a unit stands there");
+        preview.MoveTo(area.First(tile => tile.Terrain.Equals(Terrain.Mountains)).Position)
+            .Should().BeFalse("mountains");
+        var outside = new Vector2Int(7, 0);
+        area.Should().NotContain(tile => tile.Position.Equals(outside));
+        preview.MoveTo(outside).Should().BeFalse("outside the build area");
+
+        peerA.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeFalse();
+        Play.Stockpile(peerA, A, Material).Should().Be(material, "nothing is paid");
+        preview.Entity.Lifecycle.State.Should().Be(EntityLifecycleState.InPlacement, "it keeps placing");
+
+        peerA.LocalPlayer.CancelPlacement(preview);
+        peerA.Game.Entities.All.Should().NotContain(preview.Entity);
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.All.Should().NotContain(entity => entity.Blueprint.Id.Equals(Marker));
+    }
+
+    [Fact]
+    public void E3_ACandidate_ShouldBePlacedAfterThePlanningPhase_AtTheSamePlaceAndRotation_OnEveryPeer()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(Field).Start();
+        var peerA = session.Peer(A);
+        var preview = peerA.LocalPlayer.BeginPlacement((Build)Play.Own(peerA, Builder).GetAbility(Construct)!, Hall);
+        preview.Rotate();
+        TryPlace(peerA, preview).IsValid.Should().BeTrue();
+        var hall = (Structure)preview.Entity;
+        hall.Lifecycle.IsCandidate.Should().BeTrue();
+        session.Peer(B).Game.Entities.GetById(hall.InstanceId).Should().BeNull("candidates are the player's own");
+
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var placed = (Structure)peer.Game.Entities.GetById(hall.InstanceId)!;
+            placed.Lifecycle.IsCandidate.Should().BeFalse();
+            placed.PrimaryPosition.Should().Be(hall.PrimaryPosition);
+            placed.Rotation.Should().Be(hall.Rotation);
+        }
+    }
+
+    [Fact]
+    public void E4_AnEntityWithoutABuildTime_ShouldBeCompleteAtOnce()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(Yard).Start();
+        var peerA = session.Peer(A);
+        var preview = peerA.LocalPlayer.BeginPlacement((Build)Play.Own(peerA, Builder).GetAbility(Construct)!, Marker);
+        TryPlace(peerA, preview).IsValid.Should().BeTrue();
+
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var marker = peer.Game.Entities.GetById(preview.Entity.InstanceId)!;
+            marker.Lifecycle.IsCompleted.Should().BeTrue();
+            marker.CreationProgress.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void E5_RotatingAMultiTileStructure_ShouldTurnItsFootprint_AndUnitsShouldStandOnlyOnItsWalkableTiles()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(Field).Start();
+        var peerA = session.Peer(A);
+        var preview = peerA.LocalPlayer.BeginPlacement((Build)Play.Own(peerA, Builder).GetAbility(Construct)!, Hall);
+        var hall = (Structure)preview.Entity;
+        var walkable = hall.Footprint.WalkablePositions.ToList();
+        preview.Rotate();
+        hall.Footprint.WalkablePositions.Should().NotBeEquivalentTo(walkable, "the walkable column turns with it");
+        TryPlace(peerA, preview).IsValid.Should().BeTrue();
+        for (var turn = 0; turn < 3 && peerA.Game.Entities.GetById(hall.InstanceId)!.Lifecycle.IsCompleted is false;
+             turn++)
+            Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var placed = (Structure)peer.Game.Entities.GetById(hall.InstanceId)!;
+            placed.Lifecycle.IsCompleted.Should().BeTrue();
+            var walkableTiles = placed.Footprint.WalkablePositionsAt(placed.PrimaryPosition).ToHashSet();
+            walkableTiles.Should().HaveCount(3);
+            var blocked = placed.OccupyingPositions.Where(position => walkableTiles.Contains(position) is false);
+            var targets = peer.Game.Movement.GetMoveTargets(Play.EntityOf<Unit>(peer, A, Builder))
+                .Select(point => point.Position).ToHashSet();
+            targets.Should().NotIntersectWith(blocked, "only the hall's walkable tiles can be stood on");
+        }
+    }
+
+    [Fact]
+    public void E6_BuildProgress_ShouldGrowTheVitals_KeepVisionAt1_AndCompleteAfterThePredictedTurns()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(Yard).Start();
+        var peerA = session.Peer(A);
+        var mine = PlaceMine(peerA, Builders(peerA)[0]);
+        var predicted = RemainingTurns(peerA, mine);
+        predicted.Should().Be(3, "80 essence at 30 a turn");
+
+        var health = 0f;
+        for (var turn = 1; turn < predicted; turn++)
+        {
+            Play.Turn(session);
+            foreach (var peer in session.Peers)
+            {
+                var building = (Actor)peer.Game.Entities.GetById(mine.InstanceId)!;
+                building.Lifecycle.IsCompleted.Should().BeFalse($"after {turn} of {predicted} turns");
+                building.Stats.Health!.CurrentAmount.Should().BeGreaterThan(health, "the vitals grow with progress");
+                building.Stats.Vision!.CurrentAmount.Should().Be(1, "vision is 1 while being built");
+            }
+
+            health = ((Actor)peerA.Game.Entities.GetById(mine.InstanceId)!).Stats.Health!.CurrentAmount;
+        }
+
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var building = (Actor)peer.Game.Entities.GetById(mine.InstanceId)!;
+            building.Lifecycle.IsCompleted.Should().BeTrue("completed after the predicted turns");
+            building.Stats.Health!.CurrentAmount.Should().Be(building.Stats.Health.MaxAmount);
+            building.Stats.Vision!.CurrentAmount.Should().Be(2, "full vision once complete");
+        }
+    }
+
+    [Fact]
+    public void E6_Helpers_ShouldSpeedUpTheBuild_WithDiminishingEfficiency_UpToTheHelperLimit()
+    {
+        // A material tile in the middle of each start area: every builder is within reach of the mine
+        var session = Scenario([Leader, Builder, Builder, Builder]).WithMap("""
+            000.....
+            0s0.....
+            000.....
+            ........
+            .....111
+            .....1s1
+            .....111
+            """).Start();
+        var peerA = session.Peer(A);
+        var builders = Builders(peerA);
+        var mine = PlaceMine(peerA, builders[0]);
+        RemainingTurns(peerA, mine).Should().Be(3, "80 essence at 30 a turn");
+
+        peerA.LocalPlayer.HelpBuild(builders[0], mine).Message
+            .Should().Be("Ability action is not available.", "it is building already (its action is taken)");
+        peerA.LocalPlayer.HelpBuild(builders[1], mine).IsValid.Should().BeTrue();
+        mine.CreationProgress!.CalculateEfficiencyFactor([]).Should().Be(0.75f, "the helper works at half efficiency");
+        peerA.LocalPlayer.HelpBuild(builders[2], mine).Message
+            .Should().Be("Maximum amount of workers are already working on this.");
+        RemainingTurns(peerA, mine).Should().Be(2, "two builders at 0.75 each pay 45 essence a turn");
+
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(mine.InstanceId)!.Lifecycle.IsCompleted.Should().BeFalse("45 of 80");
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(mine.InstanceId)!.Lifecycle.IsCompleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public void E6_Helping_ShouldBeRefused_WhenOneTurnIsEnough_AndBuildingShouldStopAndResume()
+    {
+        var session = Scenario([Leader, Builder, Builder]).WithMap(Yard).Start();
+        var peerA = session.Peer(A);
+        var builders = Builders(peerA);
+        var mine = PlaceMine(peerA, builders[0]);
+        Play.Turn(session); // 30 of 80
+        Play.Turn(session); // 60 of 80
+
+        peerA.LocalPlayer.HelpBuild(builders[1], mine).Message
+            .Should().Be("There is enough help to finish this in 1 turn.");
+
+        peerA.LocalPlayer.CancelActivations(builders[0]).IsValid.Should().BeTrue("the builder stops");
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(mine.InstanceId)!.Lifecycle.IsCompleted
+                .Should().BeFalse("nobody builds it");
+
+        peerA.LocalPlayer.HelpBuild(builders[0], mine).IsValid.Should().BeTrue("the builder resumes");
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(mine.InstanceId)!.Lifecycle.IsCompleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public void E7_CancellingTheOnlyBuilder_ShouldRemoveTheCandidateAndRefund()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(Yard).Start();
+        var peerA = session.Peer(A);
+        var builder = Builders(peerA)[0];
+        var material = Play.Stockpile(peerA, A, Material);
+        var mine = PlaceMine(peerA, builder);
+        Play.Stockpile(peerA, A, Material).Should().Be(material - 4);
+
+        peerA.LocalPlayer.CancelActivations(builder).IsValid.Should().BeTrue();
+
+        peerA.Game.Entities.GetById(mine.InstanceId).Should().BeNull("the candidate nobody builds is removed");
+        Play.Stockpile(peerA, A, Material).Should().Be(material, "refunded");
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(mine.InstanceId).Should().BeNull();
+            Play.Stockpile(peer, A, Material).Should().Be(material);
+        }
+    }
+
+    [Fact]
+    public void E7_DestroyingAnEntityBeingBuilt_ShouldStopItsBuilders()
+    {
+        var session = Scenario([Leader, Builder, Fighter]).WithMap(SmallYard).Start();
+        var peerA = session.Peer(A);
+        var mine = PlaceMine(peerA, Builders(peerA)[0]);
+        Play.Turn(session);
+
+        var peerB = session.Peer(B);
+        var smite = (Target)Play.Own(peerB, Fighter).GetAbility(Smite)!;
+        peerB.LocalPlayer.UseTarget(smite, null, peerB.Game.Entities.GetById(mine.InstanceId)).IsValid
+            .Should().BeTrue();
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(mine.InstanceId).Should().BeNull("destroyed");
+            var construct = (Build)Play.EntityOf<Actor>(peer, A, Builder).GetAbility(Construct)!;
+            construct.FocusQueue.Should().BeEmpty("the builder stopped");
+        }
+    }
+
+    [Fact]
+    public void E4_E8_E9_AStructure_ShouldProduceAUnitOntoItsWalkableTiles_ThatIsCompleteAndActsInTheNextActionPhase()
+    {
+        var session = Scenario([Hall, Leader]).WithMap(Field).Start();
+        var peerA = session.Peer(A);
+        var hall = Play.EntityOf<Structure>(peerA, A, Hall);
+        var train = (Build)hall.GetAbility(Train)!;
+        var preview = peerA.LocalPlayer.BeginPlacement(train, Fighter);
+        preview.PlacementArea.Select(tile => tile.Position)
+            .Should().BeEquivalentTo(hall.Footprint.WalkablePositionsAt(hall.PrimaryPosition), "its walkable tiles");
+        TryPlace(peerA, preview).IsValid.Should().BeTrue();
+
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var fighter = (Unit)peer.Game.Entities.GetById(preview.Entity.InstanceId)!;
+            fighter.Lifecycle.IsCompleted.Should().BeTrue("a unit without a non-consumable cost completes at once");
+            fighter.CreationProgress.Should().BeNull("the build progress is gone");
+            Play.Stockpile(peer, A, Weapons).Should().Be(3, "it cost one weapon");
+        }
+
+        var actors = new List<Actor>();
+        for (var actions = 0; actions < 20 && peerA.Game.Turns.CurrentPhase.Equals(TurnPhase.Action); actions++)
+        {
+            var actor = peerA.Game.Turns.ActorInAction!;
+            actors.Add(actor);
+            session.Peer(actor.Player).LocalPlayer.EndTurn();
+            session.Run();
+        }
+
+        actors.Should().Contain(actor => actor.InstanceId.Equals(preview.Entity.InstanceId),
+            "the new fighter acts in the action phase after it was produced");
+    }
+
+    [Fact]
+    public void E9_OnCompletion_OnBirthPassivesShouldTrigger()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(Yard).Start();
+        var peerA = session.Peer(A);
+        var mine = PlaceMine(peerA, Builders(peerA)[0]);
+        for (var turn = 0; turn < 3; turn++)
+            Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var built = peer.Game.Entities.GetById(mine.InstanceId)!;
+            built.Lifecycle.IsCompleted.Should().BeTrue();
+            built.CreationProgress.Should().BeNull();
+            built.Behaviours.Select(behaviour => behaviour.Blueprint.Id).Should().Contain(MineIncome,
+                "its on-birth passive gave it its income");
+        }
+    }
+
+    [Fact]
+    public void E11_CancellingACandidate_ShouldSendExactlyOneCancellation_AndItShouldNeverBePlaced()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(Yard).Start();
+        var peerA = session.Peer(A);
+        var preview = peerA.LocalPlayer.BeginPlacement((Build)Play.Own(peerA, Builder).GetAbility(Construct)!, Marker);
+        TryPlace(peerA, preview).IsValid.Should().BeTrue();
+
+        peerA.LocalPlayer.CancelCandidate(preview.Entity);
+        Play.EndPlanningPhase(session);
+
+        session.Log.OfType<EntityCandidatePlacementCancelledEvent>()
+            .Where(cancellation => cancellation.InstanceId.Equals(preview.Entity.InstanceId))
+            .Should().ContainSingle();
+        session.Log.OfType<EntityPlacedResponseEvent>()
+            .Should().NotContain(placed => placed.InstanceId.Equals(preview.Entity.InstanceId));
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(preview.Entity.InstanceId).Should().BeNull();
+    }
+
+    /// <summary>Like <see cref="Yard"/>, small enough for faction B to see and reach faction A's start.</summary>
+    private const string SmallYard = """
+        s..^..
+        .00^..
+        s00...
+        ......
+        ....11
+        ....11
+        """;
+
+    /// <summary>Room for a hall next to faction A's start, faction B in sight.</summary>
+    private const string Field = """
+        00......
+        00......
+        ........
+        ........
+        ........
+        ......11
+        ......11
+        """;
+
+    private static float Distance(Vector2Int position, (float X, float Y) point)
+        => MathF.Sqrt(MathF.Pow(position.X - point.X, 2) + MathF.Pow(position.Y - point.Y, 2));
+
+    private static IList<Build> Builders(Peer peer) => peer.Game.Entities.All.OfType<Actor>()
+        .Where(actor => actor.Player.Equals(peer.Player) && actor.Blueprint.Id.Equals(Builder))
+        .Select(builder => (Build)builder.GetAbility(Construct)!)
+        .ToList();
+
+    private static Entity PlaceMine(Peer peer, Build construct)
+    {
+        var preview = peer.LocalPlayer.BeginPlacement(construct, Mine);
+        TryPlace(peer, preview).IsValid.Should().BeTrue();
+        return preview.Entity;
+    }
+
+    private static int RemainingTurns(Peer peer, Entity entity) => entity.CreationProgress!
+        .GetRemainingProductionLength(peer.Game.Resources.GetNonConsumableResources(
+            peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player)), []);
+
+    /// <summary>The preview moves to the first tile where it can be placed and is confirmed.</summary>
+    private static ValidationResult TryPlace(Peer peer, PlacementPreview preview)
+    {
+        _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
+        return peer.LocalPlayer.ConfirmPlacement(preview);
+    }
+}
