@@ -87,6 +87,8 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId TowerBuilding = new("test-tower-building");
     public static readonly AbilityId MineBuilding = new("test-mine-building");
     public static readonly AbilityId ShrineBuilding = new("test-shrine-building");
+    public static readonly AbilityId MarkerBuilding = new("test-marker-building");
+    public static readonly AbilityId InProduction = new("test-in-production");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -112,6 +114,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId TowerBuildable = new("test-tower-buildable");
     public static readonly BehaviourId MineBuildable = new("test-mine-buildable");
     public static readonly BehaviourId ShrineBuildable = new("test-shrine-buildable");
+    public static readonly BehaviourId MarkerBuildable = new("test-marker-buildable");
+    public static readonly BehaviourId InProductionBuildable = new("test-in-production-buildable");
 
     #endregion
 
@@ -121,13 +125,13 @@ public static class GameplayTestBlueprint
     [
         // Builder: builds structures with helpers
         TestBlueprints.Unit(Builder.ToString(), health: 6, movement: 4, initiative: 2, vision: 5, meleeAttack: 1,
-            abilities: [Construct]),
+            abilities: [InProduction, Construct]),
         // Melee unit with a self-buff, an extra attack, an on-hit passive and a destroying planning ability
         TestBlueprints.Unit(Fighter.ToString(), health: 10, movement: 3, initiative: 5, vision: 6, meleeAttack: 3,
-            abilities: [Rally, Focus, Frenzy, Venom, Smite]),
+            abilities: [InProduction, Rally, Focus, Frenzy, Venom, Smite]),
         // Ranged unit with targeted damage (flat with a bonus, health-scaled, a special damage type)
         TestBlueprints.Unit(Archer.ToString(), health: 6, movement: 3, initiative: 4, vision: 7, rangedAttack: 2,
-            rangedDistance: 4, abilities: [Strike, Drain, Pierce]),
+            rangedDistance: 4, abilities: [InProduction, Strike, Drain, Pierce]),
         // Size 2, armoured and shielded
         new Data.Unit(Brute, "Brute", "", "", Vector2Int.Zero,
         [
@@ -135,7 +139,7 @@ public static class GameplayTestBlueprint
             new CombatStat(2, false, StatType.MeleeArmour), new CombatStat(1, false, StatType.RangedArmour),
             new CombatStat(2, true, StatType.Movement), new CombatStat(3, true, StatType.Initiative),
             new CombatStat(4, false, StatType.Vision), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
-        ], FactionId.Revelators, [ActorAttribute.Armoured], [Brace], 2),
+        ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace], 2),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
@@ -165,9 +169,9 @@ public static class GameplayTestBlueprint
         // Faction resource income (placing it onto a mine waits for entity conditions, see the runner plan)
         new(Shrine, "Shrine", "", "", Vector2Int.Zero, StructureStats(20, 2), FactionId.Uee,
             [ActorAttribute.Structure], [ShrineBuilding, Devotion], size: new Vector2Int(1, 1)),
-        // Without a cost and without a build progress: complete at once
+        // Without a build time (only a consumable cost): complete at once
         new(Marker, "Marker", "", "", Vector2Int.Zero, StructureStats(5, 1), FactionId.Uee,
-            [ActorAttribute.Structure], [], size: new Vector2Int(1, 1))
+            [ActorAttribute.Structure], [MarkerBuilding], size: new Vector2Int(1, 1))
     ];
 
     #endregion
@@ -178,13 +182,13 @@ public static class GameplayTestBlueprint
     [
         new Data.Build(Construct, "Construct", "", "", new Circle(2), false,
         [
-            new Selection<EntityId>(Mine, cost: [new Payment(Material, 4), new Payment(Essence, 20)]),
+            new Selection<EntityId>(Mine, cost: [new Payment(Material, 4), new Payment(Essence, 80)]),
             new Selection<EntityId>(Hall, cost: [new Payment(Material, 10), new Payment(Essence, 30)]),
             new Selection<EntityId>(Tower, cost: [new Payment(Material, 8), new Payment(Essence, 30)],
                 researchNeeded: [Masonry]),
             new Selection<EntityId>(Shrine, cost: [new Payment(Material, 5), new Payment(Essence, 20)],
                 grayOutIfAlreadyExists: true),
-            new Selection<EntityId>(Marker)
+            new Selection<EntityId>(Marker, cost: [new Payment(Material, 1)])
         ], casterConsumesAction: true, canHelp: true, helpEfficiency: 0.5f),
         new Data.Build(Train, "Train", "", "", new MapShape(), true,
         [
@@ -224,7 +228,10 @@ public static class GameplayTestBlueprint
         new Data.Passive(HallBuilding, "", "", null, onBuildBehaviour: HallBuildable),
         new Data.Passive(TowerBuilding, "", "", null, onBuildBehaviour: TowerBuildable),
         new Data.Passive(MineBuilding, "", "", null, onBuildBehaviour: MineBuildable),
-        new Data.Passive(ShrineBuilding, "", "", null, onBuildBehaviour: ShrineBuildable)
+        new Data.Passive(ShrineBuilding, "", "", null, onBuildBehaviour: ShrineBuildable),
+        new Data.Passive(MarkerBuilding, "", "", null, onBuildBehaviour: MarkerBuildable),
+        // Units are produced (like the real units' shared "unit in production")
+        new Data.Passive(InProduction, "", "", null, onBuildBehaviour: InProductionBuildable)
     ];
 
     private static IList<IFilterItem> Enemies =>
@@ -306,6 +313,8 @@ public static class GameplayTestBlueprint
 
     private static Data.Validator OnLowGroundUnoccupied() => new([new Condition(ConditionFlag.TargetIsLowGround)]);
 
+    private static Data.Validator NotOnMountains() => new([new TileCondition(ConditionFlag.DoesNotExist, TileId.Mountains)]);
+
     private static IEnumerable<Data.Behaviour> Behaviours() =>
     [
         new Data.Buildable(BehaviourId.Shared.StartingEntityBuildable, "", "", "",
@@ -381,16 +390,24 @@ public static class GameplayTestBlueprint
             [new HighGroundArea(new Area(new Vector2Int(0, 2), new Vector2Int(1, 1)), new Vector2Int(0, 4))],
             closingEnabled: true),
         // Placement validators and helper limits
-        new Data.Buildable(HallBuildable, "", "", "", [OnLowGroundUnoccupied(),
+        new Data.Buildable(HallBuildable, "", "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
-        new Data.Buildable(TowerBuildable, "", "", "", [OnLowGroundUnoccupied(),
+        new Data.Buildable(TowerBuildable, "", "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
         new Data.Buildable(MineBuildable, "", "", "",
         [
             OnLowGroundUnoccupied(), new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)]),
-            new Data.Validator([new TileCondition(ConditionFlag.Exists, TileId.Scraps)])
+            new Data.Validator([new TileCondition(ConditionFlag.Exists, TileId.Scraps)]), NotOnMountains()
         ], maximumHelpers: 2),
-        new Data.Buildable(ShrineBuildable, "", "", "", [])
+        new Data.Buildable(ShrineBuildable, "", "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
+            new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
+        new Data.Buildable(MarkerBuildable, "", "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
+            new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
+        new Data.Buildable(InProductionBuildable, "", "", "",
+        [
+            OnLowGroundUnoccupied(),
+            new Data.Validator([new TileCondition(ConditionFlag.DoesNotExist, TileId.Mountains)])
+        ], maximumHelpers: 1)
     ];
 
     #endregion

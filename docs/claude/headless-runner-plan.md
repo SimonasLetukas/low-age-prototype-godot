@@ -190,17 +190,17 @@ part.
 ### E. Entities, placement and building
 | ID | Step | Coverage |
 |---|---|---|
-| E1 | Starting entities in their start areas, facing the map centre, not overlapping, complete with full vitals and working passives ; each player in a different starting area (#45, #62, #64, #68, #74, #85, #87) | S+M, **P3**, **P4** (start areas from map creation) |
-| E2 | Placement preview: valid inside the build area on free visible tiles, invalid on units/mountains/outside; rotate; repeat; confirming outside the area is refused and keeps placing, nothing paid; cancel (#24, #35, #45, #46, #76) | S (validity, rotation, confirm, cancel); green/red tint, cursor and keys: U |
-| E3 | A candidate is placed after the planning phase and the other player sees it at the same place and rotation (#24, #45, #64, #68) | S+M (visibility query, **P9**) |
-| E4 | Entities without a cost are complete at once (#24, #64) | S |
-| E5 | Rotating multi-tile structures: footprint and walkable tiles follow; units walk only on walkable areas (#24, #33, #47) | S; sprites (front/back, flips): U |
-| E6 | Build progress: vitals grow, vision 1 then full, completes after the predicted turns; helpers, diminishing efficiency, helper limit, "Already working on this", refused when 1 turn is enough; stop and resume; enemy sees fewer details (#22, #25, #30, #41, #59, #62, #64) | S (values incl. turns estimate); descriptions: U |
-| E7 | Cancelling the only builder removes the candidate and refunds; destroying an entity being built cancels the builders' activations and refunds (#50, #59) | S |
-| E8 | Producing a unit from a structure (walkable area, not on mountains) (#45, #59) | S |
-| E9 | On completion the build progress disappears, on-birth passives trigger, the unit acts next phase (#27, #62) | S |
+| E1 | Starting entities in their start areas, facing the map centre, not overlapping, complete with full vitals and working passives ; each player in a different starting area (#45, #62, #64, #68, #74, #85, #87) | S+M, **P3** ✔, **P4** ✔ (`PlacementAndBuildingScenarios`; a multi-tile entity can reach past its start area, section 3) |
+| E2 | Placement preview: valid inside the build area on free visible tiles, invalid on units/mountains/outside; rotate; repeat; confirming outside the area is refused and keeps placing, nothing paid; cancel (#24, #35, #45, #46, #76) | S (validity, rotation, confirm, cancel: `PlacementAndBuildingScenarios`); green/red tint, cursor and keys: U |
+| E3 | A candidate is placed after the planning phase and the other player sees it at the same place and rotation (#24, #45, #64, #68) | S+M (visibility query, **P9** ✔: `PlacementAndBuildingScenarios`) |
+| E4 | Entities without a cost are complete at once (#24, #64) | S (`PlacementAndBuildingScenarios`: without a build time; a selection without any cost can't be built, section 3) |
+| E5 | Rotating multi-tile structures: footprint and walkable tiles follow; units walk only on walkable areas (#24, #33, #47) | S (`PlacementAndBuildingScenarios`); sprites (front/back, flips): U |
+| E6 | Build progress: vitals grow, vision 1 then full, completes after the predicted turns; helpers, diminishing efficiency, helper limit, "Already working on this", refused when 1 turn is enough; stop and resume; enemy sees fewer details (#22, #25, #30, #41, #59, #62, #64) | S (values incl. turns estimate: `PlacementAndBuildingScenarios`; "Already working on this" can't show for a builder whose build takes its action, the action check comes first); descriptions: U |
+| E7 | Cancelling the only builder removes the candidate and refunds; destroying an entity being built cancels the builders' activations and refunds (#50, #59) | S (`PlacementAndBuildingScenarios`) |
+| E8 | Producing a unit from a structure (walkable area, not on mountains) (#45, #59) | S (`PlacementAndBuildingScenarios`) |
+| E9 | On completion the build progress disappears, on-birth passives trigger, the unit acts next phase (#27, #62) | S (`PlacementAndBuildingScenarios`) |
 | E10 | Flattened view switches sprites of completed entities (#17, #24) | U |
-| E11 | Cancelling a candidate: it disappears, the server gets exactly one cancellation and does not confirm it at the planning end (#45, #50, #72, #74) | S+M (the relay's log) |
+| E11 | Cancelling a candidate: it disappears, the server gets exactly one cancellation and does not confirm it at the planning end (#45, #50, #72, #74) | S+M (the relay's log: `PlacementAndBuildingScenarios`) |
 
 ### F. Movement, map, vision and high ground
 | ID | Step | Coverage |
@@ -318,6 +318,20 @@ Found by the resources and research scenarios (milestone 4, D pack):
 - Starting entities that cannot be placed (e.g. a mine without a material tile nearby) are silently left out (after
   `StartingPlacement.MaxPlacementRadius`); scenarios list structures with placement rules first and assert them.
 
+Found by the placement and building scenarios (milestone 4, E pack; to decide, not changed):
+- **Starting entities can reach past their start area:** starting placement tries positions of the start area (the
+  farthest from the map centre first) for the entity's primary position only, so a multi-tile entity can extend
+  outside the area (the test core, 2×2, at the area's corner covered tiles beyond it). The real Citadel is 4×3.
+  Decide whether start areas must contain whole footprints.
+- **A selection without any cost can't be built:** an entity without a cost has no build progress, and the build
+  ability refuses it ("This entity cannot be built!"). No real content has such a selection (every selection costs
+  something); entities with only a consumable cost complete at once, as intended.
+- **"Already working on this" can't show for builders whose build takes their action:** the action check runs first
+  ("Ability action is not available."). Only builders whose build doesn't take an action can see it.
+- The test blueprint gained what real content has and the scenarios needed: a shared "in production" passive for units
+  (their build progress, low ground and not on mountains, one builder, like `UnitInProduction`), a building passive
+  for the marker, "not on mountains" on every structure, and a mine taking 3 turns (80 essence).
+
 ## 4. Not coverable by the runner (to review)
 
 A step lands here only when it is truly UI or tooling. A step the runner cannot play because its rules still live in
@@ -369,7 +383,7 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    replay ends in the same shared state. All 20 saves matched the baselines on the first run, so the core alone
    reproduces what the Godot game does with them.
 4. **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D ✔),
-   placement/building (E), movement/map/vision (F), combat incl. metrics (G), abilities (H, incl. H11 through its
+   placement/building (E ✔), movement/map/vision (F), combat incl. metrics (G), abilities (H, incl. H11 through its
    concepts), behaviours (I), game end (J).
 5. **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no
    exceptions, peers consistent, own save replays to the same shared state, games progress, reach combat and end).
