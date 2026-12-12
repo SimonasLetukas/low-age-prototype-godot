@@ -69,7 +69,7 @@ public class CombatTests : GameTestBed
 
         Sut.Apply((EntityAttackedEvent)requested.Single(), Host);
         Sut.LocalPlayer.RequestAttack(attacker, enemy, AttackType.Melee).Message.Should()
-            .Be($"This unit has no action for a {AttackType.Melee} attack.");
+            .Be("This unit has no action for a melee attack.");
     }
 
     [Fact]

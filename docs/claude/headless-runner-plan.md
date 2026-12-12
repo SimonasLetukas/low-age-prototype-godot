@@ -218,13 +218,13 @@ part.
 ### G. Combat and damage
 | ID | Step | Coverage |
 |---|---|---|
-| G1 | Melee and ranged attacks; preview equals damage dealt; armour keeps ≥ 1; shields first; lethal kills (#22, #38, #54) | S for the damage dealt; the preview: **P5** (its on-hit part, and a preview must leave the target's interceptions untouched) |
-| G2 | On-hit passives apply and are in the preview (#37, #38, #60, #70, #81) | S, **P5** |
-| G3 | Targeting: melee adjacent and climbable high ground, ranged not below itself; an entity being built can be attacked; out of range, same team (unless option), no action, not your turn; only what the player sees (#24, #70, #75, #78, #83) | S; the same-team option **P10**; visible targets only **P9** |
-| G4 | Special damage types (current, override, target), health-scaled damage, bonus vs attributes (#24, #28, #37) | S |
-| G5 | Damage interception replaces damage, ends after the last interception ; a preview (hover) leaves the interceptions untouched, so both clients stay equal (#28, #29, #38, #39, #81) | S+M |
-| G6 | Healing up to max; "cannot be healed" (#22, #33) | S |
-| G7 | Metrics: raw/final damage done and received (incl. after shields), healing, kills, moved amount, a row per turn ; one row per player per turn (#23, #38, #44, #49, #50, #53, #88) | S once metrics are core (**P8**); the CSV file: U |
+| G1 | Melee and ranged attacks; preview equals damage dealt; armour keeps ≥ 1; shields first; lethal kills (#22, #38, #54) | S for the damage dealt, the preview: **P5** ✔ (`CombatScenarios`) (its on-hit part, and a preview must leave the target's interceptions untouched) |
+| G2 | On-hit passives apply and are in the preview (#37, #38, #60, #70, #81) | S, **P5** ✔ (`CombatScenarios`) |
+| G3 | Targeting: melee adjacent and climbable high ground, ranged not below itself; an entity being built can be attacked; out of range, same team (unless option), no action, not your turn; only what the player sees (#24, #70, #75, #78, #83) | S (range, same team, no action, not the player's turn, unseen; the same-team option **P10** ✔; visible targets only **P9** ✔: `CombatScenarios`); still to add: melee onto climbable high ground, ranged not below itself, attacking an entity being built |
+| G4 | Special damage types (current, override, target), health-scaled damage, bonus vs attributes (#24, #28, #37) | S (`CombatScenarios`: current ranged adds the source's attack, health-scaled, bonus against an attribute) |
+| G5 | Damage interception replaces damage, ends after the last interception ; a preview (hover) leaves the interceptions untouched, so both clients stay equal (#28, #29, #38, #39, #81) | S+M (`CombatScenarios`) |
+| G6 | Healing up to max; "cannot be healed" (#22, #33) | S (`CombatScenarios`) |
+| G7 | Metrics: raw/final damage done and received (incl. after shields), healing, kills, moved amount, a row per turn ; one row per player per turn (#23, #38, #44, #49, #50, #53, #88) | S (**P8** ✔: `CombatScenarios`, damage by type and one row per player per turn); the CSV file: U |
 | G8 | Parabolic arrow for ranged attacks (#21) | U |
 
 ### H. Abilities
@@ -318,15 +318,22 @@ Found by the resources and research scenarios (milestone 4, D pack):
 - Starting entities that cannot be placed (e.g. a mine without a material tile nearby) are silently left out (after
   `StartingPlacement.MaxPlacementRadius`); scenarios list structures with placement rules first and assert them.
 
-Found by the placement and building scenarios (milestone 4, E pack; not changed):
+Found by the placement and building scenarios (milestone 4, E and G packs; not changed):
 - **Starting entities may reach past their start area, as intended** (decided by the user, 2026-12-12): starting
   placement grows the entities around the start area (positions of the area first, then rings around a seed), it
   doesn't fit them inside it. E1 checks that each entity is nearest to its own player's area.
 - **A selection without any cost can't be built:** an entity without a cost has no build progress, and the build
   ability refuses it ("This entity cannot be built!"). No real content has such a selection (every selection costs
   something); entities with only a consumable cost complete at once, as intended.
+- **Two players' starting entities can claim the same tiles, and then both are cancelled:** each peer places its
+  starting entities as candidates, growing them around its start area; when two players' candidates overlap, the
+  server cancels both at the planning phase's end (its rule for conflicting candidates). With close start areas (a
+  test map: both cores grew into the column between the areas) neither player gets that entity, e.g. their key
+  structure. Real maps keep start areas apart; to decide whether starting entities need a guarantee.
 - **"Already working on this" can't show for builders whose build takes their action:** the action check runs first
   ("Ability action is not available."). Only builders whose build doesn't take an action can see it.
+- **Fixed (G pack):** the "no action" refusal read "This unit has no action for a AttackType.Melee attack."; it says
+  "melee" or "ranged" now.
 - The test blueprint gained what real content has and the scenarios needed: a shared "in production" passive for units
   (their build progress, low ground and not on mountains, one builder, like `UnitInProduction`), a building passive
   for the marker, "not on mountains" on every structure, and a mine taking 3 turns (80 essence).
@@ -382,7 +389,7 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    replay ends in the same shared state. All 20 saves matched the baselines on the first run, so the core alone
    reproduces what the Godot game does with them.
 4. **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D ✔),
-   placement/building (E ✔), movement/map/vision (F ✔), combat incl. metrics (G), abilities (H, incl. H11 through its
+   placement/building (E ✔), movement/map/vision (F ✔), combat incl. metrics (G ✔), abilities (H, incl. H11 through its
    concepts), behaviours (I), game end (J).
 5. **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no
    exceptions, peers consistent, own save replays to the same shared state, games progress, reach combat and end).

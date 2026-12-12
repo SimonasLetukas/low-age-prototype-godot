@@ -21,7 +21,8 @@ public sealed class Combat(GameWorld world)
 
         return source.CanAttack(attackType)
             ? ValidationResult.Valid
-            : ValidationResult.Invalid($"This unit has no action for a {attackType} attack.");
+            : ValidationResult.Invalid(
+                $"This unit has no action for a {(attackType.Equals(AttackType.Melee) ? "melee" : "ranged")} attack.");
     }
 
     /// <summary>The target stands on one of the tiles the source can attack with the attack type.</summary>
