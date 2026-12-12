@@ -14,7 +14,7 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests:
    `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
-   Baseline (2026-12-12): 546 passed, 0 failed (incl. the 40 `SaveReplayScenarios`, ~30 s). Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
+   Baseline (2026-12-12): 553 passed, 0 failed (incl. the 40 `SaveReplayScenarios`, ~30 s). Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
    This includes the **headless runner scenarios** (whole games of every peer without Godot, with the consistency
    check): report them on their own with
    `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName~LowAgeTests.Runner"` (a
@@ -24,7 +24,7 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    dotnet build tests/LowAgeTests.csproj -nologo -v q
    & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll"
    ```
-   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-12: 577 passed,
+   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-12: 584 passed,
    0 failed). Ignore leak errors printed at exit. Run long commands in the background if they may exceed 2 minutes.
 5. Save replay regression check (whenever game rules, entities, abilities, turns, resources or loading changed —
    i.e. almost always; run in the background, takes a few minutes):

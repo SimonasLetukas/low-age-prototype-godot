@@ -102,8 +102,15 @@ public class TurnFlowScenarios
 
         EndPlanningPhase(session);
 
-        session.Log.OfType<AbilityExecutionRequestedEvent>().Should().HaveCount(2);
-        session.Log.OfType<AbilityExecutionCompletedEvent>().Should().HaveCount(4, "two peers acknowledge two executions");
+        var planned = session.Log.OfType<AbilityExecutionRequestedEvent>()
+            .Where(request => request.AbilityId.Equals(GameplayTestBlueprint.Rally)
+                              || request.AbilityId.Equals(GameplayTestBlueprint.Smite))
+            .Select(request => request.Id)
+            .ToHashSet();
+        planned.Should().HaveCount(2);
+        session.Log.OfType<AbilityExecutionCompletedEvent>()
+            .Count(completed => planned.Contains(completed.AbilityExecutionRequestedEventId))
+            .Should().Be(4, "two peers acknowledge two executions");
         var actionPhase = session.Log.ToList().FindIndex(e => e is ActionPhaseStartedEvent { Turn: 1 });
         actionPhase.Should().BePositive();
         session.Log.ToList().FindLastIndex(e => e is AbilityExecutionCompletedEvent).Should().BeLessThan(actionPhase);

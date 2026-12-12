@@ -203,14 +203,16 @@ public static class GameplayTestBlueprint
             cooldown: EndsAt.EndOf.Second.ActionPhase),
         new Data.Instant(Focus, TurnPhase.Planning, "Focus", "", "", [new EffectId("test-rally-apply")],
             cost: [new Payment(Essence, 10)]),
-        new Data.Instant(Frenzy, TurnPhase.Action, "Frenzy", "", "", [new EffectId("test-frenzy-apply")]),
+        // An extra attack from birth, for the first action phases (like Doubleshot, which keeps it)
+        new Data.Passive(Frenzy, "Frenzy", "", null, onBirthEffects: [new EffectId("test-frenzy-apply")]),
         new Data.Passive(Venom, "Venom", "", null, onHitEffects: [new EffectId("test-venom-damage"),
             new EffectId("test-venom-apply")], onHitAttackTypes: [AttackType.Melee]),
         new Data.Target(Smite, TurnPhase.Planning, "Smite", "", "", new Circle(30), [new EffectId("test-smite")]),
         new Data.Target(Strike, TurnPhase.Action, "Strike", "", "", new Circle(5), [new EffectId("test-strike")],
             researchNeeded: [Sharpening]),
         new Data.Target(Drain, TurnPhase.Action, "Drain", "", "", new Circle(4), [new EffectId("test-drain")]),
-        new Data.Target(Pierce, TurnPhase.Action, "Pierce", "", "", new Circle(4), [new EffectId("test-pierce")]),
+        new Data.Target(Pierce, TurnPhase.Action, "Pierce", "", "", new Circle(4),
+            [new EffectId("test-pierce"), new EffectId("test-bound-apply")]),
         new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", "", [new EffectId("test-ward-apply")]),
         new Data.Passive(Dread, "Dread", "", null, periodicSearchEffect: new EffectId("test-dread-search")),
         new Data.Target(Mend, TurnPhase.Action, "Mend", "", "", new Circle(3), [new EffectId("test-mend")]),
@@ -342,7 +344,7 @@ public static class GameplayTestBlueprint
             finalEffects: [new EffectId("test-greedy-apply")],
             endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false, canResetDuration: false,
             alignment: Alignment.Positive, restoreChangesOnEnd: true),
-        new Data.ExtraAttack(FrenzyAttack, "Frenzy", "", "", [AttackType.Melee], EndsAt.EndOf.This.ActionPhase),
+        new Data.ExtraAttack(FrenzyAttack, "Frenzy", "", "", [AttackType.Melee], EndsAt.EndOf.Second.ActionPhase),
         // Stackable debuff
         new Data.Buff(Poison, "Poisoned", "", "",
             initialModifications: [new StatModification(Change.SubtractMax, 1, StatType.Movement)],
@@ -371,7 +373,7 @@ public static class GameplayTestBlueprint
         new Data.Buff(Bound, "Bound", "", "", endsAt: EndsAt.Death, canStack: false,
             triggers: [new Trigger(Event.OriginIsDestroyed)], removeOnConditionsMet: true),
         // Trigger: ends when its player's stockpile was updated
-        new Data.Buff(Greedy, "Greedy", "", "", endsAt: EndsAt.StartOf.Next.Planning, canStack: false,
+        new Data.Buff(Greedy, "Greedy", "", "", endsAt: EndsAt.Death, canStack: false,
             triggers: [new Trigger(Event.PlayerResourcesStockpileUpdated)], removeOnConditionsMet: true),
         // Death durations with a final effect: losing the game
         new Data.Buff(ChampionBuff, "Champion", "", "", finalEffects: [new EffectId("test-lose")]),

@@ -116,8 +116,6 @@ public class AbilityScenarios
         var fighterA = Play.Own(peerA, Fighter);
         var rally = (Instant)fighterA.GetAbility(Rally)!;
 
-        peerA.LocalPlayer.UseInstant((Instant)fighterA.GetAbility(Frenzy)!).Message
-            .Should().Be("This ability cannot be used now.", "frenzy is for the action phase");
         peerA.LocalPlayer.UseInstant(rally).IsValid.Should().BeTrue();
         peerA.LocalPlayer.UseInstant((Instant)fighterA.GetAbility(Focus)!).Message
             .Should().Be("Ability action is not available.");
@@ -183,6 +181,8 @@ public class AbilityScenarios
         leader.ActionEconomy.AbilityActions.Should().Be(1, "cancelling refunds the action");
 
         var mend = (Target)leader.GetAbility(Mend)!;
+        peerA.LocalPlayer.UseTarget(mend, null, Play.Own(peerA, Fighter)).Message
+            .Should().Be("Ability cannot be activated in the current turn phase.", "an action phase ability in planning");
         Play.UntilInAction(session, leader);
         var far = peerA.Game.Entities.All.OfType<Unit>().Where(unit => unit.Player.Equals(B))
             .MaxBy(unit => unit.PrimaryPosition.X)!;

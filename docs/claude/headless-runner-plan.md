@@ -251,13 +251,13 @@ part.
 ### I. Behaviours
 | ID | Step | Coverage |
 |---|---|---|
-| I1 | Buffs change stats and flags and end at their boundary, reverting; until-death; action-based durations count the owner's actions; soonest-ending first (#22, #26, #29, #39, #48, #66, #67) | S; icons, "Ends at"/"D" texts: U |
-| I2 | Stacking (counter) and duration resets (#27, #39) | S; counter display: U |
-| I3 | Extra attack gives an extra attack action, removed when it ends or its owner dies (#29, #39, #67, #71) | S |
-| I4 | Triggers: phase start (e.g. disease spreading), origin destroyed, resource stockpile updated (#36, #37, #67) | S |
-| I5 | Final and on-death effects (or none when destroyed without them); nothing of a destroyed entity keeps running (cooldowns, durations, passives) (#39, #50, #71) | S |
-| I6 | Target filters and behaviour conditions (#36) | S |
-| I7 | Build placement validators ("on Celestium", "near X") (#36) | S |
+| I1 | Buffs change stats and flags and end at their boundary, reverting; until-death; action-based durations count the owner's actions; soonest-ending first (#22, #26, #29, #39, #48, #66, #67) | S (stats change until the boundary and revert, final effect: `BehaviourScenarios`; flags: H8; until death: G5); still to add: action-based durations, soonest-ending first; icons, "Ends at"/"D" texts: U |
+| I2 | Stacking (counter) and duration resets (#27, #39) | S (stacks: `BehaviourScenarios`); counter display: U |
+| I3 | Extra attack gives an extra attack action, removed when it ends or its owner dies (#29, #39, #67, #71) | S (`BehaviourScenarios`: a second melee attack until it ends) |
+| I4 | Triggers: phase start (e.g. disease spreading), origin destroyed, resource stockpile updated (#36, #37, #67) | S (`BehaviourScenarios`: a phase-start trigger damaging and spreading, origin destroyed, stockpile updated) |
+| I5 | Final and on-death effects (or none when destroyed without them); nothing of a destroyed entity keeps running (cooldowns, durations, passives) (#39, #50, #71) | S (a final effect: `BehaviourScenarios`; on death: J); still to add: nothing of a destroyed entity keeps running |
+| I6 | Target filters and behaviour conditions (#36) | S (`BehaviourScenarios`: a target filter, a behaviour condition) |
+| I7 | Build placement validators ("on Celestium", "near X") (#36) | S (`PlacementAndBuildingScenarios` E2, mines on material tiles: E6, D3) |
 | I8 | Behaviour descriptions and stack text (#27, #29) | U (values S) |
 
 ### J. Game end
@@ -342,6 +342,9 @@ Found by the placement and building scenarios (milestone 4, E and G packs; not c
   carried by events (e.g. an ability focus: one peer's handling changed another peer's queued focus). The relay now
   serializes each event once and every peer and the coordinator get their own copy, like the network. All earlier
   scenarios still pass; the D pack's desync (H15) still fails without its fix, so it was a game bug.
+- The I pack aligned the test blueprint with real content: frenzy is an on-birth passive giving an extra attack (like
+  Quickdraw's Doubleshot; an action-phase instant would apply it only when the action ends), greed lasts until death
+  (so only its stockpile trigger removes it), and the archer's pierce binds its target (origin-destroyed trigger).
 - Observed, as designed: an actor working on an action-taking planning ability (e.g. a rally) sits out that turn's
   action phase (it isn't in the initiative queue).
 - **Fixed (G pack):** the "no action" refusal read "This unit has no action for a AttackType.Melee attack."; it says
@@ -402,7 +405,7 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    reproduces what the Godot game does with them.
 4. **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D ✔),
    placement/building (E ✔), movement/map/vision (F ✔), combat incl. metrics (G ✔), abilities (H ✔, incl. H11 through its
-   concepts), behaviours (I), game end (J).
+   concepts), behaviours (I ✔), game end (J).
 5. **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no
    exceptions, peers consistent, own save replays to the same shared state, games progress, reach combat and end).
    It skips abilities the core doesn't implement yet (`Toggle`, e.g. Barricade's *Decompose*, throws).
