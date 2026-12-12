@@ -36,8 +36,8 @@ public class Game : IGameSession
     /// <summary>The content definitions the game is played with.</summary>
     public Data.Blueprint Content { get; }
 
-    /// <summary>How the rules are played (this peer's choices).</summary>
-    public IGameOptions Options { get; }
+    /// <summary>How the rules are played: this peer's own options until the session's arrive.</summary>
+    public IGameOptions Options => _options;
 
     public ResourceLedger Resources { get; }
     public ResearchState Research { get; }
@@ -127,6 +127,7 @@ public class Game : IGameSession
     /// <summary>This peer's player's statistics, published per turn.</summary>
     public Metrics Metrics { get; }
 
+    private readonly GameOptionsInUse _options;
     private EffectContext? _effects;
     private AbilityServices? _abilityServices;
     private Func<IList<Actor>>? _getActorsSortedByInitiative;
@@ -135,7 +136,7 @@ public class Game : IGameSession
         IGameOptions? options = null)
     {
         Content = content;
-        Options = options ?? new GameOptions();
+        _options = new GameOptionsInUse(options ?? new GameOptions());
         Players = players;
         Perspective = perspective;
         Resources = new ResourceLedger(content, players);
@@ -247,6 +248,8 @@ public class Game : IGameSession
             case InitializationCompletedEvent initializationCompleted:
                 Random.Set(initializationCompleted.RandomSeed);
                 GameId = initializationCompleted.GameId;
+                if (initializationCompleted.Options is { } sessionOptions)
+                    _options.UseSessionOptions(sessionOptions);
                 host.OnInitializationCompleted(initializationCompleted);
                 LocalPlayer?.StartGame();
                 return true;

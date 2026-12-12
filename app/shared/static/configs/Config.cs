@@ -115,6 +115,13 @@ public partial class Config : Node, IGameOptions
         set => GetData().UseLineOfSight = value;
     }
 
+    /// <summary>
+    /// The gameplay options (the rules, synced to every player when this player starts a game); the other settings
+    /// are this player's own.
+    /// </summary>
+    public GameOptions ToGameOptions() => new(AllowSameTeamCombat, DeterministicInitiative, UseLineOfSight,
+        ResearchEnabled);
+
     public void SetGameplayDefaults()
     {
         var configData = new ConfigData();

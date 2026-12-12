@@ -107,4 +107,20 @@ public class GameEventSerializationTests
         focusTypes.Should().Contain([typeof(BuildFocus), typeof(InstantFocus), typeof(PassiveFocus),
             typeof(ResearchFocus), typeof(TargetFocus), typeof(ToggleFocus)]);
     }
+
+    [Fact]
+    public void InitializationCompleted_ShouldCarryTheSessionsOptions_AndLoadOlderEventsWithout()
+    {
+        var gameEvent = new InitializationCompletedEvent
+        {
+            RandomSeed = 7, GameId = Guid.NewGuid(), Options = new GameOptions(UseLineOfSight: false, ResearchEnabled: true)
+        };
+
+        var roundTripped = (InitializationCompletedEvent)Serializer.Deserialize(Serializer.Serialize(gameEvent));
+        var older = (InitializationCompletedEvent)Serializer.Deserialize(
+            "{\"$type\":\"InitializationCompletedEvent\",\"RandomSeed\":7,\"GameId\":\"" + Guid.Empty + "\"}");
+
+        roundTripped.Options.Should().Be(gameEvent.Options);
+        older.Options.Should().BeNull();
+    }
 }

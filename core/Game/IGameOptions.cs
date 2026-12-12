@@ -1,7 +1,8 @@
 namespace LowAgeCore;
 
 /// <summary>
-/// Options of how a game's rules are played (chosen per peer before or during the game).
+/// Options of how a game's rules are played. A session's options are the starting player's, sent to every peer with
+/// <see cref="InitializationCompletedEvent"/> (see <see cref="GameOptionsInUse"/>).
 /// </summary>
 public interface IGameOptions
 {
@@ -26,3 +27,20 @@ public sealed record GameOptions(
     bool DeterministicInitiative = false,
     bool UseLineOfSight = true,
     bool ResearchEnabled = false) : IGameOptions;
+
+/// <summary>
+/// The options a game is played with: the peer's own until the session's arrive with
+/// <see cref="InitializationCompletedEvent"/>, then the session's, the same on every peer. Games saved before the
+/// session's options were sent keep the peer's own.
+/// </summary>
+public sealed class GameOptionsInUse(IGameOptions initial) : IGameOptions
+{
+    private IGameOptions _current = initial;
+
+    public void UseSessionOptions(IGameOptions options) => _current = options;
+
+    public bool AllowSameTeamCombat => _current.AllowSameTeamCombat;
+    public bool DeterministicInitiative => _current.DeterministicInitiative;
+    public bool UseLineOfSight => _current.UseLineOfSight;
+    public bool ResearchEnabled => _current.ResearchEnabled;
+}

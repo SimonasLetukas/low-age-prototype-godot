@@ -151,3 +151,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   3. Diagrams/docs updated if a process changed.
   4. Tell the user **step-by-step manual verification** in-game (which faction/unit, what to click, what to expect,
      incl. multiplayer/second-client and save/load aspects when relevant). The user tests in-game and can share logs.
+  5. **Scenario coverage check** (when opening the PR): find each manual verification step of the PR in the catalogue
+     of `docs/claude/headless-runner-plan.md` (section 2) and add the PR number to its item, or add a new item with
+     its coverage label. For each step decide (a) whether the rule behind it could move further into the core (note
+     it as a prerequisite or follow-up) and (b) whether a headless runner scenario can cover it (S, S+M, R) or it is
+     UI only (U); commit the catalogue update in the same PR. Once the runner's scenario tests exist, check against
+     the implemented scenarios instead.

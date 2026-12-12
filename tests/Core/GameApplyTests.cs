@@ -71,6 +71,26 @@ public class GameApplyTests : GameTestBed
     }
 
     [Fact]
+    public void InitializationCompleted_ShouldSwitchToTheSessionsOptions_WhenItCarriesThem()
+    {
+        Sut.Options.UseLineOfSight.Should().BeTrue("the peer's own options (the defaults here)");
+
+        Sut.Apply(new InitializationCompletedEvent { RandomSeed = 1, GameId = Guid.NewGuid(),
+            Options = new GameOptions(UseLineOfSight: false, AllowSameTeamCombat: true) }, Host);
+
+        Sut.Options.UseLineOfSight.Should().BeFalse();
+        Sut.Options.AllowSameTeamCombat.Should().BeTrue();
+    }
+
+    [Fact]
+    public void InitializationCompleted_WithoutOptions_ShouldKeepThePeersOwn()
+    {
+        Sut.Apply(new InitializationCompletedEvent { RandomSeed = 1, GameId = Guid.NewGuid() }, Host);
+
+        Sut.Options.UseLineOfSight.Should().BeTrue();
+    }
+
+    [Fact]
     public void LocalPlayer_ShouldExist_OnlyForAPerspective()
     {
         Sut.LocalPlayer!.Player.Should().Be(CoreTestData.Uee);

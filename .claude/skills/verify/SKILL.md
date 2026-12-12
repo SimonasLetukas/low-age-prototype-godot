@@ -32,4 +32,5 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    differences in the PR; otherwise it's a regression — fix it. Never update baselines just to make the check pass.
 6. Self-review the diff: no Godot signals added in inner layers, every `+=` has a `-=`, no `System.Random`, no
    leftover files (`*.orig`, temp, commented-out experiments), docs/diagrams updated if a process changed.
-7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done").
+7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done"), and run the
+   scenario coverage check for them (step 5 there: each step's item in the headless runner plan's catalogue).

@@ -67,3 +67,8 @@ Run `/verify`. Then give the user a **manual verification script**: faction & un
 how to get the unit (build/produce/research steps & resources), exact clicks, expected visuals/numbers/log lines,
 edge cases to try (dies mid-ability, silenced, end turn, save & reload, second client sees the same result).
 Propose a commit message in the repo's style (`Implemented X's Y ability; ...`) on a feature branch.
+
+Before opening the PR, run the **scenario coverage check** (CLAUDE.md "Definition of done", step 5): map each manual
+step to its item in the catalogue of `docs/claude/headless-runner-plan.md` (add the PR number or a new item with its
+coverage label), and note whether its rule could move further into the core and whether a runner scenario can cover
+it.

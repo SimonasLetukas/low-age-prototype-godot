@@ -12,7 +12,7 @@ public record Save
     /// The game version saves are created with. Bump it whenever an existing game event's shape changes (saves are
     /// event lists, so such a change breaks older saves).
     /// </summary>
-    public const string CurrentGameVersion = "v0.6.5";
+    public const string CurrentGameVersion = "v0.6.6";
 
     public required Guid GameId { get; init; }
     public required string MapLocation { get; init; }

@@ -73,6 +73,7 @@ public class SessionCoordinatorTests
     public void Initialization_ShouldComplete_Once_WhenEveryPlayersPeerFinishedInitializing()
     {
         var sut = Create(seed: 42);
+        sut.Options = new GameOptions(DeterministicInitiative: true);
 
         sut.HandleEvent(new ClientFinishedInitializingEvent(0)).Should().BeTrue();
         _raised.Should().BeEmpty();
@@ -81,6 +82,7 @@ public class SessionCoordinatorTests
 
         var completed = _raised.Should().ContainSingle().Which.Should().BeOfType<InitializationCompletedEvent>().Subject;
         completed.RandomSeed.Should().Be(42);
+        completed.Options.Should().Be(new GameOptions(DeterministicInitiative: true), "the starting player's");
         sut.HandleEvent(completed);
         sut.GameId.Should().Be(completed.GameId);
     }

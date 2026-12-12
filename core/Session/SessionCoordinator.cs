@@ -22,6 +22,11 @@ public sealed class SessionCoordinator
 
     public TurnCoordinator Turns { get; }
 
+    /// <summary>
+    /// The session's gameplay options (the starting player's), sent to every peer when the initialization completes.
+    /// </summary>
+    public GameOptions? Options { get; set; }
+
     /// <summary>The game's id, once its initialization completed.</summary>
     public Guid? GameId { get; private set; }
 
@@ -129,7 +134,8 @@ public sealed class SessionCoordinator
         Raise(new InitializationCompletedEvent
         {
             RandomSeed = Random.Seed,
-            GameId = Guid.NewGuid()
+            GameId = Guid.NewGuid(),
+            Options = Options
         });
     }
 

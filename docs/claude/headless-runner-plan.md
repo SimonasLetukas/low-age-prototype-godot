@@ -1,8 +1,9 @@
 # Headless runner: implementation plan
 
 Goal: run games of The Low Age without Godot, as fast as `dotnet test`, to verify gameplay automatically. Acceptance
-criteria: cover as many as possible of the manual verification steps written in the PRs of the last month (#6–#78,
-collected and deduplicated below). Items the runner cannot cover are listed for review: either UI-only, or a piece
+criteria: cover as many as possible of the manual verification steps written in the PRs (#6–#78 collected and
+deduplicated below; every new PR adds its steps, see the "scenario coverage check" in CLAUDE.md's definition of done;
+once the runner's scenario tests exist, that check targets them instead of this catalogue). Items the runner cannot cover are listed for review: either UI-only, or a piece
 still to migrate into the core. Decisions taken on the open questions are in section 6; what the review of
 2026-12-11 left open is in section 7.
 
@@ -133,29 +134,30 @@ part.
 | A2 | Godot-hosted tests run, no parallel-run issues (#6) | T |
 | A3 | Data generator regenerates `data.json` without a diff; only `RealContentTests` notices content changes (#15, #73) | T (a test could regenerate and diff) |
 | A4 | Lobby, two clients, DebugQuickStart, Settings screens, menus (#14, #15, #21, #32, #43) | U (network transport and menus) |
-| A5 | A second game in the same session starts fresh, no carry-over (#14, #16, #17, #19) | S for the core (sessions run many games per process), **P1**; app statics: U |
+| A5 | A second game in the same session starts fresh, no carry-over (#14, #16, #17, #19, #80) | S for the core (sessions run many games per process), **P1**; app statics: U |
 | A6 | The map loads (terrain, mountains, fog), pathfinding is ready right away (#52, #69) | S for map data; visuals and loading time: U |
 | A7 | UI builds as before: panels, icons, pips, arrows, buffs, health and shield bars, entity panel stats, tile hover panel, flatten and movement/attack toggles, a validation message shown once (#17, #21, #22, #33) | U |
+| A8 | Gameplay options (line of sight, same-team combat, deterministic initiative, research) are the starting player's, the same on every client and kept in the save; other settings stay each player's; older saves keep each player's own options (#89) | S+M (the options in `InitializationCompletedEvent`); the Settings and lobby screens: U |
 
 ### B. Saves and replay
 | ID | Step | Coverage |
 |---|---|---|
-| B1 | Saves record game version and data hash; old saves load with a version note (#7, #18, #40) | **P2** (save model in the app); the note in the log: U |
+| B1 | Saves record game version and data hash; old saves load with a version note (#7, #18, #40, #86) | S (**P2** ✔: the save model is core); the note in the log and the menu's version: U |
 | B2 | Saved events use stable type names without the assembly (#18) | S (serializer is core; unit-tested already) |
-| B3 | Saves load and continue normally, reliably, including older saves (#8, #9, #11, #14, #16, #18, #32, #40) | R, **P2**, **P7**; continuing with every peer also needs the server side of loading (**P4**) |
+| B3 | Saves load and continue normally, reliably, including older saves ; no request is sent while a save loads, and the turn can be ended after loading (#8, #9, #11, #14, #16, #18, #32, #40, #84, #85, #86, #87) | R, **P2**, **P7**; continuing with every peer also needs the server side of loading (**P4**) |
 | B4 | "Save and load: it replays identically" (most PRs) | R for every perspective, **P2**, **P7**, **P10** (the options the game was played with); plus S (a scenario saves its own event log and replays it, compared at a sync point, see section 1) |
 | B5 | Reconnected players keep their resources and research after loading (#12, #13) | R (player identity by stable id); reconnecting in the lobby: U |
-| B6 | The game auto-saves at the start of each planning phase (#7, #8) | S once the save writer and when to save are core (**P2**) |
+| B6 | The game auto-saves at the start of each planning phase (#7, #8, #86) | S once the save writer and when to save are core (**P2**) |
 | B7 | Save replay tool classifies saves, saves folder unchanged (#8, #9, #21) | T (superseded by R) |
 
 ### C. Turn flow and multiplayer coordination
 | ID | Step | Coverage |
 |---|---|---|
-| C1 | The first planning phase starts on its own after loading (#20, #54) | **P3** (game start in `ClientGame`), **P4** |
+| C1 | The first planning phase starts on its own after loading (#20, #54, #85, #87) | S+M (**P3** ✔, **P4** ✔: the game start and the session are core) |
 | C2 | The planning phase ends only when every player pressed next turn; pressing again while waiting does nothing (#20, #75) | S+M |
 | C3 | Overlapping candidates of two players are both cancelled and refunded; others are built (#20, #54) | S+M |
 | C4 | Initiative: same queue on every client; higher first, ties alternate between players; actors building with their action and unfinished structures are left out; a buff ending at the action phase's start no longer counts; deterministic option (#20, #34, #48, #68) | S+M (randomness **P1**; the deterministic option **P10**) |
-| C5 | Only the owner of the actor in action ends its action; next turn only for own actors; moving or attacking outside the actor's turn: "It is not your turn!"; acting with another player's entity: "Cannot execute actions for another player." (#20, #75) | **P11** for ending the action (the rule is only in the UI's turn button); the messages: S; button state: U |
+| C5 | Only the owner of the actor in action ends its action; next turn only for own actors; moving or attacking outside the actor's turn: "It is not your turn!"; acting with another player's entity: "Cannot execute actions for another player." ; a repeated end request ends the action only once (#20, #75, #82) | S (**P11** ✔: the core refuses another player's action); the messages: S; button state: U |
 | C6 | Planning abilities execute on every client before the action phase; nothing waits forever for acknowledgements (#20, #63, #66) | S+M, incl. an execution whose source was destroyed before it arrived (a likely stall, section 3) |
 | C7 | A destroyed actor leaves the queue; if it was in action, its owner ends the action and the next actor starts (#20, #34, #50, #71) | S+M |
 | C8 | A turn where no actor can act goes straight to the next planning phase (#48) | S |
@@ -177,7 +179,7 @@ part.
 ### E. Entities, placement and building
 | ID | Step | Coverage |
 |---|---|---|
-| E1 | Starting entities in their start areas, facing the map centre, not overlapping, complete with full vitals and working passives (#45, #62, #64, #68, #74) | S+M, **P3**, **P4** (start areas from map creation) |
+| E1 | Starting entities in their start areas, facing the map centre, not overlapping, complete with full vitals and working passives ; each player in a different starting area (#45, #62, #64, #68, #74, #85, #87) | S+M, **P3**, **P4** (start areas from map creation) |
 | E2 | Placement preview: valid inside the build area on free visible tiles, invalid on units/mountains/outside; rotate; repeat; confirming outside the area is refused and keeps placing, nothing paid; cancel (#24, #35, #45, #46, #76) | S (validity, rotation, confirm, cancel); green/red tint, cursor and keys: U |
 | E3 | A candidate is placed after the planning phase and the other player sees it at the same place and rotation (#24, #45, #64, #68) | S+M (visibility query, **P9**) |
 | E4 | Entities without a cost are complete at once (#24, #64) | S |
@@ -197,21 +199,21 @@ part.
 | F3 | Pass through allies, not enemies; structures block except their walkable areas (#47, #52) | S |
 | F4 | High ground and ascendables (rotated), closing ascendables block enemies, High Ground Buff (+1 range and vision), targetable high-ground tiles (#22, #29, #35, #42, #47, #52, #67) | S; elevation look: U |
 | F5 | Destroying a high-ground structure drops units (half max vitals as pure damage), frees tiles, updates pathfinding (#38, #46, #47, #50, #52, #71, #74) | S |
-| F6 | Vision: around own entities, along paths, enemies appear and hide; seen anew at the action phase start and after each action; line of sight option (#35, #46, #53, #65) | S (tile and entity visibility per player, **P9**; the line of sight option **P10**); fog drawing: U |
+| F6 | Vision: around own entities, along paths, enemies appear and hide; seen anew at the action phase start and after each action; line of sight option ; a seen enemy structure stays shown (#35, #46, #53, #65, #83) | S (tile and entity visibility per player, **P9**; the line of sight option **P10**); fog drawing: U |
 | F7 | A moving selected unit is deselected; move animation; the other client sees it arrive (#53, #54) | S+M for arrival; deselection and animation: U |
-| F8 | Reach preview when hovering an enemy unit (#70, #78) | **P12** (the points are composed in the UI); drawing: U |
+| F8 | Reach preview when hovering an enemy unit (#70, #78, #81) | S (**P12** ✔: `Movement.GetReach`); drawing: U |
 | F9 | Circle and line areas highlight the same tiles (#35) | S (shape positions) |
 
 ### G. Combat and damage
 | ID | Step | Coverage |
 |---|---|---|
 | G1 | Melee and ranged attacks; preview equals damage dealt; armour keeps ≥ 1; shields first; lethal kills (#22, #38, #54) | S for the damage dealt; the preview: **P5** (its on-hit part, and a preview must leave the target's interceptions untouched) |
-| G2 | On-hit passives apply and are in the preview (#37, #38, #60, #70) | S, **P5** |
-| G3 | Targeting: melee adjacent and climbable high ground, ranged not below itself; an entity being built can be attacked; out of range, same team (unless option), no action, not your turn; only what the player sees (#24, #70, #75, #78) | S; the same-team option **P10**; visible targets only **P9** |
+| G2 | On-hit passives apply and are in the preview (#37, #38, #60, #70, #81) | S, **P5** |
+| G3 | Targeting: melee adjacent and climbable high ground, ranged not below itself; an entity being built can be attacked; out of range, same team (unless option), no action, not your turn; only what the player sees (#24, #70, #75, #78, #83) | S; the same-team option **P10**; visible targets only **P9** |
 | G4 | Special damage types (current, override, target), health-scaled damage, bonus vs attributes (#24, #28, #37) | S |
-| G5 | Damage interception replaces damage, ends after the last interception (#28, #29, #38, #39) | S |
+| G5 | Damage interception replaces damage, ends after the last interception ; a preview (hover) leaves the interceptions untouched, so both clients stay equal (#28, #29, #38, #39, #81) | S+M |
 | G6 | Healing up to max; "cannot be healed" (#22, #33) | S |
-| G7 | Metrics: raw/final damage done and received (incl. after shields), healing, kills, moved amount, a row per turn (#23, #38, #44, #49, #50, #53) | S once metrics are core (**P8**); the CSV file: U |
+| G7 | Metrics: raw/final damage done and received (incl. after shields), healing, kills, moved amount, a row per turn ; one row per player per turn (#23, #38, #44, #49, #50, #53, #88) | S once metrics are core (**P8**); the CSV file: U |
 | G8 | Parabolic arrow for ranged attacks (#21) | U |
 
 ### H. Abilities
@@ -224,7 +226,7 @@ part.
 | H5 | Build ability: see E2–E8 (#59, #76) | S |
 | H6 | Passives: on-hit, auras entering/leaving, two same auras don't remove each other's effects, on-birth, periodic and phase triggers, owner killed removes its aura effects (#37, #49, #53, #60, #61, #63, #66) | S+M |
 | H7 | Cooldowns count down at the right boundaries; "remaining: …" message (#26, #30, #48, #49, #66) | S |
-| H8 | Silence (abilities disabled) disables abilities and cancels their planned activations; removing it restores auras (#30, #33, #39, #41, #60, #61) | **P6** (the rule is in `ActorNode`) |
+| H8 | Silence (abilities disabled) disables abilities and cancels their planned activations; removing it restores auras (#30, #33, #39, #41, #60, #61, #81) | S (**P6** ✔: the core actor applies it) |
 | H9 | Ability action used and restored; working on an action-consuming ability keeps it until done; cancelling refunds (#30, #33, #55, #66) | S |
 | H10 | Multi-turn builds and research requeue across phases (#9, #40, #41, #48, #61) | S+M |
 | H11 | Faction abilities: Slave *Manual Labour* (Hut buff each turn), Leader *Menacing Presence*, Gorger/Leader resource abilities, Big Bad Bull *Unleash The Rage*, Shaman *Wondrous Goo*, Obelisk *Celestium Discharge*, Barricade *Protective Shield*, UEE Power Dependency, Leader *All for One* (#10, #14, #16, #17, #26, #28, #30, #37, #51) | S through their concepts in the gameplay test blueprint (1.1); the real abilities themselves: the bot |
@@ -247,7 +249,7 @@ part.
 ### J. Game end
 | ID | Step | Coverage |
 |---|---|---|
-| J1 | A player loses (key structure, *All for One*): their entities are destroyed, the game ends on every client, replays to the same result (#37, #38, #51, #54, #63, #72) | S+M, R for the loss; the game's end: **P11** (only the UI ends it today); map reveal and end panel: U |
+| J1 | A player loses (key structure, *All for One*): their entities are destroyed, the game ends on every client, replays to the same result ; then the game is over: further commands are refused (#37, #38, #51, #54, #63, #72, #80, #82) | S+M, R for the loss; the game's end: S (**P11** ✔: `Defeat.IsGameOver`); map reveal and end panel: U |
 | J2 | Enemy units entering/leaving vision appear in/disappear from the initiative panel (#51) | S (visibility, **P9**); panel: U |
 
 ## 3. Prerequisites: gaps to close first (missing migration or runner pieces)
@@ -265,7 +267,7 @@ Named P1–P12 (P for prerequisite) so they don't clash with the catalogue's IDs
 | P7 | The ordered event queue and the "loading a save" state are in `GameNode` (wait for map initialization, loading counter, requests suppressed while loading) | Peers and replay need the same ordering and loading semantics | A core event pipeline per game (queue, loading state, requests suppressed while loading); `GameNode` drives it per frame |
 | P8 | Game metrics (`GameMetrics`, an app node over core events); every peer writes them | Metrics steps can't be checked headless | Decided: the core collects the statistics and raises a "metrics published" notification with the rows; the engine converts them to CSV and writes the file. Each peer publishes only its **local player's** metrics, so every player's metrics are published once per session instead of once per peer (the server publishes none) |
 | P9 | Whether an entity is visible to a player is only known to the views: they reveal it from tile visibility (`Tiles`, `SetRevealed`), a structure stays revealed once seen (`StructureNode.SetRevealed`), a candidate is shown to its owner only (`EntityNode.OnEntityPlacing`), a moving unit per animation step. Only the UI keeps a player from acting on what they don't see: `IsRevealed()` gates hovering and selecting, so attacks and targeted abilities only reach revealed entities; `Combat.ValidateAttack` and `Target` don't check | Assertions like "the other player sees it" need a core answer; a bot driving `LocalPlayer` could attack or target entities hidden in fog, which a human can't | A core query (`Game.IsVisibleTo(entity, player)`, incl. remembered structures), which the views use too, and the commands check it |
-| P10 | Rule options are each peer's settings: `GameNode` passes `Config.Instance` (`user://config.json`) as the game's `IGameOptions`. They are not synchronized, not in the save, and can change during a game (Settings; #65 toggles line of sight mid-game) | Peers with different line of sight or initiative settings desync; replays (Godot and headless) play with the replaying machine's settings, so baselines depend on them; a replay can't take them from the save | Options become part of the session: chosen in the lobby, sent with `InitializationCompletedEvent` (event shape change: bump the game version), applied by every peer and so recorded in every save; older saves replay with the defaults or given options |
+| P10 | Rule options are each peer's settings: `GameNode` passes `Config.Instance` (`user://config.json`) as the game's `IGameOptions`. They are not synchronized, not in the save, and can change during a game (Settings; #65 toggles line of sight mid-game) | Peers with different line of sight or initiative settings desync; replays (Godot and headless) play with the replaying machine's settings, so baselines depend on them; a replay can't take them from the save | Options become part of the session: the gameplay options of the player who starts the game (other settings stay each player's), sent with `InitializationCompletedEvent` (event shape change: bump the game version), applied by every peer and so recorded in every save; older saves replay with the defaults or given options |
 | P11 | Turn-ending rules are in the UI. Only the owner of the actor in action can end its action because `TurnPanel` disables the button (`LocalPlayer.EndTurn` → `TurnFlow.RequestEnd` doesn't check, nor does the coordinator; `ActionEndedRequestEvent` has no player). The game ends only in the UI: after any `GameLostEvent`, `Interface` disables the next-turn button for everyone; the core has no game-over or winner state | A scenario or bot could end the enemy's action; a headless game never ends, so the bot has no end condition and keeps acting after a loss | `LocalPlayer.EndTurn` refuses another player's action; a core game-over state (one team left) that refuses further commands and that the UI reads |
 | P12 | The reach preview (F8) is composed in `ClientMap.OnNewTileFocused` (`Pathfinding.GetAvailablePoints` with `Unit.Reach`, then `Movement.WhereItCanStand`) | A scenario would test its own copy of the composition | A core query beside `Movement.GetMoveTargets` |
 
@@ -310,7 +312,7 @@ gets a scenario for it.
    8. ✔ P4 session coordinator, start positions, map definition and text grids, loading a save on the server side:
       unit tests (like `TurnCoordinatorTests`); manual: a fresh two-client game, and a save loaded by both clients.
    9. ✔ P8 core metrics: unit tests; manual: the CSV.
-   10. P10 options in the session: save replay with the options the baselines were recorded with; manual: options
+   10. ✔ P10 options in the session: save replay with the options the baselines were recorded with; manual: options
        chosen in the lobby.
 1. **Runner skeleton:** `runner/LowAgeRunner` with session, peers, recording host and view, scenario builder, the
    standard 20×20 text map; first scenarios: C2, C5, C6 (incl. the destroyed source, section 3), C8, C11 (turn
@@ -338,8 +340,8 @@ table here is kept up to date.
 ## 6. Decisions (2026-12-11)
 
 1. **Prerequisites before the runner:** all of P1–P12 are migrated first (milestone 0). P10–P12 came from the review
-   and joined it as proposed in section 3 (P10: options chosen in the lobby and sent with
-   `InitializationCompletedEvent`, with a game version bump). Metrics: the engine of the metrics is core; converting
+   and joined it as proposed in section 3 (P10: the gameplay options of the player who starts the game, sent with
+   `InitializationCompletedEvent`, with a game version bump; the other settings stay each player's, 2026-12-12). Metrics: the engine of the metrics is core; converting
    to CSV and writing the file stay in Godot, which receives the core's "metrics published" notification. Metrics
    are published once per player, from each peer's local player perspective, not once per peer.
 2. **Content:** scenarios use the gameplay test blueprint (1.1), a generalized copy of the data blueprint kept for

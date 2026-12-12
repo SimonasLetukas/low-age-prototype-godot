@@ -15,6 +15,9 @@ public partial class Client : Network
     public bool LocalPlayerReady { get; private set; } = false;
     public bool QuickStartEnabled { get; set; } = false;
 
+    /// <summary>The gameplay options of the started game: those of the player who started it.</summary>
+    public GameOptions? SessionOptions { get; private set; }
+
     public override void _Ready()
     {
         base._Ready();
@@ -96,13 +99,15 @@ public partial class Client : Network
     public void StartGame()
     {
         GD.Print($"{nameof(Client)}: {nameof(StartGame)} called for {LocalPlayerName}.");
-        Rpc(nameof(OnStartGame));
+        Rpc(nameof(OnStartGame), JsonConvert.SerializeObject(Config.Instance.ToGameOptions()));
     }
 
+    /// <param name="gameOptions">The starting player's gameplay options, the session's rules.</param>
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true)]
-    public void OnStartGame()
+    public void OnStartGame(string gameOptions)
     {
-        GD.Print($"{nameof(Client)}: {nameof(OnStartGame)} called for {LocalPlayerName}.");
+        GD.Print($"{nameof(Client)}: {nameof(OnStartGame)} called for {LocalPlayerName} with options {gameOptions}.");
+        SessionOptions = JsonConvert.DeserializeObject<GameOptions>(gameOptions);
         GameStarted();
     }
 }

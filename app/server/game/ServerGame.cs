@@ -23,7 +23,10 @@ public partial class ServerGame : GameNode
         
         _creator = GetNode<Creator>($"{nameof(Creator)}");
         
-        _session = new SessionCoordinator(() => Players.Instance.GetAllStableIds(), () => LoadingSavedGame);
+        _session = new SessionCoordinator(() => Players.Instance.GetAllStableIds(), () => LoadingSavedGame)
+        {
+            Options = Client.Instance.SessionOptions
+        };
         _session.EventRaised += OnRegisterServerEvent;
         Server.Instance.PlayerRemoved += OnPlayerRemoved;
         SaveLoadingFinished += OnServerSaveLoadingFinished;

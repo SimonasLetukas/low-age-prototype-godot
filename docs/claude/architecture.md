@@ -452,7 +452,8 @@ Plan / status:
   - ✔ vision in the core game: the game sees anew (`GameMap.UpdateVision`, registry order) when the action phase
     starts and after each action, and a moving unit sees along its path (`GameMap.AddVision`); the map view only
     shows hidden/revealed tiles (`IMapView.HideVision`/`ShowVision`). Rule options are `IGameOptions` (line of
-    sight, deterministic initiative, same team combat, later research), `Config` on a client.
+    sight, deterministic initiative, same team combat, later research), `Config` on a client (since P10 below: the
+    session's, sent by the starting player).
   - ✔ core objects listen to the game themselves (`GameNotifications`: turn flow, entities, resources, requests):
     entities restore their movement and action economy when a phase starts (attached when added to the registry),
     abilities listen to phase/action ends and destroyed entities and send their execution requests through
@@ -557,6 +558,10 @@ Plan / status:
     row per turn (`MetricsRow`) when the next planning phase starts; each peer publishes only its own player's rows
     (once per player per session; the server none). `GameMetrics` only writes them as CSV. The unit and structure
     HP sums now add health and shields (an operator precedence slip summed health only).
+  - ✔ options in the session (P10): the player who starts the game sends their gameplay options
+    (`Config.ToGameOptions`: line of sight, same-team combat, deterministic initiative, research; the other settings
+    stay each player's), the `SessionCoordinator` puts them into `InitializationCompletedEvent` (v0.6.6) and every
+    peer plays with them (`GameOptionsInUse`), so saves record them. Older saves keep each peer's own options.
 
 **Target dependency rule (game → core → data).** Rules live in core; the game layer depends on core for everything
 rule-related. The game may still use data types, but only:
