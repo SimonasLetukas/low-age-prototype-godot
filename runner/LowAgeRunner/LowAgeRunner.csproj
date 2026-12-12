@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        Headless runner: plays games of the core without Godot (an in-process session with one core game per player),
+        for scenario tests, save replays and the bot. See docs/claude/headless-runner-plan.md.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>LowAgeRunner</RootNamespace>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\core\LowAgeCore.csproj" />
+        <ProjectReference Include="..\..\data\LowAgeData.csproj" />
+        <ProjectReference Include="..\..\common\LowAgeCommon.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="LowAgeCore" />
+        <Using Include="LowAgeData" Alias="Data" />
+    </ItemGroup>
+
+</Project>

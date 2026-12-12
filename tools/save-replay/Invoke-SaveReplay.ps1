@@ -27,8 +27,8 @@
     ./tools/save-replay/Invoke-SaveReplay.ps1 -SavesPath <dir> -Filter "camou*.save" -NoSnapshots
 #>
 param(
-    # Curated verification set (copies kept apart from the folder the game auto-saves into).
-    [string]$SavesPath = (Join-Path $env:APPDATA "Godot\app_userdata\LowAge\saves\saves-for-verification"),
+    # Curated verification set: recorded games committed next to their baselines (never the game's own saves folder).
+    [string]$SavesPath = (Join-Path $PSScriptRoot "..\..\tests\save-replay\saves"),
     [string]$Filter = "*.save",
     [string]$BaselineDir = (Join-Path $PSScriptRoot "..\..\tests\save-replay\baselines"),
     [string]$OutDir = (Join-Path $env:TEMP "lowage-save-replay"),

@@ -14,13 +14,13 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests:
    `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
-   Baseline (2026-12-09): 218 passed, 0 failed. Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
+   Baseline (2026-12-10): 357 passed, 0 failed. Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
 4. Godot-hosted tests (if you touched code those tests cover, or Godot-dependent tests):
    ```powershell
    dotnet build tests/LowAgeTests.csproj -nologo -v q
    & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll"
    ```
-   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-09: 249 passed,
+   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-10: 388 passed,
    0 failed). Ignore leak errors printed at exit. Run long commands in the background if they may exceed 2 minutes.
 5. Save replay regression check (whenever game rules, entities, abilities, turns, resources or loading changed —
    i.e. almost always; run in the background, takes a few minutes):
@@ -32,4 +32,5 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    differences in the PR; otherwise it's a regression — fix it. Never update baselines just to make the check pass.
 6. Self-review the diff: no Godot signals added in inner layers, every `+=` has a `-=`, no `System.Random`, no
    leftover files (`*.orig`, temp, commented-out experiments), docs/diagrams updated if a process changed.
-7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done").
+7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done"), and run the
+   scenario coverage check for them (step 5 there: each step's item in the headless runner plan's catalogue).

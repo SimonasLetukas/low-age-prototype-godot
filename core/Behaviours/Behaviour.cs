@@ -1,10 +1,9 @@
+using LowAgeCommon.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeCore.Common;
-using Data = LowAgeData.Domain.Behaviours;
 
-namespace LowAgeCore.Behaviours;
+namespace LowAgeCore;
 
 /// <summary>
 /// Runtime state of a <see cref="Data.Behaviour"/> on an entity: its duration and its stack. A stackable behaviour
@@ -14,12 +13,24 @@ namespace LowAgeCore.Behaviours;
 /// </summary>
 public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 {
+    /// <summary>Raised when the behaviour is destroyed, before it leaves its owner (used by the stacks).</summary>
     public event Action<Behaviour> Destroyed = delegate { };
+
+    /// <summary>The behaviour ended and left its owner.</summary>
+    public event Action<Behaviour> Ended = delegate { };
 
     public Data.Behaviour Blueprint { get; }
     public EndsAt Duration { get; }
     public IReadOnlyCollection<Behaviour> Stack => _stack;
     public bool IsBeingDestroyed { get; private set; }
+
+    /// <summary>
+    /// Effect chain that applied the behaviour (none for behaviours added on build).
+    /// </summary>
+    public EffectChain? History { get; set; }
+
+    /// <summary>The entity the behaviour is on; set when it is applied.</summary>
+    public Entity Owner { get; private set; } = null!;
 
     private HashSet<Behaviour> _stack = [];
 
@@ -27,6 +38,164 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     {
         Blueprint = blueprint;
         Duration = new EndsAt(blueprint.EndsAt);
+    }
+
+    /// <summary>
+    /// The core behaviour for a blueprint (buildables are created by their owner); null for behaviour types that
+    /// are not implemented yet.
+    /// </summary>
+    public static Behaviour? Create(Data.Behaviour blueprint) => blueprint switch
+    {
+        Data.Ascendable ascendable => new Ascendable(ascendable),
+        Data.HighGround highGround => new HighGround(highGround),
+        Data.Buff buff => new Buff(buff),
+        Data.ExtraAttack extraAttack => new ExtraAttack(extraAttack),
+        Data.Income income => new Income(income),
+        Data.InterceptDamage interceptDamage => new InterceptDamage(interceptDamage),
+        _ => null
+    };
+
+    /// <summary>
+    /// Puts the behaviour on its owner, as applied by an effect chain (or none).
+    /// </summary>
+    public void Attach(Entity owner, EffectChain? history)
+    {
+        Owner = owner;
+        History = history;
+    }
+
+    /// <summary>
+    /// The behaviour starts working, once attached, stacked and with its duration reset.
+    /// </summary>
+    public virtual void Start() { }
+
+    private GameNotifications? _notifications;
+    private readonly List<TriggerHandler> _triggerHandlers = [];
+
+    /// <summary>
+    /// Listens to the game once put on its owner: its duration counts down, its triggers listen (validated on the
+    /// owner's highest tiles), and it ends when its duration does or with its owner.
+    /// </summary>
+    public void Listen(GameNotifications notifications)
+    {
+        _notifications = notifications;
+        Duration.Attach(notifications, Owner);
+        ListenToTriggers(notifications);
+        Duration.Completed += OnDurationCompleted;
+        notifications.Entities.EntityDestroyed += OnEntityDestroyed;
+    }
+
+    /// <summary>Stops listening to the game.</summary>
+    public void StopListening()
+    {
+        if (_notifications is null)
+            return;
+
+        Duration.Completed -= OnDurationCompleted;
+        _notifications.Entities.EntityDestroyed -= OnEntityDestroyed;
+        foreach (var triggerHandler in _triggerHandlers)
+        {
+            triggerHandler.Triggered -= OnTriggered;
+            triggerHandler.StopListening();
+        }
+        _triggerHandlers.Clear();
+        Duration.Detach();
+        _notifications = null;
+    }
+
+    /// <summary>
+    /// The game-side work once the behaviour started on an entity of the game (e.g. registering income, adding high
+    /// ground to the map).
+    /// </summary>
+    public virtual void StartInGame(GameNotifications notifications) { }
+
+    /// <summary>
+    /// The behaviour ended or was taken off: it stops listening to the game and undoes its game-side work.
+    /// </summary>
+    public void LeaveGame()
+    {
+        if (_notifications is not { } notifications)
+            return;
+
+        LeaveGame(notifications);
+    }
+
+    /// <summary>Stops listening; types with game-side work undo it (before or after, as they need).</summary>
+    protected virtual void LeaveGame(GameNotifications notifications) => StopListening();
+
+    private void ListenToTriggers(GameNotifications notifications)
+    {
+        if (Blueprint.Triggers.Count == 0)
+            return;
+
+        var effects = notifications.Effects();
+        var highestTiles = effects.Tiles
+            .GetHighestTiles(Owner.OccupyingPositions.ToList())
+            .WhereNotNull()
+            .Cast<ITarget>()
+            .ToList();
+
+        foreach (var trigger in Blueprint.Triggers)
+        {
+            var triggerHandler = TriggerHandler.Setup(trigger, ValidationHandler.Validate(trigger.Validators, 
+                effects.Resources, effects.Research, effects.Content));
+            triggerHandler.Listen(notifications);
+            triggerHandler
+                .With(Owner.Player)
+                .With(highestTiles)
+                .With(History!, validator => History!.SearchResult(validator, highestTiles));
+
+            triggerHandler.Triggered += OnTriggered;
+            _triggerHandlers.Add(triggerHandler);
+        }
+    }
+
+    private void OnDurationCompleted(EndsAt duration) => OnDurationEnded();
+
+    private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+    {
+        if (entity.Equals(Owner) is false)
+            return;
+
+        OnOwnerDestroyed(triggersOnDeathBehaviours);
+    }
+
+    /// <summary>
+    /// Ends the behaviour (subclasses add their effects of ending, e.g. final modifications).
+    /// </summary>
+    public virtual void End(bool triggersOnDeathBehaviours) => Destroy();
+
+    public void Remove() => End(true);
+
+    public void OnDurationEnded()
+    {
+        if (IsBeingDestroyed)
+            return;
+
+        End(true);
+    }
+
+    public void OnOwnerDestroyed(bool triggersOnDeathBehaviours)
+    {
+        if (IsBeingDestroyed)
+            return;
+
+        End(triggersOnDeathBehaviours);
+    }
+
+    /// <summary>
+    /// A trigger of the behaviour fired: runs its conditional effects and, if configured, removes it (without its
+    /// effects of ending).
+    /// </summary>
+    public void OnTriggered()
+    {
+        if (IsBeingDestroyed)
+            return;
+
+        HandleEffects(Blueprint.ConditionalEffects);
+
+        if (Blueprint.RemoveOnConditionsMet)
+            Destroy();
     }
 
     /// <summary>
@@ -111,6 +280,32 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 
         IsBeingDestroyed = true;
         Destroyed(this);
+    }
+
+    /// <summary>
+    /// Runs effects continuing the behaviour's chain, initiated by its owner on itself.
+    /// </summary>
+    protected void HandleEffects(IList<EffectId> effects)
+    {
+        foreach (var effectId in effects)
+        {
+            var chain = new EffectChain(History!, effectId, [Owner], Owner.Player, Owner);
+            if (chain.ValidateLast().IsValid is false)
+                continue;
+
+            chain.ExecuteLast();
+        }
+    }
+
+    /// <summary>
+    /// Stops the behaviour: drops it from the stacks and from its owner.
+    /// </summary>
+    protected void Destroy()
+    {
+        MarkDestroyed();
+        Owner.RemoveBehaviour(this);
+        Ended(this);
+        LeaveGame();
     }
 
     private void OnStackedBehaviourDestroyed(Behaviour stackedBehaviour)

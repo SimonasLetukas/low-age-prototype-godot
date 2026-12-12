@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
 
+/// <summary>
+/// Views of the behaviours on an entity: creates a node for each behaviour the core puts on the entity.
+/// </summary>
 public partial class Behaviours : Node2D
 {
     private EntityNode Parent { get; set; } = null!;
+    private Core.Entity? _entity;
+    private readonly Dictionary<Core.Behaviour, BehaviourNode> _nodes = new(ReferenceEqualityComparer.Instance);
 
     public override void _Ready()
     {
@@ -15,11 +18,32 @@ public partial class Behaviours : Node2D
         Parent = (EntityNode)GetParent();
     }
 
+    /// <summary>
+    /// Starts following the behaviours of the entity's core state.
+    /// </summary>
+    public void Initialize(Core.Entity entity)
+    {
+        _entity = entity;
+        _entity.BehaviourAttached += OnBehaviourAttached;
+        _entity.BehaviourStarted += OnBehaviourStarted;
+        _entity.BehaviourDetached += OnBehaviourDetached;
+    }
+
+    public override void _ExitTree()
+    {
+        if (_entity is not null)
+        {
+            _entity.BehaviourAttached -= OnBehaviourAttached;
+            _entity.BehaviourStarted -= OnBehaviourStarted;
+            _entity.BehaviourDetached -= OnBehaviourDetached;
+        }
+        
+        base._ExitTree();
+    }
+
     public IList<BehaviourNode> GetAll() => GetActive<BehaviourNode>();
 
     public IList<BuildableNode> GetBuildables() => GetActive<BuildableNode>();
-
-    public IList<IPathfindingUpdatable> GetPathfindingUpdatables() => GetActive<IPathfindingUpdatable>();
 
     /// <summary>
     /// Removed behaviours are freed at the end of the frame (<see cref="Node.QueueFree"/>) and stay children until
@@ -33,111 +57,41 @@ public partial class Behaviours : Node2D
             .ToList()
         : [];
 
-    public void AddOnBuildBehaviours(IEnumerable<PassiveNode> passiveAbilities)
+    /// <summary>The view of a core behaviour on the entity (none once it ended).</summary>
+    public BehaviourNode? ViewOf(Core.Behaviour behaviour) => _nodes.GetValueOrDefault(behaviour);
+
+    private void OnBehaviourAttached(Core.Behaviour behaviour)
     {
-        foreach (var passive in passiveAbilities)
+        BehaviourNode node = behaviour.Blueprint switch
         {
-            var onBuildBehaviourId = passive.GetOnBuildBehaviourOrDefault();
-            
-            if (onBuildBehaviourId is null)
-                continue;
-
-            AddOnBuildBehaviour(onBuildBehaviourId);
-        }
-    }
-
-    public void AddOnBuildBehaviour(BehaviourId onBuildBehaviourId)
-    {
-        var allBehaviours = Data.Instance.Blueprint.Behaviours;
-        var blueprint = allBehaviours.FirstOrDefault(x => x.Id.Equals(onBuildBehaviourId));
-        if (blueprint is not Buildable buildable)
-            return;
-        
-        BuildableNode.InstantiateAsChild(buildable, this, Parent);
-    }
-
-    public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, Effects history)
-    {
-        var allBehaviours = Data.Instance.Blueprint.Behaviours;
-        foreach (var behaviourBlueprint in allBehaviours.Join(behaviourIds.Distinct(), ability => ability.Id, 
-                     id => id, (ability, id) => ability))
-        {
-            AddBehaviour(behaviourBlueprint, history);
-        }
-    }
-
-    public void AddBehaviour(BehaviourId behaviourId, Effects history)
-    {
-        var allBehaviours = Data.Instance.Blueprint.Behaviours;
-        var behaviourBlueprint = allBehaviours.FirstOrDefault(x => x.Id.Equals(behaviourId));
-        AddBehaviour(behaviourBlueprint, history);
-    }
-
-    public void RemoveAll<T>() where T : BehaviourNode
-    {
-        if (IsInstanceValid(this) is false)
-            return;
-        
-        foreach (var behaviour in GetChildren().OfType<T>()) 
-            behaviour.QueueFree();
-    }
-
-    /// <b>Avoid calling directly</b>, use other overloads instead. Method is public to make automated testing easier.
-    public void AddBehaviour(LowAgeData.Domain.Behaviours.Behaviour behaviourBlueprint, Effects history)
-    {
-        var addedBehaviour = behaviourBlueprint switch
-        {
-            Ascendable ascendable 
-                => AscendableNode.InstantiateAsChild(ascendable, this, history, Parent),
-            
-            Buff buff 
-                => BuffNode.InstantiateAsChild(buff, this, history, Parent),
-            
-            ExtraAttack extraAttack 
-                => ExtraAttackNode.InstantiateAsChild(extraAttack, this, history, Parent),
-            
-            HighGround highGround 
-                => HighGroundNode.InstantiateAsChild(highGround, this, history, Parent),
-            
-            Income income 
-                => IncomeNode.InstantiateAsChild(income, this, history, Parent),
-            
-            InterceptDamage interceptDamage 
-                => InterceptDamageNode.InstantiateAsChild(interceptDamage, this, history, Parent),
-            
-            _ => (BehaviourNode)null
-            // TODO once all types are implemented switch to (and change constructor access to protected):
-            // throw new NotImplementedException($"{nameof(Behaviours)}.{nameof(AddBehaviour)}: Could not find " +
-            //                                   $"{nameof(Behaviour)} of type '{behaviourBlueprint?.GetType()}'");
+            Data.Ascendable => AscendableNode.InstantiateAsChild((Core.Ascendable)behaviour, this, Parent),
+            Data.Buff => BuffNode.InstantiateAsChild((Core.Buff)behaviour, this, Parent),
+            Data.Buildable => BuildableNode.InstantiateAsChild((Buildable<Core.Ability>)behaviour, this, Parent),
+            Data.ExtraAttack => ExtraAttackNode.InstantiateAsChild((Core.ExtraAttack)behaviour, this, Parent),
+            Data.HighGround => HighGroundNode.InstantiateAsChild((Core.HighGround)behaviour, this, Parent),
+            Data.Income => IncomeNode.InstantiateAsChild((Core.Income)behaviour, this, Parent),
+            Data.InterceptDamage => InterceptDamageNode.InstantiateAsChild((Core.InterceptDamage)behaviour, this, 
+                Parent),
+            _ => throw new ArgumentOutOfRangeException(nameof(behaviour), behaviour.Blueprint.GetType().Name, 
+                "No view for this behaviour type.")
         };
-
-        if (addedBehaviour is null)
-            return;
-
-        foreach (var otherBehaviour in GetAll())
-        {
-            otherBehaviour.OnBehaviourAdded(addedBehaviour);
-        }
+        _nodes[behaviour] = node;
+        behaviour.Ended += OnBehaviourEnded;
     }
 
-    public (int Amount, DamageType Type) InterceptDamage(int damage, DamageType type, ActorNode from, bool isSimulation)
+    private void OnBehaviourStarted(Core.Behaviour behaviour) => _nodes[behaviour].OnStarted();
+
+    private void OnBehaviourEnded(Core.Behaviour behaviour)
     {
-        var interceptDamageBehaviours = GetChildren().OfType<InterceptDamageNode>()
-            .OrderBy(i => i.HasMultiplication())
-            .ToList();
+        behaviour.Ended -= OnBehaviourEnded;
+        _nodes.Remove(behaviour);
+    }
 
-        if (interceptDamageBehaviours.Count == 0)
-            return (damage, type);
-
-        var currentDamage = damage;
-        var currentType = type;
-        foreach (var interceptDamage in interceptDamageBehaviours)
-        {
-            var (resolvedDamage, resolvedType) = Parent.ResolveDamageType(currentDamage, currentType, 
-                from, isSimulation);
-            (currentDamage, currentType) = interceptDamage.Resolve(resolvedDamage, resolvedType, from);
-        }
-
-        return (currentDamage, currentType);
+    /// <summary>The behaviour was taken off without ending: its view goes.</summary>
+    private void OnBehaviourDetached(Core.Behaviour behaviour)
+    {
+        behaviour.Ended -= OnBehaviourEnded;
+        if (_nodes.Remove(behaviour, out var node))
+            node.QueueFree();
     }
 }
