@@ -1,17 +1,4 @@
-﻿using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Logic;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Common.Modifications;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Entities.Actors.Structures;
-using LowAgeData.Domain.Masks;
-using LowAgeData.Domain.Resources;
-using LowAgeData.Domain.Tiles;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 
 namespace LowAgeData.Collections
 {

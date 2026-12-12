@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Tiles;
 using LowAgeCommon;
-using Area = LowAgeCommon.Area;
 
 /// <summary>
 /// <para>
@@ -26,8 +24,6 @@ public partial class Creator : Node2D
     [Export(PropertyHint.ColorNoAlpha)] public Color ColorCelestium { get; set; } = new Color(Colors.Green);
     [Export(PropertyHint.ColorNoAlpha)] public Color ColorStart { get; set; } = new Color(Colors.Blue);
     
-    public event Action<MapCreatedEvent> MapCreated = delegate { };
-    
     public override void _Ready()
     {
         if (DebugEnabled)
@@ -42,13 +38,17 @@ public partial class Creator : Node2D
         }
     }
 
-    public string Generate()
+    /// <summary>
+    /// Reads the map image into a map definition (its starting areas free for any player); null when the image is not
+    /// available.
+    /// </summary>
+    public MapDefinition? Read()
     {
         var image = GD.Load<Image>(MapFileLocation);
         if (image.IsInvisible() || image.IsEmpty())
         {
-            if (DebugEnabled) GD.Print($"{nameof(Creator)}.{nameof(Generate)}: loaded image is not available");
-            return "";
+            if (DebugEnabled) GD.Print($"{nameof(Creator)}.{nameof(Read)}: loaded image is not available");
+            return null;
         }
 
         var mapSize = new Vector2Int(image.GetWidth(), image.GetHeight());
@@ -76,27 +76,9 @@ public partial class Creator : Node2D
         }
 
         var mapPath = ResourceUid.GetIdPath(ResourceUid.TextToId(MapFileLocation));
-        
-        MapCreated(new MapCreatedEvent(mapPath, mapSize, 
-            AssignStartingPositions(startingPositions.ToSquareRects()), tiles));
 
-        return MapFileLocation;
-    }
-
-    private static Dictionary<int, Area> AssignStartingPositions(IList<Area> positions)
-    {
-        var random = SharedRandom.Instance;
-        var shuffledPositionsArray = positions.ToArray();
-        random.Shuffle(shuffledPositionsArray);
-        var shuffledPositions = shuffledPositionsArray.ToList();
-        
-        var assigned = new Dictionary<int, Area>();
-        foreach (var player in Players.Instance.GetAll())
-        {
-            assigned[player.StableId] =  shuffledPositions.First();
-            shuffledPositions.RemoveAt(0);
-        }
-
-        return assigned;
+        return new MapDefinition(mapPath, mapSize, tiles, startingPositions.ToSquareRects()
+            .Select(area => new StartingArea(area))
+            .ToList());
     }
 }

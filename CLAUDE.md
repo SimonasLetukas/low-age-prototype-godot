@@ -10,6 +10,7 @@ Deeper reference (read the relevant one before working in that area):
 | Doc | When |
 |---|---|
 | [docs/claude/architecture.md](docs/claude/architecture.md) | Networking, game events, turns, startup, autoloads, layering |
+| [docs/claude/core-entity-model.md](docs/claude/core-entity-model.md) | Agreed design (not implemented yet): core entity/map model, decisions, remaining migration steps |
 | [docs/claude/gameplay-systems.md](docs/claude/gameplay-systems.md) | Abilities / behaviours / effects / validators / filters, implementation status |
 | [docs/claude/data-pipeline.md](docs/claude/data-pipeline.md) | Adding or changing content in `data/`, regenerating `data.json` |
 | [docs/claude/testing.md](docs/claude/testing.md) | Running .NET and Godot-hosted tests, testing strategy and roadmap |
@@ -34,7 +35,7 @@ dotnet build tests/LowAgeTests.csproj
 & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll" [name-filter...]
 ```
 
-Gameplay regression check — replay the curated saves (`saves\saves-for-verification`) headlessly, classify them and
+Gameplay regression check — replay the curated saves (`tests/save-replay/saves`) headlessly, classify them and
 compare their end state with committed baselines (`tests/save-replay/baselines`), see testing.md:
 
 ```powershell
@@ -49,9 +50,10 @@ Note: the test project's output path is `../../.mono/xUnitTests/...` i.e. **outs
 app/startup      Entry scene; routes to client / server / DebugQuickStart by OS feature tag
 app/client       Client-only: menus, lobby, ClientGame, map rendering, camera, mouse, UI (interface/)
 app/server       Server-only: ServerLobby, ServerGame (event relay; phase coordination via core TurnCoordinator), map Creator
-app/shared       Used by both: Game base, game rules as Godot nodes (game/abilities|behaviours|effects|entities|...),
-                 static/ autoloads (Data, Client, Server, EventBus, Players, Config, GameMetrics, ...)
-core/            Pure .NET core rules/state (LowAgeCore, no Godot reference; namespaces LowAgeCore.*, global usings)
+app/shared       Used by both: Game base, game rules still in Godot nodes (game/abilities|behaviours|entities|...),
+                 static/ autoloads (ContentData, Client, Server, Players, Config, ClientState, GameMetrics, ...)
+core/            Pure .NET core rules/state (namespace LowAgeCore, no Godot reference; global usings, aliases Core/Data)
+runner/          Pure .NET headless runner: whole games of core peers + an in-process relay, for scenario tests
 data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
 pathfinding/     Pure .NET pathfinding libraries (+ their own test projects)
@@ -77,22 +79,26 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 4. **Game state changes only through game events** (`IGameEvent`). A client action that changes shared state must be
    raised as an event → `RegisterNewGameEvent` → server relays to all peers → each peer's `ExecuteGameEvent` applies it.
    Never mutate shared state directly from input/UI. Events must be **deterministic** to replay (saves are event lists);
-   use `SharedRandom` (server-seeded), never `System.Random`/`GD.Randi` for rules. Event classes live in
+   use the game's `SharedRandom` (`Game.Random`, server-seeded), never `System.Random`/`GD.Randi` for rules. Event classes live in
    `core/Events` and are JSON-serialized by `GameEventSerializer` (Newtonsoft `TypeNameHandling.Auto` restricted by the
    `GameEventTypeBinder` allowlist, stable names without assembly) → `init` properties, `required` where appropriate,
    `Guid Id { get; init; } = Guid.NewGuid()`.
    **Any change to an existing event's shape (added/removed/renamed field or type) must bump
-   `Constants.GameVersion`** — saves record the game version (plus a `data.json` hash) they were created with.
+   `Save.CurrentGameVersion`** — saves record the game version (plus a `data.json` hash) they were created with.
 5. **Game services come from the per-game `GameContext`** (`app/shared/game/context/`), passed explicitly — there is
    no global service locator (`GlobalRegistry` was removed 2026-12-06). Entities get it from `Entities` when created
    (`EntityNode.Context`); abilities, behaviours and effect chains use their owner's (`Context` properties); helpers
    take the specific service they need (`IEntityQueries`, `IMapQueries`, `ITurnQueries`, `IResourceService`,
-   `IResearchService`, `IGameSession`). Only UI may look it up via `node.GetGameContext()`; static content data comes
-   from `Data` (e.g. `Data.Instance.GetResearchBlueprintById`). **Commands go to the service directly** (e.g.
+   `IResearchService`, `IGameSession` — the core `Game`, whose `Perspective` is the local player). Only UI may look it up via `node.GetGameContext()`; static content data comes
+   from `ContentData` (e.g. `ContentData.Instance.GetResearchBlueprintById`). **Commands go to the service directly** (e.g.
    `Context.Resources.RequestPayment(...)`, `Context.Research.GainResearch(...)`), never as "request" events.
-   `EventBus` now only carries game-rule notifications (phase/action flow, entity lifecycle, damage/heal, resources
-   updated, game lost) and is replaced by per-game domain events in step 3; client-only view events live in
-   `ClientState`. Prefer direct wiring over new events.
+   Game-rule notifications are per-game **core domain events** (there is no global event bus; `EventBus` was
+   removed 2026-12-10): phase/action flow and the initiative queue are core `TurnFlow` events (`Context.TurnFlow`,
+   the core `Game`'s); resource changes are `IResourceService` events; damage/heal, entity placed/destroyed and unit
+   moved are `EntityRegistry` events (`Context.EntityRegistry`); high ground updates are `GameMap` events
+   (`Context.Map.GameMap`); a player losing is `EffectContext.GameLost`. Client-only view events live in
+   `ClientState`.
+   Prefer direct wiring over new events.
 6. **Content is data-driven.** Units/structures/abilities/effects/behaviours are defined in `data/` (C# → `data.json`),
    then a runtime node implements the *type* (e.g. `Instant` → `InstantNode`). New content of an existing type is
    usually data-only. See data-pipeline.md.
@@ -146,3 +152,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   3. Diagrams/docs updated if a process changed.
   4. Tell the user **step-by-step manual verification** in-game (which faction/unit, what to click, what to expect,
      incl. multiplayer/second-client and save/load aspects when relevant). The user tests in-game and can share logs.
+  5. **Scenario coverage check** (when opening the PR): find each manual verification step of the PR in the catalogue
+     of `docs/claude/headless-runner-plan.md` (section 2) and add the PR number to its item, or add a new item with
+     its coverage label. For each step decide (a) whether the rule behind it could move further into the core (note
+     it as a prerequisite or follow-up) and (b) whether a headless runner scenario can cover it (S, S+M, R) or it is
+     UI only (U); commit the catalogue update in the same PR. Once the runner's scenario tests exist, check against
+     the implemented scenarios instead.

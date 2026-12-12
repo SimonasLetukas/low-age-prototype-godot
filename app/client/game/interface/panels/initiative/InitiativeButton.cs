@@ -60,7 +60,7 @@ public partial class InitiativeButton : BaseButton
         var actorTypeText = actor is UnitNode ? "Unit" : "Structure";
         var numberOfActions = actor.ActionEconomy.NumberOfPossibleActions;
         
-        var initiativeValue = Config.Instance.DeterministicInitiative switch
+        var initiativeValue = this.GetGameContext().Game.Options.DeterministicInitiative switch
         {
             false => actor.IsRevealed() 
                 ? $"{actor.Initiative?.CurrentAmount.ToDisplayFormat()}/{actor.Initiative?.MaxAmount}" 

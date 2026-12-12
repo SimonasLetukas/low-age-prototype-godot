@@ -8,9 +8,13 @@ repo). Pathfinding libraries have their own test projects under `pathfinding/`.
 
 ### 1. Pure .NET tests (default, fast)
 
-Core rules (`core/`) are tested here directly, without Godot — prefer this for new rule logic. `tests/Core/CoreTestData`
-provides the real content data (`data/data.json`, located via the test's source path because the test output is
-outside the repository) and sample players; see `ResourceLedgerTests` for the style. Server-side rules are only
+Core rules (`core/`) are tested here directly, without Godot — prefer this for new rule logic. Tests build the
+content they need instead of reading the real content: `tests/Core/TestContent` assembles a data `Blueprint` from what
+a test declares (plus default tiles, scraps/celestium and the test players' factions), `TestBlueprints` creates units
+and structures with neutral defaults (a test states the values it relies on), and `CoreTestData` provides the sample
+players; see `ResourceLedgerTests` or `GameApplyTests` for the style. Only `RealContentTests` reads `data/data.json`
+(located via the test's source path because the test output is outside the repository), to check that the real
+content loads, its references exist and every definition creates its core object. Server-side rules are only
 covered here (the save replay runs the client path): e.g. `TurnCoordinatorTests` for the server's phase coordination.
 
 ```powershell
@@ -19,6 +23,22 @@ dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"
 
 Without the filter, `UnitTest1.cs` (`MyTest.Test1`) calls `GD.Print` and **crashes the test host** (no Godot runtime),
 aborting the run. All other tests pass under plain `dotnet test`.
+
+### Headless runner scenarios (pure .NET)
+
+`runner/LowAgeRunner` plays whole games without Godot: a `Session` holds the relay (ordered event log plus the core
+`SessionCoordinator`, like the server) and one `Peer` per player (a core `Game` from that player's perspective with
+its event queue, a `RecordingHost` and `RecordingMapView`). Peers' requests are relayed in order; with
+`WithShuffledDelivery(seed)` requests of several peers are interleaved and events applied in random batches (like
+network timing varies). At every sync point (right after `ActionPhaseStartedEvent` and each
+`ActionEndedResponseEvent`) all peers' shared `GameSnapshot`s must be equal, otherwise `PeersDivergedException`
+names the differing line. Scenarios are built with `ScenarioBuilder` (content, players, a text-grid map — the
+standard 20×20 one by default —, gameplay options, seed), drive each peer's `LocalPlayer` and `session.Run()` until
+settled. They live in `tests/Runner` (one test per catalogue item of `docs/claude/headless-runner-plan.md`, named
+after its ID) on the gameplay test blueprint (`GameplayTestBlueprint`: test content with the gameplay concepts the
+real content uses; `Scenario(startingEntities)` and small text maps set a scenario up, `Play` holds common steps); see
+`TurnFlowScenarios` and `BlueprintSmokeScenarios` for the style. They run with the
+pure .NET tests.
 
 ### 2. Godot-hosted tests (tests that create nodes / call `GD.*`)
 
@@ -46,10 +66,12 @@ setup; the former `StructureNodeTests`/`EqualityTests` were rewritten that way.
 ### 3. Save replay (headless, real game code)
 
 Replays saved games through the normal `ClientGame` save-loading path, without a server or UI interaction, one Godot
-process per save. Default input is the user's curated verification set,
-`%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification\*.save` (19 saves as of 2026-12-06, all clean) —
-copies kept apart from the `saves` folder the game auto-saves into. Branch-specific saves live in other subfolders
-(e.g. `backup-for-camou-infiltration-branch`).
+process per save. Default input is the curated verification set committed next to its baselines,
+`tests/save-replay/saves/*.save` (20 recorded games, copied on 2026-12-11 from the user's
+`%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification`; `.gitattributes` keeps them byte for byte). To
+add a save to the set, copy it there and commit its baseline (`-UpdateBaselines -Filter <name>.save`) in the same PR.
+Branch-specific saves stay in other folders of the user's saves (e.g. `backup-for-camou-infiltration-branch`); replay
+them with `-SavesPath`.
 
 ```powershell
 dotnet build LowAge.csproj
@@ -110,8 +132,9 @@ the differences in the PR description.
 - Found and fixed with these checks (2026-12-06): `Turns` raises `PhaseStarted`/`ActionStarted` deferred, and both
   save loading and live event receipt could execute further events before those deferred handlers ran (income,
   requeues, cooldowns), making outcomes depend on frame timing / packet batching (non-deterministic replays,
-  potential multiplayer desyncs). All client events now go through `Game`'s ordered queue, which stops while
-  `Turns.HasPendingDeferredEvents` — see architecture.md. Before the fix, live delivery of the same events gave up to
+  potential multiplayer desyncs). All client events now go through `GameNode`'s ordered queue, which stopped while
+  `Turns.HasPendingDeferredEvents` (since core step 6 the turn notifications are synchronous and the guard is gone)
+  — see architecture.md. Before the fix, live delivery of the same events gave up to
   three different end states per save.
 - Saves created before 2026-12-06 carry no `GameVersion`/`DataHash`, so a replay can diverge from how the game was
   originally played without errors; that's acceptable for characterization (the baseline is what *today's* code does).

@@ -1,0 +1,225 @@
+using LowAgeCommon;
+using MultipurposePathfinding;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// The map of one game: its tiles (<see cref="TileGrid"/>) and the pathfinding over them, kept in step with the
+/// entities that occupy tiles and the high ground their behaviours provide.
+/// </summary>
+public class GameMap
+{
+    /// <summary>
+    /// High ground was added to (or removed from) the map and pathfinding.
+    /// </summary>
+    public event Action<HighGroundProvider, bool> HighGroundUpdated = delegate { };
+
+    public Vector2Int Size { get; }
+
+    /// <summary>Each player's starting area (by stable id), as the map was created with.</summary>
+    public IReadOnlyDictionary<int, Area> StartingAreas { get; set; } = new Dictionary<int, Area>();
+    public TileGrid Grid { get; }
+    public IPathfinding Pathfinding { get; } = new Pathfinding();
+
+    private readonly Blueprint _content;
+    private readonly IGameOptions _options;
+    private readonly HashSet<(Player Player, Structure Structure)> _seenStructures = [];
+
+    /// <summary>
+    /// Whether the player has seen the structure: players remember a structure once one of its tiles was visible to
+    /// them (while it stood there), even after they lose sight of it.
+    /// </summary>
+    public bool HasSeen(Player player, Structure structure) => _seenStructures.Contains((player, structure));
+
+    public GameMap(Vector2Int size, Blueprint content, IGameOptions? options = null)
+    {
+        Size = size;
+        _content = content;
+        _options = options ?? new GameOptions();
+        Grid = new TileGrid(size, content.Tiles);
+
+        Pathfinding.PointAdded += OnPathfindingPointAdded;
+        Pathfinding.PointRemoved += OnPathfindingPointRemoved;
+    }
+
+    /// <summary>Whether the map's tiles, pathfinding and the tiles' points are initialized.</summary>
+    public bool IsInitialized { get; private set; }
+
+    /// <summary>
+    /// Initializes the map at once: its ground tiles, pathfinding over their terrain, then each ground tile's
+    /// pathfinding point.
+    /// </summary>
+    public void Initialize(ICollection<(Vector2Int Position, TileId Tile)> tiles)
+    {
+        foreach (var (position, tile) in tiles)
+            Grid.AddGroundTile(position, tile);
+
+        InitializePathfinding(tiles);
+        Pathfinding.IterateInitialization(0); // runs until pathfinding finished initializing
+
+        foreach (var point in Pathfinding.GetTerrainPoints())
+            Grid.SetPoint(point);
+
+        IsInitialized = true;
+    }
+
+    /// <summary>
+    /// Starts initializing pathfinding over the map's terrain; it continues with
+    /// <see cref="IPathfinding.IterateInitialization"/> until <see cref="IPathfinding.FinishedInitializing"/>.
+    /// </summary>
+    public void InitializePathfinding(ICollection<(Vector2Int Position, TileId Tile)> tiles)
+    {
+        var initialPositionsAndTerrainIndexes = tiles
+            .Select(x => (x.Position, new DijkstraMap.Terrain(_content.Tiles
+                .First(y => y.Id.Equals(x.Tile)).Terrain.ToIndex())))
+            .ToList();
+
+        Pathfinding.Initialize(initialPositionsAndTerrainIndexes, new Configuration
+        {
+            MapSize = Size,
+            TerrainWeights = _content.Tiles.ToDictionary(
+                tile => tile.Terrain.ToIndex(),
+                tile => tile.MovementCost),
+            MaxSizeForPathfinding = _content.Entities.Units.Max(x => x.Size),
+            MaxNumberOfTeams = 2, // TODO
+            DiagonalCost = MovementRules.DiagonalCost,
+            DebugEnabled = false
+        });
+    }
+
+    /// <summary>
+    /// The entity occupies its tiles, and pathfinding routes around (or over) it.
+    /// </summary>
+    /// <returns>The tiles it newly occupies.</returns>
+    public IList<Tile> AddOccupation(Entity entity)
+    {
+        Pathfinding.ClearCache();
+
+        var occupied = Grid.AddOccupation(entity);
+        if (entity is Structure structure)
+            foreach (var player in occupied.SelectMany(tile => tile.PlayersSeeing).Distinct().ToList())
+                _seenStructures.Add((player, structure));
+
+        var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.PrimaryPosition, entity.Size,
+            entity.Player.Team, entity is Unit { IsOnHighGround: true }, entity.CanBeMovedThroughAt,
+            entity.AllowsConnectionBetweenPoints);
+        Pathfinding.AddOrUpdateEntity(pathfindingEntity);
+        Pathfinding.UpdateAround(entity.InstanceId);
+
+        return occupied;
+    }
+
+    /// <summary>
+    /// The entity leaves its tiles and pathfinding.
+    /// </summary>
+    /// <returns>The tiles it occupied.</returns>
+    public IList<Tile> RemoveOccupation(Entity entity)
+    {
+        var tiles = Grid.RemoveOccupation(entity);
+        if (entity is Structure structure)
+            _seenStructures.RemoveWhere(seen => seen.Structure.Equals(structure));
+
+        Pathfinding.RemoveEntity(entity.InstanceId);
+        Pathfinding.ClearCache();
+
+        return tiles;
+    }
+
+    /// <summary>
+    /// The provider's high ground (on its owner) is added: high ground tiles exist for its positions and pathfinding
+    /// can reach them.
+    /// </summary>
+    public void AddHighGround(HighGroundProvider provider)
+    {
+        foreach (var position in provider.FlattenedPositions.Keys)
+            Grid.EnsureHighGroundTile(position);
+
+        Pathfinding.ClearCache();
+        var entityId = provider.Owner.InstanceId;
+        if (provider is Ascendable)
+            Pathfinding.AddAscendableHighGround(entityId, provider.LeveledPositionsWithoutSpriteOffset);
+        else
+            Pathfinding.AddHighGround(entityId, provider.FlattenedPositionsWithoutSpriteOffset);
+        Pathfinding.UpdateAround(entityId);
+
+        HighGroundUpdated(provider, true);
+    }
+
+    public void RemoveHighGround(HighGroundProvider provider)
+    {
+        Pathfinding.ClearCache();
+        var entityId = provider.Owner.InstanceId;
+        if (provider is Ascendable)
+            Pathfinding.RemoveAscendableHighGround(entityId);
+        else
+            Pathfinding.RemoveHighGround(entityId);
+        Pathfinding.UpdateAround(entityId);
+
+        HighGroundUpdated(provider, false);
+    }
+
+    /// <summary>
+    /// Moves a unit along a path of pathfinding points (as its owner chose them): it sees along the path, leaves its
+    /// tiles, moves (<see cref="Unit.Move"/>), occupies its new tiles and is reported as moved.
+    /// </summary>
+    public float MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view)
+    {
+        var path = pathPointIds
+            .Select(id => Pathfinding.GetPointById(id, unit.Player.Team, unit.Size.X))
+            .ToList();
+
+        AddVision(unit, Grid.GetDilated(path, unit.Size.X).Select(tile => tile.Position), view);
+
+        view.HideOccupation(unit, RemoveOccupation(unit));
+
+        var tiles = path.Select(Grid.GetTile).OfType<Tile>().ToList();
+        var movementSpent = unit.Move(tiles);
+        view.ShowMove(unit, tiles);
+
+        view.ShowOccupation(unit, AddOccupation(unit));
+
+        unit.CompleteMove(movementSpent);
+        return movementSpent;
+    }
+
+    /// <summary>
+    /// Vision is seen anew: every tile is hidden, then each actor (in the given order) reveals what it sees.
+    /// </summary>
+    public void UpdateVision(IEnumerable<Actor> actors, IMapView view)
+    {
+        var hidden = new List<Tile>();
+        Grid.ClearVision(hidden.Add);
+        view.HideVision(hidden);
+
+        foreach (var actor in actors)
+            AddVision(actor, null, view);
+    }
+
+    /// <summary>
+    /// The actor reveals what it sees to its player (also along the path it moves on, if given); see
+    /// <see cref="Actor.GetVision"/>.
+    /// </summary>
+    public void AddVision(Actor actor, IEnumerable<Vector2Int>? alongPath, IMapView view)
+    {
+        if (actor.GetVision(alongPath) is not { } vision)
+            return;
+
+        var revealed = new List<Tile>();
+        Grid.AddVision(vision.From, vision.Range, actor.Player, _options.UseLineOfSight, revealed.Add);
+        foreach (var structure in revealed.SelectMany(tile => tile.Occupants).OfType<Structure>().ToList())
+            _seenStructures.Add((actor.Player, structure));
+        view.ShowVision(actor.Player, revealed);
+    }
+
+    private void OnPathfindingPointAdded(Point point)
+    {
+        if (point.IsHighGround)
+            Grid.OnHighGroundPointCreated(point);
+    }
+
+    private void OnPathfindingPointRemoved(Point point)
+    {
+        if (point.IsHighGround)
+            Grid.OnHighGroundPointRemoved(point);
+    }
+}
