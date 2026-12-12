@@ -190,7 +190,7 @@ part.
 ### E. Entities, placement and building
 | ID | Step | Coverage |
 |---|---|---|
-| E1 | Starting entities in their start areas, facing the map centre, not overlapping, complete with full vitals and working passives ; each player in a different starting area (#45, #62, #64, #68, #74, #85, #87) | S+M, **P3** ✔, **P4** ✔ (`PlacementAndBuildingScenarios`; a multi-tile entity can reach past its start area, section 3) |
+| E1 | Starting entities in their start areas, facing the map centre, not overlapping, complete with full vitals and working passives ; each player in a different starting area (#45, #62, #64, #68, #74, #85, #87) | S+M, **P3** ✔, **P4** ✔ (`PlacementAndBuildingScenarios`: they grow around the start area and may reach past it, as intended) |
 | E2 | Placement preview: valid inside the build area on free visible tiles, invalid on units/mountains/outside; rotate; repeat; confirming outside the area is refused and keeps placing, nothing paid; cancel (#24, #35, #45, #46, #76) | S (validity, rotation, confirm, cancel: `PlacementAndBuildingScenarios`); green/red tint, cursor and keys: U |
 | E3 | A candidate is placed after the planning phase and the other player sees it at the same place and rotation (#24, #45, #64, #68) | S+M (visibility query, **P9** ✔: `PlacementAndBuildingScenarios`) |
 | E4 | Entities without a cost are complete at once (#24, #64) | S (`PlacementAndBuildingScenarios`: without a build time; a selection without any cost can't be built, section 3) |
@@ -318,11 +318,10 @@ Found by the resources and research scenarios (milestone 4, D pack):
 - Starting entities that cannot be placed (e.g. a mine without a material tile nearby) are silently left out (after
   `StartingPlacement.MaxPlacementRadius`); scenarios list structures with placement rules first and assert them.
 
-Found by the placement and building scenarios (milestone 4, E pack; to decide, not changed):
-- **Starting entities can reach past their start area:** starting placement tries positions of the start area (the
-  farthest from the map centre first) for the entity's primary position only, so a multi-tile entity can extend
-  outside the area (the test core, 2×2, at the area's corner covered tiles beyond it). The real Citadel is 4×3.
-  Decide whether start areas must contain whole footprints.
+Found by the placement and building scenarios (milestone 4, E pack; not changed):
+- **Starting entities may reach past their start area, as intended** (decided by the user, 2026-12-12): starting
+  placement grows the entities around the start area (positions of the area first, then rings around a seed), it
+  doesn't fit them inside it. E1 checks that each entity is nearest to its own player's area.
 - **A selection without any cost can't be built:** an entity without a cost has no build progress, and the build
   ability refuses it ("This entity cannot be built!"). No real content has such a selection (every selection costs
   something); entities with only a consumable cost complete at once, as intended.

@@ -35,7 +35,7 @@ public class PlacementAndBuildingScenarios
     private static Player B => CoreTestData.Uee;
 
     [Fact]
-    public void E1_StartingEntities_ShouldBeInTheirPlayersStartArea_FacingTheCentre_NotOverlapping_AndComplete()
+    public void E1_StartingEntities_ShouldGrowAroundTheirPlayersStartArea_FacingTheCentre_NotOverlapping_AndComplete()
     {
         var session = Scenario().Start();
 
@@ -43,13 +43,16 @@ public class PlacementAndBuildingScenarios
         {
             var map = peer.Game.Map!;
             map.StartingAreas[A.StableId].Should().NotBe(map.StartingAreas[B.StableId]);
+            var centres = map.StartingAreas.ToDictionary(pair => pair.Key,
+                pair => StartingPlacement.AreaCenter(pair.Value));
             var occupied = new HashSet<Vector2Int>();
             foreach (var entity in peer.Game.Entities.All.OfType<Actor>())
             {
+                // Placement grows the entities around the start area (they may reach past it), so each is nearest
+                // to its own player's area
                 var area = map.StartingAreas[entity.Player.StableId];
-                var areaPositions = area.ToList();
-                areaPositions.Should().Contain(entity.PrimaryPosition,
-                    $"{entity.Blueprint.Id} starts in its player's start area");
+                centres.MinBy(pair => Distance(entity.PrimaryPosition, pair.Value)).Key
+                    .Should().Be(entity.Player.StableId, $"{entity.Blueprint.Id} grows around its player's start area");
                 entity.OccupyingPositions.Should().OnlyContain(position => occupied.Add(position), "nothing overlaps");
                 entity.Lifecycle.IsCompleted.Should().BeTrue();
                 entity.Stats.Health!.CurrentAmount.Should().Be(entity.Stats.Health.MaxAmount);
@@ -393,6 +396,9 @@ public class PlacementAndBuildingScenarios
         ......11
         ......11
         """;
+
+    private static float Distance(Vector2Int position, (float X, float Y) point)
+        => MathF.Sqrt(MathF.Pow(position.X - point.X, 2) + MathF.Pow(position.Y - point.Y, 2));
 
     private static IList<Build> Builders(Peer peer) => peer.Game.Entities.All.OfType<Actor>()
         .Where(actor => actor.Player.Equals(peer.Player) && actor.Blueprint.Id.Equals(Builder))
