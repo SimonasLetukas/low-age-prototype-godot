@@ -49,10 +49,10 @@ public class BlueprintSmokeScenarios
 
         foreach (var peer in session.Peers)
         {
-            Stockpile(peer, A, Material).Should().Be(17);
-            Stockpile(peer, B, Material).Should().Be(17);
-            Stockpile(peer, A, Storage).Should().Be(20, "the leader's stash");
-            Stockpile(peer, A, Weapons).Should().Be(4, "the starting bonus, stored in the stash");
+            Play.Stockpile(peer, A, Material).Should().Be(17);
+            Play.Stockpile(peer, B, Material).Should().Be(17);
+            Play.Stockpile(peer, A, Storage).Should().Be(20, "the leader's stash");
+            Play.Stockpile(peer, A, Weapons).Should().Be(4, "the starting bonus, stored in the stash");
         }
 
         var smite = (Target)Play.Own(peerA, Fighter).GetAbility(Smite)!;
@@ -100,10 +100,10 @@ public class BlueprintSmokeScenarios
         foreach (var peer in session.Peers)
             Mines(peer).Should().ContainSingle().Which.Lifecycle.IsCompleted.Should().BeTrue();
 
-        var weapons = Stockpile(peerA, A, Weapons);
+        var weapons = Play.Stockpile(peerA, A, Weapons);
         Play.Turn(session);
         foreach (var peer in session.Peers)
-            Stockpile(peer, A, Weapons).Should().BeGreaterThan(weapons, "the mine produces weapons each turn");
+            Play.Stockpile(peer, A, Weapons).Should().BeGreaterThan(weapons, "the mine produces weapons each turn");
     }
 
     [Fact]
@@ -154,11 +154,6 @@ public class BlueprintSmokeScenarios
             leader.Stats.Health!.CurrentAmount.Should().Be(14, "the plague dealt 1 at the action phase's start");
         }
     }
-
-    private static int Stockpile(LowAgeRunner.Peer peer, Player player, ResourceId resource)
-        => peer.Game.Resources.GetCurrentPlayerStockpile(player)
-            .Where(payment => payment.Resource.Equals(resource))
-            .Sum(payment => payment.Amount);
 
     private static IEnumerable<Structure> Mines(LowAgeRunner.Peer peer) => peer.Game.Entities.All
         .OfType<Structure>()

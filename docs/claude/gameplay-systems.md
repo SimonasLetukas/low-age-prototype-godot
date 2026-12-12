@@ -109,7 +109,9 @@ placement validation, the description text and the `Updated`/`Completed` events.
 - `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
   `ResourceCondition`, `TileCondition`, `MaskCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
   `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent: `Validate(...).With(targets).With(history,
-  resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`).
+  resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`). Not evaluated yet: `EntityCondition` (fails as
+  an unknown condition, so e.g. the Ballista's "placed onto a Watchtower or Bastion" never passes) and `MaskCondition`
+  (always passes).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities and resources once its behaviour listens (`TriggerHandler.Listen`). Events: `OriginIsDestroyed`,
   `EntityIsAttacked`, `EntityStartedActionPhase`, `PlayerResourcesStockpileUpdated`, ... (see `data/Domain/Logic/Event.cs`).

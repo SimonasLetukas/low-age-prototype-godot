@@ -23,6 +23,18 @@ public sealed class TargetRequest : IActiveAbilityRequest
     public bool UseConsumableResources { get; init; } = true;
     public required Tile? Tile { get; init; }
     public required Entity? Entity { get; init; }
+
+    /// <summary>
+    /// The targeted entity's id: the <see cref="Entity"/>'s, or a request made from a focus whose target is gone
+    /// (destroyed) still names it, so the focus can be found.
+    /// </summary>
+    public Guid? EntityId
+    {
+        get => _entityId ?? Entity?.InstanceId;
+        init => _entityId = value;
+    }
+
+    private readonly Guid? _entityId;
 }
 
 public sealed class BuildRequest : IActiveAbilityRequest

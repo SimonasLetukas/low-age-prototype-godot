@@ -116,7 +116,7 @@ id): core (the game is lost when it is destroyed; research), builder, fighter; m
 entities: archer (targeted damage: flat with a bonus against armoured, health-scaled, a special damage type), brute
 (size 2, armoured and shielded, interception), hall (multi-tile, walkable area, production), tower (high ground with a
 closing ascendable path), mine (on a material tile, helper limit, income with a cost and diminishing return), shrine
-(morale income, placed onto a mine), marker (no cost).
+(morale income), marker (no cost).
 
 ### 1.2 Maps
 
@@ -179,13 +179,13 @@ part.
 ### D. Resources and research
 | ID | Step | Coverage |
 |---|---|---|
-| D1 | Starting bonus per faction (Revelators 17 scraps + 4 melee weapons, UEE 17 scraps) (#19) | S (test factions' bonuses) |
-| D2 | Payments, refunds on cancel, "Not enough resources" (#17, #19, #30, #40, #41, #44, #56, #58) | S |
-| D3 | Income each planning phase (cost, diminishing return), stops with the provider; "Currently paid" (#17, #19, #29, #39, #44, #48, #49, #66, #67, #71, #74) | S (amounts); the description text: U |
-| D4 | Income effects and player modifications (e.g. UEE positive Faith → +1 initiative) (#22, #26, #37, #66) | S (faction resource concept) |
-| D5 | Resource panel tooltips (stockpile, income, storage) (#16, #44) | S for the values; tooltips: U |
-| D6 | Research is per player, completes on every client and its effect applies (#19, #58, #61) | S+M |
-| D7 | Research tooltips; greyed-out items; research toggle (#58, #77) | S (availability; the research option **P10**); tooltip and grey look: U |
+| D1 | Starting bonus per faction (Revelators 17 scraps + 4 melee weapons, UEE 17 scraps) (#19) | S (test factions' bonuses) (`ResourceAndResearchScenarios`) |
+| D2 | Payments, refunds on cancel, "Not enough resources" (#17, #19, #30, #40, #41, #44, #56, #58) | S (`ResourceAndResearchScenarios`) |
+| D3 | Income each planning phase (cost, diminishing return), stops with the provider; "Currently paid" (#17, #19, #29, #39, #44, #48, #49, #66, #67, #71, #74) | S (amounts: `ResourceAndResearchScenarios`); the description text: U |
+| D4 | Income effects and player modifications (e.g. UEE positive Faith → +1 initiative) (#22, #26, #37, #66) | S (faction resource concept) (`ResourceAndResearchScenarios`) |
+| D5 | Resource panel tooltips (stockpile, income, storage) (#16, #44) | S for the values (`ResourceAndResearchScenarios`); tooltips: U |
+| D6 | Research is per player, completes on every client and its effect applies (#19, #58, #61) | S+M (`ResourceAndResearchScenarios`) |
+| D7 | Research tooltips; greyed-out items; research toggle (#58, #77) | S (availability, the research option **P10** ✔: `ResourceAndResearchScenarios`; pins that an item needing research is never selectable while research is played, even once researched, as kept in #77); tooltip and grey look: U |
 
 ### E. Entities, placement and building
 | ID | Step | Coverage |
@@ -244,6 +244,7 @@ part.
 | H12 | Selections and missing research (#77) | S (values); grey look: U |
 | H13 | Entity panel: research requirement text, activate/cancel buttons (#16, #30) | S (`CanUse`, missing research); panel: U |
 | H14 | A destroyed actor's planned activations are cancelled (#41, #61) | S |
+| H15 | A targeted ability whose target is destroyed (e.g. by itself) is not executed again; peers keep the same action economy (found and fixed by the D pack) | S+M (`AbilityScenarios`) |
 
 ### I. Behaviours
 | ID | Step | Coverage |
@@ -300,6 +301,18 @@ is meant to come from the high ground's collision effect (`HighGround.OnCollisio
 ground search), and collision effects were never implemented (confirmed by the user, 2026-12-12), so units on high
 ground don't get the buff. A content feature to implement, not a migration gap; F4's buff part waits for it.
 
+Found by the resources and research scenarios (milestone 4, D pack):
+- **Fixed:** a target ability whose target entity was destroyed (e.g. by the ability itself) kept its focus: the cancel
+  at the end of the action phase rebuilt the request from the focus, found no entity and so no focus. The owner's peer
+  sent the execution again every following turn, and every other peer took the actor's ability action again (peers
+  diverged, e.g. ability actions -1 against 0). Long-standing (the lookup dates from March 2026, before the core
+  migration); a request rebuilt from a focus now keeps the target's id.
+- **Not implemented:** entity conditions (`EntityCondition`, e.g. "placed onto a Watchtower or Bastion" for the
+  Ballista's assembling) are not evaluated by the core's `ValidationHandler` ("Unknown condition flag", so always
+  invalid). The test shrine therefore has no placement rule; E's placement-onto-an-entity step waits for it.
+- Starting entities that cannot be placed (e.g. a mine without a material tile nearby) are silently left out (after
+  `StartingPlacement.MaxPlacementRadius`); scenarios list structures with placement rules first and assert them.
+
 ## 4. Not coverable by the runner (to review)
 
 A step lands here only when it is truly UI or tooling. A step the runner cannot play because its rules still live in
@@ -350,7 +363,7 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    while loading); `SaveReplayScenarios` checks each curated save against its baseline and that every player's
    replay ends in the same shared state. All 20 saves matched the baselines on the first run, so the core alone
    reproduces what the Godot game does with them.
-4. **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D),
+4. **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D ✔),
    placement/building (E), movement/map/vision (F), combat incl. metrics (G), abilities (H, incl. H11 through its
    concepts), behaviours (I), game end (J).
 5. **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no

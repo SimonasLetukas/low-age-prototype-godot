@@ -44,6 +44,18 @@ public static class Play
         => peer.Game.Entities.All.OfType<T>().Single(entity => entity.Player.Equals(owner)
                                                                && entity.Blueprint.Id.Equals(blueprint));
 
+    /// <summary>How much of the resource the player has stockpiled, as the peer sees it.</summary>
+    public static int Stockpile(Peer peer, Player player, ResourceId resource)
+        => peer.Game.Resources.GetCurrentPlayerStockpile(player)
+            .Where(payment => payment.Resource.Equals(resource))
+            .Sum(payment => payment.Amount);
+
+    /// <summary>The player's maximum income of the resource per planning phase, as the peer sees it.</summary>
+    public static int MaximumIncome(Peer peer, Player player, ResourceId resource)
+        => peer.Game.Resources.GetMaximumPlayerIncome(player)
+            .Where(payment => payment.Resource.Equals(resource))
+            .Sum(payment => payment.Amount);
+
     /// <summary>The peer's own entity of the blueprint.</summary>
     public static Actor Own(Peer peer, EntityId blueprint) => EntityOf<Actor>(peer, peer.Player, blueprint);
 }

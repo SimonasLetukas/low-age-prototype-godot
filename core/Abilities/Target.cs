@@ -78,7 +78,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
 
     public override void CancelActivation(TargetRequest request)
     {
-        var focus = FocusQueue.FirstOrDefault(f => Equals(f.TargetEntity, request.Entity?.InstanceId)
+        var focus = FocusQueue.FirstOrDefault(f => Equals(f.TargetEntity, request.EntityId)
                                                    && Equals(f.TargetTile, request.Tile?.Point));
         if (focus is not null)
         {
@@ -178,7 +178,8 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             IsRequeued = forRequeue,
             UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any(),
             Tile = tile,
-            Entity = entity
+            Entity = entity,
+            EntityId = focus.TargetEntity
         };
     }
 

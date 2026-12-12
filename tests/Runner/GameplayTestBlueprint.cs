@@ -162,7 +162,7 @@ public static class GameplayTestBlueprint
         // Income on a material tile, with a helper limit
         new(Mine, "Mine", "", "", Vector2Int.Zero, StructureStats(20, 2), FactionId.Revelators,
             [ActorAttribute.Structure], [MineBuilding, Yield], size: new Vector2Int(1, 1)),
-        // Faction resource income, placed onto a mine
+        // Faction resource income (placing it onto a mine waits for entity conditions, see the runner plan)
         new(Shrine, "Shrine", "", "", Vector2Int.Zero, StructureStats(20, 2), FactionId.Uee,
             [ActorAttribute.Structure], [ShrineBuilding, Devotion], size: new Vector2Int(1, 1)),
         // Without a cost and without a build progress: complete at once
@@ -179,7 +179,7 @@ public static class GameplayTestBlueprint
         new Data.Build(Construct, "Construct", "", "", new Circle(2), false,
         [
             new Selection<EntityId>(Mine, cost: [new Payment(Material, 4), new Payment(Essence, 20)]),
-            new Selection<EntityId>(Hall, cost: [new Payment(Material, 10), new Payment(Essence, 40)]),
+            new Selection<EntityId>(Hall, cost: [new Payment(Material, 10), new Payment(Essence, 30)]),
             new Selection<EntityId>(Tower, cost: [new Payment(Material, 8), new Payment(Essence, 30)],
                 researchNeeded: [Masonry]),
             new Selection<EntityId>(Shrine, cost: [new Payment(Material, 5), new Payment(Essence, 20)]),
@@ -389,10 +389,7 @@ public static class GameplayTestBlueprint
             OnLowGroundUnoccupied(), new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)]),
             new Data.Validator([new TileCondition(ConditionFlag.Exists, TileId.Scraps)])
         ], maximumHelpers: 2),
-        new Data.Buildable(ShrineBuildable, "", "", "",
-        [
-            new Data.Validator([new EntityCondition(ConditionFlag.Exists, Mine)])
-        ])
+        new Data.Buildable(ShrineBuildable, "", "", "", [])
     ];
 
     #endregion
