@@ -32,6 +32,38 @@ public static class Play
         throw new InvalidOperationException("The action phase didn't end.");
     }
 
+    /// <summary>
+    /// The action phase is played until the actor is in action (each actor before it ends its action), within this
+    /// turn and the next ones.
+    /// </summary>
+    public static void UntilInAction(Session session, Actor actor)
+    {
+        for (var actions = 0; actions < 100; actions++)
+        {
+            var game = session.Peers[0].Game;
+            if (game.Turns.CurrentPhase.Equals(TurnPhase.Planning))
+            {
+                EndPlanningPhase(session);
+                continue;
+            }
+
+            if (game.Turns.ActorInAction is { } inAction && inAction.Equals(actor))
+                return;
+
+            session.Peer(game.Turns.ActorInAction!.Player).LocalPlayer.EndTurn();
+            session.Run();
+        }
+
+        throw new InvalidOperationException($"{actor.Blueprint.Id} never got in action.");
+    }
+
+    /// <summary>The actor's owner ends its action.</summary>
+    public static void EndTurnOf(Session session, Actor actor)
+    {
+        session.Peer(actor.Player).LocalPlayer.EndTurn();
+        session.Run();
+    }
+
     /// <summary>The planning phase ends and the action phase is played out (the next planning phase starts).</summary>
     public static void Turn(Session session)
     {

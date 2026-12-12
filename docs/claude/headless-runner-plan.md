@@ -205,15 +205,15 @@ part.
 ### F. Movement, map, vision and high ground
 | ID | Step | Coverage |
 |---|---|---|
-| F1 | Move cost (diagonals, terrain), remaining movement, moving while ≥ 1 left, restored next phase, new units start with full movement, structures can't move, same tile and movement on every client (#11, #33, #42, #66, #72) | S+M |
-| F2 | Move targets for size 1 and larger units around enemies and structures; occupied tiles refused; "outside of the available movement range"; "Can't move!" (#17, #46, #72, #78) | S; overlay drawing: U |
-| F3 | Pass through allies, not enemies; structures block except their walkable areas (#47, #52) | S |
-| F4 | High ground and ascendables (rotated), closing ascendables block enemies, High Ground Buff (+1 range and vision), targetable high-ground tiles (#22, #29, #35, #42, #47, #52, #67) | S; the High Ground Buff once collision effects are implemented (never were, section 3); elevation look: U |
-| F5 | Destroying a high-ground structure drops units (half max vitals as pure damage), frees tiles, updates pathfinding (#38, #46, #47, #50, #52, #71, #74) | S |
-| F6 | Vision: around own entities, along paths, enemies appear and hide; seen anew at the action phase start and after each action; line of sight option ; a seen enemy structure stays shown (#35, #46, #53, #65, #83) | S (tile and entity visibility per player, **P9**; the line of sight option **P10**); fog drawing: U |
-| F7 | A moving selected unit is deselected; move animation; the other client sees it arrive (#53, #54) | S+M for arrival; deselection and animation: U |
-| F8 | Reach preview when hovering an enemy unit (#70, #78, #81) | S (**P12** ✔: `Movement.GetReach`); drawing: U |
-| F9 | Circle and line areas highlight the same tiles (#35) | S (shape positions) |
+| F1 | Move cost (diagonals, terrain), remaining movement, moving while ≥ 1 left, restored next phase, new units start with full movement, structures can't move, same tile and movement on every client (#11, #33, #42, #66, #72) | S+M (`MovementAndVisionScenarios`; structures can't move by type: only units get move requests) |
+| F2 | Move targets for size 1 and larger units around enemies and structures; occupied tiles refused; "outside of the available movement range"; "Can't move!" (#17, #46, #72, #78) | S (`MovementAndVisionScenarios`); overlay drawing: U |
+| F3 | Pass through allies, not enemies; structures block except their walkable areas (#47, #52) | S (`MovementAndVisionScenarios`; walkable areas: E5) |
+| F4 | High ground and ascendables (rotated), closing ascendables block enemies, High Ground Buff (+1 range and vision), targetable high-ground tiles (#22, #29, #35, #42, #47, #52, #67) | S (climbing by the path, closed for enemies: `MovementAndVisionScenarios`); the High Ground Buff once collision effects are implemented (never were, section 3); elevation look: U |
+| F5 | Destroying a high-ground structure drops units (half max vitals as pure damage), frees tiles, updates pathfinding (#38, #46, #47, #50, #52, #71, #74) | S (`MovementAndVisionScenarios`: the fall, half the maximum health as pure damage, the tile below) |
+| F6 | Vision: around own entities, along paths, enemies appear and hide; seen anew at the action phase start and after each action; line of sight option ; a seen enemy structure stays shown (#35, #46, #53, #65, #83) | S (tile and entity visibility per player, **P9** ✔; the line of sight option **P10** ✔: `MovementAndVisionScenarios`); fog drawing: U |
+| F7 | A moving selected unit is deselected; move animation; the other client sees it arrive (#53, #54) | S+M for arrival (`MovementAndVisionScenarios`, F1); deselection and animation: U |
+| F8 | Reach preview when hovering an enemy unit (#70, #78, #81) | S (**P12** ✔: `Movement.GetReach`, `MovementAndVisionScenarios`); drawing: U |
+| F9 | Circle and line areas highlight the same tiles (#35) | S (shape positions: `IShapeExtensionsTests`) |
 
 ### G. Combat and damage
 | ID | Step | Coverage |
@@ -382,7 +382,7 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    replay ends in the same shared state. All 20 saves matched the baselines on the first run, so the core alone
    reproduces what the Godot game does with them.
 4. **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D ✔),
-   placement/building (E ✔), movement/map/vision (F), combat incl. metrics (G), abilities (H, incl. H11 through its
+   placement/building (E ✔), movement/map/vision (F ✔), combat incl. metrics (G), abilities (H, incl. H11 through its
    concepts), behaviours (I), game end (J).
 5. **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no
    exceptions, peers consistent, own save replays to the same shared state, games progress, reach combat and end).
