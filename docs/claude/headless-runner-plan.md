@@ -263,8 +263,8 @@ part.
 ### J. Game end
 | ID | Step | Coverage |
 |---|---|---|
-| J1 | A player loses (key structure, *All for One*): their entities are destroyed, the game ends on every client, replays to the same result ; then the game is over: further commands are refused (#37, #38, #51, #54, #63, #72, #80, #82) | S+M, R for the loss; the game's end: S (**P11** ✔: `Defeat.IsGameOver`); map reveal and end panel: U |
-| J2 | Enemy units entering/leaving vision appear in/disappear from the initiative panel (#51) | S (visibility, **P9**); panel: U |
+| J1 | A player loses (key structure, *All for One*): their entities are destroyed, the game ends on every client, replays to the same result ; then the game is over: further commands are refused (#37, #38, #51, #54, #63, #72, #80, #82) | S+M, R for the loss (`GameEndScenarios`: the leader's death, commands refused, its save replays to the same end from every perspective; the key structure: `BlueprintSmokeScenarios`); the game's end: S (**P11** ✔: `Defeat.IsGameOver`); map reveal and end panel: U |
+| J2 | Enemy units entering/leaving vision appear in/disappear from the initiative panel (#51) | S (visibility, **P9** ✔: `MovementAndVisionScenarios` F6); panel: U |
 
 ## 3. Prerequisites: gaps to close first (missing migration or runner pieces)
 
@@ -403,9 +403,10 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    while loading); `SaveReplayScenarios` checks each curated save against its baseline and that every player's
    replay ends in the same shared state. All 20 saves matched the baselines on the first run, so the core alone
    reproduces what the Godot game does with them.
-4. **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D ✔),
+4. ✔ **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D ✔),
    placement/building (E ✔), movement/map/vision (F ✔), combat incl. metrics (G ✔), abilities (H ✔, incl. H11 through its
-   concepts), behaviours (I ✔), game end (J).
+   concepts), behaviours (I ✔), game end (J ✔). Built in PRs #93 and #95–#100, one per section; the coverage column of
+   each item names its scenario class, and the few remaining steps are listed there as "still to add".
 5. **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no
    exceptions, peers consistent, own save replays to the same shared state, games progress, reach combat and end).
    It skips abilities the core doesn't implement yet (`Toggle`, e.g. Barricade's *Decompose*, throws).
