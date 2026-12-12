@@ -1,6 +1,5 @@
 using FluentAssertions;
 using LowAgeCommon;
-using LowAgeData.Domain.Common;
 
 namespace LowAgeTests.Core;
 
@@ -154,6 +153,6 @@ public class TurnFlowTests
         public string Name { get; } = name;
         public Guid InstanceId { get; } = Guid.NewGuid();
         public Player Player { get; } = CoreTestData.CreatePlayer(playerStableId, 
-            LowAgeData.Domain.Factions.FactionId.Uee);
+            Data.FactionId.Uee);
     }
 }

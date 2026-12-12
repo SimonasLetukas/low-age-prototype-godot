@@ -14,13 +14,17 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests:
    `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
-   Baseline (2026-12-09): 218 passed, 0 failed. Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
+   Baseline (2026-12-12): 526 passed, 0 failed (incl. the 40 `SaveReplayScenarios`, ~30 s). Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
+   This includes the **headless runner scenarios** (whole games of every peer without Godot, with the consistency
+   check): report them on their own with
+   `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName~LowAgeTests.Runner"` (a
+   `PeersDivergedException` means the peers' states differed: a desync, never "flaky").
 4. Godot-hosted tests (if you touched code those tests cover, or Godot-dependent tests):
    ```powershell
    dotnet build tests/LowAgeTests.csproj -nologo -v q
    & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll"
    ```
-   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-09: 249 passed,
+   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-12: 557 passed,
    0 failed). Ignore leak errors printed at exit. Run long commands in the background if they may exceed 2 minutes.
 5. Save replay regression check (whenever game rules, entities, abilities, turns, resources or loading changed —
    i.e. almost always; run in the background, takes a few minutes):
@@ -32,4 +36,11 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    differences in the PR; otherwise it's a regression — fix it. Never update baselines just to make the check pass.
 6. Self-review the diff: no Godot signals added in inner layers, every `+=` has a `-=`, no `System.Random`, no
    leftover files (`*.orig`, temp, commented-out experiments), docs/diagrams updated if a process changed.
-7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done").
+7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done"), and run the
+   scenario coverage check for them (step 5 there: each step's item in the headless runner plan's catalogue). For each
+   step the runner can play (S, S+M), write its scenario test in `tests/Runner` (named after the catalogue ID, on the
+   gameplay test blueprint; extend the blueprint when a concept is missing) instead of leaving it manual only. For
+   each step it cannot play yet, check whether game logic behind it still lives in the engine layer and migrate that
+   to the core whenever possible (behaviour-preserving, baselines matching), then write the scenario; if that is too
+   big for the change, record it as a follow-up in the plan (section 3) and tell the user. Only true UI stays manual.
+8. If the change bumped `Save.CurrentGameVersion`, tag the bumping commit `vX.Y.Z` and push the tag (CLAUDE.md, rule 4).

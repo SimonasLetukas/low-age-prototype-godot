@@ -15,4 +15,12 @@ public interface IMapQueries
     Tiles.TileInstance? GetTile(Vector2Int at, bool isHighGround);
     Tiles.TileInstance? GetTile(Point point);
     ICollection<Tiles.TileInstance> RevealedTilesByAllPlayers { get; }
+    
+    /// <summary>
+    /// The game's core tiles (occupation, vision, high ground); the tile instances above are views of them.
+    /// </summary>
+    TileGrid Grid { get; }
+
+    /// <summary>The game's core map (tiles and pathfinding).</summary>
+    GameMap GameMap { get; }
 }

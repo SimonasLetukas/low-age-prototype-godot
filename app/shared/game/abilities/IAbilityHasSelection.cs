@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using LowAgeCommon;
-using LowAgeData.Domain.Common;
 
 /// <summary>
 /// Identifies abilities that should open a selection menu when pressed.
