@@ -182,7 +182,8 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Hall, cost: [new Payment(Material, 10), new Payment(Essence, 30)]),
             new Selection<EntityId>(Tower, cost: [new Payment(Material, 8), new Payment(Essence, 30)],
                 researchNeeded: [Masonry]),
-            new Selection<EntityId>(Shrine, cost: [new Payment(Material, 5), new Payment(Essence, 20)]),
+            new Selection<EntityId>(Shrine, cost: [new Payment(Material, 5), new Payment(Essence, 20)],
+                grayOutIfAlreadyExists: true),
             new Selection<EntityId>(Marker)
         ], casterConsumesAction: true, canHelp: true, helpEfficiency: 0.5f),
         new Data.Build(Train, "Train", "", "", new MapShape(), true,

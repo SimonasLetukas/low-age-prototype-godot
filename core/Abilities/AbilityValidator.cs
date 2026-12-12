@@ -82,6 +82,18 @@ public sealed class AbilityValidator
         }
     }
 
+    /// <summary>A selection item that greys out once it exists can be chosen only while it does not.</summary>
+    public sealed class SelectionDoesNotExistYet : IAbilityValidatorItem
+    {
+        public required bool GreyedOutIfAlreadyExists { get; init; }
+        public required bool AlreadyExists { get; init; }
+        public required bool IsRequeued { get; init; }
+
+        public ValidationResult Validate() => GreyedOutIfAlreadyExists && AlreadyExists && IsRequeued is false
+            ? ValidationResult.Invalid("This already exists.")
+            : ValidationResult.Valid;
+    }
+
     public sealed class PlayerHasResearch : IAbilityValidatorItem
     {
         public required Player Player { get; init; }

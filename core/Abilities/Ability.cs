@@ -51,6 +51,19 @@ public class Ability : IClassFromBlueprint<Data.Ability>
         return Blueprint.ResearchNeeded.Where(research => acquired.Contains(research) is false).ToList();
     }
 
+    /// <summary>
+    /// The research a selection item needs that the owner's player does not have yet, while research is played
+    /// (without research every item is available).
+    /// </summary>
+    public IList<ResearchId> MissingResearchFor<T>(Selection<T> item) where T : LowAgeCommon.Id
+    {
+        if (Services.Options.ResearchEnabled is false)
+            return [];
+
+        var acquired = Services.Research.GetResearchByPlayer(Owner.Player);
+        return item.ResearchNeeded.Where(research => acquired.Contains(research) is false).ToList();
+    }
+
     /// <summary>Cancels every activation (abilities that are not activated have none).</summary>
     public virtual void CancelActivations()
     {

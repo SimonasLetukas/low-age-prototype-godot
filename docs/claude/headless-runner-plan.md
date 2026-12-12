@@ -185,7 +185,7 @@ part.
 | D4 | Income effects and player modifications (e.g. UEE positive Faith → +1 initiative) (#22, #26, #37, #66) | S (faction resource concept) (`ResourceAndResearchScenarios`) |
 | D5 | Resource panel tooltips (stockpile, income, storage) (#16, #44) | S for the values (`ResourceAndResearchScenarios`); tooltips: U |
 | D6 | Research is per player, completes on every client and its effect applies (#19, #58, #61) | S+M (`ResourceAndResearchScenarios`) |
-| D7 | Research tooltips; greyed-out items; research toggle (#58, #77) | S (availability, the research option **P10** ✔: `ResourceAndResearchScenarios`; pins that an item needing research is never selectable while research is played, even once researched, as kept in #77); tooltip and grey look: U |
+| D7 | Research tooltips; greyed-out items; research toggle (#58, #77) | S (availability, the research option **P10** ✔: `ResourceAndResearchScenarios`: locked while research is played until researched, refused when activated anyway; a build item greying out once it exists is locked only while the player has one; fixed in #94); tooltip and grey look: U |
 
 ### E. Entities, placement and building
 | ID | Step | Coverage |
@@ -310,6 +310,11 @@ Found by the resources and research scenarios (milestone 4, D pack):
 - **Not implemented:** entity conditions (`EntityCondition`, e.g. "placed onto a Watchtower or Bastion" for the
   Ballista's assembling) are not evaluated by the core's `ValidationHandler` ("Unknown condition flag", so always
   invalid). The test shrine therefore has no placement rule; E's placement-onto-an-entity step waits for it.
+- **Fixed (#94):** while research was played, a selection item needing research was never selectable, even once
+  researched (the rule only asked whether the item needs research), and activating it anyway wasn't refused (only
+  the ability's own research was checked). A build item greying out once it exists was never selectable at all. Both
+  dated from the first selection UI (January 2024, before research). Now: locked until the player has the research,
+  refused at activation; greyed out only while the player has one.
 - Starting entities that cannot be placed (e.g. a mine without a material tile nearby) are silently left out (after
   `StartingPlacement.MaxPlacementRadius`); scenarios list structures with placement rules first and assert them.
 

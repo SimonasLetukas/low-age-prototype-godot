@@ -11,16 +11,21 @@ public class Research : ActiveAbility<ResearchRequest, ResearchFocus>, IClassFro
     public IList<Selection<ResearchId>> Selection => Blueprint.Selection;
 
     /// <summary>
-    /// Whether the research can be chosen: not when research is played and it needs other research, nor when it is
-    /// greyed out once its player has it.
+    /// Whether the research can be chosen: not while research is played and the player lacks other research it needs,
+    /// nor when it greys out once its player has it.
     /// </summary>
     public bool IsSelectable(ResearchId researchId)
     {
         var item = Selection.First(x => x.Name.Equals(researchId));
-        var alreadyExists = item.GrayOutIfAlreadyExists
-                            && Services.Research.GetResearchByPlayer(Owner.Player).Contains(item.Name);
-        return (item.ResearchNeeded.Any() && Services.Options.ResearchEnabled) is false && alreadyExists is false;
+        return MissingResearchFor(item).Any() is false
+               && (item.GrayOutIfAlreadyExists is false || PlayerHas(researchId) is false);
     }
+
+    private bool PlayerHas(ResearchId researchId) => Services.Research.GetResearchByPlayer(Owner.Player)
+        .Contains(researchId);
+
+    private Selection<ResearchId>? ItemOf(ResearchRequest request)
+        => Selection.FirstOrDefault(s => s.Name.Equals(request.ResearchId));
 
     public Research(Data.Research blueprint, IResourceService resources) : base(blueprint, resources)
     {
@@ -44,6 +49,18 @@ public class Research : ActiveAbility<ResearchRequest, ResearchFocus>, IClassFro
             {
                 ActionEconomy = Owner.ActionEconomy,
                 ActionNeeded = CasterConsumesAction,
+                IsRequeued = request.IsRequeued
+            },
+            new AbilityValidator.PlayerHasResearch
+            {
+                Research = Services.Research,
+                Player = Owner.Player,
+                ResearchNeeded = request.IsRequeued || ItemOf(request) is not { } item ? [] : MissingResearchFor(item)
+            },
+            new AbilityValidator.SelectionDoesNotExistYet
+            {
+                GreyedOutIfAlreadyExists = ItemOf(request)?.GrayOutIfAlreadyExists ?? false,
+                AlreadyExists = PlayerHas(request.ResearchId),
                 IsRequeued = request.IsRequeued
             },
             new AbilityValidator.HasEnoughConsumableResources

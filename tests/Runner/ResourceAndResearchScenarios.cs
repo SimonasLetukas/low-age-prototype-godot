@@ -199,7 +199,7 @@ public class ResourceAndResearchScenarios
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void D7_SelectionsNeedingResearch_ShouldBeSelectableOnlyWhenResearchIsNotPlayed_AndResearchOnlyOnce(
+    public void D7_ASelectionNeedingResearch_ShouldBeLockedWhileResearchIsPlayed_UntilResearched_AndResearchOnlyOnce(
         bool researchEnabled)
     {
         var session = Scenario([GameplayTestBlueprint.Core, Builder])
@@ -211,15 +211,49 @@ public class ResourceAndResearchScenarios
 
         construct.IsSelectable(Tower).Should().Be(researchEnabled is false, "the tower needs masonry");
         construct.IsSelectable(Mine).Should().BeTrue();
-        study.IsSelectable(Sharpening).Should().BeTrue();
+        study.IsSelectable(Masonry).Should().BeTrue();
+        if (researchEnabled)
+        {
+            var tower = peerB.LocalPlayer.BeginPlacement(construct, Tower);
+            TryPlace(peerB, tower).Message.Should().Contain("missing research");
+            peerB.LocalPlayer.CancelPlacement(tower);
+        }
 
-        peerB.LocalPlayer.Research(study, Sharpening).IsValid.Should().BeTrue();
+        peerB.LocalPlayer.Research(study, Masonry).IsValid.Should().BeTrue();
         for (var turn = 0; turn < 5 && peerB.Game.Research.GetResearchByPlayer(B).Count == 0; turn++)
             Play.Turn(session);
 
         foreach (var peer in session.Peers)
+        {
+            peer.Game.Research.GetResearchByPlayer(B).Should().Equal([Masonry]);
+            ((Build)Play.EntityOf<Actor>(peer, B, Builder).GetAbility(Construct)!)
+                .IsSelectable(Tower).Should().BeTrue("faction B has masonry now");
+            ((Build)Play.EntityOf<Actor>(peer, A, Builder).GetAbility(Construct)!)
+                .IsSelectable(Tower).Should().Be(researchEnabled is false, "faction A has no masonry");
             ((Research)Play.EntityOf<Actor>(peer, B, GameplayTestBlueprint.Core).GetAbility(Study)!)
-                .IsSelectable(Sharpening).Should().BeFalse("it greys out once researched");
+                .IsSelectable(Masonry).Should().BeFalse("it greys out once researched");
+        }
+    }
+
+    [Fact]
+    public void D7_ABuildItemThatGreysOutOnceItExists_ShouldBeLocked_OnlyWhileThePlayerHasOne()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(Field).Start();
+        var peerA = session.Peer(A);
+        var construct = (Build)Play.Own(peerA, Builder).GetAbility(Construct)!;
+        construct.IsSelectable(Shrine).Should().BeTrue("faction A has no shrine");
+
+        TryPlace(peerA, peerA.LocalPlayer.BeginPlacement(construct, Shrine)).IsValid.Should().BeTrue();
+        construct.IsSelectable(Shrine).Should().BeFalse("the shrine is planned");
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            ((Build)Play.EntityOf<Actor>(peer, A, Builder).GetAbility(Construct)!)
+                .IsSelectable(Shrine).Should().BeFalse("faction A has a shrine (being built)");
+            ((Build)Play.EntityOf<Actor>(peer, B, Builder).GetAbility(Construct)!)
+                .IsSelectable(Shrine).Should().BeTrue("faction B has none");
+        }
     }
 
     private static IList<Structure> MinesOf(Peer peer, Player player) => peer.Game.Entities.All.OfType<Structure>()

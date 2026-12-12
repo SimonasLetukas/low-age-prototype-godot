@@ -35,15 +35,22 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
     }
 
     /// <summary>
-    /// Whether the selection item can be chosen: not when research is played and it needs research, nor when it is
-    /// greyed out once it exists.
+    /// Whether the selection item can be chosen: not while research is played and the player lacks research it needs,
+    /// nor when it greys out once it exists and the player already has one (being placed, built or completed).
     /// </summary>
     public bool IsSelectable(EntityId entityId)
     {
         var item = Selection.First(x => x.Name.Equals(entityId));
-        return (item.ResearchNeeded.Any() && Services.Options.ResearchEnabled) is false 
-               && item.GrayOutIfAlreadyExists is false;
+        return MissingResearchFor(item).Any() is false
+               && (item.GrayOutIfAlreadyExists is false || PlayerHasOne(entityId) is false);
     }
+
+    /// <summary>Whether the owner's player has an entity of the blueprint (a candidate, placed or completed).</summary>
+    public bool PlayerHasOne(EntityId entityId) => Services.Effects().Entities.All.Any(entity =>
+        entity.Player.Equals(Owner.Player)
+        && entity.Blueprint.Id.Equals(entityId)
+        && entity.Lifecycle.State is not EntityLifecycleState.InPlacement
+        && entity.Lifecycle.IsBeingDestroyed is false);
 
     /// <summary>The build progress of an entity (null when it cannot be built).</summary>
     public static Buildable<Ability>? ProgressOf(Entity? entity) => entity?.CreationProgress;
@@ -66,6 +73,20 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
                 ActionEconomy = Owner.ActionEconomy,
                 ActionNeeded = CasterConsumesAction,
                 IsRequeued = request.IsRequeued
+            },
+            new AbilityValidator.PlayerHasResearch
+            {
+                Research = Services.Research,
+                Player = Owner.Player,
+                ResearchNeeded = request.EntityAlreadyPlaced || ItemOf(request) is not { } item
+                    ? []
+                    : MissingResearchFor(item)
+            },
+            new AbilityValidator.SelectionDoesNotExistYet
+            {
+                GreyedOutIfAlreadyExists = ItemOf(request)?.GrayOutIfAlreadyExists ?? false,
+                AlreadyExists = request.EntityToBuild is { } entity && PlayerHasOne(entity.Blueprint.Id),
+                IsRequeued = request.IsRequeued || request.EntityAlreadyPlaced
             },
             new AbilityValidator.BuildableEntityCanBePlaced
             {
@@ -251,6 +272,9 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
     };
 
     public Entity? EntityOf(BuildFocus focus) => Services.Effects().Entities.GetById(focus.EntityToBuildId);
+
+    private Selection<EntityId>? ItemOf(BuildRequest request)
+        => Selection.FirstOrDefault(s => s.Name.Equals(request.EntityToBuild?.Blueprint.Id));
 
     private IList<Payment> GetCost(Entity? entityToBuild) => Selection
         .FirstOrDefault(s => s.Name.Equals(entityToBuild?.Blueprint.Id))?.Cost ?? [];
