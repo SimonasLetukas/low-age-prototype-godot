@@ -1,0 +1,435 @@
+using LowAgeCommon;
+using LowAgeTests.Core;
+using AttackStat = LowAgeData.AttackStat;
+using CombatStat = LowAgeData.CombatStat;
+using EndsAt = LowAgeData.EndsAt;
+using MapShape = LowAgeData.Map;
+
+namespace LowAgeTests.Runner;
+
+/// <summary>
+/// <para>
+/// The gameplay test blueprint (headless runner plan, section 1.1): test content with the gameplay concepts the real
+/// content uses, so scenarios prove the mechanics without depending on the real content's details. Changed only when a
+/// concept changes; new concepts are added when content needs them.
+/// </para>
+/// <para>
+/// Faction A (Revelators' id) starts with a leader whose death loses the game, a builder and a fighter, plus material
+/// and weapons; faction B (UEE's id) starts with a core whose destruction loses the game, a builder and a fighter, plus
+/// material and a faith-like morale income. Material and essence are the default consumable and non-consumable
+/// resources (<see cref="TestContent"/>).
+/// </para>
+/// </summary>
+public static class GameplayTestBlueprint
+{
+    #region Resources
+
+    public static readonly ResourceId Material = ResourceId.Scraps;
+    public static readonly ResourceId Essence = ResourceId.Celestium;
+    public static readonly ResourceId Storage = new("test-storage");
+    public static readonly ResourceId Weapons = new("test-weapons");
+    public static readonly ResourceId Morale = new("test-morale");
+
+    private static readonly EffectId MoraleSearch = new("test-morale-search");
+    private static readonly EffectId MoraleApply = new("test-morale-apply");
+    public static readonly BehaviourId MoraleBuff = new("test-morale-buff");
+
+    private static IEnumerable<Resource> Resources() =>
+    [
+        new(Storage, "Storage", "", "", hasLimit: false, isConsumable: false, hasBank: false),
+        new(Weapons, "Weapons", "", "", hasLimit: true, isConsumable: true, hasBank: true, storedAs: Storage,
+            value: 1),
+        new(Morale, "Morale", "", "", hasLimit: false, isConsumable: false, hasBank: false,
+            positiveIncomeEffects: [MoraleSearch], effectAmountMultipliedByResourceAmount: true)
+    ];
+
+    #endregion
+
+    #region Ids
+
+    public static readonly UnitId Builder = new("test-builder");
+    public static readonly UnitId Fighter = new("test-fighter");
+    public static readonly UnitId Archer = new("test-archer");
+    public static readonly UnitId Brute = new("test-brute");
+    public static readonly UnitId Leader = new("test-leader");
+
+    public static readonly StructureId Core = new("test-core");
+    public static readonly StructureId Hall = new("test-hall");
+    public static readonly StructureId Tower = new("test-tower");
+    public static readonly StructureId Mine = new("test-mine");
+    public static readonly StructureId Shrine = new("test-shrine");
+    public static readonly StructureId Marker = new("test-marker");
+
+    public static readonly AbilityId Construct = new("test-construct");
+    public static readonly AbilityId Train = new("test-train");
+    public static readonly AbilityId Study = new("test-study");
+    public static readonly AbilityId Rally = new("test-rally");
+    public static readonly AbilityId Focus = new("test-focus");
+    public static readonly AbilityId Frenzy = new("test-frenzy");
+    public static readonly AbilityId Venom = new("test-venom");
+    public static readonly AbilityId Smite = new("test-smite");
+    public static readonly AbilityId Strike = new("test-strike");
+    public static readonly AbilityId Drain = new("test-drain");
+    public static readonly AbilityId Pierce = new("test-pierce");
+    public static readonly AbilityId Brace = new("test-brace");
+    public static readonly AbilityId Dread = new("test-dread");
+    public static readonly AbilityId Mend = new("test-mend");
+    public static readonly AbilityId Hex = new("test-hex");
+    public static readonly AbilityId Tithe = new("test-tithe");
+    public static readonly AbilityId Plague = new("test-plague");
+    public static readonly AbilityId Champion = new("test-champion");
+    public static readonly AbilityId Stash = new("test-stash");
+    public static readonly AbilityId Bastion = new("test-bastion");
+    public static readonly AbilityId Heights = new("test-heights");
+    public static readonly AbilityId Yield = new("test-yield");
+    public static readonly AbilityId Devotion = new("test-devotion");
+    public static readonly AbilityId HallBuilding = new("test-hall-building");
+    public static readonly AbilityId TowerBuilding = new("test-tower-building");
+    public static readonly AbilityId MineBuilding = new("test-mine-building");
+    public static readonly AbilityId ShrineBuilding = new("test-shrine-building");
+
+    public static readonly ResearchId Sharpening = new("test-sharpening");
+    public static readonly ResearchId Masonry = new("test-masonry");
+
+    public static readonly BehaviourId RallyBuff = new("test-rally-buff");
+    public static readonly BehaviourId FrenzyAttack = new("test-frenzy-attack");
+    public static readonly BehaviourId Poison = new("test-poison");
+    public static readonly BehaviourId Ward = new("test-ward");
+    public static readonly BehaviourId Dreaded = new("test-dreaded");
+    public static readonly BehaviourId Hexed = new("test-hexed");
+    public static readonly BehaviourId Plagued = new("test-plagued");
+    public static readonly BehaviourId Bound = new("test-bound");
+    public static readonly BehaviourId Greedy = new("test-greedy");
+    public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
+    public static readonly BehaviourId CoreBuff = new("test-core-buff");
+    public static readonly BehaviourId StashIncome = new("test-stash-income");
+    public static readonly BehaviourId CoreIncome = new("test-core-income");
+    public static readonly BehaviourId MineIncome = new("test-mine-income");
+    public static readonly BehaviourId ShrineIncome = new("test-shrine-income");
+    public static readonly BehaviourId TowerHighGround = new("test-tower-high-ground");
+    public static readonly BehaviourId TowerAscendable = new("test-tower-ascendable");
+    public static readonly BehaviourId HallBuildable = new("test-hall-buildable");
+    public static readonly BehaviourId TowerBuildable = new("test-tower-buildable");
+    public static readonly BehaviourId MineBuildable = new("test-mine-buildable");
+    public static readonly BehaviourId ShrineBuildable = new("test-shrine-buildable");
+
+    #endregion
+
+    #region Entities
+
+    private static IEnumerable<Data.Unit> Units() =>
+    [
+        // Builder: builds structures with helpers
+        TestBlueprints.Unit(Builder.ToString(), health: 6, movement: 4, initiative: 2, vision: 5, meleeAttack: 1,
+            abilities: [Construct]),
+        // Melee unit with a self-buff, an extra attack, an on-hit passive and a destroying planning ability
+        TestBlueprints.Unit(Fighter.ToString(), health: 10, movement: 3, initiative: 5, vision: 6, meleeAttack: 3,
+            abilities: [Rally, Focus, Frenzy, Venom, Smite]),
+        // Ranged unit with targeted damage (flat with a bonus, health-scaled, a special damage type)
+        TestBlueprints.Unit(Archer.ToString(), health: 6, movement: 3, initiative: 4, vision: 7, rangedAttack: 2,
+            rangedDistance: 4, abilities: [Strike, Drain, Pierce]),
+        // Size 2, armoured and shielded
+        new Data.Unit(Brute, "Brute", "", "", Vector2Int.Zero,
+        [
+            new CombatStat(12, true, StatType.Health), new CombatStat(4, true, StatType.Shields),
+            new CombatStat(2, false, StatType.MeleeArmour), new CombatStat(1, false, StatType.RangedArmour),
+            new CombatStat(2, true, StatType.Movement), new CombatStat(3, true, StatType.Initiative),
+            new CombatStat(4, false, StatType.Vision), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
+        ], FactionId.Revelators, [ActorAttribute.Armoured], [Brace], 2),
+        // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
+        TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
+            abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
+    ];
+
+    private static List<Data.Stat> StructureStats(int health, int vision) =>
+    [
+        new CombatStat(health, true, StatType.Health), new CombatStat(1, false, StatType.MeleeArmour),
+        new CombatStat(1, false, StatType.RangedArmour), new CombatStat(vision, false, StatType.Vision)
+    ];
+
+    private static IEnumerable<Data.Structure> Structures() =>
+    [
+        // Faction B's key structure: the game is lost when it is destroyed; it researches
+        new(Core, "Core", "", "", Vector2Int.Zero, StructureStats(30, 5), FactionId.Uee, [ActorAttribute.Structure],
+            [Bastion, Study], size: new Vector2Int(2, 2)),
+        // Multi-tile, rotatable, with a walkable area units are produced into
+        new(Hall, "Hall", "", "", Vector2Int.Zero, StructureStats(40, 4), FactionId.Revelators,
+            [ActorAttribute.Structure], [HallBuilding, Train], backSideSprite: "back",
+            size: new Vector2Int(3, 3), walkableAreas: [new Area(new Vector2Int(1, 0), new Vector2Int(1, 3))]),
+        // High ground with an ascendable path that can close for enemies
+        new(Tower, "Tower", "", "", Vector2Int.Zero, StructureStats(30, 6), FactionId.Uee, [ActorAttribute.Structure],
+            [TowerBuilding, Heights], size: new Vector2Int(2, 3)),
+        // Income on a material tile, with a helper limit
+        new(Mine, "Mine", "", "", Vector2Int.Zero, StructureStats(20, 2), FactionId.Revelators,
+            [ActorAttribute.Structure], [MineBuilding, Yield], size: new Vector2Int(1, 1)),
+        // Faction resource income (placing it onto a mine waits for entity conditions, see the runner plan)
+        new(Shrine, "Shrine", "", "", Vector2Int.Zero, StructureStats(20, 2), FactionId.Uee,
+            [ActorAttribute.Structure], [ShrineBuilding, Devotion], size: new Vector2Int(1, 1)),
+        // Without a cost and without a build progress: complete at once
+        new(Marker, "Marker", "", "", Vector2Int.Zero, StructureStats(5, 1), FactionId.Uee,
+            [ActorAttribute.Structure], [], size: new Vector2Int(1, 1))
+    ];
+
+    #endregion
+
+    #region Abilities
+
+    private static IEnumerable<Data.Ability> Abilities() =>
+    [
+        new Data.Build(Construct, "Construct", "", "", new Circle(2), false,
+        [
+            new Selection<EntityId>(Mine, cost: [new Payment(Material, 4), new Payment(Essence, 20)]),
+            new Selection<EntityId>(Hall, cost: [new Payment(Material, 10), new Payment(Essence, 30)]),
+            new Selection<EntityId>(Tower, cost: [new Payment(Material, 8), new Payment(Essence, 30)],
+                researchNeeded: [Masonry]),
+            new Selection<EntityId>(Shrine, cost: [new Payment(Material, 5), new Payment(Essence, 20)]),
+            new Selection<EntityId>(Marker)
+        ], casterConsumesAction: true, canHelp: true, helpEfficiency: 0.5f),
+        new Data.Build(Train, "Train", "", "", new MapShape(), true,
+        [
+            new Selection<EntityId>(Fighter, cost: [new Payment(Material, 6), new Payment(Weapons, 1)])
+        ]),
+        new Data.Research(Study, "Study", "", "",
+        [
+            new Selection<ResearchId>(Sharpening, cost: [new Payment(Material, 5)], grayOutIfAlreadyExists: true),
+            new Selection<ResearchId>(Masonry, cost: [new Payment(Essence, 30)], grayOutIfAlreadyExists: true)
+        ]),
+        new Data.Instant(Rally, TurnPhase.Planning, "Rally", "", "", [new EffectId("test-rally-apply")],
+            cooldown: EndsAt.EndOf.Second.ActionPhase),
+        new Data.Instant(Focus, TurnPhase.Planning, "Focus", "", "", [new EffectId("test-rally-apply")],
+            cost: [new Payment(Essence, 10)]),
+        new Data.Instant(Frenzy, TurnPhase.Action, "Frenzy", "", "", [new EffectId("test-frenzy-apply")]),
+        new Data.Passive(Venom, "Venom", "", null, onHitEffects: [new EffectId("test-venom-damage"),
+            new EffectId("test-venom-apply")], onHitAttackTypes: [AttackType.Melee]),
+        new Data.Target(Smite, TurnPhase.Planning, "Smite", "", "", new Circle(30), [new EffectId("test-smite")]),
+        new Data.Target(Strike, TurnPhase.Action, "Strike", "", "", new Circle(5), [new EffectId("test-strike")],
+            researchNeeded: [Sharpening]),
+        new Data.Target(Drain, TurnPhase.Action, "Drain", "", "", new Circle(4), [new EffectId("test-drain")]),
+        new Data.Target(Pierce, TurnPhase.Action, "Pierce", "", "", new Circle(4), [new EffectId("test-pierce")]),
+        new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", "", [new EffectId("test-ward-apply")]),
+        new Data.Passive(Dread, "Dread", "", null, periodicSearchEffect: new EffectId("test-dread-search")),
+        new Data.Target(Mend, TurnPhase.Action, "Mend", "", "", new Circle(3), [new EffectId("test-mend")]),
+        new Data.Target(Hex, TurnPhase.Planning, "Hex", "", "", new Circle(5), [new EffectId("test-hex-apply")]),
+        new Data.Instant(Tithe, TurnPhase.Planning, "Tithe", "", "", [new EffectId("test-tithe")]),
+        new Data.Target(Plague, TurnPhase.Planning, "Plague", "", "", new Circle(5),
+            [new EffectId("test-plague-apply")]),
+        new Data.Passive(Champion, "Champion", "", null, onBirthEffects: [new EffectId("test-champion-apply")]),
+        new Data.Passive(Stash, "Stash", "", null, onBirthEffects: [new EffectId("test-stash-apply")]),
+        new Data.Passive(Bastion, "Bastion", "", null, onBirthEffects: [new EffectId("test-core-apply")]),
+        new Data.Passive(Heights, "Heights", "", null,
+            onBirthEffects: [new EffectId("test-heights-apply"), new EffectId("test-path-apply")]),
+        new Data.Passive(Yield, "Yield", "", null, onBirthEffects: [new EffectId("test-mine-income-apply")]),
+        new Data.Passive(Devotion, "Devotion", "", null, onBirthEffects: [new EffectId("test-shrine-income-apply")]),
+        new Data.Passive(HallBuilding, "", "", null, onBuildBehaviour: HallBuildable),
+        new Data.Passive(TowerBuilding, "", "", null, onBuildBehaviour: TowerBuildable),
+        new Data.Passive(MineBuilding, "", "", null, onBuildBehaviour: MineBuildable),
+        new Data.Passive(ShrineBuilding, "", "", null, onBuildBehaviour: ShrineBuildable)
+    ];
+
+    private static IList<IFilterItem> Enemies =>
+    [
+        new SpecificFlag(FilterFlag.Enemy)
+    ];
+
+    private static IList<IFilterItem> AnyoneButSelf =>
+    [
+        new FilterGroup(Policy.Include, Quantifier.Any,
+            [new SpecificFlag(FilterFlag.Player), new SpecificFlag(FilterFlag.Ally), new SpecificFlag(FilterFlag.Enemy)]),
+        new SpecificFlag(FilterFlag.Unit),
+        new FilterGroup(Policy.Exclude, Quantifier.Any, [new SpecificFlag(FilterFlag.Self)])
+    ];
+
+    private static IEnumerable<Data.Effect> Effects() =>
+    [
+        new Data.Search(MoraleSearch, new MapShape(), SearchHeight.All,
+            [new SpecificFlag(FilterFlag.Player), new SpecificFlag(FilterFlag.Unit)], effects: [MoraleApply],
+            target: Location.Inherited),
+        new Data.ApplyBehaviour(MoraleApply, [MoraleBuff], target: Location.Entity),
+        new Data.ApplyBehaviour(new EffectId("test-rally-apply"), [RallyBuff], target: Location.Self,
+            validators: [new Data.Validator([new BehaviourCondition(ConditionFlag.DoesNotExist, RallyBuff)])]),
+        new Data.ApplyBehaviour(new EffectId("test-frenzy-apply"), [FrenzyAttack], target: Location.Self),
+        new Data.Damage(new EffectId("test-venom-damage"), DamageType.Pure, new Data.Amount(1),
+            target: Location.Entity),
+        new Data.ApplyBehaviour(new EffectId("test-venom-apply"), [Poison], target: Location.Entity),
+        new Data.Destroy(new EffectId("test-smite"), target: Location.Entity),
+        new Data.Damage(new EffectId("test-strike"), DamageType.Ranged, new Data.Amount(3),
+            bonusTo: ActorAttribute.Armoured, bonusAmount: new Data.Amount(2), target: Location.Entity,
+            filters: Enemies),
+        new Data.Damage(new EffectId("test-drain"), DamageType.Pure,
+            new Data.Amount(0, 0.5f, AmountMultiplyOfFlag.MissingHealth, Location.Entity), target: Location.Entity,
+            filters: Enemies),
+        new Data.Damage(new EffectId("test-pierce"), DamageType.CurrentRanged, new Data.Amount(1),
+            target: Location.Entity, filters: Enemies),
+        new Data.ApplyBehaviour(new EffectId("test-ward-apply"), [Ward], target: Location.Self),
+        new Data.Search(new EffectId("test-dread-search"), new Circle(3), SearchHeight.HighestPossible,
+            AnyoneButSelf,
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnSourceAction,
+                SearchTriggerFlag.AppliedOnPlanningPhaseStart, SearchTriggerFlag.AppliedOnActionPhaseStart,
+                SearchTriggerFlag.RemovedOnExit],
+            [new EffectId("test-dread-apply")], Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-dread-apply"), [Dreaded]),
+        new Data.Heal(new EffectId("test-mend"), StatType.Health, new Data.Amount(4), target: Location.Entity),
+        new Data.ApplyBehaviour(new EffectId("test-hex-apply"), [Hexed], target: Location.Entity, filters: Enemies),
+        new Data.ModifyPlayer(new EffectId("test-tithe"), Location.Self,
+            resourceModifications: [new ResourceModification(5, Material)]),
+        new Data.ApplyBehaviour(new EffectId("test-plague-apply"), [Plagued], target: Location.Entity),
+        new Data.Damage(new EffectId("test-plague-damage"), DamageType.Pure, new Data.Amount(1)),
+        new Data.Search(new EffectId("test-plague-spread"), new Circle(1, 0), SearchHeight.All, AnyoneButSelf,
+            effects: [new EffectId("test-plague-apply-spread")], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-plague-apply-spread"), [Plagued]),
+        new Data.ApplyBehaviour(new EffectId("test-champion-apply"), [ChampionBuff], target: Location.Self),
+        new Data.ModifyPlayer(new EffectId("test-lose"), Location.Self,
+            modifyFlags: [PlayerModificationFlag.GameLost]),
+        new Data.ApplyBehaviour(new EffectId("test-stash-apply"), [StashIncome], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-core-apply"), [CoreBuff, CoreIncome], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-heights-apply"), [TowerHighGround], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-path-apply"), [TowerAscendable], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-mine-income-apply"), [MineIncome], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-shrine-income-apply"), [ShrineIncome], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-bound-apply"), [Bound], target: Location.Entity),
+        new Data.ApplyBehaviour(new EffectId("test-greedy-apply"), [Greedy], target: Location.Self),
+        // High ground behaviours refer to this shared search by default (their collision effect): units on high
+        // ground get the high ground buff
+        new Data.Search(EffectId.Shared.HighGroundSearch, new Circle(0), SearchHeight.OnlyHighGround,
+            [new FilterGroup(Policy.Include, Quantifier.Any,
+                [new SpecificFlag(FilterFlag.Player), new SpecificFlag(FilterFlag.Ally), new SpecificFlag(FilterFlag.Enemy)]),
+                new SpecificFlag(FilterFlag.Unit)],
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.RemovedOnExit],
+            [EffectId.Shared.HighGroundApplyBehaviour], Location.Self),
+        new Data.ApplyBehaviour(EffectId.Shared.HighGroundApplyBehaviour, [BehaviourId.Shared.HighGroundBuff])
+    ];
+
+    #endregion
+
+    #region Behaviours
+
+    private static Data.Validator OnLowGroundUnoccupied() => new([new Condition(ConditionFlag.TargetIsLowGround)]);
+
+    private static IEnumerable<Data.Behaviour> Behaviours() =>
+    [
+        new Data.Buildable(BehaviourId.Shared.StartingEntityBuildable, "", "", "",
+        [
+            new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)]), OnLowGroundUnoccupied()
+        ]),
+        // High ground: +1 ranged distance and +1 vision
+        new Data.Buff(BehaviourId.Shared.HighGroundBuff, "High ground", "", "",
+            initialModifications:
+            [
+                new AttackModification(Change.AddMax, 1, AttackType.Ranged, AttackAttribute.MaxDistance),
+                new StatModification(Change.AddMax, 1, StatType.Vision)
+            ],
+            endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive,
+            restoreChangesOnEnd: true),
+        // Faith-like: +1 initiative until the next planning phase, stacking, resetting
+        new Data.Buff(MoraleBuff, "Morale", "", "",
+            initialModifications: [new StatModification(Change.AddMax, 1, StatType.Initiative)],
+            endsAt: EndsAt.StartOf.Next.Planning, canStack: true, canResetDuration: true,
+            alignment: Alignment.Positive, restoreChangesOnEnd: true),
+        // Timed buff (phase duration, stat change, final effect)
+        new Data.Buff(RallyBuff, "Rallied", "", "",
+            initialModifications: [new AttackModification(Change.AddMax, 2, AttackType.Melee,
+                AttackAttribute.MaxAmount)],
+            finalEffects: [new EffectId("test-greedy-apply")],
+            endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false, canResetDuration: false,
+            alignment: Alignment.Positive, restoreChangesOnEnd: true),
+        new Data.ExtraAttack(FrenzyAttack, "Frenzy", "", "", [AttackType.Melee], EndsAt.EndOf.This.ActionPhase),
+        // Stackable debuff
+        new Data.Buff(Poison, "Poisoned", "", "",
+            initialModifications: [new StatModification(Change.SubtractMax, 1, StatType.Movement)],
+            endsAt: EndsAt.StartOf.Second.Planning, canStack: true, canResetDuration: false,
+            alignment: Alignment.Negative, restoreChangesOnEnd: true),
+        // Damage interception
+        new Data.InterceptDamage(Ward, "Ward", "", "", EndsAt.Death, numberOfInterceptions: 2,
+            interceptedDamageTypes: [DamageType.Melee, DamageType.Ranged], amountDealtInstead: new Data.Amount(1)),
+        // Non-stackable debuff resetting its duration (action duration)
+        new Data.Buff(Dreaded, "Dreaded", "", "",
+            initialModifications: [new AttackModification(Change.SubtractMax, 2, AttackType.Melee,
+                AttackAttribute.MaxAmount)],
+            endsAt: EndsAt.EndOf.Next.Action, canStack: false, canResetDuration: true,
+            alignment: Alignment.Negative, removeOnConditionsMet: false, restoreChangesOnEnd: true),
+        // Flags: silence and no healing
+        new Data.Buff(Hexed, "Hexed", "", "",
+            modificationFlags: [EntityModificationFlag.AbilitiesDisabled, EntityModificationFlag.CannotBeHealed],
+            endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false, canResetDuration: true,
+            alignment: Alignment.Negative),
+        // Trigger at a phase start: damages and spreads
+        new Data.Buff(Plagued, "Plagued", "", "", endsAt: EndsAt.StartOf.Third.Planning, canStack: false,
+            canResetDuration: false, alignment: Alignment.Negative,
+            triggers: [new Trigger(Event.EntityStartedActionPhase)],
+            conditionalEffects: [new EffectId("test-plague-damage"), new EffectId("test-plague-spread")]),
+        // Trigger: ends when its origin is destroyed
+        new Data.Buff(Bound, "Bound", "", "", endsAt: EndsAt.Death, canStack: false,
+            triggers: [new Trigger(Event.OriginIsDestroyed)], removeOnConditionsMet: true),
+        // Trigger: ends when its player's stockpile was updated
+        new Data.Buff(Greedy, "Greedy", "", "", endsAt: EndsAt.StartOf.Next.Planning, canStack: false,
+            triggers: [new Trigger(Event.PlayerResourcesStockpileUpdated)], removeOnConditionsMet: true),
+        // Death durations with a final effect: losing the game
+        new Data.Buff(ChampionBuff, "Champion", "", "", finalEffects: [new EffectId("test-lose")]),
+        new Data.Buff(CoreBuff, "Core", "", "", finalEffects: [new EffectId("test-lose")]),
+        // Incomes: storage, with a cost and diminishing return, and a faction resource
+        new Data.Income(StashIncome, "Stash", "", "", [new ResourceModification(20, Storage),
+            new ResourceModification(30, Essence)]),
+        new Data.Income(CoreIncome, "Wellspring", "", "", [new ResourceModification(30, Essence)]),
+        new Data.Income(MineIncome, "Mine", "", "", [new ResourceModification(2, Weapons)], diminishingReturn: 1,
+            cost: [new Payment(Material, 2)]),
+        new Data.Income(ShrineIncome, "Shrine", "", "", [new ResourceModification(1, Morale)]),
+        // High ground, with an ascendable path closing for enemies
+        new Data.HighGround(TowerHighGround, "Heights", "", "",
+            [new HighGroundArea(new Area(new Vector2Int(0, 0), new Vector2Int(2, 2)), new Vector2Int(0, 9))]),
+        new Data.Ascendable(TowerAscendable, "Path", "", "",
+            [new HighGroundArea(new Area(new Vector2Int(0, 2), new Vector2Int(1, 1)), new Vector2Int(0, 4))],
+            closingEnabled: true),
+        // Placement validators and helper limits
+        new Data.Buildable(HallBuildable, "", "", "", [OnLowGroundUnoccupied(),
+            new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
+        new Data.Buildable(TowerBuildable, "", "", "", [OnLowGroundUnoccupied(),
+            new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
+        new Data.Buildable(MineBuildable, "", "", "",
+        [
+            OnLowGroundUnoccupied(), new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)]),
+            new Data.Validator([new TileCondition(ConditionFlag.Exists, TileId.Scraps)])
+        ], maximumHelpers: 2),
+        new Data.Buildable(ShrineBuildable, "", "", "", [])
+    ];
+
+    #endregion
+
+    #region Factions and content
+
+    private static readonly Faction FactionA = new(FactionId.Revelators, "Faction A", "",
+        [Material, Essence, Storage, Weapons], [Leader, Builder, Fighter],
+        [new Payment(Material, 17), new Payment(Weapons, 4)]);
+
+    private static readonly Faction FactionB = new(FactionId.Uee, "Faction B", "", [Material, Essence, Morale],
+        [Core, Builder, Fighter], [new Payment(Material, 17)]);
+
+    /// <summary>The whole blueprint; factions start as described above unless other starting entities are given.</summary>
+    /// <param name="startingEntities">Both factions' starting entities instead of the default ones.</param>
+    public static Blueprint Content(IList<EntityId>? startingEntities = null) => new TestContent()
+        .With(Resources().ToArray())
+        .With(new Data.Tile(TileId.Scraps, nameof(TileId.Scraps), "", Terrain.Scraps, 1f),
+            new Data.Tile(TileId.Celestium, nameof(TileId.Celestium), "", Terrain.Celestium, 1f))
+        .With(Units().ToArray())
+        .With(Structures().ToArray())
+        .With(Abilities().ToArray())
+        .With(Effects().ToArray())
+        .With(Behaviours().ToArray())
+        .With(new ResearchDefinition(Sharpening, "Sharpening", "", FactionId.Uee, ""),
+            new ResearchDefinition(Masonry, "Masonry", "", FactionId.Uee, ""))
+        .With(startingEntities is null
+            ? [FactionA, FactionB]
+            : [Starting(FactionA, startingEntities), Starting(FactionB, startingEntities)])
+        .Build();
+
+    private static Faction Starting(Faction faction, IList<EntityId> startingEntities) => new(faction.Id,
+        faction.DisplayName, faction.Description, faction.AvailableResources, startingEntities,
+        faction.BonusStartingResources);
+
+    /// <summary>A session of the two test players (faction A, faction B) on the standard map.</summary>
+    public static LowAgeRunner.ScenarioBuilder Scenario(IList<EntityId>? startingEntities = null)
+        => new LowAgeRunner.ScenarioBuilder(Content(startingEntities))
+            .WithPlayers(CoreTestData.Revelators, CoreTestData.Uee)
+            .WithOptions(new GameOptions(UseLineOfSight: false));
+
+    #endregion
+}

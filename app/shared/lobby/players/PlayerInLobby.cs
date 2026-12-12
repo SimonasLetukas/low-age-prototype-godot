@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
 
 public partial class PlayerInLobby : HBoxContainer
@@ -39,7 +38,7 @@ public partial class PlayerInLobby : HBoxContainer
         _readyStatus = GetNode<CheckBox>("Ready");
         _readyStatus.Connect("toggled", new Callable(this, nameof(OnReadyStatusToggled)));
 
-        Data.Instance.SaveUpdated += OnSaveUpdated;
+        ContentData.Instance.SaveUpdated += OnSaveUpdated;
     }
 
     public override void _ExitTree()
@@ -47,7 +46,7 @@ public partial class PlayerInLobby : HBoxContainer
         _originalPlayer.OriginalPlayerSelected -= OnOriginalPlayerSelected;
         _factionSelection.FactionSelected -= OnFactionSelectionSelected;
         _teamSelection.TeamSelected -= OnTeamSelectionSelected;
-        Data.Instance.SaveUpdated -= OnSaveUpdated;
+        ContentData.Instance.SaveUpdated -= OnSaveUpdated;
 
         base._ExitTree();
     }
@@ -64,7 +63,7 @@ public partial class PlayerInLobby : HBoxContainer
         }
         Name = $"{playerId}";
 
-        if (Data.Instance.Save is not null)
+        if (ContentData.Instance.Save is not null)
             PrepareInputsForSavedGame();
 
         Player = Players.Instance.GetById(playerId);

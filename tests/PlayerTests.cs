@@ -1,5 +1,4 @@
 using FluentAssertions;
-using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
 
 namespace LowAgeTests;

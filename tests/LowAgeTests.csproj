@@ -33,15 +33,10 @@
 
     <ItemGroup>
         <Using Include="Xunit"/>
-        <Using Include="LowAgeCore.Behaviours" />
-        <Using Include="LowAgeCore.Common" />
-        <Using Include="LowAgeCore.Entities" />
-        <Using Include="LowAgeCore.Events" />
-        <Using Include="LowAgeCore.Map" />
-        <Using Include="LowAgeCore.Players" />
-        <Using Include="LowAgeCore.Researches" />
-        <Using Include="LowAgeCore.Resources" />
-        <Using Include="LowAgeCore.Turns" />
+        <Using Include="LowAgeCore" />
+        <Using Include="LowAgeData" />
+        <Using Include="LowAgeCore" Alias="Core" />
+        <Using Include="LowAgeData" Alias="Data" />
     </ItemGroup>
 
     <ItemGroup>
@@ -49,6 +44,7 @@
       <ProjectReference Include="..\core\LowAgeCore.csproj" />
       <ProjectReference Include="..\data\LowAgeData.csproj" />
       <ProjectReference Include="..\LowAge.csproj" />
+      <ProjectReference Include="..\runner\LowAgeRunner\LowAgeRunner.csproj" />
     </ItemGroup>
 
     <ItemGroup>

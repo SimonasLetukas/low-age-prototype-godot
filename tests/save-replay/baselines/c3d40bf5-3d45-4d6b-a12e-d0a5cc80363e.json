@@ -3,10 +3,7 @@
   "Turn": 1,
   "Phase": "TurnPhase.Planning",
   "ActorInAction": null,
-  "InitiativeQueue": [
-    "fb97f14c-d5ab-4528-a3e1-25eee3c7e4f9",
-    "1d1a47b0-2068-41b7-abcb-66b44694117c"
-  ],
+  "InitiativeQueue": [],
   "Players": [
     {
       "StableId": 0,
