@@ -14,9 +14,7 @@ using Game = LowAgeCore.Game;
 /// </summary>
 public class RealContentTests
 {
-    private static readonly Lazy<Blueprint> LazyContent = new(Load);
-
-    private static Blueprint Content => LazyContent.Value;
+    private static Blueprint Content => RealContent.Blueprint;
 
     private static IEnumerable<Data.Actor> Actors => Content.Entities.Units.Cast<Data.Actor>()
         .Concat(Content.Entities.Structures);
@@ -94,18 +92,4 @@ public class RealContentTests
                 actor.Abilities.Select(a => a.Blueprint.Id).Should().BeSubsetOf(blueprint.Abilities);
         }
     }
-
-    private static Blueprint Load()
-    {
-        var json = File.ReadAllText(Path.Combine(RepositoryRoot(), "data", "data.json"));
-        return JsonConvert.DeserializeObject<Blueprint>(json, new JsonSerializerSettings
-        {
-            SerializationBinder = new KnownTypesBinder(),
-            TypeNameHandling = TypeNameHandling.Auto
-        })!;
-    }
-
-    // The test assembly is built outside the repository, so locate it from this source file instead.
-    private static string RepositoryRoot([CallerFilePath] string sourceFile = "")
-        => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourceFile)!, "..", ".."));
 }

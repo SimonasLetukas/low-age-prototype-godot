@@ -40,6 +40,11 @@ real content uses; `Scenario(startingEntities)` and small text maps set a scenar
 `TurnFlowScenarios` and `BlueprintSmokeScenarios` for the style. They run with the
 pure .NET tests.
 
+`SaveReplayScenarios` replays the curated saves (section 3) with the core alone (`LowAgeRunner.SaveReplay`, the real
+`data.json`, default gameplay options for saves from before v0.6.6): each ends in its committed baseline, and every
+player's replay in the same shared state. A baseline difference there and in the Godot tool means the rules changed;
+in the Godot tool only, the engine layer did.
+
 ### 2. Godot-hosted tests (tests that create nodes / call `GD.*`)
 
 `tests/GodotTestEntryPoint.cs` gives the test assembly a `Main` that runs xUnit in-process **sequentially**
@@ -102,13 +107,13 @@ the differences in the PR description.
   script fails loudly if the folder's files change during a run. When testing changes to the tool itself, point
   `-SavesPath` at a copy of the saves.
 - Classification is deterministic across runs (verified 2026-12-06 after fixing the save-loading race).
-- **Snapshots** (`tools/save-replay/GameStateSnapshot.cs`, written with `--snapshot <path>` a few frames after loading
-  finished): turn, phase, actor in action, initiative queue; per player stockpile, max income, research, defeated;
+- **Snapshots** (the core `GameSnapshot`, also used by the headless runner and `SaveReplayScenarios`; written with
+  `--snapshot <path>` a few frames after loading finished): turn, phase, actor in action, initiative queue; per player stockpile, max income, research, defeated;
   per entity (by `InstanceId`, which comes from the event stream) blueprint, owner, lifecycle state, position, size,
   rotation, high ground, modification flags, stats, attacks, action economy, behaviours (+ stacks, remaining duration),
   abilities (+ cooldown, disabled), working-on, creation progress. Sorted and rounded so identical state gives
   identical JSON (LF line endings). Only shared state belongs there — no selection, UI or fog-of-war visibility. Bump
-  `GameStateSnapshot.FormatVersion` and update all baselines when changing the format.
+  `GameSnapshot.FormatVersion` and update all baselines when changing the format.
 - **Baselines**: `tests/save-replay/baselines/<save name>.json`, committed. They describe what the code *currently*
   does with each save, not what is correct — a difference means behaviour changed, which must be intended.
 - **Determinism / perspectives**: `-CheckDeterminism` replays twice; `-AllPerspectives` replays as every player (the

@@ -44,8 +44,8 @@ still to migrate into the core. Decisions taken on the open questions are in sec
   - `GameSnapshot` (core): the shared state of a game (turn, phase, actor in action, initiative, players, resources,
     research, entities with stats, behaviours, abilities and foci, occupation, high ground) and the per-perspective
     part (vision). Identities come from the event stream only (not locally generated ids such as income providers').
-    The Godot replay tool switches to it in milestone 3, so both replays write one format against one set of
-    baselines; it replaces the app-side `GameStateSnapshot`.
+    The Godot replay tool uses it since milestone 3 (the app-side `GameStateSnapshot` is gone), so both replays write
+    one format against one set of baselines.
   - **Consistency check** (built into the session): peers legitimately differ while a player's own plans are
     pending. The owner pays an activation's consumable cost and reserves the ability action, "working on", build
     helpers and "targeted by" marks when activating, the other peers when its execution arrives
@@ -339,10 +339,13 @@ ground don't get the buff. A content feature to implement, not a migration gap; 
    flow), with the consistency check and its sync points. These need a little content (two factions, a builder, a
    melee unit, a planning ability, as in `GameTestBed`), which milestone 2 grows into the gameplay test blueprint.
 2. ✔ **Gameplay test blueprint** (1.1): the concepts as test content, with a smoke scenario per concept group.
-3. **Core snapshot and headless save replay:** `GameSnapshot`, replay of the curated saves (`tests/save-replay/saves`,
+3. ✔ **Core snapshot and headless save replay:** `GameSnapshot`, replay of the curated saves (`tests/save-replay/saves`,
    decision 5) for every perspective with the real content, matching the current baselines (the Godot replay tool
    switches to the core snapshot, so the format is compared once and then shared). Covers B2–B5 and J1 replays during
-   the transition.
+   the transition. Built: `LowAgeRunner.SaveReplay` replays a save as one player (one core game, every event applied
+   while loading); `SaveReplayScenarios` checks each curated save against its baseline and that every player's
+   replay ends in the same shared state. All 20 saves matched the baselines on the first run, so the core alone
+   reproduces what the Godot game does with them.
 4. **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D),
    placement/building (E), movement/map/vision (F), combat incl. metrics (G), abilities (H, incl. H11 through its
    concepts), behaviours (I), game end (J).

@@ -11,7 +11,7 @@ using FileAccess = Godot.FileAccess;
 /// <c>tools/save-replay/Invoke-SaveReplay.ps1</c>; see <c>docs/claude/testing.md</c>.
 /// User args (after <c>--</c>): <c>--save &lt;path&gt; [--player &lt;stableId&gt;] [--timeout &lt;seconds&gt;]
 /// [--live-delivery all|one|random:&lt;seed&gt; [--max-events &lt;n&gt;]] [--snapshot &lt;output .json path&gt;] [--shared-snapshot &lt;output .json path&gt;]</c> (the shared snapshot omits
-/// state known only to the local player, see <see cref="GameStateSnapshot.Capture"/>).
+/// state known only to the local player, see the core <see cref="GameSnapshot.Capture"/>).
 /// Prints one <c>SAVE REPLAY RESULT: {json}</c> line and exits with 0 (finished), 2 (timed out) or 3 (setup failed).
 /// </summary>
 public partial class SaveReplayRunner : Node

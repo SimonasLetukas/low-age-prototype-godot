@@ -10,6 +10,9 @@ namespace LowAgeCore;
 /// </summary>
 public static class GameSnapshot
 {
+    /// <summary>Bump it (and update every save replay baseline) whenever the format changes.</summary>
+    public const int FormatVersion = 1;
+
     /// <param name="sharedOnly">
     /// Leave out what only a player's own peer knows: during the planning phase the ability action, "working on"
     /// entries and build helpers reserved by queued planning abilities, and always the entities being placed and the
@@ -20,6 +23,7 @@ public static class GameSnapshot
         var hidePlanningIntent = sharedOnly && game.Turns.CurrentPhase.Equals(TurnPhase.Planning);
         var snapshot = new
         {
+            FormatVersion,
             Turn = game.Turns.CurrentTurn,
             Phase = game.Turns.CurrentPhase.ToString(),
             ActorInAction = game.Turns.ActorInAction?.InstanceId,
@@ -46,7 +50,7 @@ public static class GameSnapshot
                 .ToList()
         };
 
-        return JsonConvert.SerializeObject(snapshot, Formatting.Indented).Replace("\r\n", "\n");
+        return JsonConvert.SerializeObject(snapshot, Formatting.Indented).Replace("\r\n", "\n") + "\n";
     }
 
     private static object Entity(Entity entity, bool hidePlanningIntent)
@@ -92,7 +96,8 @@ public static class GameSnapshot
                 {
                     Id = behaviour.Blueprint.Id.ToString(),
                     Stacks = behaviour.Stack.Count,
-                    EndsAt = behaviour.Duration.GetText()
+                    EndsAt = behaviour.Duration.GetText(),
+                    OwnerActorId = (Guid?)null // always empty; kept until the next format version
                 })
                 .OrderBy(behaviour => behaviour.Id).ThenBy(behaviour => behaviour.EndsAt)
                 .ToList(),

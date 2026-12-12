@@ -9,7 +9,7 @@
       degraded - replay finished, but errors/exceptions were logged or events could not be applied
                  (usually the save was created with older rules/content).
       broken   - replay did not finish: setup failed, timed out, crashed, or the save file is empty/invalid.
-    Snapshot checks (end-of-replay GameStateSnapshot JSON):
+    Snapshot checks (end-of-replay core GameSnapshot JSON):
       Baseline     - compared with <BaselineDir>/<save name>.json (-UpdateBaselines writes them instead).
       Determinism  - with -CheckDeterminism the save is replayed twice and both snapshots must be identical.
       Perspectives - with -AllPerspectives the save is replayed as every player; their shared snapshots (without
@@ -183,7 +183,7 @@ foreach ($save in $saves) {
             $differences = @()
             foreach ($player in ($players | Select-Object -Skip 1)) {
                 $other = Invoke-Replay -Save $save -Player $player -Tag "p$player"
-                # Shared snapshots: planning-phase intent known only to its owner is excluded (see GameStateSnapshot).
+                # Shared snapshots: planning-phase intent known only to its owner is excluded (see the core GameSnapshot).
                 $diff = if ($other.SharedSnapshot) {
                             Compare-Snapshot $main.SharedSnapshot $other.SharedSnapshot "$($save.BaseName).p$player" }
                         else { "no snapshot ($($other.Status))" }
