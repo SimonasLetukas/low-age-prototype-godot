@@ -1,3 +1,4 @@
+using System.Text;
 using LowAgeAI;
 
 namespace LowAgeRunner;
@@ -137,10 +138,14 @@ public sealed class BotGame
     /// </summary>
     /// <param name="content">The content the game is played with (to replay its save).</param>
     /// <returns>Whether the game ended (a player lost).</returns>
+    /// <param name="dataHash">The content's hash (<see cref="Data.Blueprint.ComputeHash"/>), so a game's save written
+    /// next to the report loads in the game.</param>
+    /// <param name="saveAlways">Write the game's save next to the report even without new problems.</param>
     public bool PlayAndCheck(int maximumTurns, Data.Blueprint content, BotReport report, string group,
-        string delivery, string weightsLabel)
+        string delivery, string weightsLabel, string dataHash = "", bool saveAlways = false)
     {
         var started = DateTime.UtcNow;
+        var history = new History(this);
         string Where(Peer peer, string afterEvent) => $"turn {peer.Game.Turns.CurrentTurn} " +
             $"({peer.Game.Turns.CurrentPhase.ToString().Replace("TurnPhase.", "").ToLowerInvariant()} phase), " +
             $"on player {peer.Player.StableId}'s game, {afterEvent}";
@@ -152,16 +157,19 @@ public sealed class BotGame
             {
                 foreach (var finding in checks.After(gameEvent))
                     report.Add(Seed, finding.Kind, finding.Subject, finding.SubjectId, finding.Detail,
-                        Where(applying, $"after event {count} ({gameEvent.GetType().Name})"));
+                        Where(applying, $"after event {count} ({gameEvent.GetType().Name})"),
+                        () => history.Describe(applying, finding.SubjectId));
             };
         }
 
         var contracts = new CommandContracts(Session, Controllers);
         contracts.Found += (peer, finding) => report.Add(Seed, finding.Kind, finding.Subject, finding.SubjectId,
-            finding.Detail, Where(peer ?? Session.Peers[0], $"after event {(peer ?? Session.Peers[0]).AppliedCount}"));
+            finding.Detail, Where(peer ?? Session.Peers[0], $"after event {(peer ?? Session.Peers[0]).AppliedCount}"),
+            () => history.Describe(peer ?? Session.Peers[0], finding.SubjectId));
         var liveness = Liveness.Of(Session);
         liveness.Found += (game, finding) => report.Add(Seed, finding.Kind, finding.Subject, finding.SubjectId,
-            finding.Detail, Where(Session.Peers[0], $"after event {Session.Peers[0].AppliedCount}"));
+            finding.Detail, Where(Session.Peers[0], $"after event {Session.Peers[0].AppliedCount}"),
+            () => history.Describe(Session.Peers[0], finding.SubjectId));
         _afterRun = () =>
         {
             contracts.Verify();
@@ -192,16 +200,20 @@ public sealed class BotGame
             report.Add(Seed, "Serialization: an event changes in a round trip", gameEvent.GetType().Name,
                 $"round trip/{gameEvent.GetType().Name}",
                 $"serialized `…{Excerpt(json, at)}…`, read and serialized again `…{Excerpt(again, at)}…`",
-                Where(Session.Peers[0], $"after event {Session.Peers[0].AppliedCount}"));
+                Where(Session.Peers[0], $"after event {Session.Peers[0].AppliedCount}"),
+                () => history.Describe(Session.Peers[0], ""));
         };
 
         Session.OnDivergence = divergence =>
         {
-            var (first, other) = divergence.FirstDifference;
-            report.Add(Seed, "Peers diverged", "the players' games", "divergence",
-                $"{divergence.First} has `{first}`, {divergence.Other} has `{other}` (the first differing line of " +
-                "their shared snapshots; later divergences of this game are counted)",
-                Where(divergence.First, $"at the sync point {divergence.SyncPoint.GetType().Name}"));
+            var differences = SnapshotDiff.Differences(divergence.FirstSnapshot, divergence.OtherSnapshot, 200);
+            if (report.Add(Seed, "Peers diverged", "the players' games", "divergence",
+                    $"{divergence.First} and {divergence.Other} differ: {string.Join("; ", differences.Take(3))}" +
+                    $"{(differences.Count > 3 ? $" (and {differences.Count - 3} more)" : "")} (later divergences of " +
+                    "this game are counted)",
+                    Where(divergence.First, $"at the sync point {divergence.SyncPoint.GetType().Name}"),
+                    () => history.Describe(divergence.First, "")))
+                AddSnapshots(report, "divergence", divergence.FirstSnapshot, divergence.OtherSnapshot, differences);
         };
 
         var turn = 0;
@@ -222,7 +234,7 @@ public sealed class BotGame
                 .Select(line => line.Trim());
             report.Add(Seed, $"Exception: {exception.GetType().Name}", "the game", "exception",
                 $"{exception.Message} (the game stopped here) — {string.Join(" < ", frames)}",
-                Where(peer, $"after event {peer.AppliedCount}"));
+                Where(peer, $"after event {peer.AppliedCount}"), () => history.Describe(peer, ""));
             turn = peer.Game.Turns.CurrentTurn;
         }
 
@@ -258,17 +270,17 @@ public sealed class BotGame
                         }
 
                         differs = true;
-                        var expectedLines = checkpoint.Snapshot.Split('\n');
-                        var replayedLines = replayed.Split('\n');
-                        var line = Enumerable.Range(0, Math.Min(expectedLines.Length, replayedLines.Length))
-                            .FirstOrDefault(i => expectedLines[i] != replayedLines[i]);
-                        report.Add(Seed, "Save replay differs", $"the save replayed as player {player.StableId}",
-                            $"replay/{player.StableId}",
-                            $"at turn {checkpoint.Turn} (event {events}) the live game has " +
-                            $"`{expectedLines.ElementAtOrDefault(line)?.Trim()}`, the replay " +
-                            $"`{replayedLines.ElementAtOrDefault(line)?.Trim()}` (snapshot line {line + 1}); they " +
-                            $"still matched at {matched}",
-                            Where(first, "at the end"));
+                        var differences = SnapshotDiff.Differences(checkpoint.Snapshot, replayed, 200);
+                        if (report.Add(Seed, "Save replay differs", $"the save replayed as player {player.StableId}",
+                                $"replay/{player.StableId}",
+                                $"at turn {checkpoint.Turn} (event {events}) the live game and the replay differ: " +
+                                $"{string.Join("; ", differences.Take(3))}" +
+                                (differences.Count > 3 ? $" (and {differences.Count - 3} more)" : "") +
+                                "; they still " +
+                                $"matched at {matched}",
+                                Where(first, "at the end")))
+                            AddSnapshots(report, $"replay-{player.StableId}", checkpoint.Snapshot, replayed,
+                                differences);
                     });
             }
         }
@@ -283,6 +295,9 @@ public sealed class BotGame
             "save replays match the live game at checkpoints", checkpoints.Count * first.Game.Players.Count))
             .ToDictionary());
         report.AddTurns(Seed, liveness.Turns);
+        if (saveAlways || report.HasNewProblems(Seed))
+            report.AddFile(Seed, $"game-{Seed}.save", Save.Of(first.Game, SaveReplay.Serializer.Serialize, dataHash,
+                DateTimeOffset.UtcNow).ToJson());
         var defeated = first.Game.Players.Where(player => first.Game.Defeat.IsDefeated(player))
             .Select(player => $"player {player.StableId} ({player.Faction}) lost").ToList();
         report.AddGame(new BotReport.GameRow(Seed, group, delivery, weightsLabel, turn, ended,
@@ -290,5 +305,121 @@ public sealed class BotGame
             string.Join("; ", Controllers.Select((controller, index) => $"player {index}: " + string.Join(", ",
                 controller.Bot.Accepted.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}"))))));
         return ended;
+    }
+
+    /// <summary>
+    /// The snapshots that differ (live and other, e.g. the other peer's or the replay's) and their diff.
+    /// </summary>
+    private void AddSnapshots(BotReport report, string name, string first, string second, IList<string> differences)
+    {
+        report.AddFile(Seed, $"game-{Seed}-{name}-first.json", first);
+        report.AddFile(Seed, $"game-{Seed}-{name}-second.json", second);
+        report.AddFile(Seed, $"game-{Seed}-{name}-diff.txt", string.Join("\n", differences) + "\n");
+    }
+
+    /// <summary>
+    /// What led to a problem: each peer's last events, each bot's last commands and the events about an entity, in
+    /// readable form (entity ids as their blueprint and short id).
+    /// </summary>
+    private sealed class History
+    {
+        private const int Kept = 8;
+        private readonly BotGame _game;
+        private readonly Dictionary<Peer, Queue<(int Number, IGameEvent Event)>> _events = [];
+        private readonly List<Queue<string>> _commands = [];
+
+        public History(BotGame game)
+        {
+            _game = game;
+            foreach (var peer in game.Session.Peers)
+            {
+                var events = _events[peer] = new Queue<(int, IGameEvent)>();
+                peer.EventApplied += (_, gameEvent, count) =>
+                {
+                    events.Enqueue((count, gameEvent));
+                    if (events.Count > Kept)
+                        events.Dequeue();
+                };
+            }
+
+            foreach (var controller in game.Controllers)
+            {
+                var commands = new Queue<string>();
+                _commands.Add(commands);
+                controller.Bot.Issued += (command, result) =>
+                {
+                    commands.Enqueue($"{command.Kind} {Text(command)}: " +
+                                     (result.IsValid ? "accepted" : $"refused ({result.Message})"));
+                    if (commands.Count > Kept)
+                        commands.Dequeue();
+                };
+            }
+        }
+
+        /// <summary>What led there, as seen on the peer; the events about the subject's entity, if it is one.</summary>
+        public string Describe(Peer peer, string subjectId)
+        {
+            var game = peer.Game;
+            var text = new StringBuilder();
+            text.AppendLine($"last events on player {peer.Player.StableId}'s game:");
+            foreach (var (number, gameEvent) in _events[peer])
+                text.AppendLine($"  {number}: {Readable(gameEvent, game)}");
+
+            for (var index = 0; index < _commands.Count; index++)
+            {
+                text.AppendLine($"last commands of player {_game.Session.Peers[index].Player.StableId}'s bot:");
+                foreach (var command in _commands[index])
+                    text.AppendLine($"  {command}");
+            }
+
+            if (subjectId.Length >= 36 && Guid.TryParse(subjectId[..36], out var entityId))
+            {
+                var about = _game.Session.Log.Select((gameEvent, index) => (Number: index + 1, Event: gameEvent))
+                    .Where(item => SaveReplay.Serializer.Serialize(item.Event).Contains(entityId.ToString()))
+                    .TakeLast(Kept).ToList();
+                text.AppendLine($"events about {Short(entityId, game)} (of the session's {_game.Session.Log.Count}):");
+                foreach (var (number, gameEvent) in about)
+                    text.AppendLine($"  {number}: {Readable(gameEvent, game)}");
+            }
+
+            return text.ToString().TrimEnd();
+        }
+
+        private static string Text(LowAgeAI.AiCommand command)
+        {
+            var parts = new List<string>();
+            if (command.Actor is { } actor)
+                parts.Add($"{actor.Blueprint.Id} {actor.InstanceId.ToString()[..8]}");
+            if (command.Ability is { } ability)
+                parts.Add($"with {ability.Blueprint.Id}");
+            if (command.Target is { } target)
+                parts.Add($"on {target.Blueprint.Id} {target.InstanceId.ToString()[..8]}");
+            if (command.Tile is { } tile)
+                parts.Add($"on tile {tile.Position}");
+            if (command.Destination is { } destination)
+                parts.Add($"to {destination.Position}");
+            if (command.AttackType is { } type)
+                parts.Add($"({type})");
+            return string.Join(" ", parts);
+        }
+
+        /// <summary>
+        /// An event as short JSON: no type name or event id, entity ids as their blueprint and short id.
+        /// </summary>
+        private static string Readable(IGameEvent gameEvent, Game game)
+        {
+            var json = SaveReplay.Serializer.Serialize(gameEvent);
+            json = TypeAndId.Replace(json, "");
+            json = Guids.Replace(json, match => Guid.TryParse(match.Value, out var id) ? Short(id, game) : match.Value);
+            json = json.Length > 160 ? json[..160] + "…" : json;
+            return $"{gameEvent.GetType().Name} {json}";
+        }
+
+        private static string Short(Guid id, Game game) => game.Entities.GetById(id) is { } entity
+            ? $"{entity.Blueprint.Id} {id.ToString()[..8]}"
+            : id.ToString()[..8];
+
+        private static readonly System.Text.RegularExpressions.Regex TypeAndId =
+            new("\"\\$type\":\"[^\"]*\",?|\"Id\":\"[0-9a-fA-F-]{36}\",?");
     }
 }

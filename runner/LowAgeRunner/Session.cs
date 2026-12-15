@@ -183,6 +183,10 @@ public sealed class PeersDivergedException(IGameEvent syncPoint, Peer first, str
     public Peer First { get; } = first;
     public Peer Other { get; } = other;
 
+    /// <summary>Each peer's shared snapshot at the sync point.</summary>
+    public string FirstSnapshot { get; } = firstSnapshot;
+    public string OtherSnapshot { get; } = otherSnapshot;
+
     /// <summary>The first differing snapshot line on each peer.</summary>
     public (string First, string Other) FirstDifference
     {
