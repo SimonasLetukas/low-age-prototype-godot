@@ -424,7 +424,9 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    first half with the default weights and the rest each with its own varied weights; each is checked for progress,
    combat, consistent peers and its save replaying to the same shared state from every perspective, and some games
    must end. Soaks so far (90 games, default and varied weights) found no exceptions or divergence; a placed entity
-   being built has no player command to cancel it (only candidates can be cancelled).
+   being built has no player command to cancel it (only candidates can be cancelled). What each bot game verifies and
+   how it reports problems (rule invariants checked after every event, logged into `report.md` without stopping the
+   game), and what comes next: `bot-verification-plan.md`.
 6. **Retire the save replay tools** once 4 and 5 cover the gameplay (decision 4): remove `tools/save-replay`, the
    baselines and the headless `SaveReplay` scenarios that only bridged the transition.
 

@@ -41,9 +41,12 @@ real content uses; `Scenario(startingEntities)` and small text maps set a scenar
 pure .NET tests.
 
 `BotGames` lets bots (`LowAgeRunner.Bot`, random legal commands through each peer's `LocalPlayer`) play the real
-content on the standard map for 8 fixed seeds (half with shuffled delivery, half with randomly varied `BotWeights`):
-no exceptions, peers consistent, each game progresses and fights, its save replays to the same state from every
-perspective, and some games end. A data-only change that breaks the game shows up there. For a longer soak, run more
+content on the standard map for 8 fixed seeds in parallel (half with shuffled delivery, half with randomly varied
+`BotWeights`). Rule invariants (resources, vitals, action economy, occupation and position: `BotChecks`) are checked
+on every peer after every event, and each game is checked for consistent peers, progress, combat and its save
+replaying to the same state; problems are logged into a `report.md` (path in the test output, under
+`%TEMP%\lowage-bot`) without stopping the game, and the test fails when there are any. Plan for more checks and richer
+reports: `bot-verification-plan.md`. A data-only change that breaks the game shows up there. For a longer soak, run more
 seeds and turns locally with `BotGame`, and other behaviour with `BotWeights` (each decision's probability) or
 `BotWeights.Default.Vary(random)`; each bot's `Accepted` and `Refused` (by kind and message) show what it ran into.
 

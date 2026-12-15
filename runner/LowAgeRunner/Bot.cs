@@ -394,10 +394,12 @@ public sealed class BotGame
 {
     public Session Session { get; }
     public IReadOnlyList<Bot> Bots { get; }
+    public int Seed { get; }
 
     public BotGame(Session session, int seed, BotWeights? weights = null)
     {
         Session = session;
+        Seed = seed;
         Bots = session.Peers.Select(peer => new Bot(session, peer, new Random(seed * 31 + peer.Player.StableId),
                 weights))
             .ToList();
@@ -444,5 +446,98 @@ public sealed class BotGame
         }
 
         throw new InvalidOperationException("The bot game made no progress.");
+    }
+
+    /// <summary>
+    /// Plays like <see cref="Play"/> while checking the rule invariants (<see cref="BotChecks"/>) on every peer after
+    /// every event it applies, and then the game as a whole (progress, combat, its save replaying to the same state).
+    /// Problems are logged into the report and the game goes on; an exception thrown by the game ends it.
+    /// </summary>
+    /// <param name="content">The content the game is played with (to replay its save).</param>
+    /// <returns>Whether the game ended (a player lost).</returns>
+    public bool PlayAndCheck(int maximumTurns, Data.Blueprint content, BotReport report, string delivery,
+        string weightsLabel)
+    {
+        var started = DateTime.UtcNow;
+        string Where(Peer peer, string afterEvent) => $"turn {peer.Game.Turns.CurrentTurn} " +
+            $"({peer.Game.Turns.CurrentPhase.ToString().Replace("TurnPhase.", "").ToLowerInvariant()} phase), " +
+            $"on player {peer.Player.StableId}'s game, {afterEvent}";
+
+        foreach (var peer in Session.Peers)
+            peer.EventApplied += (applying, gameEvent, count) =>
+            {
+                foreach (var finding in BotChecks.Check(applying.Game))
+                    report.Add(Seed, finding.Kind, finding.Subject, finding.SubjectId, finding.Detail,
+                        Where(applying, $"after event {count} ({gameEvent.GetType().Name})"));
+            };
+
+        Session.OnDivergence = divergence =>
+        {
+            var (first, other) = divergence.FirstDifference;
+            report.Add(Seed, "Peers diverged", "the players' games", "divergence",
+                $"{divergence.First} has `{first}`, {divergence.Other} has `{other}` (the first differing line of " +
+                "their shared snapshots; later divergences of this game are counted)",
+                Where(divergence.First, $"at the sync point {divergence.SyncPoint.GetType().Name}"));
+        };
+
+        var turn = 0;
+        try
+        {
+            turn = Play(maximumTurns);
+        }
+        catch (Exception exception)
+        {
+            var peer = Session.Peers[0];
+            var frames = (exception.StackTrace ?? "").Split('\n')
+                .Where(line => line.Contains("LowAge"))
+                .Take(5)
+                .Select(line => line.Trim());
+            report.Add(Seed, $"Exception: {exception.GetType().Name}", "the game", "exception",
+                $"{exception.Message} (the game stopped here) — {string.Join(" < ", frames)}",
+                Where(peer, $"after event {peer.AppliedCount}"));
+            turn = peer.Game.Turns.CurrentTurn;
+        }
+
+        var first = Session.Peers[0];
+        var ended = first.Game.Defeat.IsGameOver;
+        if (Session.Log.OfType<EntityAttackedEvent>().Any() is false)
+            report.Add(Seed, "Game: no combat", "the game", "combat", $"nobody attacked in {turn} turns",
+                Where(first, "at the end"));
+
+        try
+        {
+            var save = Save.FromJson(Save.Of(first.Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch)
+                .ToJson());
+            var expected = GameSnapshot.Capture(first.Game, sharedOnly: true);
+            foreach (var player in first.Game.Players)
+            {
+                var replayed = GameSnapshot.Capture(SaveReplay.Replay(content, save, player.StableId), sharedOnly: true);
+                if (replayed == expected)
+                    continue;
+
+                var expectedLines = expected.Split('\n');
+                var replayedLines = replayed.Split('\n');
+                var line = Enumerable.Range(0, Math.Min(expectedLines.Length, replayedLines.Length))
+                    .FirstOrDefault(i => expectedLines[i] != replayedLines[i]);
+                report.Add(Seed, "Save replay differs", $"the save replayed as player {player.StableId}",
+                    $"replay/{player.StableId}",
+                    $"the live game has `{expectedLines.ElementAtOrDefault(line)?.Trim()}`, the replay " +
+                    $"`{replayedLines.ElementAtOrDefault(line)?.Trim()}` (snapshot line {line + 1})",
+                    Where(first, "at the end"));
+            }
+        }
+        catch (Exception exception)
+        {
+            report.Add(Seed, $"Save replay failed: {exception.GetType().Name}", "the game's save", "replay",
+                exception.Message, Where(first, "at the end"));
+        }
+
+        var defeated = first.Game.Players.Where(player => first.Game.Defeat.IsDefeated(player))
+            .Select(player => $"player {player.StableId} ({player.Faction}) lost").ToList();
+        report.AddGame(new BotReport.GameRow(Seed, delivery, weightsLabel, turn,
+            ended ? string.Join(", ", defeated) : "turn limit", DateTime.UtcNow - started,
+            string.Join("; ", Bots.Select((bot, index) => $"player {index}: " + string.Join(", ",
+                bot.Accepted.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}"))))));
+        return ended;
     }
 }

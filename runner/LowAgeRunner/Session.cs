@@ -56,6 +56,12 @@ public sealed class Session
             .ToList();
     }
 
+    /// <summary>
+    /// Called when the peers differ at a sync point instead of throwing <see cref="PeersDivergedException"/> (e.g. to
+    /// log it and play on).
+    /// </summary>
+    public Action<PeersDivergedException>? OnDivergence { get; set; }
+
     public Peer Peer(Player player) => Peers.Single(peer => peer.Player.Equals(player));
 
     /// <summary>Creates the map and runs until the first planning phase (every peer initialized and ended turn 0).</summary>
@@ -129,9 +135,14 @@ public sealed class Session
             var expected = Peers[0].SyncSnapshots[id];
             foreach (var peer in Peers.Skip(1))
             {
-                if (peer.SyncSnapshots[id] != expected)
-                    throw new PeersDivergedException(_log.First(e => e.Id == id), Peers[0], expected, peer,
-                        peer.SyncSnapshots[id]);
+                if (peer.SyncSnapshots[id] == expected)
+                    continue;
+
+                var divergence = new PeersDivergedException(_log.First(e => e.Id == id), Peers[0], expected, peer,
+                    peer.SyncSnapshots[id]);
+                if (OnDivergence is null)
+                    throw divergence;
+                OnDivergence(divergence);
             }
 
             foreach (var peer in Peers)
@@ -164,6 +175,24 @@ public sealed class Session
 public sealed class PeersDivergedException(IGameEvent syncPoint, Peer first, string firstSnapshot, Peer other,
     string otherSnapshot) : Exception(Describe(syncPoint, first, firstSnapshot, other, otherSnapshot))
 {
+    public IGameEvent SyncPoint { get; } = syncPoint;
+    public Peer First { get; } = first;
+    public Peer Other { get; } = other;
+
+    /// <summary>The first differing snapshot line on each peer.</summary>
+    public (string First, string Other) FirstDifference
+    {
+        get
+        {
+            var firstLines = firstSnapshot.Split('\n');
+            var otherLines = otherSnapshot.Split('\n');
+            var line = Enumerable.Range(0, Math.Max(firstLines.Length, otherLines.Length))
+                .First(i => i >= firstLines.Length || i >= otherLines.Length || firstLines[i] != otherLines[i]);
+            return (line < firstLines.Length ? firstLines[line].Trim() : "(nothing)",
+                line < otherLines.Length ? otherLines[line].Trim() : "(nothing)");
+        }
+    }
+
     private static string Describe(IGameEvent syncPoint, Peer first, string firstSnapshot, Peer other,
         string otherSnapshot)
     {

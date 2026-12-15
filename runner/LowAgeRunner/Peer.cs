@@ -12,6 +12,12 @@ public sealed class Peer
     public RecordingHost Host { get; } = new();
     public int PendingCount => Game.Events.PendingCount;
 
+    /// <summary>Raised right after the peer applied an event (with the number of events it applied so far).</summary>
+    public event Action<Peer, IGameEvent, int> EventApplied = delegate { };
+
+    /// <summary>How many events the peer applied so far.</summary>
+    public int AppliedCount { get; private set; }
+
     /// <summary>Shared snapshots taken right after applying each sync point event (by the event's id).</summary>
     internal Dictionary<Guid, string> SyncSnapshots { get; } = [];
 
@@ -40,6 +46,9 @@ public sealed class Peer
 
             if (Session.IsSyncPoint(gameEvent))
                 SyncSnapshots[gameEvent.Id] = GameSnapshot.Capture(Game, sharedOnly: true);
+
+            AppliedCount++;
+            EventApplied(this, gameEvent, AppliedCount);
         }
     }
 

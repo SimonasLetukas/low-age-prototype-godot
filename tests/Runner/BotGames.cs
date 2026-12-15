@@ -1,55 +1,53 @@
+using System.Security.Cryptography;
 using FluentAssertions;
 using LowAgeRunner;
 using LowAgeTests.Core;
+using Xunit.Abstractions;
 
 namespace LowAgeTests.Runner;
 
 /// <summary>
 /// Bots play the current real content (data/data.json) on the standard 20×20 map, for a fixed set of seeds (half of
 /// them with shuffled delivery; the first half with the default <see cref="BotWeights"/>, the second half each with
-/// its own randomly varied weights), so a data-only change that breaks the game is found. Invariants: no exceptions, peers
-/// consistent at every sync point (the session checks), every game progresses and fights, its save replays to the same
-/// state from every player's perspective, and some games end.
+/// its own randomly varied weights), in parallel, so a data-only change that breaks the game is found. Every game is
+/// played to its end or the turn limit while its rule invariants are checked; problems go into a report (its path is
+/// printed) and the test fails when there are any. See docs/claude/bot-verification-plan.md.
 /// </summary>
-public class BotGames
+public class BotGames(ITestOutputHelper output)
 {
     private const int Games = 8;
     private const int MaximumTurns = 30;
 
     [Fact]
-    public void Bots_ShouldPlayTheRealContent_ConsistentlyAndReplayably_FightingAndEndingGames()
+    public void Bots_ShouldPlayTheRealContent_WithoutProblems()
     {
+        var dataPath = Path.Combine(RealContent.RepositoryRoot(), "data", "data.json");
+        var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(dataPath)))[..12].ToLowerInvariant();
+        var report = new BotReport("Bot games", $"data.json {hash}, {MaximumTurns} turns at most");
         var ended = 0;
-        for (var seed = 1; seed <= Games; seed++)
+
+        Parallel.For(1, Games + 1, seed =>
         {
             var builder = new ScenarioBuilder(RealContent.Blueprint)
                 .WithPlayers(CoreTestData.Revelators, CoreTestData.Uee)
                 .WithSeed(seed);
             if (seed % 2 == 0)
                 builder = builder.WithShuffledDelivery(seed);
-            var weights = seed <= Games / 2 ? BotWeights.Default : BotWeights.Default.Vary(new Random(seed));
-            var session = builder.Start();
-            var game = new BotGame(session, seed, weights);
-            var because = $"game {seed} (weights: {weights})";
+            var varied = seed > Games / 2;
+            var weights = varied ? BotWeights.Default.Vary(new Random(seed)) : BotWeights.Default;
 
-            var turn = game.Play(MaximumTurns);
+            var game = new BotGame(builder.Start(), seed, weights);
+            if (game.PlayAndCheck(MaximumTurns, RealContent.Blueprint, report,
+                    seed % 2 == 0 ? $"shuffled ({seed})" : "in order", varied ? $"varied: {weights}" : "default"))
+                Interlocked.Increment(ref ended);
+        });
 
-            var peer = session.Peers[0];
-            var over = peer.Game.Defeat.IsGameOver;
-            if (over)
-                ended++;
-            (over || turn >= MaximumTurns).Should().BeTrue($"{because} progresses until it ends or the turn limit");
-            session.ConsistencyChecks.Should().BePositive($"{because}: its peers were compared");
-            session.Log.OfType<EntityAttackedEvent>().Should().NotBeEmpty($"{because} reaches combat");
+        if (ended == 0)
+            report.Add(0, "Games: none ended", "all games", "ended", $"no game ended within {MaximumTurns} turns",
+                "at the end of the run");
+        var path = report.Write();
+        output.WriteLine($"Bot games report: {path}");
 
-            var save = Save.FromJson(Save.Of(peer.Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch)
-                .ToJson());
-            var expected = GameSnapshot.Capture(peer.Game, sharedOnly: true);
-            foreach (var player in peer.Game.Players)
-                GameSnapshot.Capture(SaveReplay.Replay(RealContent.Blueprint, save, player.StableId), sharedOnly: true)
-                    .Should().Be(expected, $"{because}: its save replays to the same state for player {player.StableId}");
-        }
-
-        ended.Should().BePositive("some games end within the turn limit");
+        report.Problems.Should().BeEmpty($"the bot games found problems, see {path}");
     }
 }
