@@ -30,6 +30,9 @@ public partial class Network : Node
 	    ContentData.Instance.ReadBlueprint();
     }
 
+    /// <summary>A player left without disconnecting (an AI seat removed in the lobby).</summary>
+    protected void RaisePlayerRemoved(long playerId) => PlayerRemoved(playerId);
+
     public MultiplayerApi? TryGetMultiplayer()
     {
 	    try

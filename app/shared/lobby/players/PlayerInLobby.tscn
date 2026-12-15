@@ -41,3 +41,9 @@ layout_mode = 2
 [node name="Ready" type="CheckBox" parent="."]
 layout_mode = 2
 text = "Ready"
+
+[node name="Remove" type="Button" parent="."]
+visible = false
+layout_mode = 2
+tooltip_text = "Removes this AI player."
+text = "Remove"

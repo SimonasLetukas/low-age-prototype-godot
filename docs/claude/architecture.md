@@ -24,7 +24,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
 | `Config` | User settings persisted to `user://` |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
-| `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction) |
+| `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction; `IsAi`: an AI seat, whose Id no peer has, see `AiSeats`) |
 | `GameMetrics` | Writes the rows the core `Metrics` publishes (the local player's stats per turn) as CSV; `ClientGame` calls `TrackGame`/`StopTracking` with its context |
 
 `GameContext` (`app/shared/game/context/`) holds one game's services — `IGameSession` (the core `Game`), `ITurnQueries` (`Map`),

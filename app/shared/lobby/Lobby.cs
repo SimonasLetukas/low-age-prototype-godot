@@ -37,6 +37,7 @@ public partial class Lobby : VBoxContainer
         playerInfo.PlayerSelectedFaction += OnPlayerChangedSelectedFaction;
         playerInfo.PlayerSelectedTeam += OnPlayerChangedSelectedTeam;
         playerInfo.PlayerChangedReadyStatus += OnPlayerChangedReadyStatus;
+        playerInfo.AiSeatRemoveRequested += OnAiSeatRemoveRequested;
 
         var player = Players.Instance.GetById(playerId);
         GD.Print($"{nameof(Lobby)}.{nameof(OnPlayerAdded)}: player {player.Name} ({player.Id}) " +
@@ -46,6 +47,7 @@ public partial class Lobby : VBoxContainer
     protected virtual void OnPlayerRemoved(long playerId)
     {
         GD.Print($"{nameof(Lobby)}.{nameof(OnPlayerRemoved)}: removing player {playerId} from lobby.");
+        var removed = false;
         
         foreach (var playerInfo in _playersList.GetChildren().OfType<PlayerInLobby>())
         {
@@ -59,13 +61,21 @@ public partial class Lobby : VBoxContainer
             playerInfo.PlayerSelectedFaction -= OnPlayerChangedSelectedFaction;
             playerInfo.PlayerSelectedTeam -= OnPlayerChangedSelectedTeam;
             playerInfo.PlayerChangedReadyStatus -= OnPlayerChangedReadyStatus;
+            playerInfo.AiSeatRemoveRequested -= OnAiSeatRemoveRequested;
             playerInfo.QueueFree();
+            removed = true;
             
             GD.Print($"{nameof(Lobby)}.{nameof(OnPlayerRemoved)}: player {playerId} successfully removed from lobby.");
         }
         
-        GD.PrintErr($"{nameof(Lobby)}.{nameof(OnPlayerRemoved)}: player {playerId} could not be removed from lobby.");
+        if (removed is false)
+            GD.PrintErr($"{nameof(Lobby)}.{nameof(OnPlayerRemoved)}: player {playerId} could not be removed from " +
+                        "lobby.");
     }
+
+    /// <summary>Asks the server to remove the AI seat (it tells every peer).</summary>
+    private static void OnAiSeatRemoveRequested(PlayerInLobby playerInLobby)
+        => Server.Instance.RequestRemoveAiSeat(playerInLobby.Player.Id);
     
     /// <summary>
     /// Calls the server that a new save has been loaded

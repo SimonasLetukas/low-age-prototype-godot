@@ -64,7 +64,14 @@ text = "Loaded (2026-01-01 11:22): 23f45e89-8b5a-5c55-9df7-240d78a3ce15"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StartGame" type="Button" parent="." index="2"]
+[node name="AddAiSeat" type="Button" parent="." index="2"]
+custom_minimum_size = Vector2(80, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+tooltip_text = "Adds a player the computer plays (any player can change its faction and team, or remove it)."
+text = "Add AI player"
+
+[node name="StartGame" type="Button" parent="." index="3"]
 custom_minimum_size = Vector2(80, 40)
 layout_mode = 2
 size_flags_horizontal = 4

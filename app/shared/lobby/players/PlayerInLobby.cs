@@ -11,6 +11,9 @@ public partial class PlayerInLobby : HBoxContainer
     public event Action<PlayerInLobby, Team> PlayerSelectedTeam = delegate { };
     public event Action<PlayerInLobby, bool> PlayerChangedReadyStatus = delegate { };
 
+    /// <summary>A player asked to remove this AI seat.</summary>
+    public event Action<PlayerInLobby> AiSeatRemoveRequested = delegate { };
+
     public static PlayerInLobby Instance() => CachedResources.Instantiate<PlayerInLobby>(ScenePath);
     
     public Player Player { get; private set; } = null!;
@@ -20,6 +23,7 @@ public partial class PlayerInLobby : HBoxContainer
     private TeamSelection _teamSelection = null!;
     private CheckBox _readyStatus = null!;
     private Label _nameLabel = null!;
+    private Button _remove = null!;
 
     public override void _Ready()
     {
@@ -38,6 +42,10 @@ public partial class PlayerInLobby : HBoxContainer
         _readyStatus = GetNode<CheckBox>("Ready");
         _readyStatus.Connect("toggled", new Callable(this, nameof(OnReadyStatusToggled)));
 
+        _remove = GetNode<Button>("Remove");
+        _remove.Visible = false;
+        _remove.Pressed += OnRemovePressed;
+
         ContentData.Instance.SaveUpdated += OnSaveUpdated;
     }
 
@@ -46,15 +54,27 @@ public partial class PlayerInLobby : HBoxContainer
         _originalPlayer.OriginalPlayerSelected -= OnOriginalPlayerSelected;
         _factionSelection.FactionSelected -= OnFactionSelectionSelected;
         _teamSelection.TeamSelected -= OnTeamSelectionSelected;
+        _remove.Pressed -= OnRemovePressed;
         ContentData.Instance.SaveUpdated -= OnSaveUpdated;
 
         base._ExitTree();
     }
 
+    /// <summary>
+    /// Shows the player: its own player edits a human's row; an AI seat's faction and team any player edits, and any
+    /// player can remove it (it is always ready, and has no original player of a saved game yet).
+    /// </summary>
     public void SetupPlayer(int playerId)
     {
-        SetMultiplayerAuthority(playerId);
-        if (Multiplayer.GetUniqueId() != playerId)
+        Player = Players.Instance.GetById(playerId);
+        SetMultiplayerAuthority(Player.IsAi ? Constants.ENet.ServerId : playerId); // no peer has an AI seat's id
+        if (Player.IsAi)
+        {
+            _originalPlayer.Disabled = true;
+            _readyStatus.Disabled = true;
+            _remove.Visible = true;
+        }
+        else if (Multiplayer.GetUniqueId() != playerId)
         {
             _originalPlayer.Disabled = true;
             _factionSelection.Disabled = true;
@@ -66,7 +86,6 @@ public partial class PlayerInLobby : HBoxContainer
         if (ContentData.Instance.Save is not null)
             PrepareInputsForSavedGame();
 
-        Player = Players.Instance.GetById(playerId);
         _nameLabel.Text = Player.Name;
         
         var originalPlayer = _originalPlayer.SetSelectedOriginalPlayer(Player.StableId);
@@ -133,6 +152,8 @@ public partial class PlayerInLobby : HBoxContainer
     private void OnTeamSelectionSelected(Team team) => PlayerSelectedTeam(this, team);
 
     private void OnReadyStatusToggled(bool to) => PlayerChangedReadyStatus(this, to);
+
+    private void OnRemovePressed() => AiSeatRemoveRequested(this);
 
     private void OnSaveUpdated(Save save)
     {

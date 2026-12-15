@@ -28,7 +28,7 @@ public partial class ServerLobby : Lobby
     {
         base.OnPlayerRemoved(playerId);
         
-        if (Players.Instance.Count == 0)
+        if (Players.Instance.GetHumans().Count == 0) // AI seats don't keep a lobby
         {
             GD.Print($"{nameof(ServerLobby)}.{nameof(OnPlayerRemoved)}: not enough players to keep the lobby " +
                      $"state, resetting.");
