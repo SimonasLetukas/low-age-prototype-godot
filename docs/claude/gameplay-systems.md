@@ -143,6 +143,29 @@ placement validation, the description text and the `Updated`/`Completed` events.
   must still be free (no structure that doesn't let them stand there); that part is a known bug to fix (see
   `bot-verification-plan.md`, "Found so far").
 
+## Known gaps and decided rules (found by the headless runner, 2026-12)
+
+Not implemented yet (content or rules to add when needed):
+- **Collision effects** (`HighGround.OnCollisionEffects`, by default the shared high ground search) are never run, so
+  units on high ground don't get the High Ground Buff (+1 ranged distance and vision).
+- **Entity conditions** (`EntityCondition`) aren't evaluated by `ValidationHandler` (they fail as an unknown
+  condition), e.g. the Ballista's "placed onto a Watchtower or Bastion" never passes.
+- **A selection without any cost can't be built**: an entity without a cost has no build progress, and the build
+  ability refuses it ("This entity cannot be built!"). No real selection is free; an entity with only a consumable
+  cost completes at once.
+- **A placed entity being built can't be cancelled** by its player (only a candidate, placed this planning phase,
+  can); its builders can stop, and it stays on the map.
+- **"Already working on this"** can't show for builders whose build takes their action: the action check runs first
+  ("Ability action is not available.").
+- **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
+- Large units and high ground: see `bot-verification-plan.md`, "Found so far" (bugs to fix).
+
+Decided (by the user):
+- Starting entities grow around their start area and may reach past it (2026-12-12).
+- Two players' starting entities claiming the same tiles are both cancelled, like any conflicting candidates; real
+  maps keep start areas apart (2026-12-12).
+- An actor working on an action-taking planning ability sits out that turn's action phase (as designed).
+
 ## Typical "add content" outcomes
 
 1. New unit/structure/ability using only implemented types → **data-only change** (+ regenerate `data.json`, sprites).

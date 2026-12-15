@@ -9,7 +9,7 @@ namespace LowAgeTests.Runner;
 
 /// <summary>
 /// <para>
-/// The gameplay test blueprint (headless runner plan, section 1.1): test content with the gameplay concepts the real
+/// The gameplay test blueprint (testing.md, "Gameplay test blueprint"): test content with the gameplay concepts the real
 /// content uses, so scenarios prove the mechanics without depending on the real content's details. Changed only when a
 /// concept changes; new concepts are added when content needs them.
 /// </para>
@@ -167,7 +167,7 @@ public static class GameplayTestBlueprint
         // Income on a material tile, with a helper limit
         new(Mine, "Mine", "", "", Vector2Int.Zero, StructureStats(20, 2), FactionId.Revelators,
             [ActorAttribute.Structure], [MineBuilding, Yield], size: new Vector2Int(1, 1)),
-        // Faction resource income (placing it onto a mine waits for entity conditions, see the runner plan)
+        // Faction resource income (placing it onto a mine waits for entity conditions, see gameplay-systems.md)
         new(Shrine, "Shrine", "", "", Vector2Int.Zero, StructureStats(20, 2), FactionId.Uee,
             [ActorAttribute.Structure], [ShrineBuilding, Devotion], size: new Vector2Int(1, 1)),
         // Without a build time (only a consumable cost): complete at once; carries the dread aura too (an aura owner

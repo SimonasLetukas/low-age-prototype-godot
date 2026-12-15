@@ -15,7 +15,7 @@ using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
 
 /// <summary>
-/// Catalogue section G of the headless runner plan (combat and damage), on the gameplay test blueprint. No leader
+/// Scenario section G (testing.md, "Scenario sections and names") (combat and damage), on the gameplay test blueprint. No leader
 /// stands near the fighting units here: its aura lowers their melee attack.
 /// </summary>
 public class CombatScenarios

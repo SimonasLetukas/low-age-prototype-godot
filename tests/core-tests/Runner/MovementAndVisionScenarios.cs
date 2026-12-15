@@ -12,7 +12,7 @@ using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
 
 /// <summary>
-/// Catalogue section F of the headless runner plan (movement, map, vision and high ground), on the gameplay test
+/// Scenario section F (testing.md, "Scenario sections and names") (movement, map, vision and high ground), on the gameplay test
 /// blueprint. Grass costs 1 to enter, marsh 2, a diagonal step √2 times that; mountains can't be entered.
 /// </summary>
 public class MovementAndVisionScenarios

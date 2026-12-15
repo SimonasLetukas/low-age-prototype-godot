@@ -13,7 +13,7 @@ using Structure = LowAgeCore.Structure;
 using Target = LowAgeCore.Target;
 
 /// <summary>
-/// Catalogue section D of the headless runner plan (resources and research), on the gameplay test blueprint: faction
+/// Scenario section D (testing.md, "Scenario sections and names") (resources and research), on the gameplay test blueprint: faction
 /// A (material, weapons stored in the leader's stash, essence) and faction B (material, essence, morale).
 /// </summary>
 public class ResourceAndResearchScenarios

@@ -9,7 +9,7 @@ using Target = LowAgeCore.Target;
 namespace LowAgeTests.Runner;
 
 /// <summary>
-/// Turn flow and multiplayer coordination (catalogue section C of the headless runner plan), played through the
+/// Turn flow and multiplayer coordination (scenario section C, testing.md), played through the
 /// headless runner: every peer's core game, the session's relay and coordinator, and the consistency check at sync
 /// points.
 /// </summary>

@@ -4,23 +4,34 @@ namespace LowAgeRunner;
 
 /// <summary>
 /// Collects what bot games found (thread-safe, so games can run in parallel) and writes it as one markdown report:
-/// a summary, the games and the problems grouped by kind, each with its first occurrence in detail. A problem repeated
-/// on the same subject in a game is counted, not listed again. See docs/claude/bot-verification-plan.md.
+/// a summary, the groups of games, the games with problems and the problems grouped by kind, each with its first
+/// occurrence in detail. A problem repeated on the same subject in a game is counted, not listed again. Problems that
+/// match a <see cref="KnownIssue"/> are listed apart and don't count as new. See docs/claude/bot-verification-plan.md.
 /// </summary>
-public sealed class BotReport(string title, string content)
+public sealed class BotReport(string title, string content, IReadOnlyList<BotReport.KnownIssue>? knownIssues = null)
 {
     private readonly object _lock = new();
     private readonly List<GameRow> _games = [];
     private readonly Dictionary<(int Seed, string Kind, string SubjectId), Problem> _problems = [];
 
+    /// <summary>
+    /// A problem already recorded (e.g. a bug to fix later): problems it matches are reported as known, not as new.
+    /// </summary>
+    /// <param name="Reference">Where it is recorded, e.g. "bot-verification-plan.md, Found so far".</param>
+    public sealed record KnownIssue(string Description, string Reference, Func<Problem, bool> Matches);
+
     /// <summary>One problem, where it first appeared and how often.</summary>
     public sealed record Problem(int Seed, string Kind, string Subject, string Detail, string Where)
     {
         public int Count { get; set; } = 1;
+
+        /// <summary>The known issue it matches (none: a new problem).</summary>
+        public KnownIssue? Known { get; set; }
     }
 
-    public sealed record GameRow(int Seed, string Delivery, string Weights, int Turns, string Result, TimeSpan Duration,
-        string Accepted);
+    /// <param name="Group">The group of games it belongs to (e.g. its weights).</param>
+    public sealed record GameRow(int Seed, string Group, string Delivery, string Weights, int Turns, bool Ended,
+        string Result, TimeSpan Duration, string Accepted);
 
     public IReadOnlyList<Problem> Problems
     {
@@ -31,14 +42,22 @@ public sealed class BotReport(string title, string content)
         }
     }
 
+    /// <summary>The problems no known issue matches.</summary>
+    public IReadOnlyList<Problem> NewProblems => Problems.Where(problem => problem.Known is null).ToList();
+
     public void Add(int seed, string kind, string subject, string subjectId, string detail, string where)
     {
         lock (_lock)
         {
             if (_problems.TryGetValue((seed, kind, subjectId), out var existing))
+            {
                 existing.Count++;
-            else
-                _problems[(seed, kind, subjectId)] = new Problem(seed, kind, subject, detail, where);
+                return;
+            }
+
+            var problem = new Problem(seed, kind, subject, detail, where);
+            problem.Known = knownIssues?.FirstOrDefault(issue => issue.Matches(problem));
+            _problems[(seed, kind, subjectId)] = problem;
         }
     }
 
@@ -53,38 +72,68 @@ public sealed class BotReport(string title, string content)
         lock (_lock)
         {
             var problems = _problems.Values.OrderBy(problem => problem.Kind).ThenBy(problem => problem.Seed).ToList();
-            var kinds = problems.GroupBy(problem => problem.Kind).ToList();
+            var fresh = problems.Where(problem => problem.Known is null).ToList();
+            var known = problems.Where(problem => problem.Known is not null).ToList();
             var text = new StringBuilder();
             text.AppendLine($"# {title}");
             text.AppendLine();
-            text.AppendLine($"{DateTime.Now:yyyy-MM-dd HH:mm}, {content}, {_games.Count} games.");
-            text.AppendLine();
-            text.AppendLine("## Summary");
-            text.AppendLine();
-            text.AppendLine(problems.Count == 0
-                ? "No problems found."
-                : $"{problems.Count} problems of {kinds.Count} kinds in " +
-                  $"{problems.Select(problem => problem.Seed).Distinct().Count()} of {_games.Count} games:");
-            foreach (var kind in kinds)
-                text.AppendLine($"- **{kind.Key}**: {kind.Count()} (games {string.Join(", ", kind.Select(p => p.Seed).Distinct())}), " +
-                                $"{kind.Sum(problem => problem.Count)} occurrences");
+            text.AppendLine($"{DateTime.Now:yyyy-MM-dd HH:mm}, {content}, {_games.Count} games in " +
+                            $"{_games.Select(game => game.Group).Distinct().Count()} groups, " +
+                            $"{_games.Count(game => game.Ended)} ended.");
             text.AppendLine();
 
-            text.AppendLine("## Games");
+            text.AppendLine("## Summary");
             text.AppendLine();
-            text.AppendLine("| Seed | Delivery | Weights | Turns | Result | Problems | Time | Accepted commands |");
-            text.AppendLine("|---|---|---|---|---|---|---|---|");
-            foreach (var game in _games.OrderBy(game => game.Seed))
-                text.AppendLine($"| {game.Seed} | {game.Delivery} | {game.Weights} | {game.Turns} | {game.Result} | " +
-                                $"{problems.Count(problem => problem.Seed == game.Seed)} | " +
-                                $"{game.Duration.TotalSeconds:0.0} s | {game.Accepted} |");
+            text.AppendLine(fresh.Count == 0
+                ? "No new problems found."
+                : $"{fresh.Count} new problems of {fresh.Select(p => p.Kind).Distinct().Count()} kinds in " +
+                  $"{fresh.Select(p => p.Seed).Distinct().Count()} of {_games.Count} games:");
+            foreach (var kind in fresh.GroupBy(problem => problem.Kind))
+                text.AppendLine($"- **{kind.Key}**: {kind.Count()} (games " +
+                                $"{string.Join(", ", kind.Select(p => p.Seed).Distinct().Take(20))}" +
+                                $"{(kind.Select(p => p.Seed).Distinct().Count() > 20 ? ", …" : "")}), " +
+                                $"{kind.Sum(problem => problem.Count)} occurrences");
+            if (known.Count > 0)
+            {
+                text.AppendLine();
+                text.AppendLine("Known issues seen (not counted as new):");
+                foreach (var issue in known.GroupBy(problem => problem.Known!))
+                    text.AppendLine($"- {issue.Key.Description} ({issue.Key.Reference}): " +
+                                    $"{issue.Select(p => p.Seed).Distinct().Count()} games");
+            }
+
             text.AppendLine();
+
+            text.AppendLine("## Groups");
+            text.AppendLine();
+            text.AppendLine("| Group | Games | Ended | Average turns | Games with new problems | Time (sum) | Weights |");
+            text.AppendLine("|---|---|---|---|---|---|---|");
+            foreach (var group in _games.GroupBy(game => game.Group).OrderBy(group => group.Key))
+                text.AppendLine($"| {group.Key} | {group.Count()} | {group.Count(game => game.Ended)} | " +
+                                $"{group.Average(game => game.Turns):0.0} | " +
+                                $"{group.Count(game => fresh.Any(problem => problem.Seed == game.Seed))} | " +
+                                $"{group.Sum(game => game.Duration.TotalSeconds):0} s | {group.First().Weights} |");
+            text.AppendLine();
+
+            var troubled = _games.Where(game => problems.Any(problem => problem.Seed == game.Seed))
+                .OrderBy(game => game.Seed).ToList();
+            if (troubled.Count > 0)
+            {
+                text.AppendLine("## Games with problems");
+                text.AppendLine();
+                text.AppendLine("| Seed | Group | Delivery | Turns | Result | Problems | Accepted commands |");
+                text.AppendLine("|---|---|---|---|---|---|---|");
+                foreach (var game in troubled)
+                    text.AppendLine($"| {game.Seed} | {game.Group} | {game.Delivery} | {game.Turns} | {game.Result} | " +
+                                    $"{problems.Count(problem => problem.Seed == game.Seed)} | {game.Accepted} |");
+                text.AppendLine();
+            }
 
             if (problems.Count == 0)
                 return text.ToString();
 
             text.AppendLine("## Problems");
-            foreach (var kind in kinds)
+            foreach (var kind in problems.GroupBy(problem => problem.Kind))
             {
                 text.AppendLine();
                 text.AppendLine($"### {kind.Key}");
@@ -92,7 +141,8 @@ public sealed class BotReport(string title, string content)
                 {
                     text.AppendLine();
                     text.AppendLine($"- **Game {problem.Seed}**: {problem.Subject}: {problem.Detail}" +
-                                    (problem.Count > 1 ? $" (seen {problem.Count} times)" : ""));
+                                    (problem.Count > 1 ? $" (seen {problem.Count} times)" : "") +
+                                    (problem.Known is { } issue ? $" — known: {issue.Description} ({issue.Reference})" : ""));
                     text.AppendLine($"  - first seen {problem.Where}");
                 }
             }

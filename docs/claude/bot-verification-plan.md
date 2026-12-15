@@ -1,6 +1,6 @@
 # Bot verification plan
 
-What the headless runner's bot (`runner/LowAgeRunner/Bot.cs`, milestone 5 of `headless-runner-plan.md`) verifies in
+What the headless runner's bot (`runner/LowAgeRunner/Bot.cs`, see testing.md "Bot games") verifies in
 each game and how it reports the problems it finds. Agreed with the user on 2026-12-15: problems are logged into a
 report and the game goes on (it doesn't stop at the first one); start simple, extend in the order below.
 
@@ -20,12 +20,18 @@ report and the game goes on (it doesn't stop at the first one); start simple, ex
 - **Game-level checks:** peers consistent at every sync point, the game progresses (it ends or reaches the turn
   limit), it reaches combat, its save replays to the same shared state from every perspective, and some games end.
 - **Report:** one `report.md` per run (written under the temp folder, its path in the test output and the failure
-  message): a summary, a table of the games (seed, delivery, weights, turns, result, problems) and the problems grouped
-  by kind, each with its count, the games it appeared in, and its first occurrence (game, turn, phase, peer, the event
-  that was just applied, the entity by blueprint, owner, id and position, the values found and expected). The run
-  fails when the report lists any problem.
-- **Many bots:** `dotnet test` runs the bot games in parallel within the test (8 games in ~13 s); a parallel game
-  plays exactly like a sequential one (checked once, comparing their end states without entity ids).
+  message): a summary, the groups (games, ended, average turns, games with new problems, weights), the games with
+  problems and the problems grouped by kind, each with its count, the games it appeared in, and its first occurrence
+  (game, turn, phase, peer, the event that was just applied, the entity by blueprint, owner, id and position, the
+  values found and expected). Problems matching a known issue (`BotGames.KnownIssues`, each pointing to its entry
+  below) are listed apart; the run fails on new ones. Every implementation task reads the report after its tests
+  (CLAUDE.md, definition of done, step 2).
+- **Many bots** (2026-12-15): groups of games, each with its own varied weights (group 0 the defaults), 3 groups ×
+  100 games of up to 30 turns, all in parallel within `dotnet test`: about 5 minutes on a 12-thread machine (~1.2
+  games/s with the server GC, which the test project uses: the workstation GC halved it). The user asked for hundreds
+  of groups × hundreds of games; at this throughput 3 × 100 is what fits 5 minutes, so the number of groups was
+  reduced. Longer soaks: `LOWAGE_BOT_GROUPS`, `LOWAGE_BOT_GAMES_PER_GROUP`. A parallel game plays exactly like a
+  sequential one (checked once, comparing their end states without entity ids).
 - **Tests of the checks:** `BotChecksTests` breaks each invariant on purpose and expects its finding; a correct game
   has none.
 
@@ -40,6 +46,17 @@ report and the game goes on (it doesn't stop at the first one); start simple, ex
   point, and `Movement.CanStandOn` skips covered tiles without a high ground tile at a high ground point. **To fix
   later:** check how the occupation of units on high ground is calculated when part of it overlaps a low ground
   entity without high ground, fix it, and cover it with tests in the pathfinding project (and a runner scenario).
+- **A larger unit stepping off high ground overlaps an ally or a structure on the low ground** (300 bot games,
+  2026-12-15: game 10005, the Leader stepped down from an Outpost onto a Slave; game 68, the Leader stepped down and
+  kept covering the Outpost's tile). Cause: `Movement.CanStandOn` skips every covered tile the moving unit itself
+  occupies at its current position (to ignore its own footprint), but it skips the whole tile, so whatever else stands
+  there on the low ground is never checked; coming down from high ground, its footprint there includes low ground tiles
+  with other entities. It should only ignore the moving unit itself. **To fix together with the entry above** (same
+  function), with tests.
+- Both are registered as a known issue in `BotGames` (reported, not counted as new) until fixed; remove the entry then.
+- Not a problem: a defeated player's stockpile can exceed their storage, which went with their entities; the
+  resource check skips defeated players. Open question for later: when a storage structure is destroyed in a running
+  game, should the stockpile above the remaining storage be lost? (Today it stays.)
 
 ## Later, in this order
 

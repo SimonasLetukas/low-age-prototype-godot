@@ -14,12 +14,17 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests (no game build; test classes run in parallel):
    `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo`
-   Baseline (2026-12-15): 491 passed, 0 failed (incl. the `BotGames` groups, ~15 s). Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
+   Baseline (2026-12-15): 490 passed, 0 failed, about 5 minutes (most of it the `BotGames`: 3 groups × 100 bot games
+   on the real content; run it in the background). Any failure is new — investigate. If pathfinding changed, also run
+   the tests under `pathfinding/**/**Tests`.
    This includes the **headless runner scenarios** (whole games of every peer without Godot, with the consistency
    check): report them on their own with
    `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo --filter "FullyQualifiedName~LowAgeTests.Runner"` (a
-   `PeersDivergedException` means the peers' states differed: a desync, never "flaky"). A failing `BotGames` group
-   names its `report.md`: read it.
+   `PeersDivergedException` means the peers' states differed: a desync, never "flaky"). For a quick run while
+   iterating, skip the bot games with `--filter "FullyQualifiedName!~BotGames"`, but run them before finishing.
+   **Always read the bot games' `report.md`** (path in the test output): new problems fail the test; also check the
+   known issues and the groups (games ending, average turns) for anything the change made worse, and report what you
+   found.
    Engine-layer tests (app/): `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
    (baseline 2026-12-15: 62 passed).
 4. Godot-hosted tests (the engine-layer project inside Godot; if you touched app/ code those tests cover):
@@ -36,10 +41,13 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
 6. Self-review the diff: no Godot signals added in inner layers, every `+=` has a `-=`, no `System.Random`, no
    leftover files (`*.orig`, temp, commented-out experiments), docs/diagrams updated if a process changed.
 7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done"), and run the
-   scenario coverage check for them (step 5 there: each step's item in the headless runner plan's catalogue). For each
-   step the runner can play (S, S+M), write its scenario test in `tests/core-tests/Runner` (named after the catalogue ID, on the
-   gameplay test blueprint; extend the blueprint when a concept is missing) instead of leaving it manual only. For
-   each step it cannot play yet, check whether game logic behind it still lives in the engine layer and migrate that
-   to the core whenever possible (behaviour-preserving: scenarios and bot games passing), then write the scenario; if that is too
-   big for the change, record it as a follow-up in the plan (section 3) and tell the user. Only true UI stays manual.
-8. If the change bumped `Save.CurrentGameVersion`, tag the bumping commit `vX.Y.Z` and push the tag (CLAUDE.md, rule 4).
+   scenario coverage check for them (step 5 there): find the runner scenario covering each step
+   (`tests/core-tests/Runner`, named after its section letter and number) or write one on the gameplay test blueprint
+   (extend the blueprint when a concept is missing) instead of leaving it manual only. For each step it cannot play
+   yet, check whether game logic behind it still lives in the engine layer and migrate that to the core whenever
+   possible (behaviour-preserving: scenarios and bot games passing), then write the scenario; if that is too big for
+   the change, note it as a follow-up and tell the user. Only true UI stays manual.
+8. Bot upkeep (CLAUDE.md, definition of done, step 6): does the change add an ability type or player command the bot
+   doesn't use yet (`Bot.Use` / `Bot.Act`, `BotWeights`), state that needs an invariant (`BotChecks`), or fix a known
+   issue (remove its `BotGames.KnownIssues` entry)?
+9. If the change bumped `Save.CurrentGameVersion`, tag the bumping commit `vX.Y.Z` and push the tag (CLAUDE.md, rule 4).

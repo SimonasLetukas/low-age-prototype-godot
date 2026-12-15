@@ -455,8 +455,8 @@ public sealed class BotGame
     /// </summary>
     /// <param name="content">The content the game is played with (to replay its save).</param>
     /// <returns>Whether the game ended (a player lost).</returns>
-    public bool PlayAndCheck(int maximumTurns, Data.Blueprint content, BotReport report, string delivery,
-        string weightsLabel)
+    public bool PlayAndCheck(int maximumTurns, Data.Blueprint content, BotReport report, string group,
+        string delivery, string weightsLabel)
     {
         var started = DateTime.UtcNow;
         string Where(Peer peer, string afterEvent) => $"turn {peer.Game.Turns.CurrentTurn} " +
@@ -534,7 +534,7 @@ public sealed class BotGame
 
         var defeated = first.Game.Players.Where(player => first.Game.Defeat.IsDefeated(player))
             .Select(player => $"player {player.StableId} ({player.Faction}) lost").ToList();
-        report.AddGame(new BotReport.GameRow(Seed, delivery, weightsLabel, turn,
+        report.AddGame(new BotReport.GameRow(Seed, group, delivery, weightsLabel, turn, ended,
             ended ? string.Join(", ", defeated) : "turn limit", DateTime.UtcNow - started,
             string.Join("; ", Bots.Select((bot, index) => $"player {index}: " + string.Join(", ",
                 bot.Accepted.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}"))))));

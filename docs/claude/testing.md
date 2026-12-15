@@ -41,23 +41,58 @@ its event queue, a `RecordingHost` and `RecordingMapView`). Peers' requests are 
 `WithShuffledDelivery(seed)` requests of several peers are interleaved and events applied in random batches (like
 network timing varies). At every sync point (right after `ActionPhaseStartedEvent` and each
 `ActionEndedResponseEvent`) all peers' shared `GameSnapshot`s must be equal, otherwise `PeersDivergedException`
-names the differing line. Scenarios are built with `ScenarioBuilder` (content, players, a text-grid map — the
-standard 20×20 one by default —, gameplay options, seed), drive each peer's `LocalPlayer` and `session.Run()` until
-settled. They live in `tests/core-tests/Runner` (one test per catalogue item of `docs/claude/headless-runner-plan.md`, named
-after its ID) on the gameplay test blueprint (`GameplayTestBlueprint`: test content with the gameplay concepts the
-real content uses; `Scenario(startingEntities)` and small text maps set a scenario up, `Play` holds common steps); see
-`TurnFlowScenarios` and `BlueprintSmokeScenarios` for the style. They run with the
-pure .NET tests.
+names the differing line. Like the network, the relay serializes each event once and every peer gets its own copy.
+Scenarios are built with `ScenarioBuilder` (content, players, a text-grid map — the standard 20×20 one by default —,
+gameplay options, seed), drive each peer's `LocalPlayer` and `session.Run()` until settled; `Play` holds common steps
+(`Turn`, `UntilInAction`, `EndTurnOf`, `Stockpile`, …). See `TurnFlowScenarios` and `BlueprintSmokeScenarios` for the
+style. They run with the pure .NET tests.
 
-`BotGames` lets bots (`LowAgeRunner.Bot`, random legal commands through each peer's `LocalPlayer`) play the real
-content on the standard map for 8 fixed seeds in parallel (half with shuffled delivery, half with randomly varied
-`BotWeights`). Rule invariants (resources, vitals, action economy, occupation and position: `BotChecks`) are checked
-on every peer after every event, and each game is checked for consistent peers, progress, combat and its save
-replaying to the same state; problems are logged into a `report.md` (path in the test output, under
-`%TEMP%\lowage-bot`) without stopping the game, and the test fails when there are any. Plan for more checks and richer
-reports: `bot-verification-plan.md`. A data-only change that breaks the game shows up there. For a longer soak, run more
-seeds and turns locally with `BotGame`, and other behaviour with `BotWeights` (each decision's probability) or
-`BotWeights.Default.Vary(random)`; each bot's `Accepted` and `Refused` (by kind and message) show what it ran into.
+**Scenario sections and names.** Scenarios live in `tests/core-tests/Runner`, one class per section, each test named
+after its section letter and number (e.g. `E6_Helpers_ShouldSpeedUpTheBuild_…`, several tests may share an ID):
+C turn flow and multiplayer coordination (`TurnFlowScenarios`), D resources and research
+(`ResourceAndResearchScenarios`), E entities, placement and building (`PlacementAndBuildingScenarios`), F movement,
+map, vision and high ground (`MovementAndVisionScenarios`), G combat and damage (`CombatScenarios`), H abilities
+(`AbilityScenarios`), I behaviours (`BehaviourScenarios`), J game end (`GameEndScenarios`). (A session and tooling and
+B saves have no scenario classes: covered by the session itself, `SaveTests` and the bot games' save replays.) A new
+manual verification step of a feature becomes a test in its section, with the next free number or the ID of the step
+it extends (CLAUDE.md, definition of done, step 5).
+
+**Gameplay test blueprint** (`GameplayTestBlueprint`): scenarios don't read the real content but test content with
+the gameplay concepts the real content uses, so they prove mechanics without depending on the real numbers.
+- Faction A (the Revelators' id): a leader whose death loses the game (aura, heal, silence, resources, a spreading
+  plague), builder, fighter, material and weapons stored in the leader's stash.
+- Faction B (the UEE's id): a core whose destruction loses the game (research), builder, fighter, material and a
+  faith-like morale (+1 initiative).
+- Further entities: an archer (targeted damage: flat with a bonus against armoured, health-scaled, a special damage
+  type, a crippling debuff), a brute (size 2, armoured and shielded, interception), a hall (multi-tile, walkable
+  area, production), a tower (high ground with a closing ascendable path), a mine (on a material tile, 3 turns, helper
+  limit, income with a cost and diminishing return), a shrine (morale income, one per player) and a marker (no build
+  time, carries the dread aura).
+- `Scenario(startingEntities)` starts both factions with other entities; `GameplayTestBlueprintTests` checks that
+  every referenced id exists and every definition creates its core object. When a feature brings a concept the
+  blueprint lacks, add a generalized version of it (not a copy of the real numbers).
+
+**Maps** are text grids, one character per tile: `.` grass, `^` mountains, `~` marsh, `s` scraps, `c` celestium; a
+digit reserves a start area for that player (the bounding box of its tiles), `*` tiles form free square start areas
+assigned with the session's seed (the standard 20×20 map, `StandardMaps.TwentyByTwenty`, used by the bot games). Start
+tiles are grass. Starting entities grow around their start area (they may reach past it); keep two players' start
+areas apart, or their starting entities can claim the same tiles and both be cancelled. Scenario maps keep start areas
+off the map's edges when a structure's path must not face the edge.
+
+**Bot games** (`BotGames`): bots (`LowAgeRunner.Bot`, random legal commands through each peer's `LocalPlayer`, every
+decision a probability in `BotWeights`) play the real content on the standard map: groups of games in parallel (group
+0 with the default weights, every other group with its own randomly varied weights, half of each group's games with
+shuffled delivery), 3 groups × 100 games by default, sized to stay within about 5 minutes on a 12-thread machine (the
+test project uses the server GC for that). Rule invariants (resources, vitals, action economy, occupation and
+position: `BotChecks`) are checked on every peer after every event, and each game for consistent peers, progress,
+combat and its save replaying to the same state. Problems are logged into one `report.md` (path in the test output,
+under `%TEMP%\lowage-bot`) without stopping the game; problems that match a known issue (`BotGames.KnownIssues`,
+recorded in `bot-verification-plan.md`) are listed apart, and the test fails on new ones. **Read the report after
+every run** (summary, groups, games with problems): it is where data-only changes that break the game show up. For a
+longer soak set `LOWAGE_BOT_GROUPS` and `LOWAGE_BOT_GAMES_PER_GROUP`; each bot's `Accepted` and `Refused` (by kind and
+message) show what it ran into. To skip them in a quick run:
+`dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter "FullyQualifiedName!~BotGames"`. Plan for more checks
+and richer reports: `bot-verification-plan.md`.
 
 ### 2. Godot-hosted tests (tests that create nodes / call `GD.*`)
 
@@ -119,10 +154,11 @@ Run it before opening a PR that touches the engine layer, the event pipeline or 
   script fails loudly if the folder's files change during a run.
 - History: until 2026-12-15 the tool also compared each replay's end state (a core `GameSnapshot`) with committed
   baselines, between perspectives and between live delivery patterns, on 20 saves; that was the regression check
-  while the rules moved into the core (milestones 0–6 of the headless runner plan). It found the save-loading race
+  while the rules moved into the core (the headless runner plan, completed and removed on 2026-12-15). It found the
+  save-loading race
   (2026-12-06: deferred turn notifications let events run before their handlers, fixed by `GameNode`'s ordered queue)
   and the engine's `Handle is not initialized` race (2026-12-07, fixed by `CachedResources`). The runner scenarios and
-  bot games replaced it; see `headless-runner-plan.md`, milestone 7.
+  bot games replaced it.
 
 ## Direction (agreed with the user, not built yet)
 

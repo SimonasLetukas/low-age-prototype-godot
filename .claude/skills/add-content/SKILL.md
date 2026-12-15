@@ -68,14 +68,18 @@ how to get the unit (build/produce/research steps & resources), exact clicks, ex
 edge cases to try (dies mid-ability, silenced, end turn, save & reload, second client sees the same result).
 Propose a commit message in the repo's style (`Implemented X's Y ability; ...`) on a feature branch.
 
-Before opening the PR, run the **scenario coverage check** (CLAUDE.md "Definition of done", step 5): map each manual
-step to its item in the catalogue of `docs/claude/headless-runner-plan.md` (add the PR number or a new item with its
-coverage label), and note whether its rule could move further into the core and whether a runner scenario can cover
-it. **Turn the coverable steps into runner scenarios** (`tests/core-tests/Runner`, see testing.md "Headless runner scenarios"):
-add the new concept to the gameplay test blueprint (`GameplayTestBlueprint`: a generalized version of the content, not
-a copy of its numbers) and play the step on every peer — e.g. "the other client sees the same result" is the
-session's consistency check. **For steps the runner cannot play yet, migrate first:** find the game logic behind the
-step that still lives in Godot nodes (rules, not drawing or input) and move it to the core whenever possible
-(behaviour-preserving: scenarios and bot games passing), then write the scenario. If the migration is too big for this
-PR, record it in the plan (section 3) as a follow-up and say so in the PR. Only true UI (what the player sees or
-clicks) stays a manual step.
+Before opening the PR, run the **scenario coverage check** (CLAUDE.md "Definition of done", step 5): find the runner
+scenario covering each manual step, and note whether its rule could move further into the core. **Turn the coverable
+steps into runner scenarios** (`tests/core-tests/Runner`, see testing.md "Scenario sections and names"): add the new
+concept to the gameplay test blueprint (`GameplayTestBlueprint`: a generalized version of the content, not a copy of
+its numbers) and play the step on every peer — e.g. "the other client sees the same result" is the session's
+consistency check. **For steps the runner cannot play yet, migrate first:** find the game logic behind the step that
+still lives in Godot nodes (rules, not drawing or input) and move it to the core whenever possible (behaviour-preserving:
+scenarios and bot games passing), then write the scenario. If the migration is too big for this PR, say so in the PR
+as a follow-up. Only true UI (what the player sees or clicks) stays a manual step.
+
+**Bot upkeep** (CLAUDE.md, definition of done, step 6): new content of an existing type needs nothing (the bot games
+play the real `data.json`), but a new ability type or player command needs a case in `Bot.Use` / `Bot.Act` (and a
+`BotWeights` probability), and new state that must stay consistent may need a `BotChecks` invariant. After `/verify`,
+read the bot games' `report.md`: a new ability that crashes, desyncs or breaks an invariant in real games shows up
+there.

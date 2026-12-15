@@ -566,7 +566,7 @@ Plan / status:
     (`Config.ToGameOptions`: line of sight, same-team combat, deterministic initiative, research; the other settings
     stay each player's), the `SessionCoordinator` puts them into `InitializationCompletedEvent` (v0.6.6) and every
     peer plays with them (`GameOptionsInUse`), so saves record them. Older saves keep each peer's own options.
-  - ✔ headless runner skeleton (milestone 1 of the runner plan): `runner/LowAgeRunner` (see testing.md) and the core
+  - ✔ headless runner skeleton (the headless runner plan, completed 2026-12-15): `runner/LowAgeRunner` (see testing.md) and the core
     `GameSnapshot`. Its first scenarios found two bugs, fixed: turn 0 kept its initiative queue through turn 1's
     planning phase (a destroyed actor then sent an action end in the planning phase), and an execution whose source
     was gone was never acknowledged (the game stalled).

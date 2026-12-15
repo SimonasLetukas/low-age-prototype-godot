@@ -10,7 +10,7 @@ using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
 
 /// <summary>
-/// Catalogue section I of the headless runner plan (behaviours), on the gameplay test blueprint. Silence and its
+/// Scenario section I (testing.md, "Scenario sections and names") (behaviours), on the gameplay test blueprint. Silence and its
 /// flags are in <see cref="AbilityScenarios"/> (H8), interception in <see cref="CombatScenarios"/> (G5), placement
 /// validators in <see cref="PlacementAndBuildingScenarios"/> (E2).
 /// </summary>

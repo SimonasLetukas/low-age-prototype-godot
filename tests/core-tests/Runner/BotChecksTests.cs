@@ -60,19 +60,26 @@ public class BotChecksTests
     }
 
     [Fact]
-    public void TheReport_ShouldGroupProblemsByKind_AndCountRepeats()
+    public void TheReport_ShouldGroupProblemsByKind_CountRepeats_AndListKnownIssuesApart()
     {
-        var report = new BotReport("Bot games", "test content");
+        var report = new BotReport("Bot games", "test content",
+            [new BotReport.KnownIssue("a known bug", "the plan", problem => problem.Kind.StartsWith("Occupation"))]);
         report.Add(3, "Vitals: health outside 0..maximum", "fighter", "f1", "health 60 of 10", "turn 2");
         report.Add(3, "Vitals: health outside 0..maximum", "fighter", "f1", "health 61 of 10", "turn 3");
         report.Add(5, "Resources: stockpile below 0", "player 0", "0/scraps", "player 0 has -3 scraps", "turn 4");
+        report.Add(7, "Occupation: a unit inside a structure", "leader", "l1", "it stands in the core", "turn 9");
+        report.AddGame(new BotReport.GameRow(3, "group 0", "in order", "default", 30, false, "turn limit",
+            TimeSpan.FromSeconds(2), ""));
 
         var markdown = report.ToMarkdown();
 
-        report.Problems.Should().HaveCount(2, "a repeated problem on the same subject is counted");
-        markdown.Should().Contain("2 problems of 2 kinds in 2 of 0 games")
+        report.Problems.Should().HaveCount(3, "a repeated problem on the same subject is counted");
+        report.NewProblems.Should().HaveCount(2, "the known issue isn't new");
+        markdown.Should().Contain("2 new problems of 2 kinds")
+            .And.Contain("Known issues seen (not counted as new)")
             .And.Contain("### Vitals: health outside 0..maximum")
             .And.Contain("**Game 3**: fighter: health 60 of 10 (seen 2 times)")
-            .And.Contain("first seen turn 2");
+            .And.Contain("known: a known bug (the plan)")
+            .And.Contain("| group 0 | 1 |");
     }
 }

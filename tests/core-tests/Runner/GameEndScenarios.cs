@@ -11,7 +11,7 @@ using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
 
 /// <summary>
-/// Catalogue section J of the headless runner plan (game end), on the gameplay test blueprint. Losing the key
+/// Scenario section J (testing.md, "Scenario sections and names") (game end), on the gameplay test blueprint. Losing the key
 /// structure is in <see cref="BlueprintSmokeScenarios"/>; enemies appearing and hiding (J2) in
 /// <see cref="MovementAndVisionScenarios"/> (F6).
 /// </summary>

@@ -12,7 +12,7 @@ using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
 
 /// <summary>
-/// Catalogue section H of the headless runner plan (abilities), on the gameplay test blueprint. Build abilities (H5)
+/// Scenario section H (testing.md, "Scenario sections and names") (abilities), on the gameplay test blueprint. Build abilities (H5)
 /// and multi-turn builds (H10) are in <see cref="PlacementAndBuildingScenarios"/>, research (H4, H12) in
 /// <see cref="ResourceAndResearchScenarios"/>.
 /// </summary>

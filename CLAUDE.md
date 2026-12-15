@@ -154,20 +154,23 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   `.cs`/assets run `godot --headless --path . --import` to generate `.uid` sidecars, and commit them.
 - **Definition of done** for a feature:
   1. `dotnet build LowAge.csproj` has 0 errors; `data.json` regenerated if `data/` changed (commit both).
-  2. Relevant tests pass (pure .NET incl. the headless runner scenarios; Godot-hosted if touched); add tests for new
-     pure logic. The Godot smoke test (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean.
+  2. Relevant tests pass (pure .NET incl. the headless runner scenarios and bot games; Godot-hosted if touched); add
+     tests for new pure logic. **Read the bot games' `report.md`** (its path is in the test output): new problems fail
+     the run, but also look at the known issues and the groups (games ending, average turns) for anything the change
+     made worse. The Godot smoke test (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean.
   3. Diagrams/docs updated if a process changed.
   4. Tell the user **step-by-step manual verification** in-game (which faction/unit, what to click, what to expect,
      incl. multiplayer/second-client and save/load aspects when relevant). The user tests in-game and can share logs.
-  5. **Scenario coverage check** (when opening the PR): find each manual verification step of the PR in the catalogue
-     of `docs/claude/headless-runner-plan.md` (section 2) and add the PR number to its item, or add a new item with
-     its coverage label. For each step decide (a) whether the rule behind it could move further into the core (note
-     it as a prerequisite or follow-up) and (b) whether a headless runner scenario can cover it (S, S+M, R) or it is
-     UI only (U); commit the catalogue update in the same PR. Write the runner scenario test for each step the
-     runner can play (`tests/core-tests/Runner`, named after its catalogue ID, on the gameplay test blueprint), so the step is
-     checked automatically from then on. For each step the runner **cannot** play yet, find the game logic behind it
-     that still lives in the engine layer (rules in Godot nodes, not drawing or input) and migrate it to the core in
-     the same PR whenever possible (behaviour-preserving: scenarios and bot games passing), then write its scenario.
-     When the migration is too big for the PR, record it in the plan (section 3) as a follow-up and say so in the PR.
-     Only what is truly UI (what the player sees or clicks) stays manual. Once the runner's scenarios cover the
-     catalogue, check against the implemented scenarios instead.
+  5. **Scenario coverage check** (when opening the PR): for each manual verification step of the PR, find the runner
+     scenario that covers it (`tests/core-tests/Runner`, one class per section, tests named after their section letter
+     and number, see testing.md "Scenario sections and names"), or write one on the gameplay test blueprint (adding a
+     generalized version of a concept it lacks), so the step is checked automatically from then on. For each step the
+     runner **cannot** play yet, find the game logic behind it that still lives in the engine layer (rules in Godot
+     nodes, not drawing or input) and migrate it to the core in the same PR whenever possible (behaviour-preserving:
+     scenarios and bot games passing), then write its scenario; when the migration is too big for the PR, say so in
+     the PR and note it as a follow-up in the relevant doc. Only what is truly UI (what the player sees or clicks)
+     stays manual. List in the PR which scenarios cover which steps.
+  6. **Bot upkeep**: check whether the change needs the random bot or its checks to change, so the bot games keep
+     exercising everything a player can do: a new ability type or player command (`LocalPlayer`) needs a case in
+     `Bot.Use` / `Bot.Act` (and a `BotWeights` probability), a new kind of state that must stay consistent may need an
+     invariant in `BotChecks`, and a fixed bug that was a known issue loses its `BotGames.KnownIssues` entry.

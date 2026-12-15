@@ -14,7 +14,7 @@ using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
 
 /// <summary>
-/// Catalogue section E of the headless runner plan (entities, placement and building), on the gameplay test
+/// Scenario section E (testing.md, "Scenario sections and names") (entities, placement and building), on the gameplay test
 /// blueprint. The test mine (on a material tile, 80 essence, up to 2 builders) takes 3 turns with faction A's 30
 /// essence a turn.
 /// </summary>

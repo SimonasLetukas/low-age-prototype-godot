@@ -25,7 +25,8 @@ public static class BotChecks
 
     private static IEnumerable<BotFinding> Resources(Game game)
     {
-        foreach (var player in game.Players)
+        // A defeated player's stockpile stays as it was while their storage is gone with their entities: not checked
+        foreach (var player in game.Players.Where(player => game.Defeat.IsDefeated(player) is false))
         {
             var stockpile = game.Resources.GetCurrentPlayerStockpile(player);
             foreach (var payment in stockpile.Where(payment => payment.Amount < 0))

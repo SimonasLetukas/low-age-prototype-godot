@@ -13,8 +13,8 @@ using Target = LowAgeCore.Target;
 
 /// <summary>
 /// One smoke scenario per concept group of the gameplay test blueprint (factions and resources, entities, abilities,
-/// behaviours): the concepts work in a whole game on every peer. The detailed scenarios per catalogue item come with the
-/// scenario packs (milestone 4 of the headless runner plan).
+/// behaviours): the concepts work in a whole game on every peer. The detailed scenarios are in the section classes
+/// (testing.md, "Scenario sections and names").
 /// </summary>
 public class BlueprintSmokeScenarios
 {
