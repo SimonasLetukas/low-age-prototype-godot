@@ -21,6 +21,7 @@
     <Compile Remove="common\**" />
     <Compile Remove="pathfinding\**" />
     <Compile Remove="runner\**" />
+    <Compile Remove="ai\**" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Remove="core\**" />
@@ -29,6 +30,7 @@
     <EmbeddedResource Remove="common\**" />
     <EmbeddedResource Remove="pathfinding\**" />
     <EmbeddedResource Remove="runner\**" />
+    <EmbeddedResource Remove="ai\**" />
   </ItemGroup>
   <ItemGroup>
     <!-- Core namespaces available everywhere in the game (see core/LowAgeCore.csproj) -->

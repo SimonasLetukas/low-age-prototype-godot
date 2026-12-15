@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        The AI player: a seat played by the computer (its own core game for its perspective and a controller issuing
+        the commands a human could), deciding like the random bot. Plain .NET on the core only, so the headless
+        runner's bot games test exactly the AI that plays in the game. See docs/claude/bot-verification-plan.md.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>LowAgeAI</RootNamespace>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\core\LowAgeCore.csproj" />
+        <ProjectReference Include="..\..\data\LowAgeData.csproj" />
+        <ProjectReference Include="..\..\common\LowAgeCommon.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="LowAgeCore" />
+        <Using Include="LowAgeData" Alias="Data" />
+    </ItemGroup>
+
+</Project>

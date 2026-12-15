@@ -79,7 +79,7 @@ scenarios and bot games passing), then write the scenario. If the migration is t
 as a follow-up. Only true UI (what the player sees or clicks) stays a manual step.
 
 **Bot upkeep** (CLAUDE.md, definition of done, step 6): new content of an existing type needs nothing (the bot games
-play the real `data.json`), but a new ability type or player command needs a case in `Bot.Use` / `Bot.Act` (and a
-`BotWeights` probability), and new state that must stay consistent may need a `BotChecks` invariant. After `/verify`,
+play the real `data.json`), but a new ability type or player command needs a case in `RandomBot.Use` / `RandomBot.Act` (`ai/LowAgeAI`, and
+a `BotWeights` probability), and new state that must stay consistent may need a `BotChecks` invariant. After `/verify`,
 read the bot games' `report.md`: a new ability that crashes, desyncs or breaks an invariant in real games shows up
 there.

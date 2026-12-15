@@ -1,0 +1,13 @@
+namespace LowAgeAI;
+
+/// <summary>The map view of an AI's game: nothing is shown.</summary>
+public sealed class NullMapView : IMapView
+{
+    public void HideVision(IList<Tile> hidden) { }
+    public void ShowVision(Player player, IList<Tile> revealed) { }
+    public void HideOccupation(Entity entity, IList<Tile> left) { }
+    public void ShowMove(Unit unit, IList<Tile> path) { }
+    public void ShowCandidate(Entity entity) { }
+    public void ShowDroppedToLowGround(Entity entity) { }
+    public void ShowOccupation(Entity entity, IList<Tile> occupied) { }
+}

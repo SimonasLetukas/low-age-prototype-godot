@@ -79,20 +79,28 @@ tiles are grass. Starting entities grow around their start area (they may reach 
 areas apart, or their starting entities can claim the same tiles and both be cancelled. Scenario maps keep start areas
 off the map's edges when a structure's path must not face the edge.
 
-**Bot games** (`BotGames`): bots (`LowAgeRunner.Bot`, random legal commands through each peer's `LocalPlayer`, every
-decision a probability in `BotWeights`) play the real content on the standard map: groups of games in parallel (group
-0 with the default weights, every other group with its own randomly varied weights, half of each group's games with
-shuffled delivery), 3 groups × 100 games by default, sized to stay within about 5 minutes on a 12-thread machine (the
-test project uses the server GC for that). Rule invariants (resources, vitals, action economy, occupation and
-position: `BotChecks`) are checked on every peer after every event, and each game for consistent peers, progress,
-combat and its save replaying to the same state. Problems are logged into one `report.md` (path in the test output,
-under `%TEMP%\lowage-bot`) without stopping the game; problems that match a known issue (`BotGames.KnownIssues`,
-recorded in `bot-verification-plan.md`) are listed apart, and the test fails on new ones. **Read the report after
-every run** (summary, groups, games with problems): it is where data-only changes that break the game show up. For a
-longer soak set `LOWAGE_BOT_GROUPS` and `LOWAGE_BOT_GAMES_PER_GROUP`; each bot's `Accepted` and `Refused` (by kind and
-message) show what it ran into. To skip them in a quick run:
+**Bot games** (`BotGames`): the AI player (`ai/LowAgeAI`: `RandomBot` decides random legal commands through each
+peer's `LocalPlayer`, every decision a probability in `BotWeights`; `AiController` takes its steps as its game's turn
+flow calls for them) plays every player of the real content on the standard map. `BotGame` ticks each peer's
+controller and runs the session after each step, so the bot games test exactly the AI that plays in the game. Groups
+of games run in parallel (group 0 with the default weights, every other group with its own randomly varied weights,
+half of each group's games with shuffled delivery), 3 groups × 100 games by default, sized to stay within about 5
+minutes on a 12-thread machine (the test project uses the server GC for that). Rule invariants (resources, vitals,
+action economy, occupation and position: `BotChecks`) are checked on every peer after every event, and each game for
+consistent peers, progress, combat and its save replaying to the same state. Problems are logged into one `report.md`
+(path in the test output, under `%TEMP%\lowage-bot`) without stopping the game; every game's result and accepted
+commands are listed in `games.md` next to it, to compare two runs that should play alike. Problems that match a known
+issue (`BotGames.KnownIssues`, recorded in `bot-verification-plan.md`) are listed apart, and the test fails on new
+ones. **Read the report after every run** (summary, groups, games with problems): it is where data-only changes that
+break the game show up. For a longer soak set `LOWAGE_BOT_GROUPS` and `LOWAGE_BOT_GAMES_PER_GROUP`; each
+`RandomBot`'s `Accepted` and `Refused` (by kind and message) show what it ran into. To skip them in a quick run:
 `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter "FullyQualifiedName!~BotGames"`. Plan for more checks
 and richer reports: `bot-verification-plan.md`.
+
+**AI player tests** (`AiPlayerTests`): AI seats (`AiPlayer`: a seat's own core game with no views, and its
+controller) play against each other through a slow relay (one request per frame, each seat ticked once a frame), as a
+host would run them in the game: they keep the game going, stay consistent at every sync point, and an AI waits until
+its game applied what it requested before it goes on.
 
 ### 2. Godot-hosted tests (tests that create nodes / call `GD.*`)
 
