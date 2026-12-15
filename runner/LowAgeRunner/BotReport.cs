@@ -13,6 +13,7 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
     private readonly object _lock = new();
     private readonly List<GameRow> _games = [];
     private readonly Dictionary<(int Seed, string Kind, string SubjectId), Problem> _problems = [];
+    private readonly Dictionary<string, int> _checks = [];
 
     /// <summary>
     /// A problem already recorded (e.g. a bug to fix later): problems it matches are reported as known, not as new.
@@ -58,6 +59,16 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
             var problem = new Problem(seed, kind, subject, detail, where);
             problem.Known = knownIssues?.FirstOrDefault(issue => issue.Matches(problem));
             _problems[(seed, kind, subjectId)] = problem;
+        }
+    }
+
+    /// <summary>Adds how often each check ran in a game (summed over the games, listed in the report).</summary>
+    public void AddChecks(IReadOnlyDictionary<string, int> checks)
+    {
+        lock (_lock)
+        {
+            foreach (var (check, count) in checks)
+                _checks[check] = _checks.GetValueOrDefault(check) + count;
         }
     }
 
@@ -114,6 +125,18 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
                                 $"{group.Count(game => fresh.Any(problem => problem.Seed == game.Seed))} | " +
                                 $"{group.Sum(game => game.Duration.TotalSeconds):0} s | {group.First().Weights} |");
             text.AppendLine();
+
+            if (_checks.Count > 0)
+            {
+                text.AppendLine("## Checks run");
+                text.AppendLine();
+                text.AppendLine("How often each command contract was checked, over all games (a check that never runs " +
+                                "checks nothing):");
+                text.AppendLine();
+                foreach (var (check, count) in _checks.OrderBy(pair => pair.Key))
+                    text.AppendLine($"- {check}: {count}");
+                text.AppendLine();
+            }
 
             var troubled = _games.Where(game => problems.Any(problem => problem.Seed == game.Seed))
                 .OrderBy(game => game.Seed).ToList();

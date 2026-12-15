@@ -33,6 +33,23 @@ extend in the order below.
   left; at those sync points (vision is updated when an action phase starts and after each action) every tile a
   player's complete actor with vision stands on is visible to the player; once the game is over, its shared state
   (`GameSnapshot`) no longer changes. Each is broken on purpose in `BotChecksTests`.
+- **Command contracts** (2026-12-15, `CommandContracts`): the bot reports each command it gives (`RandomBot.Issuing`
+  and `Issued`, with what it is about: `AiCommand`), and the runner checks that a command the game accepts takes effect
+  on every peer once the session settled, and that a refused one says why:
+  - a move ends on its target on every peer, each spending the same movement as the path cost when it moved the unit;
+  - an attack is relayed, lands on every peer (the target takes damage from the attacker, possibly intercepted) and
+    uses one of the attacker's attack actions;
+  - an accepted ability is queued (or already executed), and a queued activation leaves its queue only for a reason:
+    executed, its owner gone, the entity it builds or targets gone, or its player stopping it;
+  - a placement is a candidate where it stood, then (when the planning phase ends, on every peer) placed there or
+    cancelled for a conflict (and then gone);
+  - cancelling a candidate refunds what placing it paid and gives the builder its ability action back; stopping a
+    build empties the ability's queue, costs nothing and gives the action back.
+
+  Each contract is broken on purpose in `CommandContractsTests`. The report lists how often each contract was checked
+  ("Checks run"): in 300 games none was broken, but a placement never ran into a conflict (the bots' start areas are
+  far apart), so that contract is checked neither by the bots nor by a test yet; and no activation left its queue
+  because its target was gone (the known issue below keeps them queued).
 - **Not checked, on purpose:** a behaviour's origin (the entity whose effect chain applied it) may be gone, since a
   behaviour can outlive its source (e.g. damage over time); action counts above their maximum can't happen (each is
   the maximum minus the actions done); "a player sees their own entities" holds by definition (`Vision.IsVisibleTo`
@@ -94,18 +111,14 @@ extend in the order below.
 
 These steps come before the AI player's remaining milestones (2–5 below), agreed with the user on 2026-12-15.
 
-1. **Command contracts:** every command the game accepts takes effect on every peer (a move ends on the target with
-   the path's cost spent; an attack lands or uses an interception; an ability is queued, then executed or requeued,
-   never silently dropped; a placement becomes a candidate, then is placed where it stood or cancelled for a
-   conflict; a cancel refunds the payment and the action); every refusal has a message.
-2. **Liveness and runaway detection:** every ability execution is acknowledged by every peer; an action phase ends
+1. **Liveness and runaway detection:** every ability execution is acknowledged by every peer; an action phase ends
    within a bounded number of actions; events per turn are capped and reported with the event types that dominate
    (e.g. an infinite trigger loop); slow turns are reported.
-3. **Determinism and saves:** the same seed played twice gives an identical event log (entity ids are random GUIDs
+2. **Determinism and saves:** the same seed played twice gives an identical event log (entity ids are random GUIDs
    today, so compare without them or seed them); the save is replayed and
    compared at checkpoints (every N turns, at a sync point), not only at the end, to narrow down where a live game and
    its replay part; every event survives a serialization round trip.
-4. **Richer reports:**
+3. **Richer reports:**
    - divergences as entity and field differences (e.g. `Marksman f58b… / ActionEconomy.Ability: −1 ≠ 0`) instead of
      snapshot lines;
    - what led there: the last events in readable form, each bot's last commands with their results, the entity's
@@ -116,11 +129,12 @@ These steps come before the AI player's remaining milestones (2–5 below), agre
    - grouping across many games by check, top core stack frame and blueprint, with the smallest reproducing seed;
    - the content: `data.json`'s hash and the content items involved, so data-only regressions point to their item;
    - severity: crash, desync, replay mismatch, rule violation, stall, suspicious.
-5. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
+4. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
    writing the grouped report and statistical signals: abilities never accepted, dominating refusal reasons,
    entities never built, win rates per faction, average game length.
-6. **Shrinking:** the bot records its commands; a failing game is replayed with commands removed while the problem
-   stays, down to a minimal sequence, which becomes a handwritten scenario on the gameplay test blueprint once fixed.
+5. **Shrinking:** the bot records its commands (it reports them already: `RandomBot.Issued`); a failing game is
+   replayed with commands removed while the problem stays, down to a minimal sequence, which becomes a handwritten
+   scenario on the gameplay test blueprint once fixed.
 
 ## AI player (investigation and plan, 2026-12-15)
 

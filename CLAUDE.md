@@ -173,5 +173,6 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
      stays manual. List in the PR which scenarios cover which steps.
   6. **Bot upkeep**: check whether the change needs the random bot or its checks to change, so the bot games keep
      exercising everything a player can do: a new ability type or player command (`LocalPlayer`) needs a case in
-     `RandomBot.Use` / `RandomBot.Act` (`ai/LowAgeAI`, and a `BotWeights` probability), a new kind of state that must stay consistent may need an
-     invariant in `BotChecks`, and a fixed bug that was a known issue loses its `BotGames.KnownIssues` entry.
+     `RandomBot.Use` / `RandomBot.Act` (`ai/LowAgeAI`, and a `BotWeights` probability) and its contract in
+     `CommandContracts`, a new kind of state that must stay consistent may need an invariant in `BotChecks`, and a
+     fixed bug that was a known issue loses its `BotGames.KnownIssues` entry.
