@@ -1,3 +1,4 @@
+using System.Reflection;
 using FluentAssertions;
 using LowAgeRunner;
 using LowAgeTests.Core;
@@ -5,7 +6,12 @@ using static LowAgeTests.Runner.GameplayTestBlueprint;
 
 namespace LowAgeTests.Runner;
 
+using Ability = LowAgeCore.Ability;
 using Actor = LowAgeCore.Actor;
+using Behaviour = LowAgeCore.Behaviour;
+using Build = LowAgeCore.Build;
+using EndsAt = LowAgeCore.EndsAt;
+using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
 
 /// <summary>
@@ -15,6 +21,7 @@ using Unit = LowAgeCore.Unit;
 public class BotChecksTests
 {
     private static Player A => CoreTestData.Revelators;
+    private static Player B => CoreTestData.Uee;
 
     private static LowAgeRunner.Session Start() => Scenario([Leader, Fighter, Builder]).WithMap("""
         000.....
@@ -58,6 +65,135 @@ public class BotChecksTests
             "Occupation: a tile lists an entity that isn't on it"
         ]);
     }
+
+    [Fact]
+    public void BrokenReferencesAbilitiesAndBehaviours_ShouldEachBeFound()
+    {
+        var session = Start();
+        var game = session.Peer(A).Game;
+        var leader = Play.EntityOf<Actor>(session.Peer(A), A, Leader);
+        var fighter = Play.EntityOf<Actor>(session.Peer(A), A, Fighter);
+        var builder = Play.EntityOf<Actor>(session.Peer(A), A, Builder);
+        var hex = (Target)leader.GetAbility(Hex)!;
+        var construct = (Build)builder.GetAbility(Construct)!;
+        var reservation = new AbilityReservationResult
+            { PlayerStableId = A.StableId, ActionWasReserved = false, ReservedConsumableResources = [] };
+
+        // An ability whose owner isn't in the game
+        var gone = (Actor)LowAgeCore.Entity.Create(leader.Blueprint, A, Guid.NewGuid());
+        var goneHex = Ability.Create(hex.Blueprint, game.Resources);
+        goneHex.Owner = gone;
+
+        fighter.TargetedBy.Add(hex); // no queued focus
+        builder.TargetedBy.Add(goneHex);
+        game.Map!.Grid.GetTile(new LowAgeCommon.Vector2Int(4, 2), false)!.TargetedBy.Add(hex);
+        construct.FocusQueue.Add(new BuildFocus { Reservation = reservation, EntityToBuildId = Guid.NewGuid() });
+        leader.AddWorkingOnAbility(hex, TurnPhase.Planning, true);
+        fighter.AddWorkingOnAbility(hex, TurnPhase.Planning, true);
+        var progress = new LowAgeCore.Buildable<Ability>(game.Content.Behaviours.OfType<Data.Buildable>().First(),
+            game.Resources);
+        fighter.CreationProgress = progress; // as if it were being built
+        progress.AddHelper(goneHex, 1);
+        SetCounter(hex.Cooldown, -1);
+
+        var stackable = game.Content.Behaviours.OfType<Data.Buff>().First(buff => buff.CanStack);
+        var single = game.Content.Behaviours.OfType<Data.Buff>().First(buff => buff.CanStack is false);
+        foreach (var behaviour in new[] { new Behaviour(single), new Behaviour(single) })
+            AddWithoutApplying(builder, behaviour, builder);
+        var first = new Behaviour(stackable);
+        AddWithoutApplying(leader, first, leader);
+        first.InitializeStack(leader.Behaviours);
+        AddWithoutApplying(leader, new Behaviour(stackable), leader); // not stacked with the first
+        var elsewhere = new Behaviour(single);
+        AddWithoutApplying(fighter, elsewhere, leader);
+        SetCounter(elsewhere.Duration, -2);
+
+        BotChecks.Check(game).Select(finding => finding.Kind).Should().Contain([
+            "References: a targeted-by mark without a queued focus",
+            "References: a targeted-by mark of an ability that is gone",
+            "References: a queued focus on an entity that is gone",
+            "References: a build helper that is gone",
+            "Abilities: working on an ability without a queued focus",
+            "Abilities: working on another actor's ability",
+            "Abilities: cooldown below 0",
+            "Behaviours: a behaviour that doesn't stack is there twice",
+            "Behaviours: a stack that doesn't match its instances",
+            "Behaviours: a behaviour that isn't its entity's",
+            "Behaviours: duration below 0"
+        ]);
+    }
+
+    [Fact]
+    public void ADefeatedPlayersEntity_ShouldBeFound()
+    {
+        var session = Start();
+        var game = session.Peer(A).Game;
+        var defeated = (HashSet<Player>)typeof(Defeat).GetField("_defeated",
+            BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(game.Defeat)!;
+
+        defeated.Add(game.Players.Single(player => player.Equals(B))); // without destroying their entities
+
+        BotChecks.Check(game).Select(finding => finding.Kind).Should()
+            .Contain("Defeat: a defeated player's entity is still in the game");
+    }
+
+    [Fact]
+    public void BrokenTurnFlowAndVision_ShouldEachBeFound()
+    {
+        var session = Start();
+        var game = session.Peer(A).Game;
+        var fighter = Play.EntityOf<Actor>(session.Peer(A), A, Fighter);
+        Play.UntilInAction(session, fighter);
+        var checks = new BotChecks(game);
+        var actionStarts = new ActionEndedResponseEvent { ActorInAction = fighter.InstanceId };
+        checks.After(actionStarts).Should().BeEmpty("the fighter's action just started in a correct game");
+
+        // It has done all it can: attacked (it has an extra attack) and moved as far as it could
+        while (fighter.ActionEconomy.CanMeleeAttack)
+            fighter.ActionEconomy.Attacked(AttackType.Melee);
+        ((Unit)fighter).ActionEconomy.Moved(10, false);
+        game.Map!.Grid.GetTile(fighter.PrimaryPosition, false)!.ClearVisibleToPlayers();
+        var kinds = checks.After(actionStarts).Select(finding => finding.Kind).ToList();
+
+        fighter.Stats.Health!.Apply(Change.SubtractCurrent, 50);
+        kinds.AddRange(checks.After(actionStarts).Select(finding => finding.Kind));
+        typeof(TurnFlow<Actor>).GetProperty(nameof(TurnFlow<Actor>.CurrentTurn))!.SetValue(game.Turns,
+            game.Turns.CurrentTurn - 1);
+        kinds.AddRange(checks.After(actionStarts).Select(finding => finding.Kind));
+
+        kinds.Should().Contain([
+            "Turn flow: the actor whose action starts has no actions",
+            "Vision: a player doesn't see where their own entity stands",
+            "Turn flow: the actor whose action starts can't act",
+            "Turn flow: the turn went back"
+        ]);
+    }
+
+    [Fact]
+    public void AChangeAfterTheGameIsOver_ShouldBeFound()
+    {
+        var session = Start();
+        var game = session.Peer(A).Game;
+        var checks = new BotChecks(game);
+        var lost = new GameLostEvent { PlayerStableId = B.StableId };
+        game.Defeat.Apply(lost);
+        checks.After(lost).Should().NotContain(finding => finding.Kind.StartsWith("Game over"));
+
+        var fighter = Play.EntityOf<Actor>(session.Peer(A), A, Fighter);
+        fighter.Stats.Health!.Apply(Change.SubtractCurrent, 1);
+
+        checks.After(new ActionEndedResponseEvent { ActorInAction = fighter.InstanceId })
+            .Select(finding => finding.Kind).Should().Contain("Game over: the game changed after it ended");
+    }
+
+    private static void AddWithoutApplying(LowAgeCore.Entity entity, Behaviour behaviour, LowAgeCore.Entity owner)
+    {
+        behaviour.Attach(owner, null);
+        entity.AddBehaviour(behaviour);
+    }
+
+    private static void SetCounter(EndsAt endsAt, int counter)
+        => typeof(EndsAt).GetProperty(nameof(EndsAt.Counter))!.SetValue(endsAt, counter);
 
     [Fact]
     public void TheReport_ShouldGroupProblemsByKind_CountRepeats_AndListKnownIssuesApart()
