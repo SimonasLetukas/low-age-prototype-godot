@@ -83,12 +83,22 @@ try {
     # (at most every 10 seconds, so a console without progress bars, e.g. cmd's log, still sees it move)
     $lastLine = ""
     $lastShown = [DateTime]::MinValue
+    $status = "building and starting"
     while ($process.HasExited -eq $false) {
         Start-Sleep -Seconds 2
         $elapsed = (Get-Date) - $started
-        $status = "building and starting"
         if (Test-Path $progressFile) {
-            try { $status = (Get-Content $progressFile -Raw -ErrorAction Stop).Trim() } catch { }
+            # Opened sharing writes, so the test can always write it; a line without its end is still being written:
+            # keep the last one
+            try {
+                $stream = [IO.FileStream]::new($progressFile, [IO.FileMode]::Open, [IO.FileAccess]::Read,
+                    [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+                $reader = [IO.StreamReader]::new($stream)
+                $read = $reader.ReadToEnd()
+                $reader.Dispose()
+                if ($read.EndsWith("`n")) { $status = $read.Trim() }
+            }
+            catch { }
         }
 
         $percent = -1
@@ -116,9 +126,16 @@ finally {
 $output = Get-Content $outputFile
 $reportLine = $output | Select-String -Pattern "Bot games report: (.+report\.md)" | Select-Object -First 1
 if ($null -eq $reportLine) {
-    $output | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }
-    Get-Content $errorFile | Select-Object -Last 10 | ForEach-Object { Write-Host $_ }
-    Write-Host "Bot soak: the test didn't write a report (see the output above, or $outputFile)."
+    # The test failed before writing its report: show why (its error message), and where its whole output is
+    $errorStart = [Array]::IndexOf(@($output | ForEach-Object { $_.Trim() }), "Error Message:")
+    if ($errorStart -ge 0) {
+        $output[$errorStart..([Math]::Min($errorStart + 4, $output.Count - 1))] | ForEach-Object { Write-Host $_ }
+    }
+    else {
+        $output | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }
+        Get-Content $errorFile | Select-Object -Last 10 | ForEach-Object { Write-Host $_ }
+    }
+    Write-Host "Bot soak: the test failed without writing a report (its whole output: $outputFile)."
     exit 1
 }
 

@@ -268,6 +268,11 @@ public class BotGames(ITestOutputHelper output)
 
         public void Finished(string report) => Write($"done: {report}");
 
+        /// <summary>
+        /// Best effort: written in place while the script reads it sharing writes (it skips a partial read), and never
+        /// failing the run (an update that can't be written is skipped; the next one comes soon). Replacing the file
+        /// instead was refused while the script had it open (access denied), which once ended a soak.
+        /// </summary>
         private void Write(string line)
         {
             if (_path is null)
@@ -277,12 +282,14 @@ public class BotGames(ITestOutputHelper output)
             {
                 try
                 {
-                    File.WriteAllText(_path + ".tmp", line);
-                    File.Move(_path + ".tmp", _path, overwrite: true);
+                    using var file = new FileStream(_path, FileMode.Create, FileAccess.Write,
+                        FileShare.ReadWrite | FileShare.Delete);
+                    using var writer = new StreamWriter(file);
+                    writer.Write(line + "\n"); // the script takes a line without its end as partial
                 }
-                catch (IOException)
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
-                    // The script is reading it: the next update comes soon
+                    // Skipped: progress only
                 }
             }
         }
