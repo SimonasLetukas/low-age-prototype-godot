@@ -116,7 +116,14 @@ public sealed class BotGame
         var contracts = new CommandContracts(Session, Controllers);
         contracts.Found += (peer, finding) => report.Add(Seed, finding.Kind, finding.Subject, finding.SubjectId,
             finding.Detail, Where(peer ?? Session.Peers[0], $"after event {(peer ?? Session.Peers[0]).AppliedCount}"));
-        _afterRun = contracts.Verify;
+        var liveness = Liveness.Of(Session);
+        liveness.Found += (game, finding) => report.Add(Seed, finding.Kind, finding.Subject, finding.SubjectId,
+            finding.Detail, Where(Session.Peers[0], $"after event {Session.Peers[0].AppliedCount}"));
+        _afterRun = () =>
+        {
+            contracts.Verify();
+            liveness.Verify();
+        };
 
         Session.OnDivergence = divergence =>
         {
@@ -132,6 +139,10 @@ public sealed class BotGame
         {
             turn = Play(maximumTurns);
         }
+        catch (RunawayException)
+        {
+            turn = Session.Peers[0].Game.Turns.CurrentTurn; // already reported by the liveness checks
+        }
         catch (Exception exception)
         {
             var peer = Session.Peers[0];
@@ -145,6 +156,7 @@ public sealed class BotGame
             turn = peer.Game.Turns.CurrentTurn;
         }
 
+        liveness.Finish(); // the last turn ends here (before the checks of the whole game)
         var first = Session.Peers[0];
         var ended = first.Game.Defeat.IsGameOver;
         if (Session.Log.OfType<EntityAttackedEvent>().Any() is false)
@@ -180,6 +192,7 @@ public sealed class BotGame
         }
 
         report.AddChecks(contracts.Checked);
+        report.AddTurns(Seed, liveness.Turns);
         var defeated = first.Game.Players.Where(player => first.Game.Defeat.IsDefeated(player))
             .Select(player => $"player {player.StableId} ({player.Faction}) lost").ToList();
         report.AddGame(new BotReport.GameRow(Seed, group, delivery, weightsLabel, turn, ended,
