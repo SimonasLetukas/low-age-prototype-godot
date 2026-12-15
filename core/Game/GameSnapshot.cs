@@ -10,7 +10,7 @@ namespace LowAgeCore;
 /// </summary>
 public static class GameSnapshot
 {
-    /// <summary>Bump it (and update every save replay baseline) whenever the format changes.</summary>
+    /// <summary>Bump it whenever the format changes.</summary>
     public const int FormatVersion = 1;
 
     /// <param name="sharedOnly">

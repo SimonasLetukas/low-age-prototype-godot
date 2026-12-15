@@ -11,9 +11,10 @@ has moved; this document proposes how the rest moves.
 2. **One `Game` per perspective.** A `Game` is created for a local player (or none: an observer or a test) and keeps the
    local-player logic in the core, as an explicit part of the instance. Several `Game`s must be able to coexist in
    one process (e.g. one per AI opponent, all fed the same events, only one rendered). See "Perspectives" below.
-3. **Baseline deviations are decided one by one.** No blanket baseline updates: each deviation in a step's save
-   replay is investigated and either fixed (behaviour-preserving) or accepted as a deliberate change, explained
-   individually in the PR — so bugs are not hidden by re-baselining.
+3. **Deviations are decided one by one.** No blanket updates: each behaviour change a step causes (a failing runner
+   scenario or bot problem; until 2026-12-15 a save replay baseline difference) is investigated and either fixed
+   (behaviour-preserving) or accepted as a deliberate change, explained individually in the PR — so bugs are not
+   hidden by updating expectations.
 4. **Step 5 may bump `Constants.GameVersion`** for the moved focus types; old saves keep loading through
    `GameEventTypeBinder` legacy names.
 5. **No server-side simulation in this migration.** Anti-cheat is a post-prototype concern; the server stays a relay
@@ -152,9 +153,9 @@ starts, and "queued for deletion" filtering. The core model makes all three expl
 3. **Destruction**: a destroyed entity/behaviour is removed from the registry immediately (today's
    "`IsQueuedForDeletion` is false" filter becomes the default); the view frees its node later.
 
-Gate for every step: build, all tests, and `Invoke-SaveReplay.ps1 -CheckDeterminism -AllPerspectives` matching the
-baselines. Each deviation is decided individually (decision 3): fixed, or — if the current order is an accidental bug
-— accepted as a deliberate change and explained on its own in the PR; never a blanket re-baseline.
+Gate for every step: build, all tests (the runner scenarios and bot games included) and the Godot smoke test clean.
+Each deviation is decided individually (decision 3): fixed, or — if the current order is an accidental bug — accepted
+as a deliberate change and explained on its own in the PR; never a blanket update of the tests' expectations.
 
 ## Migration steps
 

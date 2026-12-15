@@ -58,10 +58,9 @@ still to migrate into the core. Decisions taken on the open questions are in sec
     sync points where no plan can be pending: right after `ActionPhaseStartedEvent` and after each
     `ActionEndedResponseEvent` (milestone 1; comparing a projection after every other event was dropped as not
     needed so far). Every "on both clients" step becomes an automatic check in every scenario.
-  - `SaveReplay`: loads a `.save`, replays it for every perspective (one `Game` each, requests dropped while
-    loading) and compares with baselines. It uses the real content (`data/data.json`) and the options the baselines
-    were recorded with (P10). It runs inside `dotnet test` and bridges the transition: `tools/save-replay` (Godot)
-    keeps running until the scenarios and the bot replace both (section 6, decision 4).
+  - `SaveReplay`: loads a `.save` and replays it for a perspective (one `Game`, requests dropped while loading), with
+    the real content (`data/data.json`) and the save's options (P10). Its baseline tests bridged the transition and
+    were removed in milestone 7; the bot games use it to replay their own saves.
   - `Bot` (milestone 5): picks random legal commands through `LocalPlayer` queries, only commands a human could issue
     (visible targets, own actors, their turn: P9, P11). It plays many seeded games on the **current real content**
     (`data/data.json`), so data-only changes that break the game are found. Invariants: no exceptions, peers
@@ -433,8 +432,13 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    one test class per group (default weights, varied weights), each playing its games in parallel; more bots means
    more seeds per group or more groups. `tests/LowAgeTests.csproj` keeps the engine-layer tests (app/) and is the only
    one the Godot runner runs.
-7. **Retire the save replay tools** once 4 and 5 cover the gameplay (decision 4): remove `tools/save-replay`, the
-   baselines and the headless `SaveReplay` scenarios that only bridged the transition.
+7. ✔ **Retire the save replay baselines** once 4 and 5 cover the gameplay (decision 4; agreed with the user,
+   2026-12-15): the baselines and the headless `SaveReplayScenarios` that compared against them are removed;
+   `tools/save-replay` stays as the minimal Godot-hosted smoke test (each save through save loading and through live
+   delivery in random batches, checked to finish clean, no snapshots), on a trimmed set of saves: the 5 of the 20
+   that together contain every event type (17) and every ability and entity id (47) of the 20, with the fewest events
+   (3,029 of 5,767): `2-revs-base-built`, `351a1deb…`, `5a8f3223…`, `cancelling-planning-ability-doesnt-work`,
+   `disease-is-not-spread`. The other 15 stay in the history.
 
 Acceptance: every ID marked S, S+M or R has a passing runner test named after it (R items by then through the
 scenarios' own save/replay checks and the bot); P-marked IDs once their prerequisite is done; the bot runs a fixed
@@ -458,9 +462,9 @@ table here is kept up to date.
    small part of it: it is the only check that runs the Godot side end to end (the `IGameHost`/`IMapView`
    implementations, `ClientGame`'s dispatch, the per-frame event pipeline). A minimal Godot-hosted smoke test (load
    one short save headlessly and check it finishes without errors, no baselines) would keep that coverage at little
-   cost. To decide at milestone 7.
-5. **Curated saves in the repository:** the save replay's inputs, 20 recorded games (4.2 MB), are committed next to
-   their baselines in `tests/save-replay/saves`, copied from the user's
+   cost. Decided at milestone 7: kept as that smoke test, on 5 saves.
+5. **Curated saves in the repository:** the save replay's inputs, 20 recorded games (4.2 MB, 5 since milestone 7), are
+   committed in `tests/save-replay/saves`, copied from the user's
    `%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification`. Both replays read them from there, so they run
    in any clone and never touch the user's saves folder.
 

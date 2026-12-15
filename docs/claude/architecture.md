@@ -90,7 +90,7 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   "current") when computing shared outcomes. Frame-timing traps found so far: deferred turn-flow events (removed: they
   are synchronous now) and rules running when `QueueFree`d nodes left the tree at the end of the frame (removed:
   destruction and behaviours' end work run in the core; views that list children still skip
-  `IsQueuedForDeletion()`). The save replay `-CheckLiveDelivery` check detects new ones. Some executions must run for one player only (e.g. the owner requests
+  `IsQueuedForDeletion()`). The runner's shuffled delivery and the Godot smoke test's live delivery replays detect new ones. Some executions must run for one player only (e.g. the owner requests
   the execution, every peer executes the focus) — see abilities diagram notes.
 - Saves: the core `Save` (game id, map, players, list of serialized events, `GameVersion`, `DataHash`; `Save.Of(game,
   ...)`, `ToJson`/`FromJson`) is due at the start of every planning phase (`Game.SaveDue`, not while loading), and
@@ -166,8 +166,9 @@ through the core domain events (UI looks them up with `GetGameContext()`) and `C
 
 Goal (agreed 2026-12-06): all game rules and state in plain .NET (`core/`, project `LowAgeCore`, no Godot reference),
 Godot nodes become views/adapters, so the engine or a 3D client can be swapped and the game can be simulated headlessly
-(scenario tests, random-player bot). Every step must be behaviour-preserving: save replay baselines must match
-(`tools/save-replay/Invoke-SaveReplay.ps1`).
+(scenario tests, random-player bot). Every step must be behaviour-preserving: the runner scenarios and bot games pass
+unchanged and the Godot smoke test (`tools/save-replay/Invoke-SaveReplay.ps1`) stays clean. (Until 2026-12-15 the
+gate was the save replay baselines of 20 recorded games; see testing.md.)
 
 | Layer | Today | Target |
 |---|---|---|

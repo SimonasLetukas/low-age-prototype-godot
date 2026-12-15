@@ -37,11 +37,12 @@ dotnet build tests/LowAgeTests.csproj
 & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll" [name-filter...]
 ```
 
-Gameplay regression check — replay the curated saves (`tests/save-replay/saves`) headlessly, classify them and
-compare their end state with committed baselines (`tests/save-replay/baselines`), see testing.md:
+Godot smoke test — replay the smoke test saves (`tests/save-replay/saves`) headlessly inside the game, through save
+loading and through live delivery, and check they finish cleanly (game rules are checked by the pure .NET tests), see
+testing.md:
 
 ```powershell
-./tools/save-replay/Invoke-SaveReplay.ps1 [-CheckDeterminism -AllPerspectives] [-UpdateBaselines]
+./tools/save-replay/Invoke-SaveReplay.ps1 [-NoLiveDelivery]
 ```
 
 Note: the engine-layer test project's output path is `../../.mono/xUnitTests/...` i.e. **outside** the repo
@@ -61,7 +62,7 @@ data/            Pure .NET console project: content definitions (Domain/ types, 
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
 pathfinding/     Pure .NET pathfinding libraries (+ their own test projects)
 tests/           xUnit tests: core-tests/ (LowAgeCoreTests, pure .NET: core, runner scenarios, bots) and LowAgeTests.csproj
-                 (engine layer, app/; RiderTestRunner/ hosts it inside Godot); save-replay/ saves and baselines
+                 (engine layer, app/; RiderTestRunner/ hosts it inside Godot); save-replay/ saves for the Godot smoke test
 docs/            *.excalidraw diagrams (abilities, turns) + docs/claude/ (these AI-facing docs)
 assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 ```
@@ -74,7 +75,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    2026-12-06; plan and status in architecture.md "Layering"). Core code lives in `core/` (`LowAgeCore.csproj`, no
    Godot reference, so it *cannot* use Godot APIs); most rules still live in Godot nodes under `app/shared/game`. New
    rule logic goes into `core/` when its dependencies allow, otherwise into plain C# classes that nodes delegate to.
-   Every refactor step must keep the save replay baselines matching (behaviour-preserving).
+   Every refactor step must be behaviour-preserving: the runner scenarios and bot games pass unchanged and the Godot
+   smoke test stays clean.
 2. **C# events, not Godot signals.** Use `public event Action<...> Name = delegate { };` and raise directly. Godot
    signals are allowed **only at the engine boundary** where Godot exposes them (e.g. `Mouse` input signals,
    `Multiplayer.PeerDisconnected`, `ToSignal(..., "ready")`). Anything inward from there uses actions.
@@ -153,9 +155,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 - **Definition of done** for a feature:
   1. `dotnet build LowAge.csproj` has 0 errors; `data.json` regenerated if `data/` changed (commit both).
   2. Relevant tests pass (pure .NET incl. the headless runner scenarios; Godot-hosted if touched); add tests for new
-     pure logic. Save replay check
-     (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean and matches baselines — or baselines were deliberately
-     updated and the differences explained in the PR.
+     pure logic. The Godot smoke test (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean.
   3. Diagrams/docs updated if a process changed.
   4. Tell the user **step-by-step manual verification** in-game (which faction/unit, what to click, what to expect,
      incl. multiplayer/second-client and save/load aspects when relevant). The user tests in-game and can share logs.
@@ -167,7 +167,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
      runner can play (`tests/core-tests/Runner`, named after its catalogue ID, on the gameplay test blueprint), so the step is
      checked automatically from then on. For each step the runner **cannot** play yet, find the game logic behind it
      that still lives in the engine layer (rules in Godot nodes, not drawing or input) and migrate it to the core in
-     the same PR whenever possible (behaviour-preserving, save replay baselines matching), then write its scenario.
+     the same PR whenever possible (behaviour-preserving: scenarios and bot games passing), then write its scenario.
      When the migration is too big for the PR, record it in the plan (section 3) as a follow-up and say so in the PR.
      Only what is truly UI (what the player sees or clicks) stays manual. Once the runner's scenarios cover the
      catalogue, check against the implemented scenarios instead.

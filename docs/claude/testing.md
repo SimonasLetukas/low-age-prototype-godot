@@ -59,11 +59,6 @@ reports: `bot-verification-plan.md`. A data-only change that breaks the game sho
 seeds and turns locally with `BotGame`, and other behaviour with `BotWeights` (each decision's probability) or
 `BotWeights.Default.Vary(random)`; each bot's `Accepted` and `Refused` (by kind and message) show what it ran into.
 
-`SaveReplayScenarios` replays the curated saves (section 3) with the core alone (`LowAgeRunner.SaveReplay`, the real
-`data.json`, default gameplay options for saves from before v0.6.6): each ends in its committed baseline, and every
-player's replay in the same shared state. A baseline difference there and in the Godot tool means the rules changed;
-in the Godot tool only, the engine layer did.
-
 ### 2. Godot-hosted tests (tests that create nodes / call `GD.*`)
 
 Only the engine-layer project (`tests/LowAgeTests.csproj`) runs inside Godot; the pure .NET tests never need it.
@@ -88,81 +83,46 @@ Creating entity nodes initializes their renderer, which needs a running game (`P
 through their core objects (`ActorStats`, `EntityLifecycle`, `StructureFootprint`, ...) instead of adding more Godot
 setup; the former `StructureNodeTests`/`EqualityTests` were rewritten that way.
 
-### 3. Save replay (headless, real game code)
+### 3. Godot smoke test (save replay inside the game)
 
-Replays saved games through the normal `ClientGame` save-loading path, without a server or UI interaction, one Godot
-process per save. Default input is the curated verification set committed next to its baselines,
-`tests/save-replay/saves/*.save` (20 recorded games, copied on 2026-12-11 from the user's
-`%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification`; `.gitattributes` keeps them byte for byte). To
-add a save to the set, copy it there and commit its baseline (`-UpdateBaselines -Filter <name>.save`) in the same PR.
-Branch-specific saves stay in other folders of the user's saves (e.g. `backup-for-camou-infiltration-branch`); replay
-them with `-SavesPath`.
+The only check that runs the Godot side end to end: the game host and map view, `ClientGame`'s event dispatch and the
+per-frame event pipeline. Game rules are checked by the pure .NET tests (runner scenarios and bot games); this only
+answers "does the game still load and play these saves without errors?". Each save is replayed twice, one Godot
+process each: through the normal `ClientGame` save-loading path, and through the live receive path
+(`ClientGame.OnNewGameEventRegistered`, as if its events arrived over the network, in random batches of 1-8 per
+frame). Input: `tests/save-replay/saves/*.save`, 5 recorded games (`.gitattributes` keeps them byte for byte), chosen
+on 2026-12-15 from the 20 earlier curated ones as the fewest events covering every event type and every ability and
+entity id of the 20 (the other 15 are in the history).
 
 ```powershell
 dotnet build LowAge.csproj
-./tools/save-replay/Invoke-SaveReplay.ps1                                  # classify + compare with baselines (exit 1 on failure)
-./tools/save-replay/Invoke-SaveReplay.ps1 -CheckDeterminism -AllPerspectives -CheckLiveDelivery   # + extra checks
-./tools/save-replay/Invoke-SaveReplay.ps1 -UpdateBaselines                 # ONLY after an intended behaviour change
-# other options: -SavesPath <dir>, -Filter "name*.save", -TimeoutSeconds <n>, -NoSnapshots, -BaselineDir <dir>
+./tools/save-replay/Invoke-SaveReplay.ps1                    # every save loaded and live-delivered (exit 1 unless all clean)
+# options: -NoLiveDelivery, -SavesPath <dir>, -Filter "name*.save", -TimeoutSeconds <n>
 ```
 
-**This is the main regression check for gameplay changes**: run it before opening a PR that touches rules, and
-always for refactors (expected result: every save `clean`, baseline `match`). When a change is *meant* to alter
-outcomes, inspect the `.diff` files, update baselines with `-UpdateBaselines`, commit them in the same PR and explain
-the differences in the PR description.
+Run it before opening a PR that touches the engine layer, the event pipeline or loading (expected: every replay
+`clean`, about a minute).
 
 - `tools/save-replay/SaveReplayRunner.tscn` (main scene override) registers the save's players locally (the
-  perspective player gets offline peer ID 1 → `Players.Current`), sets the save and switches to `ClientGame`;
-  `SaveReplayMonitor` waits for the game's `LoadingSavedGame` to turn false, prints
-  `SAVE REPLAY RESULT: {json}` and quits (exit 0 finished, 2 timed out, 3 setup failed).
-- The script classifies each save: **clean** (finished, nothing suspicious), **degraded** (finished, but C#
-  exceptions / `Log.Error` / "Could not apply ..." were logged — typically older rules/content), **broken** (empty
-  file, setup failed, timed out, crashed). Logs + `summary.json` go to `%TEMP%\lowage-save-replay`. Known engine noise
-  (shader `custom_samplers`, leak reports at exit) is filtered out.
+  perspective player gets offline peer ID 1 → `Players.Current`), sets the save (or, with `--live-delivery`, feeds its
+  events through the live receive path) and switches to `ClientGame`; `SaveReplayMonitor` waits for the replay to
+  finish, prints `SAVE REPLAY RESULT: {json}` and quits (exit 0 finished, 2 timed out, 3 setup failed).
+- The script classifies each replay: **clean** (finished, nothing suspicious), **degraded** (finished, but C#
+  exceptions / `Log.Error` / "Could not apply ..." were logged), **broken** (empty file, setup failed, timed out,
+  crashed). Logs + `summary.json` go to `%TEMP%\lowage-save-replay`. Known engine noise (shader `custom_samplers`, leak
+  reports at exit) is filtered out.
 - **Fresh checkout / worktree**: run `godot --headless --path . --import` until `.godot/imported` is populated (the
   first run can stop after a few files; run it again). With missing imports every save is `broken`
   (`timed-out-while-loading`) and the `.err.log` files show `Unable to open file: res://.godot/imported/...`.
 - **Replays must never write to the saves folder**: `SaveReplayRunner` sets `ClientGame.SavingEnabled = false`
   (a replay continues into the next planning phase, which would otherwise auto-save over `<GameId>.save`), and the
-  script fails loudly if the folder's files change during a run. When testing changes to the tool itself, point
-  `-SavesPath` at a copy of the saves.
-- Classification is deterministic across runs (verified 2026-12-06 after fixing the save-loading race).
-- **Snapshots** (the core `GameSnapshot`, also used by the headless runner and `SaveReplayScenarios`; written with
-  `--snapshot <path>` a few frames after loading finished): turn, phase, actor in action, initiative queue; per player stockpile, max income, research, defeated;
-  per entity (by `InstanceId`, which comes from the event stream) blueprint, owner, lifecycle state, position, size,
-  rotation, high ground, modification flags, stats, attacks, action economy, behaviours (+ stacks, remaining duration),
-  abilities (+ cooldown, disabled), working-on, creation progress. Sorted and rounded so identical state gives
-  identical JSON (LF line endings). Only shared state belongs there — no selection, UI or fog-of-war visibility. Bump
-  `GameSnapshot.FormatVersion` and update all baselines when changing the format.
-- **Baselines**: `tests/save-replay/baselines/<save name>.json`, committed. They describe what the code *currently*
-  does with each save, not what is correct — a difference means behaviour changed, which must be intended.
-- **Determinism / perspectives**: `-CheckDeterminism` replays twice; `-AllPerspectives` replays as every player (the
-  perspective player becomes `Players.Current`) and compares *shared* snapshots (`--shared-snapshot`): during the
-  planning phase they omit the ability action, working-on entries and build helpers reserved by queued planning
-  abilities, which by design exist only on the owner's client until planning ends; they also omit `InPlacement` /
-  `Candidate` entities (transient, local to the placing client, random IDs). Any other difference is a bug:
-  non-deterministic rules or rules that depend on the local player would desync multiplayer games.
-- **Live delivery** (`-CheckLiveDelivery`, runner `--live-delivery one|all|random:<seed>`): instead of loading, the
-  save's events are fed through the live receive path (`ClientGame.OnNewGameEventRegistered`) one per frame, all in one
-  frame and in random 1-8 batches, as if received over the network; the shared end states must be identical. This is
-  not the same state as a loaded save (rules guarded by "loading a saved game" behave live), so it's compared between
-  delivery patterns, not with the baselines. To find where a divergence starts, bisect with the runner's
-  `--max-events <n>` (deliver only the first n events) and compare `one` vs `all` shared snapshots.
-- Fixed sporadic engine error (2026-12-07): `InvalidOperationException: Handle is not initialized` from Godot's
-  `ScriptManagerBridge.SwapGCHandleForType` inside `GD.Load<PackedScene>` in scene factories (1-3 of 20 saves per run,
-  mostly with `-CheckLiveDelivery`; end states were never affected). Cause: a race between the .NET finalizer freeing a
-  dropped resource's managed wrapper and the main thread reloading the same, still engine-cached, resource. Scenes and
-  repeatedly loaded textures now go through `CachedResources`, which keeps them referenced. If it reappears, look for a
-  new `GD.Load` of a repeatedly loaded resource.
-- Found and fixed with these checks (2026-12-06): `Turns` raises `PhaseStarted`/`ActionStarted` deferred, and both
-  save loading and live event receipt could execute further events before those deferred handlers ran (income,
-  requeues, cooldowns), making outcomes depend on frame timing / packet batching (non-deterministic replays,
-  potential multiplayer desyncs). All client events now go through `GameNode`'s ordered queue, which stopped while
-  `Turns.HasPendingDeferredEvents` (since core step 6 the turn notifications are synchronous and the guard is gone)
-  — see architecture.md. Before the fix, live delivery of the same events gave up to
-  three different end states per save.
-- Saves created before 2026-12-06 carry no `GameVersion`/`DataHash`, so a replay can diverge from how the game was
-  originally played without errors; that's acceptable for characterization (the baseline is what *today's* code does).
+  script fails loudly if the folder's files change during a run.
+- History: until 2026-12-15 the tool also compared each replay's end state (a core `GameSnapshot`) with committed
+  baselines, between perspectives and between live delivery patterns, on 20 saves; that was the regression check
+  while the rules moved into the core (milestones 0–6 of the headless runner plan). It found the save-loading race
+  (2026-12-06: deferred turn notifications let events run before their handlers, fixed by `GameNode`'s ordered queue)
+  and the engine's `Handle is not initialized` race (2026-12-07, fixed by `CachedResources`). The runner scenarios and
+  bot games replaced it; see `headless-runner-plan.md`, milestone 7.
 
 ## Direction (agreed with the user, not built yet)
 
