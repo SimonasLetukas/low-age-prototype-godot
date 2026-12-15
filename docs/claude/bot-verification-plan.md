@@ -31,12 +31,15 @@ report and the game goes on (it doesn't stop at the first one); start simple, ex
 
 ## Found so far
 
-- **A size 2 unit can stand on a 1×1 high ground, partly inside a structure** (soak of 48 games, game 117 with
-  varied weights): the Revelators' Leader (2×2) moved onto an Outpost's high ground (1×1) at (0, 3); its other three
-  tiles were low ground, one of them inside the UEE Battery Core. The pathfinding offered the high ground point to a
-  size 2 unit, and `Movement.CanStandOn` skips covered tiles that have no high ground tile at a high ground point, so
-  nothing refused it. Both peers agree, so only the occupation check found it. Not fixed yet (the rule for large units
-  on high ground is to decide).
+- **A size 2 unit on high ground overlaps a structure without high ground** (soak of 48 games, game 117 with varied
+  weights): the Revelators' Leader (2×2) stood on an Outpost's high ground (1×1) at (0, 3); its other three tiles were
+  low ground, one of them inside the UEE Battery Core. Standing partly on an *ascendable* high ground (the Outpost has
+  one) is intended: otherwise larger units would be at a big disadvantage, since enemies could easily hold such
+  positions; standing partly on a pure high ground (without an ascendable) is not allowed (the user, 2026-12-15). The
+  bug is the overlap with the Battery Core, a low ground entity providing no high ground: the pathfinding offered the
+  point, and `Movement.CanStandOn` skips covered tiles without a high ground tile at a high ground point. **To fix
+  later:** check how the occupation of units on high ground is calculated when part of it overlaps a low ground
+  entity without high ground, fix it, and cover it with tests in the pathfinding project (and a runner scenario).
 
 ## Later, in this order
 
