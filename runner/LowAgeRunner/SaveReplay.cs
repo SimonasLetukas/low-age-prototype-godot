@@ -16,6 +16,43 @@ public static class SaveReplay
     /// </param>
     public static Game Replay(Data.Blueprint content, Save save, int perspectiveStableId, IGameOptions? options = null)
     {
+        var game = Load(content, save, perspectiveStableId, options, out var host);
+        while (game.Events.LoadingSavedGame || game.Events.PendingCount > 0)
+            game.Events.ExecutePending(gameEvent => game.Apply(gameEvent, host), () => true, () => true);
+
+        return game;
+    }
+
+    /// <summary>
+    /// Replays the save like <see cref="Replay"/>, stopping after each of the given numbers of events to look at the
+    /// game (e.g. to compare it with the live game at that point).
+    /// </summary>
+    public static void ReplayInSteps(Data.Blueprint content, Save save, int perspectiveStableId,
+        IEnumerable<int> stopsAfterEvents, Action<int, Game> atStop, IGameOptions? options = null)
+    {
+        var game = Load(content, save, perspectiveStableId, options, out var host);
+        var applied = 0;
+        foreach (var stop in stopsAfterEvents.Order())
+        {
+            while (applied < stop && (game.Events.LoadingSavedGame || game.Events.PendingCount > 0))
+            {
+                var before = applied;
+                game.Events.ExecutePending(gameEvent =>
+                {
+                    game.Apply(gameEvent, host);
+                    applied++;
+                }, () => true, () => applied < stop);
+                if (applied == before)
+                    break;
+            }
+
+            atStop(stop, game);
+        }
+    }
+
+    private static Game Load(Data.Blueprint content, Save save, int perspectiveStableId, IGameOptions? options,
+        out RecordingHost host)
+    {
         var players = save.Players
             .OrderBy(pair => pair.Key)
             .Select(pair => new Player
@@ -30,12 +67,8 @@ public static class SaveReplay
             .ToList();
         var game = new Game(content, players, players.Single(player => player.StableId == perspectiveStableId),
             options);
-        var host = new RecordingHost();
-
+        host = new RecordingHost();
         game.Events.Load(save.Events.Select(Serializer.Deserialize));
-        while (game.Events.LoadingSavedGame || game.Events.PendingCount > 0)
-            game.Events.ExecutePending(gameEvent => game.Apply(gameEvent, host), () => true, () => true);
-
         return game;
     }
 }

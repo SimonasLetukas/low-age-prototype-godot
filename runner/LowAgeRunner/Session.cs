@@ -62,6 +62,9 @@ public sealed class Session
     /// </summary>
     public Action<PeersDivergedException>? OnDivergence { get; set; }
 
+    /// <summary>An event is being relayed, serialized as it travels (e.g. to check its serialization).</summary>
+    public event Action<IGameEvent, string> Relaying = delegate { };
+
     public Peer Peer(Player player) => Peers.Single(peer => peer.Player.Equals(player));
 
     /// <summary>Creates the map and runs until the first planning phase (every peer initialized and ended turn 0).</summary>
@@ -116,6 +119,7 @@ public sealed class Session
     {
         _relayed.Add(gameEvent.Id);
         var json = SaveReplay.Serializer.Serialize(gameEvent);
+        Relaying(gameEvent, json);
         var logged = SaveReplay.Serializer.Deserialize(json);
         _log.Add(logged);
         foreach (var peer in Peers)

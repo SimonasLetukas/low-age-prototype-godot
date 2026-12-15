@@ -91,15 +91,16 @@ behaviours, defeat, and, with what came before, turn flow, vision at sync points
 over) are checked on every peer after every event; the commands the bots give are checked against their contracts
 (`CommandContracts`: a move, an attack, an ability, a placement or a cancel the game accepts takes effect on every
 peer; a refusal says why); liveness and runaways (`Liveness`: every ability execution acknowledged by every player,
-an action phase within its actors, at most 1000 events per turn); and each game for consistent peers, progress,
-combat and its save replaying to the same state. Problems are logged into one `report.md`
-(path in the test output, under `%TEMP%\lowage-bot`) without stopping the game; every game's result and accepted
-commands are listed in `games.md` next to it, to compare two runs that should play alike; the report's "Checks run"
-lists how often each command contract was checked (one that never runs checks nothing), and the five slowest and
-busiest turns (times vary with the machine's load, so they are reported, not checked). Problems that match a known
-issue (`BotGames.KnownIssues`, recorded in `bot-verification-plan.md`) are listed apart, and the test fails on new
-ones. **Read the report after every run** (summary, groups, games with problems): it is where data-only changes that
-break the game show up. For a longer soak set `LOWAGE_BOT_GROUPS` and `LOWAGE_BOT_GAMES_PER_GROUP`; each
+an action phase within its actors, at most 1000 events per turn); every relayed event surviving a serialization round
+trip; and each game for consistent peers, progress, combat and its save replaying to the same state at checkpoints
+(every 5 turns and at the end); 2 of every 20 games are played twice and must give the same events (ids aside). Problems
+are logged into one `report.md` (path in the test output, under `%TEMP%\lowage-bot`) without stopping the game; every
+game's result and accepted commands are listed in `games.md` next to it, to compare two runs that should play alike; the
+report's "Checks run" lists how often each check ran (one that never runs checks nothing), and the
+five slowest and busiest turns (times vary with the machine's load, so they are reported, not checked). Problems that
+match a known issue (`BotGames.KnownIssues`, recorded in `bot-verification-plan.md`) are listed apart, and the test
+fails on new ones. **Read the report after every run** (summary, groups, games with problems): it is where data-only
+changes that break the game show up. For a longer soak set `LOWAGE_BOT_GROUPS` and `LOWAGE_BOT_GAMES_PER_GROUP`; each
 `RandomBot`'s `Accepted` and `Refused` (by kind and message) show what it ran into. To skip them in a quick run:
 `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter "FullyQualifiedName!~BotGames"`. Plan for more checks
 and richer reports: `bot-verification-plan.md`.

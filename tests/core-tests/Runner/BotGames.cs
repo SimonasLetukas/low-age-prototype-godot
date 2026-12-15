@@ -24,6 +24,9 @@ public class BotGames(ITestOutputHelper output)
     private static int Groups => Setting("LOWAGE_BOT_GROUPS", 3);
     private static int GamesPerGroup => Setting("LOWAGE_BOT_GAMES_PER_GROUP", 100);
 
+    /// <summary>Of every this many games, two (one in order, one shuffled) are played twice and compared.</summary>
+    private const int DeterminismSample = 20;
+
     /// <summary>Problems already recorded (bugs to fix later): reported, but not counted as new.</summary>
     private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues =
     [
@@ -35,7 +38,12 @@ public class BotGames(ITestOutputHelper output)
         new("a looping targeted ability (Slave's Repair, Manual Labour) stays queued on a target that is gone",
             "bot-verification-plan.md, Found so far",
             problem => problem.Kind is "References: a queued focus on an entity that is gone"
-                       && LoopingTargetAbilities.Value.Any(id => problem.Detail.StartsWith($"{id} is queued")))
+                       && LoopingTargetAbilities.Value.Any(id => problem.Detail.StartsWith($"{id} is queued"))),
+        // Remove this entry once a targeted tile's point travels without losing its terrain
+        new("a targeted tile's pathfinding point loses its terrain index when serialized (Point.OriginalTerrainIndex)",
+            "bot-verification-plan.md, Found so far",
+            problem => problem.Kind is "Serialization: an event changes in a round trip"
+                       && problem.Detail.Contains("OriginalTerrainIndex"))
     ];
 
     /// <summary>The real content's targeted abilities that loop (see the known issue above).</summary>
@@ -56,17 +64,33 @@ public class BotGames(ITestOutputHelper output)
 
         Parallel.ForEach(games, game =>
         {
-            var builder = new ScenarioBuilder(RealContent.Blueprint)
-                .WithPlayers(CoreTestData.Revelators, CoreTestData.Uee)
-                .WithSeed(game.Seed);
-            if (game.Seed % 2 == 0)
-                builder = builder.WithShuffledDelivery(game.Seed);
-            var weights = game.Group == 0 ? BotWeights.Default : BotWeights.Default.Vary(new Random(game.Group));
+            ScenarioBuilder Builder()
+            {
+                var builder = new ScenarioBuilder(RealContent.Blueprint)
+                    .WithPlayers(CoreTestData.Revelators, CoreTestData.Uee)
+                    .WithSeed(game.Seed);
+                return game.Seed % 2 == 0 ? builder.WithShuffledDelivery(game.Seed) : builder;
+            }
 
-            if (new BotGame(builder.Start(), game.Seed, weights).PlayAndCheck(MaximumTurns, RealContent.Blueprint,
-                    report, $"group {game.Group}", game.Seed % 2 == 0 ? "shuffled" : "in order",
-                    game.Group == 0 ? "default" : weights.ToString()))
+            var weights = game.Group == 0 ? BotWeights.Default : BotWeights.Default.Vary(new Random(game.Group));
+            var delivery = game.Seed % 2 == 0 ? "shuffled" : "in order";
+            var weightsLabel = game.Group == 0 ? "default" : weights.ToString();
+            var played = new BotGame(Builder().Start(), game.Seed, weights);
+            if (played.PlayAndCheck(MaximumTurns, RealContent.Blueprint, report, $"group {game.Group}", delivery,
+                    weightsLabel))
                 Interlocked.Increment(ref ended);
+
+            // Determinism: some games (in order and shuffled) are played again and must give the same events
+            if (game.Seed % DeterminismSample is not (1 or 2))
+                return;
+
+            var again = new BotGame(Builder().Start(), game.Seed, weights);
+            again.PlayAndCheck(MaximumTurns, RealContent.Blueprint, new BotReport("again", ""), "again", delivery,
+                weightsLabel);
+            report.AddChecks(new Dictionary<string, int> { ["games played twice give the same events"] = 1 });
+            if (BotGame.FirstDifference(played.Session.Log, again.Session.Log) is { } difference)
+                report.Add(game.Seed, "Determinism: the same seed played differently", "the game", "determinism",
+                    $"played twice, the games part at {difference}", "comparing the event logs");
         });
 
         if (ended == 0)

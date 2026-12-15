@@ -59,6 +59,21 @@ extend in the order below.
   measured (events, dominant event types, time): the report lists the five slowest and the five busiest turns,
   reported rather than checked, since games run in parallel and times vary with the machine's load (the same 300
   games took between about 5 and over 10 minutes on different runs of the same code). In 300 games nothing was found.
+- **Determinism and saves** (2026-12-15):
+  - the same seed played twice gives the same event log: 2 games of every 20 (one in order, one with shuffled
+    delivery, 30 of 300) are played again and their logs compared with every GUID (entity, event and game ids are
+    random) renamed in the order it first appears (`BotGame.FirstDifference`), so ids alone never change how a game
+    plays; the first differing event is reported;
+  - the save is replayed and compared with the live game at checkpoints, not only at the end: the first peer's shared
+    snapshot every 5 turns (when an action phase starts) and at the end; the save is replayed once per perspective, in
+    steps (`SaveReplay.ReplayInSteps`), and the first checkpoint that differs is reported with the last one that
+    still matched;
+  - every relayed event survives a serialization round trip (`Session.Relaying`: serialized, read and serialized
+    again gives the same JSON).
+
+  `DeterminismTests` covers the log comparison, a seed played twice and the stepwise replay. In 300 games the 30
+  replayed games played identically and every checkpoint matched; the round trip found the known issue below (a
+  targeted tile's point loses its terrain index).
 - **Not checked, on purpose:** a behaviour's origin (the entity whose effect chain applied it) may be gone, since a
   behaviour can outlive its source (e.g. damage over time); action counts above their maximum can't happen (each is
   the maximum minus the actions done); "a player sees their own entities" holds by definition (`Vision.IsVisibleTo`
@@ -110,6 +125,14 @@ extend in the order below.
   consumes its action, it never gets its actions back, until its player cancels the repair. **To fix:** cancel a
   target focus when its target entity is destroyed (consistently on every peer, with what that refunds), with a
   scenario on the gameplay test blueprint.
+- **A targeted tile's pathfinding point loses its terrain index when serialized** (the serialization round trip, 300
+  bot games, 2026-12-15: games 10076 and 10089, an `AbilityExecutionRequestedEvent` whose `TargetFocus.TargetTile` is
+  a mountain or marsh tile). A focus on a tile carries the whole `MultipurposePathfinding.Point` (with its
+  configuration); its `OriginalTerrainIndex` has an internal setter, which Newtonsoft doesn't set, so every other peer
+  and every save gets 0 instead (e.g. 1). Points are compared by id, position and height, so play isn't affected
+  today, but a rule reading that point's terrain or weight on another peer would see the wrong one, and each such event
+  carries the pathfinding configuration. **To fix:** send the tile's position (and height) instead of the whole point,
+  or make the point serialize faithfully, with a round-trip test of the focus.
 - All of these are registered as known issues in `BotGames` (reported, not counted as new) until fixed; remove the
   entry then.
 - Not a problem: a defeated player's stockpile can exceed their storage, which went with their entities; the
@@ -120,11 +143,7 @@ extend in the order below.
 
 These steps come before the AI player's remaining milestones (2–5 below), agreed with the user on 2026-12-15.
 
-1. **Determinism and saves:** the same seed played twice gives an identical event log (entity ids are random GUIDs
-   today, so compare without them or seed them); the save is replayed and
-   compared at checkpoints (every N turns, at a sync point), not only at the end, to narrow down where a live game and
-   its replay part; every event survives a serialization round trip.
-2. **Richer reports:**
+1. **Richer reports:**
    - divergences as entity and field differences (e.g. `Marksman f58b… / ActionEconomy.Ability: −1 ≠ 0`) instead of
      snapshot lines;
    - what led there: the last events in readable form, each bot's last commands with their results, the entity's
@@ -135,10 +154,10 @@ These steps come before the AI player's remaining milestones (2–5 below), agre
    - grouping across many games by check, top core stack frame and blueprint, with the smallest reproducing seed;
    - the content: `data.json`'s hash and the content items involved, so data-only regressions point to their item;
    - severity: crash, desync, replay mismatch, rule violation, stall, suspicious.
-3. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
+2. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
    writing the grouped report and statistical signals: abilities never accepted, dominating refusal reasons,
    entities never built, win rates per faction, average game length.
-4. **Shrinking:** the bot records its commands (it reports them already: `RandomBot.Issued`); a failing game is
+3. **Shrinking:** the bot records its commands (it reports them already: `RandomBot.Issued`); a failing game is
    replayed with commands removed while the problem stays, down to a minimal sequence, which becomes a handwritten
    scenario on the gameplay test blueprint once fixed.
 
