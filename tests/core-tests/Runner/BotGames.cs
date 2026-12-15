@@ -44,7 +44,18 @@ public class BotGames(ITestOutputHelper output)
     /// <summary>
     /// A soak (<c>LOWAGE_BOT_SOAK=1</c>, see tools/bot-soak): random seeds and weights instead of the regular run's.
     /// </summary>
-    private static bool Soak => Environment.GetEnvironmentVariable("LOWAGE_BOT_SOAK") is "1" or "true";
+    private static bool Soak
+        => Environment.GetEnvironmentVariable("LOWAGE_BOT_SOAK") is "1" or "true" && Seeds is null;
+
+    /// <summary>
+    /// Shrinking (<c>LOWAGE_BOT_SHRINK=1</c>, off by default: it replays games many times): after the run, the problems
+    /// found are shrunk to the fewest commands that still show them (see <see cref="ShrinkProblems"/>).
+    /// </summary>
+    private static bool Shrink => Environment.GetEnvironmentVariable("LOWAGE_BOT_SHRINK") is "1" or "true";
+
+    /// <summary>Only problems whose kind contains this are shrunk (<c>LOWAGE_BOT_SHRINK_KIND</c>; none: all).</summary>
+    private static string? ShrinkKind => Environment.GetEnvironmentVariable("LOWAGE_BOT_SHRINK_KIND") is
+        { Length: > 0 } kind ? kind : null;
 
     /// <summary>A time budget in minutes (<c>LOWAGE_BOT_MINUTES</c>): games not started by then are skipped.</summary>
     private static int Minutes => Setting("LOWAGE_BOT_MINUTES", 0);
@@ -64,6 +75,12 @@ public class BotGames(ITestOutputHelper output)
             "bot-verification-plan.md, Found so far",
             problem => problem.Kind is "References: a queued focus on an entity that is gone"
                        && LoopingTargetAbilities.Value.Any(id => problem.Detail.StartsWith($"{id} is queued"))),
+        // Remove this entry once a destroyed actor waiting in the initiative queue leaves it
+        new("an actor destroyed right after the previous action ended still gets its action " +
+            "(TurnFlow.OnActorDestroyed)",
+            "bot-verification-plan.md, Found so far",
+            problem => problem.Kind is "Turn flow: the actor whose action starts can't act"
+                       && problem.Detail.EndsWith("isn't in the game")),
         // Remove this entry once a targeted tile's point travels without losing its terrain
         new("a targeted tile's pathfinding point loses its terrain index when serialized (Point.OriginalTerrainIndex)",
             "bot-verification-plan.md, Found so far",
@@ -99,6 +116,8 @@ public class BotGames(ITestOutputHelper output)
         var deadline = Minutes > 0 ? DateTime.UtcNow.AddMinutes(Minutes) : DateTime.MaxValue;
         var ended = 0;
         var skipped = 0;
+        var done = 0;
+        var progress = new Progress(games.Count);
 
         Parallel.ForEach(games, game =>
         {
@@ -108,14 +127,7 @@ public class BotGames(ITestOutputHelper output)
                 return;
             }
 
-            ScenarioBuilder Builder()
-            {
-                var builder = new ScenarioBuilder(RealContent.Blueprint)
-                    .WithPlayers(Revelators, Uee)
-                    .WithSeed(game.Seed);
-                return game.Seed % 2 == 0 ? builder.WithShuffledDelivery(game.Seed) : builder;
-            }
-
+            ScenarioBuilder Builder() => Scenario(game.Seed);
             var weights = Weights(game.WeightsSeed);
             var delivery = game.Seed % 2 == 0 ? "shuffled" : "in order";
             var weightsLabel = game.WeightsSeed == 0 ? "default" : weights.ToString();
@@ -123,6 +135,7 @@ public class BotGames(ITestOutputHelper output)
             if (played.PlayAndCheck(MaximumTurns, RealContent.Blueprint, report, game.Group, delivery, weightsLabel,
                     hash, saveAlways: Seeds is not null, statistics)) // a reproduced game is to be watched
                 Interlocked.Increment(ref ended);
+            progress.Played(Interlocked.Increment(ref done), report.NewProblems.Count);
 
             // Determinism: some games (in order and shuffled) are played again and must give the same events
             if (game.Seed % DeterminismSample is not (1 or 2))
@@ -142,10 +155,144 @@ public class BotGames(ITestOutputHelper output)
         if (ended == 0 && Seeds is null)
             report.Add(0, "Games: none ended", "all games", "ended", $"no game ended within {MaximumTurns} turns",
                 "at the end of the run");
+        if (Shrink)
+            ShrinkProblems(report, weightsSeeds, hash, progress);
         var path = report.Write();
+        progress.Finished(path);
         output.WriteLine($"Bot games report: {path}");
 
         report.NewProblems.Should().BeEmpty($"the bot games found new problems, see {path}");
+    }
+
+    /// <summary>
+    /// Shrinks the problems found (see <see cref="Shrinker"/>): with <c>LOWAGE_BOT_SEEDS</c>, every problem of those
+    /// games (known issues too, to focus on one); otherwise the new ones. One game per kind of problem and what it
+    /// points to (its smallest seed), only kinds containing <c>LOWAGE_BOT_SHRINK_KIND</c> if set. Each result is a file
+    /// next to the report (the fewest commands that still show the problem) with the save of that game.
+    /// </summary>
+    private static void ShrinkProblems(BotReport report, IReadOnlyDictionary<int, int> weightsSeeds, string hash,
+        Progress progress)
+    {
+        var targets = report.Problems
+            .Where(problem => Seeds is not null || problem.Known is null)
+            .Where(problem => ShrinkKind is null
+                              || problem.Kind.Contains(ShrinkKind, StringComparison.OrdinalIgnoreCase))
+            .Where(problem => weightsSeeds.ContainsKey(problem.Seed))
+            .GroupBy(problem => (problem.Kind, problem.PointsTo))
+            .Select(group => group.MinBy(problem => problem.Seed)!)
+            .ToList();
+        if (targets.Count == 0)
+        {
+            report.Notes.Add("Shrinking: no problem to shrink.");
+            return;
+        }
+
+        foreach (var (target, number) in targets.Select((target, index) => (target, index + 1)))
+        {
+            var seed = target.Seed;
+            var label = $"{target.Kind} ({target.PointsTo}) in game {seed}";
+            progress.Shrinking($"{number} of {targets.Count}: {label}", "recording the game");
+
+            // The game again, recording its bots' commands (it plays the same)
+            var original = new BotGame(Scenario(seed).Start(), seed, Weights(weightsSeeds[seed]));
+            var script = CommandScript.Record(original);
+            original.PlayAndCheck(MaximumTurns, RealContent.Blueprint, new BotReport("recording", "", KnownIssues),
+                "", "", "");
+
+            bool IsTheProblem(BotReport.Problem problem)
+                => problem.Kind == target.Kind && problem.PointsTo == target.PointsTo;
+            var shrinker = new Shrinker(() => Scenario(seed).Start(), seed, RealContent.Blueprint, IsTheProblem,
+                KnownIssues);
+            var result = shrinker.Shrink(script, MaximumTurns,
+                line => progress.Shrinking($"{number} of {targets.Count}: {label}", line));
+
+            var name = $"shrunk-{seed}-{Slug(target.Kind)}";
+            if (result.Reproduced is false)
+            {
+                report.Notes.Add($"Shrinking {label}: the replay of its recorded commands doesn't show the problem " +
+                                 "(the game doesn't replay like it played), so it wasn't shrunk.");
+                continue;
+            }
+
+            var minimal = shrinker.Play(result.Minimal, result.Turns);
+            var shown = minimal.Report.Problems.First(IsTheProblem);
+            report.AddFile(seed, $"{name}.save", Save.Of(minimal.Game.Session.Peers[0].Game,
+                SaveReplay.Serializer.Serialize, hash, DateTimeOffset.UtcNow).ToJson());
+            report.AddFile(seed, $"{name}.md", string.Join("\n",
+            [
+                $"# Shrunk: {label}",
+                "",
+                $"The fewest of the game's {script.Commands.Count} commands that still show the problem: " +
+                $"{result.Minimal.Commands.Count}, within {result.Turns} turns ({result.Replays} replays). Replayed " +
+                $"with the same seed ({seed}, {(seed % 2 == 0 ? "shuffled" : "in order")} delivery); each command is " +
+                "given at the same moment as in the game (turn, phase, its actor's action), the others are left out. " +
+                $"The save of this game is `{name}.save`.",
+                "",
+                $"In the shrunk game: {shown.Subject}: {shown.Detail}, first seen {shown.Where}.",
+                "",
+                "```",
+                minimal.Describe(result.Minimal),
+                "```",
+                ""
+            ]));
+            report.Notes.Add($"Shrunk {label}: {script.Commands.Count} commands to {result.Minimal.Commands.Count} " +
+                             $"within {result.Turns} turns, see `{name}.md`.");
+        }
+    }
+
+    private static string Slug(string text) => new string(text.ToLowerInvariant()
+        .Select(character => char.IsLetterOrDigit(character) ? character : '-').ToArray()).Trim('-')
+        .Replace("--", "-");
+
+    /// <summary>A new session of the game with this seed (odd seeds in order, even ones shuffled).</summary>
+    private static ScenarioBuilder Scenario(int seed)
+    {
+        var builder = new ScenarioBuilder(RealContent.Blueprint).WithPlayers(Revelators, Uee).WithSeed(seed);
+        return seed % 2 == 0 ? builder.WithShuffledDelivery(seed) : builder;
+    }
+
+    /// <summary>
+    /// How far the run got, in a file the soak script shows while the test runs (<c>LOWAGE_BOT_PROGRESS</c>; none:
+    /// not written).
+    /// </summary>
+    private sealed class Progress(int games)
+    {
+        private readonly string? _path = Environment.GetEnvironmentVariable("LOWAGE_BOT_PROGRESS") is
+            { Length: > 0 } path ? path : null;
+        private readonly object _lock = new();
+
+        public void Played(int done, int newProblems)
+            => Write($"playing: {done} of {games} games, {newProblems} new problems");
+
+        public void Shrinking(string what, string how) => Write($"shrinking {what}: {how}");
+
+        public void Finished(string report) => Write($"done: {report}");
+
+        /// <summary>
+        /// Best effort: written in place while the script reads it sharing writes (it skips a partial read), and never
+        /// failing the run (an update that can't be written is skipped; the next one comes soon). Replacing the file
+        /// instead was refused while the script had it open (access denied), which once ended a soak.
+        /// </summary>
+        private void Write(string line)
+        {
+            if (_path is null)
+                return;
+
+            lock (_lock)
+            {
+                try
+                {
+                    using var file = new FileStream(_path, FileMode.Create, FileAccess.Write,
+                        FileShare.ReadWrite | FileShare.Delete);
+                    using var writer = new StreamWriter(file);
+                    writer.Write(line + "\n"); // the script takes a line without its end as partial
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    // Skipped: progress only
+                }
+            }
+        }
     }
 
     private static Player Revelators => CoreTestData.Revelators;

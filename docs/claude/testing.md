@@ -114,7 +114,12 @@ richer reports: `bot-verification-plan.md`.
 twice), with every check, and prints the report's summary and path (exit code 1 on new problems). Each problem's
 reproduction line (`LOWAGE_BOT_SEEDS="<seed>:<weights seed>"`) plays that game again exactly. Every bot games report
 ends with signals: game length, win rates per faction, abilities never accepted, entities never built and the refusal
-reasons that dominate.
+reasons that dominate. While it runs it shows its progress (also from cmd: `powershell -File
+tools\bot-soak\Invoke-BotSoak.ps1`). `-Seeds "<seed>:<weights seed>,…"` plays just those games; `-Shrink` (off by
+default, minutes per problem) then shrinks the problems found to the fewest commands that still show them (replaying the
+game from the start each time with the rest of its commands): with `-Seeds` every problem of those games, otherwise the
+new ones; `-ShrinkKind` keeps only kinds containing it. Each result (`shrunk-<seed>-<kind>.md` and its save) is written
+next to the report.
 
 **AI player tests** (`AiPlayerTests`): AI seats (`AiPlayer`: a seat's own core game with no views, and its
 controller) play against each other through a slow relay (one request per frame, each seat ticked once a frame), as a

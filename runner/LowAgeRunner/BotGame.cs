@@ -24,12 +24,16 @@ public sealed class BotGame
     private Action _afterRun = () => { };
 
     public BotGame(Session session, int seed, BotWeights? weights = null)
+        : this(session, seed, peer => new RandomBot(peer.Game, new Random(seed * 31 + peer.Player.StableId), weights))
+    {
+    }
+
+    /// <summary>A game whose players decide as given (e.g. replaying recorded commands instead of at random).</summary>
+    public BotGame(Session session, int seed, Func<Peer, IAiDecisions> decisions)
     {
         Session = session;
         Seed = seed;
-        Controllers = session.Peers.Select(peer => new AiController(peer.Game, new RandomBot(peer.Game,
-                new Random(seed * 31 + peer.Player.StableId), weights)))
-            .ToList();
+        Controllers = session.Peers.Select(peer => new AiController(peer.Game, decisions(peer))).ToList();
     }
 
     /// <summary>
