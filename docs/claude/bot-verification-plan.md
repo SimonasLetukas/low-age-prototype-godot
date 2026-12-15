@@ -1,4 +1,4 @@
-# Bot verification plan
+# Bot plan: verification and an AI player
 
 What the headless runner's bot (`runner/LowAgeRunner/Bot.cs`, see testing.md "Bot games") verifies in
 each game and how it reports the problems it finds. Agreed with the user on 2026-12-15: problems are logged into a
@@ -95,3 +95,80 @@ report and the game goes on (it doesn't stop at the first one); start simple, ex
    entities never built, win rates per faction, average game length.
 7. **Shrinking:** the bot records its commands; a failing game is replayed with commands removed while the problem
    stays, down to a minimal sequence, which becomes a handwritten scenario on the gameplay test blueprint once fixed.
+
+## AI player (investigation, 2026-12-15)
+
+Question (the user): how hard is it to turn the random bot into an AI a real player can play against, now that it lives
+in the test runner? What would it take to make it a player in the game?
+
+### Where things stand
+
+- **The design already expects it.** The core entity model's agreed design ("Perspectives" in
+  `core-entity-model.md`): an AI opponent is a core `Game` for its own perspective plus a controller issuing events like
+  a human client, and the engine renders only the human's `Game`. So an AI sees only what a player in its seat sees
+  (its own fog of war), and saves and replays need nothing special: its commands are ordinary events.
+- **The bot is mostly that controller already.** `Bot` decides only through its peer's `LocalPlayer` (commands and
+  queries a human has) and the core `Game` (what it sees). Its ties to the runner are small:
+  - after each command it calls `Session.Run()` to let the requests travel through the relay and come back applied
+    (9 calls); in a real game that round trip is asynchronous (the network, the server, frames);
+  - `BotGame` drives whose turn it is by inspecting the session; in a game, the AI reacts to its own `Game`'s turn
+    flow instead;
+  - a `Game` needs an `IGameHost`/`IMapView` (`RecordingHost` in the runner); an AI needs a no-op one.
+- **The server is the natural host.** Local play already starts a local server process and connects to it
+  (`MainMenu.OnPlayLocallyPressed` → `Server.RunLocalServerInstance`), and online games run on the server too, so an
+  AI hosted there works for single-player and multiplayer alike. The server already records every event, relays it to
+  the clients and runs the core `SessionCoordinator` over all players' stable ids
+  (`Players.Instance.GetAllStableIds()`). An AI seat there is what the runner's `Peer` is: its own `Game` fed every
+  recorded event in order, its requests registered as if they came from a client (`OnRegisterNewGameEvent`), its
+  acknowledgements (`AbilityExecutionCompleted`, phase and action ends) coming from its `Game` automatically.
+- **What the engine side lacks:**
+  - players are network peers: `Players.Instance` entries have a peer id, the lobby adds them when they connect, the
+    server waits for each one's `OnClientLoaded`. An AI needs an entry without a connection (a reserved id), added by
+    the host in the lobby, always ready, reported as loaded by the server itself; nothing may target it with an RPC
+    (today only the server is targeted by id, broadcasts are fine);
+  - saves don't know which players were AIs (`SavePlayer`: faction, team, name), so loading a game can't bring its AI
+    seats back without a save format change.
+- **The real gap is the AI's play, not its wiring.** The random bot is legal but aimless (it ended 74 of 300 games
+  within 30 turns, mostly by chance); as an opponent it needs a strategy layer: an economy and build order per
+  faction, producing an army, choosing targets (focus fire, the enemy's key entity), defending its own key entity,
+  using abilities where they help, and difficulty levels. That is open-ended work; the bot games can measure it (AI
+  vs random bot, AI vs AI: win rates, game length) in the report.
+
+Estimate: wiring an AI seat into the game is moderate (a few PRs, mostly engine-side lobby/server/save work); a
+playable-but-weak opponent comes with it; a good opponent is the large, open-ended part.
+
+### Milestones (proposed)
+
+1. **AI project.** Move the bot's decisions into a pure .NET project `ai/LowAgeAI` (depends on the core only):
+   `AiPlayer` (a seat: its `Game`, a no-op host and map view, its controller) and an asynchronous controller: on each
+   tick it issues the next command only when its `Game` has applied everything it requested before (no `Session.Run`
+   inside), and it reacts to its own turn flow (its planning phase, its actor in action). The decisions stay the
+   current `Bot` logic with `BotWeights`. The runner's `Bot`/`BotGame` become a thin adapter (tick and run the
+   session), so the bot games keep testing exactly the AI that plays in the game. Done: bot games unchanged in
+   results and duration.
+2. **AI seats on the server.** `Players` entries for AI seats (reserved ids, a name, faction and team, always ready);
+   lobby: the host adds and removes AI seats and picks their faction and team; `ServerGame` creates an `AiPlayer` per
+   seat, feeds it every recorded event in order, registers its requests like a client's, reports it loaded, confirms
+   its map ready, and ticks it every frame; the clients show AI players like others. The runner gets a session with
+   AI seats driven by ticks (as the server does), checked by a scenario. Manual: play locally against one AI, two
+   humans and one AI, and AI against AI watched by a human.
+3. **Saves with AI seats.** `SavePlayer` records whether a seat was an AI (a save format change: game version bump
+   and tag); loading a save brings its AI seats back on the server; a save made against an AI replays and continues.
+4. **Pacing and presentation.** AI commands are spaced out in the action phase (a configurable delay, so a human can
+   follow), its planning doesn't hold the phase up; the UI marks AI players.
+5. **A real opponent.** A strategy layer on top of the legal commands: per-faction economy and build orders,
+   production, target selection (focus fire, the enemy's key entity), defending its key entity, ability heuristics,
+   retreating damaged units; difficulty levels (weights and handicaps, never extra information). Measured by bot games
+   (AI vs random bot, AI vs AI, per faction) with win rates and game lengths in the report.
+6. **Later, if needed:** decisions on a background thread (deeper search), learned weights (the `BotWeights.Vary`
+   groups already explore the weights; the report could rank them by win rate).
+
+### Decisions to make (the user)
+
+1. Where AI seats run: on the server (recommended: one place for local and online games; the server already
+   coordinates every player) or on the host player's client.
+2. The first goal: a playable but weak opponent first (milestones 1–4), then improving it (5); or a competent AI
+   before it is offered in the game.
+3. Whether saves remember AI seats (milestone 3: a save format change and a game version bump).
+4. Which games: one human against AIs, mixed (several humans and AIs), AI against AI with humans watching.
+
