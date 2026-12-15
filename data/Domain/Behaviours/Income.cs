@@ -1,12 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Common.Modifications;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Logic;
-using LowAgeData.Domain.Resources;
-
-namespace LowAgeData.Domain.Behaviours
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Added to <see cref="Entity"/> to provide continuous income. 

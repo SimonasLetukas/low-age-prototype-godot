@@ -1,7 +1,6 @@
 using System;
-using LowAgeData.Domain.Abilities;
 
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 public class AbilityExecutionRequestedEvent : IGameEvent
 {

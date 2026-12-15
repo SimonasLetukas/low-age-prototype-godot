@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using LowAgeData.Domain.Factions;
 
 public partial class FactionSelection : OptionButton
 {
@@ -28,13 +27,13 @@ public partial class FactionSelection : OptionButton
     private void PopulateFactions()
     {
         // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
-        if (Data.Instance.Blueprint is null) 
-            Data.Instance.ReadBlueprint();
+        if (ContentData.Instance.Blueprint is null) 
+            ContentData.Instance.ReadBlueprint();
         
         Clear();
         
         var optionButtonIndex = 0;
-        foreach (var faction in Data.Instance.Blueprint?.Factions ?? new List<Faction>())
+        foreach (var faction in ContentData.Instance.Blueprint?.Factions ?? new List<Faction>())
         {
             AddItem(faction.DisplayName, optionButtonIndex);
             _factionIdsByOptionButtonIndex[optionButtonIndex] = faction.Id;

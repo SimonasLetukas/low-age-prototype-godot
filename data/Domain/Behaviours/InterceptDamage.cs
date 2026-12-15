@@ -1,10 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities.Actors;
-using LowAgeData.Domain.Logic;
-
-namespace LowAgeData.Domain.Behaviours
+﻿namespace LowAgeData
 {
     /// <summary>
     /// A <see cref="Behaviour"/> that intercepts the initial incoming <see cref="Damage"/> (before armour) and

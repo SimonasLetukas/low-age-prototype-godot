@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common;
+namespace LowAgeData;
 
 [JsonConverter(typeof(TurnPhaseJsonConverter))]
 public class TurnPhase : EnumValueObject<TurnPhase, TurnPhase.TurnPhases>

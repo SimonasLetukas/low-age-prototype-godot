@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        Pure .NET tests: the core rules, the data, the headless runner's scenarios and bot games. No Godot and no game
+        project, so they build fast, can't depend on the engine layer and run in parallel (xUnit runs test classes in
+        parallel). Tests of the engine layer (app/) stay in ../LowAgeTests.csproj. See docs/claude/testing.md.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>LowAgeTests</RootNamespace>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+        <!-- Many bot games run in parallel; the workstation GC made them contend (about 5x slower) -->
+        <ServerGarbageCollection>true</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.collector" Version="6.0.0"/>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0"/>
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+        <PackageReference Include="xunit" Version="2.5.3"/>
+        <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3"/>
+        <PackageReference Include="AutoFixture" Version="4.18.1" />
+        <PackageReference Include="AutoFixture.AutoMoq" Version="4.18.1" />
+        <PackageReference Include="FluentAssertions" Version="[7.1.0]" />
+        <PackageReference Include="Moq" Version="[4.18.4]" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit"/>
+        <Using Include="LowAgeCore" />
+        <Using Include="LowAgeData" />
+        <Using Include="LowAgeCore" Alias="Core" />
+        <Using Include="LowAgeData" Alias="Data" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\common\LowAgeCommon.csproj" />
+        <ProjectReference Include="..\..\core\LowAgeCore.csproj" />
+        <ProjectReference Include="..\..\data\LowAgeData.csproj" />
+        <ProjectReference Include="..\..\runner\LowAgeRunner\LowAgeRunner.csproj" />
+    </ItemGroup>
+
+</Project>

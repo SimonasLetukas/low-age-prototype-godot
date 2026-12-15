@@ -1,7 +1,6 @@
-﻿using LowAgeData.Domain.Common;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Tiles
+namespace LowAgeData
 {
     public class Tile
     {

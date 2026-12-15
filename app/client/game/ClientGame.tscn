@@ -1,6 +1,6 @@
 [gd_scene load_steps=9 format=3 uid="uid://crga8uvsmhwds"]
 
-[ext_resource type="PackedScene" uid="uid://ctk2gn63op568" path="res://app/shared/game/Game.tscn" id="1"]
+[ext_resource type="PackedScene" uid="uid://ctk2gn63op568" path="res://app/shared/game/GameNode.tscn" id="1"]
 [ext_resource type="Script" uid="uid://ck4rjqsnr0lqu" path="res://app/client/game/ClientGame.cs" id="2"]
 [ext_resource type="PackedScene" uid="uid://d0rwuiknh1tww" path="res://app/client/game/mouse/Mouse.tscn" id="3"]
 [ext_resource type="PackedScene" uid="uid://bxsjphsp1duj6" path="res://app/client/game/camera/Camera.tscn" id="4"]

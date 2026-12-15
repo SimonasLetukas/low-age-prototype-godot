@@ -1,7 +1,4 @@
-﻿using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Tiles;
-
-namespace LowAgeData.Domain.Logic
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="Condition"/> used to target <see cref="Tile"/>s.

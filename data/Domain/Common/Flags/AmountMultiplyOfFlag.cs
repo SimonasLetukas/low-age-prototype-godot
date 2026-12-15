@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common.Flags
+namespace LowAgeData
 {
     [JsonConverter(typeof(AmountFlagJsonConverter))]
     public class AmountMultiplyOfFlag : EnumValueObject<AmountMultiplyOfFlag, AmountMultiplyOfFlag.AmountFlags>

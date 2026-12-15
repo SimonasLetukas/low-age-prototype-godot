@@ -1,4 +1,4 @@
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 public enum IsometricRotation
 {

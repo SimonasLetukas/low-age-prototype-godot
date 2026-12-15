@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Factions;
 using MultipurposePathfinding;
 
 /// <summary>
@@ -47,9 +46,6 @@ public partial class Players : Node
     
     public bool IsCurrentPlayerAllyTo(Player player) => Current.Team.IsAllyTo(player.Team);
 
-    public bool IsActionAllowedForCurrentPlayerOn(EntityNode? entity) 
-        => entity is null || entity.Player.Id.Equals(Current.Id);
-    
     public Team GetNextAvailableTeam() => new(_players.Count + 1);
     
     public Team GetMaxAvailableTeam() => new(_players.Count);
@@ -113,9 +109,4 @@ public partial class Players : Node
 
     #endregion Setters (should only be accessed by the multiplayer-related nodes)
 
-    public void HandleEvent(GameLostEvent gameLostEvent)
-    {
-        var player = GetByStableId(gameLostEvent.PlayerStableId);
-        player.Defeated = true;
-    }
 }

@@ -1,12 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Common.Modifications;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Logic;
-
-namespace LowAgeData.Domain.Behaviours;
+﻿namespace LowAgeData;
 
 /// <summary>
 /// Various changes to the <see cref="Entity"/> stats and effects executed at the start and end. 

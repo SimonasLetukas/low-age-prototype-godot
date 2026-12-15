@@ -1,8 +1,6 @@
 using System;
 using Godot;
-using LowAgeData.Domain.Entities;
 using LowAgeCommon;
-using LowAgeData.Domain.Researches;
 
 public partial class SelectionButton : BaseButton
 {
@@ -43,13 +41,13 @@ public partial class SelectionButton : BaseButton
 
         if (selectionId is EntityId entityId)
         {
-            var entity = Data.Instance.GetEntityBlueprintById(entityId);
+            var entity = ContentData.Instance.GetEntityBlueprintById(entityId);
             if (entity?.Sprite != null)
                 SetIcon(CachedResources.Load<Texture2D>(entity.Sprite));
         }
         else
         {
-            var research = Data.Instance.GetResearchBlueprintById((ResearchId)selectionId);
+            var research = ContentData.Instance.GetResearchBlueprintById((ResearchId)selectionId);
             if (research?.Sprite != null)
                 SetIcon(CachedResources.Load<Texture2D>(research.Sprite));
         }

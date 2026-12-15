@@ -1,6 +1,6 @@
 ﻿using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common
+namespace LowAgeData
 {
     public class AttackStat : Stat
     {

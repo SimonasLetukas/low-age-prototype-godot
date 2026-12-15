@@ -1,5 +1,4 @@
 using Godot;
-using LowAgeData.Domain.Common;
 using LowAgeCommon.Extensions;
 
 public partial class BehaviourBox : NinePatchRect

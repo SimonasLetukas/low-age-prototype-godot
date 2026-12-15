@@ -1,4 +1,4 @@
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 /// <summary>
 /// Marker for an ability's focus (what an activation targets), serialized inside

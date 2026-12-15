@@ -1,7 +1,7 @@
 ﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common.Modifications
+namespace LowAgeData
 {
     [JsonConverter(typeof(AttackAttributeJsonConverter))]
     public class AttackAttribute : EnumValueObject<AttackAttribute, AttackAttribute.AttackAttributes>

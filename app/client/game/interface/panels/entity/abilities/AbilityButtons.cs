@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Abilities;
 
 public partial class AbilityButtons : HBoxContainer
 {

@@ -1,0 +1,97 @@
+using FluentAssertions;
+
+namespace LowAgeTests.Core;
+
+using Research = LowAgeCore.Research;
+
+/// <summary>
+/// The core research ability: the selected research's cost, reservation and gaining the research.
+/// </summary>
+public class ResearchTests
+{
+    private static readonly Data.ResearchDefinition Definition = new(new ResearchId("test-poisoned-slits"),
+        "Poisoned Slits", "", FactionId.Revelators, "");
+    private static readonly ResearchId Slits = Definition.Id;
+    private static readonly Blueprint Content = new TestContent().With(Definition).Build();
+
+    private readonly ResourceLedger _resources = new(Content, [CoreTestData.Revelators]);
+    private readonly ResearchState _research = new(Content, [CoreTestData.Revelators]);
+    private TurnPhase _phase = TurnPhase.Planning;
+
+    private Research Create()
+    {
+        var owner = new LowAgeCore.Unit(TestBlueprints.Unit(faction: FactionId.Revelators), CoreTestData.Revelators,
+            Guid.NewGuid());
+        owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
+        owner.ActionEconomy.Restore(TurnPhase.Planning);
+        return new Research(new Data.Research(new AbilityId("test-research"), "Test", "", "",
+            [new Selection<ResearchId>(Slits, cost: [new Payment(ResourceId.Scraps, 2)])]), _resources)
+        {
+            Owner = owner,
+            Services = new AbilityServices
+            {
+                Resources = _resources,
+                Research = _research,
+                CurrentPhase = () => _phase,
+                Effects = () => throw new InvalidOperationException("Research has no effects."),
+                Perspective = () => CoreTestData.Revelators,
+                LoadingSavedGame = () => false,
+                TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
+            }
+        };
+    }
+
+    [Fact]
+    public void ValidateActivation_ShouldNeedThePlanningPhase()
+    {
+        var sut = Create();
+        _resources.RequestGain(CoreTestData.Revelators, [new Payment(ResourceId.Scraps, 5)]);
+
+        sut.ValidateActivation(Request(true)).IsValid.Should().BeTrue();
+        _phase = TurnPhase.Action;
+        sut.ValidateActivation(Request(true)).IsValid.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ReserveResources_ShouldPayTheSelectedResearchsConsumableCost_WhenUsed()
+    {
+        var sut = Create();
+        _resources.RequestGain(CoreTestData.Revelators, [new Payment(ResourceId.Scraps, 5)]);
+        var scrapsBefore = Scraps();
+
+        var (result, focus) = sut.Activate(Request(true));
+
+        result.IsValid.Should().BeTrue();
+        focus!.Reservation.ReservedConsumableResources.Should().BeEquivalentTo([new Payment(ResourceId.Scraps, 2)]);
+        Scraps().Should().Be(scrapsBefore - 2);
+    }
+
+    [Fact]
+    public void Execute_ShouldGainTheFocusedResearch()
+    {
+        var sut = Create();
+        var focus = new ResearchFocus
+        {
+            ResearchId = Slits,
+            Reservation = new AbilityReservationResult
+            {
+                PlayerStableId = CoreTestData.Revelators.StableId, ActionWasReserved = false,
+                ReservedConsumableResources = []
+            }
+        };
+
+        sut.ExecutePostPaymentAndDetermineIfPaymentCompleted(focus).Should().BeTrue("no non-consumable cost");
+        sut.ExecuteFocus(focus);
+
+        _research.GetResearchByPlayer(CoreTestData.Revelators).Should().Contain(Slits);
+    }
+
+    private static ResearchRequest Request(bool useConsumableResources) => new()
+    {
+        ResearchId = Slits, UseConsumableResources = useConsumableResources
+    };
+
+    private int Scraps() => _resources.GetCurrentPlayerStockpile(CoreTestData.Revelators)
+        .Where(p => p.Resource.Equals(ResourceId.Scraps))
+        .Sum(p => p.Amount);
+}

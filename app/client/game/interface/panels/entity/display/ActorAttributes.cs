@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Godot;
-using LowAgeData.Domain.Common;
 
 public partial class ActorAttributes : MarginContainer
 {

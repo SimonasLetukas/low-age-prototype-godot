@@ -1,10 +1,7 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Masks;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Logic
+namespace LowAgeData
 {
     /// <summary>
     /// An <see cref="Event"/> describes WHEN, while a <see cref="Validator"/> could afterwards describe IF. The event

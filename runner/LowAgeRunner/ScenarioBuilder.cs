@@ -1,0 +1,80 @@
+namespace LowAgeRunner;
+
+/// <summary>
+/// Builds a session: content, players (their factions and teams), a map (a text grid, see
+/// <see cref="MapDefinition.FromTextGrid"/>; the standard map by default), gameplay options, the session's seed and
+/// optionally a delivery seed (requests interleaved and events applied in random batches).
+/// </summary>
+public sealed class ScenarioBuilder(Data.Blueprint content)
+{
+    private readonly List<Player> _players = [];
+    private MapDefinition _map = MapDefinition.FromTextGrid(StandardMaps.TwentyByTwenty, "standard-20x20");
+    private GameOptions _options = new();
+    private int _seed = 1;
+    private int? _deliverySeed;
+
+    public ScenarioBuilder WithPlayers(params Player[] players)
+    {
+        _players.AddRange(players);
+        return this;
+    }
+
+    public ScenarioBuilder WithMap(string textGrid)
+    {
+        _map = MapDefinition.FromTextGrid(textGrid);
+        return this;
+    }
+
+    public ScenarioBuilder WithOptions(GameOptions options)
+    {
+        _options = options;
+        return this;
+    }
+
+    public ScenarioBuilder WithSeed(int seed)
+    {
+        _seed = seed;
+        return this;
+    }
+
+    public ScenarioBuilder WithShuffledDelivery(int seed)
+    {
+        _deliverySeed = seed;
+        return this;
+    }
+
+    public Session Build() => new(content, _players, _map, _options, _seed, _deliverySeed);
+
+    /// <summary>Builds the session and runs it until the first planning phase.</summary>
+    public Session Start() => Build().Start();
+}
+
+/// <summary>Maps the runner plays on.</summary>
+public static class StandardMaps
+{
+    /// <summary>
+    /// 20×20 with some terrain variance and two free 4×4 starting areas close enough for random play to reach combat.
+    /// </summary>
+    public const string TwentyByTwenty = """
+        ....................
+        .****.......^^......
+        .****.......^^..~~..
+        .****..........~~~..
+        .****...............
+        ......s........c....
+        ...^^...............
+        ...^^.....~~........
+        ..........~~...^....
+        ........s......^....
+        ....c...............
+        ...........~~.......
+        ....^.......~~......
+        ....^..........****.
+        ...............****.
+        ..~~...........****.
+        ..~~....s......****.
+        ..........^^........
+        .....c....^^........
+        ....................
+        """;
+}

@@ -1,8 +1,4 @@
-﻿using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Logic;
-
-namespace LowAgeData.Domain.Effects
+﻿namespace LowAgeData
 {
     public class Reload : Effect
     {

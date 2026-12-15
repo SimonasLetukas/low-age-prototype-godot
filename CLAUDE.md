@@ -10,9 +10,11 @@ Deeper reference (read the relevant one before working in that area):
 | Doc | When |
 |---|---|
 | [docs/claude/architecture.md](docs/claude/architecture.md) | Networking, game events, turns, startup, autoloads, layering |
+| [docs/claude/core-entity-model.md](docs/claude/core-entity-model.md) | Agreed design (not implemented yet): core entity/map model, decisions, remaining migration steps |
 | [docs/claude/gameplay-systems.md](docs/claude/gameplay-systems.md) | Abilities / behaviours / effects / validators / filters, implementation status |
 | [docs/claude/data-pipeline.md](docs/claude/data-pipeline.md) | Adding or changing content in `data/`, regenerating `data.json` |
 | [docs/claude/testing.md](docs/claude/testing.md) | Running .NET and Godot-hosted tests, testing strategy and roadmap |
+| [docs/claude/bot-verification-plan.md](docs/claude/bot-verification-plan.md) | Bot plan: what the bot games verify and report, what comes next, and the plan for an in-game AI player |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets |
 
@@ -24,24 +26,27 @@ Skills: `/add-content` (new ability/behaviour/effect end-to-end), `/add-game-eve
 ```powershell
 dotnet build LowAge.csproj                       # game (also what Godot runs); 0 errors expected, ~200 warnings are normal
 dotnet run --project data/generator/LowAgeDataGenerator.csproj      # regenerate data/data.json from data/Collections — ALWAYS after editing data/
-dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # pure .NET tests (no Godot runtime)
+dotnet test tests/core-tests/LowAgeCoreTests.csproj                          # pure .NET tests: core, runner scenarios, bots (no game build, parallel)
+dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # engine-layer tests (app/), no Godot runtime
 ```
 
-Godot-hosted tests (tests that create nodes or call `GD.*`), see testing.md:
+Godot-hosted tests (the engine-layer project inside Godot, for tests that create nodes or call `GD.*`), see testing.md:
 
 ```powershell
 dotnet build tests/LowAgeTests.csproj
 & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll" [name-filter...]
 ```
 
-Gameplay regression check — replay the curated saves (`saves\saves-for-verification`) headlessly, classify them and
-compare their end state with committed baselines (`tests/save-replay/baselines`), see testing.md:
+Godot smoke test — replay the smoke test saves (`tests/save-replay/saves`) headlessly inside the game, through save
+loading and through live delivery, and check they finish cleanly (game rules are checked by the pure .NET tests), see
+testing.md:
 
 ```powershell
-./tools/save-replay/Invoke-SaveReplay.ps1 [-CheckDeterminism -AllPerspectives] [-UpdateBaselines]
+./tools/save-replay/Invoke-SaveReplay.ps1 [-NoLiveDelivery]
 ```
 
-Note: the test project's output path is `../../.mono/xUnitTests/...` i.e. **outside** the repo (`C:\Repos\.mono`).
+Note: the engine-layer test project's output path is `../../.mono/xUnitTests/...` i.e. **outside** the repo
+(`C:\Repos\.mono`).
 
 ## Repository layout
 
@@ -49,13 +54,15 @@ Note: the test project's output path is `../../.mono/xUnitTests/...` i.e. **outs
 app/startup      Entry scene; routes to client / server / DebugQuickStart by OS feature tag
 app/client       Client-only: menus, lobby, ClientGame, map rendering, camera, mouse, UI (interface/)
 app/server       Server-only: ServerLobby, ServerGame (event relay; phase coordination via core TurnCoordinator), map Creator
-app/shared       Used by both: Game base, game rules as Godot nodes (game/abilities|behaviours|effects|entities|...),
-                 static/ autoloads (Data, Client, Server, EventBus, Players, Config, GameMetrics, ...)
-core/            Pure .NET core rules/state (LowAgeCore, no Godot reference; namespaces LowAgeCore.*, global usings)
+app/shared       Used by both: Game base, game rules still in Godot nodes (game/abilities|behaviours|entities|...),
+                 static/ autoloads (ContentData, Client, Server, Players, Config, ClientState, GameMetrics, ...)
+core/            Pure .NET core rules/state (namespace LowAgeCore, no Godot reference; global usings, aliases Core/Data)
+runner/          Pure .NET headless runner: whole games of core peers + an in-process relay, for scenario tests
 data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
 pathfinding/     Pure .NET pathfinding libraries (+ their own test projects)
-tests/           xUnit tests (LowAgeTests.csproj); RiderTestRunner/ hosts them inside Godot
+tests/           xUnit tests: core-tests/ (LowAgeCoreTests, pure .NET: core, runner scenarios, bots) and LowAgeTests.csproj
+                 (engine layer, app/; RiderTestRunner/ hosts it inside Godot); save-replay/ saves for the Godot smoke test
 docs/            *.excalidraw diagrams (abilities, turns) + docs/claude/ (these AI-facing docs)
 assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 ```
@@ -68,7 +75,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    2026-12-06; plan and status in architecture.md "Layering"). Core code lives in `core/` (`LowAgeCore.csproj`, no
    Godot reference, so it *cannot* use Godot APIs); most rules still live in Godot nodes under `app/shared/game`. New
    rule logic goes into `core/` when its dependencies allow, otherwise into plain C# classes that nodes delegate to.
-   Every refactor step must keep the save replay baselines matching (behaviour-preserving).
+   Every refactor step must be behaviour-preserving: the runner scenarios and bot games pass unchanged and the Godot
+   smoke test stays clean.
 2. **C# events, not Godot signals.** Use `public event Action<...> Name = delegate { };` and raise directly. Godot
    signals are allowed **only at the engine boundary** where Godot exposes them (e.g. `Mouse` input signals,
    `Multiplayer.PeerDisconnected`, `ToSignal(..., "ready")`). Anything inward from there uses actions.
@@ -77,22 +85,28 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 4. **Game state changes only through game events** (`IGameEvent`). A client action that changes shared state must be
    raised as an event → `RegisterNewGameEvent` → server relays to all peers → each peer's `ExecuteGameEvent` applies it.
    Never mutate shared state directly from input/UI. Events must be **deterministic** to replay (saves are event lists);
-   use `SharedRandom` (server-seeded), never `System.Random`/`GD.Randi` for rules. Event classes live in
+   use the game's `SharedRandom` (`Game.Random`, server-seeded), never `System.Random`/`GD.Randi` for rules. Event classes live in
    `core/Events` and are JSON-serialized by `GameEventSerializer` (Newtonsoft `TypeNameHandling.Auto` restricted by the
    `GameEventTypeBinder` allowlist, stable names without assembly) → `init` properties, `required` where appropriate,
    `Guid Id { get; init; } = Guid.NewGuid()`.
    **Any change to an existing event's shape (added/removed/renamed field or type) must bump
-   `Constants.GameVersion`** — saves record the game version (plus a `data.json` hash) they were created with.
+   `Save.CurrentGameVersion`** — saves record the game version (plus a `data.json` hash) they were created with. Tag the
+   commit that bumps it with the new version (lightweight `vX.Y.Z`, pushed: `git tag vX.Y.Z <commit>`,
+   `git push origin vX.Y.Z`), like every earlier version.
 5. **Game services come from the per-game `GameContext`** (`app/shared/game/context/`), passed explicitly — there is
    no global service locator (`GlobalRegistry` was removed 2026-12-06). Entities get it from `Entities` when created
    (`EntityNode.Context`); abilities, behaviours and effect chains use their owner's (`Context` properties); helpers
    take the specific service they need (`IEntityQueries`, `IMapQueries`, `ITurnQueries`, `IResourceService`,
-   `IResearchService`, `IGameSession`). Only UI may look it up via `node.GetGameContext()`; static content data comes
-   from `Data` (e.g. `Data.Instance.GetResearchBlueprintById`). **Commands go to the service directly** (e.g.
+   `IResearchService`, `IGameSession` — the core `Game`, whose `Perspective` is the local player). Only UI may look it up via `node.GetGameContext()`; static content data comes
+   from `ContentData` (e.g. `ContentData.Instance.GetResearchBlueprintById`). **Commands go to the service directly** (e.g.
    `Context.Resources.RequestPayment(...)`, `Context.Research.GainResearch(...)`), never as "request" events.
-   `EventBus` now only carries game-rule notifications (phase/action flow, entity lifecycle, damage/heal, resources
-   updated, game lost) and is replaced by per-game domain events in step 3; client-only view events live in
-   `ClientState`. Prefer direct wiring over new events.
+   Game-rule notifications are per-game **core domain events** (there is no global event bus; `EventBus` was
+   removed 2026-12-10): phase/action flow and the initiative queue are core `TurnFlow` events (`Context.TurnFlow`,
+   the core `Game`'s); resource changes are `IResourceService` events; damage/heal, entity placed/destroyed and unit
+   moved are `EntityRegistry` events (`Context.EntityRegistry`); high ground updates are `GameMap` events
+   (`Context.Map.GameMap`); a player losing is `EffectContext.GameLost`. Client-only view events live in
+   `ClientState`.
+   Prefer direct wiring over new events.
 6. **Content is data-driven.** Units/structures/abilities/effects/behaviours are defined in `data/` (C# → `data.json`),
    then a runtime node implements the *type* (e.g. `Instant` → `InstantNode`). New content of an existing type is
    usually data-only. See data-pipeline.md.
@@ -140,9 +154,23 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   `.cs`/assets run `godot --headless --path . --import` to generate `.uid` sidecars, and commit them.
 - **Definition of done** for a feature:
   1. `dotnet build LowAge.csproj` has 0 errors; `data.json` regenerated if `data/` changed (commit both).
-  2. Relevant tests pass (pure .NET; Godot-hosted if touched); add tests for new pure logic. Save replay check
-     (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean and matches baselines — or baselines were deliberately
-     updated and the differences explained in the PR.
+  2. Relevant tests pass (pure .NET incl. the headless runner scenarios and bot games; Godot-hosted if touched); add
+     tests for new pure logic. **Read the bot games' `report.md`** (its path is in the test output): new problems fail
+     the run, but also look at the known issues and the groups (games ending, average turns) for anything the change
+     made worse. The Godot smoke test (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean.
   3. Diagrams/docs updated if a process changed.
   4. Tell the user **step-by-step manual verification** in-game (which faction/unit, what to click, what to expect,
      incl. multiplayer/second-client and save/load aspects when relevant). The user tests in-game and can share logs.
+  5. **Scenario coverage check** (when opening the PR): for each manual verification step of the PR, find the runner
+     scenario that covers it (`tests/core-tests/Runner`, one class per section, tests named after their section letter
+     and number, see testing.md "Scenario sections and names"), or write one on the gameplay test blueprint (adding a
+     generalized version of a concept it lacks), so the step is checked automatically from then on. For each step the
+     runner **cannot** play yet, find the game logic behind it that still lives in the engine layer (rules in Godot
+     nodes, not drawing or input) and migrate it to the core in the same PR whenever possible (behaviour-preserving:
+     scenarios and bot games passing), then write its scenario; when the migration is too big for the PR, say so in
+     the PR and note it as a follow-up in the relevant doc. Only what is truly UI (what the player sees or clicks)
+     stays manual. List in the PR which scenarios cover which steps.
+  6. **Bot upkeep**: check whether the change needs the random bot or its checks to change, so the bot games keep
+     exercising everything a player can do: a new ability type or player command (`LocalPlayer`) needs a case in
+     `Bot.Use` / `Bot.Act` (and a `BotWeights` probability), a new kind of state that must stay consistent may need an
+     invariant in `BotChecks`, and a fixed bug that was a known issue loses its `BotGames.KnownIssues` entry.

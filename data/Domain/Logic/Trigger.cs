@@ -1,4 +1,4 @@
-﻿namespace LowAgeData.Domain.Logic
+﻿namespace LowAgeData
 {
     public class Trigger
     {

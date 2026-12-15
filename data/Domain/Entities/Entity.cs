@@ -1,8 +1,7 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Entities
+namespace LowAgeData
 {
     public abstract class Entity : IDisplayable
     {

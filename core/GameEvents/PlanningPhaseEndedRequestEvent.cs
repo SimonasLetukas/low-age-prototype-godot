@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using LowAgeCommon;
 
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 public class PlanningPhaseEndedRequestEvent : IGameEvent
 {

@@ -1,0 +1,90 @@
+using FluentAssertions;
+using LowAgeCommon;
+using MultipurposePathfinding;
+
+namespace LowAgeTests.Core;
+
+using Tile = LowAgeCore.Tile;
+
+/// <summary>
+/// Core movement rules: the cost of a path and moving a unit along it.
+/// </summary>
+public class MovementTests
+{
+    private const int Plain = 0;
+    private const int Swamp = 1;
+
+    private static readonly Configuration Weights = new()
+    {
+        TerrainWeights = new Dictionary<int, float> { [Plain] = 1f, [Swamp] = 2f, [-1] = float.PositiveInfinity,
+            [-2] = 1f }
+    };
+
+    private readonly TileGrid _grid = new(new Vector2Int(5, 5), TestContent.DefaultTiles);
+
+    private Tile At(int x, int y, int terrain = Plain, bool highGround = false)
+    {
+        var position = new Vector2Int(x, y);
+        if (_grid.GetTile(position, false) is null)
+            _grid.AddGroundTile(position, TileId.Grass);
+        _grid.SetPoint(new Point
+        {
+            Id = x * 5 + y, Position = position, HighGroundAscensionLevel = 0, IsHighGround = highGround,
+            Configuration = Weights, OriginalTerrainIndex = terrain
+        });
+        // The point (with its high ground flag) is set on the low ground tile, which is enough for movement
+        return _grid.GetTile(position, false)!;
+    }
+
+    private static LowAgeCore.Unit Soldier(int movement)
+    {
+        List<Data.Stat> stats =
+        [
+            new Data.CombatStat(10, true, StatType.Health),
+            new Data.CombatStat(movement, true, StatType.Movement, allowsOverflow: true),
+        ];
+        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), "test-unit", "", "", Vector2Int.Zero, stats,
+            FactionId.Uee, [], [], 1);
+        return new LowAgeCore.Unit(unitBlueprint, CoreTestData.Uee, Guid.NewGuid());
+    }
+
+    [Fact]
+    public void CostOf_ShouldWeighEachStepByTheTileItEnters_AndDiagonalsBySquareRootOfTwo()
+    {
+        var path = new List<Tile> { At(0, 0), At(1, 0, Swamp), At(2, 1) };
+
+        MovementRules.CostOf(path).Should().BeApproximately(2f + MovementRules.DiagonalCost, 0.0001f);
+        MovementRules.CostOf([At(0, 0)]).Should().Be(0f);
+    }
+
+    [Fact]
+    public void Move_ShouldSpendMovement_EndOnTheLastTile_AndKeepMovingWhileAtLeastOneIsLeft()
+    {
+        var sut = Soldier(movement: 4);
+        sut.RestoreMovement();
+        sut.Movement.CurrentAmount.Should().Be(4.5f, "restored to the maximum plus the search increment");
+
+        var spent = sut.Move([At(0, 0), At(1, 0), At(2, 0)]);
+
+        spent.Should().Be(2f);
+        sut.Movement.CurrentAmount.Should().Be(2.5f);
+        sut.PrimaryPosition.Should().Be(new Vector2Int(2, 0));
+        sut.ActionEconomy.CanMove.Should().BeTrue();
+
+        sut.Move([At(2, 0), At(3, 0, Swamp)]);
+        sut.ActionEconomy.CanMove.Should().BeFalse("only 0.5 movement is left");
+    }
+
+    [Fact]
+    public void Move_ShouldPutTheUnitOnHighGround_WhenTheLastTileIsHighGround()
+    {
+        var sut = Soldier(movement: 4);
+        sut.RestoreMovement();
+
+        sut.Move([At(0, 0), At(1, 1, highGround: true)]);
+        sut.IsOnHighGround.Should().BeTrue();
+
+        sut.Move([At(1, 1, highGround: true), At(2, 2)]);
+        sut.IsOnHighGround.Should().BeFalse();
+    }
+}

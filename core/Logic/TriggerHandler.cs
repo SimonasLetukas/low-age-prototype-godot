@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// Raises <see cref="Triggered"/> when its <see cref="Event"/> happens (and, for some events, its validators pass):
+/// the start of an action or planning phase, the destruction of the chain's origin or source entity, or an update of
+/// the listened player's stockpile. The caller forwards those notifications.
+/// </summary>
+public sealed class TriggerHandler
+{
+    public event Action Triggered = delegate { };
+
+    public static TriggerHandler Setup(Trigger trigger, ValidationHandler validationHandler)
+        => new(trigger, validationHandler);
+
+    private readonly Event _event;
+    private readonly ValidationHandler _validationHandler;
+    private Player? _playerListener;
+    private IEffectHistory? _effectHistoryListener;
+
+    private TriggerHandler(Trigger trigger, ValidationHandler validationHandler)
+    {
+        _event = trigger.Event;
+        _validationHandler = validationHandler;
+    }
+
+    public TriggerHandler With(Player playerSource)
+    {
+        _playerListener = playerSource;
+        _validationHandler.With(playerSource);
+        return this;
+    }
+
+    public TriggerHandler With(IEnumerable<ITarget> targetSource)
+    {
+        _validationHandler.With(targetSource);
+        return this;
+    }
+
+    public TriggerHandler With(IEffectHistory effectHistorySource, Func<ResultValidator, IList<ITarget>?> resultSearch)
+    {
+        _validationHandler.With(effectHistorySource, resultSearch);
+        _effectHistoryListener = effectHistorySource;
+        return this;
+    }
+
+    private GameNotifications? _notifications;
+
+    /// <summary>Listens to phase starts, destroyed entities and resource updates of the game.</summary>
+    public void Listen(GameNotifications notifications)
+    {
+        _notifications = notifications;
+        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
+        notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
+        notifications.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
+    }
+
+    public void StopListening()
+    {
+        if (_notifications is null)
+            return;
+
+        _notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
+        _notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
+        _notifications.Resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
+        _notifications = null;
+    }
+
+    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+
+    private void OnRegistryEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+        => OnEntityDestroyed(entity);
+
+    private void OnPlayerResourcesUpdated(Player player, IList<Payment> currentStockpile)
+        => OnPlayerResourcesUpdated(player);
+
+    public void OnPhaseStarted(TurnPhase phase)
+    {
+        if (_event.Equals(Event.EntityStartedActionPhase) && phase.Equals(TurnPhase.Action))
+            Triggered();
+
+        if (_event.Equals(Event.EntityStartedPlanningPhase) && phase.Equals(TurnPhase.Planning))
+            Triggered();
+    }
+
+    public void OnEntityDestroyed(Entity entity)
+    {
+        var gotOriginEntity = _event.Equals(Event.OriginIsDestroyed)
+                              && entity.Equals(_effectHistoryListener?.OriginEntityOrNull);
+        var gotSourceEntity = _event.Equals(Event.SourceIsDestroyed)
+                              && entity.Equals(_effectHistoryListener?.SourceEntityOrNull);
+
+        if ((gotOriginEntity || gotSourceEntity) is false)
+            return;
+
+        if (_validationHandler.Handle().IsValid is false)
+            return;
+
+        Triggered();
+    }
+
+    public void OnPlayerResourcesUpdated(Player player)
+    {
+        if (_event.Equals(Event.PlayerResourcesStockpileUpdated) is false)
+            return;
+
+        if (player.Equals(_playerListener) is false)
+            return;
+
+        if (_validationHandler.Handle().IsValid is false)
+            return;
+
+        Triggered();
+    }
+}

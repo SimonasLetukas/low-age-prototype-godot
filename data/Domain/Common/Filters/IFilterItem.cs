@@ -1,4 +1,4 @@
-﻿namespace LowAgeData.Domain.Common.Filters
+﻿namespace LowAgeData
 {
     public interface IFilterItem
     {

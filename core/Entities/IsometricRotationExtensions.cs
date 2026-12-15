@@ -1,6 +1,6 @@
 using System;
 
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 public static class IsometricRotationExtensions
 {

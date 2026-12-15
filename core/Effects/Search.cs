@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using System.Linq;
+using LowAgeCommon;
+using LowAgeCommon.Extensions;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// Finds the entities in a shape around its location (or on the whole map) at the configured height and runs its
+/// effects on each of them, continuing the chain. Also used by result validators and passive abilities.
+/// </summary>
+public class Search : Effect, IClassFromBlueprint<Data.Search>
+{
+    public new Data.Search Blueprint { get; }
+    public IShape Shape => Blueprint.Shape;
+    public IList<SearchTriggerFlag> TriggerFlags => Blueprint.TriggerFlags;
+    public bool UsedForValidator => Blueprint.UsedForValidator;
+
+    public Search(Data.Search blueprint, EffectChain history, IList<ITarget> initialTargets,
+        Player initiatorPlayer, Entity? initiatorEntity)
+        : base(blueprint, history, initialTargets, initiatorPlayer, initiatorEntity)
+    {
+        Blueprint = blueprint;
+    }
+
+    public override bool Execute()
+    {
+        if (IsValidated is false)
+            return false;
+
+        foreach (var target in FoundTargets)
+        {
+            foreach (var effectId in Blueprint.Effects)
+            {
+                var chain = new EffectChain(History, effectId, [target], InitiatorPlayer, InitiatorEntity);
+                if (chain.ValidateLast().IsValid)
+                    chain.ExecuteLast();
+            }
+        }
+
+        return true;
+    }
+
+    protected override IList<IFilterItem> GetFilters() => Blueprint.Filters;
+
+    protected override IEnumerable<ITarget> GetInheritedTargets(IList<ITarget> initialTargets, Entity? initiator)
+    {
+        if (Blueprint.Shape is Data.Map && initialTargets.IsEmpty())
+            return Context.Entities.All.ToList();
+
+        return initialTargets.Where(t => t is Entity);
+    }
+
+    protected override IList<ITarget> GetSelfTargets(Entity initiator) => GetTargetsAround(initiator).ToList();
+
+    protected override IList<ITarget> GetEntityTargets(Entity initialTarget) => GetTargetsAround(initialTarget).ToList();
+
+    protected override IList<ITarget> GetPointTargets(Tile initialTarget)
+        => GetTargetsAround(initialTarget.Position, Vector2Int.One, IsometricRotation.BottomRight).ToList();
+
+    protected override IList<ITarget> GetSourceTargets(Entity sourceEntity) => GetTargetsAround(sourceEntity).ToList();
+
+    protected override IList<ITarget> GetOriginTargets(Entity originEntity) => GetTargetsAround(originEntity).ToList();
+
+    private IEnumerable<ITarget> GetTargetsAround(Entity entity) => GetTargetsAround(
+        entity.PrimaryPosition,
+        entity.Size,
+        entity is Actor actor ? actor.Rotation : IsometricRotation.BottomRight);
+
+    private IEnumerable<ITarget> GetTargetsAround(Vector2Int centerPoint, Vector2Int pointSize,
+        IsometricRotation pointRotation)
+    {
+        if (Blueprint.Shape is Data.Map)
+            return Context.Entities.All.ToList();
+
+        var tiles = Context.Tiles;
+        var positions = Blueprint.Shape
+            .ToPositions(centerPoint, Context.MapSize, pointSize, pointRotation)
+            .ToList();
+
+        var foundTiles = Blueprint.Height switch
+        {
+            _ when Blueprint.Height.Equals(SearchHeight.All) => [
+                .. tiles.GetTiles(positions, true),
+                .. tiles.GetTiles(positions, false)
+            ],
+            _ when Blueprint.Height.Equals(SearchHeight.OnlyLowGround) => tiles.GetTiles(positions, false),
+            _ when Blueprint.Height.Equals(SearchHeight.OnlyHighGround) => tiles.GetTiles(positions, true),
+            _ when Blueprint.Height.Equals(SearchHeight.HighestPossible) => tiles.GetHighestTiles(positions),
+            _ => []
+        };
+
+        var targetEntities = new HashSet<Entity>();
+        foreach (var tile in foundTiles.WhereNotNull())
+        {
+            foreach (var occupant in tile.GetOccupants())
+            {
+                targetEntities.Add(occupant);
+            }
+        }
+
+        return targetEntities;
+    }
+}

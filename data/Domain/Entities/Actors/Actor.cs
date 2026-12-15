@@ -1,9 +1,6 @@
-﻿using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Factions;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 
-namespace LowAgeData.Domain.Entities.Actors
+namespace LowAgeData
 {
     public abstract class Actor : Entity
     {

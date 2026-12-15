@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Common.Filters;
-
-namespace LowAgeData.Domain.Logic
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Used in logic operations to validate if <b>any</b> items from the list of <see cref="Conditions"/> are true.

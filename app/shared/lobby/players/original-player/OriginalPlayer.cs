@@ -16,19 +16,19 @@ public partial class OriginalPlayer : OptionButton
 		PopulateOriginalPlayers();
 		
 		Connect("item_selected", new Callable(this, nameof(OnItemSelected)));
-		Data.Instance.SaveUpdated += OnSaveUpdated;
+		ContentData.Instance.SaveUpdated += OnSaveUpdated;
 	}
 
 	public override void _ExitTree()
 	{
-		Data.Instance.SaveUpdated -= OnSaveUpdated;
+		ContentData.Instance.SaveUpdated -= OnSaveUpdated;
 		
 		base._ExitTree();
 	}
 	
 	public SavePlayer? SetSelectedOriginalPlayer(int originalPlayerStableId)
 	{
-		if (Data.Instance.Save is null)
+		if (ContentData.Instance.Save is null)
 		{
 			return null;
 		}
@@ -42,7 +42,7 @@ public partial class OriginalPlayer : OptionButton
 
 	private void PopulateOriginalPlayers()
 	{
-		var save = Data.Instance.Save;
+		var save = ContentData.Instance.Save;
 		if (save is null)
 			return;
 		

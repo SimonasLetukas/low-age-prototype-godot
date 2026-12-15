@@ -1,7 +1,7 @@
 # Data pipeline (content definitions)
 
 ```
-data/Domain/**        C# types: what a Unit/Ability/Effect/... *can* be (constructor params with defaults + XML docs)
+data/Domain/**        C# types (all in namespace `LowAgeData`; folders organise only): what a Unit/Ability/Effect/... *can* be
 data/Domain/**/XxxId  ID value objects grouped in nested static classes per faction/unit (Shared, Revelators, Uee, Camou, ...)
 data/Collections/*.cs Instances: every unit, structure, ability, effect, behaviour, research, resource, tile, mask, faction
 data/generator/       Console project (LowAgeDataGenerator) serializing everything into data/data.json (camelCase,

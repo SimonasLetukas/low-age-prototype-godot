@@ -1,0 +1,239 @@
+using System.Collections.Generic;
+using System.Linq;
+using LowAgeCommon;
+using LowAgeCommon.Extensions;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// Checks whether an ability can be activated: runs its items in order and returns the first failure.
+/// </summary>
+public sealed class AbilityValidator
+{
+    public interface IAbilityValidatorItem
+    {
+        ValidationResult Validate();
+    }
+
+    public static AbilityValidator With(IEnumerable<IAbilityValidatorItem> validators) => new(validators);
+
+    private readonly IEnumerable<IAbilityValidatorItem> _validators;
+
+    private AbilityValidator(IEnumerable<IAbilityValidatorItem> validators)
+    {
+        _validators = validators;
+    }
+
+    public ValidationResult Validate()
+    {
+        foreach (var validator in _validators)
+        {
+            var result = validator.Validate();
+            if (result.IsValid is false)
+                return result;
+        }
+
+        return ValidationResult.Valid;
+    }
+
+    /// <summary>
+    /// The validators of all effects pass (each chain's last effect).
+    /// </summary>
+    public sealed class EffectsValidatorsPass : IAbilityValidatorItem
+    {
+        public required IEnumerable<EffectChain> Effects { get; init; }
+
+        public ValidationResult Validate()
+        {
+            foreach (var effect in Effects)
+            {
+                var result = effect.ValidateLast();
+                if (result.IsValid is false)
+                    return result;
+            }
+
+            return ValidationResult.Valid;
+        }
+    }
+
+    /// <summary>
+    /// There is an entity to build, from the selection, that is placed or can be placed where it is.
+    /// </summary>
+    public sealed class BuildableEntityCanBePlaced : IAbilityValidatorItem
+    {
+        public required Entity? Entity { get; init; }
+        public required bool AlreadyPlaced { get; init; }
+        public required IList<Selection<EntityId>> Selection { get; init; }
+
+        public ValidationResult Validate()
+        {
+            if (Entity is null)
+                return ValidationResult.Invalid("There is nothing to build!");
+
+            if (Selection.Any(s => s.Name.Equals(Entity.Blueprint.Id)) is false)
+                return ValidationResult.Invalid("Can only work on something from the available selection.");
+
+            if (AlreadyPlaced)
+                return ValidationResult.Valid;
+
+            return Entity.Lifecycle.CanBePlaced
+                ? ValidationResult.Valid
+                : ValidationResult.Invalid("Cannot be placed here!");
+        }
+    }
+
+    /// <summary>A selection item that greys out once it exists can be chosen only while it does not.</summary>
+    public sealed class SelectionDoesNotExistYet : IAbilityValidatorItem
+    {
+        public required bool GreyedOutIfAlreadyExists { get; init; }
+        public required bool AlreadyExists { get; init; }
+        public required bool IsRequeued { get; init; }
+
+        public ValidationResult Validate() => GreyedOutIfAlreadyExists && AlreadyExists && IsRequeued is false
+            ? ValidationResult.Invalid("This already exists.")
+            : ValidationResult.Valid;
+    }
+
+    public sealed class PlayerHasResearch : IAbilityValidatorItem
+    {
+        public required Player Player { get; init; }
+        public required IList<ResearchId> ResearchNeeded { get; init; }
+        public required IResearchService Research { get; init; }
+
+        public ValidationResult Validate()
+        {
+            var missingResearch = ResearchNeeded
+                .Where(research => Research.GetResearchByPlayer(Player).Contains(research) is false)
+                .Select(research => Research.GetResearchById(research).DisplayName)
+                .ToList();
+
+            if (missingResearch.Count > 0)
+                return ValidationResult.Invalid($"Ability cannot be activated due to missing research: " +
+                                                $"{string.Join(", ", missingResearch)}.");
+
+            return ValidationResult.Valid;
+        }
+    }
+
+    public sealed class CooldownCompleted : IAbilityValidatorItem
+    {
+        public required EndsAt Cooldown { get; init; }
+
+        public ValidationResult Validate() => Cooldown.HasCompleted()
+            ? ValidationResult.Valid
+            : ValidationResult.Invalid($"Ability cannot be activated until cooldown " +
+                                       $"completes (remaining: {Cooldown.GetText()}).");
+    }
+
+    public sealed class CorrectTurnPhase : IAbilityValidatorItem
+    {
+        public required TurnPhase CurrentTurnPhase { get; init; }
+        public required TurnPhase RequiredTurnPhase { get; init; }
+        public required bool IsRequeued { get; init; }
+
+        public ValidationResult Validate() => IsRequeued || CurrentTurnPhase.Equals(RequiredTurnPhase)
+            ? ValidationResult.Valid
+            : ValidationResult.Invalid("Ability cannot be activated in the current turn phase.");
+    }
+
+    public sealed class ActorHasEnoughAction : IAbilityValidatorItem
+    {
+        public required ActionEconomy ActionEconomy { get; init; }
+        public required bool ActionNeeded { get; init; }
+        public required bool IsRequeued { get; init; }
+
+        public ValidationResult Validate()
+        {
+            if (IsRequeued)
+                return ValidationResult.Valid;
+
+            if (ActionNeeded is false)
+                return ValidationResult.Valid;
+
+            return ActionEconomy.CanUseAbilityAction
+                ? ValidationResult.Valid
+                : ValidationResult.Invalid("Ability action is not available.");
+        }
+    }
+
+    public sealed class HasEnoughConsumableResources : IAbilityValidatorItem
+    {
+        public required bool UseConsumableResources { get; init; }
+        public required IList<Payment> ConsumableCost { get; init; }
+        public required Player Player { get; init; }
+        public required IResourceService Resources { get; init; }
+
+        public ValidationResult Validate()
+        {
+            if (UseConsumableResources is false || ConsumableCost.IsEmpty())
+                return ValidationResult.Valid;
+
+            var stockpile = Resources.GetCurrentPlayerStockpile(Player);
+            var canSubtractResources = Resources.CanSubtractResources(stockpile, ConsumableCost);
+
+            return canSubtractResources
+                ? ValidationResult.Valid
+                : ValidationResult.Invalid("Not enough resources.");
+        }
+    }
+
+    public sealed class TargetWithinArea : IAbilityValidatorItem
+    {
+        public required IEnumerable<Vector2Int> AvailablePositions { get; init; }
+        public required IEnumerable<Vector2Int> TargetPositions { get; init; }
+
+        public ValidationResult Validate() => AvailablePositions.Any(availablePosition =>
+            TargetPositions.Any(targetPosition => targetPosition.Equals(availablePosition)))
+            ? ValidationResult.Valid
+            : ValidationResult.Invalid("Target must be within the allowed range.");
+    }
+
+    /// <summary>
+    /// Whether <see cref="Helper"/> may start or help building: the entity must be buildable, the helper not already
+    /// helping, the helper limit not reached, helping allowed, and the help still needed (it would not finish in
+    /// one turn without this helper anyway).
+    /// </summary>
+    public sealed class HelpApplicableAndAllowed<THelper> : IAbilityValidatorItem where THelper : notnull
+    {
+        /// <summary>Build progress of the entity to build, null when it cannot be built.</summary>
+        public required Buildable<THelper>? Progress { get; init; }
+        public required THelper Helper { get; init; }
+        public required bool HelpingAllowed { get; init; }
+        public required IList<Payment> NonConsumableStockpile { get; init; }
+        public required bool IsRequeued { get; init; }
+
+        public ValidationResult Validate()
+        {
+            var creationProgress = Progress;
+
+            if (creationProgress is null)
+                return ValidationResult.Invalid("This entity cannot be built!");
+
+            var helpers = creationProgress.Helpers.Keys;
+
+            if (helpers.Any(a => a.Equals(Helper))
+                && IsRequeued is false)
+                return ValidationResult.Invalid("Already working on this.");
+
+            if (creationProgress.CanAddNewHelper() is false
+                && IsRequeued is false)
+                return ValidationResult.Invalid("Maximum amount of workers are already working on this.");
+
+            if (helpers.IsEmpty())
+                return ValidationResult.Valid; // We are starting, not helping
+
+            if (HelpingAllowed is false)
+                return ValidationResult.Invalid("Helping to work on this is not allowed.");
+
+            var remainingProductionLength = creationProgress.GetRemainingProductionLength(NonConsumableStockpile,
+                [Helper]);
+            var enoughHelp = IsRequeued
+                ? helpers.Count > 1 && remainingProductionLength <= 1
+                : remainingProductionLength <= 1;
+            if (enoughHelp)
+                return ValidationResult.Invalid("There is enough help to finish this in 1 turn.");
+
+            return ValidationResult.Valid;
+        }
+    }
+}

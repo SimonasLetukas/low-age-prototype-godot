@@ -1,6 +1,6 @@
 using System;
 
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 public class EntityCandidatePlacementCancelledEvent : IGameEvent
 {

@@ -1,9 +1,6 @@
-﻿using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Logic;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Effects
+namespace LowAgeData
 {
     public class Effect
     {

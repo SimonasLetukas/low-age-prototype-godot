@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
-using LowAgeData.Domain.Tiles;
 using LowAgeCommon;
 using Area = LowAgeCommon.Area;
 
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 public class MapCreatedEvent : IGameEvent
 {

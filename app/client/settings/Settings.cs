@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using LowAgeData.Domain.Factions;
 
 public partial class Settings : Control
 {

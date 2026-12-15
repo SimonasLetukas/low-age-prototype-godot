@@ -1,10 +1,7 @@
-﻿using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Entities;
-using LowAgeCommon;
-using LowAgeData.Domain.Behaviours;
+﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common.Flags;
+namespace LowAgeData;
 
 /// <summary>
 /// <para>

@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Modifications;
-using Data = LowAgeData.Domain.Common;
 
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 /// <summary>
 /// All stats of an actor (combat stats and attacks) and the rules working on them: healing, absorbing damage with

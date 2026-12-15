@@ -1,105 +1,11 @@
-using System.Collections.Generic;
-using System.Linq;
 using Godot;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Effects;
-using Newtonsoft.Json;
 
-public partial class BuffNode : BehaviourNode, INodeFromBlueprint<Buff>
+/// <summary>
+/// View of a core <see cref="Core.Buff"/> (its flags, modifications and effects are core rules).
+/// </summary>
+public partial class BuffNode : BehaviourNode
 {
     private const string ScenePath = @"res://app/shared/game/behaviours/BuffNode.tscn";
-    private static BuffNode Instance() => CachedResources.Instantiate<BuffNode>(ScenePath);
-    public static BuffNode InstantiateAsChild(Buff blueprint, Node parentNode, Effects history, 
-        EntityNode parentEntity)
-    {
-        var behaviour = Instance();
-        parentNode.AddChild(behaviour);
-        behaviour.History = history;
-        behaviour.Parent = parentEntity;
-        behaviour.SetBlueprint(blueprint);
-        return behaviour;
-    }
-    
-    private Buff Blueprint { get; set; } = null!;
-
-    public void SetBlueprint(Buff blueprint)
-    {
-        Blueprint = blueprint;
-        base.SetBlueprint(blueprint);
-
-        AddModificationFlags();
-        
-        HandleInitialModifications();
-        HandleEffects(Blueprint.InitialEffects);
-    }
-
-    protected override void EndBehaviour(bool triggersOnDeathBehaviours)
-    {
-        if (IsBeingDestroyed)
-            return;
-        
-        if (Log.DebugEnabled)
-            Log.Info(nameof(BuffNode), nameof(EndBehaviour), ToString());
-        
-        RemoveModificationFlags();
-        
-        if (Blueprint.RestoreChangesOnEnd)
-            RestoreInitialModifications();
-
-        if (triggersOnDeathBehaviours)
-        {
-            HandleFinalModifications();
-            HandleEffects(Blueprint.FinalEffects);
-        }
-        
-        base.EndBehaviour(triggersOnDeathBehaviours);
-    }
-
-    private void AddModificationFlags()
-    {
-        foreach (var flag in Blueprint.ModificationFlags)
-        {
-            Parent.AddModificationFlag(flag);
-        }
-    }
-
-    private void RemoveModificationFlags()
-    {
-        foreach (var flag in Blueprint.ModificationFlags)
-        {
-            Parent.RemoveModificationFlag(flag);
-        }
-    }
-
-    private void HandleInitialModifications()
-    {
-        var applier = new ModificationApplier(Parent, Blueprint.RestoreChangesOnEnd);
-
-        foreach (var modification in Blueprint.InitialModifications)
-            modification.Accept(applier);
-    }
-
-    private void RestoreInitialModifications()
-    {
-        if (Log.DebugEnabled)
-            Log.Info(nameof(BuffNode), nameof(RestoreInitialModifications), 
-                $"{this} restoring modifications '{JsonConvert.SerializeObject(Blueprint.InitialModifications)}'.");
-        
-        var restorer = new ModificationRestorer(Parent);
-        
-        foreach (var modification in Blueprint.InitialModifications)
-            modification.Accept(restorer);
-    }
-    
-    private void HandleFinalModifications()
-    {
-        if (Log.DebugEnabled)
-            Log.Info(nameof(BuffNode), nameof(HandleFinalModifications), 
-                $"{this} adding final modifications '{JsonConvert.SerializeObject(Blueprint.FinalModifications)}'.");
-        
-        var applier = new ModificationApplier(Parent, false);
-        
-        foreach (var modification in Blueprint.FinalModifications)
-            modification.Accept(applier);
-    }
+    public static BuffNode InstantiateAsChild(Core.Buff behaviour, Node parentNode, EntityNode parentEntity) 
+        => InstantiateAsChild<BuffNode>(ScenePath, behaviour, parentNode, parentEntity);
 }

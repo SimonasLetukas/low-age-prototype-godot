@@ -1,5 +1,4 @@
 using FluentAssertions;
-using LowAgeData.Domain.Entities;
 
 namespace LowAgeTests;
 
@@ -10,18 +9,18 @@ namespace LowAgeTests;
 /// </summary>
 public class EqualityTests
 {
-    private class FakeStructure : INodeFromBlueprint<Entity>
+    private class FakeStructure : INodeFromBlueprint<Data.Entity>
     {
         public Guid InstanceId { get; set; } = Guid.NewGuid();
-        public void SetBlueprint(Entity blueprint) { }
+        public void SetBlueprint(Data.Entity blueprint) { }
         public override bool Equals(object? obj) => NodeFromBlueprint.Equals(this, obj);
         public override int GetHashCode() => NodeFromBlueprint.GetHashCode(this);
     }
 
-    private class FakeUnit : INodeFromBlueprint<Entity>
+    private class FakeUnit : INodeFromBlueprint<Data.Entity>
     {
         public Guid InstanceId { get; set; } = Guid.NewGuid();
-        public void SetBlueprint(Entity blueprint) { }
+        public void SetBlueprint(Data.Entity blueprint) { }
         public override bool Equals(object? obj) => NodeFromBlueprint.Equals(this, obj);
         public override int GetHashCode() => NodeFromBlueprint.GetHashCode(this);
     }

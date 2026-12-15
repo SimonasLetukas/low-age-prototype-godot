@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeCore.Common;
-using LowAgeData.Domain.Common.Modifications;
-using Data = LowAgeData.Domain.Common;
 
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 /// <summary>
 /// Runtime value of an actor's <see cref="Data.Stat"/>: base current/max amounts plus temporary

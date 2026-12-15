@@ -1,9 +1,6 @@
-﻿using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Effects;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 
-namespace LowAgeData.Domain.Resources
+namespace LowAgeData
 {
     public class Resource : IDisplayable
     {

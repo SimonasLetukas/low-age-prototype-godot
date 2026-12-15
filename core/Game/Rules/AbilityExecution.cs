@@ -1,0 +1,25 @@
+namespace LowAgeCore;
+
+/// <summary>
+/// Executing abilities' foci confirmed by the server, acknowledged by every peer (the server waits for them).
+/// </summary>
+public sealed class AbilityExecution(GameWorld world)
+{
+    /// <summary>
+    /// Executes the focus of the source actor's ability, then acknowledges the execution. An unknown actor (e.g.
+    /// destroyed by an execution just before) or ability is skipped, but still acknowledged: every peer skips it alike,
+    /// and the server waits for every peer's acknowledgement.
+    /// </summary>
+    public void Apply(AbilityExecutionRequestedEvent @event)
+    {
+        if (world.Entities.GetById(@event.SourceActorId) is Actor source
+            && source.GetAbility(@event.AbilityId) is { } ability)
+            ability.Execute(@event.Focus);
+
+        world.Request(new AbilityExecutionCompletedEvent
+        {
+            PlayerStableId = world.Perspective!.StableId,
+            AbilityExecutionRequestedEventId = @event.Id
+        });
+    }
+}

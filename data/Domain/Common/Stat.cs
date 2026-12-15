@@ -1,4 +1,4 @@
-﻿namespace LowAgeData.Domain.Common;
+﻿namespace LowAgeData;
 
 public abstract class Stat
 {

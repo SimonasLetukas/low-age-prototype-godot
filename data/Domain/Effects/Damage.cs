@@ -1,8 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Logic;
-
-namespace LowAgeData.Domain.Effects
+﻿namespace LowAgeData
 {
     public class Damage : Effect
     {

@@ -12,24 +12,42 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
 2. Build the game (this is what Godot runs):
    `dotnet build LowAge.csproj -nologo -v q` → must be `0 Error(s)`. Don't chase pre-existing warnings, but don't add
    new ones in touched code.
-3. Pure .NET tests:
-   `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
-   Baseline (2026-12-09): 218 passed, 0 failed. Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
-4. Godot-hosted tests (if you touched code those tests cover, or Godot-dependent tests):
+3. Pure .NET tests (no game build; test classes run in parallel):
+   `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo`
+   Baseline (2026-12-15): 490 passed, 0 failed, about 5 minutes (most of it the `BotGames`: 3 groups × 100 bot games
+   on the real content; run it in the background). Any failure is new — investigate. If pathfinding changed, also run
+   the tests under `pathfinding/**/**Tests`.
+   This includes the **headless runner scenarios** (whole games of every peer without Godot, with the consistency
+   check): report them on their own with
+   `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo --filter "FullyQualifiedName~LowAgeTests.Runner"` (a
+   `PeersDivergedException` means the peers' states differed: a desync, never "flaky"). For a quick run while
+   iterating, skip the bot games with `--filter "FullyQualifiedName!~BotGames"`, but run them before finishing.
+   **Always read the bot games' `report.md`** (path in the test output): new problems fail the test; also check the
+   known issues and the groups (games ending, average turns) for anything the change made worse, and report what you
+   found.
+   Engine-layer tests (app/): `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
+   (baseline 2026-12-15: 62 passed).
+4. Godot-hosted tests (the engine-layer project inside Godot; if you touched app/ code those tests cover):
    ```powershell
    dotnet build tests/LowAgeTests.csproj -nologo -v q
    & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll"
    ```
-   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-09: 249 passed,
+   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-15: 66 passed,
    0 failed). Ignore leak errors printed at exit. Run long commands in the background if they may exceed 2 minutes.
-5. Save replay regression check (whenever game rules, entities, abilities, turns, resources or loading changed —
-   i.e. almost always; run in the background, takes a few minutes):
-   `./tools/save-replay/Invoke-SaveReplay.ps1` → every save `clean`, baseline `match`. Add `-CheckDeterminism
-   -AllPerspectives -CheckLiveDelivery` for changes touching randomness, ordering, turns, event handling, networking
-   or anything player-dependent. If a baseline
-   differs: read the `.diff` files in `%TEMP%\lowage-save-replay`; if the difference is the intended effect of the
-   change, run with `-UpdateBaselines`, commit the updated `tests/save-replay/baselines/*.json` and explain the
-   differences in the PR; otherwise it's a regression — fix it. Never update baselines just to make the check pass.
+5. Godot smoke test (whenever the engine layer, the event pipeline, loading or content changed; run in the
+   background, about a minute): `./tools/save-replay/Invoke-SaveReplay.ps1` → every replay `clean` (each save is
+   loaded and live-delivered inside Godot). A `degraded` or `broken` replay names its log in `%TEMP%\lowage-save-replay`:
+   read it. Game rules are checked by step 3 (runner scenarios and bot games), not here.
 6. Self-review the diff: no Godot signals added in inner layers, every `+=` has a `-=`, no `System.Random`, no
    leftover files (`*.orig`, temp, commented-out experiments), docs/diagrams updated if a process changed.
-7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done").
+7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done"), and run the
+   scenario coverage check for them (step 5 there): find the runner scenario covering each step
+   (`tests/core-tests/Runner`, named after its section letter and number) or write one on the gameplay test blueprint
+   (extend the blueprint when a concept is missing) instead of leaving it manual only. For each step it cannot play
+   yet, check whether game logic behind it still lives in the engine layer and migrate that to the core whenever
+   possible (behaviour-preserving: scenarios and bot games passing), then write the scenario; if that is too big for
+   the change, note it as a follow-up and tell the user. Only true UI stays manual.
+8. Bot upkeep (CLAUDE.md, definition of done, step 6): does the change add an ability type or player command the bot
+   doesn't use yet (`Bot.Use` / `Bot.Act`, `BotWeights`), state that needs an invariant (`BotChecks`), or fix a known
+   issue (remove its `BotGames.KnownIssues` entry)?
+9. If the change bumped `Save.CurrentGameVersion`, tag the bumping commit `vX.Y.Z` and push the tag (CLAUDE.md, rule 4).

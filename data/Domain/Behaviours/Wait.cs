@@ -1,7 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-
-namespace LowAgeData.Domain.Behaviours
+﻿namespace LowAgeData
 {
     public class Wait : Behaviour
     {

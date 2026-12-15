@@ -1,7 +1,6 @@
 using System;
-using LowAgeData.Domain.Common;
 
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 public class EntityAttackedEvent : IGameEvent
 {

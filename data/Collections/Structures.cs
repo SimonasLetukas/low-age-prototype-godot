@@ -1,8 +1,4 @@
-﻿using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities.Actors.Structures;
-using LowAgeData.Domain.Factions;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 
 namespace LowAgeData.Collections
 {

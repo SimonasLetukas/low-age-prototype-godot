@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// A chain of effects. A new chain is always created from abilities; behaviours and effects then continue the chain.
+/// Effects that create other effects retain the same initiator. Behaviours that create effects set their attached
+/// entities as initiators, and entity owners as initiator players.
+/// </summary>
+public class EffectChain : IEffectHistory
+{
+    private IList<Effect> Chain { get; set; } = new List<Effect>();
+
+    public Effect First => Chain.First();
+    public Effect Last => Chain.Last();
+    public Effect? PreviousOrNull => Chain.Count > 1 ? Chain[^2] : null;
+    public Entity? SourceEntityOrNull => PreviousOrNull?.InitiatorEntity;
+    public Entity? OriginEntityOrNull => First.InitiatorEntity;
+
+    /// <summary>
+    /// Game the chain runs in; chained effects inherit it from the previous chain.
+    /// </summary>
+    public EffectContext Context { get; }
+
+    public EffectChain(EffectContext context, EffectId effectId, IList<ITarget> initialTargets,
+        Player initiatorPlayer, Entity? initiatorEntity)
+    {
+        Context = context;
+        var effect = CreateEffect(effectId, initialTargets, initiatorPlayer, initiatorEntity);
+
+        Chain.Add(effect);
+        effect.UpdateFoundTargets();
+    }
+
+    public EffectChain(EffectChain previousEffects, EffectId effectId, IList<ITarget> initialTargets,
+        Player initiatorPlayer, Entity? initiatorEntity)
+    {
+        Context = previousEffects.Context;
+        var effect = CreateEffect(effectId, initialTargets, initiatorPlayer, initiatorEntity);
+
+        Chain = previousEffects.Chain.ToList();
+        Chain.Add(effect);
+        effect.UpdateFoundTargets();
+    }
+
+    public ValidationResult ValidateLast() => Chain.LastOrDefault()?.Validate()
+                                              ?? ValidationResult.Invalid("Validation failed.");
+
+    public void ExecuteLast() => Chain.LastOrDefault()?.Execute();
+
+    Player IEffectHistory.LastInitiatorPlayer => Last.InitiatorPlayer;
+    IList<ITarget> IEffectHistory.LastFoundTargets => Last.FoundTargets;
+
+    /// <summary>
+    /// Runs a result validator's search effect from the latest effect of this chain; null when that effect is no
+    /// search used for validators.
+    /// </summary>
+    public IList<ITarget>? SearchResult(ResultValidator validator, IList<ITarget> targets)
+    {
+        var effect = new EffectChain(this, validator.SearchEffect, targets, Last.InitiatorPlayer,
+            Last.InitiatorEntity).Last;
+
+        if (effect is not Search searchEffect || searchEffect.UsedForValidator is false)
+            return null;
+
+        return searchEffect.FoundTargets;
+    }
+
+    /// <summary>
+    /// Stats of the actor an amount multiplier's target location refers to in this chain (null when it is no actor):
+    /// self is the initiator (or the latest effect's), source and origin fall back to the initiator.
+    /// </summary>
+    public Func<Location, ActorStats?> StatsAt(Entity? initiatorEntity, Entity? targetEntity) => target =>
+        GetEntity(target, initiatorEntity, targetEntity) is Actor actor ? actor.Stats : null;
+
+    private Entity? GetEntity(Location target, Entity? initiatorEntity, Entity? targetEntity) => target switch
+    {
+        _ when target.Equals(Location.Self) => initiatorEntity ?? Last.InitiatorEntity,
+        _ when target.Equals(Location.Entity) => targetEntity,
+        _ when target.Equals(Location.Source) => SourceEntityOrNull ?? initiatorEntity,
+        _ when target.Equals(Location.Origin) => OriginEntityOrNull ?? initiatorEntity,
+        _ => targetEntity
+    };
+
+    private Effect CreateEffect(EffectId effectId, IList<ITarget> initialTargets, Player initiatorPlayer,
+        Entity? initiatorEntity)
+    {
+        var foundEffect = Context.Content.Effects.FirstOrDefault(x => x.Id.Equals(effectId));
+        return foundEffect switch
+        {
+            Data.ApplyBehaviour applyBehaviour
+                => new ApplyBehaviour(applyBehaviour, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.Damage damage => new Damage(damage, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.Destroy destroy => new Destroy(destroy, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.Heal heal => new Heal(heal, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.ModifyPlayer modifyPlayer
+                => new ModifyPlayer(modifyPlayer, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.Search search => new Search(search, this, initialTargets, initiatorPlayer, initiatorEntity),
+            // Not implemented effect types yet; chains with them fail validation instead of executing.
+            _ => null!
+        };
+    }
+
+    public override string ToString() => string.Join(", ", Chain.Select(e => e.Id));
+}

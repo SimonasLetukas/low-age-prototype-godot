@@ -1,4 +1,4 @@
-﻿namespace LowAgeData.Domain.Common.Shape
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="IShape"/> of the whole map.

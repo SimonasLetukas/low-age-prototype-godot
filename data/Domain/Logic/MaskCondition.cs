@@ -1,7 +1,4 @@
-﻿using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Masks;
-
-namespace LowAgeData.Domain.Logic
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="Condition"/> to target a specific <see cref="Mask"/>.

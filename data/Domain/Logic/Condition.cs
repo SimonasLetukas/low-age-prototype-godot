@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Common.Flags;
-
-namespace LowAgeData.Domain.Logic
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Base condition for a target.

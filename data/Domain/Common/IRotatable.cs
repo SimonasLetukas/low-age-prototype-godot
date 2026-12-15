@@ -1,6 +1,6 @@
 ﻿using LowAgeCommon;
 
-namespace LowAgeData.Domain.Common
+namespace LowAgeData
 {
     /// <summary>
     /// <see cref="IDisplayable.Sprite"/> and <see cref="IDisplayable.CenterOffset"/> refer to the front side of the

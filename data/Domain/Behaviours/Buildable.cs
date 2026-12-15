@@ -1,11 +1,4 @@
-﻿using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Entities.Actors;
-using LowAgeData.Domain.Logic;
-
-namespace LowAgeData.Domain.Behaviours
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Can be added to a buildable <see cref="Entity"/> so that further building options could be configured. This

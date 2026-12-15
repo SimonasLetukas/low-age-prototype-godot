@@ -1,9 +1,4 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Masks;
-
-namespace LowAgeData.Domain.Behaviours
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="Behaviour"/> that creates a <see cref="Mask"/> in a certain <see cref="IShape"/>.

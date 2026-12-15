@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Entities;
-
-namespace LowAgeData.Domain.Common.Shape
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="IShape"/> of a circle.

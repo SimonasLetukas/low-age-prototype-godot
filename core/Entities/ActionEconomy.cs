@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LowAgeData.Domain.Common;
-using LowAgeCore.Map;
 
-namespace LowAgeCore.Entities;
+namespace LowAgeCore;
 
 public class ActionEconomy
 {

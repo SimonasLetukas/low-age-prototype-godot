@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 public class UnitMovedAlongPathEvent(
     Guid entityInstanceId,

@@ -6,12 +6,11 @@ using Newtonsoft.Json;
 using FileAccess = Godot.FileAccess;
 
 /// <summary>
-/// Development tool: replays a saved game headlessly (no server, no UI interaction) through the regular
-/// <see cref="ClientGame"/> save-loading path and reports whether the replay finished. Used by
-/// <c>tools/save-replay/Invoke-SaveReplay.ps1</c>; see <c>docs/claude/testing.md</c>.
+/// Godot smoke test: replays a saved game headlessly (no server, no UI interaction) through the regular
+/// <see cref="ClientGame"/> save-loading path, or the live receive path, and reports whether the replay finished. Used
+/// by <c>tools/save-replay/Invoke-SaveReplay.ps1</c>; see <c>docs/claude/testing.md</c>.
 /// User args (after <c>--</c>): <c>--save &lt;path&gt; [--player &lt;stableId&gt;] [--timeout &lt;seconds&gt;]
-/// [--live-delivery all|one|random:&lt;seed&gt; [--max-events &lt;n&gt;]] [--snapshot &lt;output .json path&gt;] [--shared-snapshot &lt;output .json path&gt;]</c> (the shared snapshot omits
-/// state known only to the local player, see <see cref="GameStateSnapshot.Capture"/>).
+/// [--live-delivery all|one|random:&lt;seed&gt;]</c>.
 /// Prints one <c>SAVE REPLAY RESULT: {json}</c> line and exits with 0 (finished), 2 (timed out) or 3 (setup failed).
 /// </summary>
 public partial class SaveReplayRunner : Node
@@ -36,10 +35,7 @@ public partial class SaveReplayRunner : Node
         var savePath = GetArg(args, "--save");
         var playerArg = GetArg(args, "--player");
         var timeoutSeconds = double.TryParse(GetArg(args, "--timeout"), out var t) ? t : 120;
-        var snapshotPath = GetArg(args, "--snapshot");
-        var sharedSnapshotPath = GetArg(args, "--shared-snapshot");
         var liveDelivery = GetArg(args, "--live-delivery");
-        var maxEvents = int.TryParse(GetArg(args, "--max-events"), out var m) ? m : (int?)null;
 
         if (savePath is null)
         {
@@ -53,8 +49,7 @@ public partial class SaveReplayRunner : Node
             using var file = FileAccess.Open(savePath, FileAccess.ModeFlags.Read);
             if (file is null)
                 throw new InvalidOperationException($"Could not open '{savePath}': {FileAccess.GetOpenError()}.");
-            save = JsonConvert.DeserializeObject<Save>(file.GetAsText())
-                   ?? throw new InvalidOperationException("Save deserialized to null.");
+            save = Save.FromJson(file.GetAsText());
         }
         catch (Exception e)
         {
@@ -80,9 +75,9 @@ public partial class SaveReplayRunner : Node
                 new Team(savePlayer.Team));
         }
 
-        Data.Instance.ReadBlueprint();
+        ContentData.Instance.ReadBlueprint();
         if (liveDelivery is null)
-            Data.Instance.SetSave(save); // Otherwise the monitor feeds the events through the live receive path
+            ContentData.Instance.SetSave(save); // Otherwise the monitor feeds the events through the live receive path
 
         // This node is freed by the scene change; the monitor reports the result and quits on its own.
         GetTree().Root.AddChild(new SaveReplayMonitor
@@ -90,10 +85,7 @@ public partial class SaveReplayRunner : Node
             Save = save,
             PerspectiveStableId = perspectiveStableId,
             TimeoutSeconds = timeoutSeconds,
-            SnapshotPath = snapshotPath,
-            SharedSnapshotPath = sharedSnapshotPath,
-            LiveDelivery = liveDelivery,
-            MaxEvents = maxEvents
+            LiveDelivery = liveDelivery
         });
 
         Log.Info(nameof(SaveReplayRunner), nameof(Setup),

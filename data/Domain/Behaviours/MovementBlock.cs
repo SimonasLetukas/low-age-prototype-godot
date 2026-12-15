@@ -1,10 +1,6 @@
-﻿using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Entities;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 
-namespace LowAgeData.Domain.Behaviours
+namespace LowAgeData
 {
     /// <summary>
     /// Used to specify <see cref="BlockedAreas"/> for certain filtered <see cref="Entity"/>s. Relevant for calculating

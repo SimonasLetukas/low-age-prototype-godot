@@ -71,7 +71,6 @@ public partial class ElevatableTiles : Node2D
         Focused = GetNode<FocusedTile>($"{nameof(FocusedTile)}");
 
         ClientState.Instance.EntityZIndexUpdated += OnEntityZIndexUpdated;
-        EventBus.Instance.PathfindingUpdating += OnPathfindingUpdating;
         
         ClearPath();
         ClearAvailableTiles(true);
@@ -85,11 +84,16 @@ public partial class ElevatableTiles : Node2D
         base._ExitTree();
 
         ClientState.Instance.EntityZIndexUpdated -= OnEntityZIndexUpdated;
-        EventBus.Instance.PathfindingUpdating -= OnPathfindingUpdating;
+        if (_gameMap is not null)
+            _gameMap.HighGroundUpdated -= OnHighGroundUpdated;
     }
 
-    public void Initialize(Vector2 mapSize, Tiles parent)
+    private GameMap? _gameMap;
+
+    public void Initialize(Vector2 mapSize, Tiles parent, GameMap gameMap)
     {
+        _gameMap = gameMap;
+        _gameMap.HighGroundUpdated += OnHighGroundUpdated;
         _tiles = parent;
         Focused.Initialize(parent);
         _tilemapOffset = new Vector2(mapSize.X / 2, (mapSize.Y / 2) * -1);
@@ -112,11 +116,8 @@ public partial class ElevatableTiles : Node2D
         ClearAvailableTilesCache(hovering);
         ClearAvailableTiles(hovering);
 
+        // Points where the unit can stand (decided by the core, see Movement.WhereItCanStand)
         var availablePointsSource = availablePoints.ToList();
-        
-        foreach (var tileSource in availablePointsSource.ToList()
-                     .Where(tileSource => CanTileBeMovedOn(entity, tileSource, size) is false))
-            availablePointsSource.Remove(tileSource);
         
         var dilatedPoints = _tiles.GetDilated(availablePointsSource, size).ToList();
         var pointsByElevation = SplitIntoElevations(dilatedPoints);
@@ -181,10 +182,6 @@ public partial class ElevatableTiles : Node2D
         return (highestElevation, foundTile);
     }
 
-    public bool IsCurrentlyAvailable(Tiles.TileInstance? tile) => tile != null && IsCurrentlyAvailable(tile.Point);
-    
-    private bool IsCurrentlyAvailable(Point point) => _availableTilesCache.Any(x => x.Point.Id.Equals(point.Id));
-    
     public void SetTargetTiles(IEnumerable<Tiles.TileInstance> targets, bool wholeMapIsTargeted, 
         bool hovering, TargetPurpose purpose)
     {
@@ -469,22 +466,6 @@ public partial class ElevatableTiles : Node2D
         _pathTileMaps[elevation] = pathTiles;
     }
     
-    private bool CanTileBeMovedOn(EntityNode entity, Point point, int size)
-    {
-        foreach (var offset in IterateVector2Int.Positions(size, size))
-        {
-            var tile = _tiles.GetTile(point.Position + offset, point.IsHighGround);
-                
-            if (tile is null || entity.CanBeMovedOnAt(tile.Point, entity.Player.Team) is false)
-                continue;
-
-            if (tile.GetOccupants().Any(occupant => 
-                    occupant.CanBeMovedOnAt(tile.Point, entity.Player.Team) is false))
-                return false;
-        }
-
-        return true;
-    }
     
     private bool AvailableTilesCachedFor(EntityNode entity, bool hovering) => hovering
         ? _availableHoveringTilesCachedEntity != null 
@@ -554,5 +535,5 @@ public partial class ElevatableTiles : Node2D
         }
     }
     
-    private void OnPathfindingUpdating(IPathfindingUpdatable data, bool isAdded) => ClearCache();
+    private void OnHighGroundUpdated(HighGroundProvider provider, bool isAdded) => ClearCache();
 }

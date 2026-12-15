@@ -1,4 +1,4 @@
-﻿namespace LowAgeData.Domain.Common.Filters
+﻿namespace LowAgeData
 {
     /// <summary>
     /// Can be used to logically group the <see cref="IFilterItem"/>s. By default, a list of <see cref="IFilterItem"/>s

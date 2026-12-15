@@ -26,7 +26,7 @@ public partial class ClientLobby : Lobby
         _loadSaveDialog.FileSelected += OnLoadSaveDialogFileSelected;
         _startGameButton.Pressed += OnStartGamePressed;
         Client.Instance.GameStarted += OnGameStarted;
-        Data.Instance.SaveUpdated += OnSaveUpdated;
+        ContentData.Instance.SaveUpdated += OnSaveUpdated;
         
         // Tell the server about you (client)
         Server.Instance.RegisterSelf(
@@ -115,7 +115,7 @@ public partial class ClientLobby : Lobby
         base.UpdateSaveAdded(savePayload);
         Log.Info(nameof(ClientLobby), nameof(UpdateSaveAdded), string.Empty);
 
-        var save = Data.Instance.Save;
+        var save = ContentData.Instance.Save;
         if (save is null)
             return;
         
@@ -135,7 +135,7 @@ public partial class ClientLobby : Lobby
 
     private static bool IsSavedGameFilled()
     {
-        var save = Data.Instance.Save;
+        var save = ContentData.Instance.Save;
         if (save is null)
             return true;
 

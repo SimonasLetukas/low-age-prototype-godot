@@ -1,10 +1,7 @@
-﻿using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Entities.Actors;
-using LowAgeData.Domain.Entities.Doodads;
-using LowAgeCommon;
+﻿using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common.Durations
+namespace LowAgeData
 {
     /// <summary>
     /// Used to calculate duration. Calculation is done on the last <see cref="Actor"/> in the chain (e.g. when

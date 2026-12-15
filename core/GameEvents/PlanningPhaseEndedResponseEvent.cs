@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace LowAgeCore.Events;
+namespace LowAgeCore;
 
 public class PlanningPhaseEndedResponseEvent : IGameEvent
 {

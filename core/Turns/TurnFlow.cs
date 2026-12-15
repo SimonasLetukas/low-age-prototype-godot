@@ -1,8 +1,6 @@
 using LowAgeCommon.Extensions;
-using LowAgeCore.Events;
-using LowAgeData.Domain.Common;
 
-namespace LowAgeCore.Turns;
+namespace LowAgeCore;
 
 /// <summary>
 /// <para>
@@ -33,10 +31,14 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     public int CurrentTurn { get; private set; }
     public TurnPhase CurrentPhase { get; private set; } = TurnPhase.Planning;
+
+    /// <summary>The actor whose action it is (none outside of actions).</summary>
+    public TActor? ActorInAction { get; private set; }
     public IReadOnlyList<TActor> CurrentInitiativeQueue => _initiativeQueue.ToList();
 
     private IList<TActor> _initiativeQueue = [];
     private bool _waitingForServerResponse;
+    private bool _actionEndRequested;
 
     private readonly Func<IList<TActor>> _getActorsSortedByInitiative;
     private readonly Func<IList<CandidateEntity>> _getCandidateEntities;
@@ -55,7 +57,8 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     /// <summary>
     /// The local player wants to end the planning phase (ignored while waiting for the server to end it) or the
-    /// action of the actor in action.
+    /// action of the actor in action (once per action: every peer ends the queue's first actor for each request, so a
+    /// second one would end the next actor's action).
     /// </summary>
     public void RequestEnd()
     {
@@ -79,9 +82,10 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         if (CurrentPhase.Equals(TurnPhase.Action))
         {
             var actorInAction = _initiativeQueue.FirstOrDefault();
-            if (actorInAction is null) 
+            if (actorInAction is null || _actionEndRequested)
                 return;
-            
+
+            _actionEndRequested = true;
             ActionEndRequested(new ActionEndedRequestEvent
             {
                 ActorInAction = actorInAction.InstanceId,
@@ -91,6 +95,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     public void HandleEvent(PlanningPhaseEndedResponseEvent @event)
     {
+        ActorInAction = null;
         PhaseEnded(CurrentTurn, CurrentPhase);
         
         PlanningPhaseEndResolved(new PlanningPhaseEndResolvedEvent
@@ -110,6 +115,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         
         if (CurrentTurn == 0) // Turn 0 is used for initialization only
         {
+            _initiativeQueue = []; // rolled (as every action phase does), but nobody acts in turn 0
             InitiativeQueueUpdated([]);
             AdvanceToNextPhase();
             return;
@@ -163,9 +169,10 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         var currentActorInActionWasDestroyed = _initiativeQueue.First().Equals(actor);
         if (currentActorInActionWasDestroyed)
         {
-            if (actor.Player.StableId != _getLocalPlayerStableId())
-                return; 
-            
+            if (actor.Player.StableId != _getLocalPlayerStableId() || _actionEndRequested)
+                return;
+
+            _actionEndRequested = true;
             ActionEndRequested(new ActionEndedRequestEvent
             {
                 ActorInAction = actor.InstanceId,
@@ -178,17 +185,28 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
             InitiativeQueueUpdated(_initiativeQueue);
     }
 
-    private void AdvanceToNextAction() => ActionStarted(_initiativeQueue.First());
+    private void AdvanceToNextAction()
+    {
+        ActorInAction = _initiativeQueue.First();
+        _actionEndRequested = false;
+        ActionStarted(ActorInAction);
+    }
 
     private void AdvanceToNextPhase(bool raiseEndTurnEvent = true)
     {
         if (raiseEndTurnEvent)
+        {
+            ActorInAction = null;
             PhaseEnded(CurrentTurn, CurrentPhase);
+        }
 
         CurrentPhase = CurrentPhase.Next();
 
         if (CurrentPhase.Equals(TurnPhase.Planning))
+        {
             CurrentTurn++;
+            ActorInAction = null;
+        }
 
         PhaseStarted(CurrentTurn, CurrentPhase);
     }

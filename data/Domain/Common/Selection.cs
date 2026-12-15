@@ -1,8 +1,6 @@
-﻿using LowAgeData.Domain.Entities;
-using LowAgeCommon;
-using LowAgeData.Domain.Researches;
+﻿using LowAgeCommon;
 
-namespace LowAgeData.Domain.Common
+namespace LowAgeData
 {
     public class Selection<T> where T : Id
     {

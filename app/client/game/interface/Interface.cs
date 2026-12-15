@@ -1,9 +1,6 @@
 using System;
 using System.Linq;
 using Godot;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Entities;
-using LowAgeData.Domain.Researches;
 
 public partial class Interface : CanvasLayer
 {
@@ -93,8 +90,10 @@ public partial class Interface : CanvasLayer
 
     public void HandleEvent(GameLostEvent gameLostEvent)
     {
-        var currentPlayerDefeated = Players.Instance.Current.Defeated;
-        _turnPanel.SetGameEnd(currentPlayerDefeated);
+        var game = this.GetGameContext().Game;
+        var currentPlayerDefeated = game.Defeat.IsDefeated(game.Perspective!);
+        if (game.Defeat.IsGameOver || currentPlayerDefeated)
+            _turnPanel.SetGameEnd(currentPlayerDefeated);
     }
     
     private void OnControlMouseEntered(Control which)

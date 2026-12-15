@@ -1,5 +1,4 @@
 using Godot;
-using LowAgeData.Domain.Factions;
 
 public partial class MainMenu : Control
 {
@@ -20,7 +19,7 @@ public partial class MainMenu : Control
 
     public override void _Ready()
     {
-        Data.Instance.ReadBlueprint();  // TODO perhaps fetch from server instead
+        ContentData.Instance.ReadBlueprint();  // TODO perhaps fetch from server instead
                                         // TODO this should happen before (and instead of) the read in FactionSelection.cs
                                         
         _settingsButton = FindChild("SettingsButton") as Button;
@@ -48,7 +47,7 @@ public partial class MainMenu : Control
         _settings.FactionSelected += OnFactionSelectionSelected;
         _settings.Visible = false;
 
-        _gameVersion!.Text = Constants.GameVersion;
+        _gameVersion!.Text = Save.CurrentGameVersion;
         
         _currentlySelectedFaction = _factionSelection.GetSelectedFaction();
 

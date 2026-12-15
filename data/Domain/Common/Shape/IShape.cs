@@ -1,4 +1,4 @@
-﻿namespace LowAgeData.Domain.Common.Shape
+﻿namespace LowAgeData
 {
     public interface IShape
     {

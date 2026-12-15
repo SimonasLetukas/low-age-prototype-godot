@@ -1,6 +1,4 @@
-﻿using LowAgeData.Domain.Entities;
-
-namespace LowAgeData.Domain.Common.Filters
+﻿namespace LowAgeData
 {
     /// <summary>
     /// <see cref="Entity"/> should have a specific <see cref="ActorAttribute"/>.

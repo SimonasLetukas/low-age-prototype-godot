@@ -1,0 +1,513 @@
+using FluentAssertions;
+using LowAgeRunner;
+using LowAgeTests.Core;
+using static LowAgeTests.Runner.GameplayTestBlueprint;
+
+namespace LowAgeTests.Runner;
+
+using Actor = LowAgeCore.Actor;
+using Build = LowAgeCore.Build;
+using Point = MultipurposePathfinding.Point;
+using Structure = LowAgeCore.Structure;
+using Instant = LowAgeCore.Instant;
+using Research = LowAgeCore.Research;
+using Target = LowAgeCore.Target;
+using Unit = LowAgeCore.Unit;
+
+/// <summary>
+/// Scenario section G (testing.md, "Scenario sections and names") (combat and damage), on the gameplay test blueprint. No leader
+/// stands near the fighting units here: its aura lowers their melee attack.
+/// </summary>
+public class CombatScenarios
+{
+    private static Player A => CoreTestData.Revelators;
+    private static Player B => CoreTestData.Uee;
+
+    [Fact]
+    public void G1_AMeleeAttack_ShouldDealItsPreview_ShieldsFirst_ArmourDownToAtLeast1_OnEveryPeer()
+    {
+        var session = Scenario([Brute, Builder]).WithMap("""
+            0011
+            0011
+            0011
+            """).Start();
+        var peerA = session.Peer(A);
+        var brute = Play.EntityOf<Unit>(peerA, A, Brute);
+        var target = Play.EntityOf<Unit>(peerA, B, Brute);
+        target.ReceiveAttack(Play.EntityOf<Unit>(peerA, A, Builder), AttackType.Melee, true).Damage
+            .Should().Be(1, "armour 2 keeps a 1 damage attack at 1");
+        Play.UntilInAction(session, brute);
+
+        var preview = target.ReceiveAttack(brute, AttackType.Melee, true);
+        preview.Damage.Should().Be(2, "4 melee against 2 armour");
+        peerA.LocalPlayer.RequestAttack(brute, target, AttackType.Melee).IsValid.Should().BeTrue();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            var hit = Play.EntityOf<Unit>(peer, B, Brute);
+            hit.Stats.Shields!.CurrentAmount.Should().Be(4 - preview.Damage, "shields take the damage first");
+            hit.Stats.Health!.CurrentAmount.Should().Be(12);
+        }
+    }
+
+    [Fact]
+    public void G1_RangedAttacks_ShouldKillTheTarget_WhenLethal_OnEveryPeer()
+    {
+        var session = Scenario([Archer]).WithMap("0...1").Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var target = Play.EntityOf<Unit>(peerA, B, Archer);
+
+        for (var attack = 1; attack <= 3; attack++)
+        {
+            Play.UntilInAction(session, archer);
+            target.ReceiveAttack(archer, AttackType.Ranged, true).IsLethal.Should().Be(attack == 3);
+            peerA.LocalPlayer.RequestAttack(archer, target, AttackType.Ranged).IsValid.Should().BeTrue();
+            session.Run();
+            Play.EndTurnOf(session, archer);
+        }
+
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(target.InstanceId).Should().BeNull("three hits of 2 kill 6 health");
+    }
+
+    [Fact]
+    public void G2_AnOnHitPassive_ShouldBeInThePreview_AndApply_OnEveryPeer()
+    {
+        var session = Scenario([Fighter]).WithMap("01").Start();
+        var peerA = session.Peer(A);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var target = Play.EntityOf<Unit>(peerA, B, Fighter);
+        Play.UntilInAction(session, fighter);
+
+        target.ReceiveAttack(fighter, AttackType.Melee, true).Damage.Should().Be(4, "3 melee and 1 from venom");
+        peerA.LocalPlayer.RequestAttack(fighter, target, AttackType.Melee).IsValid.Should().BeTrue();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            var hit = Play.EntityOf<Unit>(peer, B, Fighter);
+            hit.Stats.Health!.CurrentAmount.Should().Be(6);
+            hit.Behaviours.Select(behaviour => behaviour.Blueprint.Id).Should().Contain(Poison);
+            hit.Movement.MaxAmount.Should().Be(2, "poison takes 1 movement");
+        }
+    }
+
+    [Fact]
+    public void G3_Attacks_ShouldBeRefused_OutOfRange_OnTheSameTeam_WithoutAction_NotOnTheirTurn_AndUnseen()
+    {
+        var session = Scenario([Fighter, Builder])
+            .WithOptions(new GameOptions(UseLineOfSight: true))
+            .WithMap("""
+                00.11...........
+                """).Start();
+        var peerA = session.Peer(A);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var builder = Play.EntityOf<Unit>(peerA, A, Builder);
+        var enemies = peerA.Game.Entities.All.OfType<Unit>().Where(unit => unit.Player.Equals(B)).ToList();
+        var near = enemies.MinBy(enemy => enemy.PrimaryPosition.X)!;
+        var far = enemies.MaxBy(enemy => enemy.PrimaryPosition.X)!;
+
+        peerA.LocalPlayer.RequestAttack(fighter, near, AttackType.Melee).Message
+            .Should().Be("It is not your turn!", "it is the planning phase");
+        Play.UntilInAction(session, fighter);
+
+        peerA.LocalPlayer.RequestAttack(fighter, builder, AttackType.Melee).Message
+            .Should().Be("Target cannot be on the same team!");
+        peerA.Game.Combat.ValidateAttack(fighter, far, AttackType.Melee).Message
+            .Should().Be("Invalid attack target.", "melee reaches adjacent tiles only");
+
+        var adjacent = fighter.PrimaryPosition.X == 1 ? near : null;
+        if (adjacent is not null)
+        {
+            peerA.LocalPlayer.RequestAttack(fighter, adjacent, AttackType.Melee).IsValid.Should().BeTrue();
+            session.Run();
+            peerA.LocalPlayer.RequestAttack(fighter, adjacent, AttackType.Melee).Message
+                .Should().Be("This unit has no action for a melee attack.");
+        }
+
+        var sameTeamCombat = Scenario([Fighter, Builder])
+            .WithOptions(new GameOptions(UseLineOfSight: false, AllowSameTeamCombat: true))
+            .WithMap("00.11").Start();
+        var peer = sameTeamCombat.Peer(A);
+        Play.EntityOf<Unit>(peer, A, Builder).CanBeTargetedBy(Play.EntityOf<Unit>(peer, A, Fighter),
+            peer.Game.Options.AllowSameTeamCombat).IsValid.Should().BeTrue("same team combat is allowed");
+    }
+
+    [Fact]
+    public void G3_OnlyWhatThePlayerSees_ShouldBeAttackable()
+    {
+        var session = Scenario([Archer])
+            .WithOptions(new GameOptions(UseLineOfSight: true))
+            .WithMap("0..........1").Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        Play.UntilInAction(session, archer);
+
+        peerA.LocalPlayer.RequestAttack(archer, Play.EntityOf<Unit>(peerA, B, Archer), AttackType.Ranged).Message
+            .Should().Be("The target is not visible.");
+    }
+
+    [Fact]
+    public void G4_SpecialDamage_ShouldResolve_CurrentRanged_AndHealthScaled()
+    {
+        var session = Scenario([GameplayTestBlueprint.Core, Archer, Fighter]).WithMap("""
+            00.11
+            00.11
+            00.11
+            """).Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var target = Play.EntityOf<Unit>(peerA, B, Fighter);
+
+        Play.UntilInAction(session, archer);
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Pierce)!, null, target).IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, archer);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, B, Fighter).Stats.Health!.CurrentAmount
+                .Should().Be(7, "current ranged damage: 1 added to the archer's 2");
+
+        Play.UntilInAction(session, archer);
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Drain)!, null, target).IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, archer);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, B, Fighter).Stats.Health!.CurrentAmount
+                .Should().Be(6, "half the missing 3 health, rounded down");
+    }
+
+    [Fact]
+    public void G4_ADamageBonus_ShouldApplyAgainstItsAttribute()
+    {
+        var session = Scenario([GameplayTestBlueprint.Core, Brute, Archer]).WithMap("""
+            000.111
+            000.111
+            000.111
+            000.111
+            """).Start();
+        var peerA = session.Peer(A);
+        peerA.LocalPlayer.Research((Research)Play.Own(peerA, GameplayTestBlueprint.Core).GetAbility(Study)!,
+            Sharpening).IsValid.Should().BeTrue();
+        for (var turn = 0; turn < 3 && peerA.Game.Research.GetResearchByPlayer(A).Count == 0; turn++)
+            Play.Turn(session);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var brute = Play.EntityOf<Unit>(peerA, B, Brute);
+
+        Play.UntilInAction(session, archer);
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Strike)!, null, brute).IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, archer);
+
+        foreach (var peer in session.Peers)
+        {
+            var hit = Play.EntityOf<Unit>(peer, B, Brute);
+            hit.Stats.Shields!.CurrentAmount.Should().Be(0, "3 ranged + 2 against armoured, 1 ranged armour: 4");
+            hit.Stats.Health!.CurrentAmount.Should().Be(12);
+        }
+    }
+
+    [Fact]
+    public void G5_DamageInterception_ShouldReplaceTheDamage_UntilItsLast_AndAPreviewShouldNotUseItUp()
+    {
+        var session = Scenario([Brute]).WithMap("""
+            0011
+            0011
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        peerA.LocalPlayer.UseInstant((Instant)Play.Own(peerA, Brute).GetAbility(Brace)!).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+        var attacker = Play.EntityOf<Unit>(peerB, B, Brute);
+
+        for (var attack = 1; attack <= 3; attack++)
+        {
+            Play.UntilInAction(session, attacker);
+            var target = Play.EntityOf<Unit>(peerB, A, Brute);
+            var preview = target.ReceiveAttack(attacker, AttackType.Melee, true).Damage;
+            Play.EntityOf<Unit>(peerA, A, Brute).ReceiveAttack(Play.EntityOf<Unit>(peerA, B, Brute),
+                AttackType.Melee, true); // a hover on the other peer, too
+            var shields = target.Stats.Shields!.CurrentAmount;
+            peerB.LocalPlayer.RequestAttack(attacker, target, AttackType.Melee).IsValid.Should().BeTrue();
+            session.Run();
+
+            foreach (var peer in session.Peers)
+            {
+                var hit = Play.EntityOf<Unit>(peer, A, Brute);
+                hit.Stats.Shields!.CurrentAmount.Should().Be(shields - preview);
+                var ward = hit.Behaviours.OfType<LowAgeCore.InterceptDamage>().SingleOrDefault();
+                if (attack < 2)
+                    ward!.InterceptionsLeft.Should().Be(2 - attack, "previews don't use interceptions up");
+                else
+                    ward.Should().BeNull("the ward ends after its last interception");
+            }
+
+            preview.Should().Be(attack <= 2 ? 1 : 2, attack <= 2 ? "intercepted: 1 instead" : "4 against armour 2");
+            Play.EndTurnOf(session, attacker);
+        }
+    }
+
+    [Fact]
+    public void G6_Healing_ShouldStopAtTheMaximum_AndNotHealWhatCannotBeHealed()
+    {
+        var session = Scenario([Leader, Fighter]).WithMap("""
+            00.11
+            00.11
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var fighterB = Play.EntityOf<Unit>(peerB, B, Fighter);
+        var fighterA = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var leaderA = Play.EntityOf<Unit>(peerA, A, Leader);
+
+        // B's fighter hurts A's fighter, A's leader heals it up to its maximum
+        Play.UntilInAction(session, fighterB);
+        var targetOfB = Play.EntityOf<Unit>(peerB, A, Fighter);
+        if (peerB.Game.Combat.IsInRange(fighterB, targetOfB, AttackType.Melee) is false)
+            peerB.LocalPlayer.RequestMove(fighterB, peerB.Game.Movement.GetMoveTargets(fighterB)
+                .MinBy(point => Math.Abs(point.Position.X - targetOfB.PrimaryPosition.X)
+                                + Math.Abs(point.Position.Y - targetOfB.PrimaryPosition.Y))!).IsValid
+                .Should().BeTrue();
+        session.Run();
+        peerB.LocalPlayer.RequestAttack(fighterB, targetOfB, AttackType.Melee).IsValid.Should().BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, fighterB);
+        var hurt = fighterA.Stats.Health!.CurrentAmount;
+        hurt.Should().BeLessThan(10);
+
+        Play.UntilInAction(session, leaderA);
+        peerA.LocalPlayer.UseTarget((Target)leaderA.GetAbility(Mend)!, null, fighterA).IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, leaderA);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Fighter).Stats.Health!.CurrentAmount.Should().Be(Math.Min(10, hurt + 4));
+
+        // Hexed: it cannot be healed
+        Play.PlayActionPhase(session);
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Leader).GetAbility(Hex)!, null,
+            Play.EntityOf<Unit>(peerB, A, Fighter)).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+        Play.UntilInAction(session, fighterB);
+        if (peerB.Game.Combat.IsInRange(fighterB, targetOfB, AttackType.Melee))
+            peerB.LocalPlayer.RequestAttack(fighterB, targetOfB, AttackType.Melee);
+        session.Run();
+        Play.EndTurnOf(session, fighterB);
+        var hexed = fighterA.Stats.Health!.CurrentAmount;
+        fighterA.CannotBeHealed.Should().BeTrue();
+        fighterA.Heal(4, false).Should().BeNull("a hexed unit cannot be healed");
+        fighterA.Stats.Health!.CurrentAmount.Should().Be(hexed);
+    }
+
+    [Fact]
+    public void G7_Metrics_ShouldRecordDamageDoneAndReceived_OneRowPerPlayerPerTurn()
+    {
+        var session = Scenario([Fighter]).WithMap("01").Start();
+        var rows = new List<LowAgeCore.MetricsRow>();
+        foreach (var peer in session.Peers)
+            peer.Game.Metrics.Published += rows.Add;
+        var peerA = session.Peer(A);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        Play.UntilInAction(session, fighter);
+        peerA.LocalPlayer.RequestAttack(fighter, Play.EntityOf<Unit>(peerA, B, Fighter), AttackType.Melee)
+            .IsValid.Should().BeTrue();
+        session.Run();
+        Play.PlayActionPhase(session); // the next planning phase publishes the turn's rows
+
+        rows.Should().HaveCount(2, "one row per player per turn");
+        var rowOfA = rows.Single(row => row.PlayerStableId == A.StableId);
+        var rowOfB = rows.Single(row => row.PlayerStableId == B.StableId);
+        rowOfA.FinalMeleeDamageDone.Should().Be(3);
+        rowOfA.FinalPureDamageDone.Should().Be(1, "venom");
+        rowOfB.MeleeDamageReceived.Should().Be(3);
+        rowOfB.PureDamageReceived.Should().Be(1);
+    }
+
+    /// <summary>A tower in each start area, away from the map's edges, faction B's units close to faction A's tower.</summary>
+    private const string Towers = """
+        .........
+        .000.....
+        .000.....
+        .000.111.
+        .....111.
+        .....111.
+        .........
+        """;
+
+    [Fact]
+    public void G3_Melee_ShouldReachAUnitOnHighGround_OnlyWhereTheAttackerCouldClimb()
+    {
+        var session = Scenario([Tower, Fighter, Fighter])
+            .WithOptions(new GameOptions(UseLineOfSight: false, AllowSameTeamCombat: true))
+            .WithMap(Towers).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var fighters = peerA.Game.Entities.All.OfType<Unit>()
+            .Where(unit => unit.Player.Equals(A) && unit.Blueprint.Id.Equals(Fighter)).ToList();
+        var (onTower, climber) = (fighters[0], fighters[1]);
+
+        // The first fighter stands on the tower's path, the high ground point a unit can step onto from the low ground
+        var entry = ClimbOntoTheEntry(session, onTower);
+        foreach (var peer in session.Peers)
+            ((Unit)peer.Game.Entities.GetById(onTower.InstanceId)!).IsOnHighGround.Should().BeTrue();
+
+        // An ally next to the path could climb it: it may attack the unit on it (same team combat is on)
+        WalkNextTo(session, climber, entry, (unit, target) => peerA.Game.Combat.IsInRange(unit, target,
+            AttackType.Melee), onTower).Should().BeTrue("an ally next to the path can reach it");
+
+        // The path is closed for enemies: next to it, faction B's fighter can't reach the unit on it
+        var enemy = peerB.Game.Entities.All.OfType<Unit>()
+            .First(unit => unit.Player.Equals(B) && unit.Blueprint.Id.Equals(Fighter));
+        var target = peerB.Game.Entities.GetById(onTower.InstanceId)!;
+        WalkNextTo(session, enemy, entry, (_, _) => false, target);
+        Distance(enemy.PrimaryPosition, entry.Position).Should().BeLessThan(1.5f, "the enemy got next to the path");
+        peerB.Game.Combat.IsInRange(enemy, target, AttackType.Melee)
+            .Should().BeFalse("the path is closed for enemies, so it can't climb to the unit");
+    }
+
+    [Fact]
+    public void G3_ARangedUnitOnHighGround_ShouldNotTargetWhatIsRightBelowIt()
+    {
+        var session = Scenario([Tower, Archer])
+            .WithOptions(new GameOptions(UseLineOfSight: false, AllowSameTeamCombat: true))
+            .WithMap(Towers).Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var tower = Play.EntityOf<Structure>(peerA, A, Tower);
+        ClimbOntoTheEntry(session, archer);
+
+        archer.IsOnHighGround.Should().BeTrue();
+        archer.GetEntitiesBelow(peerA.Game.Map!.Grid).Should().Contain(tower);
+        peerA.Game.Combat.IsInRange(archer, tower, AttackType.Ranged)
+            .Should().BeFalse("the tower is right below it (even with same team combat on)");
+    }
+
+    [Fact]
+    public void G3_AnEntityBeingBuilt_ShouldBeAttackable()
+    {
+        var session = Scenario([Builder, Fighter]).WithMap("""
+            00s11
+            00..1
+            """).Start();
+        var peerA = session.Peer(A);
+        var preview = peerA.LocalPlayer.BeginPlacement((Build)Play.Own(peerA, Builder).GetAbility(Construct)!, Mine);
+        _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
+        peerA.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        var peerB = session.Peer(B);
+        var mine = peerB.Game.Entities.GetById(preview.Entity.InstanceId)!;
+        mine.Lifecycle.State.Should().Be(EntityLifecycleState.Placed, "it is being built");
+        var health = ((Actor)mine).Stats.Health!.CurrentAmount;
+        var fighter = Play.EntityOf<Unit>(peerB, B, Fighter);
+        Play.UntilInAction(session, fighter);
+        if (peerB.Game.Combat.IsInRange(fighter, mine, AttackType.Melee) is false)
+        {
+            peerB.LocalPlayer.RequestMove(fighter, peerB.Game.Movement.GetMoveTargets(fighter)
+                .MinBy(point => Distance(point.Position, mine.PrimaryPosition))!).IsValid.Should().BeTrue();
+            session.Run();
+        }
+
+        peerB.LocalPlayer.RequestAttack(fighter, mine, AttackType.Melee).IsValid.Should().BeTrue();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            var hit = (Actor?)peer.Game.Entities.GetById(mine.InstanceId);
+            (hit is null || hit.Stats.Health!.CurrentAmount < health).Should().BeTrue("the attack damaged it");
+        }
+    }
+
+    /// <summary>
+    /// The unit moves (over turns) onto its tower's path: a high ground point next to a low ground tile from which a
+    /// unit of its team can step onto it.
+    /// </summary>
+    private static Point ClimbOntoTheEntry(LowAgeRunner.Session session, Unit unit)
+    {
+        var peer = session.Peer(unit.Player);
+        for (var turn = 0; turn < 4; turn++)
+        {
+            Play.UntilInAction(session, unit);
+            var targets = peer.Game.Movement.GetMoveTargets(unit);
+            var entry = targets.FirstOrDefault(point => point.IsHighGround && IsEntry(peer, point, unit.Player));
+            if (entry is not null && unit.PrimaryPosition.Equals(entry.Position) is false)
+            {
+                peer.LocalPlayer.RequestMove(unit, entry).IsValid.Should().BeTrue();
+                session.Run();
+                Play.EndTurnOf(session, unit);
+                return entry;
+            }
+
+            var closer = targets.Where(point => point.IsHighGround is false)
+                .MinBy(point => targets.Where(high => high.IsHighGround)
+                    .Select(high => Distance(point.Position, high.Position)).DefaultIfEmpty(99).Min());
+            if (closer is not null)
+            {
+                peer.LocalPlayer.RequestMove(unit, closer);
+                session.Run();
+            }
+
+            Play.EndTurnOf(session, unit);
+        }
+
+        throw new InvalidOperationException("The unit didn't reach its tower's path.");
+    }
+
+    /// <summary>Whether a unit of the player could step onto the high ground point from a low ground tile next to it.</summary>
+    private static bool IsEntry(LowAgeRunner.Peer peer, Point point, Player player)
+    {
+        var map = peer.Game.Map!;
+        for (var x = -1; x <= 1; x++)
+        for (var y = -1; y <= 1; y++)
+        {
+            var position = point.Position + new LowAgeCommon.Vector2Int(x, y);
+            if ((x == 0 && y == 0) || map.Grid.GetTile(position, false) is not { Point: { } low } || low.IsHighGround)
+                continue;
+            if (map.Pathfinding.GetAvailablePoints(position, 1 + MovementRules.SearchIncrement, false, player.Team, 1)
+                .Any(reachable => reachable.Id == point.Id))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The unit walks (over turns) to a low ground tile next to the point, until the condition holds against the
+    /// target; returns whether it ever held.
+    /// </summary>
+    private static bool WalkNextTo(LowAgeRunner.Session session, Unit unit, Point point, Func<Unit, LowAgeCore.Entity, bool> holds,
+        LowAgeCore.Entity target)
+    {
+        var peer = session.Peer(unit.Player);
+        for (var turn = 0; turn < 4; turn++)
+        {
+            Play.UntilInAction(session, unit);
+            if (holds(unit, target))
+                return true;
+            if (Distance(unit.PrimaryPosition, point.Position) < 1.5f)
+            {
+                Play.EndTurnOf(session, unit);
+                return false;
+            }
+
+            var next = peer.Game.Movement.GetMoveTargets(unit).Where(candidate => candidate.IsHighGround is false)
+                .MinBy(candidate => Distance(candidate.Position, point.Position));
+            if (next is not null)
+            {
+                peer.LocalPlayer.RequestMove(unit, next);
+                session.Run();
+            }
+
+            if (holds(unit, target))
+                return true;
+            if (Distance(unit.PrimaryPosition, point.Position) < 1.5f)
+            {
+                Play.EndTurnOf(session, unit);
+                return false;
+            }
+
+            Play.EndTurnOf(session, unit);
+        }
+
+        return false;
+    }
+
+    private static float Distance(LowAgeCommon.Vector2Int a, LowAgeCommon.Vector2Int b)
+        => MathF.Sqrt(MathF.Pow(a.X - b.X, 2) + MathF.Pow(a.Y - b.Y, 2));
+}

@@ -1,2 +1,5 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# Recorded games (the save replay's inputs) are kept byte for byte, as the game wrote them.
+*.save -text

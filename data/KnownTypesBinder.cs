@@ -1,20 +1,4 @@
-﻿using LowAgeData.Domain.Abilities;
-using LowAgeData.Domain.Behaviours;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Common.Durations;
-using LowAgeData.Domain.Common.Filters;
-using LowAgeData.Domain.Common.Flags;
-using LowAgeData.Domain.Common.Modifications;
-using LowAgeData.Domain.Common.Shape;
-using LowAgeData.Domain.Effects;
-using LowAgeData.Domain.Entities.Actors.Structures;
-using LowAgeData.Domain.Entities.Actors.Units;
-using LowAgeData.Domain.Entities.Doodads;
-using LowAgeData.Domain.Factions;
-using LowAgeData.Domain.Logic;
-using LowAgeData.Domain.Resources;
-using LowAgeData.Domain.Tiles;
-using Newtonsoft.Json.Serialization;
+﻿using Newtonsoft.Json.Serialization;
 
 namespace LowAgeData
 {

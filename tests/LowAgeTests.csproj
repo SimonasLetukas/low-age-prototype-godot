@@ -33,15 +33,10 @@
 
     <ItemGroup>
         <Using Include="Xunit"/>
-        <Using Include="LowAgeCore.Behaviours" />
-        <Using Include="LowAgeCore.Common" />
-        <Using Include="LowAgeCore.Entities" />
-        <Using Include="LowAgeCore.Events" />
-        <Using Include="LowAgeCore.Map" />
-        <Using Include="LowAgeCore.Players" />
-        <Using Include="LowAgeCore.Researches" />
-        <Using Include="LowAgeCore.Resources" />
-        <Using Include="LowAgeCore.Turns" />
+        <Using Include="LowAgeCore" />
+        <Using Include="LowAgeData" />
+        <Using Include="LowAgeCore" Alias="Core" />
+        <Using Include="LowAgeData" Alias="Data" />
     </ItemGroup>
 
     <ItemGroup>
@@ -53,10 +48,16 @@
 
     <ItemGroup>
       <Compile Remove="obj\**" />
+      <!-- The pure .NET tests are their own project -->
+      <Compile Remove="core-tests\**" />
+      <!-- Test content helpers shared with it -->
+      <Compile Include="core-tests\Core\TestContent.cs;core-tests\Core\CoreTestData.cs" />
     </ItemGroup>
 
     <ItemGroup>
       <EmbeddedResource Remove="obj\**" />
+      <EmbeddedResource Remove="core-tests\**" />
+      <None Remove="core-tests\**" />
     </ItemGroup>
 
 </Project>

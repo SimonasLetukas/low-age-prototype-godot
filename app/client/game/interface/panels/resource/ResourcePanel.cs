@@ -10,7 +10,7 @@ public partial class ResourcePanel : GridContainer
 		Reset();
 
 		var player = Players.Instance.Current;
-		var blueprint = Data.Instance.Blueprint;
+		var blueprint = ContentData.Instance.Blueprint;
 		var faction = blueprint.Factions.FirstOrDefault(f => f.Id.Equals(player.Faction));
 		if (faction is null)
 			return;

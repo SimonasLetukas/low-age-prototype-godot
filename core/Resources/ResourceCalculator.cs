@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
-using LowAgeData.Domain.Common;
-using LowAgeData.Domain.Resources;
 
-namespace LowAgeCore.Resources;
+namespace LowAgeCore;
 
 public static class ResourceCalculator
 {

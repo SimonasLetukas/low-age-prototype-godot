@@ -1,7 +1,6 @@
-﻿using LowAgeData.Domain.Common.Flags;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 
-namespace LowAgeData.Domain.Common.Modifications;
+namespace LowAgeData;
 
 public record AttackModification : Modification
 {
