@@ -99,15 +99,22 @@ in `games.md` next to it, to compare two runs that should play alike; the report
 check ran (one that never runs checks nothing), and the five slowest and busiest turns (times vary with the machine's
 load, so they are reported, not checked). Problems are ordered by severity and grouped across games (by kind and what
 they point to, with the smallest seed); each says what led there (the last events and commands, the events about its
-entity) and how to reproduce it: `LOWAGE_BOT_SEEDS` (comma separated seeds) plays just those games, as in a full run,
-and writes their saves (`game-<seed>.save`, loadable in the game) next to the report, as every game with new problems
-gets. Problems that match a known issue (`BotGames.KnownIssues`, recorded in `bot-verification-plan.md`) are listed
-apart, and the test fails on new ones. **Read the report after every run** (summary, groups, games with problems): it is
-where data-only changes that break the game show up. For a longer soak set `LOWAGE_BOT_GROUPS` and
+entity) and how to reproduce it: `LOWAGE_BOT_SEEDS` (comma separated `seed:weightsSeed`) plays just those games, as in a
+full run, and writes their saves (`game-<seed>.save`, loadable in the game) next to the report, as every game with new
+problems gets. Problems that match a known issue (`BotGames.KnownIssues`, recorded in `bot-verification-plan.md`) are
+listed apart, and the test fails on new ones. **Read the report after every run** (summary, groups, games with
+problems): it is where data-only changes that break the game show up. For a longer soak set `LOWAGE_BOT_GROUPS` and
 `LOWAGE_BOT_GAMES_PER_GROUP`; each `RandomBot`'s `Accepted` and `Refused` (by kind and message) show what it ran into.
 To skip them in a quick run:
 `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter "FullyQualifiedName!~BotGames"`. Plan for more checks and
 richer reports: `bot-verification-plan.md`.
+
+**Bot soak** (on demand, the repository has no CI): `./tools/bot-soak/Invoke-BotSoak.ps1 [-Groups 10] [-GamesPerGroup
+50] [-Minutes 60]` plays the bot games with seeds and bot weights drawn at random for that run (never the same games
+twice), with every check, and prints the report's summary and path (exit code 1 on new problems). Each problem's
+reproduction line (`LOWAGE_BOT_SEEDS="<seed>:<weights seed>"`) plays that game again exactly. Every bot games report
+ends with signals: game length, win rates per faction, abilities never accepted, entities never built and the refusal
+reasons that dominate.
 
 **AI player tests** (`AiPlayerTests`): AI seats (`AiPlayer`: a seat's own core game with no views, and its
 controller) play against each other through a slow relay (one request per frame, each seat ticked once a frame), as a

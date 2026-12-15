@@ -25,6 +25,12 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
     /// <summary>How to play a game again on its own, by its seed (a command line), if known.</summary>
     public Func<int, string>? Reproduction { get; init; }
 
+    /// <summary>A section of statistical signals over the games (see <see cref="BotStatistics"/>), if any.</summary>
+    public Func<string>? Signals { get; init; }
+
+    /// <summary>Notes about the run itself (e.g. how its seeds were chosen), listed under the header.</summary>
+    public List<string> Notes { get; } = [];
+
     /// <summary>How bad a kind of problem is, worst first.</summary>
     public enum Severity { Crash, Desync, ReplayMismatch, Stall, RuleViolation, Suspicious }
 
@@ -170,6 +176,11 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
                             $"{_games.Select(game => game.Group).Distinct().Count()} groups, " +
                             $"{_games.Count(game => game.Ended)} ended.");
             text.AppendLine();
+            foreach (var note in Notes)
+            {
+                text.AppendLine(note);
+                text.AppendLine();
+            }
 
             text.AppendLine("## Summary");
             text.AppendLine();
@@ -204,6 +215,9 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
                                 $"{group.Count(game => fresh.Any(problem => problem.Seed == game.Seed))} | " +
                                 $"{group.Sum(game => game.Duration.TotalSeconds):0} s | {group.First().Weights} |");
             text.AppendLine();
+
+            if (Signals is not null)
+                text.Append(Signals());
 
             if (_checks.Count > 0)
             {
