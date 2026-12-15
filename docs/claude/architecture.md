@@ -173,7 +173,7 @@ gate was the save replay baselines of 20 recorded games; see testing.md.)
 | Layer | Today | Target |
 |---|---|---|
 | `core/` (pure .NET) | `ValidationResult`, `SharedRandom`, `Player`, `ActionEconomy`, `IsometricRotation`, `TargetType`, `MovementRules`, `ResourceCalculator`, `IncomeProvider`, `ResourceLedger` + `IResourceService`, `ResearchState` + `IResearchService`, `TurnFlow` + `TurnCoordinator` + `ITurnActor`, `ActorStats` + `Stat`/`CombatStat`/`AttackStat`, `EntityLifecycle`, `StructureFootprint`, `DamageTypeResolver`, `Behaviour` + `Buildable<THelper>`/`Buff`/`ExtraAttack`/`Income`/`InterceptDamage`, `ModificationApplier`/`ModificationRestorer`, `Ability` + `AbilityValidator` + `AbilityReservationResult`, `EndsAt`, `Amount`, `IClassFromBlueprint`, all game events + `GameEventSerializer`/`GameEventTypeBinder` | All game rules + state, event application, AI/test harness |
-| Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core) | Same |
+| Other pure .NET | `data/`, `common/`, `pathfinding/` (referenced by core); `ai/` (the AI player, on core only) and `runner/` (headless games, on core and ai) | Same |
 | Godot-coupled rules | Entities/abilities/behaviours/effects as nodes or node-dependent classes (`EntityNode`, `AbilityNode`, `BehaviourNode`), tiles in `Tiles` (global events: removed, now core domain events) | Thin adapters/views over core objects |
 | Engine/presentation | Rendering, UI, input, camera, scenes, ENet transport | Same, replaceable (e.g. 3D client) |
 

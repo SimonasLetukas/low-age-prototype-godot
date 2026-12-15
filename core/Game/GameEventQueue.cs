@@ -18,6 +18,9 @@ public sealed class GameEventQueue
     /// <summary>The saved events finished executing.</summary>
     public event Action SaveLoadingFinished = delegate { };
 
+    /// <summary>An event was just executed (applied by the game).</summary>
+    public event Action<IGameEvent> Executed = delegate { };
+
     /// <summary>Every event of the game so far, in order (what a save records).</summary>
     public IReadOnlyList<IGameEvent> Events => _events;
 
@@ -87,6 +90,7 @@ public sealed class GameEventQueue
             var gameEvent = _pending[0];
             _pending.RemoveAt(0);
             execute(gameEvent);
+            Executed(gameEvent);
 
             if (LoadingSavedGame && --_savedEventsRemaining == 0)
             {

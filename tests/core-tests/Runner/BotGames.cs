@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using FluentAssertions;
+using LowAgeAI;
 using LowAgeRunner;
 using LowAgeTests.Core;
 using Xunit.Abstractions;

@@ -1,8 +1,9 @@
 # Bot plan: verification and an AI player
 
-What the headless runner's bot (`runner/LowAgeRunner/Bot.cs`, see testing.md "Bot games") verifies in
-each game and how it reports the problems it finds. Agreed with the user on 2026-12-15: problems are logged into a
-report and the game goes on (it doesn't stop at the first one); start simple, extend in the order below.
+What the headless runner's bot games (`runner/LowAgeRunner/BotGame.cs`, played by the AI player of `ai/LowAgeAI`, see
+testing.md "Bot games") verify in each game and how they report the problems they find. Agreed with the user on
+2026-12-15: problems are logged into a report and the game goes on (it doesn't stop at the first one); start simple,
+extend in the order below.
 
 ## Done
 
@@ -25,7 +26,8 @@ report and the game goes on (it doesn't stop at the first one); start simple, ex
   (game, turn, phase, peer, the event that was just applied, the entity by blueprint, owner, id and position, the
   values found and expected). Problems matching a known issue (`BotGames.KnownIssues`, each pointing to its entry
   below) are listed apart; the run fails on new ones. Every implementation task reads the report after its tests
-  (CLAUDE.md, definition of done, step 2).
+  (CLAUDE.md, definition of done, step 2). Next to it, `games.md` lists every game's result and accepted commands
+  (no durations), to compare two runs that should play alike.
 - **Many bots** (2026-12-15): groups of games, each with its own varied weights (group 0 the defaults), 3 groups ×
   100 games of up to 30 turns, all in parallel within `dotnet test`: about 5 minutes on a 12-thread machine (~1.2
   games/s with the server GC, which the test project uses: the workstation GC halved it). The user asked for hundreds
@@ -101,7 +103,7 @@ report and the game goes on (it doesn't stop at the first one); start simple, ex
 Question (the user): how hard is it to turn the random bot into an AI a real player can play against, now that it lives
 in the test runner? What would it take to make it a player in the game?
 
-### Where things stand
+### Where things stood (before milestone 1)
 
 - **The design already expects it.** The core entity model's agreed design ("Perspectives" in
   `core-entity-model.md`): an AI opponent is a core `Game` for its own perspective plus a controller issuing events like
@@ -109,7 +111,7 @@ in the test runner? What would it take to make it a player in the game?
   (its own fog of war), and saves and replays need nothing special: its commands are ordinary events.
 - **The bot is mostly that controller already.** `Bot` decides only through its peer's `LocalPlayer` (commands and
   queries a human has) and the core `Game` (what it sees). Its ties to the runner are small:
-  - after each command it calls `Session.Run()` to let the requests travel through the relay and come back applied
+  - after each command it called `Session.Run()` to let the requests travel through the relay and come back applied
     (9 calls); in a real game that round trip is asynchronous (the network, the server, frames);
   - `BotGame` drives whose turn it is by inspecting the session; in a game, the AI reacts to its own `Game`'s turn
     flow instead;
@@ -141,13 +143,19 @@ Estimate: a few PRs, mostly engine-side (lobby, the host client, saves); the AI 
 
 ### Milestones
 
-1. **AI project.** Move the bot's decisions into a pure .NET project `ai/LowAgeAI` (depends on the core only):
-   `AiPlayer` (a seat: its `Game`, a no-op host and map view, its controller) and an asynchronous controller: on each
-   tick it issues the next command only when its `Game` has applied everything it requested before (no `Session.Run`
-   inside), and it reacts to its own turn flow (its planning phase, its actor in action). The decisions stay the
-   current `Bot` logic with `BotWeights`. The runner's `Bot`/`BotGame` become a thin adapter (tick and run the
-   session), so the bot games keep testing exactly the AI that plays in the game. Done: the bot games' results and
-   duration unchanged.
+1. ✔ **AI project** (done 2026-12-15). `ai/LowAgeAI` (pure .NET, on the core only): `RandomBot` holds the bot's
+   decisions (unchanged, `BotWeights` with them), written as sequences of steps; `AiController` takes one step per
+   tick, only once its game applied every event it requested (`GameEventQueue.Executed`), and reacts to its own turn
+   flow (plans once per planning phase, acts once per action of its player's actors); `AiPlayer` is a seat (its own
+   `Game`, a `NullGameHost`/`NullMapView`, its controller; fed events with `Receive`, ticked with `Tick`). The runner's
+   `BotGame` ticks each peer's controller and runs the session after each step (`Bot.cs` is gone); `AiPlayerTests`
+   play two seats asynchronously through a slow relay. One behaviour change, on purpose: a decision ends with the
+   phase or action it was made for. Before, when an actor was destroyed during its own action (which ends the action
+   by itself), the bot's remaining commands ran on, and its closing "end turn" ended the next planning phase, so the
+   player skipped planning that turn; a real AI must not do that. This changed 39 of the 300 bot games; with the same
+   fix applied to the old bot, all 300 games played identically (same events, turns, results and accepted commands),
+   so nothing else changed. Results stayed alike (74 games ended, no new problems), and so did the duration (about
+   4.6 minutes).
 2. **AI seats in the lobby.** The players list holds AI seats: a reserved id that no network peer has, a name, a
    faction and a team, always ready. Any player can add and remove AI seats and set their faction and team (synced
    through the server like other lobby changes); the game starts once every human is ready. The server never targets

@@ -151,7 +151,32 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
         }
     }
 
-    /// <summary>Writes the report to a new folder under the temp folder.</summary>
+    /// <summary>
+    /// Every game in seed order with its result and the commands its bots got accepted (no durations): two runs of
+    /// the same games played alike have the same list, so it can be compared after a change meant to keep them.
+    /// </summary>
+    public string GamesToMarkdown()
+    {
+        lock (_lock)
+        {
+            var text = new StringBuilder();
+            text.AppendLine($"# {title}: games");
+            text.AppendLine();
+            text.AppendLine($"{content}.");
+            text.AppendLine();
+            text.AppendLine("| Seed | Group | Delivery | Turns | Result | Accepted commands |");
+            text.AppendLine("|---|---|---|---|---|---|");
+            foreach (var game in _games.OrderBy(game => game.Seed))
+                text.AppendLine($"| {game.Seed} | {game.Group} | {game.Delivery} | {game.Turns} | {game.Result} | " +
+                                $"{game.Accepted} |");
+            return text.ToString();
+        }
+    }
+
+    /// <summary>
+    /// Writes the report (<c>report.md</c>) and the list of games (<c>games.md</c>) to a new folder under the temp
+    /// folder.
+    /// </summary>
     /// <returns>The report's path.</returns>
     public string Write()
     {
@@ -159,6 +184,7 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, "report.md");
         File.WriteAllText(path, ToMarkdown());
+        File.WriteAllText(Path.Combine(folder, "games.md"), GamesToMarkdown());
         return path;
     }
 }

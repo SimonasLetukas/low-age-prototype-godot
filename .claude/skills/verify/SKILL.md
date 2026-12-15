@@ -48,6 +48,6 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    possible (behaviour-preserving: scenarios and bot games passing), then write the scenario; if that is too big for
    the change, note it as a follow-up and tell the user. Only true UI stays manual.
 8. Bot upkeep (CLAUDE.md, definition of done, step 6): does the change add an ability type or player command the bot
-   doesn't use yet (`Bot.Use` / `Bot.Act`, `BotWeights`), state that needs an invariant (`BotChecks`), or fix a known
+   doesn't use yet (`RandomBot.Use` / `RandomBot.Act` in `ai/LowAgeAI`, `BotWeights`), state that needs an invariant (`BotChecks`), or fix a known
    issue (remove its `BotGames.KnownIssues` entry)?
 9. If the change bumped `Save.CurrentGameVersion`, tag the bumping commit `vX.Y.Z` and push the tag (CLAUDE.md, rule 4).
