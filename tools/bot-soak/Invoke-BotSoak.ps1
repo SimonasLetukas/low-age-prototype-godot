@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
     Bot soak: plays many bot games with seeds and bot weights drawn at random for this run (never the same games
-    twice), with every check of the bot games, and writes the report with its statistical signals.
+    twice), with every check of the bot games, and writes the report with its statistical signals. Optionally shrinks
+    the problems found to the fewest commands that still show them.
 
 .DESCRIPTION
     Runs the bot games test (tests/core-tests, BotGames) in soak mode: Groups groups of GamesPerGroup games, each game
@@ -10,31 +11,54 @@
     (rule invariants, command contracts, liveness, determinism, save replay); the report lists the problems (known
     issues apart), the signals (abilities never accepted, refusal reasons that dominate, entities never built, win
     rates per faction, game length) and, per problem, the line that plays that game again with its save written next
-    to the report. With -Minutes, games not started by then are skipped. The repository has no CI: run it on demand,
-    e.g. after a content change or overnight. Exit code 1 if the soak found new problems. See
+    to the report. With -Minutes, games not started by then are skipped.
+
+    -Seeds plays just those games instead (seed:weightsSeed, comma separated, from a report's reproduction line).
+
+    -Shrink (off by default: each shrink replays its game hundreds of times, minutes per problem) shrinks the problems
+    found afterwards: the new ones, or with -Seeds every problem of those games (known issues too), one game per kind
+    of problem and what it points to; -ShrinkKind keeps only kinds containing it. Each result (the fewest commands
+    that still show the problem, and that game's save) is written next to the report.
+
+    While it runs it shows its progress (building, games played, shrinking). The repository has no CI: run it on
+    demand, e.g. after a content change or overnight. Exit code 1 if new problems were found. See
     docs/claude/bot-verification-plan.md and docs/claude/testing.md.
 
 .EXAMPLE
     ./tools/bot-soak/Invoke-BotSoak.ps1
-    ./tools/bot-soak/Invoke-BotSoak.ps1 -Groups 20 -GamesPerGroup 100 -Minutes 60
+    ./tools/bot-soak/Invoke-BotSoak.ps1 -Groups 20 -GamesPerGroup 100 -Minutes 60 -Shrink
+    ./tools/bot-soak/Invoke-BotSoak.ps1 -Seeds "68:0" -Shrink -ShrinkKind "Occupation"
+    powershell -File tools\bot-soak\Invoke-BotSoak.ps1 -Groups 2 -GamesPerGroup 10   (from cmd)
 #>
 param(
     [int]$Groups = 10,
     [int]$GamesPerGroup = 50,
     # 0: no time budget (every game is played)
-    [int]$Minutes = 0
+    [int]$Minutes = 0,
+    # Only these games (seed:weightsSeed, comma separated) instead of random ones
+    [string]$Seeds = "",
+    [switch]$Shrink,
+    [string]$ShrinkKind = ""
 )
 
 $ErrorActionPreference = "Stop"
 $projectPath = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $testProject = Join-Path $projectPath "tests\core-tests\LowAgeCoreTests.csproj"
+$work = Join-Path ([IO.Path]::GetTempPath()) "lowage-bot-soak-$PID"
+New-Item -ItemType Directory -Force $work | Out-Null
+$progressFile = Join-Path $work "progress.txt"
+$outputFile = Join-Path $work "test-output.txt"
+$errorFile = Join-Path $work "test-errors.txt"
 
 $settings = @{
     LOWAGE_BOT_SOAK = "1"
     LOWAGE_BOT_GROUPS = "$Groups"
     LOWAGE_BOT_GAMES_PER_GROUP = "$GamesPerGroup"
     LOWAGE_BOT_MINUTES = "$Minutes"
-    LOWAGE_BOT_SEEDS = ""
+    LOWAGE_BOT_SEEDS = $Seeds
+    LOWAGE_BOT_SHRINK = $(if ($Shrink) { "1" } else { "" })
+    LOWAGE_BOT_SHRINK_KIND = $ShrinkKind
+    LOWAGE_BOT_PROGRESS = $progressFile
 }
 $previous = @{}
 foreach ($name in $settings.Keys) {
@@ -42,12 +66,46 @@ foreach ($name in $settings.Keys) {
     [Environment]::SetEnvironmentVariable($name, $settings[$name])
 }
 
-$budget = if ($Minutes -gt 0) { "within $Minutes minutes" } else { "without a time budget" }
-Write-Host "Bot soak: $Groups groups x $GamesPerGroup games with random seeds, $budget"
+$what = if ($Seeds) { "the games $Seeds" } else { "$Groups groups x $GamesPerGroup games with random seeds" }
+$budget = if ($Minutes -gt 0) { ", within $Minutes minutes" } else { "" }
+$shrinking = if ($Shrink) { ", then shrinking the problems found" } else { "" }
+Write-Host "Bot soak: $what$budget$shrinking"
+$started = Get-Date
+
 try {
-    $output = & dotnet test $testProject --filter "FullyQualifiedName~BotGames" `
-        --logger "console;verbosity=detailed" 2>&1
-    $exitCode = $LASTEXITCODE
+    $process = Start-Process -FilePath "dotnet" -NoNewWindow -PassThru `
+        -ArgumentList @("test", "`"$testProject`"", "--filter", "FullyQualifiedName~BotGames",
+            "--logger", "`"console;verbosity=detailed`"") `
+        -RedirectStandardOutput $outputFile -RedirectStandardError $errorFile
+    $null = $process.Handle # keeps the exit code readable once it exits
+
+    # Progress: what the test writes to the progress file, shown as a progress bar and as a line whenever it changes
+    # (at most every 10 seconds, so a console without progress bars, e.g. cmd's log, still sees it move)
+    $lastLine = ""
+    $lastShown = [DateTime]::MinValue
+    while ($process.HasExited -eq $false) {
+        Start-Sleep -Seconds 2
+        $elapsed = (Get-Date) - $started
+        $status = "building and starting"
+        if (Test-Path $progressFile) {
+            try { $status = (Get-Content $progressFile -Raw -ErrorAction Stop).Trim() } catch { }
+        }
+
+        $percent = -1
+        if ($status -match "^playing: (\d+) of (\d+) games") {
+            $percent = [int](100 * [int]$Matches[1] / [Math]::Max(1, [int]$Matches[2]))
+        }
+        $time = "{0:mm\:ss}" -f $elapsed
+        Write-Progress -Activity "Bot soak ($time)" -Status $status -PercentComplete $percent
+        if ($status -ne $lastLine -and ((Get-Date) - $lastShown).TotalSeconds -ge 10) {
+            Write-Host "[$time] $status"
+            $lastLine = $status
+            $lastShown = Get-Date
+        }
+    }
+    $process.WaitForExit()
+    $exitCode = $process.ExitCode
+    Write-Progress -Activity "Bot soak" -Completed
 }
 finally {
     foreach ($name in $settings.Keys) {
@@ -55,10 +113,12 @@ finally {
     }
 }
 
+$output = Get-Content $outputFile
 $reportLine = $output | Select-String -Pattern "Bot games report: (.+report\.md)" | Select-Object -First 1
 if ($null -eq $reportLine) {
     $output | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }
-    Write-Host "Bot soak: the test didn't write a report (see the output above)."
+    Get-Content $errorFile | Select-Object -Last 10 | ForEach-Object { Write-Host $_ }
+    Write-Host "Bot soak: the test didn't write a report (see the output above, or $outputFile)."
     exit 1
 }
 
@@ -67,10 +127,13 @@ $lines = Get-Content $report
 $summaryStart = [Array]::IndexOf($lines, "## Summary")
 $summaryEnd = [Array]::IndexOf($lines, "## Groups")
 if ($summaryStart -ge 0 -and $summaryEnd -gt $summaryStart) {
+    $lines[0..($summaryEnd - 1)] | Where-Object { $_ -match "^Shrunk|^Shrinking|^A soak|^The time" } |
+        ForEach-Object { Write-Host $_ }
     $lines[$summaryStart..($summaryEnd - 1)] | ForEach-Object { Write-Host $_ }
 }
 
-Write-Host "Report: $report"
+Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+Write-Host ("Report: $report (in {0:hh\:mm\:ss})" -f ((Get-Date) - $started))
 if ($exitCode -ne 0) {
     Write-Host "Bot soak: new problems found (or the test failed), see the report."
     exit 1

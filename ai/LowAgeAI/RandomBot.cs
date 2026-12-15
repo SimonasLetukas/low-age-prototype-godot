@@ -15,7 +15,7 @@ namespace LowAgeAI;
 /// it decides next depends on their outcome.
 /// </para>
 /// </summary>
-public sealed class RandomBot(Game game, Random random, BotWeights? weights = null)
+public sealed class RandomBot(Game game, Random random, BotWeights? weights = null) : IAiDecisions
 {
     private LocalPlayer Player => game.LocalPlayer
                                   ?? throw new InvalidOperationException("A bot needs a game with a perspective.");
@@ -199,7 +199,7 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
                 if (researchable.Count > 0)
                 {
                     var item = Pick(researchable).Name;
-                    Issue(new AiCommand("research") { Actor = research.Owner, Ability = research },
+                    Issue(new AiCommand("research") { Actor = research.Owner, Ability = research, Research = item },
                         () => Player.Research(research, item));
                 }
                 break;

@@ -13,4 +13,7 @@ public sealed record AiCommand(string Kind)
     public Tile? Tile { get; init; }
     public MultipurposePathfinding.Point? Destination { get; init; }
     public Data.AttackType? AttackType { get; init; }
+
+    /// <summary>What a research command researches.</summary>
+    public Data.ResearchId? Research { get; init; }
 }

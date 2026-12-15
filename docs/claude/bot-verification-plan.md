@@ -110,6 +110,29 @@ extend in the order below.
   - the Leader's One For All was never accepted (refused for range, or no targets found);
   - UEE won every game that ended; a third of all refusals is "Ability action is not available" (the bot tries
     abilities after its action is spent).
+
+  While it runs, the script shows its progress (building, games played with the new problems so far, shrinking), as
+  a progress bar and as a line every 10 seconds, so it is also seen when started from cmd
+  (`powershell -File tools\bot-soak\Invoke-BotSoak.ps1 …`); the test writes it to a file
+  (`LOWAGE_BOT_PROGRESS`).
+- **Shrinking** (2026-12-15, off by default: `-Shrink` on the soak script, `LOWAGE_BOT_SHRINK=1` on the test, for when
+  a problem needs focusing on). The game is event-sourced, so shrinking leaves out the bots' commands, never events:
+  its events follow from its seed, its delivery and its commands, and each attempt replays the whole game from the
+  start with the remaining commands. The bots' commands are recorded with references that survive a replay
+  (`CommandScript`: an entity as the n-th of its owner and blueprint by creation token, or as the candidate a command
+  placed) and given again at the same moments (`ScriptedBot`, through the AI's `IAiDecisions`, so the replay is
+  checked like a bot game; a command whose entity isn't there is skipped). `Shrinker` keeps a cut when the same
+  problem (kind and what it points to) still shows: delta debugging, the cuts of a round tried in parallel, the turn
+  limit moving to the turn after the problem first shows. A full replay of the recorded commands plays the same game.
+  After the run it shrinks, one game per kind of problem and what it points to (its smallest seed), the new problems,
+  or with `-Seeds` every problem of those games (known issues too); `-ShrinkKind` keeps only kinds containing it.
+  Each result goes next to the report: `shrunk-<seed>-<kind>.md` (the commands left, each with what became of it in
+  the shrunk game) and its save. The result reproduces the problem; it doesn't explain it (leaving out a command also
+  changes later random rolls, so some commands are only there to keep them), and becomes a handwritten scenario on the
+  gameplay test blueprint once understood. Measured: game 68's unit inside a structure, 450 commands to 12 within 28
+  turns (463 replays, 8.5 minutes); the turn-flow problem below, 385 commands to 17 within 14 turns (618 replays,
+  6.5 minutes). `ShrinkingTests` covers the replay of every recorded command and a made-up problem shrinking to the
+  two commands it needs.
 - **Not checked, on purpose:** a behaviour's origin (the entity whose effect chain applied it) may be gone, since a
   behaviour can outlive its source (e.g. damage over time); action counts above their maximum can't happen (each is
   the maximum minus the actions done); "a player sees their own entities" holds by definition (`Vision.IsVisibleTo`
@@ -169,6 +192,15 @@ extend in the order below.
   today, but a rule reading that point's terrain or weight on another peer would see the wrong one, and each such event
   carries the pathfinding configuration. **To fix:** send the tile's position (and height) instead of the whole point,
   or make the point serialize faithfully, with a round-trip test of the focus.
+- **An actor destroyed right after the previous action ended still gets its action** (a soak, 2026-12-15: game
+  1851770994 with the default weights; shrunk to 17 commands: in turn 13 the Citadel promotes a Slave and a Gorger,
+  the Gorger's Fanatic Detonation runs when its action ends and destroys the Slave, which is next in the initiative
+  queue, and the dead Slave's action starts). `TurnFlow.HandleEvent(ActionEndedRequestEvent)` removes the ended actor
+  from the queue before the action's executions run; when one destroys the actor now at the queue's front,
+  `OnActorDestroyed` takes it for the actor in action (whose owner ends it) and keeps it, but its action hasn't started
+  (and the ended action's end was already requested, so nothing is requested). **To fix:** remove a destroyed actor
+  that isn't in action from the queue, with a scenario on the gameplay test blueprint (an action-ending execution that
+  destroys the next actor).
 - **A bot game's save fails through live delivery in the game** (the Godot smoke test on bot saves, 2026-12-15: game 68,
   `$env:LOWAGE_BOT_SEEDS="68"`, then `./tools/save-replay/Invoke-SaveReplay.ps1 -SavesPath <the report's folder>`).
   Loading the save is clean, and so is the runner's replay of it from both perspectives, but delivering its events
@@ -186,13 +218,10 @@ extend in the order below.
   resource check skips defeated players. Open question for later: when a storage structure is destroyed in a running
   game, should the stockpile above the remaining storage be lost? (Today it stays.)
 
-## Later, in this order
+## Later
 
-These steps come before the AI player's remaining milestones (2–5 below), agreed with the user on 2026-12-15.
-
-1. **Shrinking:** the bot records its commands (it reports them already: `RandomBot.Issued`); a failing game is
-   replayed with commands removed while the problem stays, down to a minimal sequence, which becomes a handwritten
-   scenario on the gameplay test blueprint once fixed.
+The verification steps agreed on 2026-12-15 are all done (see "Done"); next come the AI player's milestones 2–5 below,
+then fixing the bugs found (see "Found so far"; the user, 2026-12-15: keep them listed, fix them later).
 
 ## AI player (investigation and plan, 2026-12-15)
 
@@ -271,7 +300,7 @@ Estimate: a few PRs, mostly engine-side (lobby, the host client, saves); the AI 
    human can follow them; its planning doesn't hold the phase up; the UI marks AI players (lobby, initiative and
    player panels).
 
-Order (the user, 2026-12-15): the verification steps above ("Later, in this order") first, then milestones 2–5. A
+Order (the user, 2026-12-15): the verification steps above first (done), then milestones 2–5. A
 later implementation plan: a real opponent (strategy layer, difficulty levels measured by bot games).
 
 ### Open points for the milestones

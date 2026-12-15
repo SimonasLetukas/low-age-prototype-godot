@@ -3,9 +3,9 @@ namespace LowAgeAI;
 /// <summary>
 /// <para>
 /// Plays a player's seat in its own game, asynchronously: each <see cref="Tick"/> takes the next step of its current
-/// decision (<see cref="RandomBot"/>), but only once its game applied every event it requested so far. Requests travel
-/// to the server and come back as events: in the engine that takes frames, in the headless runner a session run; the
-/// controller never waits for them itself.
+/// decision (<see cref="IAiDecisions"/>, e.g. <see cref="RandomBot"/>), but only once its game applied every event it
+/// requested so far. Requests travel to the server and come back as events: in the engine that takes frames, in the
+/// headless runner a session run; the controller never waits for them itself.
 /// </para>
 /// <para>
 /// It reacts to its game's turn flow, as its player sees it: it plans once in each planning phase and acts once in
@@ -17,7 +17,7 @@ namespace LowAgeAI;
 public sealed class AiController : IDisposable
 {
     public Game Game { get; }
-    public RandomBot Bot { get; }
+    public IAiDecisions Bot { get; }
 
     /// <summary>Whether it waits for its game to apply events it requested.</summary>
     public bool IsWaiting => _awaiting.Count > 0;
@@ -45,7 +45,7 @@ public sealed class AiController : IDisposable
     private LocalPlayer Player => Game.LocalPlayer
                                   ?? throw new InvalidOperationException("An AI needs a game with a perspective.");
 
-    public AiController(Game game, RandomBot bot)
+    public AiController(Game game, IAiDecisions bot)
     {
         Game = game;
         Bot = bot;
