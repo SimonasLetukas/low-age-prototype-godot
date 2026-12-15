@@ -1,0 +1,428 @@
+using LowAgeAI;
+using Payment = LowAgeData.Payment;
+
+namespace LowAgeRunner;
+
+/// <summary>
+/// <para>
+/// The contracts of the commands the bots give (each bot reports them, <see cref="RandomBot.Issuing"/> and
+/// <see cref="RandomBot.Issued"/>): a command the game accepts takes effect on every peer, and a refused one says why.
+/// Checked once the session settled after the command (<see cref="Verify"/>), or when the event that decides it is
+/// applied:
+/// </para>
+/// <list type="bullet">
+/// <item>a move ends on its target on every peer, with the path's cost spent;</item>
+/// <item>an attack lands on every peer (its target takes damage from it, possibly intercepted) and uses the attacker's
+/// attack action;</item>
+/// <item>an ability is queued, then executed or requeued, never dropped without a reason (its owner, the entity it
+/// builds or targets gone, or its player cancelling it);</item>
+/// <item>a placement becomes a candidate where it stood, then is placed there on every peer when the planning phase
+/// ends, or cancelled for a conflict;</item>
+/// <item>cancelling a candidate refunds what placing it paid and the builder's action; stopping a build empties the
+/// ability's queue and gives the action back.</item>
+/// </list>
+/// See docs/claude/bot-verification-plan.md.
+/// </summary>
+public sealed class CommandContracts
+{
+    /// <summary>A broken contract, found on a peer's game (none: about the session).</summary>
+    public event Action<Peer?, BotFinding> Found = delegate { };
+
+    /// <summary>How often each contract was checked (to see what the bots exercised).</summary>
+    public Dictionary<string, int> Checked { get; } = [];
+
+    private readonly Session _session;
+    private readonly List<Pending> _pending = [];
+    private readonly Dictionary<Peer, List<(Guid Target, Guid Source)>> _damage = [];
+    private readonly Dictionary<Peer, List<(Guid Unit, float Spent)>> _moves = [];
+    private readonly Dictionary<Guid, Candidate> _candidates = [];
+    private readonly HashSet<Guid> _cancelledCandidates = [];
+    private readonly Dictionary<Peer, Dictionary<IActiveAbilityFocus, TrackedFocus>> _foci = [];
+
+    /// <summary>
+    /// What the commanding peer looked like right before the command (commands are given one at a time).
+    /// </summary>
+    private Before? _before;
+
+    private sealed record Before(int LogIndex, Dictionary<Peer, int> DamageIndex, Dictionary<Peer, int> MoveIndex,
+        IList<Payment> Stockpile,
+        float Movement, int AttackActions, IList<Guid> Building);
+
+    private sealed record Pending(Peer Peer, AiCommand Command, Before Before);
+
+    private sealed record Candidate(Peer Peer, Guid Id, LowAgeCommon.Vector2Int Position, int Turn, Guid Builder,
+        IList<Payment> Paid);
+
+    private sealed record TrackedFocus(Actor Owner, Ability Ability, int LogIndex);
+
+    public CommandContracts(Session session, IReadOnlyList<AiController> controllers)
+    {
+        _session = session;
+        foreach (var (peer, controller) in session.Peers.Zip(controllers))
+        {
+            _damage[peer] = [];
+            _moves[peer] = [];
+            _foci[peer] = new Dictionary<IActiveAbilityFocus, TrackedFocus>(ReferenceEqualityComparer.Instance);
+            controller.Bot.Issuing += command => Issuing(peer, command);
+            controller.Bot.Issued += (command, result) => Issued(peer, command, result);
+            peer.Game.Entities.RawDamageDone += (target, source, _, _) =>
+                _damage[peer].Add((target.InstanceId, source.InstanceId));
+            peer.Game.Entities.UnitMoved += (unit, spent) => _moves[peer].Add((unit.InstanceId, spent));
+            peer.EventApplied += (applying, gameEvent, _) =>
+            {
+                if (gameEvent is PlanningPhaseEndedResponseEvent ended)
+                    CheckPlacements(applying, ended);
+            };
+        }
+    }
+
+    /// <summary>Checks the contracts of the commands given so far, once the session settled after them.</summary>
+    public void Verify()
+    {
+        foreach (var pending in _pending)
+        {
+            switch (pending.Command.Kind)
+            {
+                case "move":
+                    CheckMove(pending);
+                    break;
+                case "attack" or "attack ally":
+                    CheckAttack(pending);
+                    break;
+                case "research" or "instant" or "target" or "target tile" or "help" or "help abandoned" or "build"
+                    or "build retried":
+                    CheckQueued(pending);
+                    break;
+            }
+        }
+
+        _pending.Clear();
+        TrackFoci();
+    }
+
+    /// <summary>The peer's bot is about to give the command (called by the bots; tests may call it).</summary>
+    public void Issuing(Peer peer, AiCommand command)
+    {
+        var actor = command.Actor;
+        _before = new Before(_session.Log.Count, _damage.ToDictionary(pair => pair.Key, pair => pair.Value.Count),
+            _moves.ToDictionary(pair => pair.Key, pair => pair.Value.Count),
+            peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player).ToList(),
+            actor is Unit unit ? unit.Movement.CurrentAmount : 0,
+            actor is not null && command.AttackType is { } type ? AttackActions(actor, type) : 0,
+            command.Ability is Build build ? build.FocusQueue.Select(focus => focus.EntityToBuildId).ToList() : []);
+    }
+
+    /// <summary>The peer's bot gave the command (called by the bots; tests may call it).</summary>
+    public void Issued(Peer peer, AiCommand command, ValidationResult result)
+    {
+        var before = _before!;
+        _before = null;
+        if (result.IsValid is false)
+        {
+            Count("refusals have a message");
+            if (string.IsNullOrWhiteSpace(result.Message))
+                Found(peer, new BotFinding("Command: a refusal without a message", $"{command.Kind} command",
+                    $"refusal/{command.Kind}", $"the game refused a {command.Kind} command without saying why"));
+            return;
+        }
+
+        _pending.Add(new Pending(peer, command, before));
+        switch (command.Kind)
+        {
+            case "build" or "build retried":
+                CheckCandidate(peer, command, before);
+                break;
+            case "cancel own":
+                CheckCancelledCandidate(peer, command, before);
+                break;
+            case "stop building":
+                CheckStoppedBuilding(peer, command, before);
+                break;
+        }
+    }
+
+    private void CheckMove(Pending pending)
+    {
+        var (_, command, before) = pending;
+        var unitId = command.Actor!.InstanceId;
+        var destination = command.Destination!;
+        if (_session.Log.Skip(before.LogIndex).OfType<UnitMovedAlongPathEvent>()
+            .Any(moved => moved.EntityInstanceId == unitId) is false)
+        {
+            Found(pending.Peer, new BotFinding("Command: an accepted move never reached the game",
+                BotChecks.Describe(command.Actor), $"{unitId}/move",
+                $"the move to {destination.Position} was accepted, but no move event was relayed"));
+            return;
+        }
+
+        Count("moves end on their target with the path's cost spent");
+
+        // What the move cost, as the commanding peer's game spent it when it moved the unit along the path
+        var spentHere = _moves[pending.Peer].Skip(before.MoveIndex[pending.Peer])
+            .Where(move => move.Unit == unitId).Select(move => (float?)move.Spent).FirstOrDefault();
+        foreach (var peer in _session.Peers)
+        {
+            if (peer.Game.Entities.GetById(unitId) is not Unit unit || unit.Lifecycle.IsBeingDestroyed)
+                continue;
+
+            if (unit.PrimaryPosition.Equals(destination.Position) is false
+                || unit.IsOnHighGround != destination.IsHighGround)
+                Found(peer, new BotFinding("Command: a move didn't end on its target", BotChecks.Describe(unit),
+                    $"{unitId}/move target",
+                    $"it was sent to {destination.Position}{(destination.IsHighGround ? " (high ground)" : "")}"));
+
+            var moves = _moves[peer].Skip(before.MoveIndex[peer]).Where(move => move.Unit == unitId).ToList();
+            if (moves.Count != 1 || moves[0].Spent <= 0 || moves[0].Spent != spentHere
+                || Math.Abs(before.Movement - moves[0].Spent - unit.Movement.CurrentAmount) > 0.001f)
+                Found(peer, new BotFinding("Command: a move didn't spend the path's cost", BotChecks.Describe(unit),
+                    $"{unitId}/move cost",
+                    $"its movement went from {before.Movement} to {unit.Movement.CurrentAmount}; it moved " +
+                    $"{moves.Count} times, spending {string.Join(", ", moves.Select(move => move.Spent))} " +
+                    $"(the commanding peer spent {spentHere?.ToString() ?? "nothing"})"));
+        }
+    }
+
+    private void CheckAttack(Pending pending)
+    {
+        var (_, command, before) = pending;
+        var sourceId = command.Actor!.InstanceId;
+        var targetId = command.Target!.InstanceId;
+        if (_session.Log.Skip(before.LogIndex).OfType<EntityAttackedEvent>()
+            .Any(attack => attack.SourceId == sourceId && attack.TargetId == targetId) is false)
+        {
+            Found(pending.Peer, new BotFinding("Command: an accepted attack never reached the game",
+                BotChecks.Describe(command.Actor), $"{sourceId}/attack",
+                $"the attack on {BotChecks.Describe(command.Target)} was accepted, but no attack event was relayed"));
+            return;
+        }
+
+        Count("attacks land and use the attacker's action");
+        foreach (var peer in _session.Peers)
+        {
+            if (command.Target is Actor && _damage[peer].Skip(before.DamageIndex[peer])
+                    .Contains((targetId, sourceId)) is false)
+                Found(peer, new BotFinding("Command: an attack didn't land", BotChecks.Describe(command.Actor),
+                    $"{sourceId}/{targetId}/landed",
+                    $"its {command.AttackType} attack on {BotChecks.Describe(command.Target)} did no damage there " +
+                    "(not even intercepted)"));
+
+            if (peer.Game.Entities.GetById(sourceId) is not Actor source || source.Lifecycle.IsBeingDestroyed)
+                continue;
+
+            var actions = AttackActions(source, command.AttackType!);
+            if (actions != before.AttackActions - 1)
+                Found(peer, new BotFinding("Command: an attack didn't use the attacker's action",
+                    BotChecks.Describe(source), $"{sourceId}/attack action",
+                    $"{command.AttackType} attack actions went from {before.AttackActions} to {actions}"));
+        }
+    }
+
+    private void CheckQueued(Pending pending)
+    {
+        var (peer, command, before) = pending;
+        var owner = command.Actor!;
+        var ability = command.Ability!;
+        if (peer.Game.Entities.GetById(owner.InstanceId) is null || owner.Lifecycle.IsBeingDestroyed)
+            return;
+
+        Count("accepted abilities are queued (or executed)");
+        var executed = _session.Log.Skip(before.LogIndex).OfType<AbilityExecutionRequestedEvent>()
+            .Any(execution => execution.SourceActorId == owner.InstanceId
+                              && execution.AbilityId.Equals(ability.Blueprint.Id));
+        if (executed is false && BotChecks.Foci(ability).Any() is false)
+            Found(peer, new BotFinding("Command: an accepted ability wasn't queued", BotChecks.Describe(owner),
+                $"{owner.InstanceId}/{ability.Blueprint.Id}/queued",
+                $"{command.Kind} with {ability.Blueprint.Id} was accepted, but it has nothing queued and didn't " +
+                "execute"));
+    }
+
+    /// <summary>
+    /// Every focus queued on the peers' own actors is followed; one that leaves its queue must have been executed or
+    /// have a reason to be dropped.
+    /// </summary>
+    private void TrackFoci()
+    {
+        foreach (var peer in _session.Peers)
+        {
+            var game = peer.Game;
+            var tracked = _foci[peer];
+            var current = game.Entities.All.OfType<Actor>()
+                .Where(actor => actor.Player.Equals(peer.Player) && actor.Lifecycle.IsBeingDestroyed is false)
+                .SelectMany(actor => actor.Abilities.SelectMany(ability => BotChecks.Foci(ability)
+                    .Select(focus => (Focus: focus, Owner: actor, Ability: ability))))
+                .ToList();
+
+            foreach (var (focus, owner, ability) in current.Where(item => tracked.ContainsKey(item.Focus) is false))
+                tracked[focus] = new TrackedFocus(owner, ability, _session.Log.Count);
+
+            var queued = current.Select(item => item.Focus).ToHashSet(ReferenceEqualityComparer.Instance);
+            foreach (var (focus, item) in tracked.Where(pair => queued.Contains(pair.Key) is false).ToList())
+            {
+                tracked.Remove(focus);
+                Count($"queued activations leave only for a reason ({DroppedFor(game, focus, item) ?? "none"})");
+                if (DroppedFor(game, focus, item) is null)
+                    Found(peer, new BotFinding("Command: an ability's activation was dropped without executing",
+                        BotChecks.Describe(item.Owner), $"{item.Owner.InstanceId}/{item.Ability.Blueprint.Id}/dropped",
+                        $"a {focus.GetType().Name} of {item.Ability.Blueprint.Id} left its queue without being " +
+                        "executed, cancelled by its player, or losing its owner or target"));
+            }
+        }
+    }
+
+    /// <summary>Why the focus may have left its queue (null: no reason).</summary>
+    private string? DroppedFor(Game game, IActiveAbilityFocus focus, TrackedFocus item)
+    {
+        bool Gone(Guid id) => game.Entities.GetById(id) is not { Lifecycle.IsBeingDestroyed: false };
+
+        if (Gone(item.Owner.InstanceId))
+            return "its owner is gone";
+        if (_session.Log.OfType<AbilityExecutionRequestedEvent>().Any(execution
+                => execution.SourceActorId == item.Owner.InstanceId
+                   && execution.AbilityId.Equals(item.Ability.Blueprint.Id) && execution.Focus.Equals(focus)))
+            return "it was executed";
+        return focus switch
+        {
+            BuildFocus build when Gone(build.EntityToBuildId) || _cancelledCandidates.Contains(build.EntityToBuildId)
+                => "what it builds is gone",
+            TargetFocus { TargetEntity: { } target } when Gone(target) => "its target is gone",
+            _ when _stopped.Contains(item.Ability) => "its player stopped it",
+            _ => null
+        };
+    }
+
+    private readonly HashSet<Ability> _stopped = new(ReferenceEqualityComparer.Instance);
+
+    private void CheckCandidate(Peer peer, AiCommand command, Before before)
+    {
+        var entity = command.Target!;
+        var paid = Difference(before.Stockpile, peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player));
+        _candidates[entity.InstanceId] = new Candidate(peer, entity.InstanceId, entity.PrimaryPosition,
+            peer.Game.Turns.CurrentTurn, command.Actor!.InstanceId, paid);
+
+        Count("accepted placements are candidates");
+        if (entity.Lifecycle.IsCandidate is false || peer.Game.Entities.GetById(entity.InstanceId) is null)
+            Found(peer, new BotFinding("Command: an accepted placement isn't a candidate", BotChecks.Describe(entity),
+                $"{entity.InstanceId}/candidate", "its placement was accepted, but it isn't a candidate"));
+    }
+
+    /// <summary>
+    /// When the planning phase ends on a peer, every candidate the bots placed in it (and didn't cancel) is placed
+    /// where it stood, or cancelled for a conflict.
+    /// </summary>
+    private void CheckPlacements(Peer peer, PlanningPhaseEndedResponseEvent ended)
+    {
+        foreach (var candidate in _candidates.Values.Where(candidate => candidate.Turn == peer.Game.Turns.CurrentTurn
+                                                                        && _cancelledCandidates.Contains(candidate.Id)
+                                                                        is false))
+        {
+            var entity = peer.Game.Entities.GetById(candidate.Id);
+            if (ended.CancelledCandidateEntities.Contains(candidate.Id))
+            {
+                Count("placements cancelled for a conflict are gone");
+                if (entity is { Lifecycle.IsBeingDestroyed: false })
+                    Found(peer, new BotFinding("Command: a placement cancelled for a conflict is still there",
+                        BotChecks.Describe(entity), $"{candidate.Id}/conflict",
+                        "the server cancelled its placement, but it is still in the game"));
+                continue;
+            }
+
+            Count("placements are placed where they stood");
+            if (entity is null
+                || entity.Lifecycle.State is not (EntityLifecycleState.Placed or EntityLifecycleState.Completed)
+                || entity.PrimaryPosition.Equals(candidate.Position) is false)
+                Found(peer, new BotFinding("Command: a placement wasn't placed where it stood",
+                    entity is null ? $"placed entity {candidate.Id.ToString()[..8]}" : BotChecks.Describe(entity),
+                    $"{candidate.Id}/placed",
+                    $"it stood at {candidate.Position} as a candidate, but after the planning phase it is " +
+                    (entity is null ? "not in the game" : $"{entity.Lifecycle.State} at {entity.PrimaryPosition}")));
+        }
+    }
+
+    private void CheckCancelledCandidate(Peer peer, AiCommand command, Before before)
+    {
+        var entity = command.Target!;
+        _cancelledCandidates.Add(entity.InstanceId);
+        if (_candidates.TryGetValue(entity.InstanceId, out var candidate) is false)
+            return;
+
+        Count("cancelled candidates refund their payment");
+        var refunded = Difference(before.Stockpile, peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player));
+        var missing = Difference(refunded, candidate.Paid.Select(payment => new Payment(payment.Resource,
+            -payment.Amount)).ToList());
+        if (missing.Count > 0)
+            Found(peer, new BotFinding("Command: a cancel didn't refund the payment", BotChecks.Describe(entity),
+                $"{entity.InstanceId}/refund",
+                $"placing it paid {Describe(candidate.Paid, negate: true)}, cancelling it refunded " +
+                $"{Describe(refunded, negate: false)}"));
+
+        if (peer.Game.Entities.GetById(candidate.Builder) is Actor builder)
+            CheckActionBack(peer, builder, "cancelling its candidate");
+    }
+
+    private void CheckStoppedBuilding(Peer peer, AiCommand command, Before before)
+    {
+        var actor = command.Actor!;
+        var build = (Build)command.Ability!;
+        _stopped.Add(build);
+        foreach (var id in before.Building)
+            _cancelledCandidates.Add(id);
+
+        Count("stopped builds leave nothing queued and cost nothing");
+        if (build.FocusQueue.Count > 0 || actor.WorkingOn.Any(working => working.Ability.Equals(build)))
+            Found(peer, new BotFinding("Command: stopping a build left it queued", BotChecks.Describe(actor),
+                $"{actor.InstanceId}/{build.Blueprint.Id}/stopped",
+                $"it still has {build.FocusQueue.Count} queued and works on it: " +
+                $"{actor.WorkingOn.Any(working => working.Ability.Equals(build))}"));
+
+        var lost = Difference(before.Stockpile, peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player))
+            .Where(payment => payment.Amount < 0).ToList();
+        if (lost.Count > 0)
+            Found(peer, new BotFinding("Command: stopping a build cost resources", BotChecks.Describe(actor),
+                $"{actor.InstanceId}/{build.Blueprint.Id}/stop cost",
+                $"stopping it took {Describe(lost, negate: true)}"));
+
+        CheckActionBack(peer, actor, "stopping its build");
+    }
+
+    /// <summary>An actor that no longer works on an ability that took its action has its ability action back.</summary>
+    private void CheckActionBack(Peer peer, Actor actor, string after)
+    {
+        if (actor.Lifecycle.IsCompleted is false || actor.WorkingOn.Any(working => working.ConsumesAction)
+                                                 || actor.ActionEconomy.Config.MaxAbilitiesInPlanningPhase == 0
+                                                 || peer.Game.Turns.CurrentPhase.Equals(Data.TurnPhase.Planning)
+                                                 is false)
+            return;
+
+        Count("cancels give the action back");
+        if (actor.ActionEconomy.CanUseAbilityAction is false)
+            Found(peer, new BotFinding("Command: a cancel didn't give the action back", BotChecks.Describe(actor),
+                $"{actor.InstanceId}/action back",
+                $"after {after} it works on nothing that takes its action, but has no ability action"));
+    }
+
+    private void Count(string contract) => Checked[contract] = Checked.GetValueOrDefault(contract) + 1;
+
+    private static int AttackActions(Actor actor, Data.AttackType type) => type.Equals(Data.AttackType.Melee)
+        ? actor.ActionEconomy.MeleeAttackActions
+        : actor.ActionEconomy.RangedAttackActions;
+
+    /// <summary>
+    /// How much each resource changed from the first stockpile to the second (only those that changed).
+    /// </summary>
+    private static IList<Payment> Difference(IEnumerable<Payment> from, IEnumerable<Payment> to)
+    {
+        var amounts = new Dictionary<Data.ResourceId, int>();
+        foreach (var payment in from)
+            amounts[payment.Resource] = amounts.GetValueOrDefault(payment.Resource) - payment.Amount;
+        foreach (var payment in to)
+            amounts[payment.Resource] = amounts.GetValueOrDefault(payment.Resource) + payment.Amount;
+        return amounts.Where(pair => pair.Value != 0).Select(pair => new Payment(pair.Key, pair.Value)).ToList();
+    }
+
+    private static string Describe(IEnumerable<Payment> payments, bool negate)
+    {
+        var text = string.Join(", ", payments.Select(payment => $"{(negate ? -payment.Amount : payment.Amount)} " +
+                                                                 $"{payment.Resource}"));
+        return text.Length == 0 ? "nothing" : text;
+    }
+}

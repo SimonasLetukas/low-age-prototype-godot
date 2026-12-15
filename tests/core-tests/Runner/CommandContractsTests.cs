@@ -1,0 +1,267 @@
+using FluentAssertions;
+using LowAgeAI;
+using LowAgeRunner;
+using LowAgeTests.Core;
+using static LowAgeTests.Runner.GameplayTestBlueprint;
+
+namespace LowAgeTests.Runner;
+
+using Actor = LowAgeCore.Actor;
+using Build = LowAgeCore.Build;
+using Target = LowAgeCore.Target;
+using Unit = LowAgeCore.Unit;
+
+/// <summary>
+/// The command contracts the bot games check (<see cref="CommandContracts"/>): commands whose effect is broken on
+/// purpose (as if the game had done it wrong) are each found, and commands played correctly have no findings.
+/// </summary>
+public class CommandContractsTests
+{
+    private static Player A => CoreTestData.Revelators;
+    private static Player B => CoreTestData.Uee;
+
+    private readonly List<string> _found = [];
+
+    private (Session Session, CommandContracts Contracts) Start()
+    {
+        var session = Scenario([Leader, Fighter, Builder]).WithMap("""
+            s00.....
+            .00.....
+            ........
+            ........
+            .....11.
+            .....11.
+            """).Start();
+        var game = new BotGame(session, 1);
+        var contracts = new CommandContracts(session, game.Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        return (session, contracts);
+    }
+
+    /// <summary>Gives the command like a bot: the contracts see it before and after.</summary>
+    private static ValidationResult Give(CommandContracts contracts, Peer peer, AiCommand command,
+        Func<ValidationResult> give)
+    {
+        contracts.Issuing(peer, command);
+        var result = give();
+        contracts.Issued(peer, command, result);
+        return result;
+    }
+
+    [Fact]
+    public void CommandsPlayedCorrectly_ShouldHaveNoFindings()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var builder = Play.Own(peer, Builder);
+        var construct = (Build)builder.GetAbility(Construct)!;
+        var preview = peer.LocalPlayer.BeginPlacement(construct, Marker);
+        _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
+        Give(contracts, peer, new AiCommand("build") { Actor = builder, Ability = construct, Target = preview.Entity },
+            () => peer.LocalPlayer.ConfirmPlacement(preview)).IsValid.Should().BeTrue();
+        session.Run();
+        contracts.Verify();
+        Give(contracts, peer, new AiCommand("cancel own") { Actor = builder, Target = preview.Entity }, () =>
+        {
+            peer.LocalPlayer.CancelCandidate(preview.Entity);
+            return ValidationResult.Valid;
+        });
+
+        var fighter = (Unit)Play.Own(peer, Fighter);
+        Play.UntilInAction(session, fighter);
+        var destination = peer.LocalPlayer.GetMoveTargets(fighter)
+            .First(point => point.Position.Equals(fighter.PrimaryPosition) is false);
+        Give(contracts, peer, new AiCommand("move") { Actor = fighter, Destination = destination },
+            () => peer.LocalPlayer.RequestMove(fighter, destination)).IsValid.Should().BeTrue();
+        session.Run();
+        contracts.Verify();
+
+        _found.Should().BeEmpty();
+        contracts.Checked.Should().ContainKeys("accepted placements are candidates",
+            "cancelled candidates refund their payment", "moves end on their target with the path's cost spent");
+    }
+
+    [Fact]
+    public void ARefusalWithoutAMessage_AndCommandsThatNeverReachTheGame_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var fighter = (Unit)Play.Own(peer, Fighter);
+        var leader = Play.Own(peer, Leader);
+        var enemy = Play.EntityOf<Actor>(peer, B, Leader);
+
+        Give(contracts, peer, new AiCommand("move") { Actor = fighter }, () => ValidationResult.Invalid(""));
+        Give(contracts, peer, new AiCommand("move") { Actor = fighter, Destination = peer.LocalPlayer
+            .GetMoveTargets(fighter).First() }, () => ValidationResult.Valid); // accepted, but nothing requested
+        Give(contracts, peer,
+            new AiCommand("attack") { Actor = fighter, Target = enemy, AttackType = AttackType.Melee },
+            () => ValidationResult.Valid);
+        Give(contracts, peer,
+            new AiCommand("target") { Actor = leader, Ability = leader.GetAbility(Hex), Target = enemy },
+            () => ValidationResult.Valid);
+        session.Run();
+        contracts.Verify();
+
+        _found.Should().Contain([
+            "Command: a refusal without a message",
+            "Command: an accepted move never reached the game",
+            "Command: an accepted attack never reached the game",
+            "Command: an accepted ability wasn't queued"
+        ]);
+    }
+
+    [Fact]
+    public void AMoveThatEndsElsewhereOrSpendsTooMuch_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var fighter = (Unit)Play.Own(peer, Fighter);
+        Play.UntilInAction(session, fighter);
+        var destination = peer.LocalPlayer.GetMoveTargets(fighter)
+            .First(point => point.Position.Equals(fighter.PrimaryPosition) is false);
+
+        Give(contracts, peer, new AiCommand("move") { Actor = fighter, Destination = destination },
+            () => peer.LocalPlayer.RequestMove(fighter, destination));
+        session.Run();
+        ((Unit)Play.EntityOf<Actor>(session.Peer(B), A, Fighter)).PrimaryPosition = new LowAgeCommon.Vector2Int(7, 0);
+        fighter.Movement.Apply(Change.SubtractCurrent, 1);
+        contracts.Verify();
+
+        _found.Should().Contain(["Command: a move didn't end on its target",
+            "Command: a move didn't spend the path's cost"]);
+    }
+
+    [Fact]
+    public void AnAttackThatDoesntLandOrKeepsTheAction_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var fighter = Play.Own(peer, Fighter);
+        var enemy = Play.EntityOf<Actor>(peer, B, Leader);
+        Play.UntilInAction(session, fighter);
+
+        // The attack is relayed, but on B's game the attacker is gone (so it does nothing there)
+        session.Peer(B).Game.Entities.Remove(Play.EntityOf<Actor>(session.Peer(B), A, Fighter));
+        Give(contracts, peer,
+            new AiCommand("attack") { Actor = fighter, Target = enemy, AttackType = AttackType.Melee },
+            () =>
+            {
+                peer.Game.Notifications.Request(new EntityAttackedEvent
+                    { SourceId = fighter.InstanceId, TargetId = enemy.InstanceId, AttackType = AttackType.Melee });
+                return ValidationResult.Valid;
+            });
+        session.Run();
+        fighter.ActionEconomy.Restore(TurnPhase.Action); // as if it hadn't attacked
+        contracts.Verify();
+
+        _found.Should().Contain(["Command: an attack didn't land",
+            "Command: an attack didn't use the attacker's action"]);
+    }
+
+    [Fact]
+    public void AnActivationDroppedWithoutAReason_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var fighter = Play.Own(peer, Fighter);
+        var smite = (Target)fighter.GetAbility(Smite)!;
+        var enemy = Play.EntityOf<Actor>(peer, B, Leader);
+        Give(contracts, peer, new AiCommand("target") { Actor = fighter, Ability = smite, Target = enemy },
+            () => peer.LocalPlayer.UseTarget(smite, null, enemy)).IsValid.Should().BeTrue();
+        session.Run();
+        contracts.Verify();
+
+        smite.FocusQueue.Clear(); // neither executed nor cancelled
+        contracts.Verify();
+
+        _found.Should().Contain("Command: an ability's activation was dropped without executing");
+    }
+
+    [Fact]
+    public void BrokenPlacements_ShouldEachBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var builder = Play.Own(peer, Builder);
+        var construct = (Build)builder.GetAbility(Construct)!;
+
+        // Accepted, but what it names isn't a candidate
+        Give(contracts, peer, new AiCommand("build") { Actor = builder, Ability = construct, Target = builder },
+            () => ValidationResult.Valid);
+        // A candidate that ends up elsewhere on A's game when the planning phase ends
+        Place(contracts, peer, construct, builder).PrimaryPosition += new LowAgeCommon.Vector2Int(0, 1);
+        session.Run();
+        contracts.Verify();
+        session.OnDivergence = _ => { }; // the moved candidate makes the peers differ, on purpose
+        Play.EndPlanningPhase(session);
+
+        _found.Should().Contain(["Command: an accepted placement isn't a candidate",
+            "Command: a placement wasn't placed where it stood"]);
+    }
+
+    [Fact]
+    public void ACancelWithoutRefund_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var builder = Play.Own(peer, Builder);
+        var construct = (Build)builder.GetAbility(Construct)!;
+        var candidate = Place(contracts, peer, construct, builder);
+
+        construct.FocusQueue.Clear(); // so cancelling refunds nothing
+        Cancel(contracts, peer, builder, candidate, afterwards: () => { });
+
+        _found.Should().Contain("Command: a cancel didn't refund the payment");
+    }
+
+    [Fact]
+    public void ACancelThatKeepsTheAction_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var builder = Play.Own(peer, Builder);
+        var construct = (Build)builder.GetAbility(Construct)!;
+        var candidate = Place(contracts, peer, construct, builder);
+
+        Cancel(contracts, peer, builder, candidate, afterwards: () => builder.ActionEconomy.UsedAbilityAction());
+
+        _found.Should().Contain("Command: a cancel didn't give the action back");
+    }
+
+    [Fact]
+    public void StoppingABuildThatStaysQueuedAndCosts_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var builder = Play.Own(peer, Builder);
+        var construct = (Build)builder.GetAbility(Construct)!;
+        Place(contracts, peer, construct, builder);
+
+        Give(contracts, peer, new AiCommand("stop building") { Actor = builder, Ability = construct }, () =>
+        {
+            peer.Game.Resources.RequestPayment(A, [new LowAgeData.Payment(Material, 1)], false);
+            return ValidationResult.Valid; // without cancelling anything
+        });
+
+        _found.Should().Contain(["Command: stopping a build left it queued",
+            "Command: stopping a build cost resources"]);
+    }
+
+    private static LowAgeCore.Entity Place(CommandContracts contracts, Peer peer, Build construct, Actor builder)
+    {
+        var preview = peer.LocalPlayer.BeginPlacement(construct, Marker);
+        preview.PlacementArea.Any(tile => preview.MoveTo(tile.Position)).Should().BeTrue();
+        Give(contracts, peer, new AiCommand("build") { Actor = builder, Ability = construct, Target = preview.Entity },
+            () => peer.LocalPlayer.ConfirmPlacement(preview)).IsValid.Should().BeTrue();
+        return preview.Entity;
+    }
+
+    private static void Cancel(CommandContracts contracts, Peer peer, Actor builder, LowAgeCore.Entity candidate,
+        Action afterwards) => Give(contracts, peer, new AiCommand("cancel own") { Actor = builder, Target = candidate },
+        () =>
+        {
+            peer.LocalPlayer.CancelCandidate(candidate);
+            afterwards();
+            return ValidationResult.Valid;
+        });
+}

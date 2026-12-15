@@ -28,6 +28,12 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
     /// <summary>Commands the game refused, by kind and message (to see what the bot runs into).</summary>
     public Dictionary<string, Dictionary<string, int>> Refused { get; } = [];
 
+    /// <summary>The bot is about to give a command (e.g. to note the state before it).</summary>
+    public event Action<AiCommand> Issuing = delegate { };
+
+    /// <summary>The bot gave a command, which the game accepted or refused (with its message).</summary>
+    public event Action<AiCommand, ValidationResult> Issued = delegate { };
+
     /// <summary>
     /// The planning phase: some of the player's actors (complete or not) use one or more planning abilities (build,
     /// research, target, instant), help building, stop building or are cancelled; then the player ends the phase.
@@ -47,7 +53,8 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
             {
                 if (Chance(Weights.StopBuilding))
                 {
-                    Count(Player.CancelActivations(build), "stop building");
+                    Issue(new AiCommand("stop building") { Actor = actor, Ability = build },
+                        () => Player.CancelActivations(build));
                     yield return AiStep.Wait;
                 }
             }
@@ -63,8 +70,11 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
             if (Chance(Weights.CancelOwnProgress) is false)
                 continue;
 
-            Player.CancelCandidate(candidate);
-            Count(ValidationResult.Valid, "cancel own");
+            Issue(new AiCommand("cancel own") { Actor = candidate, Target = candidate }, () =>
+            {
+                Player.CancelCandidate(candidate);
+                return ValidationResult.Valid;
+            });
             yield return AiStep.Wait;
         }
 
@@ -122,7 +132,7 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
         else
             target = Pick(targets);
 
-        Count(Player.RequestMove(unit, target), "move");
+        Issue(new AiCommand("move") { Actor = unit, Destination = target }, () => Player.RequestMove(unit, target));
         yield return AiStep.Wait;
     }
 
@@ -136,8 +146,10 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
                                                                && entity.Lifecycle.IsCandidate is false).ToList();
                 if (allies.Count > 0)
                 {
-                    Count(Player.RequestAttack(actor, Pick(allies), Pick([Data.AttackType.Melee,
-                        Data.AttackType.Ranged])), "attack ally");
+                    var ally = Pick(allies);
+                    var allyType = Pick([Data.AttackType.Melee, Data.AttackType.Ranged]);
+                    Issue(new AiCommand("attack ally") { Actor = actor, Target = ally, AttackType = allyType },
+                        () => Player.RequestAttack(actor, ally, allyType));
                     yield return AiStep.Wait;
                 }
             }
@@ -151,7 +163,8 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
                 yield break;
 
             var (enemy, type) = Pick(options);
-            Count(Player.RequestAttack(actor, enemy, type), "attack");
+            Issue(new AiCommand("attack") { Actor = actor, Target = enemy, AttackType = type },
+                () => Player.RequestAttack(actor, enemy, type));
             yield return AiStep.Wait;
         }
     }
@@ -184,13 +197,18 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
             case Research research:
                 var researchable = research.Selection.Where(item => research.IsSelectable(item.Name)).ToList();
                 if (researchable.Count > 0)
-                    Count(Player.Research(research, Pick(researchable).Name), "research");
+                {
+                    var item = Pick(researchable).Name;
+                    Issue(new AiCommand("research") { Actor = research.Owner, Ability = research },
+                        () => Player.Research(research, item));
+                }
                 break;
             case Target target:
                 UseTarget(target);
                 break;
             case Instant instant:
-                Count(Player.UseInstant(instant), "instant");
+                Issue(new AiCommand("instant") { Actor = instant.Owner, Ability = instant },
+                    () => Player.UseInstant(instant));
                 break;
             // Passives aren't used; toggles aren't implemented by the core yet (their rules throw)
         }
@@ -207,8 +225,8 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
                 var tile = map.Grid.GetTile(new Vector2Int(random.Next(map.Size.X), random.Next(map.Size.Y)), false);
                 if (tile is null)
                     continue;
-                result = Player.UseTarget(target, tile, null);
-                Count(result, "target tile");
+                result = Issue(new AiCommand("target tile") { Actor = target.Owner, Ability = target, Tile = tile },
+                    () => Player.UseTarget(target, tile, null));
             }
             else
             {
@@ -217,8 +235,9 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
                     .ToList();
                 if (candidates.Count == 0)
                     continue;
-                result = Player.UseTarget(target, null, Pick(candidates));
-                Count(result, "target");
+                var entity = Pick(candidates);
+                result = Issue(new AiCommand("target") { Actor = target.Owner, Ability = target, Target = entity },
+                    () => Player.UseTarget(target, null, entity));
             }
 
             if (result.IsValid)
@@ -235,13 +254,17 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
         var abandoned = beingBuilt.Where(entity => entity.CreationProgress is { Helpers.Count: 0 }).ToList();
         if (abandoned.Count > 0 && Chance(Weights.HelpWithoutHelpers))
         {
-            Count(Player.HelpBuild(build, Pick(abandoned)), "help abandoned");
+            var entity = Pick(abandoned);
+            Issue(new AiCommand("help abandoned") { Actor = build.Owner, Ability = build, Target = entity },
+                () => Player.HelpBuild(build, entity));
             return;
         }
 
         if (beingBuilt.Count > 0 && Chance(Weights.Help))
         {
-            Count(Player.HelpBuild(build, Pick(beingBuilt)), "help");
+            var entity = Pick(beingBuilt);
+            Issue(new AiCommand("help") { Actor = build.Owner, Ability = build, Target = entity },
+                () => Player.HelpBuild(build, entity));
             return;
         }
 
@@ -261,8 +284,9 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
             if (tiles.Any(tile => preview.MoveTo(tile.Position)) is false || Chance(Weights.ConfirmPlacement) is false)
                 continue;
 
-            var result = Player.ConfirmPlacement(preview);
-            Count(result, attempt == 0 ? "build" : "build retried");
+            var command = new AiCommand(attempt == 0 ? "build" : "build retried")
+                { Actor = build.Owner, Ability = build, Target = preview.Entity };
+            var result = Issue(command, () => Player.ConfirmPlacement(preview));
             if (result.IsValid)
                 return;
         }
@@ -308,6 +332,16 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
     private bool Chance(double probability) => random.NextDouble() < probability;
 
     private T Pick<T>(IList<T> items) => items[random.Next(items.Count)];
+
+    /// <summary>Gives the command (telling who listens before and after) and counts its result.</summary>
+    private ValidationResult Issue(AiCommand command, Func<ValidationResult> give)
+    {
+        Issuing(command);
+        var result = give();
+        Issued(command, result);
+        Count(result, command.Kind);
+        return result;
+    }
 
     private void Count(ValidationResult result, string kind)
     {

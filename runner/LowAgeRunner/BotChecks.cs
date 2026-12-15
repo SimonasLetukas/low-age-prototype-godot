@@ -415,7 +415,7 @@ public sealed class BotChecks(Game game)
     }
 
     /// <summary>The ability's queued foci (none for abilities without a queue, like passives).</summary>
-    private static IEnumerable<IActiveAbilityFocus> Foci(Ability ability) => ability switch
+    public static IEnumerable<IActiveAbilityFocus> Foci(Ability ability) => ability switch
     {
         Build build => build.FocusQueue,
         Research research => research.FocusQueue,

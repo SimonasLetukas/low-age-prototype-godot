@@ -16,6 +16,9 @@ public sealed class BotGame
 
     public int Seed { get; }
 
+    /// <summary>Runs after each session run (e.g. checks of what was just played).</summary>
+    private Action _afterRun = () => { };
+
     public BotGame(Session session, int seed, BotWeights? weights = null)
     {
         Session = session;
@@ -43,7 +46,7 @@ public sealed class BotGame
                 // Each player plans in turn (peer order), then the session runs on into the action phase
                 foreach (var controller in Controllers)
                     Decide(controller);
-                Session.Run();
+                Run();
                 if (game.Turns.CurrentTurn >= maximumTurns)
                     return game.Turns.CurrentTurn;
                 continue;
@@ -54,10 +57,17 @@ public sealed class BotGame
             foreach (var controller in Controllers)
                 if (Decide(controller))
                     break;
-            Session.Run();
+            Run();
         }
 
         throw new InvalidOperationException("The bot game made no progress.");
+    }
+
+    /// <summary>Runs the session until nothing is pending, then what follows each run.</summary>
+    private void Run()
+    {
+        Session.Run();
+        _afterRun();
     }
 
     /// <summary>
@@ -70,7 +80,7 @@ public sealed class BotGame
         var tick = controller.Tick();
         while (tick is AiTick.Continues)
         {
-            Session.Run();
+            Run();
             tick = controller.Tick();
         }
 
@@ -102,6 +112,11 @@ public sealed class BotGame
                         Where(applying, $"after event {count} ({gameEvent.GetType().Name})"));
             };
         }
+
+        var contracts = new CommandContracts(Session, Controllers);
+        contracts.Found += (peer, finding) => report.Add(Seed, finding.Kind, finding.Subject, finding.SubjectId,
+            finding.Detail, Where(peer ?? Session.Peers[0], $"after event {(peer ?? Session.Peers[0]).AppliedCount}"));
+        _afterRun = contracts.Verify;
 
         Session.OnDivergence = divergence =>
         {
@@ -164,6 +179,7 @@ public sealed class BotGame
                 exception.Message, Where(first, "at the end"));
         }
 
+        report.AddChecks(contracts.Checked);
         var defeated = first.Game.Players.Where(player => first.Game.Defeat.IsDefeated(player))
             .Select(player => $"player {player.StableId} ({player.Faction}) lost").ToList();
         report.AddGame(new BotReport.GameRow(Seed, group, delivery, weightsLabel, turn, ended,
