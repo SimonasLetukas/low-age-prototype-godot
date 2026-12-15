@@ -410,14 +410,21 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
 5. ✔ **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no
    exceptions, peers consistent, own save replays to the same shared state, games progress, reach combat and end).
    It skips abilities the core doesn't implement yet (`Toggle`, e.g. Barricade's *Decompose*, throws).
-   Built: `LowAgeRunner.Bot` (one per peer, its own seeded `System.Random`: player input, not rules) plans with
-   random planning abilities (builds on valid tiles, research, targets, instants, helping builds) and acts by
-   attacking what it can, moving toward the nearest seen enemy (otherwise toward the mirror of its own start, where
-   the enemy starts) and sometimes using an action ability; `BotGame` drives a session until the game is over or a
-   turn limit, stopping at a sync point. `BotGames` (in `dotnet test`, ~30 s): 8 seeded games of 30 turns, half
-   with shuffled delivery, each checked for progress, combat, consistent peers and its save replaying to the same
-   shared state from every perspective, and some games must end. A one-off soak of 40 more games (40 turns, half
-   shuffled) found no exceptions or divergence; 6 ended (UEE won all ended games so far).
+   Built: `LowAgeRunner.Bot` (one per peer, its own seeded `System.Random`: player input, not rules), every decision
+   a probability in `BotWeights`:
+   - planning: actors (complete or not) try one or more abilities (builds on valid tiles, retried on another tile
+     or rotation, research, targets on seen entities or random tiles, instants), help builds (more likely when
+     nobody builds them), stop building, and cancel candidates they placed;
+   - action: attack or not, use an ability before or after moving, move toward the nearest seen enemy (or the
+     mirror of its own start, where the enemy starts), next to an enemy, anywhere, or not at all, and rarely try to
+     attack an ally.
+   `BotWeights.Vary` multiplies each probability's odds by a random factor (never reaching 0 or 1), for groups of
+   games with other behaviour. `BotGame` drives a session until the game is over or a turn limit, stopping at a
+   sync point. `BotGames` (in `dotnet test`, ~35 s): 8 seeded games of 30 turns, half with shuffled delivery, the
+   first half with the default weights and the rest each with its own varied weights; each is checked for progress,
+   combat, consistent peers and its save replaying to the same shared state from every perspective, and some games
+   must end. Soaks so far (90 games, default and varied weights) found no exceptions or divergence; a placed entity
+   being built has no player command to cancel it (only candidates can be cancelled).
 6. **Retire the save replay tools** once 4 and 5 cover the gameplay (decision 4): remove `tools/save-replay`, the
    baselines and the headless `SaveReplay` scenarios that only bridged the transition.
 

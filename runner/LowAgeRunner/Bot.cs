@@ -1,34 +1,139 @@
+using System.Reflection;
 using LowAgeCommon;
 
 namespace LowAgeRunner;
 
 /// <summary>
+/// How likely the bot is to make each decision (each a probability between 0 and 1, never 0 or 1). A choice among
+/// several options is a chain of probabilities: the first option's, then the next one's if the first wasn't taken.
+/// </summary>
+public sealed record BotWeights
+{
+    // Planning phase
+    /// <summary>An own actor (complete or not) is used in the planning phase at all.</summary>
+    public double UseActor { get; init; } = 0.6;
+    /// <summary>After using an ability, the actor tries another one (up to <see cref="MaximumAbilities"/>).</summary>
+    public double AnotherAbility { get; init; } = 0.35;
+    /// <summary>A candidate the player placed this planning phase is cancelled again.</summary>
+    public double CancelOwnProgress { get; init; } = 0.05;
+
+    // Building
+    /// <summary>A builder helps building something of the player's (instead of placing something new).</summary>
+    public double Help { get; init; } = 0.25;
+    /// <summary>A builder helps building something nobody builds anymore (checked first).</summary>
+    public double HelpWithoutHelpers { get; init; } = 0.6;
+    /// <summary>A builder working on something stops (cancels its build).</summary>
+    public double StopBuilding { get; init; } = 0.05;
+    /// <summary>A placement is confirmed once a valid tile is found.</summary>
+    public double ConfirmPlacement { get; init; } = 0.9;
+    /// <summary>The preview is rotated before confirming.</summary>
+    public double Rotate { get; init; } = 0.4;
+    /// <summary>After a failed placement, another tile (and rotation) is tried instead of cancelling it.</summary>
+    public double RetryPlacement { get; init; } = 0.4;
+
+    // Targeting
+    /// <summary>A targeted ability targets a random tile instead of a seen entity.</summary>
+    public double TargetTile { get; init; } = 0.25;
+
+    // Action phase
+    /// <summary>The actor attacks a valid target when it has one (each attack it could make).</summary>
+    public double Attack { get; init; } = 0.75;
+    /// <summary>The actor tries to attack an entity of its own team (usually refused).</summary>
+    public double AttackAlly { get; init; } = 0.02;
+    /// <summary>The actor uses an action ability before moving (otherwise maybe after).</summary>
+    public double AbilityBeforeMove { get; init; } = 0.25;
+    /// <summary>The actor uses an action ability after moving.</summary>
+    public double AbilityAfterMove { get; init; } = 0.35;
+    /// <summary>A unit moves at all.</summary>
+    public double Move { get; init; } = 0.85;
+    /// <summary>A moving unit heads as close as it can to the nearest seen enemy (or where the enemy started).</summary>
+    public double MoveToward { get; init; } = 0.6;
+    /// <summary>Otherwise, it moves to a random tile next to a seen enemy (if it can reach one).</summary>
+    public double MoveNextTo { get; init; } = 0.4;
+    // Otherwise it moves to a random reachable tile.
+
+    /// <summary>Abilities an actor tries in one go at most.</summary>
+    public int MaximumAbilities { get; init; } = 3;
+
+    public static BotWeights Default { get; } = new();
+
+    /// <summary>
+    /// These weights, each varied at random: its odds (p / (1 − p)) multiplied by a factor between 1/spread and spread,
+    /// so a probability never reaches 0 or 1.
+    /// </summary>
+    public BotWeights Vary(Random random, double spread = 3)
+    {
+        var varied = this with { };
+        foreach (var property in Probabilities)
+        {
+            var p = (double)property.GetValue(this)!;
+            var factor = Math.Exp((random.NextDouble() * 2 - 1) * Math.Log(spread));
+            var odds = p / (1 - p) * factor;
+            property.SetValue(varied, odds / (1 + odds));
+        }
+
+        return varied;
+    }
+
+    public override string ToString() => string.Join(", ", Probabilities
+        .Select(property => $"{property.Name} {(double)property.GetValue(this)!:0.###}"));
+
+    private static IEnumerable<PropertyInfo> Probabilities => typeof(BotWeights)
+        .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+        .Where(property => property.PropertyType == typeof(double));
+}
+
+/// <summary>
 /// Plays one peer's player at random, through the peer's <see cref="LocalPlayer"/> only: commands a human could issue
 /// (their own entities, what they see, their turn). Refused commands are fine (a human tries things too); what it
-/// looks for is exceptions and peers drifting apart. Its random choices are the player's input, not game rules.
+/// looks for is exceptions and peers drifting apart. Its random choices are the player's input, not game rules; how
+/// likely each choice is comes from its <see cref="BotWeights"/>.
 /// </summary>
-public sealed class Bot(Session session, Peer peer, Random random)
+public sealed class Bot(Session session, Peer peer, Random random, BotWeights? weights = null)
 {
     private LocalPlayer Player => peer.LocalPlayer;
     private Game Game => peer.Game;
+
+    public BotWeights Weights { get; } = weights ?? BotWeights.Default;
 
     /// <summary>Commands the bot issued that the game accepted, by kind.</summary>
     public Dictionary<string, int> Accepted { get; } = [];
 
     /// <summary>
-    /// The planning phase: some of the player's actors use a planning ability (build, research, target, instant) or
-    /// help building; then the player ends the phase.
+    /// The planning phase: some of the player's actors (complete or not) use one or more planning abilities (build,
+    /// research, target, instant), help building, stop building or are cancelled; then the player ends the phase.
     /// </summary>
     public void PlanPlanningPhase()
     {
-        foreach (var actor in OwnActors().Where(_ => random.NextDouble() < 0.6))
+        foreach (var actor in OwnActors().Where(_ => Chance(Weights.UseActor)))
         {
-            var abilities = actor.Abilities.Where(ability => ability.Disabled is false && Player.CanUse(ability))
-                .ToList();
-            if (abilities.Count == 0)
+            if (actor.Lifecycle.IsCompleted is false)
+            {
+                UseAbilities(actor); // usually refused: it isn't complete
+                continue;
+            }
+
+            foreach (var build in actor.Abilities.OfType<Build>().Where(build => build.FocusQueue.Any()))
+            {
+                if (Chance(Weights.StopBuilding))
+                {
+                    Count(Player.CancelActivations(build), "stop building");
+                    session.Run();
+                }
+            }
+
+            UseAbilities(actor);
+        }
+
+        // Only a candidate (placed this planning phase) can be cancelled by its player: a placed entity being built has
+        // no such command
+        foreach (var candidate in OwnActors().Where(actor => actor.Lifecycle.IsCandidate))
+        {
+            if (Chance(Weights.CancelOwnProgress) is false)
                 continue;
 
-            Use(abilities[random.Next(abilities.Count)]);
+            Player.CancelCandidate(candidate);
+            Count(ValidationResult.Valid, "cancel own");
             session.Run();
         }
 
@@ -36,63 +141,100 @@ public sealed class Bot(Session session, Peer peer, Random random)
     }
 
     /// <summary>
-    /// The player's actor in action: attacks what it can, moves (toward the nearest enemy it sees, otherwise toward
-    /// where the enemy started: the map's mirror of its own start, like a player knows the map; or at random), sometimes
-    /// uses an action ability, then ends its action.
+    /// The player's actor in action: maybe attacks, maybe uses an action ability, maybe moves (toward an enemy, next to
+    /// one, anywhere or not at all), maybe attacks or uses an ability again, then ends its action.
     /// </summary>
     public void Act(Actor actor)
     {
         AttackWhatItCan(actor);
+        if (Chance(Weights.AbilityBeforeMove))
+            UseAbilities(actor);
 
-        if (actor is Unit unit && unit.ActionEconomy.CanMove)
+        if (actor is Unit unit && unit.ActionEconomy.CanMove && Chance(Weights.Move))
         {
-            var targets = Game.Movement.GetMoveTargets(unit)
-                .Where(point => point.Position.Equals(unit.PrimaryPosition) is false)
-                .ToList();
-            if (targets.Count > 0)
-            {
-                var goal = NearestEnemy(unit)?.PrimaryPosition ?? EnemyStart();
-                var target = random.NextDouble() < 0.8
-                    ? targets.MinBy(point => Distance(point.Position, goal))!
-                    : targets[random.Next(targets.Count)];
-                Count(Player.RequestMove(unit, target), "move");
-                session.Run();
-            }
-
+            Move(unit);
             AttackWhatItCan(actor);
         }
 
-        if (random.NextDouble() < 0.5)
-        {
-            var abilities = actor.Abilities.Where(ability => ability.Disabled is false && Player.CanUse(ability))
-                .ToList();
-            if (abilities.Count > 0)
-            {
-                Use(abilities[random.Next(abilities.Count)]);
-                session.Run();
-            }
-        }
+        if (Exists(actor) && Chance(Weights.AbilityAfterMove))
+            UseAbilities(actor);
 
         Player.EndTurn();
     }
 
+    private void Move(Unit unit)
+    {
+        var targets = Game.Movement.GetMoveTargets(unit)
+            .Where(point => point.Position.Equals(unit.PrimaryPosition) is false)
+            .ToList();
+        if (targets.Count == 0)
+            return;
+
+        var nearest = NearestEnemy(unit);
+        var nextToEnemy = nearest is null
+            ? []
+            : targets.Where(point => nearest.OccupyingPositions.Any(position => IsNextTo(point.Position, position)))
+                .ToList();
+        MultipurposePathfinding.Point target;
+        if (Chance(Weights.MoveToward))
+        {
+            var goal = nearest?.PrimaryPosition ?? EnemyStart();
+            target = targets.MinBy(point => Distance(point.Position, goal))!;
+        }
+        else if (nextToEnemy.Count > 0 && Chance(Weights.MoveNextTo))
+            target = Pick(nextToEnemy);
+        else
+            target = Pick(targets);
+
+        Count(Player.RequestMove(unit, target), "move");
+        session.Run();
+    }
+
     private void AttackWhatItCan(Actor actor)
     {
-        for (var attack = 0; attack < 3; attack++)
+        for (var attack = 0; attack < 3 && Exists(actor); attack++)
         {
+            if (Chance(Weights.AttackAlly))
+            {
+                var allies = Game.Entities.All.Where(entity => entity.Equals(actor) is false && Player.Owns(entity)
+                                                               && entity.Lifecycle.IsCandidate is false).ToList();
+                if (allies.Count > 0)
+                {
+                    Count(Player.RequestAttack(actor, Pick(allies), Pick([Data.AttackType.Melee,
+                        Data.AttackType.Ranged])), "attack ally");
+                    session.Run();
+                }
+            }
+
             var options = Enemies()
                 .SelectMany(enemy => new[] { Data.AttackType.Melee, Data.AttackType.Ranged }
                     .Select(type => (Enemy: enemy, Type: type)))
                 .Where(option => Player.ValidateAttack(actor, option.Enemy, option.Type).IsValid)
                 .ToList();
-            if (options.Count == 0)
+            if (options.Count == 0 || Chance(Weights.Attack) is false)
                 return;
 
-            var (enemy, type) = options[random.Next(options.Count)];
+            var (enemy, type) = Pick(options);
             Count(Player.RequestAttack(actor, enemy, type), "attack");
             session.Run();
-            if (actor.Lifecycle.IsBeingDestroyed || Game.Entities.GetById(actor.InstanceId) is null)
+        }
+    }
+
+    /// <summary>Tries one ability of the actor, then maybe more (some don't take an action).</summary>
+    private void UseAbilities(Actor actor)
+    {
+        for (var used = 0; used < Weights.MaximumAbilities && Exists(actor); used++)
+        {
+            if (used > 0 && Chance(Weights.AnotherAbility) is false)
                 return;
+
+            var abilities = actor.Abilities.Where(ability => ability.Disabled is false && Player.CanUse(ability))
+                .ToList();
+            if (abilities.Count == 0)
+                return;
+
+            Use(Pick(abilities));
+            session.Run();
         }
     }
 
@@ -106,20 +248,10 @@ public sealed class Bot(Session session, Peer peer, Random random)
             case Research research:
                 var researchable = research.Selection.Where(item => research.IsSelectable(item.Name)).ToList();
                 if (researchable.Count > 0)
-                    Count(Player.Research(research, researchable[random.Next(researchable.Count)].Name), "research");
+                    Count(Player.Research(research, Pick(researchable).Name), "research");
                 break;
             case Target target:
-                var candidates = Game.Entities.All.Where(entity => Player.Sees(entity)
-                                                                    && entity.Lifecycle.IsCandidate is false)
-                    .ToList();
-                for (var attempt = 0; attempt < 5 && candidates.Count > 0; attempt++)
-                {
-                    var result = Player.UseTarget(target, null, candidates[random.Next(candidates.Count)]);
-                    Count(result, "target");
-                    if (result.IsValid)
-                        break;
-                }
-
+                UseTarget(target);
                 break;
             case Instant instant:
                 Count(Player.UseInstant(instant), "instant");
@@ -128,16 +260,52 @@ public sealed class Bot(Session session, Peer peer, Random random)
         }
     }
 
+    private void UseTarget(Target target)
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            ValidationResult result;
+            if (Chance(Weights.TargetTile))
+            {
+                var map = Game.Map!;
+                var tile = map.Grid.GetTile(new Vector2Int(random.Next(map.Size.X), random.Next(map.Size.Y)), false);
+                if (tile is null)
+                    continue;
+                result = Player.UseTarget(target, tile, null);
+                Count(result, "target tile");
+            }
+            else
+            {
+                var candidates = Game.Entities.All.Where(entity => Player.Sees(entity)
+                                                                    && entity.Lifecycle.IsCandidate is false)
+                    .ToList();
+                if (candidates.Count == 0)
+                    continue;
+                result = Player.UseTarget(target, null, Pick(candidates));
+                Count(result, "target");
+            }
+
+            if (result.IsValid)
+                return;
+        }
+    }
+
     private void UseBuild(Build build)
     {
-        // Help building something of the player's that is being built, sometimes
         var beingBuilt = Game.Entities.All
             .Where(entity => Player.Owns(entity) && entity.Lifecycle.State is EntityLifecycleState.Placed
                              && build.Selection.Any(item => item.Name.Equals(entity.Blueprint.Id)))
             .ToList();
-        if (beingBuilt.Count > 0 && random.NextDouble() < 0.3)
+        var abandoned = beingBuilt.Where(entity => entity.CreationProgress is { Helpers.Count: 0 }).ToList();
+        if (abandoned.Count > 0 && Chance(Weights.HelpWithoutHelpers))
         {
-            Count(Player.HelpBuild(build, beingBuilt[random.Next(beingBuilt.Count)]), "help");
+            Count(Player.HelpBuild(build, Pick(abandoned)), "help abandoned");
+            return;
+        }
+
+        if (beingBuilt.Count > 0 && Chance(Weights.Help))
+        {
+            Count(Player.HelpBuild(build, Pick(beingBuilt)), "help");
             return;
         }
 
@@ -145,27 +313,32 @@ public sealed class Bot(Session session, Peer peer, Random random)
         if (selectable.Count == 0)
             return;
 
-        var preview = Player.BeginPlacement(build, selectable[random.Next(selectable.Count)].Name);
-        var tiles = preview.PlacementArea.OrderBy(_ => random.Next()).Take(15).ToList();
-        if (tiles.Any(tile => preview.MoveTo(tile.Position)) && random.NextDouble() < 0.9)
+        var preview = Player.BeginPlacement(build, Pick(selectable).Name);
+        for (var attempt = 0; attempt < 4; attempt++)
         {
-            if (random.NextDouble() < 0.5)
+            if (attempt > 0 && Chance(Weights.RetryPlacement) is false)
+                break;
+
+            if (Chance(Weights.Rotate))
                 preview.Rotate();
-            if (preview.DetermineValidity())
-            {
-                var result = Player.ConfirmPlacement(preview);
-                Count(result, "build");
-                if (result.IsValid)
-                    return;
-            }
+            var tiles = preview.PlacementArea.OrderBy(_ => random.Next()).Take(15).ToList();
+            if (tiles.Any(tile => preview.MoveTo(tile.Position)) is false || Chance(Weights.ConfirmPlacement) is false)
+                continue;
+
+            var result = Player.ConfirmPlacement(preview);
+            Count(result, attempt == 0 ? "build" : "build retried");
+            if (result.IsValid)
+                return;
         }
 
         if (preview.Entity.Lifecycle.State is EntityLifecycleState.InPlacement)
             Player.CancelPlacement(preview);
     }
 
+    /// <summary>The player's actors, complete or not (candidates and entities being built too).</summary>
     private IEnumerable<Actor> OwnActors() => Game.Entities.All.OfType<Actor>()
-        .Where(actor => Player.Owns(actor) && actor.Lifecycle.IsCompleted && actor.Lifecycle.IsBeingDestroyed is false)
+        .Where(actor => Player.Owns(actor) && actor.Lifecycle.State is not EntityLifecycleState.InPlacement
+                                           && actor.Lifecycle.IsBeingDestroyed is false)
         .ToList();
 
     private IList<Entity> Enemies() => Game.Entities.All
@@ -175,6 +348,9 @@ public sealed class Bot(Session session, Peer peer, Random random)
 
     private Entity? NearestEnemy(Unit unit) => Enemies().MinBy(enemy => Distance(enemy.PrimaryPosition,
         unit.PrimaryPosition));
+
+    private bool Exists(Actor actor) => actor.Lifecycle.IsBeingDestroyed is false
+                                        && Game.Entities.GetById(actor.InstanceId) is not null;
 
     /// <summary>Where the enemy started, as far as a player can tell: the mirror of the player's own start area.</summary>
     private Vector2Int EnemyStart()
@@ -187,8 +363,15 @@ public sealed class Bot(Session session, Peer peer, Random random)
         return new Vector2Int(map.Size.X - 1 - centre.X, map.Size.Y - 1 - centre.Y);
     }
 
+    private static bool IsNextTo(Vector2Int a, Vector2Int b)
+        => a.Equals(b) is false && Math.Abs(a.X - b.X) <= 1 && Math.Abs(a.Y - b.Y) <= 1;
+
     private static float Distance(Vector2Int a, Vector2Int b)
         => MathF.Sqrt(MathF.Pow(a.X - b.X, 2) + MathF.Pow(a.Y - b.Y, 2));
+
+    private bool Chance(double probability) => random.NextDouble() < probability;
+
+    private T Pick<T>(IList<T> items) => items[random.Next(items.Count)];
 
     private void Count(ValidationResult result, string kind)
     {
@@ -203,10 +386,11 @@ public sealed class BotGame
     public Session Session { get; }
     public IReadOnlyList<Bot> Bots { get; }
 
-    public BotGame(Session session, int seed)
+    public BotGame(Session session, int seed, BotWeights? weights = null)
     {
         Session = session;
-        Bots = session.Peers.Select(peer => new Bot(session, peer, new Random(seed * 31 + peer.Player.StableId)))
+        Bots = session.Peers.Select(peer => new Bot(session, peer, new Random(seed * 31 + peer.Player.StableId),
+                weights))
             .ToList();
     }
 
