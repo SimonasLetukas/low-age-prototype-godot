@@ -62,7 +62,7 @@ still to migrate into the core. Decisions taken on the open questions are in sec
     loading) and compares with baselines. It uses the real content (`data/data.json`) and the options the baselines
     were recorded with (P10). It runs inside `dotnet test` and bridges the transition: `tools/save-replay` (Godot)
     keeps running until the scenarios and the bot replace both (section 6, decision 4).
-  - `Bot` (later): picks random legal commands through `LocalPlayer` queries, only commands a human could issue
+  - `Bot` (milestone 5): picks random legal commands through `LocalPlayer` queries, only commands a human could issue
     (visible targets, own actors, their turn: P9, P11). It plays many seeded games on the **current real content**
     (`data/data.json`), so data-only changes that break the game are found. Invariants: no exceptions, peers
     consistent, a game's save replays to the same state, games make progress (turns advance, combat happens, the game
@@ -407,9 +407,17 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    placement/building (E ✔), movement/map/vision (F ✔), combat incl. metrics (G ✔), abilities (H ✔, incl. H11 through its
    concepts), behaviours (I ✔), game end (J ✔). Built in PRs #93 and #95–#100, one per section; the coverage column of
    each item names its scenario class, and the few remaining steps are listed there as "still to add".
-5. **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no
+5. ✔ **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no
    exceptions, peers consistent, own save replays to the same shared state, games progress, reach combat and end).
    It skips abilities the core doesn't implement yet (`Toggle`, e.g. Barricade's *Decompose*, throws).
+   Built: `LowAgeRunner.Bot` (one per peer, its own seeded `System.Random`: player input, not rules) plans with
+   random planning abilities (builds on valid tiles, research, targets, instants, helping builds) and acts by
+   attacking what it can, moving toward the nearest seen enemy (otherwise toward the mirror of its own start, where
+   the enemy starts) and sometimes using an action ability; `BotGame` drives a session until the game is over or a
+   turn limit, stopping at a sync point. `BotGames` (in `dotnet test`, ~30 s): 8 seeded games of 30 turns, half
+   with shuffled delivery, each checked for progress, combat, consistent peers and its save replaying to the same
+   shared state from every perspective, and some games must end. A one-off soak of 40 more games (40 turns, half
+   shuffled) found no exceptions or divergence; 6 ended (UEE won all ended games so far).
 6. **Retire the save replay tools** once 4 and 5 cover the gameplay (decision 4): remove `tools/save-replay`, the
    baselines and the headless `SaveReplay` scenarios that only bridged the transition.
 

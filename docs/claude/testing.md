@@ -40,6 +40,11 @@ real content uses; `Scenario(startingEntities)` and small text maps set a scenar
 `TurnFlowScenarios` and `BlueprintSmokeScenarios` for the style. They run with the
 pure .NET tests.
 
+`BotGames` lets bots (`LowAgeRunner.Bot`, random legal commands through each peer's `LocalPlayer`) play the real
+content on the standard map for 8 fixed seeds (half with shuffled delivery): no exceptions, peers consistent, each
+game progresses and fights, its save replays to the same state from every perspective, and some games end. A data-only
+change that breaks the game shows up there. For a longer soak, run more seeds and turns locally with `BotGame`.
+
 `SaveReplayScenarios` replays the curated saves (section 3) with the core alone (`LowAgeRunner.SaveReplay`, the real
 `data.json`, default gameplay options for saves from before v0.6.6): each ends in its committed baseline, and every
 player's replay in the same shared state. A baseline difference there and in the Godot tool means the rules changed;
