@@ -293,7 +293,8 @@ public partial class Tiles : Node2D
             .Select(x => x.ToGodotVector2I())
             .ToGodotArray();
         
-        _positionsForOutsideVisualsInitialization.RemoveRange(0, InitializationChunk);
+        _positionsForOutsideVisualsInitialization.RemoveRange(0,
+            Math.Min(InitializationChunk, _positionsForOutsideVisualsInitialization.Count));
 
         if (_connectTerrain)
         {

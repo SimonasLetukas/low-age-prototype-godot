@@ -74,6 +74,25 @@ extend in the order below.
   `DeterminismTests` covers the log comparison, a seed played twice and the stepwise replay. In 300 games the 30
   replayed games played identically and every checkpoint matched; the round trip found the known issue below (a
   targeted tile's point loses its terrain index).
+- **Richer reports** (2026-12-15):
+  - severity per kind of problem (crash, desync, replay mismatch, stall, rule violation, suspicious;
+    `BotReport.Severity`), worst first in the summary;
+  - problems across games: grouped by kind and what they point to (the subject's blueprint, an exception's first
+    frame in the game, or an event type), with the number of games, the smallest seed and whether it is known; with
+    the content hash in the header, a data-only regression points to its content item;
+  - what led there, for each new problem when first seen (and one example of each known issue): each peer's last 8 events and each bot's last 8 commands with
+    their results, and the session's last 8 events about the subject's entity, in readable form (ids as blueprint and
+    short id);
+  - divergences and replay mismatches as entity and field differences (`SnapshotDiff`, e.g.
+    `test-leader 3ed3de4c / Stats[StatType.Health].Current: 15.0 ≠ 13.0`), with the two snapshots and their full
+    diff written next to the report;
+  - a game's save (`game-<seed>.save`, loadable in the game: current game version and the content's hash) next to
+    the report for every game with new problems, and for every game played with `LOWAGE_BOT_SEEDS`;
+  - a one-line reproduction per problem: `$env:LOWAGE_BOT_SEEDS="<seed>"` plays just those games, as in the full run
+    (same group weights and delivery), and writes their saves.
+
+  `RicherReportTests` covers the snapshot differences, the report's order, groups, context and files, and a bot
+  game's context and save.
 - **Not checked, on purpose:** a behaviour's origin (the entity whose effect chain applied it) may be gone, since a
   behaviour can outlive its source (e.g. damage over time); action counts above their maximum can't happen (each is
   the maximum minus the actions done); "a player sees their own entities" holds by definition (`Vision.IsVisibleTo`
@@ -133,7 +152,18 @@ extend in the order below.
   today, but a rule reading that point's terrain or weight on another peer would see the wrong one, and each such event
   carries the pathfinding configuration. **To fix:** send the tile's position (and height) instead of the whole point,
   or make the point serialize faithfully, with a round-trip test of the focus.
-- All of these are registered as known issues in `BotGames` (reported, not counted as new) until fixed; remove the
+- **A bot game's save fails through live delivery in the game** (the Godot smoke test on bot saves, 2026-12-15: game 68,
+  `$env:LOWAGE_BOT_SEEDS="68"`, then `./tools/save-replay/Invoke-SaveReplay.ps1 -SavesPath <the report's folder>`).
+  Loading the save is clean, and so is the runner's replay of it from both perspectives, but delivering its events
+  live (in random batches per frame) throws once in `TurnFlow.HandleEvent(ActionEndedRequestEvent)`: an action end
+  arrives while the client's initiative queue is empty. So the engine's client applies this game differently from the
+  core (e.g. what it defers to the end of a frame); games 4 and 10076 are clean both ways. **To investigate:** find
+  the event where the client's queue first differs from the core's, fix it, and keep game 68's save as a smoke test
+  save. Not a `BotGames` known issue (the bot games don't run the engine).
+- Loading a bot save in the game first found that map visuals never finished initializing on a map whose outside
+  area isn't a multiple of 2000 tiles (`Tiles.IterateOutsideVisualInitialization` removed a whole chunk from a shorter
+  list): fixed (2026-12-15).
+- The bot games' findings above are registered as known issues in `BotGames` (reported, not counted as new) until fixed; remove the
   entry then.
 - Not a problem: a defeated player's stockpile can exceed their storage, which went with their entities; the
   resource check skips defeated players. Open question for later: when a storage structure is destroyed in a running
@@ -143,21 +173,10 @@ extend in the order below.
 
 These steps come before the AI player's remaining milestones (2–5 below), agreed with the user on 2026-12-15.
 
-1. **Richer reports:**
-   - divergences as entity and field differences (e.g. `Marksman f58b… / ActionEconomy.Ability: −1 ≠ 0`) instead of
-     snapshot lines;
-   - what led there: the last events in readable form, each bot's last commands with their results, the entity's
-     history (created, damaged, behaviours attached and removed, abilities queued and executed);
-   - output files next to `report.md`: `game.save` (the session's events, loadable in the game to watch the problem),
-     the snapshots compared and their diff;
-   - a one-line reproduction (seed, weights, delivery, until event N);
-   - grouping across many games by check, top core stack frame and blueprint, with the smallest reproducing seed;
-   - the content: `data.json`'s hash and the content items involved, so data-only regressions point to their item;
-   - severity: crash, desync, replay mismatch, rule violation, stall, suspicious.
-2. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
+1. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
    writing the grouped report and statistical signals: abilities never accepted, dominating refusal reasons,
    entities never built, win rates per faction, average game length.
-3. **Shrinking:** the bot records its commands (it reports them already: `RandomBot.Issued`); a failing game is
+2. **Shrinking:** the bot records its commands (it reports them already: `RandomBot.Issued`); a failing game is
    replayed with commands removed while the problem stays, down to a minimal sequence, which becomes a handwritten
    scenario on the gameplay test blueprint once fixed.
 

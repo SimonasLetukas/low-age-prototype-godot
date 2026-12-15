@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using FluentAssertions;
 using LowAgeAI;
 using LowAgeRunner;
@@ -23,6 +22,16 @@ public class BotGames(ITestOutputHelper output)
 
     private static int Groups => Setting("LOWAGE_BOT_GROUPS", 3);
     private static int GamesPerGroup => Setting("LOWAGE_BOT_GAMES_PER_GROUP", 100);
+
+    /// <summary>
+    /// Only these games (seeds, comma separated, e.g. from a report's reproduction line), each played as in a full run
+    /// (its group is seed / 10000, odd seeds in order, even ones shuffled).
+    /// </summary>
+    private static IReadOnlyList<int>? Seeds
+        => Environment.GetEnvironmentVariable("LOWAGE_BOT_SEEDS") is { Length: > 0 } seeds
+            ? seeds.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Select(int.Parse).ToList()
+            : null;
 
     /// <summary>Of every this many games, two (one in order, one shuffled) are played twice and compared.</summary>
     private const int DeterminismSample = 20;
@@ -55,11 +64,18 @@ public class BotGames(ITestOutputHelper output)
     public void Bots_ShouldPlayTheRealContent_WithoutNewProblems()
     {
         var dataPath = Path.Combine(RealContent.RepositoryRoot(), "data", "data.json");
-        var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(dataPath)))[..12].ToLowerInvariant();
-        var report = new BotReport("Bot games", $"data.json {hash}, {MaximumTurns} turns at most", KnownIssues);
-        var games = Enumerable.Range(0, Groups)
-            .SelectMany(group => Enumerable.Range(1, GamesPerGroup).Select(game => (Group: group, Seed: group * 10_000 + game)))
-            .ToList();
+        var hash = Blueprint.ComputeHash(File.ReadAllText(dataPath)); // what the game checks when loading a save
+        var report = new BotReport("Bot games", $"data.json {hash}, {MaximumTurns} turns at most", KnownIssues)
+        {
+            Reproduction = seed => $"$env:LOWAGE_BOT_SEEDS=\"{seed}\"; dotnet test " +
+                                   "tests/core-tests/LowAgeCoreTests.csproj --filter \"FullyQualifiedName~BotGames\""
+        };
+        var games = Seeds is { } seeds
+            ? seeds.Select(seed => (Group: seed / 10_000, Seed: seed)).ToList()
+            : Enumerable.Range(0, Groups)
+                .SelectMany(group => Enumerable.Range(1, GamesPerGroup)
+                    .Select(game => (Group: group, Seed: group * 10_000 + game)))
+                .ToList();
         var ended = 0;
 
         Parallel.ForEach(games, game =>
@@ -77,7 +93,7 @@ public class BotGames(ITestOutputHelper output)
             var weightsLabel = game.Group == 0 ? "default" : weights.ToString();
             var played = new BotGame(Builder().Start(), game.Seed, weights);
             if (played.PlayAndCheck(MaximumTurns, RealContent.Blueprint, report, $"group {game.Group}", delivery,
-                    weightsLabel))
+                    weightsLabel, hash, saveAlways: Seeds is not null)) // a reproduced game is to be watched
                 Interlocked.Increment(ref ended);
 
             // Determinism: some games (in order and shuffled) are played again and must give the same events
@@ -93,7 +109,7 @@ public class BotGames(ITestOutputHelper output)
                     $"played twice, the games part at {difference}", "comparing the event logs");
         });
 
-        if (ended == 0)
+        if (ended == 0 && Seeds is null)
             report.Add(0, "Games: none ended", "all games", "ended", $"no game ended within {MaximumTurns} turns",
                 "at the end of the run");
         var path = report.Write();
