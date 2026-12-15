@@ -85,9 +85,11 @@ flow calls for them) plays every player of the real content on the standard map.
 controller and runs the session after each step, so the bot games test exactly the AI that plays in the game. Groups
 of games run in parallel (group 0 with the default weights, every other group with its own randomly varied weights,
 half of each group's games with shuffled delivery), 3 groups × 100 games by default, sized to stay within about 5
-minutes on a 12-thread machine (the test project uses the server GC for that). Rule invariants (resources, vitals,
-action economy, occupation and position: `BotChecks`) are checked on every peer after every event, and each game for
-consistent peers, progress, combat and its save replaying to the same state. Problems are logged into one `report.md`
+minutes on a 12-thread machine (the test project uses the server GC for that). Rule invariants (`BotChecks`:
+resources, vitals, action economy, occupation and position, references to entities that are gone, abilities and
+behaviours, defeat, and, with what came before, turn flow, vision at sync points and nothing changing once the game is
+over) are checked on every peer after every event, and each game for consistent peers, progress, combat and its save
+replaying to the same state. Problems are logged into one `report.md`
 (path in the test output, under `%TEMP%\lowage-bot`) without stopping the game; every game's result and accepted
 commands are listed in `games.md` next to it, to compare two runs that should play alike. Problems that match a known
 issue (`BotGames.KnownIssues`, recorded in `bot-verification-plan.md`) are listed apart, and the test fails on new

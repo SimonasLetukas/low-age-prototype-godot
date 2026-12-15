@@ -13,15 +13,44 @@ namespace LowAgeRunner;
 public sealed record BotFinding(string Kind, string Subject, string SubjectId, string Detail);
 
 /// <summary>
-/// Rule invariants checked on a peer's game after every event it applies (the game should never be in such a state):
-/// resources, vitals, action economy, occupation and position. See docs/claude/bot-verification-plan.md.
+/// <para>
+/// Rule invariants checked on a peer's game after every event it applies (the game should never be in such a state).
+/// The state alone (<see cref="Check"/>): resources, vitals, action economy, occupation and position, references to
+/// entities that are gone, abilities and behaviours, defeat. With what the peer saw before and the event it just applied
+/// (<see cref="After"/>, one instance per peer's game): turns and phases only move forward, the actor whose action
+/// starts can act, players see their own entities at sync points, and nothing changes once the game is over.
+/// </para>
+/// <para>
+/// Not checked on purpose: a behaviour applied by an entity that is gone (its effect chain's origin) can outlive it
+/// (e.g. damage over time), so behaviour origins are no reference that must stay in the game.
+/// </para>
+/// See docs/claude/bot-verification-plan.md.
 /// </summary>
-public static class BotChecks
+public sealed class BotChecks(Game game)
 {
+    /// <summary>The turn and phase seen last (they only move forward).</summary>
+    private (int Turn, int Phase)? _lastTurn;
+
+    /// <summary>The shared state when the game was first seen over (nothing changes after that).</summary>
+    private string? _overSnapshot;
+
     public static IEnumerable<BotFinding> Check(Game game) => Resources(game)
         .Concat(Vitals(game))
         .Concat(ActionEconomy(game))
-        .Concat(Occupation(game));
+        .Concat(Occupation(game))
+        .Concat(References(game))
+        .Concat(AbilitiesAndBehaviours(game))
+        .Concat(DefeatedPlayers(game));
+
+    /// <summary>
+    /// Every check after the peer applied the event: the state's (<see cref="Check"/>) and those that depend on what
+    /// came before or on the event.
+    /// </summary>
+    public IEnumerable<BotFinding> After(IGameEvent applied) => Check(game)
+        .Concat(TurnFlow(applied))
+        .Concat(Vision(applied))
+        .Concat(GameOver(applied))
+        .ToList();
 
     private static IEnumerable<BotFinding> Resources(Game game)
     {
@@ -161,6 +190,246 @@ public static class BotChecks
             }
         }
     }
+
+    private static IEnumerable<BotFinding> References(Game game)
+    {
+        // The actor in action stays at the queue's front until its owner ends its action (also once it is destroyed,
+        // which ends it), so only the actors after it are checked
+        foreach (var actor in game.Turns.CurrentInitiativeQueue.Skip(1).Where(actor => InGame(game, actor) is false))
+            yield return new BotFinding("References: the initiative queue holds an entity that is gone",
+                Describe(actor), $"{actor.InstanceId}/initiative", "it is queued to act, but it isn't in the game");
+
+        foreach (var entity in game.Entities.All.Where(entity => InGame(game, entity)))
+        {
+            foreach (var ability in entity.TargetedBy)
+            {
+                if (InGame(game, ability.Owner) is false)
+                    yield return new BotFinding("References: a targeted-by mark of an ability that is gone",
+                        Describe(entity), $"{entity.InstanceId}/{ability.Owner.InstanceId}/{ability.Blueprint.Id}",
+                        $"it is marked as targeted by {ability.Blueprint.Id} of {Describe(ability.Owner)}, " +
+                        "which isn't in the game");
+                else if (Foci(ability).OfType<TargetFocus>().Any(focus => focus.TargetEntity == entity.InstanceId)
+                         is false)
+                    yield return new BotFinding("References: a targeted-by mark without a queued focus",
+                        Describe(entity), $"{entity.InstanceId}/{ability.Owner.InstanceId}/{ability.Blueprint.Id}",
+                        $"it is marked as targeted by {ability.Blueprint.Id} of {Describe(ability.Owner)}, which " +
+                        "has no queued focus on it");
+            }
+
+            if (entity.CreationProgress is { } progress)
+            {
+                foreach (var helper in progress.Helpers.Keys.Where(helper => InGame(game, helper.Owner) is false))
+                    yield return new BotFinding("References: a build helper that is gone", Describe(entity),
+                        $"{entity.InstanceId}/{helper.Owner.InstanceId}/helper",
+                        $"{Describe(helper.Owner)} helps building it, but isn't in the game");
+            }
+
+            if (entity is not Actor actor)
+                continue;
+
+            foreach (var ability in actor.Abilities)
+            {
+                foreach (var focus in Foci(ability))
+                {
+                    var target = focus switch
+                    {
+                        BuildFocus build => build.EntityToBuildId,
+                        TargetFocus { TargetEntity: { } targetEntity } => targetEntity,
+                        _ => (Guid?)null
+                    };
+                    if (target is { } id && game.Entities.GetById(id) is not { Lifecycle.IsBeingDestroyed: false })
+                        yield return new BotFinding("References: a queued focus on an entity that is gone",
+                            Describe(actor), $"{actor.InstanceId}/{ability.Blueprint.Id}/{id}",
+                            $"{ability.Blueprint.Id} is queued on {id.ToString()[..8]}, which isn't in the game");
+                }
+            }
+
+            foreach (var workingOn in actor.WorkingOn)
+            {
+                if (workingOn.Ability.Owner.Equals(actor) is false)
+                    yield return new BotFinding("Abilities: working on another actor's ability", Describe(actor),
+                        $"{actor.InstanceId}/{workingOn.Ability.Blueprint.Id}/owner",
+                        $"it works on {workingOn.Ability.Blueprint.Id} of {Describe(workingOn.Ability.Owner)}");
+                else if (Foci(workingOn.Ability).Any() is false)
+                    yield return new BotFinding("Abilities: working on an ability without a queued focus",
+                        Describe(actor), $"{actor.InstanceId}/{workingOn.Ability.Blueprint.Id}/working",
+                        $"it works on {workingOn.Ability.Blueprint.Id} ({workingOn.Timing}), which has no queued focus");
+            }
+        }
+
+        if (game.Map is not { IsInitialized: true } map)
+            yield break;
+
+        foreach (var tile in AllTiles(map))
+        {
+            foreach (var ability in tile.TargetedBy)
+            {
+                if (InGame(game, ability.Owner) is false)
+                    yield return new BotFinding("References: a targeted-by mark of an ability that is gone",
+                        $"tile {tile.Position}", $"{tile.Position}/{ability.Owner.InstanceId}/{ability.Blueprint.Id}",
+                        $"tile {tile.Position} is marked as targeted by {ability.Blueprint.Id} of " +
+                        $"{Describe(ability.Owner)}, which isn't in the game");
+                else if (Foci(ability).OfType<TargetFocus>().Any(focus => Equals(focus.TargetTile, tile.Point))
+                         is false)
+                    yield return new BotFinding("References: a targeted-by mark without a queued focus",
+                        $"tile {tile.Position}", $"{tile.Position}/{ability.Owner.InstanceId}/{ability.Blueprint.Id}",
+                        $"tile {tile.Position} is marked as targeted by {ability.Blueprint.Id} of " +
+                        $"{Describe(ability.Owner)}, which has no queued focus on it");
+            }
+        }
+    }
+
+    private static IEnumerable<BotFinding> AbilitiesAndBehaviours(Game game)
+    {
+        foreach (var entity in game.Entities.All.Where(entity => InGame(game, entity)))
+        {
+            foreach (var ability in (entity as Actor)?.Abilities.Where(ability => ability.Cooldown.Counter < 0) ?? [])
+                yield return new BotFinding("Abilities: cooldown below 0", Describe(entity),
+                    $"{entity.InstanceId}/{ability.Blueprint.Id}/cooldown",
+                    $"{ability.Blueprint.Id} has a cooldown of {ability.Cooldown.Counter} (must be ≥ 0)");
+
+            var behaviours = entity.Behaviours.ToList();
+            foreach (var behaviour in behaviours)
+            {
+                if (behaviour.Owner is null || behaviour.Owner.Equals(entity) is false || behaviour.IsBeingDestroyed)
+                    yield return new BotFinding("Behaviours: a behaviour that isn't its entity's", Describe(entity),
+                        $"{entity.InstanceId}/{behaviour.Blueprint.Id}/owner",
+                        $"{behaviour.Blueprint.Id} is listed on it, but " + (behaviour.IsBeingDestroyed
+                            ? "it is being destroyed"
+                            : $"its owner is {(behaviour.Owner is null ? "nobody" : Describe(behaviour.Owner))}"));
+
+                if (behaviour.Duration.Counter < 0)
+                    yield return new BotFinding("Behaviours: duration below 0", Describe(entity),
+                        $"{entity.InstanceId}/{behaviour.Blueprint.Id}/duration",
+                        $"{behaviour.Blueprint.Id} has a duration of {behaviour.Duration.Counter} (must be ≥ 0)");
+            }
+
+            foreach (var sameKind in behaviours.Where(behaviour => behaviour.IsBeingDestroyed is false)
+                         .GroupBy(behaviour => behaviour.Blueprint.Id))
+            {
+                var instances = sameKind.ToHashSet();
+                if (sameKind.First().Blueprint.CanStack is false)
+                {
+                    if (instances.Count > 1)
+                        yield return new BotFinding("Behaviours: a behaviour that doesn't stack is there twice",
+                            Describe(entity), $"{entity.InstanceId}/{sameKind.Key}/stack",
+                            $"{sameKind.Key} is on it {instances.Count} times, but doesn't stack");
+                    continue;
+                }
+
+                foreach (var behaviour in instances.Where(behaviour => behaviour.Stack.ToHashSet()
+                             .SetEquals(instances) is false))
+                    yield return new BotFinding("Behaviours: a stack that doesn't match its instances",
+                        Describe(entity), $"{entity.InstanceId}/{sameKind.Key}/stack",
+                        $"{sameKind.Key} is on it {instances.Count} times, but one of them counts a stack of " +
+                        $"{behaviour.Stack.Count} ({behaviour.Stack.Count(instances.Contains)} of them on it)");
+            }
+        }
+    }
+
+    private static IEnumerable<BotFinding> DefeatedPlayers(Game game)
+    {
+        foreach (var player in game.Players.Where(game.Defeat.IsDefeated))
+        {
+            foreach (var entity in game.Entities.All.Where(entity => entity.Player.Equals(player)
+                                                                     && InGame(game, entity)))
+                yield return new BotFinding("Defeat: a defeated player's entity is still in the game",
+                    Describe(entity), $"{entity.InstanceId}/defeated",
+                    $"player {player.StableId} lost, but it is still in the game");
+        }
+    }
+
+    private IEnumerable<BotFinding> TurnFlow(IGameEvent applied)
+    {
+        var turns = game.Turns;
+        var now = (turns.CurrentTurn, turns.CurrentPhase.Equals(Data.TurnPhase.Planning) ? 0 : 1);
+        if (_lastTurn is { } last && now.CompareTo(last) < 0)
+            yield return new BotFinding("Turn flow: the turn went back", "the turn flow", "turn",
+                $"turn {now.Item1} ({PhaseName(now.Item2)} phase) came after turn {last.Turn} " +
+                $"({PhaseName(last.Phase)} phase), after {applied.GetType().Name}");
+        _lastTurn = now;
+
+        // An action starts right after these events
+        if (applied is not (ActionPhaseStartedEvent or ActionEndedResponseEvent) || turns.ActorInAction is not { } actor)
+            yield break;
+
+        if (InGame(game, actor) is false || actor.Lifecycle.IsCompleted is false
+                                         || actor.Stats.Health is { CurrentAmount: <= 0 })
+            yield return new BotFinding("Turn flow: the actor whose action starts can't act", Describe(actor),
+                $"{actor.InstanceId}/action", "its action starts, but it " + (InGame(game, actor) is false
+                    ? "isn't in the game"
+                    : actor.Lifecycle.IsCompleted is false ? "isn't complete" : "has no health"));
+        else if (actor.ActionEconomy.NumberOfPossibleActions == 0)
+            yield return new BotFinding("Turn flow: the actor whose action starts has no actions", Describe(actor),
+                $"{actor.InstanceId}/no actions",
+                "its action starts, but it can't move, attack or use an ability action" +
+                (actor.WorkingOn.Count > 0
+                    ? $" (it works on {string.Join(", ", actor.WorkingOn.Select(w => w.Ability.Blueprint.Id))})"
+                    : ""));
+    }
+
+    /// <summary>
+    /// At sync points (vision is updated when an action phase starts and after each action), every tile a player's
+    /// actor with vision stands on is visible to the player.
+    /// </summary>
+    private IEnumerable<BotFinding> Vision(IGameEvent applied)
+    {
+        if (applied is not (ActionPhaseStartedEvent or ActionEndedResponseEvent)
+            || game.Map is not { IsInitialized: true } map)
+            yield break;
+
+        foreach (var actor in PlacedActors(game).Where(actor => actor.Lifecycle.IsCompleted && actor.Stats.HasVision
+                                                                && game.Defeat.IsDefeated(actor.Player) is false))
+        {
+            var unseen = map.Grid.GetOccupiedTiles(actor).Where(tile => tile.IsVisibleTo(actor.Player) is false)
+                .ToList();
+            if (unseen.Count > 0)
+                yield return new BotFinding("Vision: a player doesn't see where their own entity stands",
+                    Describe(actor), $"{actor.InstanceId}/vision",
+                    $"player {actor.Player.StableId} doesn't see {string.Join(", ", unseen.Select(t => t.Position))}");
+        }
+    }
+
+    /// <summary>Once the game is over, its shared state stays as it was.</summary>
+    private IEnumerable<BotFinding> GameOver(IGameEvent applied)
+    {
+        if (game.Defeat.IsGameOver is false)
+            yield break;
+
+        var snapshot = GameSnapshot.Capture(game, sharedOnly: true);
+        if (_overSnapshot is null || _overSnapshot == snapshot)
+        {
+            _overSnapshot = snapshot;
+            yield break;
+        }
+
+        var before = _overSnapshot.Split('\n');
+        var after = snapshot.Split('\n');
+        var line = Enumerable.Range(0, Math.Max(before.Length, after.Length))
+            .First(i => i >= before.Length || i >= after.Length || before[i] != after[i]);
+        _overSnapshot = snapshot;
+        yield return new BotFinding("Game over: the game changed after it ended", "the game",
+            $"over/{applied.GetType().Name}",
+            $"{applied.GetType().Name} changed `{before.ElementAtOrDefault(line)?.Trim() ?? "(nothing)"}` to " +
+            $"`{after.ElementAtOrDefault(line)?.Trim() ?? "(nothing)"}` (snapshot line {line + 1})");
+    }
+
+    /// <summary>The ability's queued foci (none for abilities without a queue, like passives).</summary>
+    private static IEnumerable<IActiveAbilityFocus> Foci(Ability ability) => ability switch
+    {
+        Build build => build.FocusQueue,
+        Research research => research.FocusQueue,
+        Target target => target.FocusQueue,
+        Instant instant => instant.FocusQueue,
+        Toggle toggle => toggle.FocusQueue,
+        _ => []
+    };
+
+    /// <summary>The entity is in the game and not on its way out.</summary>
+    private static bool InGame(Game game, Entity entity) => entity.Lifecycle.IsBeingDestroyed is false
+                                                            && game.Entities.GetById(entity.InstanceId) is not null;
+
+    private static string PhaseName(int phase) => phase == 0 ? "planning" : "action";
 
     private static IEnumerable<Tile> AllTiles(GameMap map)
     {

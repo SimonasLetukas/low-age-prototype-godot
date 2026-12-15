@@ -17,7 +17,26 @@ extend in the order below.
   - action economy: no action count below 0;
   - occupation and position: placed entities inside the map; every tile an entity occupies lists it as an occupant
     and every occupant of a tile occupies it; no two units on the same tile; a unit on a structure's tile only where
-    the structure lets it stand (walkable areas, high ground); a unit marked as on high ground stands on high ground.
+    the structure lets it stand (walkable areas, high ground); a unit marked as on high ground stands on high ground;
+  - references (2026-12-15): nothing in the game points to an entity that is gone: the initiative queue (after the
+    actor in action, which stays at its front until its owner ends the action, also once destroyed), "targeted by"
+    marks on entities and tiles (the marking ability's owner is in the game and has a queued focus on the target),
+    queued ability foci (the entity built or targeted), build helpers;
+  - abilities and behaviours (2026-12-15): an actor works only on its own abilities and only while they have a queued
+    focus; cooldowns and behaviour durations not below 0; a behaviour listed on an entity is that entity's and not
+    being destroyed; a behaviour that doesn't stack is on an entity once at most, and a stacking one's stack is
+    exactly its instances on the entity;
+  - defeat (2026-12-15): a defeated player has no entities in the game.
+- **Invariants that depend on what came before or on the event just applied** (2026-12-15, `BotChecks.After`, one
+  instance per peer): turns and phases only move forward; the actor whose action starts (right after
+  `ActionPhaseStartedEvent` or `ActionEndedResponseEvent`) is in the game, complete, has health and has an action
+  left; at those sync points (vision is updated when an action phase starts and after each action) every tile a
+  player's complete actor with vision stands on is visible to the player; once the game is over, its shared state
+  (`GameSnapshot`) no longer changes. Each is broken on purpose in `BotChecksTests`.
+- **Not checked, on purpose:** a behaviour's origin (the entity whose effect chain applied it) may be gone, since a
+  behaviour can outlive its source (e.g. damage over time); action counts above their maximum can't happen (each is
+  the maximum minus the actions done); "a player sees their own entities" holds by definition (`Vision.IsVisibleTo`
+  is true for one's own entities), so the vision check looks at the tiles they stand on instead.
 - **Game-level checks:** peers consistent at every sync point, the game progresses (it ends or reaches the turn
   limit), it reaches combat, its save replays to the same shared state from every perspective, and some games end.
 - **Report:** one `report.md` per run (written under the temp folder, its path in the test output and the failure
@@ -55,33 +74,38 @@ extend in the order below.
   there on the low ground is never checked; coming down from high ground, its footprint there includes low ground tiles
   with other entities. It should only ignore the moving unit itself. **To fix together with the entry above** (same
   function), with tests.
-- Both are registered as a known issue in `BotGames` (reported, not counted as new) until fixed; remove the entry then.
+- **A looping targeted ability stays queued on a target that is gone** (the references invariant, 300 bot games,
+  2026-12-15: 139 games, e.g. game 4, a Slave's Repair queued on a structure destroyed by an attack). Slave's Repair
+  and Manual Labour are `Target` abilities that loop; a looping focus is requeued at the end of each action phase
+  without cancelling it when its activation no longer validates (`ActiveAbilityLifecycle.HandleRequeuedFocus`:
+  `Loops is false && invalid` cancels, a looping one is re-reserved), and `Target` doesn't cancel a focus when its
+  target is destroyed (`ActiveAbility.OnEntityDestroyed` only cancels when the owner is destroyed). So the Slave keeps
+  working on nothing: its ability action is reserved every planning phase and, since it works on an ability that
+  consumes its action, it never gets its actions back, until its player cancels the repair. **To fix:** cancel a
+  target focus when its target entity is destroyed (consistently on every peer, with what that refunds), with a
+  scenario on the gameplay test blueprint.
+- All of these are registered as known issues in `BotGames` (reported, not counted as new) until fixed; remove the
+  entry then.
 - Not a problem: a defeated player's stockpile can exceed their storage, which went with their entities; the
   resource check skips defeated players. Open question for later: when a storage structure is destroyed in a running
   game, should the stockpile above the remaining storage be lost? (Today it stays.)
 
 ## Later, in this order
 
-1. **More invariants:**
-   - references: nothing points to a destroyed entity (the initiative queue, the actor in action, "targeted by" marks,
-     queued ability foci, behaviour origins, build helpers, "working on" entries);
-   - abilities and behaviours: cooldowns and durations not below 0, stack counts matching their stacked instances,
-     "working on" matching the queued foci, action counts not above their maximum;
-   - turn flow: turns and phases only move forward; the actor in action exists, is alive and has actions;
-   - defeat: a defeated player has no entities; once the game is over nothing else happens;
-   - vision: a player always sees their own entities.
-2. **Command contracts:** every command the game accepts takes effect on every peer (a move ends on the target with
+These steps come before the AI player's remaining milestones (2–5 below), agreed with the user on 2026-12-15.
+
+1. **Command contracts:** every command the game accepts takes effect on every peer (a move ends on the target with
    the path's cost spent; an attack lands or uses an interception; an ability is queued, then executed or requeued,
    never silently dropped; a placement becomes a candidate, then is placed where it stood or cancelled for a
    conflict; a cancel refunds the payment and the action); every refusal has a message.
-3. **Liveness and runaway detection:** every ability execution is acknowledged by every peer; an action phase ends
+2. **Liveness and runaway detection:** every ability execution is acknowledged by every peer; an action phase ends
    within a bounded number of actions; events per turn are capped and reported with the event types that dominate
    (e.g. an infinite trigger loop); slow turns are reported.
-4. **Determinism and saves:** the same seed played twice gives an identical event log (entity ids are random GUIDs
+3. **Determinism and saves:** the same seed played twice gives an identical event log (entity ids are random GUIDs
    today, so compare without them or seed them); the save is replayed and
    compared at checkpoints (every N turns, at a sync point), not only at the end, to narrow down where a live game and
    its replay part; every event survives a serialization round trip.
-5. **Richer reports:**
+4. **Richer reports:**
    - divergences as entity and field differences (e.g. `Marksman f58b… / ActionEconomy.Ability: −1 ≠ 0`) instead of
      snapshot lines;
    - what led there: the last events in readable form, each bot's last commands with their results, the entity's
@@ -92,10 +116,10 @@ extend in the order below.
    - grouping across many games by check, top core stack frame and blueprint, with the smallest reproducing seed;
    - the content: `data.json`'s hash and the content items involved, so data-only regressions point to their item;
    - severity: crash, desync, replay mismatch, rule violation, stall, suspicious.
-6. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
+5. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
    writing the grouped report and statistical signals: abilities never accepted, dominating refusal reasons,
    entities never built, win rates per faction, average game length.
-7. **Shrinking:** the bot records its commands; a failing game is replayed with commands removed while the problem
+6. **Shrinking:** the bot records its commands; a failing game is replayed with commands removed while the problem
    stays, down to a minimal sequence, which becomes a handwritten scenario on the gameplay test blueprint once fixed.
 
 ## AI player (investigation and plan, 2026-12-15)
@@ -175,8 +199,8 @@ Estimate: a few PRs, mostly engine-side (lobby, the host client, saves); the AI 
    human can follow them; its planning doesn't hold the phase up; the UI marks AI players (lobby, initiative and
    player panels).
 
-Later implementation plans: a real opponent (strategy layer, difficulty levels measured by bot games), and the
-verification steps above.
+Order (the user, 2026-12-15): the verification steps above ("Later, in this order") first, then milestones 2–5. A
+later implementation plan: a real opponent (strategy layer, difficulty levels measured by bot games).
 
 ### Open points for the milestones
 

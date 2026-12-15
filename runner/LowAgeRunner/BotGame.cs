@@ -93,12 +93,15 @@ public sealed class BotGame
             $"on player {peer.Player.StableId}'s game, {afterEvent}";
 
         foreach (var peer in Session.Peers)
+        {
+            var checks = new BotChecks(peer.Game);
             peer.EventApplied += (applying, gameEvent, count) =>
             {
-                foreach (var finding in BotChecks.Check(applying.Game))
+                foreach (var finding in checks.After(gameEvent))
                     report.Add(Seed, finding.Kind, finding.Subject, finding.SubjectId, finding.Detail,
                         Where(applying, $"after event {count} ({gameEvent.GetType().Name})"));
             };
+        }
 
         Session.OnDivergence = divergence =>
         {
