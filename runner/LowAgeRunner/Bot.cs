@@ -99,6 +99,9 @@ public sealed class Bot(Session session, Peer peer, Random random, BotWeights? w
     /// <summary>Commands the bot issued that the game accepted, by kind.</summary>
     public Dictionary<string, int> Accepted { get; } = [];
 
+    /// <summary>Commands the game refused, by kind and message (to see what the bot runs into).</summary>
+    public Dictionary<string, Dictionary<string, int>> Refused { get; } = [];
+
     /// <summary>
     /// The planning phase: some of the player's actors (complete or not) use one or more planning abilities (build,
     /// research, target, instant), help building, stop building or are cancelled; then the player ends the phase.
@@ -376,7 +379,13 @@ public sealed class Bot(Session session, Peer peer, Random random, BotWeights? w
     private void Count(ValidationResult result, string kind)
     {
         if (result.IsValid)
+        {
             Accepted[kind] = Accepted.GetValueOrDefault(kind) + 1;
+            return;
+        }
+
+        var messages = Refused.TryGetValue(kind, out var existing) ? existing : Refused[kind] = [];
+        messages[result.Message] = messages.GetValueOrDefault(result.Message) + 1;
     }
 }
 

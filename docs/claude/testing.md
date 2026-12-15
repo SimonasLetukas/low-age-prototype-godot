@@ -45,7 +45,7 @@ content on the standard map for 8 fixed seeds (half with shuffled delivery, half
 no exceptions, peers consistent, each game progresses and fights, its save replays to the same state from every
 perspective, and some games end. A data-only change that breaks the game shows up there. For a longer soak, run more
 seeds and turns locally with `BotGame`, and other behaviour with `BotWeights` (each decision's probability) or
-`BotWeights.Default.Vary(random)`.
+`BotWeights.Default.Vary(random)`; each bot's `Accepted` and `Refused` (by kind and message) show what it ran into.
 
 `SaveReplayScenarios` replays the curated saves (section 3) with the core alone (`LowAgeRunner.SaveReplay`, the real
 `data.json`, default gameplay options for saves from before v0.6.6): each ends in its committed baseline, and every

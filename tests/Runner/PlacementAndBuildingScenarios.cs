@@ -259,6 +259,38 @@ public class PlacementAndBuildingScenarios
     }
 
     [Fact]
+    public void E6_AnotherBuilder_ShouldContinueABuildNobodyWorksOn()
+    {
+        var session = Scenario([Leader, Builder, Builder]).WithMap("""
+            000.....
+            0s0.....
+            000.....
+            ........
+            .....111
+            .....1s1
+            .....111
+            """).Start();
+        var peerA = session.Peer(A);
+        var builders = Builders(peerA);
+        var mine = PlaceMine(peerA, builders[0]);
+        Play.Turn(session); // 30 of 80
+        peerA.LocalPlayer.CancelActivations(builders[0]).IsValid.Should().BeTrue("its builder stops");
+        mine.CreationProgress!.Helpers.Should().BeEmpty();
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(mine.InstanceId)!.CreationProgress!.PaidSoFar.Sum(payment => payment.Amount)
+                .Should().Be(30, "nobody builds it");
+
+        peerA.LocalPlayer.HelpBuild(builders[1], mine).IsValid.Should().BeTrue("another builder takes it over");
+        for (var turn = 0; turn < 3 && peerA.Game.Entities.GetById(mine.InstanceId)!.Lifecycle.IsCompleted is false;
+             turn++)
+            Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(mine.InstanceId)!.Lifecycle.IsCompleted.Should().BeTrue();
+    }
+
+    [Fact]
     public void E7_CancellingTheOnlyBuilder_ShouldRemoveTheCandidateAndRefund()
     {
         var session = Scenario([Leader, Builder]).WithMap(Yard).Start();

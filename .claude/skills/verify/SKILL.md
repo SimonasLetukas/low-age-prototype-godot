@@ -14,7 +14,7 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests:
    `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
-   Baseline (2026-12-15): 555 passed, 0 failed (incl. the 40 `SaveReplayScenarios` and the `BotGames`, ~45 s). Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
+   Baseline (2026-12-15): 556 passed, 0 failed (incl. the 40 `SaveReplayScenarios` and the `BotGames`, ~45 s). Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
    This includes the **headless runner scenarios** (whole games of every peer without Godot, with the consistency
    check): report them on their own with
    `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName~LowAgeTests.Runner"` (a
