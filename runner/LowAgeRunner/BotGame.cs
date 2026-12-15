@@ -16,6 +16,9 @@ public sealed class BotGame
 
     public int Seed { get; }
 
+    /// <summary>Every this many turns, the live game is compared with its save's replay (and at the end).</summary>
+    public const int CheckpointTurns = 5;
+
     /// <summary>Runs after each session run (e.g. checks of what was just played).</summary>
     private Action _afterRun = () => { };
 
@@ -62,6 +65,46 @@ public sealed class BotGame
 
         throw new InvalidOperationException("The bot game made no progress.");
     }
+
+    /// <summary>
+    /// Where two event logs of the same seed part (none: the same game), with entity and event ids (random GUIDs)
+    /// renamed in the order they first appear, so only what happened is compared.
+    /// </summary>
+    public static string? FirstDifference(IReadOnlyList<IGameEvent> first, IReadOnlyList<IGameEvent> second)
+    {
+        var a = Canonical(first);
+        var b = Canonical(second);
+        for (var i = 0; i < Math.Max(a.Count, b.Count); i++)
+        {
+            var left = a.ElementAtOrDefault(i);
+            var right = b.ElementAtOrDefault(i);
+            if (left == right)
+                continue;
+
+            var at = Enumerable.Range(0, Math.Min(left?.Length ?? 0, right?.Length ?? 0))
+                .FirstOrDefault(c => left![c] != right![c]);
+            return $"event {i + 1} of {a.Count} and {b.Count}: " +
+                   $"`…{(left is null ? "(none)" : Excerpt(left, at))}…` and " +
+                   $"`…{(right is null ? "(none)" : Excerpt(right, at))}…`";
+        }
+
+        return null;
+    }
+
+    private static List<string> Canonical(IReadOnlyList<IGameEvent> log)
+    {
+        var names = new Dictionary<string, string>();
+        return log.Select(gameEvent => Guids.Replace(SaveReplay.Serializer.Serialize(gameEvent),
+                match => names.TryGetValue(match.Value, out var name) ? name : names[match.Value] = $"#{names.Count}"))
+            .ToList();
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Guids =
+        new("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
+
+    /// <summary>Some text around a position (to show where two texts differ).</summary>
+    private static string Excerpt(string text, int at)
+        => text.Substring(Math.Max(0, at - 60), Math.Min(text.Length - Math.Max(0, at - 60), 120));
 
     /// <summary>Runs the session until nothing is pending, then what follows each run.</summary>
     private void Run()
@@ -125,6 +168,33 @@ public sealed class BotGame
             liveness.Verify();
         };
 
+        // Checkpoints: the first peer's shared state every few turns (when an action phase starts, a sync point), to
+        // find where the save's replay parts from the live game
+        var checkpoints = new List<(int Turn, int Events, string Snapshot)>();
+        Session.Peers[0].EventApplied += (peer, gameEvent, count) =>
+        {
+            if (gameEvent is ActionPhaseStartedEvent && peer.Game.Turns.CurrentTurn % CheckpointTurns == 0
+                                                     && peer.Game.Turns.CurrentTurn > 0)
+                checkpoints.Add((peer.Game.Turns.CurrentTurn, count,
+                    GameSnapshot.Capture(peer.Game, sharedOnly: true)));
+        };
+
+        // Every event survives a serialization round trip
+        var roundTrips = 0;
+        Session.Relaying += (gameEvent, json) =>
+        {
+            roundTrips++;
+            var again = SaveReplay.Serializer.Serialize(SaveReplay.Serializer.Deserialize(json));
+            if (again == json)
+                return;
+
+            var at = Enumerable.Range(0, Math.Min(json.Length, again.Length)).FirstOrDefault(i => json[i] != again[i]);
+            report.Add(Seed, "Serialization: an event changes in a round trip", gameEvent.GetType().Name,
+                $"round trip/{gameEvent.GetType().Name}",
+                $"serialized `…{Excerpt(json, at)}…`, read and serialized again `…{Excerpt(again, at)}…`",
+                Where(Session.Peers[0], $"after event {Session.Peers[0].AppliedCount}"));
+        };
+
         Session.OnDivergence = divergence =>
         {
             var (first, other) = divergence.FirstDifference;
@@ -167,22 +237,39 @@ public sealed class BotGame
         {
             var save = Save.FromJson(Save.Of(first.Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch)
                 .ToJson());
-            var expected = GameSnapshot.Capture(first.Game, sharedOnly: true);
+            checkpoints.Add((turn, first.AppliedCount, GameSnapshot.Capture(first.Game, sharedOnly: true)));
             foreach (var player in first.Game.Players)
             {
-                var replayed = GameSnapshot.Capture(SaveReplay.Replay(content, save, player.StableId), sharedOnly: true);
-                if (replayed == expected)
-                    continue;
+                // Replayed once, in steps: the first checkpoint where the replay differs from the live game
+                var matched = "the start";
+                var differs = false;
+                SaveReplay.ReplayInSteps(content, save, player.StableId, checkpoints.Select(c => c.Events),
+                    (events, replay) =>
+                    {
+                        if (differs)
+                            return;
 
-                var expectedLines = expected.Split('\n');
-                var replayedLines = replayed.Split('\n');
-                var line = Enumerable.Range(0, Math.Min(expectedLines.Length, replayedLines.Length))
-                    .FirstOrDefault(i => expectedLines[i] != replayedLines[i]);
-                report.Add(Seed, "Save replay differs", $"the save replayed as player {player.StableId}",
-                    $"replay/{player.StableId}",
-                    $"the live game has `{expectedLines.ElementAtOrDefault(line)?.Trim()}`, the replay " +
-                    $"`{replayedLines.ElementAtOrDefault(line)?.Trim()}` (snapshot line {line + 1})",
-                    Where(first, "at the end"));
+                        var checkpoint = checkpoints.First(c => c.Events == events);
+                        var replayed = GameSnapshot.Capture(replay, sharedOnly: true);
+                        if (replayed == checkpoint.Snapshot)
+                        {
+                            matched = $"turn {checkpoint.Turn} (event {events})";
+                            return;
+                        }
+
+                        differs = true;
+                        var expectedLines = checkpoint.Snapshot.Split('\n');
+                        var replayedLines = replayed.Split('\n');
+                        var line = Enumerable.Range(0, Math.Min(expectedLines.Length, replayedLines.Length))
+                            .FirstOrDefault(i => expectedLines[i] != replayedLines[i]);
+                        report.Add(Seed, "Save replay differs", $"the save replayed as player {player.StableId}",
+                            $"replay/{player.StableId}",
+                            $"at turn {checkpoint.Turn} (event {events}) the live game has " +
+                            $"`{expectedLines.ElementAtOrDefault(line)?.Trim()}`, the replay " +
+                            $"`{replayedLines.ElementAtOrDefault(line)?.Trim()}` (snapshot line {line + 1}); they " +
+                            $"still matched at {matched}",
+                            Where(first, "at the end"));
+                    });
             }
         }
         catch (Exception exception)
@@ -191,7 +278,10 @@ public sealed class BotGame
                 exception.Message, Where(first, "at the end"));
         }
 
-        report.AddChecks(contracts.Checked);
+        report.AddChecks(contracts.Checked.Append(new KeyValuePair<string, int>(
+            "events survive a serialization round trip", roundTrips)).Append(new KeyValuePair<string, int>(
+            "save replays match the live game at checkpoints", checkpoints.Count * first.Game.Players.Count))
+            .ToDictionary());
         report.AddTurns(Seed, liveness.Turns);
         var defeated = first.Game.Players.Where(player => first.Game.Defeat.IsDefeated(player))
             .Select(player => $"player {player.StableId} ({player.Faction}) lost").ToList();

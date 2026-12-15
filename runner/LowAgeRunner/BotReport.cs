@@ -138,8 +138,8 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
             {
                 text.AppendLine("## Checks run");
                 text.AppendLine();
-                text.AppendLine("How often each command contract was checked, over all games (a check that never runs " +
-                                "checks nothing):");
+                text.AppendLine("How often each check ran, over all games (a check that never runs checks " +
+                                "nothing):");
                 text.AppendLine();
                 foreach (var (check, count) in _checks.OrderBy(pair => pair.Key))
                     text.AppendLine($"- {check}: {count}");
