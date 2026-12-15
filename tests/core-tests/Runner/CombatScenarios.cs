@@ -6,6 +6,9 @@ using static LowAgeTests.Runner.GameplayTestBlueprint;
 namespace LowAgeTests.Runner;
 
 using Actor = LowAgeCore.Actor;
+using Build = LowAgeCore.Build;
+using Point = MultipurposePathfinding.Point;
+using Structure = LowAgeCore.Structure;
 using Instant = LowAgeCore.Instant;
 using Research = LowAgeCore.Research;
 using Target = LowAgeCore.Target;
@@ -315,4 +318,196 @@ public class CombatScenarios
         rowOfB.MeleeDamageReceived.Should().Be(3);
         rowOfB.PureDamageReceived.Should().Be(1);
     }
+
+    /// <summary>A tower in each start area, away from the map's edges, faction B's units close to faction A's tower.</summary>
+    private const string Towers = """
+        .........
+        .000.....
+        .000.....
+        .000.111.
+        .....111.
+        .....111.
+        .........
+        """;
+
+    [Fact]
+    public void G3_Melee_ShouldReachAUnitOnHighGround_OnlyWhereTheAttackerCouldClimb()
+    {
+        var session = Scenario([Tower, Fighter, Fighter])
+            .WithOptions(new GameOptions(UseLineOfSight: false, AllowSameTeamCombat: true))
+            .WithMap(Towers).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var fighters = peerA.Game.Entities.All.OfType<Unit>()
+            .Where(unit => unit.Player.Equals(A) && unit.Blueprint.Id.Equals(Fighter)).ToList();
+        var (onTower, climber) = (fighters[0], fighters[1]);
+
+        // The first fighter stands on the tower's path, the high ground point a unit can step onto from the low ground
+        var entry = ClimbOntoTheEntry(session, onTower);
+        foreach (var peer in session.Peers)
+            ((Unit)peer.Game.Entities.GetById(onTower.InstanceId)!).IsOnHighGround.Should().BeTrue();
+
+        // An ally next to the path could climb it: it may attack the unit on it (same team combat is on)
+        WalkNextTo(session, climber, entry, (unit, target) => peerA.Game.Combat.IsInRange(unit, target,
+            AttackType.Melee), onTower).Should().BeTrue("an ally next to the path can reach it");
+
+        // The path is closed for enemies: next to it, faction B's fighter can't reach the unit on it
+        var enemy = peerB.Game.Entities.All.OfType<Unit>()
+            .First(unit => unit.Player.Equals(B) && unit.Blueprint.Id.Equals(Fighter));
+        var target = peerB.Game.Entities.GetById(onTower.InstanceId)!;
+        WalkNextTo(session, enemy, entry, (_, _) => false, target);
+        Distance(enemy.PrimaryPosition, entry.Position).Should().BeLessThan(1.5f, "the enemy got next to the path");
+        peerB.Game.Combat.IsInRange(enemy, target, AttackType.Melee)
+            .Should().BeFalse("the path is closed for enemies, so it can't climb to the unit");
+    }
+
+    [Fact]
+    public void G3_ARangedUnitOnHighGround_ShouldNotTargetWhatIsRightBelowIt()
+    {
+        var session = Scenario([Tower, Archer])
+            .WithOptions(new GameOptions(UseLineOfSight: false, AllowSameTeamCombat: true))
+            .WithMap(Towers).Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var tower = Play.EntityOf<Structure>(peerA, A, Tower);
+        ClimbOntoTheEntry(session, archer);
+
+        archer.IsOnHighGround.Should().BeTrue();
+        archer.GetEntitiesBelow(peerA.Game.Map!.Grid).Should().Contain(tower);
+        peerA.Game.Combat.IsInRange(archer, tower, AttackType.Ranged)
+            .Should().BeFalse("the tower is right below it (even with same team combat on)");
+    }
+
+    [Fact]
+    public void G3_AnEntityBeingBuilt_ShouldBeAttackable()
+    {
+        var session = Scenario([Builder, Fighter]).WithMap("""
+            00s11
+            00..1
+            """).Start();
+        var peerA = session.Peer(A);
+        var preview = peerA.LocalPlayer.BeginPlacement((Build)Play.Own(peerA, Builder).GetAbility(Construct)!, Mine);
+        _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
+        peerA.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        var peerB = session.Peer(B);
+        var mine = peerB.Game.Entities.GetById(preview.Entity.InstanceId)!;
+        mine.Lifecycle.State.Should().Be(EntityLifecycleState.Placed, "it is being built");
+        var health = ((Actor)mine).Stats.Health!.CurrentAmount;
+        var fighter = Play.EntityOf<Unit>(peerB, B, Fighter);
+        Play.UntilInAction(session, fighter);
+        if (peerB.Game.Combat.IsInRange(fighter, mine, AttackType.Melee) is false)
+        {
+            peerB.LocalPlayer.RequestMove(fighter, peerB.Game.Movement.GetMoveTargets(fighter)
+                .MinBy(point => Distance(point.Position, mine.PrimaryPosition))!).IsValid.Should().BeTrue();
+            session.Run();
+        }
+
+        peerB.LocalPlayer.RequestAttack(fighter, mine, AttackType.Melee).IsValid.Should().BeTrue();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            var hit = (Actor?)peer.Game.Entities.GetById(mine.InstanceId);
+            (hit is null || hit.Stats.Health!.CurrentAmount < health).Should().BeTrue("the attack damaged it");
+        }
+    }
+
+    /// <summary>
+    /// The unit moves (over turns) onto its tower's path: a high ground point next to a low ground tile from which a
+    /// unit of its team can step onto it.
+    /// </summary>
+    private static Point ClimbOntoTheEntry(LowAgeRunner.Session session, Unit unit)
+    {
+        var peer = session.Peer(unit.Player);
+        for (var turn = 0; turn < 4; turn++)
+        {
+            Play.UntilInAction(session, unit);
+            var targets = peer.Game.Movement.GetMoveTargets(unit);
+            var entry = targets.FirstOrDefault(point => point.IsHighGround && IsEntry(peer, point, unit.Player));
+            if (entry is not null && unit.PrimaryPosition.Equals(entry.Position) is false)
+            {
+                peer.LocalPlayer.RequestMove(unit, entry).IsValid.Should().BeTrue();
+                session.Run();
+                Play.EndTurnOf(session, unit);
+                return entry;
+            }
+
+            var closer = targets.Where(point => point.IsHighGround is false)
+                .MinBy(point => targets.Where(high => high.IsHighGround)
+                    .Select(high => Distance(point.Position, high.Position)).DefaultIfEmpty(99).Min());
+            if (closer is not null)
+            {
+                peer.LocalPlayer.RequestMove(unit, closer);
+                session.Run();
+            }
+
+            Play.EndTurnOf(session, unit);
+        }
+
+        throw new InvalidOperationException("The unit didn't reach its tower's path.");
+    }
+
+    /// <summary>Whether a unit of the player could step onto the high ground point from a low ground tile next to it.</summary>
+    private static bool IsEntry(LowAgeRunner.Peer peer, Point point, Player player)
+    {
+        var map = peer.Game.Map!;
+        for (var x = -1; x <= 1; x++)
+        for (var y = -1; y <= 1; y++)
+        {
+            var position = point.Position + new LowAgeCommon.Vector2Int(x, y);
+            if ((x == 0 && y == 0) || map.Grid.GetTile(position, false) is not { Point: { } low } || low.IsHighGround)
+                continue;
+            if (map.Pathfinding.GetAvailablePoints(position, 1 + MovementRules.SearchIncrement, false, player.Team, 1)
+                .Any(reachable => reachable.Id == point.Id))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The unit walks (over turns) to a low ground tile next to the point, until the condition holds against the
+    /// target; returns whether it ever held.
+    /// </summary>
+    private static bool WalkNextTo(LowAgeRunner.Session session, Unit unit, Point point, Func<Unit, LowAgeCore.Entity, bool> holds,
+        LowAgeCore.Entity target)
+    {
+        var peer = session.Peer(unit.Player);
+        for (var turn = 0; turn < 4; turn++)
+        {
+            Play.UntilInAction(session, unit);
+            if (holds(unit, target))
+                return true;
+            if (Distance(unit.PrimaryPosition, point.Position) < 1.5f)
+            {
+                Play.EndTurnOf(session, unit);
+                return false;
+            }
+
+            var next = peer.Game.Movement.GetMoveTargets(unit).Where(candidate => candidate.IsHighGround is false)
+                .MinBy(candidate => Distance(candidate.Position, point.Position));
+            if (next is not null)
+            {
+                peer.LocalPlayer.RequestMove(unit, next);
+                session.Run();
+            }
+
+            if (holds(unit, target))
+                return true;
+            if (Distance(unit.PrimaryPosition, point.Position) < 1.5f)
+            {
+                Play.EndTurnOf(session, unit);
+                return false;
+            }
+
+            Play.EndTurnOf(session, unit);
+        }
+
+        return false;
+    }
+
+    private static float Distance(LowAgeCommon.Vector2Int a, LowAgeCommon.Vector2Int b)
+        => MathF.Sqrt(MathF.Pow(a.X - b.X, 2) + MathF.Pow(a.Y - b.Y, 2));
 }

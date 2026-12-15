@@ -327,6 +327,27 @@ public class AbilityScenarios
                 "its planned focus was cancelled");
     }
 
+    [Fact]
+    public void H6_AnAurasOwnerKilled_ShouldRemoveItsEffects()
+    {
+        // The marker carries the dread aura (an aura owner whose death doesn't end the game)
+        var session = Scenario([Fighter, Marker]).WithMap("00...11").Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        Dreaded(Play.Own(peerA, Fighter)).Should().BeTrue("its marker's aura covers it");
+
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Structure>(peerB, A, Marker)).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.Should().NotContain(entity => entity.Player.Equals(A)
+                                                               && entity.Blueprint.Id.Equals(Marker));
+            Dreaded(Play.EntityOf<Actor>(peer, A, Fighter)).Should().BeFalse("its aura's owner was destroyed");
+        }
+    }
+
     private static bool Dreaded(Actor actor) => actor.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(
         GameplayTestBlueprint.Dreaded));
 }

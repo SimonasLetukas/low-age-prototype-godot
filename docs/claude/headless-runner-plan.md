@@ -221,7 +221,7 @@ part.
 |---|---|---|
 | G1 | Melee and ranged attacks; preview equals damage dealt; armour keeps ≥ 1; shields first; lethal kills (#22, #38, #54) | S for the damage dealt, the preview: **P5** ✔ (`CombatScenarios`) (its on-hit part, and a preview must leave the target's interceptions untouched) |
 | G2 | On-hit passives apply and are in the preview (#37, #38, #60, #70, #81) | S, **P5** ✔ (`CombatScenarios`) |
-| G3 | Targeting: melee adjacent and climbable high ground, ranged not below itself; an entity being built can be attacked; out of range, same team (unless option), no action, not your turn; only what the player sees (#24, #70, #75, #78, #83) | S (range, same team, no action, not the player's turn, unseen; the same-team option **P10** ✔; visible targets only **P9** ✔: `CombatScenarios`); still to add: melee onto climbable high ground, ranged not below itself, attacking an entity being built |
+| G3 | Targeting: melee adjacent and climbable high ground, ranged not below itself; an entity being built can be attacked; out of range, same team (unless option), no action, not your turn; only what the player sees (#24, #70, #75, #78, #83) | S (range, same team, no action, not the player's turn, unseen; the same-team option **P10** ✔; visible targets only **P9** ✔: `CombatScenarios`); melee onto high ground only where the attacker could climb, a ranged unit not targeting what's right below it, attacking an entity being built: `CombatScenarios` G3) |
 | G4 | Special damage types (current, override, target), health-scaled damage, bonus vs attributes (#24, #28, #37) | S (`CombatScenarios`: current ranged adds the source's attack, health-scaled, bonus against an attribute) |
 | G5 | Damage interception replaces damage, ends after the last interception ; a preview (hover) leaves the interceptions untouched, so both clients stay equal (#28, #29, #38, #39, #81) | S+M (`CombatScenarios`) |
 | G6 | Healing up to max; "cannot be healed" (#22, #33) | S (`CombatScenarios`) |
@@ -236,7 +236,7 @@ part.
 | H3 | Targeted: area, outside refused, executes at the action end, cancel refunds; "targeted by" marks (the owner's when activating, the other peers' when the execution arrives) and conditions (#36, #41, #57, #76) | S+M (`AbilityScenarios`); arrows: U |
 | H4 | Research ability: consumable cost now, non-consumable over turns, gained on every client, cancel refunds (#58, #76) | S+M (`AbilityScenarios`: cancel refunds, fixed in this pack; `ResourceAndResearchScenarios` D6) |
 | H5 | Build ability: see E2–E8 (#59, #76) | S (`PlacementAndBuildingScenarios`) |
-| H6 | Passives: on-hit, auras entering/leaving, two same auras don't remove each other's effects, on-birth, periodic and phase triggers, owner killed removes its aura effects (#37, #49, #53, #60, #61, #63, #66) | S+M (`AbilityScenarios`: entering and leaving, two same auras; on-hit G2, on-birth E9, phase triggers `BlueprintSmokeScenarios`); still to add: the owner killed removes its aura's effects |
+| H6 | Passives: on-hit, auras entering/leaving, two same auras don't remove each other's effects, on-birth, periodic and phase triggers, owner killed removes its aura effects (#37, #49, #53, #60, #61, #63, #66) | S+M (`AbilityScenarios`: entering and leaving, two same auras; on-hit G2, on-birth E9, phase triggers `BlueprintSmokeScenarios`); the owner killed removes its aura's effects: `AbilityScenarios` H6) |
 | H7 | Cooldowns count down at the right boundaries; "remaining: …" message (#26, #30, #48, #49, #66) | S (`AbilityScenarios`: "end of the second action phase" after this one is turn 3's, usable again in turn 4) |
 | H8 | Silence (abilities disabled) disables abilities and cancels their planned activations; removing it restores auras (#30, #33, #39, #41, #60, #61, #81) | S (**P6** ✔: the core actor applies it; `AbilityScenarios`) |
 | H9 | Ability action used and restored; working on an action-consuming ability keeps it until done; cancelling refunds (#30, #33, #55, #66) | S (`AbilityScenarios`) |
@@ -250,11 +250,11 @@ part.
 ### I. Behaviours
 | ID | Step | Coverage |
 |---|---|---|
-| I1 | Buffs change stats and flags and end at their boundary, reverting; until-death; action-based durations count the owner's actions; soonest-ending first (#22, #26, #29, #39, #48, #66, #67) | S (stats change until the boundary and revert, final effect: `BehaviourScenarios`; flags: H8; until death: G5); still to add: action-based durations, soonest-ending first; icons, "Ends at"/"D" texts: U |
+| I1 | Buffs change stats and flags and end at their boundary, reverting; until-death; action-based durations count the owner's actions; soonest-ending first (#22, #26, #29, #39, #48, #66, #67) | S (stats change until the boundary and revert, final effect: `BehaviourScenarios`; flags: H8; until death: G5); action-based durations count only the owner's actions: `BehaviourScenarios` I1); which of a kind's behaviours the panels show (the soonest-ending): U; icons, "Ends at"/"D" texts: U |
 | I2 | Stacking (counter) and duration resets (#27, #39) | S (stacks: `BehaviourScenarios`); counter display: U |
 | I3 | Extra attack gives an extra attack action, removed when it ends or its owner dies (#29, #39, #67, #71) | S (`BehaviourScenarios`: a second melee attack until it ends) |
 | I4 | Triggers: phase start (e.g. disease spreading), origin destroyed, resource stockpile updated (#36, #37, #67) | S (`BehaviourScenarios`: a phase-start trigger damaging and spreading, origin destroyed, stockpile updated) |
-| I5 | Final and on-death effects (or none when destroyed without them); nothing of a destroyed entity keeps running (cooldowns, durations, passives) (#39, #50, #71) | S (a final effect: `BehaviourScenarios`; on death: J); still to add: nothing of a destroyed entity keeps running |
+| I5 | Final and on-death effects (or none when destroyed without them); nothing of a destroyed entity keeps running (cooldowns, durations, passives) (#39, #50, #71) | S (a final effect: `BehaviourScenarios`; on death: J); nothing of a destroyed entity keeps running: `BehaviourScenarios` I5) |
 | I6 | Target filters and behaviour conditions (#36) | S (`BehaviourScenarios`: a target filter, a behaviour condition) |
 | I7 | Build placement validators ("on Celestium", "near X") (#36) | S (`PlacementAndBuildingScenarios` E2, mines on material tiles: E6, D3) |
 | I8 | Behaviour descriptions and stack text (#27, #29) | U (values S) |
@@ -405,7 +405,8 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
 4. ✔ **Scenario packs** on the gameplay test blueprint, each listing the IDs it covers: resources/research (D ✔),
    placement/building (E ✔), movement/map/vision (F ✔), combat incl. metrics (G ✔), abilities (H ✔, incl. H11 through its
    concepts), behaviours (I ✔), game end (J ✔). Built in PRs #93 and #95–#100, one per section; the coverage column of
-   each item names its scenario class, and the few remaining steps are listed there as "still to add".
+   each item names its scenario class. The last remaining steps (G3, H6, I1, I5) were added after milestone 7: every
+   item marked S, S+M or R now has its runner test, the acceptance below is met.
 5. ✔ **Bot** on the current real content: random legal play for many seeds on the 20×20 map; invariants (no
    exceptions, peers consistent, own save replays to the same shared state, games progress, reach combat and end).
    It skips abilities the core doesn't implement yet (`Toggle`, e.g. Barricade's *Decompose*, throws).
@@ -440,7 +441,7 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    (3,029 of 5,767): `2-revs-base-built`, `351a1deb…`, `5a8f3223…`, `cancelling-planning-ability-doesnt-work`,
    `disease-is-not-spread`. The other 15 stay in the history.
 
-Acceptance: every ID marked S, S+M or R has a passing runner test named after it (R items by then through the
+Acceptance (✔ 2026-12-15): every ID marked S, S+M or R has a passing runner test named after it (R items by then through the
 scenarios' own save/replay checks and the bot); P-marked IDs once their prerequisite is done; the bot runs a fixed
 number of seeded games within a fixed time of the local `dotnet test` run (the repository has no CI); the coverage
 table here is kept up to date.

@@ -99,6 +99,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Ward = new("test-ward");
     public static readonly BehaviourId Dreaded = new("test-dreaded");
     public static readonly BehaviourId Hexed = new("test-hexed");
+    public static readonly BehaviourId Crippled = new("test-crippled");
     public static readonly BehaviourId Plagued = new("test-plagued");
     public static readonly BehaviourId Bound = new("test-bound");
     public static readonly BehaviourId Greedy = new("test-greedy");
@@ -169,9 +170,10 @@ public static class GameplayTestBlueprint
         // Faction resource income (placing it onto a mine waits for entity conditions, see the runner plan)
         new(Shrine, "Shrine", "", "", Vector2Int.Zero, StructureStats(20, 2), FactionId.Uee,
             [ActorAttribute.Structure], [ShrineBuilding, Devotion], size: new Vector2Int(1, 1)),
-        // Without a build time (only a consumable cost): complete at once
+        // Without a build time (only a consumable cost): complete at once; carries the dread aura too (an aura owner
+        // that isn't a key entity)
         new(Marker, "Marker", "", "", Vector2Int.Zero, StructureStats(5, 1), FactionId.Uee,
-            [ActorAttribute.Structure], [MarkerBuilding], size: new Vector2Int(1, 1))
+            [ActorAttribute.Structure], [MarkerBuilding, Dread], size: new Vector2Int(1, 1))
     ];
 
     #endregion
@@ -210,7 +212,8 @@ public static class GameplayTestBlueprint
         new Data.Target(Smite, TurnPhase.Planning, "Smite", "", "", new Circle(30), [new EffectId("test-smite")]),
         new Data.Target(Strike, TurnPhase.Action, "Strike", "", "", new Circle(5), [new EffectId("test-strike")],
             researchNeeded: [Sharpening]),
-        new Data.Target(Drain, TurnPhase.Action, "Drain", "", "", new Circle(4), [new EffectId("test-drain")]),
+        new Data.Target(Drain, TurnPhase.Action, "Drain", "", "", new Circle(4),
+            [new EffectId("test-drain"), new EffectId("test-cripple-apply")]),
         new Data.Target(Pierce, TurnPhase.Action, "Pierce", "", "", new Circle(4),
             [new EffectId("test-pierce"), new EffectId("test-bound-apply")]),
         new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", "", [new EffectId("test-ward-apply")]),
@@ -280,6 +283,7 @@ public static class GameplayTestBlueprint
         new Data.ApplyBehaviour(new EffectId("test-dread-apply"), [Dreaded]),
         new Data.Heal(new EffectId("test-mend"), StatType.Health, new Data.Amount(4), target: Location.Entity),
         new Data.ApplyBehaviour(new EffectId("test-hex-apply"), [Hexed], target: Location.Entity, filters: Enemies),
+        new Data.ApplyBehaviour(new EffectId("test-cripple-apply"), [Crippled], target: Location.Entity, filters: Enemies),
         new Data.ModifyPlayer(new EffectId("test-tithe"), Location.Self,
             resourceModifications: [new ResourceModification(5, Material)]),
         new Data.ApplyBehaviour(new EffectId("test-plague-apply"), [Plagued], target: Location.Entity),
@@ -360,6 +364,12 @@ public static class GameplayTestBlueprint
             endsAt: EndsAt.EndOf.Next.Action, canStack: false, canResetDuration: true,
             alignment: Alignment.Negative, removeOnConditionsMet: false, restoreChangesOnEnd: true),
         // Flags: silence and no healing
+        // Action-based duration: until the end of its owner's action (like Quickdraw's Cripple; counts only the
+        // owner's action ends)
+        new Data.Buff(Crippled, "Crippled", "", "",
+            initialModifications: [new StatModification(Change.SubtractMax, 1, StatType.Movement)],
+            endsAt: EndsAt.EndOf.This.Action, canStack: false, canResetDuration: true,
+            alignment: Alignment.Negative, restoreChangesOnEnd: true),
         new Data.Buff(Hexed, "Hexed", "", "",
             modificationFlags: [EntityModificationFlag.AbilitiesDisabled, EntityModificationFlag.CannotBeHealed],
             endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false, canResetDuration: true,

@@ -196,4 +196,78 @@ public class BehaviourScenarios
         peerA.LocalPlayer.UseInstant((Instant)fighter.GetAbility(Focus)!).IsValid
             .Should().BeFalse("focus applies the rally buff only while the fighter doesn't have it");
     }
+
+    [Fact]
+    public void I1_AnActionBasedDuration_ShouldCountOnlyItsOwnersActions()
+    {
+        var session = Scenario([Archer, Fighter]).WithMap("00..11").Start();
+        var peerA = session.Peer(A);
+        var archer = Play.Own(peerA, Archer);
+        var target = Play.EntityOf<Unit>(peerA, B, Fighter);
+        Play.UntilInAction(session, archer);
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Drain)!, null, target).IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, archer); // executed when the archer's action ends: crippled until its owner's next action ends
+
+        var game = peerA.Game;
+        for (var actions = 0; actions < 20; actions++)
+        {
+            foreach (var peer in session.Peers)
+                Crippled(Play.EntityOf<Unit>(peer, B, Fighter)).Should().BeTrue("its own action hasn't ended yet");
+
+            if (game.Turns.CurrentPhase.Equals(TurnPhase.Planning))
+            {
+                Play.EndPlanningPhase(session);
+                continue;
+            }
+
+            var actor = game.Turns.ActorInAction!;
+            Play.EndTurnOf(session, actor);
+            if (actor.Equals(target) is false)
+                continue;
+
+            foreach (var peer in session.Peers)
+            {
+                var fighter = Play.EntityOf<Unit>(peer, B, Fighter);
+                Crippled(fighter).Should().BeFalse("its own action ended");
+                fighter.Movement.MaxAmount.Should().Be(3, "the change is reverted");
+            }
+
+            return;
+        }
+
+        throw new InvalidOperationException("The crippled fighter never acted.");
+    }
+
+    [Fact]
+    public void I5_NothingOfADestroyedEntity_ShouldKeepRunning()
+    {
+        var session = Scenario([Fighter]).WithMap("0...1").Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var fighter = Play.Own(peerA, Fighter);
+        var rally = (Instant)fighter.GetAbility(Rally)!;
+        peerA.LocalPlayer.UseInstant(rally).IsValid.Should().BeTrue();
+        Play.Turn(session); // rallied (until the end of the next action phase), the rally's cooldown running
+
+        var buff = fighter.Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(RallyBuff));
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Actor>(peerB, A, Fighter)).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+        peerA.Game.Entities.GetById(fighter.InstanceId).Should().BeNull("smitten");
+        var cooldown = rally.Cooldown.GetText();
+        var duration = buff.Duration.GetText();
+        var destroyedAt = session.Log.Count;
+
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+        Play.Turn(session);
+
+        rally.Cooldown.GetText().Should().Be(cooldown, "a destroyed actor's cooldowns don't count down");
+        buff.Duration.GetText().Should().Be(duration, "a destroyed actor's behaviours don't count down");
+        session.Log.Skip(destroyedAt).OfType<AbilityExecutionRequestedEvent>()
+            .Should().NotContain(request => request.SourceActorId.Equals(fighter.InstanceId), "its abilities stopped");
+    }
+
+    private static bool Crippled(Actor actor) => actor.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(
+        GameplayTestBlueprint.Crippled));
 }
