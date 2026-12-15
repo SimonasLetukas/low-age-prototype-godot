@@ -80,9 +80,9 @@ extend in the order below.
   - problems across games: grouped by kind and what they point to (the subject's blueprint, an exception's first
     frame in the game, or an event type), with the number of games, the smallest seed and whether it is known; with
     the content hash in the header, a data-only regression points to its content item;
-  - what led there, for each new problem when first seen (and one example of each known issue): each peer's last 8 events and each bot's last 8 commands with
-    their results, and the session's last 8 events about the subject's entity, in readable form (ids as blueprint and
-    short id);
+  - what led there, for each new problem when first seen (and one example of each known issue): each peer's last 8
+    events and each bot's last 8 commands with their results, and the session's last 8 events about the subject's
+    entity, in readable form (ids as blueprint and short id);
   - divergences and replay mismatches as entity and field differences (`SnapshotDiff`, e.g.
     `test-leader 3ed3de4c / Stats[StatType.Health].Current: 15.0 ≠ 13.0`), with the two snapshots and their full
     diff written next to the report;
@@ -93,6 +93,23 @@ extend in the order below.
 
   `RicherReportTests` covers the snapshot differences, the report's order, groups, context and files, and a bot
   game's context and save.
+- **Soak and signals** (2026-12-15): `tools/bot-soak/Invoke-BotSoak.ps1 [-Groups 10] [-GamesPerGroup 50]
+  [-Minutes 0]` runs the bot games test in soak mode (`LOWAGE_BOT_SOAK=1`): every game's seed is drawn at random for
+  that run (`Random.Shared`, never the same games twice), and each group's bot weights too (the first group plays the
+  defaults), with every check of the bot games; with a time budget, games not started by then are skipped. It prints
+  the report's summary and path, exit code 1 on new problems. A game is identified by its seed and its weights seed,
+  and its reproduction line (`LOWAGE_BOT_SEEDS="<seed>:<weights seed>"`) plays it again exactly, writing its save;
+  the regular run keeps its fixed seeds (group g's seeds g × 10000 + 1…, weights seed g). Every report (soak or not)
+  ends with signals (`BotStatistics`, reported, not checked): game length, win rates per faction, abilities the bots
+  use that were never accepted (with their refusal reasons), entities their builders offer that were never built,
+  and the refusal reasons that dominate. `BotStatisticsTests` covers them. What the first soaks showed (2026-12-15,
+  two soaks of 30 games, and the same in the regular 300 games; to look at with the AI work):
+  - UEE never builds: its Build (Battery Core) was never even tried, because its structures need powered tiles and the
+    bot samples 15 random tiles of the whole map for a placement, almost never a powered one; so 21 of the 32
+    entities the factions' builders offer were never built;
+  - the Leader's One For All was never accepted (refused for range, or no targets found);
+  - UEE won every game that ended; a third of all refusals is "Ability action is not available" (the bot tries
+    abilities after its action is spent).
 - **Not checked, on purpose:** a behaviour's origin (the entity whose effect chain applied it) may be gone, since a
   behaviour can outlive its source (e.g. damage over time); action counts above their maximum can't happen (each is
   the maximum minus the actions done); "a player sees their own entities" holds by definition (`Vision.IsVisibleTo`
@@ -163,8 +180,8 @@ extend in the order below.
 - Loading a bot save in the game first found that map visuals never finished initializing on a map whose outside
   area isn't a multiple of 2000 tiles (`Tiles.IterateOutsideVisualInitialization` removed a whole chunk from a shorter
   list): fixed (2026-12-15).
-- The bot games' findings above are registered as known issues in `BotGames` (reported, not counted as new) until fixed; remove the
-  entry then.
+- The bot games' findings above are registered as known issues in `BotGames` (reported, not counted as new) until fixed;
+  remove the entry then.
 - Not a problem: a defeated player's stockpile can exceed their storage, which went with their entities; the
   resource check skips defeated players. Open question for later: when a storage structure is destroyed in a running
   game, should the stockpile above the remaining storage be lost? (Today it stays.)
@@ -173,10 +190,7 @@ extend in the order below.
 
 These steps come before the AI player's remaining milestones (2–5 below), agreed with the user on 2026-12-15.
 
-1. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
-   writing the grouped report and statistical signals: abilities never accepted, dominating refusal reasons,
-   entities never built, win rates per faction, average game length.
-2. **Shrinking:** the bot records its commands (it reports them already: `RandomBot.Issued`); a failing game is
+1. **Shrinking:** the bot records its commands (it reports them already: `RandomBot.Issued`); a failing game is
    replayed with commands removed while the problem stays, down to a minimal sequence, which becomes a handwritten
    scenario on the gameplay test blueprint once fixed.
 

@@ -141,10 +141,13 @@ public sealed class BotGame
     /// <param name="dataHash">The content's hash (<see cref="Data.Blueprint.ComputeHash"/>), so a game's save written
     /// next to the report loads in the game.</param>
     /// <param name="saveAlways">Write the game's save next to the report even without new problems.</param>
+    /// <param name="statistics">Where to add what the game's bots did and how it ended (none: not counted).</param>
     public bool PlayAndCheck(int maximumTurns, Data.Blueprint content, BotReport report, string group,
-        string delivery, string weightsLabel, string dataHash = "", bool saveAlways = false)
+        string delivery, string weightsLabel, string dataHash = "", bool saveAlways = false,
+        BotStatistics? statistics = null)
     {
         var started = DateTime.UtcNow;
+        var counts = statistics is null ? null : BotStatistics.Follow(this);
         var history = new History(this);
         string Where(Peer peer, string afterEvent) => $"turn {peer.Game.Turns.CurrentTurn} " +
             $"({peer.Game.Turns.CurrentPhase.ToString().Replace("TurnPhase.", "").ToLowerInvariant()} phase), " +
@@ -295,6 +298,8 @@ public sealed class BotGame
             "save replays match the live game at checkpoints", checkpoints.Count * first.Game.Players.Count))
             .ToDictionary());
         report.AddTurns(Seed, liveness.Turns);
+        if (counts is not null)
+            statistics!.Add(counts, first.Game, ended, turn, Session.Log.Count);
         if (saveAlways || report.HasNewProblems(Seed))
             report.AddFile(Seed, $"game-{Seed}.save", Save.Of(first.Game, SaveReplay.Serializer.Serialize, dataHash,
                 DateTimeOffset.UtcNow).ToJson());
