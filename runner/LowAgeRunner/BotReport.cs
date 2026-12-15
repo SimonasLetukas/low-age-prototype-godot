@@ -14,6 +14,7 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
     private readonly List<GameRow> _games = [];
     private readonly Dictionary<(int Seed, string Kind, string SubjectId), Problem> _problems = [];
     private readonly Dictionary<string, int> _checks = [];
+    private readonly List<(int Seed, Liveness.TurnMeasure Turn)> _turns = [];
 
     /// <summary>
     /// A problem already recorded (e.g. a bug to fix later): problems it matches are reported as known, not as new.
@@ -70,6 +71,13 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
             foreach (var (check, count) in checks)
                 _checks[check] = _checks.GetValueOrDefault(check) + count;
         }
+    }
+
+    /// <summary>Adds a game's turns (the report lists the slowest and the busiest).</summary>
+    public void AddTurns(int seed, IEnumerable<Liveness.TurnMeasure> turns)
+    {
+        lock (_lock)
+            _turns.AddRange(turns.Select(turn => (seed, turn)));
     }
 
     public void AddGame(GameRow game)
@@ -135,6 +143,30 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
                 text.AppendLine();
                 foreach (var (check, count) in _checks.OrderBy(pair => pair.Key))
                     text.AppendLine($"- {check}: {count}");
+                text.AppendLine();
+            }
+
+            if (_turns.Count > 0)
+            {
+                text.AppendLine("## Slowest and busiest turns");
+                text.AppendLine();
+                text.AppendLine("Reported, not checked (games run in parallel, so times vary); a turn with more than " +
+                                $"{Liveness.DefaultMaximumEventsPerTurn} events is a runaway and is stopped.");
+                foreach (var (title, order) in new (string, Func<(int Seed, Liveness.TurnMeasure Turn), double>)[]
+                         {
+                             ("Slowest", entry => entry.Turn.Duration.TotalMilliseconds),
+                             ("Busiest", entry => entry.Turn.Events)
+                         })
+                {
+                    text.AppendLine();
+                    text.AppendLine($"| {title} | Game | Turn | Events | Time | Mostly |");
+                    text.AppendLine("|---|---|---|---|---|---|");
+                    foreach (var ((seed, turn), rank) in _turns.OrderByDescending(order).Take(5)
+                                 .Select((entry, index) => (entry, index + 1)))
+                        text.AppendLine($"| {rank} | {seed} | {turn.Turn} | {turn.Events} | " +
+                                        $"{turn.Duration.TotalMilliseconds:0} ms | {turn.DominantEvents} |");
+                }
+
                 text.AppendLine();
             }
 

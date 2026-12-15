@@ -50,6 +50,15 @@ extend in the order below.
   ("Checks run"): in 300 games none was broken, but a placement never ran into a conflict (the bots' start areas are
   far apart), so that contract is checked neither by the bots nor by a test yet; and no activation left its queue
   because its target was gone (the known issue below keeps them queued).
+- **Liveness and runaways** (2026-12-15, `Liveness`, on the first peer's game and the session's log): once the
+  session settled, every ability execution was acknowledged by every player (the server waits for that); an action
+  phase takes at most as many actions as its initiative queue had actors; a turn with more than 1000 events (the
+  busiest of 300 games had 65) is a runaway: the game is stopped (`RunawayException`) and reported with the three
+  event types that dominate the turn. A game that stops progressing was already reported ("The bot game made no
+  progress", and a session that doesn't settle). Each check is triggered on purpose in `LivenessTests`. Every turn is
+  measured (events, dominant event types, time): the report lists the five slowest and the five busiest turns,
+  reported rather than checked, since games run in parallel and times vary with the machine's load (the same 300
+  games took between about 5 and over 10 minutes on different runs of the same code). In 300 games nothing was found.
 - **Not checked, on purpose:** a behaviour's origin (the entity whose effect chain applied it) may be gone, since a
   behaviour can outlive its source (e.g. damage over time); action counts above their maximum can't happen (each is
   the maximum minus the actions done); "a player sees their own entities" holds by definition (`Vision.IsVisibleTo`
@@ -111,14 +120,11 @@ extend in the order below.
 
 These steps come before the AI player's remaining milestones (2–5 below), agreed with the user on 2026-12-15.
 
-1. **Liveness and runaway detection:** every ability execution is acknowledged by every peer; an action phase ends
-   within a bounded number of actions; events per turn are capped and reported with the event types that dominate
-   (e.g. an infinite trigger loop); slow turns are reported.
-2. **Determinism and saves:** the same seed played twice gives an identical event log (entity ids are random GUIDs
+1. **Determinism and saves:** the same seed played twice gives an identical event log (entity ids are random GUIDs
    today, so compare without them or seed them); the save is replayed and
    compared at checkpoints (every N turns, at a sync point), not only at the end, to narrow down where a live game and
    its replay part; every event survives a serialization round trip.
-3. **Richer reports:**
+2. **Richer reports:**
    - divergences as entity and field differences (e.g. `Marksman f58b… / ActionEconomy.Ability: −1 ≠ 0`) instead of
      snapshot lines;
    - what led there: the last events in readable form, each bot's last commands with their results, the entity's
@@ -129,10 +135,10 @@ These steps come before the AI player's remaining milestones (2–5 below), agre
    - grouping across many games by check, top core stack frame and blueprint, with the smallest reproducing seed;
    - the content: `data.json`'s hash and the content items involved, so data-only regressions point to their item;
    - severity: crash, desync, replay mismatch, rule violation, stall, suspicious.
-4. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
+3. **Soak script** (e.g. `tools/bot-soak`): many seeds and varied weights on demand (the repository has no CI),
    writing the grouped report and statistical signals: abilities never accepted, dominating refusal reasons,
    entities never built, win rates per faction, average game length.
-5. **Shrinking:** the bot records its commands (it reports them already: `RandomBot.Issued`); a failing game is
+4. **Shrinking:** the bot records its commands (it reports them already: `RandomBot.Issued`); a failing game is
    replayed with commands removed while the problem stays, down to a minimal sequence, which becomes a handwritten
    scenario on the gameplay test blueprint once fixed.
 
