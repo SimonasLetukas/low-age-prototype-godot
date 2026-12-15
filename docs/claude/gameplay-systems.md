@@ -137,6 +137,11 @@ placement validation, the description text and the `Updated`/`Completed` events.
   via `Context.Research`.
 - Map/tiles: `ClientMap`, `Tiles` (`TileInstance` implements `ITargetable`), multi-level (high ground / ascendables),
   `pathfinding/` libraries, fog of war via shadowcasting.
+- High ground and larger units (agreed with the user, 2026-12-15): Larger units (size 2+) may stand **partly** on an *ascendable* high ground (e.g. an Outpost's), with the rest of
+  their tiles on the low ground around it, on purpose: otherwise enemies could easily hold such positions against them.
+  On a *pure* high ground (one without an ascendable) they must stand fully on it. The tiles they cover on the low ground
+  must still be free (no structure that doesn't let them stand there); that part is a known bug to fix (see
+  `bot-verification-plan.md`, "Found so far").
 
 ## Typical "add content" outcomes
 
