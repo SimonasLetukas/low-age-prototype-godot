@@ -26,10 +26,11 @@ Skills: `/add-content` (new ability/behaviour/effect end-to-end), `/add-game-eve
 ```powershell
 dotnet build LowAge.csproj                       # game (also what Godot runs); 0 errors expected, ~200 warnings are normal
 dotnet run --project data/generator/LowAgeDataGenerator.csproj      # regenerate data/data.json from data/Collections — ALWAYS after editing data/
-dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # pure .NET tests (no Godot runtime)
+dotnet test tests/core-tests/LowAgeCoreTests.csproj                          # pure .NET tests: core, runner scenarios, bots (no game build, parallel)
+dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # engine-layer tests (app/), no Godot runtime
 ```
 
-Godot-hosted tests (tests that create nodes or call `GD.*`), see testing.md:
+Godot-hosted tests (the engine-layer project inside Godot, for tests that create nodes or call `GD.*`), see testing.md:
 
 ```powershell
 dotnet build tests/LowAgeTests.csproj
@@ -43,7 +44,8 @@ compare their end state with committed baselines (`tests/save-replay/baselines`)
 ./tools/save-replay/Invoke-SaveReplay.ps1 [-CheckDeterminism -AllPerspectives] [-UpdateBaselines]
 ```
 
-Note: the test project's output path is `../../.mono/xUnitTests/...` i.e. **outside** the repo (`C:\Repos\.mono`).
+Note: the engine-layer test project's output path is `../../.mono/xUnitTests/...` i.e. **outside** the repo
+(`C:\Repos\.mono`).
 
 ## Repository layout
 
@@ -58,7 +60,8 @@ runner/          Pure .NET headless runner: whole games of core peers + an in-pr
 data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
 pathfinding/     Pure .NET pathfinding libraries (+ their own test projects)
-tests/           xUnit tests (LowAgeTests.csproj); RiderTestRunner/ hosts them inside Godot
+tests/           xUnit tests: core-tests/ (LowAgeCoreTests, pure .NET: core, runner scenarios, bots) and LowAgeTests.csproj
+                 (engine layer, app/; RiderTestRunner/ hosts it inside Godot); save-replay/ saves and baselines
 docs/            *.excalidraw diagrams (abilities, turns) + docs/claude/ (these AI-facing docs)
 assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 ```
@@ -161,7 +164,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
      its coverage label. For each step decide (a) whether the rule behind it could move further into the core (note
      it as a prerequisite or follow-up) and (b) whether a headless runner scenario can cover it (S, S+M, R) or it is
      UI only (U); commit the catalogue update in the same PR. Write the runner scenario test for each step the
-     runner can play (`tests/Runner`, named after its catalogue ID, on the gameplay test blueprint), so the step is
+     runner can play (`tests/core-tests/Runner`, named after its catalogue ID, on the gameplay test blueprint), so the step is
      checked automatically from then on. For each step the runner **cannot** play yet, find the game logic behind it
      that still lives in the engine layer (rules in Godot nodes, not drawing or input) and migrate it to the core in
      the same PR whenever possible (behaviour-preserving, save replay baselines matching), then write its scenario.

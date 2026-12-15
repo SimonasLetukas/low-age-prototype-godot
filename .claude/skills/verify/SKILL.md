@@ -12,19 +12,23 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
 2. Build the game (this is what Godot runs):
    `dotnet build LowAge.csproj -nologo -v q` → must be `0 Error(s)`. Don't chase pre-existing warnings, but don't add
    new ones in touched code.
-3. Pure .NET tests:
-   `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
-   Baseline (2026-12-15): 559 passed, 0 failed (incl. the 40 `SaveReplayScenarios` and the `BotGames`, ~45 s). Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
+3. Pure .NET tests (no game build; test classes run in parallel):
+   `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo`
+   Baseline (2026-12-15): 525 passed, 0 failed (incl. the 40 `SaveReplayScenarios` and the `BotGames` groups,
+   ~40 s). Any failure is new — investigate. If pathfinding changed, also run the tests under `pathfinding/**/**Tests`.
    This includes the **headless runner scenarios** (whole games of every peer without Godot, with the consistency
    check): report them on their own with
-   `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName~LowAgeTests.Runner"` (a
-   `PeersDivergedException` means the peers' states differed: a desync, never "flaky").
-4. Godot-hosted tests (if you touched code those tests cover, or Godot-dependent tests):
+   `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo --filter "FullyQualifiedName~LowAgeTests.Runner"` (a
+   `PeersDivergedException` means the peers' states differed: a desync, never "flaky"). A failing `BotGames` group
+   names its `report.md`: read it.
+   Engine-layer tests (app/): `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
+   (baseline 2026-12-15: 62 passed).
+4. Godot-hosted tests (the engine-layer project inside Godot; if you touched app/ code those tests cover):
    ```powershell
    dotnet build tests/LowAgeTests.csproj -nologo -v q
    & "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll"
    ```
-   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-15: 590 passed,
+   Read the `[FAIL]` blocks and the `GODOT TEST RESULT:` line (baseline 2026-12-15: 66 passed,
    0 failed). Ignore leak errors printed at exit. Run long commands in the background if they may exceed 2 minutes.
 5. Save replay regression check (whenever game rules, entities, abilities, turns, resources or loading changed —
    i.e. almost always; run in the background, takes a few minutes):
@@ -38,7 +42,7 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    leftover files (`*.orig`, temp, commented-out experiments), docs/diagrams updated if a process changed.
 7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done"), and run the
    scenario coverage check for them (step 5 there: each step's item in the headless runner plan's catalogue). For each
-   step the runner can play (S, S+M), write its scenario test in `tests/Runner` (named after the catalogue ID, on the
+   step the runner can play (S, S+M), write its scenario test in `tests/core-tests/Runner` (named after the catalogue ID, on the
    gameplay test blueprint; extend the blueprint when a concept is missing) instead of leaving it manual only. For
    each step it cannot play yet, check whether game logic behind it still lives in the engine layer and migrate that
    to the core whenever possible (behaviour-preserving, baselines matching), then write the scenario; if that is too

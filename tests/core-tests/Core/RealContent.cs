@@ -20,5 +20,5 @@ public static class RealContent
 
     /// <summary>The repository's root (the test assembly is built outside the repository, so found from here).</summary>
     public static string RepositoryRoot([CallerFilePath] string sourceFile = "")
-        => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourceFile)!, "..", ".."));
+        => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourceFile)!, "..", "..", ".."));
 }

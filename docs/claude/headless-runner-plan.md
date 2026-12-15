@@ -71,7 +71,7 @@ still to migrate into the core. Decisions taken on the open questions are in sec
     been compared with its loaded replay.
   - Metrics: the core collects the game's statistics (P8) and raises a "metrics published" notification; a
     `RecordingHost` keeps them, so scenarios can assert on them.
-- Tests live in `tests/Runner/…`. One scenario test per verification item ID below (e.g. `C4_…`); the IDs are the
+- Tests live in `tests/core-tests/Runner/…` (the pure .NET test project, `LowAgeCoreTests`). One scenario test per verification item ID below (e.g. `C4_…`); the IDs are the
   acceptance checklist.
 
 ### 1.1 Gameplay test blueprint
@@ -109,7 +109,7 @@ starting entities' buildable (`BehaviourId.Shared.StartingEntityBuildable`); dat
 the shared high ground search by default (`EffectId.Shared.HighGroundSearch`, its apply effect and
 `BehaviourId.Shared.HighGroundBuff`), so the blueprint has those too.
 
-Built in milestone 2: `tests/Runner/GameplayTestBlueprint.cs` (content, ids and `Scenario(startingEntities)` to start
+Built in milestone 2: `tests/core-tests/Runner/GameplayTestBlueprint.cs` (content, ids and `Scenario(startingEntities)` to start
 both factions with other entities), checked by `GameplayTestBlueprintTests` (every referenced id exists, every
 definition creates its core object for both factions, a game starts) and one smoke scenario per concept group
 (`BlueprintSmokeScenarios`). Faction A (Revelators' id): leader (the game is lost when it dies; aura, heal, silence,
@@ -427,7 +427,13 @@ PR that touches it when possible, otherwise as a follow-up in section 3.
    being built has no player command to cancel it (only candidates can be cancelled). What each bot game verifies and
    how it reports problems (rule invariants checked after every event, logged into `report.md` without stopping the
    game), and what comes next: `bot-verification-plan.md`.
-6. **Retire the save replay tools** once 4 and 5 cover the gameplay (decision 4): remove `tools/save-replay`, the
+6. ✔ **Split the test projects** (agreed with the user, 2026-12-15): the pure .NET tests (core, data, runner
+   scenarios, bot games) moved to `tests/core-tests/LowAgeCoreTests.csproj`, which doesn't reference the game: it
+   builds without Godot, can't depend on the engine layer, and runs its test classes in parallel. The bot games are
+   one test class per group (default weights, varied weights), each playing its games in parallel; more bots means
+   more seeds per group or more groups. `tests/LowAgeTests.csproj` keeps the engine-layer tests (app/) and is the only
+   one the Godot runner runs.
+7. **Retire the save replay tools** once 4 and 5 cover the gameplay (decision 4): remove `tools/save-replay`, the
    baselines and the headless `SaveReplay` scenarios that only bridged the transition.
 
 Acceptance: every ID marked S, S+M or R has a passing runner test named after it (R items by then through the
@@ -452,7 +458,7 @@ table here is kept up to date.
    small part of it: it is the only check that runs the Godot side end to end (the `IGameHost`/`IMapView`
    implementations, `ClientGame`'s dispatch, the per-frame event pipeline). A minimal Godot-hosted smoke test (load
    one short save headlessly and check it finishes without errors, no baselines) would keep that coverage at little
-   cost. To decide at milestone 6.
+   cost. To decide at milestone 7.
 5. **Curated saves in the repository:** the save replay's inputs, 20 recorded games (4.2 MB), are committed next to
    their baselines in `tests/save-replay/saves`, copied from the user's
    `%APPDATA%\Godot\app_userdata\LowAge\saves\saves-for-verification`. Both replays read them from there, so they run

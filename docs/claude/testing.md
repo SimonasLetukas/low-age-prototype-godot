@@ -2,14 +2,22 @@
 
 ## Today
 
-Test project: `tests/LowAgeTests.csproj` (xUnit 2, FluentAssertions 7, Moq, AutoFixture). It references the game
-(`LowAge.csproj`), `LowAgeData` and `LowAgeCommon`. Output goes to `C:\Repos\.mono\xUnitTests\bin\Debug` (outside the
-repo). Pathfinding libraries have their own test projects under `pathfinding/`.
+Two test projects (xUnit 2, FluentAssertions 7, Moq, AutoFixture), split on 2026-12-15:
+- `tests/core-tests/LowAgeCoreTests.csproj`, pure .NET: references `LowAgeCommon`, `LowAgeData`, `LowAgeCore` and
+  `LowAgeRunner`, not the game, so it builds without Godot, can't depend on the engine layer, and runs its test
+  classes in parallel (xUnit's default). The core and data tests (`Core/`), the runner scenarios and bot games
+  (`Runner/`) and other pure tests live here. The core and the pathfinding library grant it their internals.
+- `tests/LowAgeTests.csproj`, the engine layer: references the game (`LowAge.csproj`) for tests of app/ code (game
+  context, equality of nodes, Godot vector extensions, event serialization of app types). It links `TestContent` and
+  `CoreTestData` from the pure project. Output goes to `C:\Repos\.mono\xUnitTests\bin\Debug` (outside the repo); it can
+  also run inside Godot (section 2).
+
+Pathfinding libraries have their own test projects under `pathfinding/`.
 
 ### 1. Pure .NET tests (default, fast)
 
 Core rules (`core/`) are tested here directly, without Godot — prefer this for new rule logic. Tests build the
-content they need instead of reading the real content: `tests/Core/TestContent` assembles a data `Blueprint` from what
+content they need instead of reading the real content: `tests/core-tests/Core/TestContent` assembles a data `Blueprint` from what
 a test declares (plus default tiles, scraps/celestium and the test players' factions), `TestBlueprints` creates units
 and structures with neutral defaults (a test states the values it relies on), and `CoreTestData` provides the sample
 players; see `ResourceLedgerTests` or `GameApplyTests` for the style. Only `RealContentTests` reads `data/data.json`
@@ -18,11 +26,12 @@ content loads, its references exist and every definition creates its core object
 covered here (the save replay runs the client path): e.g. `TurnCoordinatorTests` for the server's phase coordination.
 
 ```powershell
-dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"
+dotnet test tests/core-tests/LowAgeCoreTests.csproj
+dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # engine-layer tests
 ```
 
-Without the filter, `UnitTest1.cs` (`MyTest.Test1`) calls `GD.Print` and **crashes the test host** (no Godot runtime),
-aborting the run. All other tests pass under plain `dotnet test`.
+In the engine-layer project, without the filter, `UnitTest1.cs` (`MyTest.Test1`) calls `GD.Print` and **crashes the
+test host** (no Godot runtime), aborting the run. All its other tests pass under plain `dotnet test`.
 
 ### Headless runner scenarios (pure .NET)
 
@@ -34,7 +43,7 @@ network timing varies). At every sync point (right after `ActionPhaseStartedEven
 `ActionEndedResponseEvent`) all peers' shared `GameSnapshot`s must be equal, otherwise `PeersDivergedException`
 names the differing line. Scenarios are built with `ScenarioBuilder` (content, players, a text-grid map — the
 standard 20×20 one by default —, gameplay options, seed), drive each peer's `LocalPlayer` and `session.Run()` until
-settled. They live in `tests/Runner` (one test per catalogue item of `docs/claude/headless-runner-plan.md`, named
+settled. They live in `tests/core-tests/Runner` (one test per catalogue item of `docs/claude/headless-runner-plan.md`, named
 after its ID) on the gameplay test blueprint (`GameplayTestBlueprint`: test content with the gameplay concepts the
 real content uses; `Scenario(startingEntities)` and small text maps set a scenario up, `Play` holds common steps); see
 `TurnFlowScenarios` and `BlueprintSmokeScenarios` for the style. They run with the
@@ -57,6 +66,7 @@ in the Godot tool only, the engine layer did.
 
 ### 2. Godot-hosted tests (tests that create nodes / call `GD.*`)
 
+Only the engine-layer project (`tests/LowAgeTests.csproj`) runs inside Godot; the pure .NET tests never need it.
 `tests/GodotTestEntryPoint.cs` gives the test assembly a `Main` that runs xUnit in-process **sequentially**
 (`xunit.runner.utility` `AssemblyRunner`, no parallelism — Godot APIs don't tolerate parallel test threads, which is
 what breaks parallel runs from Rider). `RiderTestRunner/NetCoreRunner.tscn` executes it inside a headless Godot:

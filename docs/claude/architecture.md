@@ -217,7 +217,7 @@ Plan / status:
   to `core/Events`.
 - 3 move systems one by one, nodes become views; then scenario builders + headless random-player bot on top of core.
   - ✔ resources (`ResourceLedger`; the core `Game` starts each phase's income) and research (`ResearchState`; the
-    `Researches` node was removed), with core unit tests on real content data (`tests/Core`).
+    `Researches` node was removed), with core unit tests on real content data (`tests/core-tests/Core`).
   - ✔ turns: `TurnFlow` (a peer's turn/phase/initiative queue; `Turns` node is its adapter) and `TurnCoordinator`
     (the server's phase coordination, moved out of `ServerGame`), with core unit tests. `ITurnQueries` (implemented
     by `Map`, exposes `ActorNode`) stays app-side until entities move.

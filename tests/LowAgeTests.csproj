@@ -44,15 +44,20 @@
       <ProjectReference Include="..\core\LowAgeCore.csproj" />
       <ProjectReference Include="..\data\LowAgeData.csproj" />
       <ProjectReference Include="..\LowAge.csproj" />
-      <ProjectReference Include="..\runner\LowAgeRunner\LowAgeRunner.csproj" />
     </ItemGroup>
 
     <ItemGroup>
       <Compile Remove="obj\**" />
+      <!-- The pure .NET tests are their own project -->
+      <Compile Remove="core-tests\**" />
+      <!-- Test content helpers shared with it -->
+      <Compile Include="core-tests\Core\TestContent.cs;core-tests\Core\CoreTestData.cs" />
     </ItemGroup>
 
     <ItemGroup>
       <EmbeddedResource Remove="obj\**" />
+      <EmbeddedResource Remove="core-tests\**" />
+      <None Remove="core-tests\**" />
     </ItemGroup>
 
 </Project>
