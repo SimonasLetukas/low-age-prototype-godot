@@ -54,7 +54,11 @@ public partial class ClientGame : GameNode, IGameHost
     public override void _Process(double delta)
     {
         base._Process(delta);
-        _aiSeats?.Tick();
+        if (_aiSeats is null)
+            return;
+
+        _aiSeats.ActionStepDelay = Config.Instance.AiActionStepDelay;
+        _aiSeats.Tick(TimeSpan.FromSeconds(delta));
     }
 
     public override void _EnterTree()

@@ -21,20 +21,35 @@ public sealed class AiSeatHost : IDisposable
     /// <param name="deserialize">Reads an event as it travelled (the host's serializer).</param>
     /// <param name="random">Each seat's own random source (none: a new one per seat).</param>
     /// <param name="weights">The seats' bot weights (none: the defaults).</param>
+    /// <param name="decide">What decides for each seat, given the seat and its game (none: the random bot).</param>
     public AiSeatHost(Data.Blueprint content, IReadOnlyList<Player> players, IGameOptions options,
-        Func<string, IGameEvent> deserialize, Func<Player, Random>? random = null, BotWeights? weights = null)
+        Func<string, IGameEvent> deserialize, Func<Player, Random>? random = null, BotWeights? weights = null,
+        Func<Player, Game, IAiDecisions>? decide = null)
     {
         _deserialize = deserialize;
         Seats = players
             .Where(player => player.IsAi)
-            .Select(seat => new AiPlayer(content, players, seat, random?.Invoke(seat) ?? new Random(), weights,
-                options))
+            .Select(seat => decide is null
+                ? new AiPlayer(content, players, seat, random?.Invoke(seat) ?? new Random(), weights, options)
+                : new AiPlayer(content, players, seat, game => decide(seat, game), options))
             .ToList();
         foreach (var seat in Seats)
             seat.EventRequested += OnEventRequested;
     }
 
     public bool IsEmpty => Seats.Count == 0;
+
+    /// <summary>
+    /// Every seat's least time between its steps in the action phase (see <see cref="AiPlayer.ActionStepDelay"/>).
+    /// </summary>
+    public TimeSpan ActionStepDelay
+    {
+        set
+        {
+            foreach (var seat in Seats)
+                seat.ActionStepDelay = value;
+        }
+    }
 
     /// <summary>An event the host received, serialized as it travelled: each seat gets its own copy.</summary>
     public void Receive(string serializedEvent)
@@ -50,13 +65,14 @@ public sealed class AiSeatHost : IDisposable
             seat.Load(savedEvents.Select(_deserialize).ToList());
     }
 
-    /// <summary>Each seat applies what it received so far and takes its next step.</summary>
+    /// <summary>Each seat applies what it received so far and takes its next step (when it doesn't wait).</summary>
+    /// <param name="elapsed">The time since the last tick (none: no time passed).</param>
     /// <returns>Whether any seat did something (wasn't idle).</returns>
-    public bool Tick()
+    public bool Tick(TimeSpan? elapsed = null)
     {
         var active = false;
         foreach (var seat in Seats)
-            active |= seat.Tick() is not AiTick.Idle;
+            active |= seat.Tick(elapsed ?? TimeSpan.Zero) is not AiTick.Idle;
         return active;
     }
 

@@ -23,6 +23,13 @@ public class AiSeatsTests
         AiSeats.NextName(["Simonas", "AI 1", "AI 3"]).Should().Be("AI 2");
     }
 
+    [Fact]
+    public void AnAiSeatsName_ShouldBeMarked_WhereItIsShown()
+    {
+        AiSeats.DisplayName(Ai(-1)).Should().Be("AI 1 (AI)");
+        AiSeats.DisplayName(Human(3)).Should().Be("Player 3");
+    }
+
     private const int Host = 2;
 
     private static Player Human(int id) => new()

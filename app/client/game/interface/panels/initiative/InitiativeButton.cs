@@ -74,11 +74,11 @@ public partial class InitiativeButton : BaseButton
             ? $"{actorTypeText}: {actor.DisplayName}\n" +
               $"Position: {actor.EntityPrimaryPosition}\n" +
               $"Initiative: {initiativeValue}\n" +
-              $"Player: {actor.Player.Name}\n" +
+              $"Player: {AiSeats.DisplayName(actor.Player)}\n" +
               $"Available Actions: {numberOfActions}"
             : $"Unrevealed\n" +
               $"Initiative: {initiativeValue}\n" +
-              $"Player: {actor.Player.Name}\n";
+              $"Player: {AiSeats.DisplayName(actor.Player)}\n";
 
         SetPossibleActions(actor.IsRevealed() ? numberOfActions : 0);
     }

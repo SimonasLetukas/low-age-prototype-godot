@@ -275,6 +275,12 @@ extend in the order below.
   (its Fanatic Detonation was refused that turn); population is a Revelators cost paid by each unit (a passive,
   `ability-shared-revelators-population-cost`). **To investigate:** where population is given back or taken twice
   (e.g. a unit destroyed while its cost is being paid). Known issue in `BotGames` (population only).
+- **A defeated player's stockpile differs between the game and its save replay** (a random bot run, 2026-12-16: game
+  `1675148732:1860171831`, also on `main` before AI milestones 4 and 5). Revelators lose (their Leader is killed,
+  `GameLostEvent`); right after, their melee weapons stockpile is 1 in the live game but 0 in the save's replay (seen
+  from either player). **To investigate:** what changes a defeated player's stockpile when the game is lost (e.g. the
+  storage of entities that leave with the defeat) and why loading differs. Known issue in `BotGames` (stockpile
+  differences in save replays only).
 - Loading a bot save in the game first found that map visuals never finished initializing on a map whose outside
   area isn't a multiple of 2000 tiles (`Tiles.IterateOutsideVisualInitialization` removed a whole chunk from a shorter
   list): fixed (2026-12-15).
@@ -288,7 +294,8 @@ extend in the order below.
 ## Later
 
 The verification steps agreed on 2026-12-15 are all done (see "Done"), and so are the fixes of the bugs they found (see
-"Found so far", 2026-12-16); next come the AI player's milestones 3–5 below.
+"Found so far", 2026-12-16), and so are the AI player's milestones (below, 2026-12-16). Next: the bugs found along the
+way (three known issues in "Found so far"), then a real opponent (a later implementation plan).
 
 ## AI player (investigation and plan, 2026-12-15)
 
@@ -384,11 +391,18 @@ Estimate: a few PRs, mostly engine-side (lobby, the host client, saves); the AI 
    (`ScenarioBuilder.Continuing`: every peer and AI seat loads the save, the coordinator replays it while loading);
    scenarios K3 (continued with the AI seat hosted again) and K4 (a human takes the AI seat over), both saved when a
    planning phase starts, as the game saves.
-5. **Pacing and presentation.** The AI's commands in the action phase are spaced out (a configurable delay) so a
-   human can follow them; its planning doesn't hold the phase up; the UI marks AI players (lobby, initiative and
-   player panels).
+5. ✔ **Pacing and presentation** (done 2026-12-16). In the action phase an AI seat waits at least
+   `AiPlayer.ActionStepDelay` between its steps, and before it starts acting when one of its actors comes into action,
+   so the human players can follow it; the host chooses it in the settings ("AI Speed": slow 1.5 s, medium 0.8 s by
+   default, fast 0.4 s, instant; `Config.AiSpeed`), and its `ClientGame` ticks the seats with the frame's time. In the
+   planning phase it never waits, and one tick takes up to `AiPlayer.PlanningStepsPerTick` steps while they request
+   nothing to wait for (e.g. refused commands), so its planning doesn't take a frame per step. AI players' names are
+   marked " (AI)" in the lobby, the initiative panel's tooltips and the entity panel (`AiSeats.DisplayName`). AI
+   seats can be given any decision maker (`AiPlayer`, `AiSeatHost`, `ScenarioBuilder.WithAiSeatsHostedBy`; the random
+   bot by default). Scenarios K5 (it plans at once but waits before each action step; a decision maker of 30 empty
+   steps plans within 2 ticks).
 
-Order (the user, 2026-12-15): the verification steps above first (done), then milestones 2–5. A
+Order (the user, 2026-12-15): the verification steps above first (done), then milestones 2–5 (done 2026-12-16). A
 later implementation plan: a real opponent (strategy layer, difficulty levels measured by bot games).
 
 ### Open points for the milestones

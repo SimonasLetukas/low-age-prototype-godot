@@ -109,6 +109,36 @@ popup/item_1/id = 1
 popup/item_2/text = "Fast"
 popup/item_2/id = 2
 
+[node name="AiSpeed" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "How long the AI players you host wait
+between their moves in the action phase,
+so you can follow them."
+alignment = 1
+
+[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/AiSpeed"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+mouse_filter = 1
+text = "AI Speed:"
+
+[node name="Ai" type="OptionButton" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/AiSpeed"]
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+size_flags_horizontal = 2
+size_flags_vertical = 4
+item_count = 4
+popup/item_0/text = "Slow"
+popup/item_0/id = 0
+popup/item_1/text = "Medium"
+popup/item_1/id = 1
+popup/item_2/text = "Fast"
+popup/item_2/id = 2
+popup/item_3/text = "Instant"
+popup/item_3/id = 3
+
 [node name="CursorSize" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
 layout_mode = 2
 tooltip_text = "If checked, cursor becomes

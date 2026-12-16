@@ -31,7 +31,7 @@ public partial class PlayerAttributes : VBoxContainer
 		var isEnemy = Players.Instance.IsCurrentPlayerEnemyTo(player);
 
 		UpdateLine(isEnemy);
-		UpdateLabel(Player.Name, isEnemy);
+		UpdateLabel(AiSeats.DisplayName(Player), isEnemy);
 	}
 
 	private void UpdateLine(bool isEnemy) => _hSeparator.SelfModulate = isEnemy 

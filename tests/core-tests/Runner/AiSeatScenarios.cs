@@ -1,4 +1,5 @@
 using FluentAssertions;
+using LowAgeAI;
 using LowAgeRunner;
 using LowAgeTests.Core;
 using MultipurposePathfinding;
@@ -95,6 +96,83 @@ public class AiSeatScenarios
         foreach (var peer in session.Peers)
             peer.Game.Entities.All.Should().Contain(entity => entity.Player.Equals(ai));
         session.ConsistencyChecks.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void K5_AnAiSeat_ShouldPlanAtOnce_ButWaitBeforeEachStepInTheActionPhase()
+    {
+        var ai = Ai;
+        var session = new ScenarioBuilder(GameplayTestBlueprint.Content())
+            .WithPlayers(Human, ai)
+            .WithOptions(new GameOptions(UseLineOfSight: false))
+            .WithAiSeatsHostedBy(Human)
+            .Start();
+        session.AiSeats!.ActionStepDelay = TimeSpan.FromSeconds(1);
+        var game = session.Peer(Human).Game;
+
+        session.RunWithAiSeats();
+        session.Log.OfType<PlanningPhaseEndedRequestEvent>()
+            .Should().Contain(e => e.PlayerStableId == ai.StableId && e.Turn == 1, "it plans without waiting");
+
+        session.Peer(Human).LocalPlayer.EndTurn();
+        for (var round = 0; round < 200 && game.Turns.ActorInAction is not { Player.IsAi: true }; round++)
+        {
+            session.RunWithAiSeats();
+            if (game.Turns.ActorInAction is { Player.IsAi: false } actor)
+                session.Peer(actor.Player).LocalPlayer.EndTurn();
+        }
+
+        game.Turns.ActorInAction!.Player.Should().Be(ai);
+        session.RunWithAiSeats().TickAiSeats(TimeSpan.Zero).Should().BeFalse("its actor just came into action");
+        session.TickAiSeats(TimeSpan.FromSeconds(0.6)).Should().BeFalse("not a second yet");
+        session.TickAiSeats(TimeSpan.FromSeconds(0.6)).Should().BeTrue("a second passed: it acts");
+        session.Run().TickAiSeats(TimeSpan.FromSeconds(0.5)).Should().BeFalse("it waits again after its step");
+    }
+
+    [Fact]
+    public void K5_AnAiSeat_ShouldTakeSeveralPlanningStepsPerTick_WhileTheyRequestNothing()
+    {
+        var ai = Ai;
+        var session = new ScenarioBuilder(GameplayTestBlueprint.Content())
+            .WithPlayers(Human, ai)
+            .WithOptions(new GameOptions(UseLineOfSight: false))
+            .WithAiSeatsHostedBy(Human, (_, game) => new EmptySteps(game, steps: 30))
+            .Start();
+
+        var ticks = 0;
+        while (session.Log.OfType<PlanningPhaseEndedRequestEvent>().Any(e => e.PlayerStableId == ai.StableId
+                                                                             && e.Turn == 1) is false && ticks < 100)
+        {
+            session.TickAiSeats(TimeSpan.Zero);
+            session.Run();
+            ticks++;
+        }
+
+        ticks.Should().BeLessThanOrEqualTo(2, "its 30 steps request nothing to wait for: they don't take a tick each");
+    }
+
+    /// <summary>
+    /// Plans that many steps giving no command, then ends the planning phase; acts by ending the action.
+    /// </summary>
+    private sealed class EmptySteps(Game game, int steps) : IAiDecisions
+    {
+        public Dictionary<string, int> Accepted { get; } = [];
+        public Dictionary<string, Dictionary<string, int>> Refused { get; } = [];
+        public event Action<AiCommand> Issuing = delegate { };
+        public event Action<AiCommand, ValidationResult> Issued = delegate { };
+
+        public IEnumerable<AiStep> PlanPlanningPhase()
+        {
+            for (var step = 0; step < steps; step++)
+                yield return AiStep.Wait;
+            game.LocalPlayer!.EndTurn();
+        }
+
+        public IEnumerable<AiStep> Act(LowAgeCore.Actor actor)
+        {
+            game.LocalPlayer!.EndTurn();
+            yield break;
+        }
     }
 
     [Fact]
