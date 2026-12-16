@@ -106,6 +106,65 @@ public class CombatTests : GameTestBed
             .BeTrue("its tiles on the low ground are next to it, and the step is connected to the low ground");
     }
 
+    [Fact]
+    public void AUnitOnHighGroundWithoutAPathDown_ShouldNotMeleeTheLowGroundNextToIt_NorBeMeleedFromThere()
+    {
+        HighGroundStructure(new Vector2Int(2, 2), new Vector2Int(2, 2), ascendable: false);
+        var unit = PlacedUnit(CoreTestData.Uee, meleeAttack: 2, at: new Vector2Int(2, 2), onHighGround: true);
+        var enemy = PlacedUnit(CoreTestData.Revelators, meleeAttack: 2, at: new Vector2Int(1, 2));
+
+        Sut.Combat.IsInRange(unit, enemy, AttackType.Melee).Should()
+            .BeFalse("the high ground has no path down to the enemy next to it");
+        Sut.Combat.IsInRange(enemy, unit, AttackType.Melee).Should().BeFalse("nor a path up for the enemy");
+    }
+
+    [Fact]
+    public void ALargerUnitOnHighGroundWithoutAPathDown_ShouldNotMeleeTheLowGroundNextToIt_NorBeMeleedFromThere()
+    {
+        HighGroundStructure(new Vector2Int(2, 2), new Vector2Int(2, 2), ascendable: false);
+        var unit = LargeUnit(CoreTestData.Uee, at: new Vector2Int(2, 2), onHighGround: true);
+        var enemy = PlacedUnit(CoreTestData.Revelators, meleeAttack: 2, at: new Vector2Int(4, 3));
+
+        Sut.Combat.IsInRange(unit, enemy, AttackType.Melee).Should()
+            .BeFalse("all its tiles are on the high ground, which has no path down");
+        Sut.Combat.IsInRange(enemy, unit, AttackType.Melee).Should().BeFalse("nor a path up for the enemy");
+    }
+
+    // A melee attack of distance 2 from (0, 2) to the enemy at (2, 2), past a column at (1, 1) to (1, 3):
+    //   0123
+    // 1 _c__
+    // 2 acE_
+    // 3 _c__
+
+    [Theory]
+    [InlineData("nothing", true)]
+    [InlineData("allies", true)]
+    [InlineData("enemies", false)]
+    [InlineData("a structure", false)]
+    public void ALongerMeleeAttack_ShouldReachOnlyThroughWhatItsTeamCanPass(string column, bool reaches)
+    {
+        var attacker = PlacedUnit(CoreTestData.Uee, meleeAttack: 2, at: new Vector2Int(0, 2), meleeDistance: 2);
+        var target = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(2, 2));
+        var columnPositions = new[] { new Vector2Int(1, 1), new Vector2Int(1, 2), new Vector2Int(1, 3) };
+        switch (column)
+        {
+            case "allies":
+                foreach (var position in columnPositions)
+                    PlacedUnit(CoreTestData.Uee, at: position);
+                break;
+            case "enemies":
+                foreach (var position in columnPositions)
+                    PlacedUnit(CoreTestData.Revelators, at: position);
+                break;
+            case "a structure":
+                ReadyActor(TestBlueprints.Structure("test-wall", size: new Vector2Int(1, 3)), CoreTestData.Uee,
+                    columnPositions[0]);
+                break;
+        }
+
+        Sut.Combat.IsInRange(attacker, target, AttackType.Melee).Should().Be(reaches, $"past {column}");
+    }
+
     /// <summary>
     /// A 2×1 rampart of high ground at (1, 3) with an enemy on its tile at (2, 3), and a one-step ascendable at
     /// (3, 3) next to it.

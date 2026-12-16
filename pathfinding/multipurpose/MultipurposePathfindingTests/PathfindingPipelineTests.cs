@@ -6521,6 +6521,32 @@ public class PathfindingPipelineTests
     }
 
     [Fact]
+    public void GetPointsInReach_ShouldNotReachTheLowGround_FromHighGroundWithoutAPathDown()
+    {
+        Rampart();
+        var onTheRampart = _pathfinding.GetPointAt(new Vector2Int(1, 3), true, 1)!;
+
+        var inReach = _pathfinding.GetPointsInReach(onTheRampart, Team.Default, 1, 1).ToList();
+
+        inReach.Should().NotContain(point => point.IsLowGround, "the rampart has no path down");
+        Reaches(inReach, new Vector2Int(2, 3), true).Should().BeTrue("the high ground next to it");
+    }
+
+    [Fact]
+    public void GetPointsInReach_ShouldGoOnOnlyThroughPassablePoints()
+    {
+        var from = LowGroundPoint(new Vector2Int(0, 5), 1);
+        Reaches(_pathfinding.GetPointsInReach(from, Team.Default, 1, 2), new Vector2Int(2, 5), false).Should()
+            .BeTrue("two steps on open ground");
+
+        SetupAddingEntityInstance(new Vector2Int(1, 4), new Vector2Int(1, 3), Team.Default, false);
+        var inReach = _pathfinding.GetPointsInReach(from, Team.Default, 1, 2).ToList();
+
+        Reaches(inReach, new Vector2Int(1, 5), false).Should().BeTrue("the wall next to it");
+        Reaches(inReach, new Vector2Int(2, 5), false).Should().BeFalse("behind the wall");
+    }
+
+    [Fact]
     public void GetPointsInReach_ShouldReachFromEachTileOfALargerFootprint()
     {
         Rampart();

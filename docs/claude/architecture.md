@@ -174,9 +174,12 @@ nearby and its heights connect smoothly (`GetAvailablePoints`, `FindPath`); a un
 the footprint lets it stop there (`CanStandOn`: e.g. it passes through allies but can't stop on them). So a larger
 unit may stand partly on an ascendable high ground, from the high ground or from the low ground: an ascendable step
 connects to both, so such a unit interacts with the entities on both levels (the user, 2026-12-15 and 2026-12-16).
-What an entity reaches (e.g. melee targets, `Unit.GetAttackTargetTiles`) is `GetPointsInReach`: from each point of its
-footprint along the connections between neighbouring points, whatever stands on them, so it reaches the levels its
-tiles are connected to (a closed ascendable connects only its allies).
+What an entity reaches (melee targets, `Unit.GetAttackTargetTiles`) is `GetPointsInReach`: from each point of its
+footprint along the connections between neighbouring points, going on only through points its team can pass (a
+reached point may hold an enemy or a structure). So melee needs a path to its target, also for a distance over 1:
+nothing from high ground without a path down (and nothing up there from below), both levels from an ascendable step,
+nothing past a structure or an enemy (the user, 2026-12-16; a closed ascendable connects only its allies). Ranged
+attacks ignore paths.
 
 Open question (2026-12-16): whether a unit as a whole is on high ground (`Unit.IsOnHighGround`: its high ground buff,
 fall damage, sprite height, validators such as "low ground only") is decided by its primary point today, which suits

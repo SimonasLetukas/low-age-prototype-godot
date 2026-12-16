@@ -126,9 +126,10 @@ namespace MultipurposePathfinding
         /// <summary>
         /// Returns the points an entity of the team and size standing on the point reaches within the distance (e.g.
         /// with a melee attack): from each point of its footprint (see <see cref="CanStandOn"/>) along the connections
-        /// between neighbouring points, one step per neighbour (diagonals included), whatever stands on them. So it
-        /// reaches the levels its footprint is connected to, e.g. both the low ground and the high ground from an
-        /// ascendable step. Its footprint is not included.
+        /// between neighbouring points, one step per neighbour (diagonals included), going on only through points its
+        /// team can pass. A reached point may be one it can't pass (e.g. where an enemy stands). So it reaches the
+        /// levels its footprint is connected to, e.g. both the low ground and the high ground from an ascendable
+        /// step, but not past a structure or an enemy. Its footprint is not included.
         /// </summary>
         /// <param name="point">The point the entity stands on.</param>
         /// <param name="team">Which team the entity is in (e.g. a closed ascendable connects only its allies).</param>
@@ -521,9 +522,9 @@ namespace MultipurposePathfinding
                             continue;
 
                         reached.Add(neighbour.Id);
-
-                        next.Add(neighbour);
                         inReach.Add(neighbour);
+                        if (neighbour.IsImpassable is false)
+                            next.Add(neighbour);
                     }
                 }
 

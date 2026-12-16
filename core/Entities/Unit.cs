@@ -73,9 +73,9 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
 
     /// <summary>
     /// Melee: the tiles its footprint reaches within its melee distance (see
-    /// <see cref="MultipurposePathfinding.IPathfinding.GetPointsInReach"/>: the levels its tiles are connected to,
-    /// e.g. both from an ascendable step), and, while any of its tiles is on the low ground, the low ground tiles.
-    /// Ranged: not the tiles of the entities right below it when it stands on high ground.
+    /// <see cref="MultipurposePathfinding.IPathfinding.GetPointsInReach"/>): connected to its tiles, e.g. both levels
+    /// from an ascendable step, and, further than next to it, only through tiles its team can pass. Ranged: any tile
+    /// within its distance, except the tiles of the entities right below it when it stands on high ground.
     /// </summary>
     public override IList<Tile> GetAttackTargetTiles(AttackType attackType, GameMap map)
     {
@@ -89,11 +89,8 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
                 .GetPointsInReach(point, Player.Team, Size.X, Stats.GetAttack(AttackType.Melee)?.MaximumDistance ?? 0)
                 .Select(reached => (reached.Position, reached.IsHighGround))
                 .ToHashSet();
-            var partlyOnLowGround = map.Grid.GetOccupiedTiles(this).Any(tile => tile.IsHighGroundTile is false);
 
-            return tiles.Where(tile => inReach.Contains((tile.Position, tile.Point!.IsHighGround))
-                                       || (partlyOnLowGround && tile.Point.IsLowGround))
-                .ToList();
+            return tiles.Where(tile => inReach.Contains((tile.Position, tile.Point!.IsHighGround))).ToList();
         }
 
         var entitiesBelow = IsOnHighGround ? GetEntitiesBelow(map.Grid) : [];

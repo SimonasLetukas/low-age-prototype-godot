@@ -14,12 +14,12 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests (no game build; test classes run in parallel):
    `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo`
-   Baseline (2026-12-16): 530 passed, 0 failed, about 6 minutes (most of it the `BotGames`: 3 groups × 100 bot games
+   Baseline (2026-12-16): 536 passed, 0 failed, about 6 minutes (most of it the `BotGames`: 3 groups × 100 bot games
    on the real content; run it in the background). Any failure is new — investigate.
    **If anything under `pathfinding/` changed** (or a movement/occupation/high ground fix touched it), run its test
    projects too and report their counts — a change there needs new or updated tests in them:
    `dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj -nologo`
-   (baseline 2026-12-16: 95 passed) and `dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj
+   (baseline 2026-12-16: 97 passed) and `dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj
    -nologo` (41 passed). If a complex scenario of `PathfindingPipelineTests` was added or changed, tell the user the
    Google Sheet needs it (Claude doesn't edit the sheet): give them the scenario's grids as a CSV block in the sheet's
    layout (see testing.md, the pathfinding test projects).

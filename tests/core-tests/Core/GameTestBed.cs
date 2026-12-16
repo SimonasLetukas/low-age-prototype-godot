@@ -65,12 +65,12 @@ public abstract class GameTestBed
         .ToList();
 
     protected LowAgeCore.Unit PlacedUnit(Player player, int health = 10, int meleeAttack = 0, Vector2Int? at = null, 
-        bool onHighGround = false)
+        bool onHighGround = false, int meleeDistance = 1)
     {
         List<Data.Stat> stats = [new Data.CombatStat(health, true, StatType.Health), 
             new Data.CombatStat(3, true, StatType.Movement)];
         if (meleeAttack > 0)
-            stats.Add(new Data.AttackStat("Claw", meleeAttack, AttackType.Melee, 1, 1));
+            stats.Add(new Data.AttackStat("Claw", meleeAttack, AttackType.Melee, 1, meleeDistance));
         var unit = (LowAgeCore.Unit)Sut.Entities.Create(new Data.Unit(new UnitId("test-unit"), "test-unit", "", "",
             Vector2Int.Zero, stats, FactionId.Uee, [], [], 1), player, Guid.NewGuid());
         unit.IsOnHighGround = onHighGround;

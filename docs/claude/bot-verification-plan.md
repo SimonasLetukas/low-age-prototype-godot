@@ -199,9 +199,15 @@ extend in the order below.
   unit on high ground) had to be points the attacker could walk to within its melee distance, and an enemy's point is
   never walkable for its enemies, so only allies (with same team combat) could be hit there (`G3` covers an ally).
   Fixed in the pathfinding first: `IPathfinding.GetPointsInReach` follows the connections from each tile of the
-  attacker's footprint, whatever stands on them; `Unit.GetAttackTargetTiles` uses it (and still lets a unit with a
+  attacker's footprint; `Unit.GetAttackTargetTiles` uses it (and at first still let a unit with a
   tile on the low ground hit low ground tiles). `CombatTests.ALargerUnit_…_ShouldMeleeBothLevels` (both from the low
-  ground and from the step) and `PathfindingPipelineTests.GetPointsInReach_…` fail without the fix.
+  ground and from the step) and `PathfindingPipelineTests.GetPointsInReach_…` fail without the fix. Then (the user,
+  2026-12-16) melee always needs a path to its target, also for a distance over 1 (only ranged attacks ignore paths):
+  the reach goes on only through points the attacker's team can pass, and melee goes by it alone. Before, a melee
+  attack of distance 2 on the low ground hit through a structure or an enemy (as on `main`);
+  `CombatTests.ALongerMeleeAttack_ShouldReachOnlyThroughWhatItsTeamCanPass` fails without it. Kept as intended (it
+  passes with `main`'s rule too): a unit on high ground without a path down can't melee the low ground next to it, nor
+  be meleed from there (`CombatTests.…OnHighGroundWithoutAPathDown_…`, for 1×1 and 2×2).
 - **Fixed (2026-12-16): a looping targeted ability stayed queued on a target that is gone** (the references
   invariant, 300 bot games, 2026-12-15: 139 games, e.g. game 4, a Slave's Repair queued on a structure destroyed by an attack). Slave's Repair
   and Manual Labour are `Target` abilities that loop; a looping focus is requeued at the end of each action phase
