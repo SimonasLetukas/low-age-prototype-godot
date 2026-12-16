@@ -37,6 +37,38 @@ public class DeterminismTests
     }
 
     [Fact]
+    public void ATargetedTilesPoint_ShouldSurviveASerializationRoundTrip_WithItsTerrain()
+    {
+        var game = Scenario([Leader]).WithMap("""
+            00.~~
+            00.~~
+            ...11
+            ...11
+            """).Start().Peer(A).Game;
+        var marsh = game.Map!.Grid.GetTile(new LowAgeCommon.Vector2Int(3, 0), false)!.Point;
+        marsh.OriginalTerrainIndex.Should().NotBe(0, "marsh isn't the first terrain");
+        var execution = new AbilityExecutionRequestedEvent
+        {
+            SourceActorId = Guid.NewGuid(),
+            AbilityId = Hex,
+            Focus = new LowAgeCore.TargetFocus
+            {
+                Reservation = new AbilityReservationResult
+                    { PlayerStableId = 0, ActionWasReserved = false, ReservedConsumableResources = [] },
+                TargetEntity = null,
+                TargetTile = marsh
+            }
+        };
+
+        var json = SaveReplay.Serializer.Serialize(execution);
+        var read = SaveReplay.Serializer.Deserialize(json);
+
+        SaveReplay.Serializer.Serialize(read).Should().Be(json);
+        ((LowAgeCore.TargetFocus)((AbilityExecutionRequestedEvent)read).Focus).TargetTile!.OriginalTerrainIndex
+            .Should().Be(marsh.OriginalTerrainIndex);
+    }
+
+    [Fact]
     public void TheSameSeed_ShouldPlayTheSameGame()
     {
         var first = new BotGame(Start(), 7);

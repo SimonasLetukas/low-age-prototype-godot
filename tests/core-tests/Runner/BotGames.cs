@@ -69,12 +69,7 @@ public class BotGames(ITestOutputHelper output)
         // Both come from Movement.CanStandOn: remove this entry once it is fixed
         new("a larger unit moving onto or off high ground overlaps a structure or a unit (Movement.CanStandOn)",
             "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Occupation: a unit inside a structure" or "Occupation: two units on one tile"),
-        // Remove this entry once a targeted tile's point travels without losing its terrain
-        new("a targeted tile's pathfinding point loses its terrain index when serialized (Point.OriginalTerrainIndex)",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Serialization: an event changes in a round trip"
-                       && problem.Detail.Contains("OriginalTerrainIndex"))
+            problem => problem.Kind is "Occupation: a unit inside a structure" or "Occupation: two units on one tile")
     ];
 
     [Fact]

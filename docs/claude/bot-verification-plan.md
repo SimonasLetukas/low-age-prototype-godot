@@ -193,14 +193,18 @@ extend in the order below.
   its foci on an entity when it is destroyed, on every peer holding them, as its player would (refund and action
   included), except the focus whose own effects destroyed it. Scenario `H15_ALoopingTargetedAbilityWhoseTargetIs…`
   (the gameplay test blueprint's builder now tends a structure, healing it every turn) fails without the fix.
-- **A targeted tile's pathfinding point loses its terrain index when serialized** (the serialization round trip, 300
+- **Fixed (2026-12-16): a targeted tile's pathfinding point lost its terrain index when serialized** (the serialization round trip, 300
   bot games, 2026-12-15: games 10076 and 10089, an `AbilityExecutionRequestedEvent` whose `TargetFocus.TargetTile` is
   a mountain or marsh tile). A focus on a tile carries the whole `MultipurposePathfinding.Point` (with its
   configuration); its `OriginalTerrainIndex` has an internal setter, which Newtonsoft doesn't set, so every other peer
   and every save gets 0 instead (e.g. 1). Points are compared by id, position and height, so play isn't affected
   today, but a rule reading that point's terrain or weight on another peer would see the wrong one, and each such event
-  carries the pathfinding configuration. **To fix:** send the tile's position (and height) instead of the whole point,
-  or make the point serialize faithfully, with a round-trip test of the focus.
+  carries the pathfinding configuration. Fixed by making the point serialize faithfully (no change to the JSON, so no
+  save version bump): `OriginalTerrainIndex` is read back (`[JsonProperty]`), and so is its configuration's
+  `TerrainWeights` in the saved order (it was added to the defaults, another difference the report's first-difference
+  excerpt didn't show). `DeterminismTests.ATargetedTilesPoint_ShouldSurviveASerializationRoundTrip_…` fails without
+  the fix. Sending only the tile's position would also shrink these events (the configuration is about half of them),
+  but changes the events' shape.
 - **Fixed (2026-12-16): a build that can't be helped stopped after its first turn** (found by the user in the game: the
   UEE Battery Core's builds; the bot games never reached it, since UEE never built there: see the soak findings
   below, fixed the same day). Requeuing a build at the
