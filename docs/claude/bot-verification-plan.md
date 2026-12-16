@@ -96,9 +96,12 @@ extend in the order below.
   `RicherReportTests` covers the snapshot differences, the report's order, groups, context and files, and a bot
   game's context and save.
 - **Soak and signals** (2026-12-15): `tools/bot-soak/Invoke-BotSoak.ps1 [-Groups 10] [-GamesPerGroup 50]
-  [-Minutes 0]` runs the bot games test in soak mode (`LOWAGE_BOT_SOAK=1`): every game's seed is drawn at random for
-  that run (`Random.Shared`, never the same games twice), and each group's bot weights too (the first group plays the
-  defaults), with every check of the bot games; with a time budget, games not started by then are skipped. It prints
+  [-Minutes 0]` runs the bot games test with every game of its list (no time budget unless given): every game's seed
+  is drawn at random for that run (`Random.Shared`, never the same games twice), and each group's bot weights too (the
+  first group plays the defaults), with every check of the bot games; with a time budget, games not started by then
+  are skipped. Since 2026-12-16 the regular run draws random games too (the user: the bot games are for finding new
+  bugs, the scenario tests are the baselines): 10 groups × 50 games in a random order, started for 2.5 minutes (about
+  3 minutes a run); `LOWAGE_BOT_FIXED=1` plays the earlier fixed games. It prints
   the report's summary and path, exit code 1 on new problems. A game is identified by its seed and its weights seed,
   and its reproduction line (`LOWAGE_BOT_SEEDS="<seed>:<weights seed>"`) plays it again exactly, writing its save;
   the regular run keeps its fixed seeds (group g's seeds g × 10000 + 1…, weights seed g). Every report (soak or not)
@@ -155,11 +158,10 @@ extend in the order below.
   below) are listed apart; the run fails on new ones. Every implementation task reads the report after its tests
   (CLAUDE.md, definition of done, step 2). Next to it, `games.md` lists every game's result and accepted commands
   (no durations), to compare two runs that should play alike.
-- **Many bots** (2026-12-15): groups of games, each with its own varied weights (group 0 the defaults), 3 groups ×
-  100 games of up to 30 turns, all in parallel within `dotnet test`: about 5 minutes on a 12-thread machine (~1.2
-  games/s with the server GC, which the test project uses: the workstation GC halved it). The user asked for hundreds
-  of groups × hundreds of games; at this throughput 3 × 100 is what fits 5 minutes, so the number of groups was
-  reduced. Longer soaks: `LOWAGE_BOT_GROUPS`, `LOWAGE_BOT_GAMES_PER_GROUP`. A parallel game plays exactly like a
+- **Many bots** (2026-12-15): groups of games, each with its own varied weights (group 0 the defaults), of up to 30
+  turns, all in parallel within `dotnet test` (~1.2 games/s on a 12-thread machine with the server GC, which the test
+  project uses: the workstation GC halved it). The user asked for hundreds of groups × hundreds of games; the regular
+  run is time-boxed instead (random games for about 3 minutes, see "Soak and signals"); longer runs: the soak script. A parallel game plays exactly like a
   sequential one (checked once, comparing their end states without entity ids).
 - **Tests of the checks:** `BotChecksTests` breaks each invariant on purpose and expects its finding; a correct game
   has none.
@@ -262,6 +264,17 @@ extend in the order below.
   game 68 the drift ended in the crash. Fixed: the live delivery tells the game it replays a save
   (`GameEventQueue.ExpectSavedEvents`); the initiative queues of the live and the load replays are now identical, and
   game 68's save is a smoke test save (`bot-game-68.save`).
+- **A larger produced unit is placed over a structure** (the first run with random seeds, 2026-12-16: game
+  `842315898:358227729`; it was there before, hidden by the old `CanStandOn` known issue, which matched every unit
+  inside a structure). A Revelators Gorger (2×2) is placed at (3, 4) when produced, its tile at (4, 4) on a Depot
+  (1×1, no high ground): the placement was accepted (`EntityPlacedRequestEvent` → `EntityPlacedResponseEvent`) and
+  the occupation invariant fires right after it. **To investigate:** the placement validity of a produced unit's
+  footprint (which tiles it checks for occupants). Known issue in `BotGames` (only when first seen after a placement).
+- **A player's population stockpile goes below 0** (the first run with random seeds, 2026-12-16: game
+  `503919965:1204001424`, -1 population from turn 17 on, also before #118). It follows a Gorger's move and action end
+  (its Fanatic Detonation was refused that turn); population is a Revelators cost paid by each unit (a passive,
+  `ability-shared-revelators-population-cost`). **To investigate:** where population is given back or taken twice
+  (e.g. a unit destroyed while its cost is being paid). Known issue in `BotGames` (population only).
 - Loading a bot save in the game first found that map visuals never finished initializing on a map whose outside
   area isn't a multiple of 2000 tiles (`Tiles.IterateOutsideVisualInitialization` removed a whole chunk from a shorter
   list): fixed (2026-12-15).
