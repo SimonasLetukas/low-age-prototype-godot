@@ -58,7 +58,10 @@ script = ExtResource("1_x")
 - `Resource`s loaded from disk are shared between all users; `.Duplicate()` before mutating per instance.
 - `QueueFree()` frees at the **end of the frame**; until then the node is still a child and still found by
   `GetChildren()`. Game-rule queries over children must skip `IsQueuedForDeletion()` nodes (see
-  `Behaviours.GetActive`), otherwise outcomes depend on whether the next game event runs in the same frame.
+  `Behaviours.GetActive`), otherwise outcomes depend on whether the next game event runs in the same frame. So must
+  UI lookups that keep a node (e.g. hovering an entity found by its collider under the cursor, `Entities.CanBeHovered`):
+  a destroyed entity's node and collider stay until the frame ends, and a reference kept past it points to a freed
+  object (`ObjectDisposedException`).
 - Same for `CallDeferred`: anything deferred in rule code makes outcomes frame-timing dependent (the event queue
   does not wait for deferred calls). Never defer game rules; turn flow notifications are synchronous.
 - Scene-tree changes from other threads or during signal/physics callbacks: use `Callable.From(...).CallDeferred()`.
