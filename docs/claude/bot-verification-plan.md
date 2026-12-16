@@ -194,6 +194,14 @@ extend in the order below.
   (`IPathfinding.CanStandOn`, entities give it their `CanBeMovedOnAt`), and a unit occupies its pathfinding footprint
   (`TileGrid.GetOccupiedTiles`); when the high ground goes, such a unit occupies the low tile, without falling.
   Game 68's case (the Leader on the low ground, one tile still on the Outpost) is allowed now.
+- **Fixed (2026-12-16): melee never reached an enemy on high ground, nor any enemy from high ground** (found by the
+  tests of larger units on an ascendable, not by the bot games). Melee targets on high ground (and every target of a
+  unit on high ground) had to be points the attacker could walk to within its melee distance, and an enemy's point is
+  never walkable for its enemies, so only allies (with same team combat) could be hit there (`G3` covers an ally).
+  Fixed in the pathfinding first: `IPathfinding.GetPointsInReach` follows the connections from each tile of the
+  attacker's footprint, whatever stands on them; `Unit.GetAttackTargetTiles` uses it (and still lets a unit with a
+  tile on the low ground hit low ground tiles). `CombatTests.ALargerUnit_…_ShouldMeleeBothLevels` (both from the low
+  ground and from the step) and `PathfindingPipelineTests.GetPointsInReach_…` fail without the fix.
 - **Fixed (2026-12-16): a looping targeted ability stayed queued on a target that is gone** (the references
   invariant, 300 bot games, 2026-12-15: 139 games, e.g. game 4, a Slave's Repair queued on a structure destroyed by an attack). Slave's Repair
   and Manual Labour are `Target` abilities that loop; a looping focus is requeued at the end of each action phase

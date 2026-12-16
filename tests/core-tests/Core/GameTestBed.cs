@@ -14,7 +14,7 @@ public abstract class GameTestBed
     protected static readonly Data.Instant Instant = new(new AbilityId("test-instant"), TurnPhase.Planning, "", "", "",
         []);
     protected static readonly Data.Unit Plain = TestBlueprints.Unit("test-plain", vision: 4);
-    protected static readonly Data.Unit Large = TestBlueprints.Unit("test-large", size: 2);
+    protected static readonly Data.Unit Large = TestBlueprints.Unit("test-large", size: 2, meleeAttack: 2);
     protected static readonly Data.Unit WithPassive = TestBlueprints.Unit("test-with-passive", abilities: [Passive.Id]);
     protected static readonly Data.Unit WithInstant = TestBlueprints.Unit("test-with-instant", initiative: 5,
         abilities: [Instant.Id]);
@@ -91,6 +91,33 @@ public abstract class GameTestBed
         Sut.Map!.UpdateVision(Sut.Entities.All.OfType<LowAgeCore.Actor>().ToList(), View);
         actor.RestoreActionEconomy(TurnPhase.Planning, false);
         return actor;
+    }
+
+    /// <summary>
+    /// A completed structure of the size whose tiles are all high ground; with an ascendable, they are also a path of
+    /// one step up from the low ground (like an outpost).
+    /// </summary>
+    protected LowAgeCore.Structure HighGroundStructure(Vector2Int at, Vector2Int size, bool ascendable)
+    {
+        var structure = (LowAgeCore.Structure)ReadyActor(TestBlueprints.Structure($"test-high-ground-{size}",
+            size: size), CoreTestData.Uee, at);
+        var area = new HighGroundArea(new Area(Vector2Int.Zero, size), new Vector2Int(0, 5));
+        structure.ApplyBehaviour(new LowAgeCore.HighGround(new Data.HighGround(
+            new BehaviourId("test-high-ground"), "", "", "", [area])), null, false);
+        if (ascendable)
+            structure.ApplyBehaviour(new LowAgeCore.Ascendable(new Data.Ascendable(
+                new BehaviourId("test-ascendable"), "", "", "", [area], closingEnabled: true)), null, false);
+        return structure;
+    }
+
+    /// <summary>A placed 2×2 unit (with a melee attack).</summary>
+    protected LowAgeCore.Unit LargeUnit(Player player, Vector2Int at, bool onHighGround = false)
+    {
+        var unit = (LowAgeCore.Unit)Sut.Entities.Create(Large, player, Guid.NewGuid());
+        unit.IsOnHighGround = onHighGround;
+        unit.ForceCandidate(at, 1);
+        unit.TryPlace();
+        return unit;
     }
 
     /// <summary>The action phase starts with only this actor in the initiative queue: it is its action.</summary>

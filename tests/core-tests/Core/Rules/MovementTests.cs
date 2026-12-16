@@ -107,28 +107,10 @@ public class MovementTests : GameTestBed
 
     private MultipurposePathfinding.Point LowGroundPoint(Vector2Int at) => Sut.Map!.Grid.GetTile(at, false)!.Point;
 
-    /// <summary>A 1×1 structure whose tile is an ascendable high ground (like an outpost).</summary>
-    private LowAgeCore.Structure Outpost(Vector2Int at)
-    {
-        var outpost = (LowAgeCore.Structure)ReadyActor(TestBlueprints.Structure("test-outpost",
-            size: Vector2Int.One), CoreTestData.Uee, at);
-        var area = new HighGroundArea(new Area(Vector2Int.Zero, Vector2Int.One), new Vector2Int(0, 5));
-        outpost.ApplyBehaviour(new LowAgeCore.HighGround(new Data.HighGround(
-            new BehaviourId("test-outpost-high-ground"), "", "", "", [area])), null, false);
-        outpost.ApplyBehaviour(new LowAgeCore.Ascendable(new Data.Ascendable(
-            new BehaviourId("test-outpost-ascendable"), "", "", "", [area], closingEnabled: true)), null, false);
-        return outpost;
-    }
+    private LowAgeCore.Structure Outpost(Vector2Int at) => HighGroundStructure(at, Vector2Int.One, ascendable: true);
 
-    /// <summary>A placed 2×2 unit.</summary>
     private LowAgeCore.Unit LargeUnit(Vector2Int at, bool onHighGround = false)
-    {
-        var unit = (LowAgeCore.Unit)Sut.Entities.Create(Large, CoreTestData.Uee, Guid.NewGuid());
-        unit.IsOnHighGround = onHighGround;
-        unit.ForceCandidate(at, 1);
-        unit.TryPlace();
-        return unit;
-    }
+        => LargeUnit(CoreTestData.Uee, at, onHighGround);
 
     [Fact]
     public void MoveTargets_ShouldBeReachablePoints_WhereTheUnitCanStand()

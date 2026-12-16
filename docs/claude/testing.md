@@ -17,7 +17,7 @@ Pathfinding libraries have their own test projects under `pathfinding/` (not par
 occupation"):
 
 ```powershell
-dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj   # 92 tests (2026-12-16)
+dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj   # 95 tests (2026-12-16)
 dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj                               # 41 tests
 ```
 

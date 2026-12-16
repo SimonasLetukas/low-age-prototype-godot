@@ -174,6 +174,14 @@ nearby and its heights connect smoothly (`GetAvailablePoints`, `FindPath`); a un
 the footprint lets it stop there (`CanStandOn`: e.g. it passes through allies but can't stop on them). So a larger
 unit may stand partly on an ascendable high ground, from the high ground or from the low ground: an ascendable step
 connects to both, so such a unit interacts with the entities on both levels (the user, 2026-12-15 and 2026-12-16).
+What an entity reaches (e.g. melee targets, `Unit.GetAttackTargetTiles`) is `GetPointsInReach`: from each point of its
+footprint along the connections between neighbouring points, whatever stands on them, so it reaches the levels its
+tiles are connected to (a closed ascendable connects only its allies).
+
+Open question (2026-12-16): whether a unit as a whole is on high ground (`Unit.IsOnHighGround`: its high ground buff,
+fall damage, sprite height, validators such as "low ground only") is decided by its primary point today, which suits
+2×2 units but not larger ones. Proposed: by its footprint, e.g. at least half of its tiles on high ground; what it
+reaches and where it stands already go by each tile of its footprint.
 
 The core wraps it: `GameMap` (`core/Map`) feeds it the entities (`AddOccupation` / `RemoveOccupation`, high ground and
 ascendables from `HighGroundProvider` behaviours) and puts its points onto the `TileGrid` tiles; `TileGrid` keeps each

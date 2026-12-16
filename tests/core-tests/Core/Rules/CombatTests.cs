@@ -72,6 +72,52 @@ public class CombatTests : GameTestBed
             .Be("This unit has no action for a melee attack.");
     }
 
+    // On the low ground at (3, 2), one tile on the step at (3, 3)   On the step at (3, 3), the other tiles low
+    //   0123456                                                      0123456
+    // 2 ___uue_                                                      _______
+    // 3 _oX/u__                                                      _oX/u__
+    // 4 _______                                                      ___uue_
+    // o: the rampart's high ground (X: the enemy on it at (2, 3)), /: the one-step ascendable, u: the 2x2 unit,
+    // e: the enemy on the low ground
+
+    [Fact]
+    public void ALargerUnit_OnTheLowGround_PartlyOnAnAscendableStep_ShouldMeleeBothLevels()
+    {
+        var (enemyOnHighGround, _) = RampartWithAStep();
+        var unit = LargeUnit(CoreTestData.Uee, at: new Vector2Int(3, 2));
+        var enemyOnLowGround = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(5, 2));
+
+        unit.IsOnHighGround.Should().BeFalse();
+        Sut.Combat.IsInRange(unit, enemyOnLowGround, AttackType.Melee).Should().BeTrue("it stands on the low ground");
+        Sut.Combat.IsInRange(unit, enemyOnHighGround, AttackType.Melee).Should()
+            .BeTrue("its tile on the step is connected to the rampart's high ground next to it");
+    }
+
+    [Fact]
+    public void ALargerUnit_OnAnAscendableStep_PartlyOnTheLowGround_ShouldMeleeBothLevels()
+    {
+        var (enemyOnHighGround, step) = RampartWithAStep();
+        var unit = LargeUnit(CoreTestData.Uee, at: step.PrimaryPosition, onHighGround: true);
+        var enemyOnLowGround = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(5, 4));
+
+        unit.IsOnHighGround.Should().BeTrue();
+        Sut.Combat.IsInRange(unit, enemyOnHighGround, AttackType.Melee).Should().BeTrue("it stands on the high ground");
+        Sut.Combat.IsInRange(unit, enemyOnLowGround, AttackType.Melee).Should()
+            .BeTrue("its tiles on the low ground are next to it, and the step is connected to the low ground");
+    }
+
+    /// <summary>
+    /// A 2×1 rampart of high ground at (1, 3) with an enemy on its tile at (2, 3), and a one-step ascendable at
+    /// (3, 3) next to it.
+    /// </summary>
+    private (LowAgeCore.Unit EnemyOnHighGround, LowAgeCore.Structure Step) RampartWithAStep()
+    {
+        HighGroundStructure(new Vector2Int(1, 3), new Vector2Int(2, 1), ascendable: false);
+        var step = HighGroundStructure(new Vector2Int(3, 3), Vector2Int.One, ascendable: true);
+        var enemy = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(2, 3), onHighGround: true);
+        return (enemy, step);
+    }
+
     [Fact]
     public void AttackTargetTiles_ShouldBeTheTilesWithinTheAttacksDistance()
     {

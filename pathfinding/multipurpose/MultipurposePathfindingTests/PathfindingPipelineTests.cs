@@ -6487,6 +6487,67 @@ public class PathfindingPipelineTests
 
     private Point LowGroundPoint(Vector2Int at, PathfindingSize size) => _pathfinding.GetPointAt(at, false, size)!;
 
+    // Scenario 10 D: a rampart of high ground at (1, 3) and (2, 3) with an enemy (team 2) on (2, 3), a one-step
+    // ascendable at (3, 3):
+    //   0123456
+    // 2 ___uu__   u: a 2x2 unit on the low ground at (3, 2), one tile on the step
+    // 3 _oX/u__
+
+    private Point Rampart()
+    {
+        SetupAddingEntityInstance(new Vector2Int(1, 3), new Vector2Int(2, 1), Team.Default, false,
+            highGroundPositions: [new Vector2Int(1, 3), new Vector2Int(2, 3)]);
+        Outpost(new Vector2Int(3, 3));
+        SetupAddingEntityInstance(new Vector2Int(2, 3), Vector2Int.One, new Team(2), isOnHighGround: true);
+        return _pathfinding.GetPointAt(new Vector2Int(2, 3), true, 1)!;
+    }
+
+    private static bool Reaches(IEnumerable<Point> inReach, Vector2Int at, bool isHighGround) 
+        => inReach.Any(point => point.Position.Equals(at) && point.IsHighGround == isHighGround);
+
+    [Fact]
+    public void GetPointsInReach_ShouldReachBothLevels_FromAnAscendableStep_WhateverStandsThere()
+    {
+        Rampart();
+        var onTheStep = _pathfinding.GetPointAt(new Vector2Int(3, 3), true, 1)!;
+
+        var inReach = _pathfinding.GetPointsInReach(onTheStep, Team.Default, 1, 1).ToList();
+
+        Reaches(inReach, new Vector2Int(2, 3), true).Should()
+            .BeTrue("the enemy's high ground is connected to the step");
+        Reaches(inReach, new Vector2Int(4, 3), false).Should().BeTrue("the step is connected to the low ground");
+        Reaches(inReach, new Vector2Int(1, 3), true).Should().BeFalse("two steps away");
+        Reaches(inReach, new Vector2Int(3, 3), true).Should().BeFalse("its own point");
+    }
+
+    [Fact]
+    public void GetPointsInReach_ShouldReachFromEachTileOfALargerFootprint()
+    {
+        Rampart();
+
+        var fromTheLowGround = _pathfinding.GetPointsInReach(LowGroundPoint(new Vector2Int(3, 2), 2), 
+            Team.Default, 2, 1).ToList();
+        var fromNextToTheRampart = _pathfinding.GetPointsInReach(LowGroundPoint(new Vector2Int(2, 1), 2), 
+            Team.Default, 2, 1).ToList();
+
+        Reaches(fromTheLowGround, new Vector2Int(2, 3), true).Should().BeTrue("its tile on the step reaches it");
+        Reaches(fromTheLowGround, new Vector2Int(5, 2), false).Should().BeTrue();
+        Reaches(fromNextToTheRampart, new Vector2Int(2, 3), true).Should()
+            .BeFalse("on the low ground only, next to a high ground without a path up");
+    }
+
+    [Fact]
+    public void GetPointsInReach_ShouldNotReachUpAClosedAscendable_ForItsEnemies()
+    {
+        Rampart();
+        var enemyNextToTheStep = LowGroundPoint(new Vector2Int(4, 3), 1);
+
+        _pathfinding.GetPointsInReach(enemyNextToTheStep, new Team(2), 1, 1).Should()
+            .NotContain(point => point.IsHighGround, "the step is closed for team 2");
+        _pathfinding.GetPointsInReach(enemyNextToTheStep, Team.Default, 1, 1).Should()
+            .Contain(point => point.IsHighGround && point.Position.Equals(new Vector2Int(3, 3)));
+    }
+
     #endregion Complex Scenarios: 10. Larger Footprints Partly On High Ground
 
     #region Helpers

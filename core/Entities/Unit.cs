@@ -72,26 +72,28 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     public float Reach => Movement.MaxAmount + MovementRules.SearchIncrement;
 
     /// <summary>
-    /// Melee: high-ground tiles (and from high ground, all tiles) only where the unit can get to within its melee
-    /// distance. Ranged: not the tiles of the entities right below it when it stands on high ground.
+    /// Melee: the tiles its footprint reaches within its melee distance (see
+    /// <see cref="MultipurposePathfinding.IPathfinding.GetPointsInReach"/>: the levels its tiles are connected to,
+    /// e.g. both from an ascendable step), and, while any of its tiles is on the low ground, the low ground tiles.
+    /// Ranged: not the tiles of the entities right below it when it stands on high ground.
     /// </summary>
     public override IList<Tile> GetAttackTargetTiles(AttackType attackType, GameMap map)
     {
         var tiles = base.GetAttackTargetTiles(attackType, map);
         if (attackType.Equals(AttackType.Melee))
         {
-            var availablePointIds = map.Pathfinding
-                .GetAvailablePoints(PrimaryPosition, 
-                    Stats.GetAttack(AttackType.Melee)?.MaximumDistance + MovementRules.SearchIncrement ?? 0, 
-                    IsOnHighGround, Player.Team, Size.X)
-                .Select(point => point.Id)
-                .ToHashSet();
+            if (map.Grid.GetTile(PrimaryPosition, IsOnHighGround)?.Point is not { } point)
+                return [];
 
-            return IsOnHighGround
-                ? tiles.Where(tile => availablePointIds.Contains(tile.Point!.Id)).ToList()
-                : tiles.Where(tile => tile.Point!.IsLowGround 
-                                      || (tile.Point.IsHighGround && availablePointIds.Contains(tile.Point.Id)))
-                    .ToList();
+            var inReach = map.Pathfinding
+                .GetPointsInReach(point, Player.Team, Size.X, Stats.GetAttack(AttackType.Melee)?.MaximumDistance ?? 0)
+                .Select(reached => (reached.Position, reached.IsHighGround))
+                .ToHashSet();
+            var partlyOnLowGround = map.Grid.GetOccupiedTiles(this).Any(tile => tile.IsHighGroundTile is false);
+
+            return tiles.Where(tile => inReach.Contains((tile.Position, tile.Point!.IsHighGround))
+                                       || (partlyOnLowGround && tile.Point.IsLowGround))
+                .ToList();
         }
 
         var entitiesBelow = IsOnHighGround ? GetEntitiesBelow(map.Grid) : [];
