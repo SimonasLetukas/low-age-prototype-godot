@@ -335,6 +335,40 @@ public class PlacementAndBuildingScenarios
     }
 
     [Fact]
+    public void E6_ABuildThatCantBeHelped_ShouldGoOnAlone_UntilItsEntityIsComplete()
+    {
+        // The hall's production takes no action and can't be helped (like a core building a structure); an archer
+        // takes several turns
+        var session = Scenario([Hall, Leader]).WithMap(Field).Start();
+        var peerA = session.Peer(A);
+        var train = (Build)Play.EntityOf<Structure>(peerA, A, Hall).GetAbility(Train)!;
+        train.CasterConsumesAction.Should().BeFalse();
+        train.Blueprint.CanHelp.Should().BeFalse();
+        var preview = peerA.LocalPlayer.BeginPlacement(train, Archer);
+        TryPlace(peerA, preview).IsValid.Should().BeTrue();
+
+        var turns = 0;
+        for (; turns < 6 && peerA.Game.Entities.GetById(preview.Entity.InstanceId)!.Lifecycle.IsCompleted is false;
+             turns++)
+        {
+            Play.Turn(session);
+            var archer = peerA.Game.Entities.GetById(preview.Entity.InstanceId)!;
+            if (archer.Lifecycle.IsCompleted)
+                break;
+
+            train.FocusQueue.Should().ContainSingle("the hall goes on building the archer (turn {0})", turns + 1)
+                .Which.EntityToBuildId.Should().Be(archer.InstanceId);
+            archer.CreationProgress!.Helpers.Should().ContainKey(train, "the hall still builds it alone");
+        }
+
+        turns.Should().BeGreaterThan(0, "the archer takes more than one turn (otherwise this checks nothing)");
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(preview.Entity.InstanceId)!.Lifecycle.IsCompleted.Should()
+                .BeTrue("the hall finished it");
+        train.FocusQueue.Should().BeEmpty("the build is done");
+    }
+
+    [Fact]
     public void E4_E8_E9_AStructure_ShouldProduceAUnitOntoItsWalkableTiles_ThatIsCompleteAndActsInTheNextActionPhase()
     {
         var session = Scenario([Hall, Leader]).WithMap(Field).Start();

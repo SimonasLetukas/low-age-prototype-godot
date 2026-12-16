@@ -154,4 +154,25 @@ public class AbilityTests
             }
             .Validate().Message.Should().Be("This entity cannot be built!");
     }
+
+    [Fact]
+    public void HelpApplicableAndAllowed_ShouldLetARequeuedBuilderGoOnAlone_AlsoWhereHelpingIsNotAllowed()
+    {
+        var progress = new Buildable<string>(new Buildable(new BehaviourId("b"), "", "", ""), _resources);
+        progress.SetTotalCost([new Payment(ResourceId.Celestium, 10)]);
+        progress.Helpers["builder"] = 1f; // building since an earlier turn
+        AbilityValidator.HelpApplicableAndAllowed<string> Validator(string helper, bool requeued) => new()
+        {
+            Progress = progress, Helper = helper, HelpingAllowed = false,
+            NonConsumableStockpile = [new Payment(ResourceId.Celestium, 2)], IsRequeued = requeued
+        };
+
+        Validator("builder", requeued: true).Validate().IsValid.Should()
+            .BeTrue("the builder going on alone isn't helping anyone");
+        Validator("helper", requeued: false).Validate().Message.Should()
+            .Be("Helping to work on this is not allowed.");
+        progress.Helpers["helper"] = 1f;
+        Validator("builder", requeued: true).Validate().Message.Should()
+            .Be("Helping to work on this is not allowed.", "someone else builds it too");
+    }
 }
