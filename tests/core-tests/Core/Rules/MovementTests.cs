@@ -63,6 +63,55 @@ public class MovementTests : GameTestBed
     }
 
     [Fact]
+    public void ALargerUnit_ShouldNotStandOnHighGround_WhereItsOtherTilesCoverAStructureWithoutHighGround()
+    {
+        var outpost = Outpost(at: new Vector2Int(1, 0));
+        ReadyActor(Big, CoreTestData.Uee, at: new Vector2Int(2, 0)); // low ground only, no high ground
+        var unit = LargeUnit(at: new Vector2Int(5, 5));
+        var onOutpost = Sut.Map!.Grid.GetTile(outpost.PrimaryPosition, true)!.Point;
+
+        Sut.Movement.CanStandOn(unit, onOutpost).Should()
+            .BeFalse("its other tiles at (2, 0) and (2, 1) are inside the structure, which gives no high ground there");
+    }
+
+    [Fact]
+    public void ALargerUnit_SteppingOffHighGround_ShouldNotCoverWhatStandsOnTheLowGroundBelowIt()
+    {
+        var outpost = Outpost(at: new Vector2Int(1, 0));
+        var unit = LargeUnit(at: outpost.PrimaryPosition, onHighGround: true); // on the outpost's high ground
+        var down = Sut.Map!.Grid.GetTile(new Vector2Int(0, 0), false)!.Point;
+
+        Sut.Movement.CanStandOn(unit, down).Should()
+            .BeFalse("its tile at (1, 0) would be the outpost's, which it only stood above");
+        Sut.Movement.CanStandOn(unit, Sut.Map!.Grid.GetTile(new Vector2Int(5, 5), false)!.Point).Should()
+            .BeTrue("free ground elsewhere");
+    }
+
+    /// <summary>A 1×1 structure with high ground on it (like an outpost).</summary>
+    private LowAgeCore.Structure Outpost(Vector2Int at)
+    {
+        var outpost = (LowAgeCore.Structure)ReadyActor(TestBlueprints.Structure("test-outpost"), CoreTestData.Uee, at);
+        var highGround = new LowAgeCore.HighGround(new Data.HighGround(new BehaviourId("test-outpost-high-ground"),
+            "", "", "", [new HighGroundArea(new Area(Vector2Int.Zero, Vector2Int.One), new Vector2Int(0, 5))]));
+        outpost.ApplyBehaviour(highGround, null, false);
+        Sut.Map!.AddHighGround(highGround);
+        return outpost;
+    }
+
+    /// <summary>A placed 2×2 unit.</summary>
+    private LowAgeCore.Unit LargeUnit(Vector2Int at, bool onHighGround = false)
+    {
+        var unit = (LowAgeCore.Unit)Sut.Entities.Create(new Data.Unit(new UnitId("test-large"), "test-large", "", "",
+            Vector2Int.Zero, [new Data.CombatStat(10, true, StatType.Health),
+                new Data.CombatStat(3, true, StatType.Movement)], FactionId.Uee, [], [], 2), CoreTestData.Uee,
+            Guid.NewGuid());
+        unit.IsOnHighGround = onHighGround;
+        unit.ForceCandidate(at, 1);
+        unit.TryPlace();
+        return unit;
+    }
+
+    [Fact]
     public void MoveTargets_ShouldBeReachablePoints_WhereTheUnitCanStand()
     {
         var unit = PlacedUnit(CoreTestData.Uee);

@@ -46,19 +46,23 @@ public sealed class Movement
         => points.Where(point => CanStandOn(unit, point)).ToList();
 
     /// <summary>
-    /// Whether the unit can stand on the point: on each tile it would cover where it can move on, nothing standing
-    /// there blocks it.
+    /// Whether the unit can stand on the point: on each tile it would cover, nothing else standing there blocks it.
+    /// The tiles are those it would occupy (see <see cref="TileGrid.GetOccupiedTiles"/>): on high ground the highest
+    /// at each position, so where a larger unit's other positions have no high ground it covers the low ground there
+    /// (and whatever stands on it); the unit itself, wherever it stands now, doesn't block it.
     /// </summary>
     public bool CanStandOn(Unit unit, MultipurposePathfinding.Point point)
     {
         var grid = _world.RequiredMap.Grid;
         foreach (var offset in IterateVector2Int.Positions(unit.Size.X, unit.Size.X))
         {
-            var tile = grid.GetTile(point.Position + offset, point.IsHighGround);
-            if (tile?.Point is null || unit.CanBeMovedOnAt(tile.Point, unit.Player.Team) is false)
+            var position = point.Position + offset;
+            var tile = point.IsHighGround ? grid.GetHighestTile(position) : grid.GetTile(position, false);
+            if (tile?.Point is null)
                 continue;
 
-            if (tile.GetOccupants().Any(occupant => occupant.CanBeMovedOnAt(tile.Point, unit.Player.Team) is false))
+            if (tile.GetOccupants().Any(occupant => occupant.Equals(unit) is false
+                                                    && occupant.CanBeMovedOnAt(tile.Point, unit.Player.Team) is false))
                 return false;
         }
 

@@ -64,13 +64,7 @@ public class BotGames(ITestOutputHelper output)
     private const int DeterminismSample = 20;
 
     /// <summary>Problems already recorded (bugs to fix later): reported, but not counted as new.</summary>
-    private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues =
-    [
-        // Both come from Movement.CanStandOn: remove this entry once it is fixed
-        new("a larger unit moving onto or off high ground overlaps a structure or a unit (Movement.CanStandOn)",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Occupation: a unit inside a structure" or "Occupation: two units on one tile")
-    ];
+    private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues = [];
 
     [Fact]
     public void Bots_ShouldPlayTheRealContent_WithoutNewProblems()

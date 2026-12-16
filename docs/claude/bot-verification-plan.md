@@ -166,24 +166,26 @@ extend in the order below.
 
 ## Found so far
 
-- **A size 2 unit on high ground overlaps a structure without high ground** (soak of 48 games, game 117 with varied
+- **Fixed (2026-12-16): a size 2 unit on high ground overlapped a structure without high ground** (soak of 48 games, game 117 with varied
   weights): the Revelators' Leader (2×2) stood on an Outpost's high ground (1×1) at (0, 3); its other three tiles were
   low ground, one of them inside the UEE Battery Core. Standing partly on an *ascendable* high ground (the Outpost has
   one) is intended: otherwise larger units would be at a big disadvantage, since enemies could easily hold such
   positions; standing partly on a pure high ground (without an ascendable) is not allowed (the user, 2026-12-15). The
   bug is the overlap with the Battery Core, a low ground entity providing no high ground: the pathfinding offered the
-  point, and `Movement.CanStandOn` skips covered tiles without a high ground tile at a high ground point. **To fix
-  later:** check how the occupation of units on high ground is calculated when part of it overlaps a low ground
-  entity without high ground, fix it, and cover it with tests in the pathfinding project (and a runner scenario).
-- **A larger unit stepping off high ground overlaps an ally or a structure on the low ground** (300 bot games,
+  point, and `Movement.CanStandOn` skipped covered tiles without a high ground tile at a high ground point. Fixed:
+  `CanStandOn` checks the tiles the unit would occupy, like `TileGrid.GetOccupiedTiles` (on high ground the highest at
+  each position, so the low ground where there is none). `MovementTests.ALargerUnit_ShouldNotStandOnHighGround_…`
+  fails without the fix.
+- **Fixed (2026-12-16): a larger unit stepping off high ground overlapped an ally or a structure on the low ground** (300 bot games,
   2026-12-15: game 10005, the Leader stepped down from an Outpost onto a Slave; game 68, the Leader stepped down and
   kept covering the Outpost's tile). Cause: `Movement.CanStandOn` skips every covered tile the moving unit itself
   occupies at its current position (to ignore its own footprint), but it skips the whole tile, so whatever else stands
   there on the low ground is never checked; coming down from high ground, its footprint there includes low ground tiles
-  with other entities. It should only ignore the moving unit itself. **To fix together with the entry above** (same
-  function), with tests.
-- **Fixed (2026-12-16): a looping targeted ability stayed queued on a target that is gone** (the references invariant, 300 bot games,
-  2026-12-15: 139 games, e.g. game 4, a Slave's Repair queued on a structure destroyed by an attack). Slave's Repair
+  with other entities. Fixed: it only ignores the moving unit itself among each tile's occupants.
+  `MovementTests.ALargerUnit_SteppingOffHighGround_…` fails without the fix. With both fixed, 300 bot games found no
+  problem at all.
+- **Fixed (2026-12-16): a looping targeted ability stayed queued on a target that is gone** (the references
+  invariant, 300 bot games, 2026-12-15: 139 games, e.g. game 4, a Slave's Repair queued on a structure destroyed by an attack). Slave's Repair
   and Manual Labour are `Target` abilities that loop; a looping focus is requeued at the end of each action phase
   without cancelling it when its activation no longer validates (`ActiveAbilityLifecycle.HandleRequeuedFocus`:
   `Loops is false && invalid` cancels, a looping one is re-reserved), and `Target` doesn't cancel a focus when its
