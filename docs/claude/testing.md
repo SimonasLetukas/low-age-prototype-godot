@@ -159,9 +159,13 @@ per-frame event pipeline. Game rules are checked by the pure .NET tests (runner 
 answers "does the game still load and play these saves without errors?". Each save is replayed twice, one Godot
 process each: through the normal `ClientGame` save-loading path, and through the live receive path
 (`ClientGame.OnNewGameEventRegistered`, as if its events arrived over the network, in random batches of 1-8 per
-frame). Input: `tests/save-replay/saves/*.save`, 5 recorded games (`.gitattributes` keeps them byte for byte), chosen
-on 2026-12-15 from the 20 earlier curated ones as the fewest events covering every event type and every ability and
-entity id of the 20 (the other 15 are in the history).
+frame). Both replay a save: the game knows it is loading (live: `GameEventQueue.ExpectSavedEvents`), so its local player
+doesn't act on its own, and the save's commands of that player aren't taken for ones made in this client (they were
+before 2026-12-16, and the live replay drifted from the game from its first build on; bot game 68 then failed).
+Input: `tests/save-replay/saves/*.save` (`.gitattributes` keeps them byte for byte): 5 recorded games, chosen on
+2026-12-15 from the 20 earlier curated ones as the fewest events covering every event type and every ability and entity
+id of the 20 (the other 15 are in the history), and `bot-game-68.save`, a whole bot game (Revelators against UEE, 16
+turns, 711 events).
 
 ```powershell
 dotnet build LowAge.csproj

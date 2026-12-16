@@ -42,6 +42,17 @@ public sealed class GameEventQueue
         LoadingSavedGame = true;
     }
 
+    /// <summary>
+    /// A save's events will arrive as live events (<see cref="Receive"/>), e.g. when a save is replayed through the
+    /// live receive path: the game is loading, as with <see cref="Load"/>, until that many events were executed. So
+    /// the local player doesn't act on its own (its commands are among the events).
+    /// </summary>
+    public void ExpectSavedEvents(int count)
+    {
+        _savedEventsRemaining = count;
+        LoadingSavedGame = true;
+    }
+
     /// <summary>Records an event (unless it was already received) without queueing it.</summary>
     /// <returns>False for a duplicate.</returns>
     public bool Record(IGameEvent gameEvent)

@@ -51,7 +51,7 @@ extend in the order below.
   Each contract is broken on purpose in `CommandContractsTests`. The report lists how often each contract was checked
   ("Checks run"): in 300 games none was broken. A placement first ran into a conflict once UEE built (2026-12-16: 12
   in 300 games; before, only the Revelators placed, near their own start area); no activation leaves its queue
-  because its target was gone (the known issue below keeps them queued).
+  because its target was gone (the looping target bug below kept them queued until fixed).
 - **Liveness and runaways** (2026-12-15, `Liveness`, on the first peer's game and the session's log): once the
   session settled, every ability execution was acknowledged by every player (the server waits for that); an action
   phase takes at most as many actions as its initiative queue had actors; a turn with more than 1000 events (the
@@ -74,8 +74,8 @@ extend in the order below.
     again gives the same JSON).
 
   `DeterminismTests` covers the log comparison, a seed played twice and the stepwise replay. In 300 games the 30
-  replayed games played identically and every checkpoint matched; the round trip found the known issue below (a
-  targeted tile's point loses its terrain index).
+  replayed games played identically and every checkpoint matched; the round trip found a bug below (a targeted
+  tile's point lost its terrain index, fixed).
 - **Richer reports** (2026-12-15):
   - severity per kind of problem (crash, desync, replay mismatch, stall, rule violation, suspicious;
     `BotReport.Severity`), worst first in the summary;
@@ -227,27 +227,31 @@ extend in the order below.
   its action when destroyed (`ActorInAction`, not the queue's front); any other leaves the queue. Scenario
   `C12_AnActorDestroyedWhenTheActionBeforeItsEnds_…` (the gameplay test blueprint's new bomber, whose blast at the end
   of its action hurts its own builder next in the queue) fails without the fix.
-- **A bot game's save fails through live delivery in the game** (the Godot smoke test on bot saves, 2026-12-15: game 68,
-  `$env:LOWAGE_BOT_SEEDS="68"`, then `./tools/save-replay/Invoke-SaveReplay.ps1 -SavesPath <the report's folder>`).
-  Loading the save is clean, and so is the runner's replay of it from both perspectives, but delivering its events
-  live (in random batches per frame) throws once in `TurnFlow.HandleEvent(ActionEndedRequestEvent)`: an action end
-  arrives while the client's initiative queue is empty. So the engine's client applies this game differently from the
-  core (e.g. what it defers to the end of a frame); games 4 and 10076 are clean both ways. **To investigate:** find
-  the event where the client's queue first differs from the core's, fix it, and keep game 68's save as a smoke test
-  save. Not a `BotGames` known issue (the bot games don't run the engine).
+- **Fixed (2026-12-16): a bot game's save failed through live delivery in the game** (the Godot smoke test on bot
+  saves, 2026-12-15: game 68, `$env:LOWAGE_BOT_SEEDS="68:0"`, then `./tools/save-replay/Invoke-SaveReplay.ps1
+  -SavesPath <the report's folder>`). Loading the save was clean, but delivering its events live (in random batches
+  per frame) threw in `TurnFlow.HandleEvent(ActionEndedRequestEvent)`: an action end arrived while the client's
+  initiative queue was empty. Not a game bug but the smoke test's: the live-delivered client didn't know it replayed a
+  save, so its local player placed starting entities of its own, and the save's commands of that player were taken for
+  ones made in this client (their focuses, reservations and payments supposedly already made), so from the first build
+  on its state drifted from the game (a slave building in the game was not in this client, so it got an action), and in
+  game 68 the drift ended in the crash. Fixed: the live delivery tells the game it replays a save
+  (`GameEventQueue.ExpectSavedEvents`); the initiative queues of the live and the load replays are now identical, and
+  game 68's save is a smoke test save (`bot-game-68.save`).
 - Loading a bot save in the game first found that map visuals never finished initializing on a map whose outside
   area isn't a multiple of 2000 tiles (`Tiles.IterateOutsideVisualInitialization` removed a whole chunk from a shorter
   list): fixed (2026-12-15).
-- The bot games' findings above are registered as known issues in `BotGames` (reported, not counted as new) until fixed;
-  remove the entry then.
+- The bot games' findings are registered as known issues in `BotGames` (reported, not counted as new) until fixed;
+  remove the entry then. Since 2026-12-16 every finding above is fixed and the list is empty: 300 bot games find no
+  problem.
 - Not a problem: a defeated player's stockpile can exceed their storage, which went with their entities; the
   resource check skips defeated players. Open question for later: when a storage structure is destroyed in a running
   game, should the stockpile above the remaining storage be lost? (Today it stays.)
 
 ## Later
 
-The verification steps agreed on 2026-12-15 are all done (see "Done"); next come the AI player's milestones 2–5 below,
-then fixing the bugs found (see "Found so far"; the user, 2026-12-15: keep them listed, fix them later).
+The verification steps agreed on 2026-12-15 are all done (see "Done"), and so are the fixes of the bugs they found (see
+"Found so far", 2026-12-16); next come the AI player's milestones 2–5 below.
 
 ## AI player (investigation and plan, 2026-12-15)
 
