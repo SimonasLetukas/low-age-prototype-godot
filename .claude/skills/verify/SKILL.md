@@ -14,8 +14,8 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests (no game build; test classes run in parallel):
    `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo`
-   Baseline (2026-12-16): 536 passed, 0 failed, about 6 minutes (most of it the `BotGames`: 3 groups × 100 bot games
-   on the real content; run it in the background). Any failure is new — investigate.
+   Baseline (2026-12-16): 536 passed, 0 failed, about 3 minutes (most of it the `BotGames`: random bot games on the
+   real content, started for 2.5 minutes; run it in the background). Any failure is new — investigate.
    **If anything under `pathfinding/` changed** (or a movement/occupation/high ground fix touched it), run its test
    projects too and report their counts — a change there needs new or updated tests in them:
    `dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj -nologo`
@@ -30,7 +30,9 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    iterating, skip the bot games with `--filter "FullyQualifiedName!~BotGames"`, but run them before finishing.
    **Always read the bot games' `report.md`** (path in the test output): new problems fail the test; also check the
    known issues and the groups (games ending, average turns) for anything the change made worse, and report what you
-   found.
+   found. The games are new every run: a new problem may be an old bug, so replay it with its reproduction line
+   (`LOWAGE_BOT_SEEDS`) before blaming the change, then fix it or register it as a known issue. The groups' numbers
+   vary from run to run; to compare them on equal games, run with `LOWAGE_BOT_FIXED=1` before and after the change.
    Engine-layer tests (app/): `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
    (baseline 2026-12-16: 64 passed).
 4. Godot-hosted tests (the engine-layer project inside Godot; if you touched app/ code those tests cover):

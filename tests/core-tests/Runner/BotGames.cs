@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentAssertions;
 using LowAgeAI;
 using LowAgeRunner;
@@ -7,29 +8,32 @@ using Xunit.Abstractions;
 namespace LowAgeTests.Runner;
 
 /// <summary>
-/// Bots play the current real content (data/data.json) on the standard 20×20 map: groups of seeded games, each group
-/// with its own randomly varied <see cref="BotWeights"/> (group 0 with the default ones), half of each group's games
-/// with shuffled delivery, all of them in parallel, so a data-only change that breaks the game is found. Every game is
-/// played to its end or the turn limit while its rule invariants are checked; problems go into one report (its path
-/// is printed; read it) and the test fails when there are new ones (known issues are listed apart).
-/// Size: <see cref="Groups"/> × <see cref="GamesPerGroup"/>, chosen to stay within about 5 minutes on a 12-thread
-/// machine (~1.2 games/s); override them with the environment variables <c>LOWAGE_BOT_GROUPS</c> and
-/// <c>LOWAGE_BOT_GAMES_PER_GROUP</c>. The regular run plays the same games every time; a soak
-/// (<c>LOWAGE_BOT_SOAK=1</c>, run by tools/bot-soak/Invoke-BotSoak.ps1) plays games with seeds and weights drawn at
-/// random for that run, optionally within <c>LOWAGE_BOT_MINUTES</c>. Either way the report ends with statistical
-/// signals (<see cref="BotStatistics"/>) and each problem's reproduction line (<c>LOWAGE_BOT_SEEDS</c>). See
+/// Bots play the current real content (data/data.json) on the standard 20×20 map, to find new bugs: groups of games,
+/// each group with its own randomly varied <see cref="BotWeights"/> (the first one with the default ones), half of the
+/// games with shuffled delivery, all of them in parallel. Every game is played to its end or the turn limit while its
+/// rule invariants are checked; problems go into one report (its path is printed; read it) and the test fails when
+/// there are new ones (known issues are listed apart). The report ends with statistical signals
+/// (<see cref="BotStatistics"/>) and each problem's reproduction line (<c>LOWAGE_BOT_SEEDS</c>).
+/// By default every run draws new seeds and weights at random (never the same games twice) and starts games, in a
+/// random order of its <see cref="Groups"/> × <see cref="GamesPerGroup"/>, within <see cref="DefaultMinutes"/>, so the
+/// run takes about 3 minutes. Settings (environment variables): <c>LOWAGE_BOT_GROUPS</c>,
+/// <c>LOWAGE_BOT_GAMES_PER_GROUP</c>, <c>LOWAGE_BOT_MINUTES</c> (0: every game), <c>LOWAGE_BOT_SEEDS</c> (only those
+/// games), <c>LOWAGE_BOT_FIXED</c> (the same games every run). tools/bot-soak/Invoke-BotSoak.ps1 runs longer ones. See
 /// docs/claude/bot-verification-plan.md.
 /// </summary>
 public class BotGames(ITestOutputHelper output)
 {
     private const int MaximumTurns = 30;
 
-    private static int Groups => Setting("LOWAGE_BOT_GROUPS", 3);
-    private static int GamesPerGroup => Setting("LOWAGE_BOT_GAMES_PER_GROUP", 100);
+    private static int Groups => Setting("LOWAGE_BOT_GROUPS", 10);
+    private static int GamesPerGroup => Setting("LOWAGE_BOT_GAMES_PER_GROUP", 50);
+
+    /// <summary>The default time for starting games (those started by then finish): runs of about 3 minutes.</summary>
+    private const double DefaultMinutes = 2.5;
 
     /// <summary>
     /// Only these games, comma separated, each <c>seed:weightsSeed</c> (from a report's reproduction line) or just a
-    /// seed of the regular run (its weights seed is seed / 10000, its group); each played as in the run it came from
+    /// seed of a fixed run (its weights seed is seed / 10000, its group); each played as in the run it came from
     /// (odd seeds in order, even ones shuffled), and its save is written next to the report.
     /// </summary>
     private static IReadOnlyList<(int Seed, int WeightsSeed)>? Seeds
@@ -42,10 +46,11 @@ public class BotGames(ITestOutputHelper output)
             : null;
 
     /// <summary>
-    /// A soak (<c>LOWAGE_BOT_SOAK=1</c>, see tools/bot-soak): random seeds and weights instead of the regular run's.
+    /// The same games every run (<c>LOWAGE_BOT_FIXED=1</c>, e.g. to compare a change's signals on equal games): group
+    /// g's seeds are g × 10000 + 1, 2, …, its weights seed is g; every game is played unless a time is set.
     /// </summary>
-    private static bool Soak
-        => Environment.GetEnvironmentVariable("LOWAGE_BOT_SOAK") is "1" or "true" && Seeds is null;
+    private static bool Fixed
+        => Environment.GetEnvironmentVariable("LOWAGE_BOT_FIXED") is "1" or "true" && Seeds is null;
 
     /// <summary>
     /// Shrinking (<c>LOWAGE_BOT_SHRINK=1</c>, off by default: it replays games many times): after the run, the problems
@@ -57,14 +62,30 @@ public class BotGames(ITestOutputHelper output)
     private static string? ShrinkKind => Environment.GetEnvironmentVariable("LOWAGE_BOT_SHRINK_KIND") is
         { Length: > 0 } kind ? kind : null;
 
-    /// <summary>A time budget in minutes (<c>LOWAGE_BOT_MINUTES</c>): games not started by then are skipped.</summary>
-    private static int Minutes => Setting("LOWAGE_BOT_MINUTES", 0);
+    /// <summary>
+    /// The time for starting games, in minutes (<c>LOWAGE_BOT_MINUTES</c>, 0: no limit): games not started by then are
+    /// skipped. By default <see cref="DefaultMinutes"/>, except for fixed or given games (all of them are played).
+    /// </summary>
+    private static double Minutes
+        => double.TryParse(Environment.GetEnvironmentVariable("LOWAGE_BOT_MINUTES"), NumberStyles.Float,
+            CultureInfo.InvariantCulture, out var minutes) && minutes >= 0
+            ? minutes
+            : Fixed || Seeds is not null ? 0 : DefaultMinutes;
 
     /// <summary>Of every this many games, two (one in order, one shuffled) are played twice and compared.</summary>
     private const int DeterminismSample = 20;
 
     /// <summary>Problems already recorded (bugs to fix later): reported, but not counted as new.</summary>
-    private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues = [];
+    private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues =
+    [
+        new("a larger produced unit is placed over a structure (seen first on a placement)",
+            "bot-verification-plan.md, Found so far",
+            problem => problem.Kind is "Occupation: a unit inside a structure"
+                       && problem.Where.Contains("(EntityPlacedResponseEvent)")),
+        new("a player's population stockpile goes below 0",
+            "bot-verification-plan.md, Found so far",
+            problem => problem.Kind is "Resources: stockpile below 0" && problem.Detail.Contains("resource-population"))
+    ];
 
     [Fact]
     public void Bots_ShouldPlayTheRealContent_WithoutNewProblems()
@@ -74,18 +95,17 @@ public class BotGames(ITestOutputHelper output)
         var games = Games();
         var weightsSeeds = games.ToDictionary(game => game.Seed, game => game.WeightsSeed);
         var statistics = new BotStatistics();
-        var report = new BotReport(Soak ? "Bot soak" : "Bot games", $"data.json {hash}, {MaximumTurns} turns at most",
-            KnownIssues)
+        var report = new BotReport("Bot games", $"data.json {hash}, {MaximumTurns} turns at most", KnownIssues)
         {
             Reproduction = seed => $"$env:LOWAGE_BOT_SEEDS=\"{seed}:{weightsSeeds[seed]}\"; dotnet test " +
                                    "tests/core-tests/LowAgeCoreTests.csproj --filter \"FullyQualifiedName~BotGames\"",
             Signals = () => statistics.ToMarkdown(RealContent.Blueprint, [Revelators.Faction, Uee.Faction])
         };
-        if (Soak)
-            report.Notes.Add($"A soak: {games.Count} games with seeds drawn at random for this run, in " +
+        if (Fixed is false && Seeds is null)
+            report.Notes.Add($"Seeds drawn at random for this run: {games.Count} games in " +
                              $"{games.Select(game => game.WeightsSeed).Distinct().Count()} groups of bot weights " +
                              "(also drawn at random; the first group plays the default weights)" +
-                             (Minutes > 0 ? $", within {Minutes} minutes." : "."));
+                             (Minutes > 0 ? $", started within {Minutes:0.##} minutes in a random order." : "."));
         var deadline = Minutes > 0 ? DateTime.UtcNow.AddMinutes(Minutes) : DateTime.MaxValue;
         var ended = 0;
         var skipped = 0;
@@ -124,7 +144,7 @@ public class BotGames(ITestOutputHelper output)
         });
 
         if (skipped > 0)
-            report.Notes.Add($"The time ran out: {games.Count - skipped} of {games.Count} games were played.");
+            report.Notes.Add($"Within the time: {games.Count - skipped} of {games.Count} games were played.");
         if (ended == 0 && Seeds is null)
             report.Add(0, "Games: none ended", "all games", "ended", $"no game ended within {MaximumTurns} turns",
                 "at the end of the run");
@@ -280,21 +300,19 @@ public class BotGames(ITestOutputHelper output)
         if (Seeds is { } seeds)
             return seeds.Select(seed => (seed.Seed, seed.WeightsSeed, $"weights {seed.WeightsSeed}")).ToList();
 
-        if (Soak)
-        {
-            // Fresh seeds every run (never the same games twice), recorded in the report to reproduce them
+        if (Fixed)
             return Enumerable.Range(0, Groups)
-                .Select(group => group == 0 ? 0 : Random.Shared.Next(1, int.MaxValue))
-                .SelectMany(weightsSeed => Enumerable.Range(0, GamesPerGroup)
-                    .Select(_ => (Random.Shared.Next(1, int.MaxValue), weightsSeed,
-                        weightsSeed == 0 ? "default weights" : $"weights {weightsSeed}")))
+                .SelectMany(group => Enumerable.Range(1, GamesPerGroup)
+                    .Select(game => (group * 10_000 + game, group, $"group {group}")))
                 .ToList();
-        }
 
-        // The same games every run: group g's seeds are g × 10000 + 1, 2, …, its weights seed is g
+        // In a random order, so a run that stops starting games plays every group
         return Enumerable.Range(0, Groups)
-            .SelectMany(group => Enumerable.Range(1, GamesPerGroup)
-                .Select(game => (group * 10_000 + game, group, $"group {group}")))
+            .Select(group => group == 0 ? 0 : Random.Shared.Next(1, int.MaxValue))
+            .SelectMany(weightsSeed => Enumerable.Range(0, GamesPerGroup)
+                .Select(_ => (Random.Shared.Next(1, int.MaxValue), weightsSeed,
+                    weightsSeed == 0 ? "default weights" : $"weights {weightsSeed}")))
+            .OrderBy(_ => Random.Shared.Next())
             .ToList();
     }
 

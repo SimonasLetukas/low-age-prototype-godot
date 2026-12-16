@@ -99,8 +99,12 @@ off the map's edges when a structure's path must not face the edge.
 calls for them) plays every player of the real content on the standard map. `BotGame` ticks each peer's controller and
 runs the session after each step, so the bot games test exactly the AI that plays in the game. Groups of games run in
 parallel (group 0 with the default weights, every other group with its own randomly varied weights, half of each group's
-games with shuffled delivery), 3 groups × 100 games by default, sized to stay within about 5 minutes on a 12-thread
-machine (the test project uses the server GC for that). Rule invariants (`BotChecks`: resources, vitals, action economy,
+games with shuffled delivery). By default every run draws its seeds and weights at random (never the same games twice,
+to find new bugs; the scenario tests are the baselines): 10 groups × 50 games listed in a random order, started for 2.5
+minutes, so a run takes about 3 minutes (about 150 games on a 12-thread machine; the test project uses the server GC
+for that). `LOWAGE_BOT_MINUTES` sets the time (0: every game), `LOWAGE_BOT_GROUPS` and `LOWAGE_BOT_GAMES_PER_GROUP` the
+list, `LOWAGE_BOT_FIXED=1` plays the same games every run (group g's seeds g × 10000 + 1, 2, …, every game unless a
+time is set), e.g. to compare a change's signals on equal games. Rule invariants (`BotChecks`: resources, vitals, action economy,
 occupation and position, references to entities that are gone, abilities and behaviours, defeat, and, with what came
 before, turn flow, vision at sync points and nothing changing once the game is over) are checked on every peer after
 every event; the commands the bots give are checked against their contracts (`CommandContracts`: a move, an attack, an
@@ -118,8 +122,10 @@ entity) and how to reproduce it: `LOWAGE_BOT_SEEDS` (comma separated `seed:weigh
 full run, and writes their saves (`game-<seed>.save`, loadable in the game) next to the report, as every game with new
 problems gets. Problems that match a known issue (`BotGames.KnownIssues`, recorded in `bot-verification-plan.md`) are
 listed apart, and the test fails on new ones. **Read the report after every run** (summary, groups, games with
-problems): it is where data-only changes that break the game show up. For a longer soak set `LOWAGE_BOT_GROUPS` and
-`LOWAGE_BOT_GAMES_PER_GROUP`; each `RandomBot`'s `Accepted` and `Refused` (by kind and message) show what it ran into.
+problems): it is where data-only changes that break the game show up. A new problem may be an old bug a new random
+game found: replay it with its reproduction line before blaming the change. For a longer run, use
+`tools/bot-soak/Invoke-BotSoak.ps1`; each `RandomBot`'s `Accepted` and `Refused` (by kind and message) show what it ran
+into.
 To skip them in a quick run:
 `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter "FullyQualifiedName!~BotGames"`. Plan for more checks and
 richer reports: `bot-verification-plan.md`.

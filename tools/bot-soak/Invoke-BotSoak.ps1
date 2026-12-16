@@ -1,17 +1,18 @@
 <#
 .SYNOPSIS
-    Bot soak: plays many bot games with seeds and bot weights drawn at random for this run (never the same games
+    Bot soak: a longer run of the bot games (seeds and bot weights drawn at random for this run, never the same games
     twice), with every check of the bot games, and writes the report with its statistical signals. Optionally shrinks
     the problems found to the fewest commands that still show them.
 
 .DESCRIPTION
-    Runs the bot games test (tests/core-tests, BotGames) in soak mode: Groups groups of GamesPerGroup games, each game
-    with a random seed and each group with randomly varied bot weights (the first group plays the default weights),
-    half of the games with shuffled delivery, all in parallel. Every game is checked like in the regular bot games
+    Runs the bot games test (tests/core-tests, BotGames), which by default plays random games for about 3 minutes,
+    with every game of its list: Groups groups of GamesPerGroup games, each game with a random seed and each group
+    with randomly varied bot weights (the first group plays the default weights), half of the games with shuffled
+    delivery, all in parallel. Every game is checked like in the regular bot games
     (rule invariants, command contracts, liveness, determinism, save replay); the report lists the problems (known
     issues apart), the signals (abilities never accepted, refusal reasons that dominate, entities never built, win
     rates per faction, game length) and, per problem, the line that plays that game again with its save written next
-    to the report. With -Minutes, games not started by then are skipped.
+    to the report. With -Minutes, games not started by then are skipped (0, the default: every game is played).
 
     -Seeds plays just those games instead (seed:weightsSeed, comma separated, from a report's reproduction line).
 
@@ -51,7 +52,6 @@ $outputFile = Join-Path $work "test-output.txt"
 $errorFile = Join-Path $work "test-errors.txt"
 
 $settings = @{
-    LOWAGE_BOT_SOAK = "1"
     LOWAGE_BOT_GROUPS = "$Groups"
     LOWAGE_BOT_GAMES_PER_GROUP = "$GamesPerGroup"
     LOWAGE_BOT_MINUTES = "$Minutes"

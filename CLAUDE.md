@@ -177,7 +177,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
      whenever `pathfinding/` changed, with new or updated tests there for the change; Godot-hosted if touched); add
      tests for new pure logic. **Read the bot games' `report.md`** (its path is in the test output): new problems fail
      the run, but also look at the known issues and the groups (games ending, average turns) for anything the change
-     made worse. The Godot smoke test (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean.
+     made worse. Every run plays new random games, so a new problem may be an old bug the change didn't cause: replay
+     it with its reproduction line, then fix it or register it as a known issue; to compare signals on equal games,
+     run with `LOWAGE_BOT_FIXED=1` before and after the change. The Godot smoke test (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean.
   3. Diagrams/docs updated if a process changed.
   4. Tell the user **step-by-step manual verification** in-game (which faction/unit, what to click, what to expect,
      incl. multiplayer/second-client and save/load aspects when relevant). The user tests in-game and can share logs.
