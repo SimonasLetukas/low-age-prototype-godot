@@ -10,6 +10,7 @@ public partial class ClientLobby : Lobby
     private FileDialog _loadSaveDialog = null!;
     private Label _loadSaveLabel = null!;
     private Button _startGameButton = null!;
+    private Button _addAiSeatButton = null!;
     
     public override void _Ready()
     {
@@ -19,12 +20,14 @@ public partial class ClientLobby : Lobby
         _loadSaveDialog = GetNode<FileDialog>($"Save/Loading/LoadSave/{nameof(FileDialog)}");
         _loadSaveLabel = GetNode<Label>("Save/Loading/LoadSaveLabel");
         _startGameButton = GetNode<Button>("StartGame");
+        _addAiSeatButton = GetNode<Button>("AddAiSeat");
 
         _loadSaveLabel.Text = "";
 
         _loadSaveButton.Pressed += OnLoadSavePressed;
         _loadSaveDialog.FileSelected += OnLoadSaveDialogFileSelected;
         _startGameButton.Pressed += OnStartGamePressed;
+        _addAiSeatButton.Pressed += OnAddAiSeatPressed;
         Client.Instance.GameStarted += OnGameStarted;
         ContentData.Instance.SaveUpdated += OnSaveUpdated;
         
@@ -41,7 +44,9 @@ public partial class ClientLobby : Lobby
         _loadSaveButton.Pressed -= OnLoadSavePressed;
         _loadSaveDialog.FileSelected -= OnLoadSaveDialogFileSelected;
         _startGameButton.Pressed -= OnStartGamePressed;
+        _addAiSeatButton.Pressed -= OnAddAiSeatPressed;
         Client.Instance.GameStarted -= OnGameStarted;
+        ContentData.Instance.SaveUpdated -= OnSaveUpdated;
         
         base._ExitTree();
     }
@@ -52,12 +57,18 @@ public partial class ClientLobby : Lobby
         
         Log.Info(nameof(ClientLobby), nameof(OnPlayerAdded), $"Added {playerId}.");
 
-        _startGameButton.Disabled = IsStartGameButtonDisabled();
+        UpdateButtons();
         
         if (Client.Instance.QuickStartEnabled) // TODO also check for player count when quick launching multiple clients
         {
             Client.Instance.StartGame();
         }
+    }
+
+    protected override void OnPlayerRemoved(long playerId)
+    {
+        base.OnPlayerRemoved(playerId);
+        UpdateButtons();
     }
 
     /// <summary>
@@ -70,7 +81,7 @@ public partial class ClientLobby : Lobby
         Log.Info(nameof(ClientLobby), nameof(ChangeSelectedOriginalPlayerForPlayer), 
             $"{nameof(playerId)} '{playerId}', {nameof(originalPlayerStableId)} '{originalPlayerStableId}'");
         
-        _startGameButton.Disabled = IsStartGameButtonDisabled();
+        UpdateButtons();
     }
     
     /// <summary>
@@ -83,7 +94,7 @@ public partial class ClientLobby : Lobby
         Log.Info(nameof(ClientLobby), nameof(ChangeReadyStatusForPlayer), 
             $"{nameof(playerId)} '{playerId}', {nameof(newReadyStatus)} '{newReadyStatus}'");
 
-        _startGameButton.Disabled = IsStartGameButtonDisabled();
+        UpdateButtons();
     }
 
     private void OnGameStarted()
@@ -124,6 +135,22 @@ public partial class ClientLobby : Lobby
 
     private void OnLoadSavePressed() => _loadSaveDialog.PopupCentered();
 
+    private static void OnAddAiSeatPressed() => Server.Instance.RequestAddAiSeat();
+
+    /// <summary>
+    /// Start needs every player ready and a loaded save's players filled; AI seats don't play in the game yet, so a
+    /// lobby with one can't start (it says so). AI seats can be added while the lobby has room and no save is loaded.
+    /// </summary>
+    private void UpdateButtons()
+    {
+        _startGameButton.Disabled = IsStartGameButtonDisabled();
+        _startGameButton.TooltipText = Players.Instance.HasAiSeats
+            ? "AI players can't play in the game yet: remove them to start."
+            : "";
+        _addAiSeatButton.Visible = ContentData.Instance.Save is null;
+        _addAiSeatButton.Disabled = Players.Instance.Count >= AiSeats.MaxSeats;
+    }
+
     private void OnStartGamePressed()
     {
         Log.Info(nameof(ClientLobby), nameof(OnStartGamePressed), "Start game button pressed.");
@@ -131,7 +158,8 @@ public partial class ClientLobby : Lobby
     }
     
     private static bool IsStartGameButtonDisabled() => Players.Instance.AllReady is false 
-                                                       || IsSavedGameFilled() is false;
+                                                       || IsSavedGameFilled() is false
+                                                       || Players.Instance.HasAiSeats;
 
     private static bool IsSavedGameFilled()
     {
@@ -156,7 +184,7 @@ public partial class ClientLobby : Lobby
         _loadSaveLabel.Text = $"Loaded ({save.SavedAtUtc.ToLocalTime():g}): {save.GameId}";
         _loadSaveButton.Visible = false;
         
-        Callable.From(() => _startGameButton.Disabled = IsStartGameButtonDisabled()).CallDeferred();
+        Callable.From(UpdateButtons).CallDeferred();
     }
     
     private void OnSaveUpdated(Save save) => UpdateLoadSaveUi(save);

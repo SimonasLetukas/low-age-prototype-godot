@@ -25,6 +25,11 @@ public partial class Players : Node
     private List<Player> _players = [];
     
     public int Count => _players.Count;
+
+    /// <summary>The players played by humans (network peers), without the AI seats.</summary>
+    public IList<Player> GetHumans() => _players.Where(player => player.IsAi is false).ToList();
+
+    public bool HasAiSeats => _players.Any(player => player.IsAi);
     public bool AllReady => _players.All(x => x.Ready);
     public Player Current => GetById(Multiplayer.GetUniqueId());
 
@@ -74,7 +79,7 @@ public partial class Players : Node
     
     #region Setters (should only be accessed by the multiplayer-related nodes)
 
-    public void Add(int id, int stableId, string name, bool ready, FactionId faction, Team team)
+    public void Add(int id, int stableId, string name, bool ready, FactionId faction, Team team, bool isAi = false)
     {
         if (_players.Any(x => x.Id == id))
             return; 
@@ -87,6 +92,7 @@ public partial class Players : Node
             Ready = ready,
             Faction = faction,
             Team = team,
+            IsAi = isAi
         });
         PlayerAdded(id);
     }

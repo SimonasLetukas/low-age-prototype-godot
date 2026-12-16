@@ -281,10 +281,16 @@ Estimate: a few PRs, mostly engine-side (lobby, the host client, saves); the AI 
    fix applied to the old bot, all 300 games played identically (same events, turns, results and accepted commands),
    so nothing else changed. Results stayed alike (74 games ended, no new problems), and so did the duration (about
    4.6 minutes).
-2. **AI seats in the lobby.** The players list holds AI seats: a reserved id that no network peer has, a name, a
-   faction and a team, always ready. Any player can add and remove AI seats and set their faction and team (synced
-   through the server like other lobby changes); the game starts once every human is ready. The server never targets
-   an AI seat with an RPC (today only the server itself is targeted by id; broadcasts are fine).
+2. ✔ **AI seats in the lobby** (done 2026-12-15). The players list holds AI seats (`Player.IsAi`): an id no network
+   peer has (`AiSeats`: -1, -2, …; peers' ids are positive), a name ("AI 1", …), a faction (one no human plays, if
+   any) and the next team, always ready. Any player adds one ("Add AI player", while the lobby has room,
+   `AiSeats.MaxSeats` = 4, and no save is loaded), removes one (its row's "Remove") or changes its faction and team;
+   each goes through the server (`Server.RequestAddAiSeat` / `RequestRemoveAiSeat`, the usual lobby RPCs for faction
+   and team), which tells every peer (`Client.OnRegisterPlayer` with `isAi`, `Client.OnAiSeatRemoved`). The server
+   never targets an AI seat by id: registrations go to the humans only (`Players.GetHumans`), and a lobby with only AI
+   seats left resets. Until milestone 3 an AI can't play, so a lobby with AI seats can't start (Start is disabled and
+   says why); AI seats with a loaded save are milestone 4. `AiSeatsTests` covers ids and names; the lobby itself is
+   verified manually (two clients).
 3. **AI seats in the game, on the host's client.** The host's `ClientGame` creates an `AiPlayer` per AI seat, feeds
    each one every event it receives, in the same order as its own `Game` (they share the ordered queue's stream),
    sends their requests to the server, confirms their map ready, and ticks them every frame; the server marks AI

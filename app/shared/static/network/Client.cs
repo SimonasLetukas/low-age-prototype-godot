@@ -55,24 +55,41 @@ public partial class Client : Network
         ContentData.Instance.ReadBlueprint();
     }
 
+    /// <param name="recipientId">A network peer (never an AI seat).</param>
     public void RegisterPlayer(int recipientId, int playerId, int playerStableId, string playerName, bool playerReady, 
-        FactionId playerFaction, Team playerTeam)
+        FactionId playerFaction, Team playerTeam, bool isAi)
     {
         RpcId(recipientId, nameof(OnRegisterPlayer), playerId, playerStableId, playerName, playerReady, 
-            playerFaction.ToString(), playerTeam.Value);
+            playerFaction.ToString(), playerTeam.Value, isAi);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
     public void OnRegisterPlayer(int playerId, int playerStableId, string playerName, bool playerReady, 
-        string playerFactionId, int playerTeam)
+        string playerFactionId, int playerTeam, bool isAi)
     {
         GD.Print($"{nameof(OnRegisterPlayer)}: {playerId}, {playerStableId}, {playerName}, {playerReady}, " +
-                 $"{playerFactionId}");
+                 $"{playerFactionId}, AI: {isAi}");
         Players.Instance.Add(playerId, playerStableId, playerName, playerReady, new FactionId(playerFactionId), 
-            new Team(playerTeam));
+            new Team(playerTeam), isAi);
         
         PlayerAdded(playerId);
         GD.Print($"Total players: {Players.Instance.Count}");
+    }
+
+    /// <summary>
+    /// The server removed an AI seat: every peer (the server too) drops it from its players and lobby. Only the server
+    /// sends it.
+    /// </summary>
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true)]
+    public void OnAiSeatRemoved(int playerId)
+    {
+        if (Multiplayer.GetRemoteSenderId() is not (0 or Constants.ENet.ServerId)
+            || Players.Instance.TryGetById(playerId) is not { IsAi: true })
+            return;
+
+        GD.Print($"{nameof(OnAiSeatRemoved)}: {playerId}");
+        Players.Instance.Remove(playerId);
+        RaisePlayerRemoved(playerId);
     }
 
     public void SyncSaveGame(int recipientId)

@@ -20,6 +20,11 @@ public class Player : IEquatable<Player>
     public required Team Team { get; set; }
     public required bool Ready { get; set; }
 
+    /// <summary>
+    /// Played by the computer (an AI seat): its <see cref="Id"/> is no network peer's, and it is always ready.
+    /// </summary>
+    public bool IsAi { get; init; }
+
     public bool Equals(Player? other)
     {
         if (other is null) return false;
