@@ -251,7 +251,7 @@ extend in the order below.
 ## Later
 
 The verification steps agreed on 2026-12-15 are all done (see "Done"), and so are the fixes of the bugs they found (see
-"Found so far", 2026-12-16); next come the AI player's milestones 2–5 below.
+"Found so far", 2026-12-16); next come the AI player's milestones 3–5 below.
 
 ## AI player (investigation and plan, 2026-12-15)
 
