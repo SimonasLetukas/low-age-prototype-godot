@@ -162,6 +162,13 @@ initiative queue is built; and with an empty queue (or turn 0) the action phase'
 resources, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
 through the core domain events (UI looks them up with `GetGameContext()`) and `ClientState`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
 
+The host's client (the player who started the game, `Client.HostId`, sent with `OnStartGame`) also plays the AI seats:
+`ClientGame.HostAiSeats` creates an `AiSeatHost` (`ai/LowAgeAI`: a core `Game` and the random bot's controller per
+seat), gives it every event this client receives (as it travelled, each seat its own copy), sends the seats' requests
+to the server like its own and ticks it every frame. The server treats an AI seat like any player (it waits for its
+phase ends and acknowledgements), except that it doesn't wait for it to load, and it ends the game when the host leaves
+while AI seats remain (`AiSeats.GameEndsWhenPlayerLeft`).
+
 ## Movement and occupation (`pathfinding/multipurpose` first)
 
 Where a unit can move or pass and what blocks it is decided by the pathfinding library `MultipurposePathfinding`

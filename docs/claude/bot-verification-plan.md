@@ -358,13 +358,21 @@ Estimate: a few PRs, mostly engine-side (lobby, the host client, saves); the AI 
    seats left resets. Until milestone 3 an AI can't play, so a lobby with AI seats can't start (Start is disabled and
    says why); AI seats with a loaded save are milestone 4. `AiSeatsTests` covers ids and names; the lobby itself is
    verified manually (two clients).
-3. **AI seats in the game, on the host's client.** The host's `ClientGame` creates an `AiPlayer` per AI seat, feeds
-   each one every event it receives, in the same order as its own `Game` (they share the ordered queue's stream),
-   sends their requests to the server, confirms their map ready, and ticks them every frame; the server marks AI
-   seats as loaded when the host has loaded. The runner gets a session in which one peer hosts AI seats the same way
-   (ticked, not run), checked by scenarios: one human against an AI, two humans and an AI. If the host leaves, the
-   game ends (as when too few players remain). Manual: play locally against one and against two AIs; two clients
-   and one AI.
+3. ✔ **AI seats in the game, on the host's client** (done 2026-12-16). The host is the player who starts the game:
+   `Client.StartGame` sends its peer id with the session's options (`Client.HostId`, `IsHost`). Its `ClientGame`
+   creates an `AiSeatHost` (`ai/LowAgeAI`): an `AiPlayer` per AI seat, each given its own copy of every event the
+   client receives, as it travelled (no seat shares an object with another game), its requests sent to the server
+   like the host's own, ticked every frame; each seat confirms its map ready and plays its turns like the random bot.
+   The server doesn't wait for AI seats to load (`ServerGame`: only the humans), treats them like any player
+   otherwise, and ends the game when the host leaves while AI seats remain, when only AI seats remain, or when fewer
+   than 2 players remain (`AiSeats.GameEndsWhenPlayerLeft`, `AiSeatsTests`). The lobby starts with AI seats (not with
+   a loaded save: milestone 4). The runner's sessions can have AI seats hosted by one human peer
+   (`ScenarioBuilder.WithAiSeatsHostedBy`, `Session.AiSeats`), ticked (`TickAiSeats`, `RunWithAiSeats`), not run,
+   their games compared with the peers' at every sync point (`AiSeatDivergedException`); scenarios K1 (one human
+   against an AI, and a seat whose game differs is found) and K2 (two humans and an AI, shuffled delivery). Checked in
+   the engine too: a headless local server and quick-start client with an AI seat (a temporary change to quick start,
+   not kept) created the map, the AI seat initialized, placed its starting entities, ended turn 0 and planned turn 1
+   on its own.
 4. **Saves with AI seats.** `SavePlayer` records whether a seat was an AI (a save format change: game version bump
    and tag). Loading a save in the lobby shows its AI seats as AI-controlled; a human can claim one instead (the
    existing "original player" selection) to continue from where the AI left off; an unclaimed AI seat is hosted
@@ -382,3 +390,8 @@ later implementation plan: a real opponent (strategy layer, difficulty levels me
   start, as for the gameplay options.
 - A host with several AI seats runs several full `Game`s: fine for a turn-based game (each bot game today plays both
   sides plus replays in about 2 s per game), to be watched on large maps.
+- An AI seat applies the events it received at once when ticked (no time budget per frame), e.g. its map's
+  initialization: a hitch on the host when the game starts, to be watched on large maps.
+- A human who leaves a game that goes on (2 or more players remain, e.g. the host and an AI) leaves a seat the session
+  still waits for (its phase ends): as before AI seats, for any player who leaves; to decide (end the game, or let an
+  AI take the seat over).

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Godot;
 using System.Linq;
+using LowAgeAI;
 using LowAgeCommon.Extensions;
 using FileAccess = Godot.FileAccess;
 
@@ -20,6 +21,9 @@ public partial class ClientGame : GameNode, IGameHost
     private Camera _camera = null!;
     private Mouse _mouse = null!;
     private Interface _interface = null!;
+
+    /// <summary>The AI seats this client plays, as the game's host (none: not the host, or no AI seat).</summary>
+    private AiSeatHost? _aiSeats;
     
     public override async void _Ready()
     {
@@ -42,8 +46,15 @@ public partial class ClientGame : GameNode, IGameHost
         var save = ContentData.Instance.Save;
         if (save is not null)
             LoadGame(save);
-        
+
+        HostAiSeats();
         MarkAsLoaded();
+    }
+
+    public override void _Process(double delta)
+    {
+        base._Process(delta);
+        _aiSeats?.Tick();
     }
 
     public override void _EnterTree()
@@ -54,6 +65,12 @@ public partial class ClientGame : GameNode, IGameHost
 
     public override void _ExitTree()
     {
+        if (_aiSeats is not null)
+        {
+            _aiSeats.EventRequested -= RegisterNewGameEvent;
+            _aiSeats.Dispose();
+        }
+
         DisconnectSignals();
         GameMetrics.Instance.StopTracking(Context);
         base._ExitTree();
@@ -165,8 +182,13 @@ public partial class ClientGame : GameNode, IGameHost
 
         var gameEvent = StringToEvent(eventBody);
         if (Game.Events.Receive(gameEvent) is false) // Executed in order in _Process, see GameNode.ExecutePendingEvents
+        {
             Log.Info(nameof(ClientGame), nameof(OnNewGameEventRegistered), 
                 $"Event '{gameEvent.Id}' already exists for player {player.StableId} '{player.Name}'");
+            return;
+        }
+
+        _aiSeats?.Receive(eventBody);
     }
 
     protected override void ExecuteGameEvent(IGameEvent gameEvent)
@@ -262,6 +284,24 @@ public partial class ClientGame : GameNode, IGameHost
     }
     
     private void OnClientSaveLoadingFinished() => MarkAsLoaded();
+
+    /// <summary>
+    /// As the game's host (<see cref="Client.HostId"/>), this client plays the AI seats: each one gets every event this
+    /// client receives, and its requests go to the server like this player's. Not with a saved game yet (AI seats can't
+    /// be added to one).
+    /// </summary>
+    private void HostAiSeats()
+    {
+        if (Client.Instance.IsHost is false || Players.Instance.HasAiSeats is false
+                                            || ContentData.Instance.Save is not null)
+            return;
+
+        _aiSeats = new AiSeatHost(ContentData.Instance.Blueprint, Players.Instance.GetAll().ToList(),
+            Client.Instance.SessionOptions ?? Config.Instance.ToGameOptions(), StringToEvent);
+        _aiSeats.EventRequested += RegisterNewGameEvent;
+        Log.Info(nameof(ClientGame), nameof(HostAiSeats),
+            $"Hosting {_aiSeats.Seats.Count} AI seats: {string.Join(", ", _aiSeats.Seats.Select(seat => seat.Player.Name))}.");
+    }
 
     private void OnNextTurnClicked()
     {

@@ -60,7 +60,8 @@ app/shared       Used by both: Game base, game rules still in Godot nodes (game/
                  static/ autoloads (ContentData, Client, Server, Players, Config, ClientState, GameMetrics, ...)
 core/            Pure .NET core rules/state (namespace LowAgeCore, no Godot reference; global usings, aliases Core/Data)
 runner/          Pure .NET headless runner: whole games of core peers + an in-process relay, for scenario tests
-ai/              Pure .NET AI player (LowAgeAI): a seat's own core game + a controller deciding like the random bot
+ai/              Pure .NET AI player (LowAgeAI): a seat's own core game + a controller deciding like the random bot;
+                 the host's client (who started the game) plays the AI seats (AiSeatHost)
 data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
 pathfinding/     Pure .NET pathfinding libraries (+ their own test projects): where units can move, what blocks them

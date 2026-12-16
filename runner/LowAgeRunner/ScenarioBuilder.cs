@@ -2,8 +2,9 @@ namespace LowAgeRunner;
 
 /// <summary>
 /// Builds a session: content, players (their factions and teams), a map (a text grid, see
-/// <see cref="MapDefinition.FromTextGrid"/>; the standard map by default), gameplay options, the session's seed and
-/// optionally a delivery seed (requests interleaved and events applied in random batches).
+/// <see cref="MapDefinition.FromTextGrid"/>; the standard map by default), gameplay options, the session's seed,
+/// optionally a delivery seed (requests interleaved and events applied in random batches) and the human player hosting
+/// the AI seats.
 /// </summary>
 public sealed class ScenarioBuilder(Data.Blueprint content)
 {
@@ -12,6 +13,7 @@ public sealed class ScenarioBuilder(Data.Blueprint content)
     private GameOptions _options = new();
     private int _seed = 1;
     private int? _deliverySeed;
+    private Player? _aiHost;
 
     public ScenarioBuilder WithPlayers(params Player[] players)
     {
@@ -43,7 +45,14 @@ public sealed class ScenarioBuilder(Data.Blueprint content)
         return this;
     }
 
-    public Session Build() => new(content, _players, _map, _options, _seed, _deliverySeed);
+    /// <summary>The human player whose peer hosts the AI seats (the players with <see cref="Player.IsAi"/>).</summary>
+    public ScenarioBuilder WithAiSeatsHostedBy(Player host)
+    {
+        _aiHost = host;
+        return this;
+    }
+
+    public Session Build() => new(content, _players, _map, _options, _seed, _deliverySeed, _aiHost);
 
     /// <summary>Builds the session and runs it until the first planning phase.</summary>
     public Session Start() => Build().Start();

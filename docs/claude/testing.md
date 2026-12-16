@@ -65,8 +65,11 @@ after its section letter and number (e.g. `E6_Helpers_ShouldSpeedUpTheBuild_…`
 C turn flow and multiplayer coordination (`TurnFlowScenarios`), D resources and research
 (`ResourceAndResearchScenarios`), E entities, placement and building (`PlacementAndBuildingScenarios`), F movement,
 map, vision and high ground (`MovementAndVisionScenarios`), G combat and damage (`CombatScenarios`), H abilities
-(`AbilityScenarios`), I behaviours (`BehaviourScenarios`), J game end (`GameEndScenarios`). (A session and tooling and
-B saves have no scenario classes: covered by the session itself, `SaveTests` and the bot games' save replays.) A new
+(`AbilityScenarios`), I behaviours (`BehaviourScenarios`), J game end (`GameEndScenarios`), K AI seats
+(`AiSeatScenarios`: a session whose AI seats one human peer hosts, `ScenarioBuilder.WithAiSeatsHostedBy`; the seats
+are ticked, `Session.RunWithAiSeats`, and their games compared with the peers' at every sync point). (A session and
+tooling and B saves have no scenario classes: covered by the session itself, `SaveTests` and the bot games' save
+replays.) A new
 manual verification step of a feature becomes a test in its section, with the next free number or the ID of the step
 it extends (CLAUDE.md, definition of done, step 5).
 

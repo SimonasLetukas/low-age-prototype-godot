@@ -1,3 +1,5 @@
+using LowAgeAI;
+
 namespace LowAgeRunner;
 
 /// <summary>
@@ -21,6 +23,13 @@ namespace LowAgeRunner;
 /// <see cref="ActionEndedResponseEvent"/>, when no player's plans are pending) every peer's shared snapshot must be the
 /// same; otherwise <see cref="PeersDivergedException"/>.
 /// </para>
+/// <para>
+/// AI seats (players with <see cref="Player.IsAi"/>) have no peer: one human player's peer hosts them, like the host's
+/// client does in the engine (<see cref="AiSeatHost"/>: each seat gets every event the host receives, as it travelled,
+/// and its requests are relayed as the host's). The seats are ticked (<see cref="TickAiSeats"/>,
+/// <see cref="RunWithAiSeats"/>), not run; their games are compared with the peers' at every sync point too (otherwise
+/// <see cref="AiSeatDivergedException"/>).
+/// </para>
 /// </summary>
 public sealed class Session
 {
@@ -33,14 +42,26 @@ public sealed class Session
     /// <summary>How many sync points were compared so far.</summary>
     public int ConsistencyChecks { get; private set; }
 
+    /// <summary>The AI seats, hosted by <see cref="AiHost"/>'s peer (none: no AI seat).</summary>
+    public AiSeatHost? AiSeats { get; }
+
+    /// <summary>The peer hosting the AI seats.</summary>
+    public Peer? AiHost { get; }
+
     private readonly MapDefinition _map;
     private readonly Random? _delivery;
     private readonly List<IGameEvent> _log = [];
     private readonly HashSet<Guid> _relayed = [];
     private readonly List<(Peer Peer, IGameEvent Event)> _inbox = [];
 
+    /// <summary>Each AI seat's snapshots at sync points not compared yet (by the event's id).</summary>
+    private readonly Dictionary<Player, Dictionary<Guid, string>> _seatSnapshots = [];
+
+    /// <summary>The peers' agreed snapshots at sync points the AI seats haven't all compared yet.</summary>
+    private readonly Dictionary<Guid, string> _agreedSnapshots = [];
+
     internal Session(Data.Blueprint content, IReadOnlyList<Player> players, MapDefinition map, GameOptions options,
-        int seed, int? deliverySeed)
+        int seed, int? deliverySeed, Player? aiHost = null)
     {
         _map = map;
         _delivery = deliverySeed is { } value ? new Random(value) : null;
@@ -51,9 +72,27 @@ public sealed class Session
         };
         Coordinator.EventRaised += Relay;
         Peers = players
+            .Where(player => player.IsAi is false)
             .Select(player => new Peer(player, new Game(content, players, player, options),
                 (peer, gameEvent) => _inbox.Add((peer, gameEvent))))
             .ToList();
+
+        if (players.Any(player => player.IsAi) is false)
+            return;
+
+        AiHost = Peer(aiHost ?? throw new ArgumentException("AI seats need a human player's peer to host them."));
+        AiSeats = new AiSeatHost(content, players, options, SaveReplay.Serializer.Deserialize,
+            seat => new Random(seed + seat.StableId));
+        AiSeats.EventRequested += gameEvent => _inbox.Add((AiHost, gameEvent));
+        foreach (var seat in AiSeats.Seats)
+        {
+            var snapshots = _seatSnapshots[seat.Player] = [];
+            seat.Game.Events.Executed += gameEvent =>
+            {
+                if (IsSyncPoint(gameEvent))
+                    snapshots[gameEvent.Id] = GameSnapshot.Capture(seat.Game, sharedOnly: true);
+            };
+        }
     }
 
     /// <summary>
@@ -67,12 +106,52 @@ public sealed class Session
 
     public Peer Peer(Player player) => Peers.Single(peer => peer.Player.Equals(player));
 
-    /// <summary>Creates the map and runs until the first planning phase (every peer initialized and ended turn 0).</summary>
+    /// <summary>
+    /// Creates the map and runs (ticking the AI seats, if any) until the first planning phase: every player initialized
+    /// and ended turn 0.
+    /// </summary>
     public Session Start()
     {
         Coordinator.CreateMap(_map);
-        Run();
-        return this;
+        if (AiSeats is null)
+            return Run();
+
+        return RunWithAiSeats(() => Peers.All(peer => peer.Game.Turns.CurrentTurn >= 1));
+    }
+
+    /// <summary>
+    /// The AI seats apply what they received and take their next step (see <see cref="AiSeatHost.Tick"/>); their
+    /// requests wait for the next <see cref="Run"/>.
+    /// </summary>
+    /// <returns>Whether any seat did something.</returns>
+    public bool TickAiSeats()
+    {
+        if (AiSeats is null)
+            return false;
+
+        var active = AiSeats.Tick();
+        CompareAiSeats();
+        return active;
+    }
+
+    /// <summary>
+    /// Runs and ticks the AI seats in turn until the condition holds, or until nothing is left to do: everything
+    /// relayed and applied, and no seat acting (e.g. they wait for a human player).
+    /// </summary>
+    public Session RunWithAiSeats(Func<bool>? until = null, int maximumRounds = 10_000)
+    {
+        for (var round = 0; round < maximumRounds; round++)
+        {
+            Run();
+            if (until?.Invoke() is true)
+                return this;
+
+            var active = TickAiSeats();
+            if (active is false && IsSettled)
+                return this;
+        }
+
+        throw new InvalidOperationException($"The session with AI seats didn't settle within {maximumRounds} rounds.");
     }
 
     /// <summary>
@@ -97,8 +176,11 @@ public sealed class Session
         throw new InvalidOperationException($"The session didn't settle within {maximumSteps} steps.");
     }
 
-    /// <summary>Whether the session is waiting for nothing (every event applied and every request relayed).</summary>
-    public bool IsSettled => _inbox.Count == 0 && Peers.All(peer => peer.PendingCount == 0);
+    /// <summary>
+    /// Whether the session is waiting for nothing: every request relayed and every event applied (by the AI seats too).
+    /// </summary>
+    public bool IsSettled => _inbox.Count == 0 && Peers.All(peer => peer.PendingCount == 0)
+                             && (AiSeats?.Seats.All(seat => seat.Game.Events.PendingCount == 0) ?? true);
 
     internal static bool IsSyncPoint(IGameEvent gameEvent)
         => gameEvent is ActionPhaseStartedEvent or ActionEndedResponseEvent;
@@ -124,6 +206,7 @@ public sealed class Session
         _log.Add(logged);
         foreach (var peer in Peers)
             peer.Game.Events.Receive(SaveReplay.Serializer.Deserialize(json));
+        AiSeats?.Receive(json);
 
         Coordinator.HandleEvent(logged);
     }
@@ -151,7 +234,36 @@ public sealed class Session
 
             foreach (var peer in Peers)
                 peer.SyncSnapshots.Remove(id);
+            if (AiSeats is not null)
+                _agreedSnapshots[id] = expected;
             ConsistencyChecks++;
+        }
+
+        CompareAiSeats();
+    }
+
+    /// <summary>Each AI seat's snapshots at sync points the peers agreed on must be theirs.</summary>
+    private void CompareAiSeats()
+    {
+        if (AiSeats is null)
+            return;
+
+        foreach (var (seat, snapshots) in _seatSnapshots)
+        {
+            foreach (var (id, snapshot) in snapshots.Where(pair => _agreedSnapshots.ContainsKey(pair.Key)).ToList())
+            {
+                if (snapshot != _agreedSnapshots[id])
+                    throw new AiSeatDivergedException(_log.First(e => e.Id == id), AiHost!, _agreedSnapshots[id], seat,
+                        snapshot);
+                snapshots.Remove(id);
+            }
+        }
+
+        foreach (var id in _agreedSnapshots.Keys.ToList())
+        {
+            if (_seatSnapshots.Values.All(snapshots => snapshots.ContainsKey(id) is false)
+                && AiSeats.Seats.All(seat => seat.Game.Events.PendingCount == 0))
+                _agreedSnapshots.Remove(id);
         }
     }
 
@@ -201,7 +313,7 @@ public sealed class PeersDivergedException(IGameEvent syncPoint, Peer first, str
         }
     }
 
-    private static string Describe(IGameEvent syncPoint, Peer first, string firstSnapshot, Peer other,
+    internal static string Describe(IGameEvent syncPoint, object first, string firstSnapshot, object other,
         string otherSnapshot)
     {
         var firstLines = firstSnapshot.Split('\n');
@@ -214,4 +326,13 @@ public sealed class PeersDivergedException(IGameEvent syncPoint, Peer first, str
                $"{first} has '{At(firstLines)}', {other} has '{At(otherLines)}'.\n" +
                $"--- {first}:\n{Context(firstLines)}\n--- {other}:\n{Context(otherLines)}";
     }
+}
+
+/// <summary>An AI seat's game had a different shared state than the peers' at a sync point.</summary>
+public sealed class AiSeatDivergedException(IGameEvent syncPoint, Peer host, string hostSnapshot, Player seat,
+    string seatSnapshot) : Exception(PeersDivergedException.Describe(syncPoint, host, hostSnapshot,
+    $"AI seat of player {seat.StableId}", seatSnapshot))
+{
+    public IGameEvent SyncPoint { get; } = syncPoint;
+    public Player Seat { get; } = seat;
 }
