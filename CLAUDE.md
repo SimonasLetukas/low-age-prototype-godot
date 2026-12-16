@@ -121,8 +121,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    occupation per team and unit size, footprints of larger units, high ground and ascendables, gates) is decided in
    `pathfinding/multipurpose` (`MultipurposePathfinding`). For any change or bug about movement, occupation, unit size
    or high ground, look there first, fix it there with a test in its own test project, and only then see what the core
-   still needs (`core/Map/GameMap`, `TileGrid`, `core/Game/Rules/Movement`: they feed it entities and add only the game
-   rules it can't know, e.g. a unit passes through allies but can't stop on them). Its complex test scenarios are
+   still needs (`core/Map/GameMap`, `TileGrid`, `core/Game/Rules/Movement`: they feed it the entities and their rules,
+   e.g. who may pass through or stop on them, and ask it where units can go and stand). Its complex test scenarios are
    drawn in a Google Sheet the user keeps (link in `PathfindingPipelineTests`): read it, don't edit it; for a new or
    changed scenario give the user its grids as a CSV block to paste. Details: architecture.md "Movement and
    occupation".
@@ -153,6 +153,12 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   (one blueprint type → one core class of the same name); how to handle the resulting name clashes until namespaces
   are flattened: architecture.md "Layering".
 - IDs are value objects in `data/Domain/**/XxxId.cs`: `new AbilityId($"{nameof(Faction)}{nameof(Name)}".ToKebabCase(), true)`.
+- Comments: XML summaries on public members are fine. Inside method bodies (and in tests) avoid comments, except one
+  that gives a non-obvious *reason* the code can't show (e.g. a rule or context from outside the class). Never write
+  comments that explain how the code works, that narrate a change (what it was before, what was fixed, "also", "now",
+  "no longer"), or that refer to plans or other temporary docs (they get deleted). Summaries describe what the member
+  does as it stands, not its history. Bug history and reasons for a change go in the commit message, the PR and the
+  relevant doc.
 - Spelling follows the codebase's British English (`Behaviour`, `Armoured`, `labour`); custom words are in
   `LowAge.sln.DotSettings`.
 

@@ -110,6 +110,20 @@ namespace MultipurposePathfinding
         IEnumerable<Point> FindPath(Point to, Team team, PathfindingSize pathfindingSize);
 
         /// <summary>
+        /// Returns true if an entity of the team and size can stand on the point (e.g. one of
+        /// <see cref="GetAvailablePoints"/>, which also has the points it can only pass through, e.g. where its
+        /// allies stand): every entity on its footprint lets it stand there (<see cref="PathfindingEntity"/>). The
+        /// footprint is the point and the highest point at each of its other positions, so a larger entity can stand
+        /// partly on an ascendable high ground.
+        /// </summary>
+        /// <param name="point">The point the entity would stand on.</param>
+        /// <param name="team">Which team the entity is in.</param>
+        /// <param name="pathfindingSize">What is the MxM size of the entity.</param>
+        /// <param name="standingEntityId">The entity itself, if it is already on the map: it doesn't block itself.
+        /// </param>
+        bool CanStandOn(Point point, Team team, PathfindingSize pathfindingSize, Guid? standingEntityId = null);
+
+        /// <summary>
         /// Returns true if two points have a connection between them.
         /// </summary>
         /// <param name="pointA">Point A.</param>
@@ -444,6 +458,27 @@ namespace MultipurposePathfinding
             return path;
         }
 
+        public bool CanStandOn(Point point, Team team, PathfindingSize pathfindingSize, Guid? standingEntityId = null)
+        {
+            if (Graph.IsSupported(team, pathfindingSize) is false)
+                return false;
+
+            var upperBounds = point.Position + Vector2Int.One * pathfindingSize.Value;
+            var footprint = IterateVector2Int.Positions(point.Position, upperBounds)
+                .Where(position => position.IsInBoundsOf(Config.MapSize))
+                .Select(position => position.Equals(point.Position)
+                    ? point
+                    : Graph.GetHighestPoint(position, team, pathfindingSize))
+                .ToList();
+
+            return GetEntitiesIntersectingWith(point.Position, upperBounds)
+                .Where(entity => entity.Id.Equals(standingEntityId) is false)
+                .All(entity => footprint
+                    .Where(footprintPoint => footprintPoint.Position.IsInBoundsOf(entity.Position, entity.UpperBounds))
+                    .Where(footprintPoint => entity.IsOnHighGround is false || footprintPoint.IsHighGround)
+                    .All(footprintPoint => entity.CanBeMovedOnAt(footprintPoint, team)));
+        }
+
         public bool HasConnection(Point pointA, Point pointB, Team team, PathfindingSize pathfindingSize)
         {
             if (Graph.IsSupported(team, pathfindingSize) is false)
@@ -776,9 +811,6 @@ namespace MultipurposePathfinding
                 .Where(position => position.IsInBoundsOf(Config.MapSize))
                 .ToList();
 
-            // Also around an entity without high ground: a larger footprint from a nearby high ground point can
-            // reach its tiles (e.g. a 2x2 unit on a 1x1 outpost next to a structure), and a larger unit standing on
-            // the low ground can cover high ground with its other tiles
             var highGroundPoints = entityPositions
                 .Where(position => Graph.ContainsMainPoint(position, true))
                 .Select(position => Graph.GetMainPoint(position, true))

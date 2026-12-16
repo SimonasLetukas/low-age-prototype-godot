@@ -32,8 +32,9 @@ public sealed class Destruction
     }
 
     /// <summary>
-    /// The entities on the high ground at these positions leave their tiles, drop to low ground (units take fall
-    /// damage) and occupy the tiles below, unless the fall destroyed them.
+    /// The entities on the high ground at these positions leave their tiles and occupy the tiles below, unless the
+    /// fall destroyed them: units on high ground drop to low ground (taking fall damage); a larger unit on the low
+    /// ground standing partly on it doesn't fall.
     /// </summary>
     private static void DropToLowGround(IList<Vector2Int> positions, GameMap map, IMapView view)
     {
@@ -52,14 +53,16 @@ public sealed class Destruction
 
         foreach (var entity in dropped)
         {
-            if (entity is Unit unit)
+            if (entity is Unit { IsOnHighGround: true } unit)
+            {
                 unit.DropToLowGround();
+                view.ShowDroppedToLowGround(entity);
+            }
 
-            view.ShowDroppedToLowGround(entity);
             if (entity.Lifecycle.IsBeingDestroyed)
                 continue;
 
-            view.ShowOccupation(entity, map.AddOccupation(entity));
+            view.ShowOccupation(entity, map.AddOccupation(entity, positions));
         }
     }
 }

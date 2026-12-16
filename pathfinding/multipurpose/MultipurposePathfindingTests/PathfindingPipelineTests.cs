@@ -6411,17 +6411,12 @@ public class PathfindingPipelineTests
 
     #region Complex Scenarios: 10. Larger Footprints Partly On High Ground
 
-    // An outpost: a 1x1 structure whose only tile is an ascendable high ground. A larger unit may stand partly on it
-    // (its other tiles on the low ground around it), but not where those tiles cover something it can't move on.
-    // Scenario 10 in the sheet, rows 3-5 of the 10x10 map (legend above; _ is an empty tile):
-    //     A: setup     A: size 2    B: setup     B: size 1, team 2
-    //     0123456789   0123456789   0123456789   0123456789
-    //   3 __________   __________   ___xx_____   __________
-    //   4 ____/xx___   ____Xxx___   ___x/_____   ____X_____
-    //   5 _____xx___   _____xx___   __________   __________
-    // A: the outpost at (4, 4) and a 2x2 structure without high ground at (5, 4); a 2x2 unit can't stand on the
-    // outpost (its tiles would cover the structure), a 1x1 unit can. B: the outpost (team 2) at (4, 4) and a 2x2 unit
-    // of team 1 on the low ground at (3, 3), its tile at (4, 4) on the outpost; team 2 can't stand on the outpost.
+    // Rows 3-5 of the sheet's scenario 10 (legend above; _ is an empty tile):
+    //     A: setup     A: size 2    B: setup     B: size 1, team 2  C: setup     C: ally on the top
+    //     0123456789   0123456789   0123456789   0123456789         0123456789   0123456789
+    //   3 __________   __________   ___xx_____   __________         __________   __________
+    //   4 ____/xx___   ____Xxx___   ___x/_____   ____X_____         ____/_____   ____X_____
+    //   5 _____xx___   _____xx___   __________   __________         __________   __________
 
     private Guid Outpost(Vector2Int at, Team? team = null) => SetupAddingEntityInstance(at, Vector2Int.One, team, 
         false, ascendablePositions: [new[] { at }], highGroundPositions: [at]);
@@ -6459,11 +6454,38 @@ public class PathfindingPipelineTests
         Outpost(outpost, owner);
         HighGroundIsAvailable(outpost, 1, owner).Should().BeTrue("its owner climbs it");
 
-        // A 2x2 unit of the other team stands on the low ground at (3, 3), its tile at (4, 4) on the outpost
         SetupAddingEntityInstance(new Vector2Int(3, 3), new Vector2Int(2, 2), Team.Default, false);
 
         HighGroundIsAvailable(outpost, 1, owner).Should().BeFalse("the enemy unit partly stands on it");
     }
+
+    [Fact]
+    public void CanStandOn_ShouldLetALargerUnitStandPartlyOnAnAscendableTop_UnlessAnAllyStandsThere()
+    {
+        var outpost = new Vector2Int(4, 4);
+        Outpost(outpost);
+        var nextToIt = LowGroundPoint(new Vector2Int(3, 3), 2);
+
+        _pathfinding.CanStandOn(nextToIt, Team.Default, 2).Should()
+            .BeTrue("its tile at (4, 4) stands on the outpost's ascendable top");
+
+        SetupAddingEntityInstance(outpost, Vector2Int.One, Team.Default, isOnHighGround: true);
+
+        GetAvailablePointsFor(2).Should().Contain(point => point.Id == nextToIt.Id, "it can pass through its ally");
+        _pathfinding.CanStandOn(nextToIt, Team.Default, 2).Should().BeFalse("its ally stands on the outpost");
+    }
+
+    [Fact]
+    public void CanStandOn_ShouldNotBeBlocked_ByTheStandingEntityItself()
+    {
+        var unit = SetupAddingEntityInstance(new Vector2Int(3, 3), new Vector2Int(2, 2), Team.Default, false);
+        var itsPoint = LowGroundPoint(new Vector2Int(3, 3), 2);
+
+        _pathfinding.CanStandOn(itsPoint, Team.Default, 2).Should().BeFalse();
+        _pathfinding.CanStandOn(itsPoint, Team.Default, 2, unit).Should().BeTrue();
+    }
+
+    private Point LowGroundPoint(Vector2Int at, PathfindingSize size) => _pathfinding.GetPointAt(at, false, size)!;
 
     #endregion Complex Scenarios: 10. Larger Footprints Partly On High Ground
 
@@ -6603,7 +6625,8 @@ public class PathfindingPipelineTests
         var entity = new PathfindingEntity(entityId, entityPrimaryPosition, entitySize, team ?? Team.Default,
             isOnHighGround ?? false, (p, t) => CanBeMovedThroughAt(p, t, entityId),
             (fp, tp, t) => AllowsConnectionBetweenPoints(fp, tp, t, entityId, 
-                isOpened ?? false));
+                isOpened ?? false),
+            (p, t) => CanBeMovedOnAt(p, t, entityId));
 
         _entities[entityId] = entity;
         _walkablePositionsByEntityId[entityId] = walkablePositions ?? new List<Vector2Int>();
@@ -6652,6 +6675,17 @@ public class PathfindingPipelineTests
             return false;
 
         return true;
+    }
+
+    private bool CanBeMovedOnAt(Point point, Team forTeam, Guid entityId)
+    {
+        if (_walkablePositionsByEntityId[entityId].Any(point.Position.Equals))
+            return true;
+
+        if (HasHighGroundAt(point, entityId))
+            return true;
+
+        return point.Position.IsInBoundsOf(_entities[entityId].Position, _entities[entityId].UpperBounds) is false;
     }
 
     private bool HasHighGroundAt(Point point, Guid entityId)

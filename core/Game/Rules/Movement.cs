@@ -46,31 +46,11 @@ public sealed class Movement
         => points.Where(point => CanStandOn(unit, point)).ToList();
 
     /// <summary>
-    /// Whether the unit can stand on the point: on each tile it would cover, nothing else standing there blocks it.
-    /// The pathfinding already leaves out where the unit can't move (terrain, structures, enemies, also under a larger
-    /// footprint); this adds what it may pass but not stop on: allies, and a structure's tiles that a unit on the low
-    /// ground would cover with high ground above them (the pathfinding lets a larger unit stand partly on an
-    /// ascendable high ground, but on the low ground the unit occupies the low tiles, see
-    /// <see cref="TileGrid.GetOccupiedTiles"/>). The tiles are those it would occupy: on high ground the highest at
-    /// each position (the low ground where there is none); the unit itself, wherever it stands now, doesn't block it.
+    /// Whether the unit can stand on the point (see <see cref="MultipurposePathfinding.IPathfinding.CanStandOn"/>):
+    /// e.g. it can pass through its allies, but not stop on them.
     /// </summary>
-    public bool CanStandOn(Unit unit, MultipurposePathfinding.Point point)
-    {
-        var grid = _world.RequiredMap.Grid;
-        foreach (var offset in IterateVector2Int.Positions(unit.Size.X, unit.Size.X))
-        {
-            var position = point.Position + offset;
-            var tile = point.IsHighGround ? grid.GetHighestTile(position) : grid.GetTile(position, false);
-            if (tile?.Point is null)
-                continue;
-
-            if (tile.GetOccupants().Any(occupant => occupant.Equals(unit) is false
-                                                    && occupant.CanBeMovedOnAt(tile.Point, unit.Player.Team) is false))
-                return false;
-        }
-
-        return true;
-    }
+    public bool CanStandOn(Unit unit, MultipurposePathfinding.Point point) => _world.RequiredMap.Pathfinding
+        .CanStandOn(point, unit.Player.Team, unit.Size.X, unit.InstanceId);
 
     /// <summary>
     /// The unit moves to one of its move targets (<see cref="GetMoveTargets"/>): if it can move, the path there is

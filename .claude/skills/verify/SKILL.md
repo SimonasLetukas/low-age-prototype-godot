@@ -19,7 +19,7 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    **If anything under `pathfinding/` changed** (or a movement/occupation/high ground fix touched it), run its test
    projects too and report their counts — a change there needs new or updated tests in them:
    `dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj -nologo`
-   (baseline 2026-12-16: 90 passed) and `dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj
+   (baseline 2026-12-16: 92 passed) and `dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj
    -nologo` (41 passed). If a complex scenario of `PathfindingPipelineTests` was added or changed, tell the user the
    Google Sheet needs it (Claude doesn't edit the sheet): give them the scenario's grids as a CSV block in the sheet's
    layout (see testing.md, the pathfinding test projects).
@@ -45,7 +45,9 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    loaded and live-delivered inside Godot). A `degraded` or `broken` replay names its log in `%TEMP%\lowage-save-replay`:
    read it. Game rules are checked by step 3 (runner scenarios and bot games), not here.
 6. Self-review the diff: no Godot signals added in inner layers, every `+=` has a `-=`, no `System.Random`, no
-   leftover files (`*.orig`, temp, commented-out experiments), docs/diagrams updated if a process changed.
+   leftover files (`*.orig`, temp, commented-out experiments), docs/diagrams updated if a process changed;
+   read the diff's added comments against CLAUDE.md's comment rules (no comments narrating how code works or how
+   it changed, none pointing to plans) and remove those.
 7. Finish with the manual in-game verification steps for the user (see CLAUDE.md "Definition of done"), and run the
    scenario coverage check for them (step 5 there): find the runner scenario covering each step
    (`tests/core-tests/Runner`, named after its section letter and number) or write one on the gameplay test blueprint

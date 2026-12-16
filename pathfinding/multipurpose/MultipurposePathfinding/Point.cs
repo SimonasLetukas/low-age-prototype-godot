@@ -26,7 +26,7 @@ namespace MultipurposePathfinding
             set => _isImpassable = value;
         }
 
-        [JsonProperty] // Read back too (a point travels in game events, e.g. a targeted tile)
+        [JsonProperty] // Points travel in game events (e.g. a targeted tile)
         public int OriginalTerrainIndex { get; internal set; }
         
         public int CalculatedTerrainIndex => _isImpassable

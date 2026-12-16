@@ -90,19 +90,21 @@ public class GameMap
     /// <summary>
     /// The entity occupies its tiles, and pathfinding routes around (or over) it.
     /// </summary>
+    /// <param name="entity">The entity.</param>
+    /// <param name="highGroundLeavingAt">Positions whose high ground is about to leave (it doesn't count).</param>
     /// <returns>The tiles it newly occupies.</returns>
-    public IList<Tile> AddOccupation(Entity entity)
+    public IList<Tile> AddOccupation(Entity entity, ICollection<Vector2Int>? highGroundLeavingAt = null)
     {
         Pathfinding.ClearCache();
 
-        var occupied = Grid.AddOccupation(entity);
+        var occupied = Grid.AddOccupation(entity, highGroundLeavingAt);
         if (entity is Structure structure)
             foreach (var player in occupied.SelectMany(tile => tile.PlayersSeeing).Distinct().ToList())
                 _seenStructures.Add((player, structure));
 
         var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.PrimaryPosition, entity.Size,
             entity.Player.Team, entity is Unit { IsOnHighGround: true }, entity.CanBeMovedThroughAt,
-            entity.AllowsConnectionBetweenPoints);
+            entity.AllowsConnectionBetweenPoints, entity.CanBeMovedOnAt);
         Pathfinding.AddOrUpdateEntity(pathfindingEntity);
         Pathfinding.UpdateAround(entity.InstanceId);
 

@@ -49,7 +49,8 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
   (`GameMap`, `TileGrid`, `Movement`).
 - Rules that change shared state must flow through game events (use `/add-game-event` if a new event is needed) and
   be deterministic (`SharedRandom` only).
-- Follow CLAUDE.md conventions: C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,
+- Follow CLAUDE.md conventions (including its comment rules: summaries yes; no comments narrating how code works
+  or how it changed): C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,
   `ValidationResult` for failures, prefer plain C# classes for new logic. Rule logic configured by the new blueprint
   type goes into a core class implementing `IClassFromBlueprint<TBlueprint>`; the node implements
   `INodeFromBlueprint<TBlueprint>` and adapts it.

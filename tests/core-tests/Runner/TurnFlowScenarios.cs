@@ -158,9 +158,7 @@ public class TurnFlowScenarios
     [Fact]
     public void C12_AnActorDestroyedWhenTheActionBeforeItsEnds_ShouldNotGetItsAction()
     {
-        // The bomber acts first and its own player's builder right after it; the bomber's blast runs when its action
-        // ends and destroys the builder (1 health). Its player already ended an action (the bomber's), so the
-        // builder's end isn't requested for it: it must leave the queue instead
+        // The builder must be the bomber's player's: an enemy's peer would request its action end
         var session = GameplayTestBlueprint.Scenario([GameplayTestBlueprint.Bomber, GameplayTestBlueprint.Builder])
             .WithMap("""
                 00...11

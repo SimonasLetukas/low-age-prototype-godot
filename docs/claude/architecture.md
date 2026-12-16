@@ -167,19 +167,21 @@ through the core domain events (UI looks them up with `GetGameContext()`) and `C
 Where a unit can move or pass and what blocks it is decided by the pathfinding library `MultipurposePathfinding`
 (`pathfinding/multipurpose`, pure .NET, on `DijkstraMap`): one graph per team and per unit size (MxM), points on the
 low ground and on high ground, terrain weights, occupation (entities given with their own rules:
-`PathfindingEntity.CanBeMovedThroughAt` / `AllowsConnectionBetweenPoints`), high ground and ascendables (paths up,
-closable like gates), and diagonals. A point is passable for size s when its s×s footprint (the highest point at each
-position) is passable for every entity nearby and its heights connect smoothly; so a larger unit may stand partly on
-an ascendable high ground (the user, 2026-12-15), and a footprint from a high ground point reaches the low ground
-tiles around it (`RunOccupationCalculation` checks the high ground points around every entity, since 2026-12-16).
+`PathfindingEntity.CanBeMovedThroughAt` / `CanBeMovedOnAt` / `AllowsConnectionBetweenPoints`, per team), high ground
+and ascendables (paths up, closable like gates), and diagonals. A unit's footprint is its point and the highest point
+at each of its other positions. A point is passable for size s when that s×s footprint is passable for every entity
+nearby and its heights connect smoothly (`GetAvailablePoints`, `FindPath`); a unit can stand on it when every entity on
+the footprint lets it stop there (`CanStandOn`: e.g. it passes through allies but can't stop on them). So a larger
+unit may stand partly on an ascendable high ground, from the high ground or from the low ground: an ascendable step
+connects to both, so such a unit interacts with the entities on both levels (the user, 2026-12-15 and 2026-12-16).
 
 The core wraps it: `GameMap` (`core/Map`) feeds it the entities (`AddOccupation` / `RemoveOccupation`, high ground and
 ascendables from `HighGroundProvider` behaviours) and puts its points onto the `TileGrid` tiles; `TileGrid` keeps each
-tile's occupants (`GetOccupiedTiles`: a unit on high ground occupies the highest tile at each of its positions, any
-other entity the low ground ones); `Movement` (`core/Game/Rules`) asks it for the reachable points
-(`GetAvailableMoves`) and keeps those the unit can stop on (`CanStandOn`): the pathfinding lets a unit pass through
-allies, and only the core knows it can't stop on one (also: a unit on the low ground doesn't stand partly on a
-structure's high ground, since it occupies the low tiles there; open question in bot-verification-plan.md).
+tile's occupants (`GetOccupiedTiles`: a unit occupies its footprint's tiles, any other entity the low ground ones);
+`Movement` (`core/Game/Rules`) asks it for the reachable points (`GetAvailableMoves`) and keeps those the unit can stand
+on (`CanStandOn`, the pathfinding's). When a high ground's provider is destroyed (`Destruction`), the units on it drop
+to the low ground with fall damage, and a larger unit on the low ground standing partly on it just occupies the low
+tile there.
 
 **For any change or bug about movement, occupation, unit size or high ground, look at the pathfinding first**: fix it
 there, with a test in `MultipurposePathfindingTests` (`PathfindingPipelineTests`), and only then see what the core

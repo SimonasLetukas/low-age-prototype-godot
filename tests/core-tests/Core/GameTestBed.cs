@@ -14,6 +14,7 @@ public abstract class GameTestBed
     protected static readonly Data.Instant Instant = new(new AbilityId("test-instant"), TurnPhase.Planning, "", "", "",
         []);
     protected static readonly Data.Unit Plain = TestBlueprints.Unit("test-plain", vision: 4);
+    protected static readonly Data.Unit Large = TestBlueprints.Unit("test-large", size: 2);
     protected static readonly Data.Unit WithPassive = TestBlueprints.Unit("test-with-passive", abilities: [Passive.Id]);
     protected static readonly Data.Unit WithInstant = TestBlueprints.Unit("test-with-instant", initiative: 5,
         abilities: [Instant.Id]);
@@ -41,7 +42,7 @@ public abstract class GameTestBed
 
     protected static readonly Blueprint Content = new TestContent()
         .With(Passive, Instant, BuildSmall, BuiltOverTurns)
-        .With(Plain, WithPassive, WithInstant, Builder)
+        .With(Plain, Large, WithPassive, WithInstant, Builder)
         .With(Big, Small)
         .With(StartingBuildable, SmallBuildable)
         .With(new Data.Faction(FactionId.Uee, "", "", [ResourceId.Scraps, ResourceId.Celestium], 
