@@ -15,7 +15,7 @@ namespace LowAgeRunner;
 /// The result reproduces the problem; it doesn't explain it (leaving out a command also changes what the game's
 /// random rolls decide later). Turned into a handwritten scenario on the gameplay test blueprint once understood.
 /// </para>
-/// See docs/claude/bot-verification-plan.md.
+/// See docs/claude/testing.md, bot games.
 /// </summary>
 /// <param name="start">A new session of the game (same content, players, map, seed and delivery).</param>
 /// <param name="isTheProblem">Whether a problem of a replay's report is the one shrunk for.</param>

@@ -9,12 +9,11 @@ Deeper reference (read the relevant one before working in that area):
 
 | Doc | When |
 |---|---|
-| [docs/claude/architecture.md](docs/claude/architecture.md) | Networking, game events, turns, startup, autoloads, layering |
+| [docs/claude/architecture.md](docs/claude/architecture.md) | Networking, game events, turns, startup, autoloads, movement and occupation, the AI player, layering |
 | [docs/claude/core-entity-model.md](docs/claude/core-entity-model.md) | Agreed design (not implemented yet): core entity/map model, decisions, remaining migration steps |
 | [docs/claude/gameplay-systems.md](docs/claude/gameplay-systems.md) | Abilities / behaviours / effects / validators / filters, implementation status |
 | [docs/claude/data-pipeline.md](docs/claude/data-pipeline.md) | Adding or changing content in `data/`, regenerating `data.json` |
-| [docs/claude/testing.md](docs/claude/testing.md) | Running .NET and Godot-hosted tests, testing strategy and roadmap |
-| [docs/claude/bot-verification-plan.md](docs/claude/bot-verification-plan.md) | Bot plan: what the bot games verify and report, what comes next, and the plan for an in-game AI player |
+| [docs/claude/testing.md](docs/claude/testing.md) | Running .NET and Godot-hosted tests, the bot games (what they check, known issues), testing strategy and roadmap |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets |
 

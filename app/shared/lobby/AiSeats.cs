@@ -6,7 +6,7 @@ using System.Linq;
 /// peer has (peers' ids are positive, so AI seats count down from -1) and a name of its own ("AI 1", "AI 2", …); it is
 /// always ready, and any player can add or remove one or change its faction and team (through the server). In the game,
 /// the host's client plays the AI seats (<see cref="Client.HostId"/>, <see cref="LowAgeAI.AiSeatHost"/>). See
-/// docs/claude/bot-verification-plan.md, AI player milestones.
+/// docs/claude/architecture.md, AI player.
 /// </summary>
 public static class AiSeats
 {

@@ -23,7 +23,7 @@
 
     While it runs it shows its progress (building, games played, shrinking). The repository has no CI: run it on
     demand, e.g. after a content change or overnight. Exit code 1 if new problems were found. See
-    docs/claude/bot-verification-plan.md and docs/claude/testing.md.
+    docs/claude/testing.md, bot games.
 
 .EXAMPLE
     ./tools/bot-soak/Invoke-BotSoak.ps1

@@ -139,11 +139,13 @@ placement validation, the description text and the `Updated`/`Completed` events.
   via `Context.Research`.
 - Map/tiles: `ClientMap`, `Tiles` (`TileInstance` implements `ITargetable`), multi-level (high ground / ascendables),
   `pathfinding/` libraries, fog of war via shadowcasting.
-- High ground and larger units (agreed with the user, 2026-12-15): Larger units (size 2+) may stand **partly** on an *ascendable* high ground (e.g. an Outpost's), with the rest of
-  their tiles on the low ground around it, on purpose: otherwise enemies could easily hold such positions against them.
-  On a *pure* high ground (one without an ascendable) they must stand fully on it. The tiles they cover on the low ground
-  must still be free (no structure that doesn't let them stand there); that part is a known bug to fix (see
-  `bot-verification-plan.md`, "Found so far").
+- High ground and larger units (agreed with the user, 2026-12-15 and 2026-12-16): larger units (size 2+) may stand
+  **partly** on an *ascendable* high ground (e.g. an Outpost's), from the high ground or from the low ground, with the
+  rest of their tiles on the low ground around it, on purpose: otherwise enemies could easily hold such positions
+  against them. An ascendable step connects to both levels, so such a unit reaches entities on both. On a *pure* high
+  ground (one without an ascendable) they must stand fully on it. Every tile they cover must let them stand there; the
+  pathfinding decides it (architecture.md, "Movement and occupation", with the open question of a larger unit's
+  elevation).
 
 ## Known gaps and decided rules (found by the headless runner, 2026-12)
 
@@ -160,13 +162,20 @@ Not implemented yet (content or rules to add when needed):
 - **"Already working on this"** can't show for builders whose build takes their action: the action check runs first
   ("Ability action is not available.").
 - **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
-- Large units and high ground: see `bot-verification-plan.md`, "Found so far" (bugs to fix).
 
 Decided (by the user):
 - Starting entities grow around their start area and may reach past it (2026-12-12).
 - Two players' starting entities claiming the same tiles are both cancelled, like any conflicting candidates; real
   maps keep start areas apart (2026-12-12).
 - An actor working on an action-taking planning ability sits out that turn's action phase (as designed).
+- Melee needs a path to its target, also for a distance over 1 (through what its team can pass); only ranged attacks
+  ignore paths. A unit on high ground without a path down can't melee the low ground next to it (2026-12-16).
+- Population is a balance, not a stock: the sum of its incomes every turn (shacks and the Citadel give, every
+  Revelators unit takes 1); a deficit (more units than supported population) makes the units take double damage
+  (2026-12-16).
+- A player who loses loses all their entities, destroyed in the same order on every peer (by instance id).
+- Open: when a storage structure is destroyed in a running game, should the stockpile above the remaining storage be
+  lost? (Today it stays.)
 
 ## Typical "add content" outcomes
 

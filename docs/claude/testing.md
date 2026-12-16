@@ -125,15 +125,24 @@ load, so they are reported, not checked). Problems are ordered by severity and g
 they point to, with the smallest seed); each says what led there (the last events and commands, the events about its
 entity) and how to reproduce it: `LOWAGE_BOT_SEEDS` (comma separated `seed:weightsSeed`) plays just those games, as in a
 full run, and writes their saves (`game-<seed>.save`, loadable in the game) next to the report, as every game with new
-problems gets. Problems that match a known issue (`BotGames.KnownIssues`, recorded in `bot-verification-plan.md`) are
-listed apart, and the test fails on new ones. **Read the report after every run** (summary, groups, games with
+problems gets. Problems that match a known issue (`BotGames.KnownIssues`) are listed apart, and the test fails on new
+ones: a bug a run finds that the change at hand doesn't fix is registered there, matched as narrowly as it can be (its
+kind and what its detail says), with a line under "Known issues" below, and removed when it is fixed.
+**Read the report after every run** (summary, groups, games with
 problems): it is where data-only changes that break the game show up. A new problem may be an old bug a new random
 game found: replay it with its reproduction line before blaming the change. For a longer run, use
 `tools/bot-soak/Invoke-BotSoak.ps1`; each `RandomBot`'s `Accepted` and `Refused` (by kind and message) show what it ran
 into.
 To skip them in a quick run:
-`dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter "FullyQualifiedName!~BotGames"`. Plan for more checks and
-richer reports: `bot-verification-plan.md`.
+`dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter "FullyQualifiedName!~BotGames"`. Not checked, on purpose:
+a behaviour's origin may be gone (a behaviour can outlive its source, e.g. damage over time); a resource without a
+bank that defines what a negative amount does may be in deficit (population: more units than supported population,
+which makes them take double damage); a defeated player's stockpile (its storage went with its entities); "a player
+sees their own entities" holds by definition, so the vision check looks at the tiles they stand on. Each check is
+broken on purpose in its tests (`BotChecksTests`, `CommandContractsTests`, `LivenessTests`, `DeterminismTests`,
+`RicherReportTests`, `BotStatisticsTests`, `ShrinkingTests`).
+
+**Known issues** (`BotGames.KnownIssues`): none (2026-12-16).
 
 **Bot soak** (on demand, the repository has no CI): `./tools/bot-soak/Invoke-BotSoak.ps1 [-Groups 10] [-GamesPerGroup
 50] [-Minutes 60]` plays the bot games with seeds and bot weights drawn at random for that run (never the same games
@@ -145,7 +154,12 @@ tools\bot-soak\Invoke-BotSoak.ps1`). `-Seeds "<seed>:<weights seed>,…"` plays 
 default, minutes per problem) then shrinks the problems found to the fewest commands that still show them (replaying the
 game from the start each time with the rest of its commands): with `-Seeds` every problem of those games, otherwise the
 new ones; `-ShrinkKind` keeps only kinds containing it. Each result (`shrunk-<seed>-<kind>.md` and its save) is written
-next to the report.
+next to the report. The game is event-sourced, so shrinking leaves out the bots' commands, never events: the commands
+are recorded with references that survive a replay (`CommandScript`) and given again at the same moments
+(`ScriptedBot`), and `Shrinker` keeps a cut while the same problem shows. The result reproduces the problem but
+doesn't explain it (leaving out a command also changes later random rolls); once understood, it becomes a handwritten
+scenario on the gameplay test blueprint. For a save replay mismatch, comparing the live game with its replay event by
+event (`SaveReplay.ReplayInSteps`) shows the first event where they part.
 
 **AI player tests** (`AiPlayerTests`): AI seats (`AiPlayer`: a seat's own core game with no views, and its
 controller) play against each other through a slow relay (one request per frame, each seat ticked once a frame), as a

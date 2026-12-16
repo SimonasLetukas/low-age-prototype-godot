@@ -162,16 +162,7 @@ initiative queue is built; and with an empty queue (or turn 0) the action phase'
 resources, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
 through the core domain events (UI looks them up with `GetGameContext()`) and `ClientState`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
 
-The host's client (the player who started the game, `Client.HostId`, sent with `OnStartGame`) also plays the AI seats:
-`ClientGame.HostAiSeats` creates an `AiSeatHost` (`ai/LowAgeAI`: a core `Game` and the random bot's controller per
-seat), gives it every event this client receives (as it travelled, each seat its own copy), sends the seats' requests
-to the server like its own and ticks it every frame (with the frame's time: in the action phase each seat waits the
-host's "AI Speed" between its steps, `Config.AiActionStepDelay`); continuing a saved game, the seats load its events
-first. With a
-save loaded in the lobby, the AI seats are the save's AI players no human took over (`Server.SyncSaveAiSeats`). The
-server treats an AI seat like any player (it waits for its
-phase ends and acknowledgements), except that it doesn't wait for it to load, and it ends the game when the host leaves
-while AI seats remain (`AiSeats.GameEndsWhenPlayerLeft`).
+The host's client also plays the AI seats (`ClientGame.HostAiSeats`): see "AI player" below.
 
 ## Movement and occupation (`pathfinding/multipurpose` first)
 
@@ -212,6 +203,48 @@ file and in the sheet's Legend tab): Claude can read it (shared by link; values 
 `.../export?format=csv&gid=0`, colours only in the browser) but doesn't edit it (no Sheets connector; the drawings
 rely on fill colours); for a new or changed scenario, draw its grids in the test (legend symbols) and give the user a
 CSV block in the sheet's layout to paste and colour.
+
+## AI player (`ai/LowAgeAI`)
+
+An AI seat is a player the computer plays. As the core entity model's design expects ("Perspectives" in
+core-entity-model.md), it is a core `Game` from its seat's perspective (it sees only what a human in the seat would)
+plus a controller that gives commands like a human client: its commands are ordinary events, so saves and replays need
+nothing special. Decided with the user (2026-12-15): AI seats run on the host's client; the first opponent is the
+random bot (a stronger AI is a later plan: a strategy layer, difficulty levels measured by bot games); saves remember
+AI seats and a human can take one over; setups are one human against AIs or mixed games, not AI-only games.
+
+- **The AI project** (pure .NET, on the core only): `RandomBot` decides random legal commands through its game's
+  `LocalPlayer`, every decision a probability in `BotWeights`, written as sequences of steps (`IAiDecisions`: any other
+  decision maker can take its place). `AiController` takes one step per tick, only once its game applied every event
+  it requested, and reacts to its game's turn flow: it plans once per planning phase and acts once per action of its
+  player's actors; a decision ends with the phase or action it was made for. `AiPlayer` is a seat: its own `Game`
+  (with a `NullGameHost`/`NullMapView`) and its controller, fed events (`Receive`, `Load` for a save) and ticked with
+  the time that passed. In the action phase it waits at least `ActionStepDelay` between its steps and before acting
+  when one of its actors comes into action, so humans can follow it; in the planning phase it never waits, and one tick
+  takes up to `PlanningStepsPerTick` steps while they request nothing to wait for. `AiSeatHost` holds a session's AI
+  seats: each gets its own copy of every event its host receives, as it travelled (no seat shares an object with
+  another game), and their requests go out through one event.
+- **The host** is the player who starts the game (`Client.StartGame` sends its peer id with the session's options:
+  `Client.HostId`, `IsHost`). Its `ClientGame` creates the `AiSeatHost`, gives it every event it receives, sends the
+  seats' requests to the server like its own and ticks it every frame with the frame's time and the host's "AI Speed"
+  setting (`Config.AiSpeed`, `AiActionStepDelay`); continuing a save, the seats load its events first.
+- **The server** treats an AI seat like any player (it waits for its phase ends and acknowledgements), except that it
+  doesn't wait for it to load; it ends the game when the host leaves while AI seats remain, when only AI seats remain
+  or when fewer than 2 players remain (`AiSeats.GameEndsWhenPlayerLeft`).
+- **The lobby** lists AI seats with the humans (`Player.IsAi`, an id no network peer has, `AiSeats`); any player adds,
+  removes or edits one through the server, which tells every peer. Saves record AI seats (`SavePlayer.IsAi`); with a
+  save loaded, the AI seats are the save's AI players no human chose as their original player
+  (`Server.SyncSaveAiSeats`): choosing one takes it over, and a save's AI seat can't be removed. AI players' names are
+  marked " (AI)" wherever they are shown (`AiSeats.DisplayName`).
+- **Tests:** the runner's sessions can have AI seats hosted by a human peer (`ScenarioBuilder.WithAiSeatsHostedBy`,
+  ticked with `Session.TickAiSeats`/`RunWithAiSeats`, compared with the peers' games at every sync point) and continue
+  saves (`ScenarioBuilder.Continuing`): scenarios in section K (testing.md). The bot games play the same controller.
+
+Open points:
+- A host with several AI seats runs several full games, and a seat applies what it received at once when ticked (e.g.
+  its map's initialization): fine on today's maps, to be watched on large ones.
+- A human who leaves a game that goes on (2 or more players remain, e.g. the host and an AI) leaves a seat the session
+  still waits for (its phase ends), as for any player who leaves: to decide (end the game, or let an AI take it over).
 
 ## Layering: refactor toward an engine-independent core (in progress)
 

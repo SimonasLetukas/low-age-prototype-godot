@@ -7,7 +7,7 @@ namespace LowAgeRunner;
 /// Statistical signals over many bot games (thread-safe, so games can run in parallel): which abilities the bots never
 /// got accepted, the refusal reasons that dominate, which entities were never built, win rates per faction and how
 /// long games are. They point at content the bots can't reach (or that can't be used at all) and at imbalances; they
-/// are reported, not checked. See docs/claude/bot-verification-plan.md.
+/// are reported, not checked. See docs/claude/testing.md, bot games.
 /// </summary>
 public sealed class BotStatistics
 {
