@@ -75,12 +75,6 @@ public class BotGames(ITestOutputHelper output)
             "bot-verification-plan.md, Found so far",
             problem => problem.Kind is "References: a queued focus on an entity that is gone"
                        && LoopingTargetAbilities.Value.Any(id => problem.Detail.StartsWith($"{id} is queued"))),
-        // Remove this entry once a destroyed actor waiting in the initiative queue leaves it
-        new("an actor destroyed right after the previous action ended still gets its action " +
-            "(TurnFlow.OnActorDestroyed)",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Turn flow: the actor whose action starts can't act"
-                       && problem.Detail.EndsWith("isn't in the game")),
         // Remove this entry once a targeted tile's point travels without losing its terrain
         new("a targeted tile's pathfinding point loses its terrain index when serialized (Point.OriginalTerrainIndex)",
             "bot-verification-plan.md, Found so far",

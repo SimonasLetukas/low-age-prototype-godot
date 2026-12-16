@@ -159,14 +159,15 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     /// <summary>
     /// The actor in action ends its action (requested by the actor's owner only); any other actor leaves the
-    /// initiative queue.
+    /// initiative queue, also the next one while the previous action is ending (its end was applied and its executions
+    /// run, so the next actor is at the queue's front, but its action hasn't started).
     /// </summary>
     public void OnActorDestroyed(TActor actor)
     {
         if (_initiativeQueue.IsEmpty()) 
             return;
 
-        var currentActorInActionWasDestroyed = _initiativeQueue.First().Equals(actor);
+        var currentActorInActionWasDestroyed = actor.Equals(ActorInAction) && _initiativeQueue.First().Equals(actor);
         if (currentActorInActionWasDestroyed)
         {
             if (actor.Player.StableId != _getLocalPlayerStableId() || _actionEndRequested)

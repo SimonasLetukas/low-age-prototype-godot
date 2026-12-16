@@ -209,15 +209,17 @@ extend in the order below.
   played no part. The builder no longer counts as its own helper; the scenario `E6_ABuildThatCantBeHelped_…` (the
   gameplay test blueprint's hall producing an archer over turns) fails without the fix, and the command contracts now
   report a build that leaves its building unfinished with nobody building it.
-- **An actor destroyed right after the previous action ended still gets its action** (a soak, 2026-12-15: game
+- **Fixed (2026-12-16): an actor destroyed right after the previous action ended still got its action** (a soak, 2026-12-15: game
   1851770994 with the default weights; shrunk to 17 commands: in turn 13 the Citadel promotes a Slave and a Gorger,
   the Gorger's Fanatic Detonation runs when its action ends and destroys the Slave, which is next in the initiative
   queue, and the dead Slave's action starts). `TurnFlow.HandleEvent(ActionEndedRequestEvent)` removes the ended actor
   from the queue before the action's executions run; when one destroys the actor now at the queue's front,
   `OnActorDestroyed` takes it for the actor in action (whose owner ends it) and keeps it, but its action hasn't started
-  (and the ended action's end was already requested, so nothing is requested). **To fix:** remove a destroyed actor
-  that isn't in action from the queue, with a scenario on the gameplay test blueprint (an action-ending execution that
-  destroys the next actor).
+  (and the ended action's end was already requested, so nothing is requested). It needs the destroyed actor to be the
+  same player's as the ended one (otherwise its owner's peer requests its end). Fixed: only the actor in action ends
+  its action when destroyed (`ActorInAction`, not the queue's front); any other leaves the queue. Scenario
+  `C12_AnActorDestroyedWhenTheActionBeforeItsEnds_…` (the gameplay test blueprint's new bomber, whose blast at the end
+  of its action hurts its own builder next in the queue) fails without the fix.
 - **A bot game's save fails through live delivery in the game** (the Godot smoke test on bot saves, 2026-12-15: game 68,
   `$env:LOWAGE_BOT_SEEDS="68"`, then `./tools/save-replay/Invoke-SaveReplay.ps1 -SavesPath <the report's folder>`).
   Loading the save is clean, and so is the runner's replay of it from both perspectives, but delivering its events

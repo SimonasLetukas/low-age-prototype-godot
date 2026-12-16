@@ -52,6 +52,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Archer = new("test-archer");
     public static readonly UnitId Brute = new("test-brute");
     public static readonly UnitId Leader = new("test-leader");
+    public static readonly UnitId Bomber = new("test-bomber");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -77,6 +78,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Hex = new("test-hex");
     public static readonly AbilityId Tithe = new("test-tithe");
     public static readonly AbilityId Plague = new("test-plague");
+    public static readonly AbilityId Blast = new("test-blast");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
@@ -141,6 +143,9 @@ public static class GameplayTestBlueprint
             new CombatStat(2, true, StatType.Movement), new CombatStat(3, true, StatType.Initiative),
             new CombatStat(4, false, StatType.Vision), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace], 2),
+        // Its action ends with a blast hurting every unit next to it, its own player's too
+        TestBlueprints.Unit(Bomber.ToString(), health: 4, movement: 2, initiative: 3, vision: 4, meleeAttack: 1,
+            abilities: [InProduction, Blast]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
@@ -219,6 +224,7 @@ public static class GameplayTestBlueprint
         new Data.Target(Pierce, TurnPhase.Action, "Pierce", "", "", new Circle(4),
             [new EffectId("test-pierce"), new EffectId("test-bound-apply")]),
         new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", "", [new EffectId("test-ward-apply")]),
+        new Data.Instant(Blast, TurnPhase.Action, "Blast", "", "", [new EffectId("test-blast-search")]),
         new Data.Passive(Dread, "Dread", "", null, periodicSearchEffect: new EffectId("test-dread-search")),
         new Data.Target(Mend, TurnPhase.Action, "Mend", "", "", new Circle(3), [new EffectId("test-mend")]),
         new Data.Target(Hex, TurnPhase.Planning, "Hex", "", "", new Circle(5), [new EffectId("test-hex-apply")]),
@@ -293,6 +299,9 @@ public static class GameplayTestBlueprint
         new Data.Search(new EffectId("test-plague-spread"), new Circle(1, 0), SearchHeight.All, AnyoneButSelf,
             effects: [new EffectId("test-plague-apply-spread")], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-plague-apply-spread"), [Plagued]),
+        new Data.Search(new EffectId("test-blast-search"), new Circle(1, 0), SearchHeight.All, AnyoneButSelf,
+            effects: [new EffectId("test-blast-damage")], target: Location.Self),
+        new Data.Damage(new EffectId("test-blast-damage"), DamageType.Pure, new Data.Amount(3)),
         new Data.ApplyBehaviour(new EffectId("test-champion-apply"), [ChampionBuff], target: Location.Self),
         new Data.ModifyPlayer(new EffectId("test-lose"), Location.Self,
             modifyFlags: [PlayerModificationFlag.GameLost]),
