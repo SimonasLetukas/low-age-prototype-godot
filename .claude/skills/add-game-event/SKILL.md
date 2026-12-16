@@ -27,20 +27,22 @@ simulates. Saves are lists of serialized events, so events must replay determini
    without assembly): every `IGameEvent` and `IAbilityFocus` type is allowed automatically. A framework type that ends up
    with a `$type` (e.g. an array in an `IEnumerable<T>` property) must be added to
    `GameEventTypeBinder.AllowedFrameworkTypes`, otherwise serializing fails fast. **Renaming** an event or focus class
-   changes its serialized name: add the old name to the binder's `legacyNames` so old saves still load.
-3. **Raise it on the client**: the owning node exposes `public event Action<XxxEvent> Xxx = delegate { };`; wire
-   `+= RegisterNewGameEvent` in `ClientGame.ConnectSignals` and `-=` in `DisconnectSignals`.
-4. **Apply it**: add a `case` in the core `Game.Apply` (`core/Game/Game.cs`). Apply core rules there directly; for
-   parts that still live in nodes add an `IGameHost` method (`core/Game/IGameHost.cs`) implemented by `ClientGame`,
-   which delegates to the owner's `HandleEvent(XxxEvent)`. Never call `ExecuteGameEvent` directly on the client — received events go through `GameNode`'s ordered queue
-   (`EnqueueGameEvent` → `ExecutePendingEvents`), which guarantees the same ordering on every peer and in saves.
-   Applying must not depend on which player is local unless intentionally (e.g. UI only).
-5. **Server**: if the server must react (aggregate, gate phase transitions, emit a response), add a `case` in
-   `ServerGame.ExecuteGameEvent` + `HandleEvent`; emit server events via `OnRegisterServerEvent`. Turn/phase
-   coordination belongs in the core `TurnCoordinator` (`HandleEvent` overload; decisions via its `EventRaised`).
-6. **Saves/replay**: make sure replay during `LoadingSavedGame` behaves (registering is suppressed while loading;
-   handlers still run). Adding a *new* event type is compatible with old saves. **Changing an existing event's shape
-   requires bumping `Save.CurrentGameVersion` (core)** (saves store `GameVersion` + `DataHash`) and telling the user old saves
-   may no longer replay. Then tag the commit that bumps it with the new version, like the earlier versions (lightweight tags `vX.Y.Z`
-   on the bumping commit, e.g. `v0.6.6`): `git tag vX.Y.Z <commit>` and `git push origin vX.Y.Z`.
-7. Update `docs/turns.excalidraw` / `docs/claude/architecture.md` if the turn handshake changed. Run `/verify`.
+   changes its serialized name: add the old name to `GameEventSerializer.LegacyNames` so old saves still load.
+3. **Request it from the core**: the rule or `LocalPlayer` command that decides it calls the game world's `Request`
+   (e.g. `Movement`, `Combat` in `core/Game/Rules`); the core `Game` raises `EventRequested`, which `ClientGame` (and
+   the AI seats, and the runner's peers) send to the relay. Nothing in input or UI builds events.
+4. **Apply it**: add a `case` in the core `Game.Apply` (`core/Game/Game.cs`) and apply the core rules there; an
+   engine-side extra (a view to show) goes through an `IGameHost` method (`core/Game/IGameHost.cs`) that `ClientGame`
+   and the runner's `RecordingHost` implement. Received events always go through the game's ordered queue
+   (`GameEventQueue`), never applied directly, so every peer and every save applies them in the same order. Applying
+   must not depend on which player is local, except for the perspective's own concerns (intents, own plans, vision).
+5. **Server**: if the server must react (aggregate, gate phase transitions, answer), add a `case` in the core
+   `SessionCoordinator.HandleEvent` (turn and phase coordination in `TurnCoordinator`); what it raises, `ServerGame`
+   relays.
+6. **Saves/replay**: a replayed save requests nothing (`Game.Events` knows it is loading), but its events are still
+   applied. A *new* event type is compatible with old saves. **Changing an existing event's shape bumps
+   `Save.CurrentGameVersion`** (tell the user old saves may no longer replay) and the bumping commit gets a pushed
+   lightweight tag `vX.Y.Z` (CLAUDE.md, rule 4).
+7. **Test it**: a runner scenario that plays the event between peers (`tests/core-tests/Runner`), and the bot games
+   (a new player command also needs bot upkeep, CLAUDE.md definition of done, step 6). Update `docs/turns.excalidraw`
+   and architecture.md if the turn handshake changed. Run `/verify`.
