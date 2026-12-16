@@ -44,7 +44,8 @@ public record Save
             {
                 FactionId = player.Faction,
                 Team = player.Team.Value,
-                OriginalName = player.Name
+                OriginalName = player.Name,
+                IsAi = player.IsAi
             }),
             Events = game.Events.Events.Select(serialize).ToList(),
             GameVersion = CurrentGameVersion,
@@ -62,4 +63,10 @@ public record SavePlayer
     public required FactionId FactionId { get; init; }
     public required int Team { get; init; }
     public required string OriginalName { get; init; }
+
+    /// <summary>
+    /// Whether the computer played this seat (an AI seat). Continuing the save, it is an AI seat again unless a human
+    /// takes it over. False in saves made before AI seats were recorded.
+    /// </summary>
+    public bool IsAi { get; init; }
 }

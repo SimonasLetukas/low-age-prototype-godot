@@ -36,15 +36,19 @@ public partial class ServerLobby : Lobby
             Server.Instance.ResetNetwork();
             
             Callable.From(() => GetTree().ChangeSceneToFile(ScenePath)).CallDeferred();
+            return;
         }
+
+        Server.Instance.SyncSaveAiSeats();
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
-    protected override void RequestUpdateSaveAdded(string savePayload)
+    protected override void RequestUpdateSaveAdded(string savePayload, string name)
     {
         GD.Print($"{nameof(ServerLobby)}.{nameof(RequestUpdateSaveAdded)}: called.");
         
-        Rpc(nameof(UpdateSaveAdded), savePayload);
+        Rpc(nameof(UpdateSaveAdded), savePayload, name);
+        Server.Instance.SyncSaveAiSeats();
     }
     
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
@@ -54,6 +58,7 @@ public partial class ServerLobby : Lobby
                  $"{nameof(playerId)} '{playerId}', {nameof(originalPlayerStableId)} '{originalPlayerStableId}'.");
         
         Rpc(nameof(ChangeSelectedOriginalPlayerForPlayer), playerId, originalPlayerStableId);
+        Server.Instance.SyncSaveAiSeats();
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]

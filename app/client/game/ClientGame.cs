@@ -47,7 +47,7 @@ public partial class ClientGame : GameNode, IGameHost
         if (save is not null)
             LoadGame(save);
 
-        HostAiSeats();
+        HostAiSeats(save);
         MarkAsLoaded();
     }
 
@@ -287,18 +287,19 @@ public partial class ClientGame : GameNode, IGameHost
 
     /// <summary>
     /// As the game's host (<see cref="Client.HostId"/>), this client plays the AI seats: each one gets every event this
-    /// client receives, and its requests go to the server like this player's. Not with a saved game yet (AI seats can't
-    /// be added to one).
+    /// client receives, and its requests go to the server like this player's. Continuing a saved game, they load its
+    /// events first, like this client's own game.
     /// </summary>
-    private void HostAiSeats()
+    private void HostAiSeats(Save? save)
     {
-        if (Client.Instance.IsHost is false || Players.Instance.HasAiSeats is false
-                                            || ContentData.Instance.Save is not null)
+        if (Client.Instance.IsHost is false || Players.Instance.HasAiSeats is false)
             return;
 
         _aiSeats = new AiSeatHost(ContentData.Instance.Blueprint, Players.Instance.GetAll().ToList(),
             Client.Instance.SessionOptions ?? Config.Instance.ToGameOptions(), StringToEvent);
         _aiSeats.EventRequested += RegisterNewGameEvent;
+        if (save is not null)
+            _aiSeats.Load(save.Events.ToList());
         Log.Info(nameof(ClientGame), nameof(HostAiSeats),
             $"Hosting {_aiSeats.Seats.Count} AI seats: {string.Join(", ", _aiSeats.Seats.Select(seat => seat.Player.Name))}.");
     }

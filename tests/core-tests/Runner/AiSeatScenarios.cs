@@ -97,13 +97,82 @@ public class AiSeatScenarios
         session.ConsistencyChecks.Should().BeGreaterThan(0);
     }
 
+    [Fact]
+    public void K3_ASavedGameWithAnAiSeat_ShouldRecordIt_AndContinue_WithTheAiSeatHostedAgain()
+    {
+        var ai = Ai;
+        var save = SavedAt(turn: 3, ai);
+        save.Players[ai.StableId].IsAi.Should().BeTrue();
+        save.Players[Human.StableId].IsAi.Should().BeFalse();
+
+        var session = new ScenarioBuilder(GameplayTestBlueprint.Content())
+            .WithPlayers(Human, Ai)
+            .WithOptions(new GameOptions(UseLineOfSight: false))
+            .WithAiSeatsHostedBy(Human)
+            .Continuing(save)
+            .Start();
+        PlayUntilTurn(session, 5);
+
+        var seat = session.AiSeats!.Seats.Single();
+        session.Log.Skip(save.Events.Count).OfType<PlanningPhaseEndedRequestEvent>()
+            .Where(e => e.PlayerStableId == ai.StableId).Select(e => e.Turn)
+            .Should().Contain([3, 4], "the AI planned on from where the save left off");
+        seat.Controller.Bot.Accepted.Values.Sum().Should().BeGreaterThan(0);
+        session.ConsistencyChecks.Should().BeGreaterThan(0, "the AI seat's game matches the human's");
+    }
+
+    [Fact]
+    public void K4_ASavedGameWithAnAiSeat_ShouldLetAHumanTakeItOver()
+    {
+        var ai = Ai;
+        var save = SavedAt(turn: 3, ai);
+        var takingOver = CoreTestData.Uee; // the AI's stable id, a human
+
+        var session = new ScenarioBuilder(GameplayTestBlueprint.Content())
+            .WithPlayers(Human, takingOver)
+            .WithOptions(new GameOptions(UseLineOfSight: false))
+            .Continuing(save)
+            .Start();
+        PlayUntilTurn(session, 5);
+
+        session.AiSeats.Should().BeNull();
+        session.Log.Skip(save.Events.Count).OfType<PlanningPhaseEndedRequestEvent>()
+            .Where(e => e.PlayerStableId == takingOver.StableId).Select(e => e.Turn)
+            .Should().Contain([3, 4], "the human plays the seat now");
+        session.Peer(takingOver).Game.Entities.All.Should().Contain(entity => entity.Player.Equals(takingOver),
+            "the AI's entities are the human's");
+    }
+
+    /// <summary>
+    /// A game of the human against the AI seat, saved when the turn's planning phase starts (when the game saves).
+    /// </summary>
+    private static Save SavedAt(int turn, Player ai)
+    {
+        var session = new ScenarioBuilder(GameplayTestBlueprint.Content())
+            .WithPlayers(Human, ai)
+            .WithOptions(new GameOptions(UseLineOfSight: false))
+            .WithAiSeatsHostedBy(Human)
+            .Build();
+        var game = session.AiHost!.Game;
+        Save? saved = null;
+        game.SaveDue += () =>
+        {
+            if (game.Turns.CurrentTurn == turn)
+                saved ??= Save.Of(game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        };
+
+        session.Start();
+        PlayUntilTurn(session, turn);
+        return saved ?? throw new InvalidOperationException($"The game wasn't saved in turn {turn}.");
+    }
+
     /// <summary>
     /// The human players end their planning and their actors' actions, the AI seats play on their own, until the
     /// planning phase of the turn.
     /// </summary>
     private static void PlayUntilTurn(Session session, int turn)
     {
-        var game = session.AiHost!.Game;
+        var game = session.Peers[0].Game;
         for (var round = 0; round < 1000; round++)
         {
             session.RunWithAiSeats();

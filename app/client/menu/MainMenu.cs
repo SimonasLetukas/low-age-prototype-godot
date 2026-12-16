@@ -47,7 +47,7 @@ public partial class MainMenu : Control
         _settings.FactionSelected += OnFactionSelectionSelected;
         _settings.Visible = false;
 
-        _gameVersion!.Text = Save.CurrentGameVersion;
+        _gameVersion!.Text = $"Version {Save.CurrentGameVersion}, Hash {ContentData.Instance.BlueprintHash}";
         
         _currentlySelectedFaction = _factionSelection.GetSelectedFaction();
 

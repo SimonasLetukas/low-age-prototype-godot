@@ -14,6 +14,7 @@ public sealed class ScenarioBuilder(Data.Blueprint content)
     private int _seed = 1;
     private int? _deliverySeed;
     private Player? _aiHost;
+    private Save? _save;
 
     public ScenarioBuilder WithPlayers(params Player[] players)
     {
@@ -52,7 +53,17 @@ public sealed class ScenarioBuilder(Data.Blueprint content)
         return this;
     }
 
-    public Session Build() => new(content, _players, _map, _options, _seed, _deliverySeed, _aiHost);
+    /// <summary>
+    /// The session continues the saved game (its map and events) instead of creating a map; its players take the save
+    /// players' seats by stable id.
+    /// </summary>
+    public ScenarioBuilder Continuing(Save save)
+    {
+        _save = save;
+        return this;
+    }
+
+    public Session Build() => new(content, _players, _map, _options, _seed, _deliverySeed, _aiHost, _save);
 
     /// <summary>Builds the session and runs it until the first planning phase.</summary>
     public Session Start() => Build().Start();

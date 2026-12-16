@@ -80,14 +80,16 @@ public partial class Lobby : VBoxContainer
     /// <summary>
     /// Calls the server that a new save has been loaded
     /// </summary>
-    protected void OnPlayerSaveAdded(string savePayload)
+    /// <param name="savePayload">The save, as stored.</param>
+    /// <param name="name">The save file's name (shown in every player's lobby).</param>
+    protected void OnPlayerSaveAdded(string savePayload, string name)
     {
         GD.Print($"{nameof(Lobby)}.{nameof(OnPlayerSaveAdded)}: called.");
-        RpcId(Constants.ENet.ServerId, nameof(RequestUpdateSaveAdded), savePayload);
+        RpcId(Constants.ENet.ServerId, nameof(RequestUpdateSaveAdded), savePayload, name);
     }
     
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
-    protected virtual void RequestUpdateSaveAdded(string savePayload)
+    protected virtual void RequestUpdateSaveAdded(string savePayload, string name)
     {
         GD.Print($"{nameof(Lobby)}.{nameof(RequestUpdateSaveAdded)}: called.");
     }
@@ -96,7 +98,7 @@ public partial class Lobby : VBoxContainer
     /// Callback from the server for each client to add the saved game
     /// </summary>
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true)]
-    protected virtual void UpdateSaveAdded(string savePayload)
+    protected virtual void UpdateSaveAdded(string savePayload, string name)
     {
         GD.Print($"{nameof(Lobby)}.{nameof(UpdateSaveAdded)}: trying to add saved game.");
         
@@ -114,7 +116,7 @@ public partial class Lobby : VBoxContainer
                 $"'{save.DataHash ?? "unknown"}', current game version '{Save.CurrentGameVersion}' and data hash " +
                 $"'{ContentData.Instance.BlueprintHash}'. Replay may differ from the original game.");
 
-        ContentData.Instance.SetSave(save);
+        ContentData.Instance.SetSave(save, name);
     }
     
     /// <summary>

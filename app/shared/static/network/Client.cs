@@ -104,11 +104,11 @@ public partial class Client : Network
     public void SyncSaveGame(int recipientId)
     {
         var savePayload = JsonConvert.SerializeObject(ContentData.Instance.Save);
-        RpcId(recipientId, nameof(OnSyncSaveGame), savePayload);
+        RpcId(recipientId, nameof(OnSyncSaveGame), savePayload, ContentData.Instance.SaveName ?? "");
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
-    public void OnSyncSaveGame(string savePayload)
+    public void OnSyncSaveGame(string savePayload, string name)
     {
         GD.Print($"{nameof(OnSyncSaveGame)} received.");
         
@@ -119,7 +119,7 @@ public partial class Client : Network
             return;
         }
         
-        ContentData.Instance.SetSave(save);
+        ContentData.Instance.SetSave(save, name.Length > 0 ? name : null);
     }
 
     public void StartGame()

@@ -67,7 +67,8 @@ C turn flow and multiplayer coordination (`TurnFlowScenarios`), D resources and 
 map, vision and high ground (`MovementAndVisionScenarios`), G combat and damage (`CombatScenarios`), H abilities
 (`AbilityScenarios`), I behaviours (`BehaviourScenarios`), J game end (`GameEndScenarios`), K AI seats
 (`AiSeatScenarios`: a session whose AI seats one human peer hosts, `ScenarioBuilder.WithAiSeatsHostedBy`; the seats
-are ticked, `Session.RunWithAiSeats`, and their games compared with the peers' at every sync point). (A session and
+are ticked, `Session.RunWithAiSeats`, and their games compared with the peers' at every sync point; a session can
+continue a save, `ScenarioBuilder.Continuing`). (A session and
 tooling and B saves have no scenario classes: covered by the session itself, `SaveTests` and the bot games' save
 replays.) A new
 manual verification step of a feature becomes a test in its section, with the next free number or the ID of the step
@@ -186,8 +187,9 @@ doesn't act on its own, and the save's commands of that player aren't taken for 
 before 2026-12-16, and the live replay drifted from the game from its first build on; bot game 68 then failed).
 Input: `tests/save-replay/saves/*.save` (`.gitattributes` keeps them byte for byte): 5 recorded games, chosen on
 2026-12-15 from the 20 earlier curated ones as the fewest events covering every event type and every ability and entity
-id of the 20 (the other 15 are in the history), and `bot-game-68.save`, a whole bot game (Revelators against UEE, 16
-turns, 711 events).
+id of the 20 (the other 15 are in the history), `bot-game-68.save`, a whole bot game (Revelators against UEE, 16
+turns, 711 events), and `human-vs-ai-uee-game-end.save`, a human (Revelators) against an AI seat (UEE) up to the turn
+the human destroyed the AI's battery core (1896 events, 2026-12-16).
 
 ```powershell
 dotnet build LowAge.csproj

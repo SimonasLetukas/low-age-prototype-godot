@@ -373,10 +373,17 @@ Estimate: a few PRs, mostly engine-side (lobby, the host client, saves); the AI 
    the engine too: a headless local server and quick-start client with an AI seat (a temporary change to quick start,
    not kept) created the map, the AI seat initialized, placed its starting entities, ended turn 0 and planned turn 1
    on its own.
-4. **Saves with AI seats.** `SavePlayer` records whether a seat was an AI (a save format change: game version bump
-   and tag). Loading a save in the lobby shows its AI seats as AI-controlled; a human can claim one instead (the
-   existing "original player" selection) to continue from where the AI left off; an unclaimed AI seat is hosted
-   again by the host's client.
+4. ✔ **Saves with AI seats** (done 2026-12-16). `SavePlayer.IsAi` records whether a seat was an AI seat (an optional
+   field: older saves read as all human; no game version bump, since no event's shape changed and the version tracks
+   what replays). With a save loaded in the lobby, the server keeps the AI seats in step with it
+   (`Server.SyncSaveAiSeats`, whenever the save, an original player or the players change): each of the save's AI
+   players no human chose as their original player is an AI seat (its saved stable id, name, faction and team); a
+   human who chooses it takes it over (the AI seat goes), and choosing another brings it back. A save's AI seat can't
+   be removed, and new ones can't be added. The host's client loads the save's events into its AI seats too
+   (`AiSeatHost.Load`), so they continue from where the AI left off. The runner continues saved games
+   (`ScenarioBuilder.Continuing`: every peer and AI seat loads the save, the coordinator replays it while loading);
+   scenarios K3 (continued with the AI seat hosted again) and K4 (a human takes the AI seat over), both saved when a
+   planning phase starts, as the game saves.
 5. **Pacing and presentation.** The AI's commands in the action phase are spaced out (a configurable delay) so a
    human can follow them; its planning doesn't hold the phase up; the UI marks AI players (lobby, initiative and
    player panels).

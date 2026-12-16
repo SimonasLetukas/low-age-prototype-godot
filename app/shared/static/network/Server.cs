@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using Godot;
+using MultipurposePathfinding;
 
 public partial class Server : Network
 {
@@ -77,9 +78,9 @@ public partial class Server : Network
     public void RequestAddAiSeat() => RpcId(Constants.ENet.ServerId, nameof(OnRequestAddAiSeat));
 
     /// <summary>
-    /// A player asked for a new AI seat: the server gives it an id no network peer has, a name, the next team and a
-    /// faction no human plays (if there is one), and registers it with itself and every client, always ready. Not
-    /// with a saved game loaded (its players are the save's) or once the lobby is full.
+    /// A player asked for a new AI seat: the server gives it a name, the next team and a faction no human plays (if
+    /// there is one). Not with a saved game loaded (its AI seats are the save's, see <see cref="SyncSaveAiSeats"/>) or
+    /// once the lobby is full.
     /// </summary>
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
     public void OnRequestAddAiSeat()
@@ -89,17 +90,56 @@ public partial class Server : Network
             return;
 
         var players = Players.Instance.GetAll();
-        var id = AiSeats.NextId(players.Select(player => player.Id));
-        var stableId = Players.Instance.GetNextAvailableStableId();
         var name = AiSeats.NextName(players.Select(player => player.Name));
-        var team = Players.Instance.GetNextAvailableTeam();
         var factions = ContentData.Instance.Blueprint?.Factions.Select(faction => faction.Id).ToList() ?? [];
         var faction = factions.FirstOrDefault(faction => players.Any(player => player.Faction.Equals(faction)) is false)
                       ?? factions.FirstOrDefault();
         if (faction is null)
             return;
 
-        GD.Print($"{nameof(Server)}.{nameof(OnRequestAddAiSeat)}: adding {name} ({id}) as {faction}, team {team}.");
+        AddAiSeat(Players.Instance.GetNextAvailableStableId(), name, faction, Players.Instance.GetNextAvailableTeam());
+    }
+
+    /// <summary>
+    /// With a saved game loaded, the lobby's AI seats are the save's AI players no human took over (by choosing it as
+    /// their original player): the server removes the other AI seats and adds the missing ones (each with its saved
+    /// stable id, name, faction and team). Called by the server whenever the save, an original player or the players
+    /// change.
+    /// </summary>
+    public void SyncSaveAiSeats()
+    {
+        if (Multiplayer.IsServer() is false || ContentData.Instance.Save is not { } save)
+            return;
+
+        var humans = Players.Instance.GetHumans();
+        var seats = save.Players
+            .Where(pair => pair.Value.IsAi && humans.All(human => human.StableId != pair.Key))
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+
+        foreach (var seat in Players.Instance.GetAll().Where(player => player.IsAi).ToList())
+        {
+            if (seats.TryGetValue(seat.StableId, out var saved) && seat.Name == saved.OriginalName)
+                continue;
+
+            GD.Print($"{nameof(Server)}.{nameof(SyncSaveAiSeats)}: removing AI seat {seat.Name} ({seat.Id}).");
+            Client.Instance.Rpc(nameof(Client.OnAiSeatRemoved), seat.Id);
+        }
+
+        foreach (var (stableId, saved) in seats)
+        {
+            if (Players.Instance.GetAll().Any(player => player.IsAi && player.StableId == stableId) is false)
+                AddAiSeat(stableId, saved.OriginalName, saved.FactionId, new Team(saved.Team));
+        }
+    }
+
+    /// <summary>
+    /// Registers an AI seat with the server and every client: an id no network peer has, always ready.
+    /// </summary>
+    private void AddAiSeat(int stableId, string name, FactionId faction, Team team)
+    {
+        var id = AiSeats.NextId(Players.Instance.GetAll().Select(player => player.Id));
+        GD.Print($"{nameof(Server)}.{nameof(AddAiSeat)}: adding {name} ({id}, stable id {stableId}) as {faction}, " +
+                 $"team {team}.");
         Client.Instance.OnRegisterPlayer(id, stableId, name, true, faction.ToString(), team.Value, true);
         foreach (var human in Players.Instance.GetHumans())
             Client.Instance.RegisterPlayer(human.Id, id, stableId, name, true, faction, team, true);
@@ -109,10 +149,12 @@ public partial class Server : Network
     public void RequestRemoveAiSeat(int playerId) => RpcId(Constants.ENet.ServerId, nameof(OnRequestRemoveAiSeat), 
         playerId);
 
+    /// <remarks>Not a saved game's AI seat: a human can take it over instead (see <see cref="SyncSaveAiSeats"/>).</remarks>
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
     public void OnRequestRemoveAiSeat(int playerId)
     {
-        if (Multiplayer.IsServer() is false || Players.Instance.TryGetById(playerId) is not { IsAi: true })
+        if (Multiplayer.IsServer() is false || Players.Instance.TryGetById(playerId) is not { IsAi: true }
+                                            || ContentData.Instance.Save is not null)
             return;
 
         GD.Print($"{nameof(Server)}.{nameof(OnRequestRemoveAiSeat)}: removing AI seat {playerId}.");

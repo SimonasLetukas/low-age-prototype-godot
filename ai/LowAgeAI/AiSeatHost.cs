@@ -43,6 +43,13 @@ public sealed class AiSeatHost : IDisposable
             seat.Receive(_deserialize(serializedEvent));
     }
 
+    /// <summary>A saved game's events (as saved), to continue it: each seat loads its own copy.</summary>
+    public void Load(IReadOnlyList<string> savedEvents)
+    {
+        foreach (var seat in Seats)
+            seat.Load(savedEvents.Select(_deserialize).ToList());
+    }
+
     /// <summary>Each seat applies what it received so far and takes its next step.</summary>
     /// <returns>Whether any seat did something (wasn't idle).</returns>
     public bool Tick()

@@ -30,6 +30,11 @@ namespace LowAgeRunner;
 /// <see cref="RunWithAiSeats"/>), not run; their games are compared with the peers' at every sync point too (otherwise
 /// <see cref="AiSeatDivergedException"/>).
 /// </para>
+/// <para>
+/// A session can continue a saved game (<see cref="ScenarioBuilder.Continuing"/>): every peer and AI seat loads the
+/// save's events, the relay starts with them logged, and the coordinator applies them while loading (it raises
+/// nothing), like the server does.
+/// </para>
 /// </summary>
 public sealed class Session
 {
@@ -49,6 +54,8 @@ public sealed class Session
     public Peer? AiHost { get; }
 
     private readonly MapDefinition _map;
+    private readonly Save? _save;
+    private bool _loadingSave;
     private readonly Random? _delivery;
     private readonly List<IGameEvent> _log = [];
     private readonly HashSet<Guid> _relayed = [];
@@ -61,12 +68,13 @@ public sealed class Session
     private readonly Dictionary<Guid, string> _agreedSnapshots = [];
 
     internal Session(Data.Blueprint content, IReadOnlyList<Player> players, MapDefinition map, GameOptions options,
-        int seed, int? deliverySeed, Player? aiHost = null)
+        int seed, int? deliverySeed, Player? aiHost = null, Save? save = null)
     {
         _map = map;
+        _save = save;
         _delivery = deliverySeed is { } value ? new Random(value) : null;
-        Coordinator = new SessionCoordinator(() => players.Select(player => player.StableId).ToList(), () => false,
-            new SharedRandom(seed))
+        Coordinator = new SessionCoordinator(() => players.Select(player => player.StableId).ToList(),
+            () => _loadingSave, new SharedRandom(seed))
         {
             Options = options
         };
@@ -112,11 +120,38 @@ public sealed class Session
     /// </summary>
     public Session Start()
     {
-        Coordinator.CreateMap(_map);
+        if (_save is not null)
+            LoadSave(_save);
+        else
+            Coordinator.CreateMap(_map);
+
         if (AiSeats is null)
             return Run();
 
-        return RunWithAiSeats(() => Peers.All(peer => peer.Game.Turns.CurrentTurn >= 1));
+        return RunWithAiSeats(() => Peers.All(peer => peer.Game.Turns.CurrentTurn >= 1)
+                                    && AiSeats.Seats.All(seat => seat.Game.LoadingSavedGame is false));
+    }
+
+    /// <summary>
+    /// The saved game's events: logged as relayed, loaded by every peer and AI seat, applied by the coordinator while
+    /// loading.
+    /// </summary>
+    private void LoadSave(Save save)
+    {
+        foreach (var peer in Peers)
+            peer.Game.Events.Load(save.Events.Select(SaveReplay.Serializer.Deserialize).ToList());
+        AiSeats?.Load(save.Events.ToList());
+
+        _loadingSave = true;
+        foreach (var json in save.Events)
+        {
+            var logged = SaveReplay.Serializer.Deserialize(json);
+            _relayed.Add(logged.Id);
+            _log.Add(logged);
+            Coordinator.HandleEvent(logged);
+        }
+
+        _loadingSave = false;
     }
 
     /// <summary>
