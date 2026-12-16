@@ -22,6 +22,10 @@ namespace DijkstraMap.Methods
         public static bool HasConnection(this Dijkstra dijkstraMap, PointId source, PointId target) 
             => dijkstraMap.Points.TryGetValue(source, out var pointInfo)
                && pointInfo.Connections.ContainsKey(target);
+
+        /// Returns the one-directional weight of the connection between `source` and `target`.
+        public static float GetConnectionWeight(this Dijkstra dijkstraMap, PointId source, PointId target)
+            => dijkstraMap.Points[source].Connections[target].Value;
         
         /// Gets the terrain type for the given point, or <see cref="Terrain.Default"/> if it doesn't exist.
         public static Terrain GetTerrainForPoint(this Dijkstra dijkstraMap, PointId id) 
@@ -37,26 +41,19 @@ namespace DijkstraMap.Methods
         public static IEnumerable<PointId> GetShortestPathFromPoint(this Dijkstra dijkstraMap, PointId point) 
             => new ShortestPathIterator(dijkstraMap, point);
 
-        private class ShortestPathIterator : IEnumerable<PointId>
+        private class ShortestPathIterator(Dijkstra map, PointId startPoint) : IEnumerable<PointId>
         {
-            private readonly Dijkstra _dijkstraMap;
-            private PointId _nextPoint;
-
-            public ShortestPathIterator(Dijkstra map, PointId startPoint)
-            {
-                _dijkstraMap = map;
-                _nextPoint = map.GetDirectionAtPoint(startPoint);
-            }
+            private PointId? _nextPoint = map.GetDirectionAtPoint(startPoint);
 
             public IEnumerator<PointId> GetEnumerator()
             {
                 while (_nextPoint != null)
                 {
                     var currentPoint = _nextPoint;
-                    _nextPoint = _dijkstraMap.GetDirectionAtPoint(currentPoint);
+                    _nextPoint = map.GetDirectionAtPoint(currentPoint);
 
                     // Stop if next point loops back to itself
-                    if (_nextPoint.Equals(currentPoint))
+                    if (_nextPoint is not null && _nextPoint.Equals(currentPoint))
                         _nextPoint = null;
 
                     yield return currentPoint;

@@ -3,7 +3,7 @@ namespace DijkstraMap.Methods
     public static class GetMaps
     {
         /// Given a `point`, returns the next point along the shortest path if it exists; otherwise null.
-        public static PointId GetDirectionAtPoint(this Dijkstra dijkstraMap, PointId point) 
+        public static PointId? GetDirectionAtPoint(this Dijkstra dijkstraMap, PointId point) 
             => dijkstraMap.ComputedInfo.TryGetValue(point, out var pointComputedInfo) 
                 ? pointComputedInfo.Direction 
                 : null;

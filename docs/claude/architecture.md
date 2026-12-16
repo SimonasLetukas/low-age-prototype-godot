@@ -159,6 +159,17 @@ nothing from high ground without a path down (and nothing up there from below), 
 nothing past a structure or an enemy (the user, 2026-12-16; a closed ascendable connects only its allies). Ranged
 attacks ignore paths.
 
+Climbing: the graphs are also per `LowHighGroundConnector` (`Configuration.SupportedConnectors`; an extra cost for
+climbing straight up to high ground and one for climbing down, `int.MaxValue` = not allowed; `Default` allows
+neither). In every connector's graphs a high ground point is connected to the low ground points next to it with one
+weight per direction: the step's cost plus the connector's extra, × √2 diagonally, infinite where not allowed (an
+ascendable's last step, `Point.ConnectedToLowGround`, connects normally). Queries take the connector (the unit's
+`Unit.Climbing`); `IsConnectionTraversable` and reach skip infinite connections, reach only in the direction it goes.
+A larger footprint can't cover both levels of a climb, so only size 1 climbs: larger climbers would need connections
+that jump from a footprint fully on the low ground to one fully on the high ground (skipped scenarios in
+`PathfindingPipelineTests`). Each connector adds a full set of graphs (on a 100×100 map, sizes up to 3, two teams:
+~100 MB and ~0.3 s of initialization each).
+
 Open question (2026-12-16): whether a unit as a whole is on high ground (`Unit.IsOnHighGround`: its high ground buff,
 fall damage, sprite height, validators such as "low ground only") is decided by its primary point today, which suits
 2×2 units but not larger ones. Proposed: by its footprint, e.g. at least half of its tiles on high ground; what it

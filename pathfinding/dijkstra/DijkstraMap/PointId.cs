@@ -39,5 +39,7 @@ namespace DijkstraMap
         }
         
         public static implicit operator PointId(int pointId) => new PointId(pointId);
+
+        public override string ToString() => $"Point: {Value}";
     }
 }

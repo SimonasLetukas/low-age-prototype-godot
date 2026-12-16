@@ -5,7 +5,7 @@ namespace MultipurposePathfinding
     /// </summary>
     public readonly struct PathfindingSize : IEquatable<PathfindingSize>, IComparable<PathfindingSize>
     {
-        public static PathfindingSize Default => new PathfindingSize(1);
+        public static PathfindingSize Default => new(1);
 
         public int Value { get; }
 
@@ -26,7 +26,7 @@ namespace MultipurposePathfinding
 
         public static bool operator <(PathfindingSize left, PathfindingSize right) => left.Value < right.Value;
 
-        public static implicit operator PathfindingSize(int pathfindingSize) => new PathfindingSize(pathfindingSize);
+        public static implicit operator PathfindingSize(int pathfindingSize) => new(pathfindingSize);
 
         public int CompareTo(PathfindingSize other)
         {

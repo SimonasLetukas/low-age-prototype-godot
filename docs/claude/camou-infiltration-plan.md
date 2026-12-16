@@ -1,7 +1,8 @@
 # Plan: Camou's Infiltration (`AbilityId.Camou.Infiltration`, `AbilityId.Camou.InfiltrationPassive`)
 
 Status: **agreed (2026-12-16)**, the user's answers are under "Decisions". Step 1 (migrating the branch's climbing
-pathfinding) in progress. Steps are one PR each; the last step deletes this plan (`/implementation-plan`).
+pathfinding) done for size 1, in review; how larger units climb is an open question. Steps are one PR each; the last
+step deletes this plan (`/implementation-plan`).
 
 ## Goal
 
@@ -195,6 +196,27 @@ passive. Missing at runtime:
 
 Order: 1 → (2) → 3; 4 is independent of them; 5 needs 3 and 4.
 
+## Step log
+
+- **Step 1** (`feature/climbing-pathfinding`): the branch's pathfinding taken as it was and `main`'s later additions
+  re-applied (`CanStandOn`, `GetPointsInReach` with the connector, reach following one direction; `CanBeMovedOnAt`;
+  the JSON attributes; the core tests' `InternalsVisibleTo`). Not taken: the connector parameter of
+  `CanBeMovedThroughAt` (nothing used it) and the branch's debug output. `Point.ConnectedToLowGround` and the new
+  `Configuration` settings aren't serialized and `Point.IsAscendable` stays, so points in game events keep their shape
+  (no save version bump). Scenario Z170's walls moved off the stairs' ends (they overlapped the stairs, which `main`'s
+  later rule makes block the high ground above; same expectations). The branch's commented-out N302, N314, Z302, Z314
+  (sizes 2 and 3) fail: they are a skipped theory now (open question 1). The core passes `Unit.Climbing` (always
+  `Default` until step 3). Measured on a 100×100 map, 2 teams, sizes up to 3: `main` 1.5 s init, 98 MB, 20 high
+  ground structures added in ~200 ms; migrated with one connector 1.5 s, 101 MB, ~285 ms; with two connectors 1.8 s,
+  201 MB, ~490 ms.
+
 ## Open questions
 
-None at the moment.
+1. **How larger units climb.** The branch's size 2 and 3 scenarios (N302, N314, Z302, Z314) expect a larger footprint
+   never to cover both levels, yet the high ground beyond to be reachable: a larger climber jumps from a footprint
+   fully on the low ground to one fully on the high ground (2 or 3 tiles), which the graphs don't connect. Options:
+   (a) **jumps**: connect those footprints in the larger graphs (the scenarios as drawn; the core then moves along a
+   path with a step longer than a tile: cost by length, the move's animation and vision); (b) **straddling**: a
+   footprint may cover both levels when the connector allows the climb in at least one direction (a one-line change;
+   the climb cost is charged once, when the footprint's corner point changes level; a unit could stop half way up;
+   the scenarios' expectations change); (c) only size 1 climbs until a larger climber exists in the content.
