@@ -1,3 +1,5 @@
+using LowAgeAI;
+
 namespace LowAgeRunner;
 
 /// <summary>
@@ -14,6 +16,7 @@ public sealed class ScenarioBuilder(Data.Blueprint content)
     private int _seed = 1;
     private int? _deliverySeed;
     private Player? _aiHost;
+    private Func<Player, Game, IAiDecisions>? _aiDecisions;
     private Save? _save;
 
     public ScenarioBuilder WithPlayers(params Player[] players)
@@ -46,10 +49,14 @@ public sealed class ScenarioBuilder(Data.Blueprint content)
         return this;
     }
 
-    /// <summary>The human player whose peer hosts the AI seats (the players with <see cref="Player.IsAi"/>).</summary>
-    public ScenarioBuilder WithAiSeatsHostedBy(Player host)
+    /// <summary>
+    /// The human player whose peer hosts the AI seats (the players with <see cref="Player.IsAi"/>), and what decides
+    /// for each seat (none: the random bot).
+    /// </summary>
+    public ScenarioBuilder WithAiSeatsHostedBy(Player host, Func<Player, Game, IAiDecisions>? decide = null)
     {
         _aiHost = host;
+        _aiDecisions = decide;
         return this;
     }
 
@@ -63,7 +70,8 @@ public sealed class ScenarioBuilder(Data.Blueprint content)
         return this;
     }
 
-    public Session Build() => new(content, _players, _map, _options, _seed, _deliverySeed, _aiHost, _save);
+    public Session Build() => new(content, _players, _map, _options, _seed, _deliverySeed, _aiHost, _save,
+        _aiDecisions);
 
     /// <summary>Builds the session and runs it until the first planning phase.</summary>
     public Session Start() => Build().Start();

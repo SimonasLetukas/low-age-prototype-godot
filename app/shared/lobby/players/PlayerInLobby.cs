@@ -87,7 +87,7 @@ public partial class PlayerInLobby : HBoxContainer
         if (ContentData.Instance.Save is not null)
             PrepareInputsForSavedGame();
 
-        _nameLabel.Text = Player.Name;
+        _nameLabel.Text = AiSeats.DisplayName(Player);
         
         var originalPlayer = _originalPlayer.SetSelectedOriginalPlayer(Player.StableId);
         if (originalPlayer is not null)

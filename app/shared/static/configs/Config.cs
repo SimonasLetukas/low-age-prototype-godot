@@ -61,6 +61,24 @@ public partial class Config : Node, IGameOptions
         set => GetData().AnimationSpeed = value;
     }
 
+    /// <summary>How long the AI seats this player hosts wait between their steps in the action phase.</summary>
+    public AiSpeeds AiSpeed
+    {
+        get => GetData().AiSpeed;
+        set => GetData().AiSpeed = value;
+    }
+
+    /// <summary>
+    /// The least time between a hosted AI seat's steps in the action phase, by <see cref="AiSpeed"/>.
+    /// </summary>
+    public TimeSpan AiActionStepDelay => AiSpeed switch
+    {
+        AiSpeeds.Slow => TimeSpan.FromSeconds(1.5),
+        AiSpeeds.Medium => TimeSpan.FromSeconds(0.8),
+        AiSpeeds.Fast => TimeSpan.FromSeconds(0.4),
+        _ => TimeSpan.Zero
+    };
+
     public bool ConnectTerrain
     {
         get => GetData().ConnectTerrain;
@@ -160,6 +178,7 @@ public partial class Config : Node, IGameOptions
     {
         // Preferences
         public AnimationSpeeds AnimationSpeed { get; set; } = AnimationSpeeds.Fast;
+        public AiSpeeds AiSpeed { get; set; } = AiSpeeds.Medium;
         public bool ConnectTerrain { get; set; } = false;
         public FactionId StartingFaction { get; set; } = FactionId.Uee;
         public bool LargeCursor { get; set; } = false;
@@ -178,5 +197,13 @@ public partial class Config : Node, IGameOptions
         Slow,
         Medium,
         Fast
+    }
+
+    public enum AiSpeeds
+    {
+        Slow,
+        Medium,
+        Fast,
+        Instant
     }
 }

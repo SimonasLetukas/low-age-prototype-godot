@@ -68,7 +68,8 @@ public sealed class Session
     private readonly Dictionary<Guid, string> _agreedSnapshots = [];
 
     internal Session(Data.Blueprint content, IReadOnlyList<Player> players, MapDefinition map, GameOptions options,
-        int seed, int? deliverySeed, Player? aiHost = null, Save? save = null)
+        int seed, int? deliverySeed, Player? aiHost = null, Save? save = null,
+        Func<Player, Game, IAiDecisions>? aiDecisions = null)
     {
         _map = map;
         _save = save;
@@ -90,7 +91,7 @@ public sealed class Session
 
         AiHost = Peer(aiHost ?? throw new ArgumentException("AI seats need a human player's peer to host them."));
         AiSeats = new AiSeatHost(content, players, options, SaveReplay.Serializer.Deserialize,
-            seat => new Random(seed + seat.StableId));
+            seat => new Random(seed + seat.StableId), decide: aiDecisions);
         AiSeats.EventRequested += gameEvent => _inbox.Add((AiHost, gameEvent));
         foreach (var seat in AiSeats.Seats)
         {
@@ -158,13 +159,15 @@ public sealed class Session
     /// The AI seats apply what they received and take their next step (see <see cref="AiSeatHost.Tick"/>); their
     /// requests wait for the next <see cref="Run"/>.
     /// </summary>
+    /// <param name="elapsed">The time since the last tick (none: no time passed; see
+    /// <see cref="AiPlayer.ActionStepDelay"/>).</param>
     /// <returns>Whether any seat did something.</returns>
-    public bool TickAiSeats()
+    public bool TickAiSeats(TimeSpan? elapsed = null)
     {
         if (AiSeats is null)
             return false;
 
-        var active = AiSeats.Tick();
+        var active = AiSeats.Tick(elapsed);
         CompareAiSeats();
         return active;
     }

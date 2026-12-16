@@ -165,7 +165,9 @@ through the core domain events (UI looks them up with `GetGameContext()`) and `C
 The host's client (the player who started the game, `Client.HostId`, sent with `OnStartGame`) also plays the AI seats:
 `ClientGame.HostAiSeats` creates an `AiSeatHost` (`ai/LowAgeAI`: a core `Game` and the random bot's controller per
 seat), gives it every event this client receives (as it travelled, each seat its own copy), sends the seats' requests
-to the server like its own and ticks it every frame; continuing a saved game, the seats load its events first. With a
+to the server like its own and ticks it every frame (with the frame's time: in the action phase each seat waits the
+host's "AI Speed" between its steps, `Config.AiActionStepDelay`); continuing a saved game, the seats load its events
+first. With a
 save loaded in the lobby, the AI seats are the save's AI players no human took over (`Server.SyncSaveAiSeats`). The
 server treats an AI seat like any player (it waits for its
 phase ends and acknowledgements), except that it doesn't wait for it to load, and it ends the game when the host leaves

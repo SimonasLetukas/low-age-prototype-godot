@@ -84,7 +84,10 @@ public class BotGames(ITestOutputHelper output)
                        && problem.Where.Contains("(EntityPlacedResponseEvent)")),
         new("a player's population stockpile goes below 0",
             "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Resources: stockpile below 0" && problem.Detail.Contains("resource-population"))
+            problem => problem.Kind is "Resources: stockpile below 0" && problem.Detail.Contains("resource-population")),
+        new("a defeated player's stockpile differs between the game and its save replay",
+            "bot-verification-plan.md, Found so far",
+            problem => problem.Kind is "Save replay differs" && problem.Detail.Contains("/ Stockpile["))
     ];
 
     [Fact]

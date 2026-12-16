@@ -25,6 +25,9 @@ public static class AiSeats
            || remaining.All(player => player.IsAi)
            || (leftPlayerId == hostId && remaining.Any(player => player.IsAi));
 
+    /// <summary>The player's name as shown (lobby, initiative and entity panels): an AI seat's is marked.</summary>
+    public static string DisplayName(Player player) => player.IsAi ? $"{player.Name} (AI)" : player.Name;
+
     /// <summary>Whether the player id is an AI seat's (no network peer has it).</summary>
     public static bool IsAiSeatId(int playerId) => playerId < 0;
 
