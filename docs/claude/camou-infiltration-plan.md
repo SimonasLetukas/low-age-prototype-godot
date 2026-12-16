@@ -1,7 +1,7 @@
 # Plan: Camou's Infiltration (`AbilityId.Camou.Infiltration`, `AbilityId.Camou.InfiltrationPassive`)
 
-Status: **design agreed in part (2026-12-16)**: the user's answers are under "Decisions"; the remaining open
-questions are at the end. Steps are one PR each; the last step deletes this plan (`/implementation-plan`).
+Status: **agreed (2026-12-16)**, the user's answers are under "Decisions". Step 1 (migrating the branch's climbing
+pathfinding) in progress. Steps are one PR each; the last step deletes this plan (`/implementation-plan`).
 
 ## Goal
 
@@ -39,13 +39,15 @@ passive. Missing at runtime:
 - Its `TeleportNode` only raised a `UnitMovedAlongPathEvent` through the old `EventBus` from inside the effect (the
   occupation and the wait were TODOs): why the teleport "did not work". Today effects are core and state changes only
   through the rules applying events.
-- Climbing added a third graph dimension (`LowHighGroundConnector`: up/down costs; graphs per connector × team ×
-  size). The direction is right (see Design 1), but it was threaded through every nested dictionary and call of
-  `Graph.cs` (~1000 changed lines) on a pathfinding that has changed a lot since (`CanStandOn`, `GetPointsInReach`,
-  larger units on ascendables), so the code doesn't port; the idea and **its test scenarios do**: B290, B302, B314
-  (up ∞, down ∞), N290, N302, N314 (up 10, down ∞), Z290, Z302, Z314 (up 10, down 250), N170, Z170
+- **Its pathfinding worked** (the user): climbing as a third graph dimension (`LowHighGroundConnector`: up/down
+  costs; graphs per connector × team × size), with high and low ground always connected and a connection that isn't
+  allowed weighted infinite (`IsConnectionTraversable`), directed weights per direction, `Point.ConnectedToLowGround`
+  for an ascendable's last step, and its test scenarios: B290, B302, B314 (up ∞, down ∞), N290, N302, N314 (up 10,
+  down ∞), Z290, Z302, Z314 (up 10, down 250), N170, Z170
   (`Pathfinding_ShouldCalculateHighGroundAndOccupation_ForEntitiesJumpingUpAndDown` and the ascendable cases), drawn
-  in the user's sheet.
+  in the user's sheet. Most of its ~1000 changed lines are indentation (file-scoped namespaces); the logic change is
+  small. `main`'s pathfinding changed little since (`CanStandOn`, `GetPointsInReach`, `CanBeMovedOnAt`, JSON
+  attributes on points), so it ports: step 1.
 - It added `UseMovementPoints` to `UnitMovedAlongPathEvent` (an event shape change). Not needed: the teleport happens
   inside the rules at the end of the action phase (Design 3).
 - Kept ideas: the `TargetIsHighGround` handler (tile: its point is high ground; unit: on high ground), the view showing
@@ -71,53 +73,46 @@ passive. Missing at runtime:
 7. **Research after birth**: a Camou made before Spiked Rope gets the passive when the research completes (generic for
    research-gated on-birth passives, as the abilities diagram shows).
 8. **Only this content is enabled**: the Wall's high ground and the Stairs stay commented out.
+9. **The branch's pathfinding is migrated as it was**: its test scenarios 1:1, then its changes adapted to what
+   `main` added since. A `GraphKey` refactor of `Graph.cs` is optional and comes after, if it helps.
+10. **Climb costs in data**: a climbing modification with an up and a down cost replaces the `ClimbsDown` flag.
+11. **Several climbing modifications on one unit**: the cheapest cost per direction wins.
+12. **Graphs per connector**: every size for every connector (simplest).
+13. **The reservation's arrow follows fog of war**: a player sees it while they see the teleporting unit or the
+    reserved tile (the hover redirect with it).
 
 ## Design
 
-### 1. Climbing: movement profiles in the pathfinding
+### 1. Climbing: connector graphs in the pathfinding (the branch's design)
 
-Options considered:
-- **Temporary climb connections added for one query** (rejected): cheap for climbing down from size 1, but climbing up
-  would need connections from every low ground point next to high ground, and a larger unit's footprint across two
-  levels is impassable in the shared graphs, so sizes above 1 can't climb at all. Fails decisions 1 and 6.
-- **Permanent climb connections in the shared graphs** (rejected): every unit of the team would climb.
-- **A graph dimension per movement profile** (recommended, the branch's direction), made cheap to add:
-  - **First a behaviour-preserving refactor**: `Graph` keeps its points, point-ids-by-position and Dijkstra maps in
-    one dictionary each, keyed by a `GraphKey` (team, size; then profile), instead of nested dictionaries per
-    dimension; every method takes the key. Adding a dimension is then a change to the key and to the code that
-    builds connections, not to every lookup.
-  - **`MovementProfile`** (pathfinding; the branch's `LowHighGroundConnector` generalized): an extra cost for climbing
-    up and one for climbing down, each or both "not allowed" (`Default`: neither). Room for more later (e.g. flying).
-  - **Which graphs exist**: `Configuration.SupportedProfiles` (default plus the profiles the content can give) × teams
-    × sizes. The core derives the profiles from the content (every climbing modification in a `Buff`, see
-    "Data" below). A profile graph for every size doubles the graphs with Camou's one profile; initialization time and
-    memory are measured on the largest map in step 2 (open question 3).
-  - **In a profile graph**: directed connections between a high ground point and the low ground points next to it
-    where no ascendable connects them, one weight per direction, set so that a step costs its normal cost plus the
-    profile's extra × the step's length (decision 4; DijkstraMap averages the two points' weights, so the
-    connection weight accounts for that). A footprint across two levels is passable when the profile allows the
-    level changes it needs; the connections' directions keep a down-only climber from going back up through it.
-    Ascendables connect in every profile as today (a siege tower would be an ascendable).
-  - **Same occupation in every profile**: entities and high ground update every profile graph (`UpdateAround`,
-    `AddHighGround`, ...), each `PathfindingEntity` once.
-  - **API**: queries take the profile (`GetAvailablePoints`, `FindPath`, `GetPointById`, `CanStandOn`,
-    `GetPointsInReach`, `HasConnection`; the cache key gets it), defaulting to `MovementProfile.Default`. New
-    `GetPathCost(path, team, size, profile)`, so the core charges movement from the graph every peer shares
-    (`MovementRules.CostOf` stops recomputing it from tile weights). Point ids per graph as today; a move's ids are
-    resolved with the mover's profile, which is shared state on every peer.
-  - **Melee reach** (`GetPointsInReach`) follows the profile's connections, so a down-climber reaches down
-    (decision 3) and an up-climber up.
+- **`LowHighGroundConnector`** (up cost, down cost; `int.MaxValue` = not allowed; `Default`: neither). Graphs exist
+  per `Configuration.SupportedConnectors` × team × size (decision 12); the core derives the connectors from the
+  content (every climbing modification in a `Buff`, see "Data" below).
+- **In every connector graph** a high ground point is connected to the low ground points next to it, one weight per
+  direction: the step cost plus the connector's extra cost, × √2 diagonally (decision 4), infinite when the connector
+  doesn't allow it. An ascendable's last step (`Point.ConnectedToLowGround`) connects normally in every graph
+  (a siege tower would be an ascendable). Queries that ask whether two points connect use
+  `IsConnectionTraversable` (a connection with a finite weight both ways where the branch asked it; reach and
+  standing check the direction they need).
+- **Same occupation in every connector graph**: entities and high ground update all of them.
+- **API**: `GetAvailablePoints`, `FindPath`, `GetPointById`, `CanStandOn`, `GetPointsInReach` and the cache key take
+  the connector; `GetPointsInReach` follows the connector's connections, so a down-climber reaches down (decision 3).
+  The core charges movement from the graph every peer shares (a `GetPathCost`, so `MovementRules.CostOf` stops
+  recomputing it from tile weights). Point ids are per graph as today; a move's ids are resolved with the mover's
+  connector, which is shared state on every peer.
+- **Optional afterwards**: key `Graph`'s dictionaries by one `GraphKey` (connector, team, size) instead of nesting
+  them, if working with the nesting is a burden (decision 9).
 
 ### 2. Data and core for climbing; research-gated passives
 
-- **Data**: per-unit costs need values, not a flag. Recommended: a new modification (e.g. `ClimbingModification`:
+- **Data**: per-unit costs need values, not a flag: a new modification (e.g. `ClimbingModification`:
   `upCost`, `downCost`, null = not allowed) in `InfiltrationBuff`'s modifications (`downCost: 1`), replacing
-  `EntityModificationFlag.ClimbsDown` (no other user; deleted). Content change only (`data.json`, data hash), no event
-  change (open question 1).
-- **Core**: a unit's `MovementProfile` comes from its active climbing modifications (several: the cheapest per
-  direction, open question 2); `Movement`, `GameMap.MoveUnit`/`CanStandWhereItIs`, `Combat`'s reach and the units'
+  `EntityModificationFlag.ClimbsDown` (no other user; deleted; decision 10). Content change only (`data.json`, data
+  hash), no event change.
+- **Core**: a unit's connector comes from its active climbing modifications (several: the cheapest per direction,
+  decision 11); `Movement`, `GameMap.MoveUnit`/`CanStandWhereItIs`, `Combat`'s reach and the units'
   pathfinding queries pass it; `Unit.Move` takes the cost from the pathfinding and sets `IsOnHighGround` from the last
-  point as today. `GameMap` configures the pathfinding's profiles from the content.
+  point as today. `GameMap` configures the pathfinding's connectors from the content.
 - **Research-gated passives**: `ResearchState` raises `ResearchGained(player, researchId)` (core domain event, while
   an event applies, on every peer); a `Passive` with `ResearchNeeded` whose owner was born before the research runs
   its on-birth effects then (decision 7).
@@ -145,24 +140,22 @@ Options considered:
   version bump.
 - **Views**: `IMapView.ShowReservation(reservation)` / `HideReservation`: the engine shows a persistent
   `ParabolicArrow` from the unit to the tile (today the builders' arrows show only while hovering) and, while the
-  cursor is on a reserved tile, hovers the reservation's hover target instead of the tile's occupants (open
-  question 4 for what an opponent sees).
+  cursor is on a reserved tile, hovers the reservation's hover target instead of the tile's occupants; both only
+  for a player who sees the unit or the tile (decision 13).
 
 ## Steps (one PR each)
 
-1. **Pathfinding: graphs keyed by `GraphKey`** (`pathfinding/multipurpose`, behaviour-preserving). Measure the
-   initialization time and memory on the largest map before and after (baseline for step 2). *Verify:* all
-   pathfinding tests pass unchanged; core tests and bot games pass.
-2. **Pathfinding: movement profiles** (`pathfinding/multipurpose`). `MovementProfile`, `SupportedProfiles`, the
-   directed level connections with their weights, footprints across levels for any size, profile-aware queries,
-   `GetPathCost`. Tests: port the branch's climbing scenarios (above) to today's expectations (standing, reach, larger
-   units on ascendables), add diagonal costs (+√2), down-only climbers not going back up, larger climbers (2×2, 3×3)
-   up and down, occupation below/above blocking, ascendables still used when cheaper, every profile graph updated by
-   occupation changes, and the default profile behaving exactly as before. New or changed grids drawn in the tests
-   with CSV blocks for the user's sheet. Measure initialization with two profiles (open question 3).
-   *Verify:* pathfinding test projects pass.
-3. **Infiltration Passive** (data + core). The climbing modification (open question 1) and `ClimbsDown` removed;
-   `Unit`'s profile; profile-aware `Movement`, `GameMap`, reach and movement cost; `ResearchGained` and
+1. **Pathfinding: climbing migrated from the branch** (`pathfinding/`). The branch's test scenarios 1:1 first,
+   then its changes (connectors, `ConnectedToLowGround`, directed weights, `IsConnectionTraversable`, the DijkstraMap
+   helpers) adapted to `main`'s `CanStandOn`, `GetPointsInReach` and `CanBeMovedOnAt` (each gets the connector);
+   callers in the core and the engine pass `LowHighGroundConnector.Default` (no behaviour change in the game). Tests
+   added where `main`'s additions meet climbing: standing and reach with a down-climber, a larger climber. Measure
+   initialization time on the largest map with one and two connectors. *Verify:* pathfinding test projects, core
+   tests and bot games pass; the Godot smoke test is clean.
+2. **Optional: `GraphKey` refactor** of `Graph.cs` (behaviour-preserving), only if step 1 shows the nesting is a
+   burden; otherwise dropped.
+3. **Infiltration Passive** (data + core). The climbing modification and `ClimbsDown` removed; `Unit`'s connector;
+   connector-aware `Movement`, `GameMap`, reach and movement cost; `ResearchGained` and
    research-gated on-birth passives; data: `InfiltrationPassive` on Camou with its description. Gameplay test
    blueprint: a generalized climber (faction A, research-gated passive giving a down cost) and its research.
    Scenarios: F (the climber walks up the tower's path and climbs down its side, paying +1 straight and +√2
@@ -179,7 +172,7 @@ Options considered:
    *Verify:* pure .NET tests. (Independent of steps 1–3.)
 5. **Teleport and Infiltration** (core, data, views, bot). Core `Teleport` in `EffectChain.CreateEffect`,
    `GameMap.TeleportUnit`, `IMapView.ShowTeleport`/`ShowReservation`/`HideReservation` and their engine views (the
-   persistent arrow, hovering the reserved tile hovers Camou); data: `Infiltration` on Camou. Gameplay test
+   persistent arrow and the hover redirect, both in vision only); data: `Infiltration` on Camou. Gameplay test
    blueprint: the climber's targeted teleport onto adjacent high ground with a wait until the end of the action phase.
    Scenarios: H (onto the tower's heights from low ground and from high ground: the wait shows, the climber arrives at
    the end of the action phase on high ground with no movement spent; refused on low ground, on occupied or reserved
@@ -191,22 +184,17 @@ Options considered:
    ground targets). Smoke test: add a save to `tests/save-replay/saves` that uses Infiltration and a climb down (the
    smoke saves cover every ability id). *Verify in game:* Camou next to the own Citadel's or an enemy Gate's/Outpost's
    high ground uses Infiltration on a high ground tile: the wait icon on Camou, the arrow to the tile, hovering the
-   tile hovers Camou; on the second client, units can move through the tile but not stop on it; at the end of the
+   tile hovers Camou; on the second client, the arrow shows only while Camou or the tile is in vision, units can move
+   through the tile but not stop on it; at the end of the
    action phase Camou appears up there on both clients; save, load, the same.
 6. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (gameplay-systems.md:
    `Teleport`, `Wait`, reservations, research-gated passives, the decisions above; architecture.md "Movement and
-   occupation": movement profiles and reservations; testing.md: the blueprint's climber), update
+   occupation": connector graphs and reservations; testing.md: the blueprint's climber), update
    `docs/abilities.excalidraw` if a lifecycle changed, delete this plan and its references, trim the context files,
    and ask the user before deleting the local `camou-infiltration` branch.
 
-Order: 1 → 2 → 3; 4 is independent of them; 5 needs 3 and 4.
+Order: 1 → (2) → 3; 4 is independent of them; 5 needs 3 and 4.
 
-## Open questions (for the user)
+## Open questions
 
-1. **How the data states climb costs**: a new modification with an up and a down cost (recommended), replacing the
-   `ClimbsDown` flag, or flags that each mean a fixed cost?
-2. **Several climbing modifications on one unit**: the cheapest cost per direction wins (recommended), or they add up?
-3. **Graphs per profile**: every size for every profile (recommended to start; simplest), or only the sizes of units
-   that can get the profile, if step 2's measurements show a noticeable cost on large maps?
-4. **What an opponent sees of a reservation**: the arrow and the hover redirect for every player at all times
-   (recommended, as "visible at all times"), or only where that player sees Camou or the tile (fog of war)?
+None at the moment.
