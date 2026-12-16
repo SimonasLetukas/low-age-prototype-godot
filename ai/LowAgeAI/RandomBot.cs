@@ -273,6 +273,8 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
             return;
 
         var preview = Player.BeginPlacement(build, Pick(selectable).Name);
+        // A build that can go anywhere on the map has no placement area: it is placed where the player sees
+        var area = preview.PlacementArea.Count > 0 ? preview.PlacementArea : VisibleGround();
         for (var attempt = 0; attempt < 4; attempt++)
         {
             if (attempt > 0 && Chance(Weights.RetryPlacement) is false)
@@ -280,7 +282,7 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
 
             if (Chance(Weights.Rotate))
                 preview.Rotate();
-            var tiles = preview.PlacementArea.OrderBy(_ => random.Next()).Take(15).ToList();
+            var tiles = area.OrderBy(_ => random.Next()).Take(15).ToList();
             if (tiles.Any(tile => preview.MoveTo(tile.Position)) is false || Chance(Weights.ConfirmPlacement) is false)
                 continue;
 
@@ -293,6 +295,21 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
 
         if (preview.Entity.Lifecycle.State is EntityLifecycleState.InPlacement)
             Player.CancelPlacement(preview);
+    }
+
+    /// <summary>The ground tiles the player sees, row by row.</summary>
+    private IReadOnlyCollection<Tile> VisibleGround()
+    {
+        var map = game.Map!;
+        var tiles = new List<Tile>();
+        for (var y = 0; y < map.Size.Y; y++)
+        for (var x = 0; x < map.Size.X; x++)
+        {
+            if (map.Grid.GetTile(new Vector2Int(x, y), false) is { } tile && tile.IsVisibleTo(Player.Player))
+                tiles.Add(tile);
+        }
+
+        return tiles;
     }
 
     /// <summary>The player's actors, complete or not (candidates and entities being built too).</summary>
