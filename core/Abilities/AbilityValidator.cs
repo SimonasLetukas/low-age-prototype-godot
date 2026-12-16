@@ -191,7 +191,8 @@ public sealed class AbilityValidator
     /// <summary>
     /// Whether <see cref="Helper"/> may start or help building: the entity must be buildable, the helper not already
     /// helping, the helper limit not reached, helping allowed, and the help still needed (it would not finish in
-    /// one turn without this helper anyway).
+    /// one turn without this helper anyway). A requeued builder that is the only one building goes on, also where
+    /// helping isn't allowed (it is still listed among the helpers, but doesn't help itself).
     /// </summary>
     public sealed class HelpApplicableAndAllowed<THelper> : IAbilityValidatorItem where THelper : notnull
     {
@@ -219,18 +220,17 @@ public sealed class AbilityValidator
                 && IsRequeued is false)
                 return ValidationResult.Invalid("Maximum amount of workers are already working on this.");
 
-            if (helpers.IsEmpty())
-                return ValidationResult.Valid; // We are starting, not helping
+            // A requeued builder is still among the helpers: it doesn't help itself
+            var others = helpers.Where(helper => helper.Equals(Helper) is false).ToList();
+            if (others.IsEmpty())
+                return ValidationResult.Valid; // We are starting (or going on alone), not helping
 
             if (HelpingAllowed is false)
                 return ValidationResult.Invalid("Helping to work on this is not allowed.");
 
             var remainingProductionLength = creationProgress.GetRemainingProductionLength(NonConsumableStockpile,
                 [Helper]);
-            var enoughHelp = IsRequeued
-                ? helpers.Count > 1 && remainingProductionLength <= 1
-                : remainingProductionLength <= 1;
-            if (enoughHelp)
+            if (remainingProductionLength <= 1)
                 return ValidationResult.Invalid("There is enough help to finish this in 1 turn.");
 
             return ValidationResult.Valid;

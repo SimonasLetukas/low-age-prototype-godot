@@ -64,10 +64,10 @@ the gameplay concepts the real content uses, so they prove mechanics without dep
 - Faction B (the UEE's id): a core whose destruction loses the game (research), builder, fighter, material and a
   faith-like morale (+1 initiative).
 - Further entities: an archer (targeted damage: flat with a bonus against armoured, health-scaled, a special damage
-  type, a crippling debuff), a brute (size 2, armoured and shielded, interception), a hall (multi-tile, walkable
-  area, production), a tower (high ground with a closing ascendable path), a mine (on a material tile, 3 turns, helper
-  limit, income with a cost and diminishing return), a shrine (morale income, one per player) and a marker (no build
-  time, carries the dread aura).
+  type, a crippling debuff), a brute (size 2, armoured and shielded, interception), a hall (multi-tile, walkable area,
+  production without an action or helpers: a fighter at once, an archer over turns), a tower (high ground with a closing
+  ascendable path), a mine (on a material tile, 3 turns, helper limit, income with a cost and diminishing return), a
+  shrine (morale income, one per player) and a marker (no build time, carries the dread aura).
 - `Scenario(startingEntities)` starts both factions with other entities; `GameplayTestBlueprintTests` checks that
   every referenced id exists and every definition creates its core object. When a feature brings a concept the
   blueprint lacks, add a generalized version of it (not a copy of the real numbers).

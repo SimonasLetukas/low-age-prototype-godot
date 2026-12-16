@@ -259,6 +259,7 @@ public sealed class CommandContracts
             foreach (var (focus, item) in tracked.Where(pair => queued.Contains(pair.Key) is false).ToList())
             {
                 tracked.Remove(focus);
+                CheckBuildNotAbandoned(peer, focus, item);
                 Count($"queued activations leave only for a reason ({DroppedFor(game, focus, item) ?? "none"})");
                 if (DroppedFor(game, focus, item) is null)
                     Found(peer, new BotFinding("Command: an ability's activation was dropped without executing",
@@ -267,6 +268,33 @@ public sealed class CommandContracts
                         "executed, cancelled by its player, or losing its owner or target"));
             }
         }
+    }
+
+    /// <summary>
+    /// A build's focus leaves its queue when its building is complete, gone or stopped by its player, or while others
+    /// keep building it: never leaving an unfinished building that nobody builds anymore (an execution doesn't make
+    /// that fine: a build takes several executions until its building is complete).
+    /// </summary>
+    private void CheckBuildNotAbandoned(Peer peer, IActiveAbilityFocus focus, TrackedFocus item)
+    {
+        if (focus is not BuildFocus build)
+            return;
+
+        Count("builds leave their queue only with their building complete, gone, stopped or built by others");
+        var game = peer.Game;
+        if (_stopped.Contains(item.Ability)
+                                          || game.Entities.GetById(item.Owner.InstanceId) is not
+                                              { Lifecycle.IsBeingDestroyed: false }
+                                          || game.Entities.GetById(build.EntityToBuildId) is not
+                                              { Lifecycle.IsBeingDestroyed: false } building
+                                          || building.Lifecycle.IsCompleted
+                                          || building.CreationProgress is not { Helpers.Count: 0 })
+            return;
+
+        Found(peer, new BotFinding("Command: a build stopped before its building was complete",
+            BotChecks.Describe(item.Owner), $"{item.Owner.InstanceId}/{item.Ability.Blueprint.Id}/abandoned",
+            $"{item.Ability.Blueprint.Id} left its queue while {BotChecks.Describe(building)} isn't complete, and " +
+            "nobody builds it anymore"));
     }
 
     /// <summary>Why the focus may have left its queue (null: no reason).</summary>

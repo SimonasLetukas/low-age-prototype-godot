@@ -39,7 +39,9 @@ reserve the action and consumable resources — "working on" —, queue a focus;
 cancellation) → `Instant`, `Target`, `Research`, `Build` (`Toggle` is a stub); `Passive` has its own queue (activate,
 request, execute). Requests are core types (`InstantRequest`, `TargetRequest`, ...); focuses are core data
 (`TargetFocus`, ..., serialized in `AbilityExecutionRequestedEvent`), turned back into a request by
-`ToActivationRequest(focus, forRequeue)`.
+`ToActivationRequest(focus, forRequeue)`. A requeued build is validated again as help for an already placed entity; the
+builder itself, still listed among the entity's helpers, doesn't count as helping (so a build that can't be helped,
+like a core's, goes on alone until its entity is complete).
 The UI uses abilities through `Game.LocalPlayer` (`UseInstant`, `UseTarget`, `HelpBuild`, `Research`,
 `CancelActivations`, and building with a `PlacementPreview`: `BeginPlacement`, `MoveTo`/`Rotate`, `ConfirmPlacement`
 activating the build and placing the candidate together, `CancelPlacement`). Views: `AbilityNode` (presentation,

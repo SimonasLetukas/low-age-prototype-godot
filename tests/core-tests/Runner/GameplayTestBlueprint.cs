@@ -192,9 +192,11 @@ public static class GameplayTestBlueprint
                 grayOutIfAlreadyExists: true),
             new Selection<EntityId>(Marker, cost: [new Payment(Material, 1)])
         ], casterConsumesAction: true, canHelp: true, helpEfficiency: 0.5f),
+        // A structure's production: no action, no helping (like a core building), a fighter at once, an archer over turns
         new Data.Build(Train, "Train", "", "", new MapShape(), true,
         [
-            new Selection<EntityId>(Fighter, cost: [new Payment(Material, 6), new Payment(Weapons, 1)])
+            new Selection<EntityId>(Fighter, cost: [new Payment(Material, 6), new Payment(Weapons, 1)]),
+            new Selection<EntityId>(Archer, cost: [new Payment(Material, 2), new Payment(Essence, 60)])
         ]),
         new Data.Research(Study, "Study", "", "",
         [

@@ -178,6 +178,28 @@ public class CommandContractsTests
     }
 
     [Fact]
+    public void ABuildThatStopsBeforeItsBuildingIsComplete_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var builder = Play.Own(peer, Builder);
+        var construct = (Build)builder.GetAbility(Construct)!;
+        var preview = peer.LocalPlayer.BeginPlacement(construct, Mine); // several turns to build
+        preview.PlacementArea.Any(tile => preview.MoveTo(tile.Position)).Should().BeTrue();
+        Give(contracts, peer, new AiCommand("build") { Actor = builder, Ability = construct, Target = preview.Entity },
+            () => peer.LocalPlayer.ConfirmPlacement(preview)).IsValid.Should().BeTrue();
+        session.Run();
+        contracts.Verify();
+
+        // As if the build had stopped by itself: its focus is gone and nobody builds the mine anymore
+        construct.FocusQueue.Clear();
+        preview.Entity.CreationProgress!.ClearHelpers();
+        contracts.Verify();
+
+        _found.Should().Contain("Command: a build stopped before its building was complete");
+    }
+
+    [Fact]
     public void BrokenPlacements_ShouldEachBeFound()
     {
         var (session, contracts) = Start();

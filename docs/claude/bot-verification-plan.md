@@ -40,7 +40,9 @@ extend in the order below.
   - an attack is relayed, lands on every peer (the target takes damage from the attacker, possibly intercepted) and
     uses one of the attacker's attack actions;
   - an accepted ability is queued (or already executed), and a queued activation leaves its queue only for a reason:
-    executed, its owner gone, the entity it builds or targets gone, or its player stopping it;
+    executed, its owner gone, the entity it builds or targets gone, or its player stopping it; a build's activation
+    only once its building is complete, gone or stopped by its player, or while others keep building it (2026-12-16:
+    being executed is no reason for a build, which executes every turn until its building is complete);
   - a placement is a candidate where it stood, then (when the planning phase ends, on every peer) placed there or
     cancelled for a conflict (and then gone);
   - cancelling a candidate refunds what placing it paid and gives the builder its ability action back; stopping a
@@ -192,6 +194,14 @@ extend in the order below.
   today, but a rule reading that point's terrain or weight on another peer would see the wrong one, and each such event
   carries the pathfinding configuration. **To fix:** send the tile's position (and height) instead of the whole point,
   or make the point serialize faithfully, with a round-trip test of the focus.
+- **Fixed (2026-12-16): a build that can't be helped stopped after its first turn** (found by the user in the game: the
+  UEE Battery Core's builds; the bot games never reached it, since UEE never builds there). Requeuing a build at the
+  end of the action phase validates it again, and `AbilityValidator.HelpApplicableAndAllowed` took the builder itself,
+  still listed among the building's helpers, for someone else helping: with `canHelp: false` that was refused, the
+  requeue cancelled, and the building left unbuilt with nobody building it. Whether the builder spends its action
+  played no part. The builder no longer counts as its own helper; the scenario `E6_ABuildThatCantBeHelped_…` (the
+  gameplay test blueprint's hall producing an archer over turns) fails without the fix, and the command contracts now
+  report a build that leaves its building unfinished with nobody building it.
 - **An actor destroyed right after the previous action ended still gets its action** (a soak, 2026-12-15: game
   1851770994 with the default weights; shrunk to 17 commands: in turn 13 the Citadel promotes a Slave and a Gorger,
   the Gorger's Fanatic Detonation runs when its action ends and destroys the Slave, which is next in the initiative
