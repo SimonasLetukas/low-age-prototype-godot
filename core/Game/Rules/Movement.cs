@@ -46,24 +46,11 @@ public sealed class Movement
         => points.Where(point => CanStandOn(unit, point)).ToList();
 
     /// <summary>
-    /// Whether the unit can stand on the point: on each tile it would cover where it can move on, nothing standing
-    /// there blocks it.
+    /// Whether the unit can stand on the point (see <see cref="MultipurposePathfinding.IPathfinding.CanStandOn"/>):
+    /// e.g. it can pass through its allies, but not stop on them.
     /// </summary>
-    public bool CanStandOn(Unit unit, MultipurposePathfinding.Point point)
-    {
-        var grid = _world.RequiredMap.Grid;
-        foreach (var offset in IterateVector2Int.Positions(unit.Size.X, unit.Size.X))
-        {
-            var tile = grid.GetTile(point.Position + offset, point.IsHighGround);
-            if (tile?.Point is null || unit.CanBeMovedOnAt(tile.Point, unit.Player.Team) is false)
-                continue;
-
-            if (tile.GetOccupants().Any(occupant => occupant.CanBeMovedOnAt(tile.Point, unit.Player.Team) is false))
-                return false;
-        }
-
-        return true;
-    }
+    public bool CanStandOn(Unit unit, MultipurposePathfinding.Point point) => _world.RequiredMap.Pathfinding
+        .CanStandOn(point, unit.Player.Team, unit.Size.X, unit.InstanceId);
 
     /// <summary>
     /// The unit moves to one of its move targets (<see cref="GetMoveTargets"/>): if it can move, the path there is

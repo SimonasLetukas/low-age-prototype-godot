@@ -1,5 +1,6 @@
 using DijkstraMap;
 using LowAgeCommon;
+using Newtonsoft.Json;
 
 namespace MultipurposePathfinding
 {
@@ -7,6 +8,8 @@ namespace MultipurposePathfinding
     {
         public Vector2Int MapSize { get; set; } = new Vector2Int(10, 10);
         public int BaseTerrain { get; set; } = 0;
+        // Read back as written (not added to the defaults below), so a point's configuration survives a round trip
+        [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
         public Dictionary<int, float> TerrainWeights { get; set; } =
             new Dictionary<int, float>
             {

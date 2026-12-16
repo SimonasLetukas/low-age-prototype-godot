@@ -51,7 +51,7 @@ extend in the order below.
   Each contract is broken on purpose in `CommandContractsTests`. The report lists how often each contract was checked
   ("Checks run"): in 300 games none was broken. A placement first ran into a conflict once UEE built (2026-12-16: 12
   in 300 games; before, only the Revelators placed, near their own start area); no activation leaves its queue
-  because its target was gone (the known issue below keeps them queued).
+  because its target was gone (the looping target bug below kept them queued until fixed).
 - **Liveness and runaways** (2026-12-15, `Liveness`, on the first peer's game and the session's log): once the
   session settled, every ability execution was acknowledged by every player (the server waits for that); an action
   phase takes at most as many actions as its initiative queue had actors; a turn with more than 1000 events (the
@@ -74,8 +74,8 @@ extend in the order below.
     again gives the same JSON).
 
   `DeterminismTests` covers the log comparison, a seed played twice and the stepwise replay. In 300 games the 30
-  replayed games played identically and every checkpoint matched; the round trip found the known issue below (a
-  targeted tile's point loses its terrain index).
+  replayed games played identically and every checkpoint matched; the round trip found a bug below (a targeted
+  tile's point lost its terrain index, fixed).
 - **Richer reports** (2026-12-15):
   - severity per kind of problem (crash, desync, replay mismatch, stall, rule violation, suspicious;
     `BotReport.Severity`), worst first in the summary;
@@ -166,40 +166,71 @@ extend in the order below.
 
 ## Found so far
 
-- **A size 2 unit on high ground overlaps a structure without high ground** (soak of 48 games, game 117 with varied
+- **Fixed (2026-12-16): a size 2 unit on high ground overlapped a structure without high ground** (soak of 48 games, game 117 with varied
   weights): the Revelators' Leader (2×2) stood on an Outpost's high ground (1×1) at (0, 3); its other three tiles were
   low ground, one of them inside the UEE Battery Core. Standing partly on an *ascendable* high ground (the Outpost has
   one) is intended: otherwise larger units would be at a big disadvantage, since enemies could easily hold such
   positions; standing partly on a pure high ground (without an ascendable) is not allowed (the user, 2026-12-15). The
   bug is the overlap with the Battery Core, a low ground entity providing no high ground: the pathfinding offered the
-  point, and `Movement.CanStandOn` skips covered tiles without a high ground tile at a high ground point. **To fix
-  later:** check how the occupation of units on high ground is calculated when part of it overlaps a low ground
-  entity without high ground, fix it, and cover it with tests in the pathfinding project (and a runner scenario).
-- **A larger unit stepping off high ground overlaps an ally or a structure on the low ground** (300 bot games,
+  point, and `Movement.CanStandOn` skipped covered tiles without a high ground tile at a high ground point. Fixed in
+  the pathfinding first (the user, 2026-12-16: movement and occupation are the pathfinding's, look there first): its
+  occupation step only checked the high ground points around entities with high ground of their own, so a footprint
+  from a nearby high ground point never met a structure without any (nor did an enemy's high ground point meet a
+  larger unit standing partly on it); it checks them around every entity now
+  (`PathfindingPipelineTests`, complex scenario 10, both fail without the fix). In the core, `CanStandOn` checks the
+  tiles the unit would occupy (on high ground the highest at each position, so the low ground where there is none),
+  for what the pathfinding lets it pass but not stop on: an ally there
+  (`MovementTests.ALargerUnit_ShouldNotStandOnHighGround_WhereItsOtherTilesCoverAnAllyOnTheLowGround`); that check
+  is now the pathfinding's own (`CanStandOn`, see below).
+- **Fixed (2026-12-16): a larger unit stepping off high ground overlapped an ally or a structure on the low ground** (300 bot games,
   2026-12-15: game 10005, the Leader stepped down from an Outpost onto a Slave; game 68, the Leader stepped down and
   kept covering the Outpost's tile). Cause: `Movement.CanStandOn` skips every covered tile the moving unit itself
   occupies at its current position (to ignore its own footprint), but it skips the whole tile, so whatever else stands
   there on the low ground is never checked; coming down from high ground, its footprint there includes low ground tiles
-  with other entities. It should only ignore the moving unit itself. **To fix together with the entry above** (same
-  function), with tests.
-- **A looping targeted ability stays queued on a target that is gone** (the references invariant, 300 bot games,
-  2026-12-15: 139 games, e.g. game 4, a Slave's Repair queued on a structure destroyed by an attack). Slave's Repair
+  with other entities. Fixed: it only ignores the moving unit itself among each tile's occupants.
+  `MovementTests.ALargerUnit_SteppingOffAnOutpost_…` covers it. With both fixed, 300 bot games found no
+  problem at all. Then (the user, 2026-12-16): a larger unit on the low ground may stand partly on an ascendable high
+  ground too (an ascendable step connects to both levels), so where a unit can stop moved into the pathfinding
+  (`IPathfinding.CanStandOn`, entities give it their `CanBeMovedOnAt`), and a unit occupies its pathfinding footprint
+  (`TileGrid.GetOccupiedTiles`); when the high ground goes, such a unit occupies the low tile, without falling.
+  Game 68's case (the Leader on the low ground, one tile still on the Outpost) is allowed now.
+- **Fixed (2026-12-16): melee never reached an enemy on high ground, nor any enemy from high ground** (found by the
+  tests of larger units on an ascendable, not by the bot games). Melee targets on high ground (and every target of a
+  unit on high ground) had to be points the attacker could walk to within its melee distance, and an enemy's point is
+  never walkable for its enemies, so only allies (with same team combat) could be hit there (`G3` covers an ally).
+  Fixed in the pathfinding first: `IPathfinding.GetPointsInReach` follows the connections from each tile of the
+  attacker's footprint; `Unit.GetAttackTargetTiles` uses it (and at first still let a unit with a
+  tile on the low ground hit low ground tiles). `CombatTests.ALargerUnit_…_ShouldMeleeBothLevels` (both from the low
+  ground and from the step) and `PathfindingPipelineTests.GetPointsInReach_…` fail without the fix. Then (the user,
+  2026-12-16) melee always needs a path to its target, also for a distance over 1 (only ranged attacks ignore paths):
+  the reach goes on only through points the attacker's team can pass, and melee goes by it alone. Before, a melee
+  attack of distance 2 on the low ground hit through a structure or an enemy (as on `main`);
+  `CombatTests.ALongerMeleeAttack_ShouldReachOnlyThroughWhatItsTeamCanPass` fails without it. Kept as intended (it
+  passes with `main`'s rule too): a unit on high ground without a path down can't melee the low ground next to it, nor
+  be meleed from there (`CombatTests.…OnHighGroundWithoutAPathDown_…`, for 1×1 and 2×2).
+- **Fixed (2026-12-16): a looping targeted ability stayed queued on a target that is gone** (the references
+  invariant, 300 bot games, 2026-12-15: 139 games, e.g. game 4, a Slave's Repair queued on a structure destroyed by an attack). Slave's Repair
   and Manual Labour are `Target` abilities that loop; a looping focus is requeued at the end of each action phase
   without cancelling it when its activation no longer validates (`ActiveAbilityLifecycle.HandleRequeuedFocus`:
   `Loops is false && invalid` cancels, a looping one is re-reserved), and `Target` doesn't cancel a focus when its
   target is destroyed (`ActiveAbility.OnEntityDestroyed` only cancels when the owner is destroyed). So the Slave keeps
   working on nothing: its ability action is reserved every planning phase and, since it works on an ability that
-  consumes its action, it never gets its actions back, until its player cancels the repair. **To fix:** cancel a
-  target focus when its target entity is destroyed (consistently on every peer, with what that refunds), with a
-  scenario on the gameplay test blueprint.
-- **A targeted tile's pathfinding point loses its terrain index when serialized** (the serialization round trip, 300
+  consumes its action, it never gets its actions back, until its player cancels the repair. Fixed: a `Target` cancels
+  its foci on an entity when it is destroyed, on every peer holding them, as its player would (refund and action
+  included), except the focus whose own effects destroyed it. Scenario `H15_ALoopingTargetedAbilityWhoseTargetIs…`
+  (the gameplay test blueprint's builder now tends a structure, healing it every turn) fails without the fix.
+- **Fixed (2026-12-16): a targeted tile's pathfinding point lost its terrain index when serialized** (the serialization round trip, 300
   bot games, 2026-12-15: games 10076 and 10089, an `AbilityExecutionRequestedEvent` whose `TargetFocus.TargetTile` is
   a mountain or marsh tile). A focus on a tile carries the whole `MultipurposePathfinding.Point` (with its
   configuration); its `OriginalTerrainIndex` has an internal setter, which Newtonsoft doesn't set, so every other peer
   and every save gets 0 instead (e.g. 1). Points are compared by id, position and height, so play isn't affected
   today, but a rule reading that point's terrain or weight on another peer would see the wrong one, and each such event
-  carries the pathfinding configuration. **To fix:** send the tile's position (and height) instead of the whole point,
-  or make the point serialize faithfully, with a round-trip test of the focus.
+  carries the pathfinding configuration. Fixed by making the point serialize faithfully (no change to the JSON, so no
+  save version bump): `OriginalTerrainIndex` is read back (`[JsonProperty]`), and so is its configuration's
+  `TerrainWeights` in the saved order (it was added to the defaults, another difference the report's first-difference
+  excerpt didn't show). `DeterminismTests.ATargetedTilesPoint_ShouldSurviveASerializationRoundTrip_…` fails without
+  the fix. Sending only the tile's position would also shrink these events (the configuration is about half of them),
+  but changes the events' shape.
 - **Fixed (2026-12-16): a build that can't be helped stopped after its first turn** (found by the user in the game: the
   UEE Battery Core's builds; the bot games never reached it, since UEE never built there: see the soak findings
   below, fixed the same day). Requeuing a build at the
@@ -209,36 +240,42 @@ extend in the order below.
   played no part. The builder no longer counts as its own helper; the scenario `E6_ABuildThatCantBeHelped_…` (the
   gameplay test blueprint's hall producing an archer over turns) fails without the fix, and the command contracts now
   report a build that leaves its building unfinished with nobody building it.
-- **An actor destroyed right after the previous action ended still gets its action** (a soak, 2026-12-15: game
+- **Fixed (2026-12-16): an actor destroyed right after the previous action ended still got its action** (a soak, 2026-12-15: game
   1851770994 with the default weights; shrunk to 17 commands: in turn 13 the Citadel promotes a Slave and a Gorger,
   the Gorger's Fanatic Detonation runs when its action ends and destroys the Slave, which is next in the initiative
   queue, and the dead Slave's action starts). `TurnFlow.HandleEvent(ActionEndedRequestEvent)` removes the ended actor
   from the queue before the action's executions run; when one destroys the actor now at the queue's front,
   `OnActorDestroyed` takes it for the actor in action (whose owner ends it) and keeps it, but its action hasn't started
-  (and the ended action's end was already requested, so nothing is requested). **To fix:** remove a destroyed actor
-  that isn't in action from the queue, with a scenario on the gameplay test blueprint (an action-ending execution that
-  destroys the next actor).
-- **A bot game's save fails through live delivery in the game** (the Godot smoke test on bot saves, 2026-12-15: game 68,
-  `$env:LOWAGE_BOT_SEEDS="68"`, then `./tools/save-replay/Invoke-SaveReplay.ps1 -SavesPath <the report's folder>`).
-  Loading the save is clean, and so is the runner's replay of it from both perspectives, but delivering its events
-  live (in random batches per frame) throws once in `TurnFlow.HandleEvent(ActionEndedRequestEvent)`: an action end
-  arrives while the client's initiative queue is empty. So the engine's client applies this game differently from the
-  core (e.g. what it defers to the end of a frame); games 4 and 10076 are clean both ways. **To investigate:** find
-  the event where the client's queue first differs from the core's, fix it, and keep game 68's save as a smoke test
-  save. Not a `BotGames` known issue (the bot games don't run the engine).
+  (and the ended action's end was already requested, so nothing is requested). It needs the destroyed actor to be the
+  same player's as the ended one (otherwise its owner's peer requests its end). Fixed: only the actor in action ends
+  its action when destroyed (`ActorInAction`, not the queue's front); any other leaves the queue. Scenario
+  `C12_AnActorDestroyedWhenTheActionBeforeItsEnds_…` (the gameplay test blueprint's new bomber, whose blast at the end
+  of its action hurts its own builder next in the queue) fails without the fix.
+- **Fixed (2026-12-16): a bot game's save failed through live delivery in the game** (the Godot smoke test on bot
+  saves, 2026-12-15: game 68, `$env:LOWAGE_BOT_SEEDS="68:0"`, then `./tools/save-replay/Invoke-SaveReplay.ps1
+  -SavesPath <the report's folder>`). Loading the save was clean, but delivering its events live (in random batches
+  per frame) threw in `TurnFlow.HandleEvent(ActionEndedRequestEvent)`: an action end arrived while the client's
+  initiative queue was empty. Not a game bug but the smoke test's: the live-delivered client didn't know it replayed a
+  save, so its local player placed starting entities of its own, and the save's commands of that player were taken for
+  ones made in this client (their focuses, reservations and payments supposedly already made), so from the first build
+  on its state drifted from the game (a slave building in the game was not in this client, so it got an action), and in
+  game 68 the drift ended in the crash. Fixed: the live delivery tells the game it replays a save
+  (`GameEventQueue.ExpectSavedEvents`); the initiative queues of the live and the load replays are now identical, and
+  game 68's save is a smoke test save (`bot-game-68.save`).
 - Loading a bot save in the game first found that map visuals never finished initializing on a map whose outside
   area isn't a multiple of 2000 tiles (`Tiles.IterateOutsideVisualInitialization` removed a whole chunk from a shorter
   list): fixed (2026-12-15).
-- The bot games' findings above are registered as known issues in `BotGames` (reported, not counted as new) until fixed;
-  remove the entry then.
+- The bot games' findings are registered as known issues in `BotGames` (reported, not counted as new) until fixed;
+  remove the entry then. Since 2026-12-16 every finding above is fixed and the list is empty: 300 bot games find no
+  problem.
 - Not a problem: a defeated player's stockpile can exceed their storage, which went with their entities; the
   resource check skips defeated players. Open question for later: when a storage structure is destroyed in a running
   game, should the stockpile above the remaining storage be lost? (Today it stays.)
 
 ## Later
 
-The verification steps agreed on 2026-12-15 are all done (see "Done"); next come the AI player's milestones 2–5 below,
-then fixing the bugs found (see "Found so far"; the user, 2026-12-15: keep them listed, fix them later).
+The verification steps agreed on 2026-12-15 are all done (see "Done"), and so are the fixes of the bugs they found (see
+"Found so far", 2026-12-16); next come the AI player's milestones 3–5 below.
 
 ## AI player (investigation and plan, 2026-12-15)
 

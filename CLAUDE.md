@@ -28,6 +28,8 @@ dotnet build LowAge.csproj                       # game (also what Godot runs); 
 dotnet run --project data/generator/LowAgeDataGenerator.csproj      # regenerate data/data.json from data/Collections — ALWAYS after editing data/
 dotnet test tests/core-tests/LowAgeCoreTests.csproj                          # pure .NET tests: core, runner scenarios, bots (no game build, parallel)
 dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # engine-layer tests (app/), no Godot runtime
+dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj   # pathfinding (movement, occupation, high ground)
+dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj                               # the graph search under it
 ```
 
 Godot-hosted tests (the engine-layer project inside Godot, for tests that create nodes or call `GD.*`), see testing.md:
@@ -61,7 +63,8 @@ runner/          Pure .NET headless runner: whole games of core peers + an in-pr
 ai/              Pure .NET AI player (LowAgeAI): a seat's own core game + a controller deciding like the random bot
 data/            Pure .NET console project: content definitions (Domain/ types, Collections/ instances) -> data.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
-pathfinding/     Pure .NET pathfinding libraries (+ their own test projects)
+pathfinding/     Pure .NET pathfinding libraries (+ their own test projects): where units can move, what blocks them
+                 (terrain, occupation per team and size, high ground, ascendables) — see architecture rule 8
 tests/           xUnit tests: core-tests/ (LowAgeCoreTests, pure .NET: core, runner scenarios, bots) and LowAgeTests.csproj
                  (engine layer, app/; RiderTestRunner/ hosts it inside Godot); save-replay/ saves for the Godot smoke test
 docs/            *.excalidraw diagrams (abilities, turns) + docs/claude/ (these AI-facing docs)
@@ -114,7 +117,16 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 7. **Text docs are the source of truth; diagrams are for humans.** When you change a process shown in
    `docs/abilities.excalidraw` or `docs/turns.excalidraw`, update the diagram too (text elements in the JSON), and
    keep `docs/claude/*` in sync with architectural changes.
-8. **No leftovers.** Don't commit `*.orig`, `*.old`, backup/temp files, dead projects or commented-out experiments;
+8. **Movement and occupation: the pathfinding project first.** Where a unit can move or pass, what blocks it (terrain,
+   occupation per team and unit size, footprints of larger units, high ground and ascendables, gates) is decided in
+   `pathfinding/multipurpose` (`MultipurposePathfinding`). For any change or bug about movement, occupation, unit size
+   or high ground, look there first, fix it there with a test in its own test project, and only then see what the core
+   still needs (`core/Map/GameMap`, `TileGrid`, `core/Game/Rules/Movement`: they feed it the entities and their rules,
+   e.g. who may pass through or stop on them, and ask it where units can go and stand). Its complex test scenarios are
+   drawn in a Google Sheet the user keeps (link in `PathfindingPipelineTests`): read it, don't edit it; for a new or
+   changed scenario give the user its grids as a CSV block to paste. Details: architecture.md "Movement and
+   occupation".
+9. **No leftovers.** Don't commit `*.orig`, `*.old`, backup/temp files, dead projects or commented-out experiments;
    delete them when found (mention it).
 
 ## Code conventions
@@ -141,6 +153,12 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   (one blueprint type → one core class of the same name); how to handle the resulting name clashes until namespaces
   are flattened: architecture.md "Layering".
 - IDs are value objects in `data/Domain/**/XxxId.cs`: `new AbilityId($"{nameof(Faction)}{nameof(Name)}".ToKebabCase(), true)`.
+- Comments: XML summaries on public members are fine. Inside method bodies (and in tests) avoid comments, except one
+  that gives a non-obvious *reason* the code can't show (e.g. a rule or context from outside the class). Never write
+  comments that explain how the code works, that narrate a change (what it was before, what was fixed, "also", "now",
+  "no longer"), or that refer to plans or other temporary docs (they get deleted). Summaries describe what the member
+  does as it stands, not its history. Bug history and reasons for a change go in the commit message, the PR and the
+  relevant doc.
 - Spelling follows the codebase's British English (`Behaviour`, `Armoured`, `labour`); custom words are in
   `LowAge.sln.DotSettings`.
 
@@ -155,7 +173,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   `.cs`/assets run `godot --headless --path . --import` to generate `.uid` sidecars, and commit them.
 - **Definition of done** for a feature:
   1. `dotnet build LowAge.csproj` has 0 errors; `data.json` regenerated if `data/` changed (commit both).
-  2. Relevant tests pass (pure .NET incl. the headless runner scenarios and bot games; Godot-hosted if touched); add
+  2. Relevant tests pass (pure .NET incl. the headless runner scenarios and bot games; the pathfinding test projects
+     whenever `pathfinding/` changed, with new or updated tests there for the change; Godot-hosted if touched); add
      tests for new pure logic. **Read the bot games' `report.md`** (its path is in the test output): new problems fail
      the run, but also look at the known issues and the groups (games ending, average turns) for anything the change
      made worse. The Godot smoke test (`tools/save-replay/Invoke-SaveReplay.ps1`) is clean.

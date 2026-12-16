@@ -152,13 +152,13 @@ public sealed class BotChecks(Game game)
                 yield return new BotFinding("Position: on high ground where there is none", Describe(unit),
                     unit.InstanceId.ToString(), $"it is marked as on high ground at {unit.PrimaryPosition}, which has none");
 
-            foreach (var position in unit.OccupyingPositions)
+            foreach (var tile in map.Grid.GetOccupiedTiles(unit))
             {
-                var key = (position, unit.IsOnHighGround);
+                var key = (tile.Position, tile.IsHighGroundTile);
+                var height = tile.IsHighGroundTile ? " (high ground)" : "";
                 if (unitsByTile.TryGetValue(key, out var other))
                     yield return new BotFinding("Occupation: two units on one tile", Describe(unit),
-                        $"{unit.InstanceId}/{other.InstanceId}",
-                        $"it shares {position}{(unit.IsOnHighGround ? " (high ground)" : "")} with {Describe(other)}");
+                        $"{unit.InstanceId}/{other.InstanceId}", $"it shares {tile.Position}{height} with {Describe(other)}");
                 else
                     unitsByTile[key] = unit;
             }

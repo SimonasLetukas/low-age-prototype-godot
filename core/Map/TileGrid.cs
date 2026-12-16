@@ -79,22 +79,35 @@ public class TileGrid
     public IList<Tile?> GetHighestTiles(IList<Vector2Int> at) => at.Select(GetHighestTile).ToList();
 
     /// <summary>
-    /// The tiles an entity occupies: the highest ones for a unit on high ground, otherwise the low ground ones.
+    /// The tiles an entity occupies. A unit: the tile of its primary position (on high ground if it is), and the
+    /// highest tile at each of its other positions, like its footprint in the pathfinding (so a larger unit on the low
+    /// ground may stand partly on an ascendable high ground). Any other entity: the low ground ones.
     /// </summary>
-    public IList<Tile> GetOccupiedTiles(Entity entity) => (entity is Unit { IsOnHighGround: true }
-            ? GetHighestTiles(entity.OccupyingPositions)
-            : GetTiles(entity.OccupyingPositions, false))
-        .OfType<Tile>()
-        .ToList();
+    /// <param name="entity">The entity.</param>
+    /// <param name="highGroundLeavingAt">Positions whose high ground is about to leave (it doesn't count).</param>
+    public IList<Tile> GetOccupiedTiles(Entity entity, ICollection<Vector2Int>? highGroundLeavingAt = null)
+    {
+        if (entity is not Unit unit)
+            return GetTiles(entity.OccupyingPositions, false).OfType<Tile>().ToList();
+
+        return unit.OccupyingPositions
+            .Select(position => position.Equals(unit.PrimaryPosition)
+                ? GetTile(position, unit.IsOnHighGround)
+                : highGroundLeavingAt?.Contains(position) is true
+                    ? GetTile(position, false)
+                    : GetHighestTile(position))
+            .OfType<Tile>()
+            .ToList();
+    }
 
     /// <summary>
     /// The entity occupies its tiles (those it does not occupy yet).
     /// </summary>
     /// <returns>The tiles it newly occupies.</returns>
-    public IList<Tile> AddOccupation(Entity entity)
+    public IList<Tile> AddOccupation(Entity entity, ICollection<Vector2Int>? highGroundLeavingAt = null)
     {
         var added = new List<Tile>();
-        foreach (var tile in GetOccupiedTiles(entity))
+        foreach (var tile in GetOccupiedTiles(entity, highGroundLeavingAt))
         {
             if (tile.IsOccupied(entity))
                 continue;

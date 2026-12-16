@@ -17,7 +17,10 @@ public partial class SaveReplayMonitor : Node
     /// <summary>
     /// Null: load the save normally. Otherwise feed the save's events through the live receive path
     /// (<c>ClientGame.OnNewGameEventRegistered</c>) as if they arrived over the network: <c>all</c> in one frame,
-    /// <c>one</c> per frame, or <c>random:&lt;seed&gt;</c> batch sizes of 1-8 per frame.
+    /// <c>one</c> per frame, or <c>random:&lt;seed&gt;</c> batch sizes of 1-8 per frame. The game still knows it
+    /// replays a save (see <c>GameEventQueue.ExpectSavedEvents</c>): otherwise its local player would act on its own
+    /// (place its starting entities) and take the save's commands of that player as its own, made in this client
+    /// (their focuses, reservations and payments), which they weren't.
     /// </summary>
     public string? LiveDelivery { get; init; }
 
@@ -78,6 +81,8 @@ public partial class SaveReplayMonitor : Node
             return;
 
         var total = Save.Events.Count;
+        if (_delivered == 0)
+            game.Game.Events.ExpectSavedEvents(total); // A replay: the local player doesn't act, its commands are saved
         if (_delivered < total)
         {
             var remaining = total - _delivered;

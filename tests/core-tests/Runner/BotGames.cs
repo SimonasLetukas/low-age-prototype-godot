@@ -64,34 +64,7 @@ public class BotGames(ITestOutputHelper output)
     private const int DeterminismSample = 20;
 
     /// <summary>Problems already recorded (bugs to fix later): reported, but not counted as new.</summary>
-    private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues =
-    [
-        // Both come from Movement.CanStandOn: remove this entry once it is fixed
-        new("a larger unit moving onto or off high ground overlaps a structure or a unit (Movement.CanStandOn)",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Occupation: a unit inside a structure" or "Occupation: two units on one tile"),
-        // Remove this entry once a looping targeted ability stops when its target is gone
-        new("a looping targeted ability (Slave's Repair, Manual Labour) stays queued on a target that is gone",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "References: a queued focus on an entity that is gone"
-                       && LoopingTargetAbilities.Value.Any(id => problem.Detail.StartsWith($"{id} is queued"))),
-        // Remove this entry once a destroyed actor waiting in the initiative queue leaves it
-        new("an actor destroyed right after the previous action ended still gets its action " +
-            "(TurnFlow.OnActorDestroyed)",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Turn flow: the actor whose action starts can't act"
-                       && problem.Detail.EndsWith("isn't in the game")),
-        // Remove this entry once a targeted tile's point travels without losing its terrain
-        new("a targeted tile's pathfinding point loses its terrain index when serialized (Point.OriginalTerrainIndex)",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Serialization: an event changes in a round trip"
-                       && problem.Detail.Contains("OriginalTerrainIndex"))
-    ];
-
-    /// <summary>The real content's targeted abilities that loop (see the known issue above).</summary>
-    private static readonly Lazy<IReadOnlyList<string>> LoopingTargetAbilities = new(() => RealContent.Blueprint
-        .Abilities.OfType<Data.Target>().Where(ability => ability.Loops).Select(ability => ability.Id.ToString())
-        .ToList());
+    private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues = [];
 
     [Fact]
     public void Bots_ShouldPlayTheRealContent_WithoutNewProblems()

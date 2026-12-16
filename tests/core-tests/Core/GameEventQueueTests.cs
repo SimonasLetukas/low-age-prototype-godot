@@ -42,6 +42,32 @@ public class GameEventQueueTests
     }
 
     [Fact]
+    public void ExpectedSavedEvents_ShouldArriveLive_AndTheGameLoad_UntilTheLastOneRan()
+    {
+        var finished = 0;
+        _sut.SaveLoadingFinished += () => finished++;
+
+        _sut.ExpectSavedEvents(2);
+        _sut.LoadingSavedGame.Should().BeTrue();
+        Execute();
+        _sut.LoadingSavedGame.Should().BeTrue("none arrived yet");
+
+        _sut.Receive(Event(1));
+        Execute();
+        _sut.LoadingSavedGame.Should().BeTrue();
+
+        _sut.Receive(Event(2));
+        _sut.Receive(Event(3));
+        Execute();
+        _executed.Should().HaveCount(2, "live events only after loading has finished");
+        _sut.LoadingSavedGame.Should().BeFalse();
+        finished.Should().Be(1);
+
+        Execute();
+        _executed.Should().HaveCount(3);
+    }
+
+    [Fact]
     public void Receive_ShouldRecordAndQueue_EachEventOnce()
     {
         var gameEvent = Event(1);

@@ -63,6 +63,56 @@ public class MovementTests : GameTestBed
     }
 
     [Fact]
+    public void ALargerUnit_ShouldNotStandOnHighGround_WhereItsOtherTilesCoverAnAllyOnTheLowGround()
+    {
+        var outpost = Outpost(at: new Vector2Int(1, 0));
+        PlacedUnit(CoreTestData.Uee, at: new Vector2Int(2, 1));
+        var unit = LargeUnit(at: new Vector2Int(5, 5));
+        var onOutpost = Sut.Map!.Grid.GetTile(outpost.PrimaryPosition, true)!.Point;
+
+        Sut.Movement.CanStandOn(unit, onOutpost).Should()
+            .BeFalse("its tile at (2, 1), on the low ground next to the outpost, is the ally's");
+    }
+
+    [Fact]
+    public void ALargerUnit_SteppingOffAnOutpost_MayStandPartlyOnIt_ButNotOnAnAllyBelow()
+    {
+        var outpost = Outpost(at: new Vector2Int(1, 0));
+        var unit = LargeUnit(at: outpost.PrimaryPosition, onHighGround: true);
+        PlacedUnit(CoreTestData.Uee, at: new Vector2Int(0, 2));
+
+        Sut.Movement.CanStandOn(unit, LowGroundPoint(new Vector2Int(0, 0))).Should()
+            .BeTrue("its tile at (1, 0) stays on the outpost's ascendable top");
+        Sut.Movement.CanStandOn(unit, LowGroundPoint(new Vector2Int(0, 1))).Should()
+            .BeFalse("its tile at (0, 2) is the ally's");
+    }
+
+    [Fact]
+    public void ALargerUnit_PartlyOnAnOutpost_ShouldOccupyItsTop_AndStayOnTheLowGround_WhenTheOutpostIsDestroyed()
+    {
+        var outpost = Outpost(at: new Vector2Int(1, 0));
+        var unit = LargeUnit(at: new Vector2Int(0, 0));
+        var top = Sut.Map!.Grid.GetTile(outpost.PrimaryPosition, true)!;
+
+        Sut.Map.Grid.GetOccupiedTiles(unit).Should().Contain(top);
+        top.GetOccupants().Should().Contain(unit);
+
+        outpost.Destroy(null);
+
+        Sut.Map.Grid.GetTile(outpost.PrimaryPosition, true).Should().BeNull();
+        Sut.Map.Grid.GetTile(outpost.PrimaryPosition, false)!.GetOccupants().Should().Equal(unit);
+        unit.IsOnHighGround.Should().BeFalse();
+        unit.Stats.Health!.CurrentAmount.Should().Be(10, "it stood on the low ground, it didn't fall");
+    }
+
+    private MultipurposePathfinding.Point LowGroundPoint(Vector2Int at) => Sut.Map!.Grid.GetTile(at, false)!.Point;
+
+    private LowAgeCore.Structure Outpost(Vector2Int at) => HighGroundStructure(at, Vector2Int.One, ascendable: true);
+
+    private LowAgeCore.Unit LargeUnit(Vector2Int at, bool onHighGround = false)
+        => LargeUnit(CoreTestData.Uee, at, onHighGround);
+
+    [Fact]
     public void MoveTargets_ShouldBeReachablePoints_WhereTheUnitCanStand()
     {
         var unit = PlacedUnit(CoreTestData.Uee);

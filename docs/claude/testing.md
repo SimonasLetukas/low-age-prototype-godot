@@ -12,7 +12,20 @@ Two test projects (xUnit 2, FluentAssertions 7, Moq, AutoFixture), split on 2026
   `CoreTestData` from the pure project. Output goes to `C:\Repos\.mono\xUnitTests\bin\Debug` (outside the repo); it can
   also run inside Godot (section 2).
 
-Pathfinding libraries have their own test projects under `pathfinding/`.
+Pathfinding libraries have their own test projects under `pathfinding/` (not part of the two above; run them whenever
+`pathfinding/` changes, and add or update their tests with the change; see architecture.md "Movement and
+occupation"):
+
+```powershell
+dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj   # 97 tests (2026-12-16)
+dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj                               # 41 tests
+```
+
+`PathfindingPipelineTests` holds the simple occupation scenarios and the complex scenarios (long stairs, gates,
+enclosed base, diagonals, complex stairs, changes over time, entities on high ground, movement near terrain, larger
+footprints partly on high ground), each drawn as 10×10 grids in a Google Sheet (link and legend at the top of the
+complex scenarios). The user keeps the sheet: Claude reads it (CSV export of the values) and, for a new or changed
+scenario, draws the grids in the test's comments and hands the user a CSV block in the sheet's layout.
 
 ### 1. Pure .NET tests (default, fast)
 
@@ -60,14 +73,16 @@ it extends (CLAUDE.md, definition of done, step 5).
 **Gameplay test blueprint** (`GameplayTestBlueprint`): scenarios don't read the real content but test content with
 the gameplay concepts the real content uses, so they prove mechanics without depending on the real numbers.
 - Faction A (the Revelators' id): a leader whose death loses the game (aura, heal, silence, resources, a spreading
-  plague), builder, fighter, material and weapons stored in the leader's stash.
+  plague), builder (it also tends an entity: a looping heal, like a repair), fighter, material and weapons stored in
+  the leader's stash.
 - Faction B (the UEE's id): a core whose destruction loses the game (research), builder, fighter, material and a
   faith-like morale (+1 initiative).
 - Further entities: an archer (targeted damage: flat with a bonus against armoured, health-scaled, a special damage
   type, a crippling debuff), a brute (size 2, armoured and shielded, interception), a hall (multi-tile, walkable area,
   production without an action or helpers: a fighter at once, an archer over turns), a tower (high ground with a closing
   ascendable path), a mine (on a material tile, 3 turns, helper limit, income with a cost and diminishing return), a
-  shrine (morale income, one per player) and a marker (no build time, carries the dread aura).
+  shrine (morale income, one per player), a marker (no build time, carries the dread aura) and a bomber (its action
+  ends with a blast hurting every unit next to it, its own player's too).
 - `Scenario(startingEntities)` starts both factions with other entities; `GameplayTestBlueprintTests` checks that
   every referenced id exists and every definition creates its core object. When a feature brings a concept the
   blueprint lacks, add a generalized version of it (not a copy of the real numbers).
@@ -157,9 +172,13 @@ per-frame event pipeline. Game rules are checked by the pure .NET tests (runner 
 answers "does the game still load and play these saves without errors?". Each save is replayed twice, one Godot
 process each: through the normal `ClientGame` save-loading path, and through the live receive path
 (`ClientGame.OnNewGameEventRegistered`, as if its events arrived over the network, in random batches of 1-8 per
-frame). Input: `tests/save-replay/saves/*.save`, 5 recorded games (`.gitattributes` keeps them byte for byte), chosen
-on 2026-12-15 from the 20 earlier curated ones as the fewest events covering every event type and every ability and
-entity id of the 20 (the other 15 are in the history).
+frame). Both replay a save: the game knows it is loading (live: `GameEventQueue.ExpectSavedEvents`), so its local player
+doesn't act on its own, and the save's commands of that player aren't taken for ones made in this client (they were
+before 2026-12-16, and the live replay drifted from the game from its first build on; bot game 68 then failed).
+Input: `tests/save-replay/saves/*.save` (`.gitattributes` keeps them byte for byte): 5 recorded games, chosen on
+2026-12-15 from the 20 earlier curated ones as the fewest events covering every event type and every ability and entity
+id of the 20 (the other 15 are in the history), and `bot-game-68.save`, a whole bot game (Revelators against UEE, 16
+turns, 711 events).
 
 ```powershell
 dotnet build LowAge.csproj

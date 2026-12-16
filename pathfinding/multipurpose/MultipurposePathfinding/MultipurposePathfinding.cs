@@ -110,6 +110,34 @@ namespace MultipurposePathfinding
         IEnumerable<Point> FindPath(Point to, Team team, PathfindingSize pathfindingSize);
 
         /// <summary>
+        /// Returns true if an entity of the team and size can stand on the point (e.g. one of
+        /// <see cref="GetAvailablePoints"/>, which also has the points it can only pass through, e.g. where its
+        /// allies stand): every entity on its footprint lets it stand there (<see cref="PathfindingEntity"/>). The
+        /// footprint is the point and the highest point at each of its other positions, so a larger entity can stand
+        /// partly on an ascendable high ground.
+        /// </summary>
+        /// <param name="point">The point the entity would stand on.</param>
+        /// <param name="team">Which team the entity is in.</param>
+        /// <param name="pathfindingSize">What is the MxM size of the entity.</param>
+        /// <param name="standingEntityId">The entity itself, if it is already on the map: it doesn't block itself.
+        /// </param>
+        bool CanStandOn(Point point, Team team, PathfindingSize pathfindingSize, Guid? standingEntityId = null);
+
+        /// <summary>
+        /// Returns the points an entity of the team and size standing on the point reaches within the distance (e.g.
+        /// with a melee attack): from each point of its footprint (see <see cref="CanStandOn"/>) along the connections
+        /// between neighbouring points, one step per neighbour (diagonals included), going on only through points its
+        /// team can pass. A reached point may be one it can't pass (e.g. where an enemy stands). So it reaches the
+        /// levels its footprint is connected to, e.g. both the low ground and the high ground from an ascendable
+        /// step, but not past a structure or an enemy. Its footprint is not included.
+        /// </summary>
+        /// <param name="point">The point the entity stands on.</param>
+        /// <param name="team">Which team the entity is in (e.g. a closed ascendable connects only its allies).</param>
+        /// <param name="pathfindingSize">What is the MxM size of the entity.</param>
+        /// <param name="distance">How many steps it reaches.</param>
+        IEnumerable<Point> GetPointsInReach(Point point, Team team, PathfindingSize pathfindingSize, int distance);
+
+        /// <summary>
         /// Returns true if two points have a connection between them.
         /// </summary>
         /// <param name="pointA">Point A.</param>
@@ -444,6 +472,75 @@ namespace MultipurposePathfinding
             return path;
         }
 
+        public bool CanStandOn(Point point, Team team, PathfindingSize pathfindingSize, Guid? standingEntityId = null)
+        {
+            if (Graph.IsSupported(team, pathfindingSize) is false)
+                return false;
+
+            var upperBounds = point.Position + Vector2Int.One * pathfindingSize.Value;
+            var footprint = IterateVector2Int.Positions(point.Position, upperBounds)
+                .Where(position => position.IsInBoundsOf(Config.MapSize))
+                .Select(position => position.Equals(point.Position)
+                    ? point
+                    : Graph.GetHighestPoint(position, team, pathfindingSize))
+                .ToList();
+
+            return GetEntitiesIntersectingWith(point.Position, upperBounds)
+                .Where(entity => entity.Id.Equals(standingEntityId) is false)
+                .All(entity => footprint
+                    .Where(footprintPoint => footprintPoint.Position.IsInBoundsOf(entity.Position, entity.UpperBounds))
+                    .Where(footprintPoint => entity.IsOnHighGround is false || footprintPoint.IsHighGround)
+                    .All(footprintPoint => entity.CanBeMovedOnAt(footprintPoint, team)));
+        }
+
+        public IEnumerable<Point> GetPointsInReach(Point point, Team team, PathfindingSize pathfindingSize, 
+            int distance)
+        {
+            if (Graph.IsSupported(team, 1) is false)
+                return [];
+
+            var footprint = IterateVector2Int
+                .Positions(point.Position, point.Position + Vector2Int.One * pathfindingSize.Value)
+                .Where(position => position.IsInBoundsOf(Config.MapSize))
+                .Select(position => position.Equals(point.Position)
+                    ? Graph.GetPoint(position, team, 1, point.IsHighGround)
+                    : Graph.GetHighestPoint(position, team, 1))
+                .ToList();
+
+            var reached = footprint.Select(x => x.Id).ToHashSet();
+            var frontier = footprint;
+            var inReach = new List<Point>();
+            for (var step = 0; step < distance; step++)
+            {
+                var next = new List<Point>();
+                foreach (var from in frontier)
+                {
+                    foreach (var neighbour in GetNeighbours(from, team))
+                    {
+                        if (reached.Contains(neighbour.Id) 
+                            || Graph.HasConnection(from, neighbour, team, 1) is false)
+                            continue;
+
+                        reached.Add(neighbour.Id);
+                        inReach.Add(neighbour);
+                        if (neighbour.IsImpassable is false)
+                            next.Add(neighbour);
+                    }
+                }
+
+                frontier = next;
+            }
+
+            return inReach;
+        }
+
+        private IEnumerable<Point> GetNeighbours(Point point, Team team) => point.Position
+            .AdjacentPositions(true)
+            .Where(position => position.IsInBoundsOf(Config.MapSize))
+            .SelectMany(position => new[] { false, true }
+                .Where(isHighGround => Graph.ContainsPoint(position, team, 1, isHighGround))
+                .Select(isHighGround => Graph.GetPoint(position, team, 1, isHighGround)));
+
         public bool HasConnection(Point pointA, Point pointB, Team team, PathfindingSize pathfindingSize)
         {
             if (Graph.IsSupported(team, pathfindingSize) is false)
@@ -776,12 +873,10 @@ namespace MultipurposePathfinding
                 .Where(position => position.IsInBoundsOf(Config.MapSize))
                 .ToList();
 
-            var highGroundPoints = new List<Point>();
-            if (entity.IsOnHighGround || item.HasHighGround || item.HasAscendableHighGround)
-                highGroundPoints = entityPositions
-                    .Where(position => Graph.ContainsMainPoint(position, true))
-                    .Select(position => Graph.GetMainPoint(position, true))
-                    .ToList();
+            var highGroundPoints = entityPositions
+                .Where(position => Graph.ContainsMainPoint(position, true))
+                .Select(position => Graph.GetMainPoint(position, true))
+                .ToList();
 
             var lowGroundPoints = entityPositions
                 .Where(position => Graph.ContainsMainPoint(position, false))

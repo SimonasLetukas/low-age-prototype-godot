@@ -162,6 +162,46 @@ initiative queue is built; and with an empty queue (or turn 0) the action phase'
 resources, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
 through the core domain events (UI looks them up with `GetGameContext()`) and `ClientState`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
 
+## Movement and occupation (`pathfinding/multipurpose` first)
+
+Where a unit can move or pass and what blocks it is decided by the pathfinding library `MultipurposePathfinding`
+(`pathfinding/multipurpose`, pure .NET, on `DijkstraMap`): one graph per team and per unit size (MxM), points on the
+low ground and on high ground, terrain weights, occupation (entities given with their own rules:
+`PathfindingEntity.CanBeMovedThroughAt` / `CanBeMovedOnAt` / `AllowsConnectionBetweenPoints`, per team), high ground
+and ascendables (paths up, closable like gates), and diagonals. A unit's footprint is its point and the highest point
+at each of its other positions. A point is passable for size s when that s×s footprint is passable for every entity
+nearby and its heights connect smoothly (`GetAvailablePoints`, `FindPath`); a unit can stand on it when every entity on
+the footprint lets it stop there (`CanStandOn`: e.g. it passes through allies but can't stop on them). So a larger
+unit may stand partly on an ascendable high ground, from the high ground or from the low ground: an ascendable step
+connects to both, so such a unit interacts with the entities on both levels (the user, 2026-12-15 and 2026-12-16).
+What an entity reaches (melee targets, `Unit.GetAttackTargetTiles`) is `GetPointsInReach`: from each point of its
+footprint along the connections between neighbouring points, going on only through points its team can pass (a
+reached point may hold an enemy or a structure). So melee needs a path to its target, also for a distance over 1:
+nothing from high ground without a path down (and nothing up there from below), both levels from an ascendable step,
+nothing past a structure or an enemy (the user, 2026-12-16; a closed ascendable connects only its allies). Ranged
+attacks ignore paths.
+
+Open question (2026-12-16): whether a unit as a whole is on high ground (`Unit.IsOnHighGround`: its high ground buff,
+fall damage, sprite height, validators such as "low ground only") is decided by its primary point today, which suits
+2×2 units but not larger ones. Proposed: by its footprint, e.g. at least half of its tiles on high ground; what it
+reaches and where it stands already go by each tile of its footprint.
+
+The core wraps it: `GameMap` (`core/Map`) feeds it the entities (`AddOccupation` / `RemoveOccupation`, high ground and
+ascendables from `HighGroundProvider` behaviours) and puts its points onto the `TileGrid` tiles; `TileGrid` keeps each
+tile's occupants (`GetOccupiedTiles`: a unit occupies its footprint's tiles, any other entity the low ground ones);
+`Movement` (`core/Game/Rules`) asks it for the reachable points (`GetAvailableMoves`) and keeps those the unit can stand
+on (`CanStandOn`, the pathfinding's). When a high ground's provider is destroyed (`Destruction`), the units on it drop
+to the low ground with fall damage, and a larger unit on the low ground standing partly on it just occupies the low
+tile there.
+
+**For any change or bug about movement, occupation, unit size or high ground, look at the pathfinding first**: fix it
+there, with a test in `MultipurposePathfindingTests` (`PathfindingPipelineTests`), and only then see what the core
+still needs. Its complex scenarios are drawn in a Google Sheet (link in `PathfindingPipelineTests`, legend in the
+file and in the sheet's Legend tab): Claude can read it (shared by link; values through
+`.../export?format=csv&gid=0`, colours only in the browser) but doesn't edit it (no Sheets connector; the drawings
+rely on fill colours); for a new or changed scenario, draw its grids in the test (legend symbols) and give the user a
+CSV block in the sheet's layout to paste and colour.
+
 ## Layering: refactor toward an engine-independent core (in progress)
 
 Goal (agreed 2026-12-06): all game rules and state in plain .NET (`core/`, project `LowAgeCore`, no Godot reference),

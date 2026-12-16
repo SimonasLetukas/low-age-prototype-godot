@@ -155,6 +155,41 @@ public class TurnFlowScenarios
         session.Peers.Should().OnlyContain(peer => peer.Game.Turns.CurrentTurn == 2);
     }
 
+    [Fact]
+    public void C12_AnActorDestroyedWhenTheActionBeforeItsEnds_ShouldNotGetItsAction()
+    {
+        // The builder must be the bomber's player's: an enemy's peer would request its action end
+        var session = GameplayTestBlueprint.Scenario([GameplayTestBlueprint.Bomber, GameplayTestBlueprint.Builder])
+            .WithMap("""
+                00...11
+                00...11
+                """).Start();
+        var revelators = Revelators(session);
+        foreach (var peer in session.Peers)
+        {
+            var bomber = Play.EntityOf<Actor>(peer, revelators.Player, GameplayTestBlueprint.Bomber);
+            var builder = Play.EntityOf<Actor>(peer, revelators.Player, GameplayTestBlueprint.Builder);
+            peer.Game.SetInitiativeOrder(() => [bomber, builder]);
+            builder.Stats.Health!.Apply(Change.SetCurrent, 1);
+        }
+
+        EndPlanningPhase(session);
+        var bomberA = Play.EntityOf<Actor>(revelators, revelators.Player, GameplayTestBlueprint.Bomber);
+        var victim = Play.EntityOf<Actor>(revelators, revelators.Player, GameplayTestBlueprint.Builder);
+        revelators.Game.Turns.ActorInAction.Should().Be(bomberA);
+        revelators.LocalPlayer.UseInstant((Instant)bomberA.GetAbility(GameplayTestBlueprint.Blast)!)
+            .IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, bomberA);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(victim.InstanceId).Should().BeNull("the blast destroyed it");
+            peer.Game.Turns.ActorInAction.Should().NotBe(victim, "a destroyed actor gets no action");
+            peer.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "nobody else was queued to act");
+            peer.Game.Turns.CurrentTurn.Should().Be(2);
+        }
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

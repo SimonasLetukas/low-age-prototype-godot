@@ -6409,6 +6409,173 @@ public class PathfindingPipelineTests
 
     #endregion Complex Scenarios: 8. Movement Near Terrain
 
+    #region Complex Scenarios: 10. Larger Footprints Partly On High Ground
+
+    // Rows 3-5 of the sheet's scenario 10 (legend above; _ is an empty tile):
+    //     A: setup     A: size 2    B: setup     B: size 1, team 2  C: setup     C: ally on the top
+    //     0123456789   0123456789   0123456789   0123456789         0123456789   0123456789
+    //   3 __________   __________   ___xx_____   __________         __________   __________
+    //   4 ____/xx___   ____Xxx___   ___x/_____   ____X_____         ____/_____   ____X_____
+    //   5 _____xx___   _____xx___   __________   __________         __________   __________
+
+    private Guid Outpost(Vector2Int at, Team? team = null) => SetupAddingEntityInstance(at, Vector2Int.One, team, 
+        false, ascendablePositions: [new[] { at }], highGroundPositions: [at]);
+
+    private bool HighGroundIsAvailable(Vector2Int at, PathfindingSize size, Team? team = null) 
+        => GetAvailablePointsFor(size, team).Any(point => point.IsHighGround && point.Position.Equals(at));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Pathfinding_ShouldNotOfferHighGround_WhereALargerFootprintCoversAStructureWithoutHighGround(
+        bool outpostFirst)
+    {
+        var outpost = new Vector2Int(4, 4);
+        if (outpostFirst)
+        {
+            Outpost(outpost);
+            HighGroundIsAvailable(outpost, 2).Should().BeTrue("a 2x2 unit may stand partly on the outpost");
+        }
+
+        SetupAddingEntityInstance(new Vector2Int(5, 4), new Vector2Int(2, 2)); // no high ground
+        if (outpostFirst is false)
+            Outpost(outpost);
+
+        HighGroundIsAvailable(outpost, 2).Should()
+            .BeFalse("its tiles at (5, 4) and (5, 5) would be inside the structure next to the outpost");
+        HighGroundIsAvailable(outpost, 1).Should().BeTrue("a 1x1 unit fits on the outpost");
+    }
+
+    [Fact]
+    public void Pathfinding_ShouldNotOfferHighGround_WhereALowGroundUnitPartlyStandsOnIt()
+    {
+        var outpost = new Vector2Int(4, 4);
+        var owner = new Team(2);
+        Outpost(outpost, owner);
+        HighGroundIsAvailable(outpost, 1, owner).Should().BeTrue("its owner climbs it");
+
+        SetupAddingEntityInstance(new Vector2Int(3, 3), new Vector2Int(2, 2), Team.Default, false);
+
+        HighGroundIsAvailable(outpost, 1, owner).Should().BeFalse("the enemy unit partly stands on it");
+    }
+
+    [Fact]
+    public void CanStandOn_ShouldLetALargerUnitStandPartlyOnAnAscendableTop_UnlessAnAllyStandsThere()
+    {
+        var outpost = new Vector2Int(4, 4);
+        Outpost(outpost);
+        var nextToIt = LowGroundPoint(new Vector2Int(3, 3), 2);
+
+        _pathfinding.CanStandOn(nextToIt, Team.Default, 2).Should()
+            .BeTrue("its tile at (4, 4) stands on the outpost's ascendable top");
+
+        SetupAddingEntityInstance(outpost, Vector2Int.One, Team.Default, isOnHighGround: true);
+
+        GetAvailablePointsFor(2).Should().Contain(point => point.Id == nextToIt.Id, "it can pass through its ally");
+        _pathfinding.CanStandOn(nextToIt, Team.Default, 2).Should().BeFalse("its ally stands on the outpost");
+    }
+
+    [Fact]
+    public void CanStandOn_ShouldNotBeBlocked_ByTheStandingEntityItself()
+    {
+        var unit = SetupAddingEntityInstance(new Vector2Int(3, 3), new Vector2Int(2, 2), Team.Default, false);
+        var itsPoint = LowGroundPoint(new Vector2Int(3, 3), 2);
+
+        _pathfinding.CanStandOn(itsPoint, Team.Default, 2).Should().BeFalse();
+        _pathfinding.CanStandOn(itsPoint, Team.Default, 2, unit).Should().BeTrue();
+    }
+
+    private Point LowGroundPoint(Vector2Int at, PathfindingSize size) => _pathfinding.GetPointAt(at, false, size)!;
+
+    // Scenario 10 D: a rampart of high ground at (1, 3) and (2, 3) with an enemy (team 2) on (2, 3), a one-step
+    // ascendable at (3, 3):
+    //   0123456
+    // 2 ___uu__   u: a 2x2 unit on the low ground at (3, 2), one tile on the step
+    // 3 _oX/u__
+
+    private Point Rampart()
+    {
+        SetupAddingEntityInstance(new Vector2Int(1, 3), new Vector2Int(2, 1), Team.Default, false,
+            highGroundPositions: [new Vector2Int(1, 3), new Vector2Int(2, 3)]);
+        Outpost(new Vector2Int(3, 3));
+        SetupAddingEntityInstance(new Vector2Int(2, 3), Vector2Int.One, new Team(2), isOnHighGround: true);
+        return _pathfinding.GetPointAt(new Vector2Int(2, 3), true, 1)!;
+    }
+
+    private static bool Reaches(IEnumerable<Point> inReach, Vector2Int at, bool isHighGround) 
+        => inReach.Any(point => point.Position.Equals(at) && point.IsHighGround == isHighGround);
+
+    [Fact]
+    public void GetPointsInReach_ShouldReachBothLevels_FromAnAscendableStep_WhateverStandsThere()
+    {
+        Rampart();
+        var onTheStep = _pathfinding.GetPointAt(new Vector2Int(3, 3), true, 1)!;
+
+        var inReach = _pathfinding.GetPointsInReach(onTheStep, Team.Default, 1, 1).ToList();
+
+        Reaches(inReach, new Vector2Int(2, 3), true).Should()
+            .BeTrue("the enemy's high ground is connected to the step");
+        Reaches(inReach, new Vector2Int(4, 3), false).Should().BeTrue("the step is connected to the low ground");
+        Reaches(inReach, new Vector2Int(1, 3), true).Should().BeFalse("two steps away");
+        Reaches(inReach, new Vector2Int(3, 3), true).Should().BeFalse("its own point");
+    }
+
+    [Fact]
+    public void GetPointsInReach_ShouldNotReachTheLowGround_FromHighGroundWithoutAPathDown()
+    {
+        Rampart();
+        var onTheRampart = _pathfinding.GetPointAt(new Vector2Int(1, 3), true, 1)!;
+
+        var inReach = _pathfinding.GetPointsInReach(onTheRampart, Team.Default, 1, 1).ToList();
+
+        inReach.Should().NotContain(point => point.IsLowGround, "the rampart has no path down");
+        Reaches(inReach, new Vector2Int(2, 3), true).Should().BeTrue("the high ground next to it");
+    }
+
+    [Fact]
+    public void GetPointsInReach_ShouldGoOnOnlyThroughPassablePoints()
+    {
+        var from = LowGroundPoint(new Vector2Int(0, 5), 1);
+        Reaches(_pathfinding.GetPointsInReach(from, Team.Default, 1, 2), new Vector2Int(2, 5), false).Should()
+            .BeTrue("two steps on open ground");
+
+        SetupAddingEntityInstance(new Vector2Int(1, 4), new Vector2Int(1, 3), Team.Default, false);
+        var inReach = _pathfinding.GetPointsInReach(from, Team.Default, 1, 2).ToList();
+
+        Reaches(inReach, new Vector2Int(1, 5), false).Should().BeTrue("the wall next to it");
+        Reaches(inReach, new Vector2Int(2, 5), false).Should().BeFalse("behind the wall");
+    }
+
+    [Fact]
+    public void GetPointsInReach_ShouldReachFromEachTileOfALargerFootprint()
+    {
+        Rampart();
+
+        var fromTheLowGround = _pathfinding.GetPointsInReach(LowGroundPoint(new Vector2Int(3, 2), 2), 
+            Team.Default, 2, 1).ToList();
+        var fromNextToTheRampart = _pathfinding.GetPointsInReach(LowGroundPoint(new Vector2Int(2, 1), 2), 
+            Team.Default, 2, 1).ToList();
+
+        Reaches(fromTheLowGround, new Vector2Int(2, 3), true).Should().BeTrue("its tile on the step reaches it");
+        Reaches(fromTheLowGround, new Vector2Int(5, 2), false).Should().BeTrue();
+        Reaches(fromNextToTheRampart, new Vector2Int(2, 3), true).Should()
+            .BeFalse("on the low ground only, next to a high ground without a path up");
+    }
+
+    [Fact]
+    public void GetPointsInReach_ShouldNotReachUpAClosedAscendable_ForItsEnemies()
+    {
+        Rampart();
+        var enemyNextToTheStep = LowGroundPoint(new Vector2Int(4, 3), 1);
+
+        _pathfinding.GetPointsInReach(enemyNextToTheStep, new Team(2), 1, 1).Should()
+            .NotContain(point => point.IsHighGround, "the step is closed for team 2");
+        _pathfinding.GetPointsInReach(enemyNextToTheStep, Team.Default, 1, 1).Should()
+            .Contain(point => point.IsHighGround && point.Position.Equals(new Vector2Int(3, 3)));
+    }
+
+    #endregion Complex Scenarios: 10. Larger Footprints Partly On High Ground
+
     #region Helpers
 
     private List<Point> GetAvailablePointsFor(PathfindingSize pathfindingSize,
@@ -6545,7 +6712,8 @@ public class PathfindingPipelineTests
         var entity = new PathfindingEntity(entityId, entityPrimaryPosition, entitySize, team ?? Team.Default,
             isOnHighGround ?? false, (p, t) => CanBeMovedThroughAt(p, t, entityId),
             (fp, tp, t) => AllowsConnectionBetweenPoints(fp, tp, t, entityId, 
-                isOpened ?? false));
+                isOpened ?? false),
+            (p, t) => CanBeMovedOnAt(p, t, entityId));
 
         _entities[entityId] = entity;
         _walkablePositionsByEntityId[entityId] = walkablePositions ?? new List<Vector2Int>();
@@ -6594,6 +6762,17 @@ public class PathfindingPipelineTests
             return false;
 
         return true;
+    }
+
+    private bool CanBeMovedOnAt(Point point, Team forTeam, Guid entityId)
+    {
+        if (_walkablePositionsByEntityId[entityId].Any(point.Position.Equals))
+            return true;
+
+        if (HasHighGroundAt(point, entityId))
+            return true;
+
+        return point.Position.IsInBoundsOf(_entities[entityId].Position, _entities[entityId].UpperBounds) is false;
     }
 
     private bool HasHighGroundAt(Point point, Guid entityId)

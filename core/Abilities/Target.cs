@@ -149,11 +149,22 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         if (validationResult.IsValid is false)
             return;
 
-        foreach (var effect in effects)
-            effect.ExecuteLast();
+        _executing = focus;
+        try
+        {
+            foreach (var effect in effects)
+                effect.ExecuteLast();
+        }
+        finally
+        {
+            _executing = null;
+        }
 
         StartCooldown();
     }
+
+    /// <summary>The focus whose effects are running (its own effects destroying its target don't cancel it).</summary>
+    private TargetFocus? _executing;
 
     /// <summary>
     /// The effect chains of the ability on its targets (the tile first, then the entity).
@@ -168,6 +179,24 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
 
         foreach (var effectId in Blueprint.Effects)
             yield return new EffectChain(Services.Effects(), effectId, initialTargets, Owner.Player, Owner);
+    }
+
+    /// <summary>
+    /// An entity a focus targets was destroyed: the focus is cancelled (as its player would), so a looping ability (e.g.
+    /// a repair) doesn't go on with nothing to target, holding its owner's action. Not the focus whose own effects
+    /// destroyed it (it finishes its execution as usual).
+    /// </summary>
+    protected override void AttachOwn(GameNotifications notifications)
+        => notifications.Entities.EntityDestroyed += OnRegistryTargetDestroyed;
+
+    protected override void DetachOwn(GameNotifications notifications)
+        => notifications.Entities.EntityDestroyed -= OnRegistryTargetDestroyed;
+
+    private void OnRegistryTargetDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
+    {
+        foreach (var focus in FocusQueue.Where(focus => focus.TargetEntity == entity.InstanceId
+                                                        && ReferenceEquals(focus, _executing) is false).ToList())
+            CancelActivation(ToActivationRequest(focus, false));
     }
 
     public override TargetRequest ToActivationRequest(TargetFocus focus, bool forRequeue)

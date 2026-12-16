@@ -43,9 +43,14 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
   data; renaming a focus later needs an entry in `GameEventSerializer.LegacyNames`); the type in `Ability.Create` and
   `Actor.PopulateAbilities`; a `LocalPlayer` command using it (the UI calls that); the view
   `XxxNode : ActiveAbilityNode<XxxRequest, XxxFocus>` with `.tscn` and a case in `Abilities.OnAbilityAdded`.
+- Content that changes where units can move, pass or stand (a new kind of high ground, ascendable, gate, walkable
+  area, a unit size, terrain, anything about occupation): start in the pathfinding (`pathfinding/multipurpose`,
+  CLAUDE.md rule 8, architecture.md "Movement and occupation"), with tests in its own test project; then the core
+  (`GameMap`, `TileGrid`, `Movement`).
 - Rules that change shared state must flow through game events (use `/add-game-event` if a new event is needed) and
   be deterministic (`SharedRandom` only).
-- Follow CLAUDE.md conventions: C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,
+- Follow CLAUDE.md conventions (including its comment rules: summaries yes; no comments narrating how code works
+  or how it changed): C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,
   `ValidationResult` for failures, prefer plain C# classes for new logic. Rule logic configured by the new blueprint
   type goes into a core class implementing `IClassFromBlueprint<TBlueprint>`; the node implements
   `INodeFromBlueprint<TBlueprint>` and adapts it.
