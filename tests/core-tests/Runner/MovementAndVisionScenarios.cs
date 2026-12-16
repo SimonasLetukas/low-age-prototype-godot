@@ -259,6 +259,30 @@ public class MovementAndVisionScenarios
     }
 
     [Fact]
+    public void F9_EveryTeam_ShouldMove_AlsoWithMoreThanTwoTeams()
+    {
+        var third = CoreTestData.CreatePlayer(stableId: 2, FactionId.Revelators);
+        var session = new ScenarioBuilder(Content([Fighter]))
+            .WithPlayers(A, B, third)
+            .WithOptions(new GameOptions(UseLineOfSight: false))
+            .WithMap("""
+                .........
+                .00...11.
+                .........
+                ....2....
+                .........
+                """)
+            .Start();
+
+        foreach (var player in new[] { A, B, third })
+        {
+            var peer = session.Peer(player);
+            var fighter = Play.EntityOf<Unit>(peer, player, Fighter);
+            peer.Game.Movement.GetReach(fighter).Should().NotBeEmpty($"team {player.Team} can move like the others");
+        }
+    }
+
+    [Fact]
     public void F8_TheReach_ShouldBeWhereTheUnitCouldStandWithItsFullMovement_WhateverIsLeft()
     {
         var session = Scenario([Fighter]).WithMap("""

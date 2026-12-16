@@ -202,7 +202,8 @@ public static class GameplayTestBlueprint
         new Data.Build(Train, "Train", "", "", new MapShape(), true,
         [
             new Selection<EntityId>(Fighter, cost: [new Payment(Material, 6), new Payment(Weapons, 1)]),
-            new Selection<EntityId>(Archer, cost: [new Payment(Material, 2), new Payment(Essence, 60)])
+            new Selection<EntityId>(Archer, cost: [new Payment(Material, 2), new Payment(Essence, 60)]),
+            new Selection<EntityId>(Brute, cost: [new Payment(Material, 4)])
         ]),
         new Data.Research(Study, "Study", "", "",
         [

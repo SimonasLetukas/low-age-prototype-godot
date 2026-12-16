@@ -23,6 +23,7 @@ public class GameMap
 
     private readonly Blueprint _content;
     private readonly IGameOptions _options;
+    private readonly int _teams;
     private readonly HashSet<(Player Player, Structure Structure)> _seenStructures = [];
 
     /// <summary>
@@ -31,11 +32,13 @@ public class GameMap
     /// </summary>
     public bool HasSeen(Player player, Structure structure) => _seenStructures.Contains((player, structure));
 
-    public GameMap(Vector2Int size, Blueprint content, IGameOptions? options = null)
+    /// <param name="teams">The highest team number of the game's players: pathfinding supports teams 1 to it.</param>
+    public GameMap(Vector2Int size, Blueprint content, IGameOptions? options = null, int teams = 2)
     {
         Size = size;
         _content = content;
         _options = options ?? new GameOptions();
+        _teams = Math.Max(teams, 1);
         Grid = new TileGrid(size, content.Tiles);
 
         Pathfinding.PointAdded += OnPathfindingPointAdded;
@@ -81,7 +84,7 @@ public class GameMap
                 tile => tile.Terrain.ToIndex(),
                 tile => tile.MovementCost),
             MaxSizeForPathfinding = _content.Entities.Units.Max(x => x.Size),
-            MaxNumberOfTeams = 2, // TODO
+            MaxNumberOfTeams = _teams,
             DiagonalCost = MovementRules.DiagonalCost,
             DebugEnabled = false
         });
@@ -158,6 +161,21 @@ public class GameMap
         Pathfinding.UpdateAround(entityId);
 
         HighGroundUpdated(provider, false);
+    }
+
+    /// <summary>
+    /// Whether the unit can stand where it is (e.g. a unit being placed): its point is passable for its team and size,
+    /// and nothing on its footprint keeps it from standing there (see <see cref="IPathfinding.CanStandOn"/>).
+    /// </summary>
+    public bool CanStandWhereItIs(Unit unit)
+    {
+        if (Grid.GetHighestTile(unit.PrimaryPosition)?.Point is not { } tilePoint)
+            return false;
+
+        var team = unit.Player.Team;
+        var size = unit.Size.X;
+        return Pathfinding.CanStandOn(tilePoint, team, size, unit.InstanceId)
+               && Pathfinding.GetPointById(tilePoint.Id, team, size).IsImpassable is false;
     }
 
     /// <summary>

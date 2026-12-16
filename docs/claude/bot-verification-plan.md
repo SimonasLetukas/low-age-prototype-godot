@@ -264,23 +264,33 @@ extend in the order below.
   game 68 the drift ended in the crash. Fixed: the live delivery tells the game it replays a save
   (`GameEventQueue.ExpectSavedEvents`); the initiative queues of the live and the load replays are now identical, and
   game 68's save is a smoke test save (`bot-game-68.save`).
-- **A larger produced unit is placed over a structure** (the first run with random seeds, 2026-12-16: game
-  `842315898:358227729`; it was there before, hidden by the old `CanStandOn` known issue, which matched every unit
-  inside a structure). A Revelators Gorger (2×2) is placed at (3, 4) when produced, its tile at (4, 4) on a Depot
-  (1×1, no high ground): the placement was accepted (`EntityPlacedRequestEvent` → `EntityPlacedResponseEvent`) and
-  the occupation invariant fires right after it. **To investigate:** the placement validity of a produced unit's
-  footprint (which tiles it checks for occupants). Known issue in `BotGames` (only when first seen after a placement).
-- **A player's population stockpile goes below 0** (the first run with random seeds, 2026-12-16: game
-  `503919965:1204001424`, -1 population from turn 17 on, also before #118). It follows a Gorger's move and action end
-  (its Fanatic Detonation was refused that turn); population is a Revelators cost paid by each unit (a passive,
-  `ability-shared-revelators-population-cost`). **To investigate:** where population is given back or taken twice
-  (e.g. a unit destroyed while its cost is being paid). Known issue in `BotGames` (population only).
-- **A defeated player's stockpile differs between the game and its save replay** (a random bot run, 2026-12-16: game
-  `1675148732:1860171831`, also on `main` before AI milestones 4 and 5). Revelators lose (their Leader is killed,
-  `GameLostEvent`); right after, their melee weapons stockpile is 1 in the live game but 0 in the save's replay (seen
-  from either player). **To investigate:** what changes a defeated player's stockpile when the game is lost (e.g. the
-  storage of entities that leave with the defeat) and why loading differs. Known issue in `BotGames` (stockpile
-  differences in save replays only).
+- **Fixed (2026-12-16): a larger produced unit was placed over a structure** (the first run with random seeds:
+  game `842315898:358227729`; it was there before, hidden by the old `CanStandOn` known issue, which matched every
+  unit inside a structure). The Citadel promotes units onto its walkable tiles; a Revelators Gorger (2×2) placed there
+  covered a Depot next to it with another tile: the general placement rules only keep units off a unit's tiles, and a
+  unit had no rule for where it can stand. Fixed with the pathfinding's answer: a unit is placed only where it can
+  stand (`GameMap.CanStandWhereItIs`: its point is passable for its team and size, and `IPathfinding.CanStandOn`),
+  in the placement preview and in starting placement. Scenario `E10_AStructure_ShouldNotPlaceALargerUnit_…` (the
+  test hall trains a 2×2 brute now) fails without the fix.
+- **Fixed (2026-12-16): units of a third team couldn't move** (found while fixing the entry above). The map set up
+  the pathfinding for 2 teams (`MaxNumberOfTeams = 2 // TODO`), but the lobby gives every player a team of their own:
+  with 3 players (e.g. two humans and an AI seat, since AI milestone 3) team 3 had no pathfinding graph, so its units
+  had no moves or melee targets. The map now supports up to the players' highest team. Scenario
+  `F9_EveryTeam_ShouldMove_AlsoWithMoreThanTwoTeams` fails without the fix.
+- **Not a bug (2026-12-16): a player's population below 0** (the first run with random seeds: game
+  `503919965:1204001424`). Population has no bank: it is the sum of its incomes every turn (shacks and the Citadel
+  give, each Revelators unit takes 1), and the content defines what a deficit does (`negativeIncomeEffects`: every
+  unit takes double damage while there are more units than supported population). A shack destroyed under a full
+  population makes it -1, as designed. The bot check was wrong: a negative amount of a resource without a bank that
+  defines negative income effects is no finding (`BotChecks.CanBeInDeficit`, `BotChecksTests.APopulationDeficit_…`).
+- **Fixed (2026-12-16): a defeated player's stockpile differed between the game and its save replay** (a random bot
+  run: game `1675148732:1860171831`, also on `main`). A defeat destroys the player's entities, and the outcome
+  depends on the order (a unit's population cost updates the stockpile at once, applying the storage limits, the
+  storage providers' income doesn't): weapons were lost or kept depending on whether the units went after their
+  storage. The order was the entity registry's, which differs between peers and replays (a player's own entities are
+  added when placed, the others' when confirmed). Shrinking the game (373 commands to 17) and comparing the live game
+  with its replay event by event showed it. Fixed: a defeat destroys the entities by instance id
+  (`DefeatTests.GameLost_ShouldDestroyThePlayersEntities_InTheSameOrderOnEveryPeer_ByInstanceId` fails without it).
 - Loading a bot save in the game first found that map visuals never finished initializing on a map whose outside
   area isn't a multiple of 2000 tiles (`Tiles.IterateOutsideVisualInitialization` removed a whole chunk from a shorter
   list): fixed (2026-12-15).
@@ -294,8 +304,8 @@ extend in the order below.
 ## Later
 
 The verification steps agreed on 2026-12-15 are all done (see "Done"), and so are the fixes of the bugs they found (see
-"Found so far", 2026-12-16), and so are the AI player's milestones (below, 2026-12-16). Next: the bugs found along the
-way (three known issues in "Found so far"), then a real opponent (a later implementation plan).
+"Found so far", 2026-12-16), the AI player's milestones (below) and the bugs found along the way (2026-12-16). Next:
+a real opponent (a later implementation plan).
 
 ## AI player (investigation and plan, 2026-12-15)
 

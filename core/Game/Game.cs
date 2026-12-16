@@ -210,7 +210,7 @@ public class Game : IGameSession
     public GameMap CreateMap(LowAgeCommon.Vector2Int size, IMapView view)
     {
         MapSize = size;
-        Map = new GameMap(size, Content, Options);
+        Map = new GameMap(size, Content, Options, Players.Select(player => player.Team.Value).DefaultIfEmpty(1).Max());
         MapView = view;
         return Map;
     }

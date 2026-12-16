@@ -24,13 +24,18 @@ public sealed class Defeat(GameWorld world)
     /// <summary>Listens to the effect context's losses (once it exists).</summary>
     public void Listen(EffectContext effects) => effects.GameLost += OnGameLost;
 
-    /// <summary>The player is defeated and their entities are destroyed (in the registry's order).</summary>
+    /// <summary>
+    /// The player is defeated and their entities are destroyed, by instance id: an order every peer and every replay
+    /// shares (the registry's isn't: a player's own entities are added when placed, the others' when confirmed), and
+    /// the outcome can depend on it (e.g. weapons lost once their storage is gone).
+    /// </summary>
     public void Apply(GameLostEvent @event)
     {
         var player = world.PlayerOf(@event.PlayerStableId);
         _defeated.Add(player);
 
-        foreach (var entity in world.Entities.All.ToList().Where(entity => entity.Player.Equals(player)))
+        foreach (var entity in world.Entities.All.Where(entity => entity.Player.Equals(player))
+                     .OrderBy(entity => entity.InstanceId).ToList())
             entity.Destroy(null);
     }
 

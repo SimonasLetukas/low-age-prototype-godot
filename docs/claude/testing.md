@@ -83,7 +83,8 @@ the gameplay concepts the real content uses, so they prove mechanics without dep
   faith-like morale (+1 initiative).
 - Further entities: an archer (targeted damage: flat with a bonus against armoured, health-scaled, a special damage
   type, a crippling debuff), a brute (size 2, armoured and shielded, interception), a hall (multi-tile, walkable area,
-  production without an action or helpers: a fighter at once, an archer over turns), a tower (high ground with a closing
+  production without an action or helpers: a fighter at once, an archer over turns, a brute that never fits on its
+  one-column walkable area), a tower (high ground with a closing
   ascendable path), a mine (on a material tile, 3 turns, helper limit, income with a cost and diminishing return), a
   shrine (morale income, one per player), a marker (no build time, carries the dread aura) and a bomber (its action
   ends with a blast hurting every unit next to it, its own player's too).

@@ -76,19 +76,7 @@ public class BotGames(ITestOutputHelper output)
     private const int DeterminismSample = 20;
 
     /// <summary>Problems already recorded (bugs to fix later): reported, but not counted as new.</summary>
-    private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues =
-    [
-        new("a larger produced unit is placed over a structure (seen first on a placement)",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Occupation: a unit inside a structure"
-                       && problem.Where.Contains("(EntityPlacedResponseEvent)")),
-        new("a player's population stockpile goes below 0",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Resources: stockpile below 0" && problem.Detail.Contains("resource-population")),
-        new("a defeated player's stockpile differs between the game and its save replay",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "Save replay differs" && problem.Detail.Contains("/ Stockpile["))
-    ];
+    private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues = [];
 
     [Fact]
     public void Bots_ShouldPlayTheRealContent_WithoutNewProblems()

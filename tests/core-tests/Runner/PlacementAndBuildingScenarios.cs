@@ -369,6 +369,24 @@ public class PlacementAndBuildingScenarios
     }
 
     [Fact]
+    public void E10_AStructure_ShouldNotPlaceALargerUnit_WhereItsTilesCoverWhatItCantStandOn()
+    {
+        // The hall's walkable area is one column wide: a 2x2 unit on it always covers the hall's other tiles
+        var session = Scenario([Hall, Leader]).WithMap(Field).Start();
+        var peerA = session.Peer(A);
+        var train = (Build)Play.EntityOf<Structure>(peerA, A, Hall).GetAbility(Train)!;
+
+        var brute = peerA.LocalPlayer.BeginPlacement(train, Brute);
+        brute.PlacementArea.Should().NotBeEmpty();
+        brute.PlacementArea.Where(tile => brute.MoveTo(tile.Position)).Should()
+            .BeEmpty("a 2x2 unit on the walkable column covers the hall");
+        peerA.LocalPlayer.CancelPlacement(brute);
+
+        var fighter = peerA.LocalPlayer.BeginPlacement(train, Fighter);
+        fighter.PlacementArea.Should().Contain(tile => fighter.MoveTo(tile.Position), "a 1x1 unit fits on it");
+    }
+
+    [Fact]
     public void E4_E8_E9_AStructure_ShouldProduceAUnitOntoItsWalkableTiles_ThatIsCompleteAndActsInTheNextActionPhase()
     {
         var session = Scenario([Hall, Leader]).WithMap(Field).Start();
