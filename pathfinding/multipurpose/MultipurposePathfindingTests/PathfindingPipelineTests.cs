@@ -6409,6 +6409,64 @@ public class PathfindingPipelineTests
 
     #endregion Complex Scenarios: 8. Movement Near Terrain
 
+    #region Complex Scenarios: 10. Larger Footprints Partly On High Ground
+
+    // An outpost: a 1x1 structure whose only tile is an ascendable high ground. A larger unit may stand partly on it
+    // (its other tiles on the low ground around it), but not where those tiles cover something it can't move on.
+    // Scenario 10 in the sheet, rows 3-5 of the 10x10 map (legend above; _ is an empty tile):
+    //     A: setup     A: size 2    B: setup     B: size 1, team 2
+    //     0123456789   0123456789   0123456789   0123456789
+    //   3 __________   __________   ___xx_____   __________
+    //   4 ____/xx___   ____Xxx___   ___x/_____   ____X_____
+    //   5 _____xx___   _____xx___   __________   __________
+    // A: the outpost at (4, 4) and a 2x2 structure without high ground at (5, 4); a 2x2 unit can't stand on the
+    // outpost (its tiles would cover the structure), a 1x1 unit can. B: the outpost (team 2) at (4, 4) and a 2x2 unit
+    // of team 1 on the low ground at (3, 3), its tile at (4, 4) on the outpost; team 2 can't stand on the outpost.
+
+    private Guid Outpost(Vector2Int at, Team? team = null) => SetupAddingEntityInstance(at, Vector2Int.One, team, 
+        false, ascendablePositions: [new[] { at }], highGroundPositions: [at]);
+
+    private bool HighGroundIsAvailable(Vector2Int at, PathfindingSize size, Team? team = null) 
+        => GetAvailablePointsFor(size, team).Any(point => point.IsHighGround && point.Position.Equals(at));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Pathfinding_ShouldNotOfferHighGround_WhereALargerFootprintCoversAStructureWithoutHighGround(
+        bool outpostFirst)
+    {
+        var outpost = new Vector2Int(4, 4);
+        if (outpostFirst)
+        {
+            Outpost(outpost);
+            HighGroundIsAvailable(outpost, 2).Should().BeTrue("a 2x2 unit may stand partly on the outpost");
+        }
+
+        SetupAddingEntityInstance(new Vector2Int(5, 4), new Vector2Int(2, 2)); // no high ground
+        if (outpostFirst is false)
+            Outpost(outpost);
+
+        HighGroundIsAvailable(outpost, 2).Should()
+            .BeFalse("its tiles at (5, 4) and (5, 5) would be inside the structure next to the outpost");
+        HighGroundIsAvailable(outpost, 1).Should().BeTrue("a 1x1 unit fits on the outpost");
+    }
+
+    [Fact]
+    public void Pathfinding_ShouldNotOfferHighGround_WhereALowGroundUnitPartlyStandsOnIt()
+    {
+        var outpost = new Vector2Int(4, 4);
+        var owner = new Team(2);
+        Outpost(outpost, owner);
+        HighGroundIsAvailable(outpost, 1, owner).Should().BeTrue("its owner climbs it");
+
+        // A 2x2 unit of the other team stands on the low ground at (3, 3), its tile at (4, 4) on the outpost
+        SetupAddingEntityInstance(new Vector2Int(3, 3), new Vector2Int(2, 2), Team.Default, false);
+
+        HighGroundIsAvailable(outpost, 1, owner).Should().BeFalse("the enemy unit partly stands on it");
+    }
+
+    #endregion Complex Scenarios: 10. Larger Footprints Partly On High Ground
+
     #region Helpers
 
     private List<Point> GetAvailablePointsFor(PathfindingSize pathfindingSize,

@@ -776,12 +776,13 @@ namespace MultipurposePathfinding
                 .Where(position => position.IsInBoundsOf(Config.MapSize))
                 .ToList();
 
-            var highGroundPoints = new List<Point>();
-            if (entity.IsOnHighGround || item.HasHighGround || item.HasAscendableHighGround)
-                highGroundPoints = entityPositions
-                    .Where(position => Graph.ContainsMainPoint(position, true))
-                    .Select(position => Graph.GetMainPoint(position, true))
-                    .ToList();
+            // Also around an entity without high ground: a larger footprint from a nearby high ground point can
+            // reach its tiles (e.g. a 2x2 unit on a 1x1 outpost next to a structure), and a larger unit standing on
+            // the low ground can cover high ground with its other tiles
+            var highGroundPoints = entityPositions
+                .Where(position => Graph.ContainsMainPoint(position, true))
+                .Select(position => Graph.GetMainPoint(position, true))
+                .ToList();
 
             var lowGroundPoints = entityPositions
                 .Where(position => Graph.ContainsMainPoint(position, false))

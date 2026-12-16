@@ -12,7 +12,20 @@ Two test projects (xUnit 2, FluentAssertions 7, Moq, AutoFixture), split on 2026
   `CoreTestData` from the pure project. Output goes to `C:\Repos\.mono\xUnitTests\bin\Debug` (outside the repo); it can
   also run inside Godot (section 2).
 
-Pathfinding libraries have their own test projects under `pathfinding/`.
+Pathfinding libraries have their own test projects under `pathfinding/` (not part of the two above; run them whenever
+`pathfinding/` changes, and add or update their tests with the change; see architecture.md "Movement and
+occupation"):
+
+```powershell
+dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj   # 90 tests (2026-12-16)
+dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj                               # 41 tests
+```
+
+`PathfindingPipelineTests` holds the simple occupation scenarios and the complex scenarios (long stairs, gates,
+enclosed base, diagonals, complex stairs, changes over time, entities on high ground, movement near terrain, larger
+footprints partly on high ground), each drawn as 10×10 grids in a Google Sheet (link and legend at the top of the
+complex scenarios). The user keeps the sheet: Claude reads it (CSV export of the values) and, for a new or changed
+scenario, draws the grids in the test's comments and hands the user a CSV block in the sheet's layout.
 
 ### 1. Pure .NET tests (default, fast)
 

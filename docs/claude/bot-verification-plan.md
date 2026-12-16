@@ -172,10 +172,16 @@ extend in the order below.
   one) is intended: otherwise larger units would be at a big disadvantage, since enemies could easily hold such
   positions; standing partly on a pure high ground (without an ascendable) is not allowed (the user, 2026-12-15). The
   bug is the overlap with the Battery Core, a low ground entity providing no high ground: the pathfinding offered the
-  point, and `Movement.CanStandOn` skipped covered tiles without a high ground tile at a high ground point. Fixed:
-  `CanStandOn` checks the tiles the unit would occupy, like `TileGrid.GetOccupiedTiles` (on high ground the highest at
-  each position, so the low ground where there is none). `MovementTests.ALargerUnit_ShouldNotStandOnHighGround_…`
-  fails without the fix.
+  point, and `Movement.CanStandOn` skipped covered tiles without a high ground tile at a high ground point. Fixed in
+  the pathfinding first (the user, 2026-12-16: movement and occupation are the pathfinding's, look there first): its
+  occupation step only checked the high ground points around entities with high ground of their own, so a footprint
+  from a nearby high ground point never met a structure without any (nor did an enemy's high ground point meet a
+  larger unit standing partly on it); it checks them around every entity now
+  (`PathfindingPipelineTests`, complex scenario 10, both fail without the fix). In the core, `CanStandOn` checks the
+  tiles the unit would occupy (on high ground the highest at each position, so the low ground where there is none),
+  for what the pathfinding lets it pass but not stop on: an ally there
+  (`MovementTests.ALargerUnit_ShouldNotStandOnHighGround_WhereItsOtherTilesCoverAnAllyOnTheLowGround`, fails without
+  the fix).
 - **Fixed (2026-12-16): a larger unit stepping off high ground overlapped an ally or a structure on the low ground** (300 bot games,
   2026-12-15: game 10005, the Leader stepped down from an Outpost onto a Slave; game 68, the Leader stepped down and
   kept covering the Outpost's tile). Cause: `Movement.CanStandOn` skips every covered tile the moving unit itself
@@ -183,7 +189,12 @@ extend in the order below.
   there on the low ground is never checked; coming down from high ground, its footprint there includes low ground tiles
   with other entities. Fixed: it only ignores the moving unit itself among each tile's occupants.
   `MovementTests.ALargerUnit_SteppingOffHighGround_…` fails without the fix. With both fixed, 300 bot games found no
-  problem at all.
+  problem at all. **Open question (for the user):** the pathfinding lets a larger unit on the low ground stand partly
+  on an ascendable high ground (the mirror of the case above, which is intended), but the core's occupation has it
+  occupy the low tiles there (a unit occupies the highest tiles only when it is on high ground), so `CanStandOn`
+  refuses it where a structure provides that high ground (game 68: the Leader stepping down, one tile still on the
+  Outpost). Allowing it needs the core to follow the pathfinding: such a unit occupies the high ground tile, and
+  drops (with fall damage?) when that high ground goes.
 - **Fixed (2026-12-16): a looping targeted ability stayed queued on a target that is gone** (the references
   invariant, 300 bot games, 2026-12-15: 139 games, e.g. game 4, a Slave's Repair queued on a structure destroyed by an attack). Slave's Repair
   and Manual Labour are `Target` abilities that loop; a looping focus is requeued at the end of each action phase

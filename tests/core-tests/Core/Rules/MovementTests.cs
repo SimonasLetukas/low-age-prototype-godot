@@ -62,16 +62,19 @@ public class MovementTests : GameTestBed
         Sut.Movement.GetReach(unit).Select(point => point.Position).Should().BeEquivalentTo(reach);
     }
 
+    // The pathfinding decides where a unit can move (structures and enemies block it, see its tests); a unit can
+    // pass through allies but not stop on them, which is what Movement.CanStandOn adds
+
     [Fact]
-    public void ALargerUnit_ShouldNotStandOnHighGround_WhereItsOtherTilesCoverAStructureWithoutHighGround()
+    public void ALargerUnit_ShouldNotStandOnHighGround_WhereItsOtherTilesCoverAnAllyOnTheLowGround()
     {
         var outpost = Outpost(at: new Vector2Int(1, 0));
-        ReadyActor(Big, CoreTestData.Uee, at: new Vector2Int(2, 0)); // low ground only, no high ground
+        PlacedUnit(CoreTestData.Uee, at: new Vector2Int(2, 1));
         var unit = LargeUnit(at: new Vector2Int(5, 5));
         var onOutpost = Sut.Map!.Grid.GetTile(outpost.PrimaryPosition, true)!.Point;
 
         Sut.Movement.CanStandOn(unit, onOutpost).Should()
-            .BeFalse("its other tiles at (2, 0) and (2, 1) are inside the structure, which gives no high ground there");
+            .BeFalse("its tile at (2, 1), on the low ground next to the outpost, is the ally's");
     }
 
     [Fact]

@@ -47,9 +47,12 @@ public sealed class Movement
 
     /// <summary>
     /// Whether the unit can stand on the point: on each tile it would cover, nothing else standing there blocks it.
-    /// The tiles are those it would occupy (see <see cref="TileGrid.GetOccupiedTiles"/>): on high ground the highest
-    /// at each position, so where a larger unit's other positions have no high ground it covers the low ground there
-    /// (and whatever stands on it); the unit itself, wherever it stands now, doesn't block it.
+    /// The pathfinding already leaves out where the unit can't move (terrain, structures, enemies, also under a larger
+    /// footprint); this adds what it may pass but not stop on: allies, and a structure's tiles that a unit on the low
+    /// ground would cover with high ground above them (the pathfinding lets a larger unit stand partly on an
+    /// ascendable high ground, but on the low ground the unit occupies the low tiles, see
+    /// <see cref="TileGrid.GetOccupiedTiles"/>). The tiles are those it would occupy: on high ground the highest at
+    /// each position (the low ground where there is none); the unit itself, wherever it stands now, doesn't block it.
     /// </summary>
     public bool CanStandOn(Unit unit, MultipurposePathfinding.Point point)
     {

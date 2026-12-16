@@ -162,6 +162,33 @@ initiative queue is built; and with an empty queue (or turn 0) the action phase'
 resources, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
 through the core domain events (UI looks them up with `GetGameContext()`) and `ClientState`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
 
+## Movement and occupation (`pathfinding/multipurpose` first)
+
+Where a unit can move or pass and what blocks it is decided by the pathfinding library `MultipurposePathfinding`
+(`pathfinding/multipurpose`, pure .NET, on `DijkstraMap`): one graph per team and per unit size (MxM), points on the
+low ground and on high ground, terrain weights, occupation (entities given with their own rules:
+`PathfindingEntity.CanBeMovedThroughAt` / `AllowsConnectionBetweenPoints`), high ground and ascendables (paths up,
+closable like gates), and diagonals. A point is passable for size s when its s×s footprint (the highest point at each
+position) is passable for every entity nearby and its heights connect smoothly; so a larger unit may stand partly on
+an ascendable high ground (the user, 2026-12-15), and a footprint from a high ground point reaches the low ground
+tiles around it (`RunOccupationCalculation` checks the high ground points around every entity, since 2026-12-16).
+
+The core wraps it: `GameMap` (`core/Map`) feeds it the entities (`AddOccupation` / `RemoveOccupation`, high ground and
+ascendables from `HighGroundProvider` behaviours) and puts its points onto the `TileGrid` tiles; `TileGrid` keeps each
+tile's occupants (`GetOccupiedTiles`: a unit on high ground occupies the highest tile at each of its positions, any
+other entity the low ground ones); `Movement` (`core/Game/Rules`) asks it for the reachable points
+(`GetAvailableMoves`) and keeps those the unit can stop on (`CanStandOn`): the pathfinding lets a unit pass through
+allies, and only the core knows it can't stop on one (also: a unit on the low ground doesn't stand partly on a
+structure's high ground, since it occupies the low tiles there; open question in bot-verification-plan.md).
+
+**For any change or bug about movement, occupation, unit size or high ground, look at the pathfinding first**: fix it
+there, with a test in `MultipurposePathfindingTests` (`PathfindingPipelineTests`), and only then see what the core
+still needs. Its complex scenarios are drawn in a Google Sheet (link in `PathfindingPipelineTests`, legend in the
+file and in the sheet's Legend tab): Claude can read it (shared by link; values through
+`.../export?format=csv&gid=0`, colours only in the browser) but doesn't edit it (no Sheets connector; the drawings
+rely on fill colours); for a new or changed scenario, draw its grids in the test (legend symbols) and give the user a
+CSV block in the sheet's layout to paste and colour.
+
 ## Layering: refactor toward an engine-independent core (in progress)
 
 Goal (agreed 2026-12-06): all game rules and state in plain .NET (`core/`, project `LowAgeCore`, no Godot reference),

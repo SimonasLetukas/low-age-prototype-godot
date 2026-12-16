@@ -14,9 +14,15 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    new ones in touched code.
 3. Pure .NET tests (no game build; test classes run in parallel):
    `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo`
-   Baseline (2026-12-15): 490 passed, 0 failed, about 5 minutes (most of it the `BotGames`: 3 groups × 100 bot games
-   on the real content; run it in the background). Any failure is new — investigate. If pathfinding changed, also run
-   the tests under `pathfinding/**/**Tests`.
+   Baseline (2026-12-16): 527 passed, 0 failed, about 6 minutes (most of it the `BotGames`: 3 groups × 100 bot games
+   on the real content; run it in the background). Any failure is new — investigate.
+   **If anything under `pathfinding/` changed** (or a movement/occupation/high ground fix touched it), run its test
+   projects too and report their counts — a change there needs new or updated tests in them:
+   `dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj -nologo`
+   (baseline 2026-12-16: 90 passed) and `dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj
+   -nologo` (41 passed). If a complex scenario of `PathfindingPipelineTests` was added or changed, tell the user the
+   Google Sheet needs it (Claude doesn't edit the sheet): give them the scenario's grids as a CSV block in the sheet's
+   layout (see testing.md, the pathfinding test projects).
    This includes the **headless runner scenarios** (whole games of every peer without Godot, with the consistency
    check): report them on their own with
    `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo --filter "FullyQualifiedName~LowAgeTests.Runner"` (a
@@ -26,7 +32,7 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    known issues and the groups (games ending, average turns) for anything the change made worse, and report what you
    found.
    Engine-layer tests (app/): `dotnet test tests/LowAgeTests.csproj -nologo --filter "FullyQualifiedName!~MyTest"`
-   (baseline 2026-12-15: 62 passed).
+   (baseline 2026-12-16: 64 passed).
 4. Godot-hosted tests (the engine-layer project inside Godot; if you touched app/ code those tests cover):
    ```powershell
    dotnet build tests/LowAgeTests.csproj -nologo -v q
