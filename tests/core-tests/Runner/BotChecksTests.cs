@@ -67,6 +67,22 @@ public class BotChecksTests
     }
 
     [Fact]
+    public void APopulationDeficit_ShouldNotBeFound_ButAnyOtherStockpileBelowZeroShould()
+    {
+        var revelators = CoreTestData.Revelators;
+        var session = new ScenarioBuilder(RealContent.Blueprint).WithPlayers(revelators, CoreTestData.Uee).Start();
+        var game = session.Peer(revelators).Game;
+
+        game.Resources.RequestGain(revelators,
+            [new Payment(ResourceId.Population, -3), new Payment(ResourceId.Scraps, -500)]);
+
+        BotChecks.Check(game).Where(finding => finding.Kind == "Resources: stockpile below 0")
+            .Should().ContainSingle("more units than supported population is a deficit the content defines (they take "
+                                    + "double damage)")
+            .Which.Detail.Should().Contain(ResourceId.Scraps.ToString());
+    }
+
+    [Fact]
     public void BrokenReferencesAbilitiesAndBehaviours_ShouldEachBeFound()
     {
         var session = Start();

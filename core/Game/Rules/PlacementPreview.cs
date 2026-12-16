@@ -50,9 +50,9 @@ public sealed class PlacementPreview
 
     /// <summary>
     /// Whether it can be placed where it stands: on visible tiles inside the placement area, without units, as its
-    /// buildables allow.
+    /// buildables allow, and a unit where it can stand (<see cref="GameMap.CanStandWhereItIs"/>).
     /// </summary>
     public bool DetermineValidity() => Entity.DeterminePlacementValidity(
         _world.RequiredMap.Grid.GetHighestTiles(Entity.OccupyingPositions), _placementArea.Contains, true,
-        _world.Resources, _world.Research, _world.Content);
+        _world.Resources, _world.Research, _world.Content, _world.RequiredMap.CanStandWhereItIs);
 }

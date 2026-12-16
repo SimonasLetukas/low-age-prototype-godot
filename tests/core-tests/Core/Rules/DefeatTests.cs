@@ -27,6 +27,27 @@ public class DefeatTests : GameTestBed
     }
 
     [Fact]
+    public void GameLost_ShouldDestroyThePlayersEntities_InTheSameOrderOnEveryPeer_ByInstanceId()
+    {
+        var ids = new[] { Guid.Parse("33333333-0000-0000-0000-000000000000"),
+            Guid.Parse("11111111-0000-0000-0000-000000000000"), Guid.Parse("22222222-0000-0000-0000-000000000000") };
+        foreach (var (id, index) in ids.Select((id, index) => (id, index))) // created in another order than by id
+        {
+            var unit = (LowAgeCore.Unit)Sut.Entities.Create(Plain, CoreTestData.Revelators, id);
+            unit.ForceCandidate(new Vector2Int(index, 0), 1);
+            unit.TryPlace();
+        }
+
+        var destroyed = new List<Guid>();
+        Sut.Entities.EntityDestroyed += (entity, _, _) => destroyed.Add(entity.InstanceId);
+
+        Sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, Host);
+
+        destroyed.Should().Equal(ids.Order(), "the registry's order differs between peers (own entities are added "
+                                              + "when placed, the others' when confirmed)");
+    }
+
+    [Fact]
     public void Requests_ShouldNotBeSent_WhileASaveLoads()
     {
         var requested = new List<IGameEvent>();

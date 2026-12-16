@@ -221,14 +221,18 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
 
     /// <summary>
     /// Decides whether the entity can be placed where it is, on the given (highest) tiles it would occupy (see
-    /// <see cref="PlacementRules.IsValid"/>; there is no placement area to stay in when it can go anywhere).
+    /// <see cref="PlacementRules.IsValid"/>; there is no placement area to stay in when it can go anywhere), and, for a
+    /// unit, whether it can stand there.
     /// </summary>
+    /// <param name="unitCanStand">Whether a unit can stand where it is (none: not checked).</param>
     public bool DeterminePlacementValidity(IList<Tile?> tiles, Func<Tile, bool>? isInPlacementArea, 
-        bool requiresVision, IResourceService resources, IResearchService research, Blueprint content)
+        bool requiresVision, IResourceService resources, IResearchService research, Blueprint content,
+        Func<Unit, bool>? unitCanStand = null)
     {
         isInPlacementArea = CanBePlacedOnTheWholeMap ? null : isInPlacementArea;
         Lifecycle.SetPlacementValidity(PlacementRules.IsValid(this, tiles, isInPlacementArea, requiresVision,
-            resources, research, content));
+                                           resources, research, content)
+                                       && (this is not Unit unit || unitCanStand?.Invoke(unit) is not false));
         return Lifecycle.CanBePlaced;
     }
 

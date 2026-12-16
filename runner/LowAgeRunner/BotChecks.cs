@@ -52,13 +52,22 @@ public sealed class BotChecks(Game game)
         .Concat(GameOver(applied))
         .ToList();
 
+    /// <summary>
+    /// A resource without a bank that says what a negative amount does (e.g. population: more units than supported
+    /// population, so they take double damage) is a balance of its incomes, which can be in deficit.
+    /// </summary>
+    private static bool CanBeInDeficit(Game game, Data.ResourceId resourceId)
+        => game.Content.Resources.FirstOrDefault(resource => resource.Id.Equals(resourceId)) is
+            { HasBank: false, NegativeIncomeEffects.Count: > 0 };
+
     private static IEnumerable<BotFinding> Resources(Game game)
     {
         // A defeated player's stockpile stays as it was while their storage is gone with their entities: not checked
         foreach (var player in game.Players.Where(player => game.Defeat.IsDefeated(player) is false))
         {
             var stockpile = game.Resources.GetCurrentPlayerStockpile(player);
-            foreach (var payment in stockpile.Where(payment => payment.Amount < 0))
+            foreach (var payment in stockpile.Where(payment => payment.Amount < 0
+                                                               && CanBeInDeficit(game, payment.Resource) is false))
                 yield return new BotFinding("Resources: stockpile below 0", $"player {player.StableId}",
                     $"{player.StableId}/{payment.Resource}",
                     $"player {player.StableId} has {payment.Amount} {payment.Resource} (must be ≥ 0)");
