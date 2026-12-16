@@ -8,7 +8,7 @@ namespace LowAgeCore;
 /// them apply the same game events. The game composes its state and rule components (<c>core/Game/Rules</c>: each
 /// owns one area of the rules), dispatches game events to them (<see cref="Apply"/>) and sends this peer's requests
 /// (<see cref="EventRequested"/>); <see cref="LocalPlayer"/> is what this peer's player can do. See
-/// docs/claude/core-entity-model.md.
+/// docs/claude/architecture.md, layering.
 /// </summary>
 public class Game : IGameSession
 {

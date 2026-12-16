@@ -24,7 +24,7 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// Not checked on purpose: a behaviour applied by an entity that is gone (its effect chain's origin) can outlive it
 /// (e.g. damage over time), so behaviour origins are no reference that must stay in the game.
 /// </para>
-/// See docs/claude/bot-verification-plan.md.
+/// See docs/claude/testing.md, bot games.
 /// </summary>
 public sealed class BotChecks(Game game)
 {

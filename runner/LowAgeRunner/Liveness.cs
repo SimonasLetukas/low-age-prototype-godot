@@ -18,7 +18,7 @@ namespace LowAgeRunner;
 /// It also measures each turn (events, the event types that dominate, how long it took) for the report's slowest and
 /// busiest turns; timing is reported, not checked, since parallel games make it vary.
 /// </para>
-/// See docs/claude/bot-verification-plan.md.
+/// See docs/claude/testing.md, bot games.
 /// </summary>
 public sealed class Liveness(IReadOnlyList<int> players, Func<IReadOnlyList<IGameEvent>> log,
     int maximumEventsPerTurn = Liveness.DefaultMaximumEventsPerTurn)

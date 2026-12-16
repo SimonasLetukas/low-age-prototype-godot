@@ -31,7 +31,7 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
 4. Reference the ability from the actor's `abilities:` list.
 5. `dotnet run --project data/generator/LowAgeDataGenerator.csproj` → `data/data.json` updated; review the JSON diff is what you expect.
 
-## 2. Runtime (`app/shared/game/...`)
+## 2. Runtime (core rules, then views in `app/shared/game`)
 
 - New effect type: core `Xxx : Effect` (`core/Effects`, named after its blueprint) + case in
   `EffectChain.CreateEffect`; operations on entities go through `IEffectHost` (core `EffectHost`).
@@ -49,11 +49,9 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
   (`GameMap`, `TileGrid`, `Movement`).
 - Rules that change shared state must flow through game events (use `/add-game-event` if a new event is needed) and
   be deterministic (`SharedRandom` only).
-- Follow CLAUDE.md conventions (including its comment rules: summaries yes; no comments narrating how code works
-  or how it changed): C# events (no signals), unsubscribe in `_ExitTree`, `Log.*` with debug guards,
-  `ValidationResult` for failures, prefer plain C# classes for new logic. Rule logic configured by the new blueprint
-  type goes into a core class implementing `IClassFromBlueprint<TBlueprint>`; the node implements
-  `INodeFromBlueprint<TBlueprint>` and adapts it.
+- Follow CLAUDE.md's conventions (comment rules included); rule logic configured by the new blueprint type goes
+  into a core class implementing `IClassFromBlueprint<TBlueprint>`, its view node implements
+  `INodeFromBlueprint<TBlueprint>`.
 - Consider: actor destroyed mid-execution, ability disabled (silence), requeue across phases, cancel/refund paths,
   save/load replay, both players' clients executing the same thing.
 
@@ -68,24 +66,15 @@ Ability buttons, info display (`InfoDisplay`, `AbilitySubtitle`), behaviour boxe
 
 ## 5. Verify and hand over
 
-Run `/verify`. Then give the user a **manual verification script**: faction & units to pick (lobby / DebugQuickStart),
-how to get the unit (build/produce/research steps & resources), exact clicks, expected visuals/numbers/log lines,
-edge cases to try (dies mid-ability, silenced, end turn, save & reload, second client sees the same result).
-Propose a commit message in the repo's style (`Implemented X's Y ability; ...`) on a feature branch.
-
-Before opening the PR, run the **scenario coverage check** (CLAUDE.md "Definition of done", step 5): find the runner
-scenario covering each manual step, and note whether its rule could move further into the core. **Turn the coverable
-steps into runner scenarios** (`tests/core-tests/Runner`, see testing.md "Scenario sections and names"): add the new
-concept to the gameplay test blueprint (`GameplayTestBlueprint`: a generalized version of the content, not a copy of
-its numbers) and play the step on every peer — e.g. "the other client sees the same result" is the session's
-consistency check. **For steps the runner cannot play yet, migrate first:** find the game logic behind the step that
-still lives in Godot nodes (rules, not drawing or input) and move it to the core whenever possible (behaviour-preserving:
-scenarios and bot games passing), then write the scenario. If the migration is too big for this PR, say so in the PR
-as a follow-up. Only true UI (what the player sees or clicks) stays a manual step.
-
-**Bot upkeep** (CLAUDE.md, definition of done, step 6): new content of an existing type needs nothing (the bot games
-play the real `data.json`), but a new ability type or player command needs a case in `RandomBot.Use` /
-`RandomBot.Act` (`ai/LowAgeAI`, and a `BotWeights` probability) and its contract in `CommandContracts`, and new state
-that must stay consistent may need a `BotChecks` invariant. After `/verify`, read the bot games' `report.md`: a new
-ability that crashes, desyncs, breaks an invariant or a command contract in real games shows up there (and its
-"Checks run" section shows whether the bots exercised it).
+Run `/verify`, then finish by CLAUDE.md's definition of done:
+- the **manual verification script** for the user: faction and units to pick (lobby / DebugQuickStart), how to get
+  the unit (build, produce, research steps and resources), exact clicks, expected visuals, numbers and log lines, edge
+  cases (dies mid-ability, silenced, end turn, save and reload, a second client sees the same result);
+- the **scenario coverage check**: each coverable step becomes a runner scenario, with the new concept added to the
+  gameplay test blueprint (generalized, not the real numbers) and played on every peer ("the other client sees the
+  same result" is the session's consistency check); logic a step needs that still sits in nodes moves to the core
+  first;
+- **bot upkeep**: new content of an existing type needs nothing (the bot games play the real `data.json`); a new
+  ability type or player command does. In the bot games' `report.md`, a new ability that crashes, desyncs or breaks a
+  check shows up, and "Checks run" shows whether the bots exercised it;
+- commit (`Implemented X's Y ability; ...`) on a feature branch, push and open the PR.

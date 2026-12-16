@@ -3,7 +3,7 @@
     <!--
         The AI player: a seat played by the computer (its own core game for its perspective and a controller issuing
         the commands a human could), deciding like the random bot. Plain .NET on the core only, so the headless
-        runner's bot games test exactly the AI that plays in the game. See docs/claude/bot-verification-plan.md.
+        runner's bot games test exactly the AI that plays in the game. See docs/claude/architecture.md, AI player.
     -->
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>

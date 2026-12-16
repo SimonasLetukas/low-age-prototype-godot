@@ -21,7 +21,7 @@ namespace LowAgeRunner;
 /// <item>cancelling a candidate refunds what placing it paid and the builder's action; stopping a build empties the
 /// ability's queue and gives the action back.</item>
 /// </list>
-/// See docs/claude/bot-verification-plan.md.
+/// See docs/claude/testing.md, bot games.
 /// </summary>
 public sealed class CommandContracts
 {

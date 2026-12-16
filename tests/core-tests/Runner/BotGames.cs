@@ -19,7 +19,7 @@ namespace LowAgeTests.Runner;
 /// run takes about 3 minutes. Settings (environment variables): <c>LOWAGE_BOT_GROUPS</c>,
 /// <c>LOWAGE_BOT_GAMES_PER_GROUP</c>, <c>LOWAGE_BOT_MINUTES</c> (0: every game), <c>LOWAGE_BOT_SEEDS</c> (only those
 /// games), <c>LOWAGE_BOT_FIXED</c> (the same games every run). tools/bot-soak/Invoke-BotSoak.ps1 runs longer ones. See
-/// docs/claude/bot-verification-plan.md.
+/// docs/claude/testing.md, bot games.
 /// </summary>
 public class BotGames(ITestOutputHelper output)
 {

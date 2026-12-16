@@ -1,7 +1,8 @@
 # Gameplay systems (rules engine)
 
 Content is defined as data (`data/Domain` types + `data/Collections` instances → `data.json`). At runtime each data
-*type* has a C# implementation in `app/shared/game`. The vocabulary below matches both sides.
+*type* has a core class (`core/`) of the same name, and a view node in `app/shared/game` where it shows. The
+vocabulary below matches both sides.
 
 ## Entities
 
@@ -14,8 +15,9 @@ children `Abilities` and `Behaviours` containers, `ActionEconomy` (pure class: m
 per phase) and `StatBlock` (core `ActorStats`: core `CombatStat`s and `AttackStat`s with base values plus
 temporary modifications, and the vitals rules — healing, shields-then-health damage, armour, attack bonus damage, vitals
 while being built; the damage pipeline is core (`Actor`), notifications are `EntityRegistry` events, and `ActorNode` keeps the
-health bars and views). Structures can be multi-tile and
-rotatable. `Entities` (client map) owns all entities, creation, selection and turns ability requests into game events.
+health bars and views). Structures can be multi-tile and rotatable. The core `EntityRegistry` holds all entities;
+`Entities` (client map) creates their views and handles selection; the player's commands go through
+`Game.LocalPlayer`.
 
 ## Abilities (`app/shared/game/abilities`)
 
@@ -139,19 +141,16 @@ placement validation, the description text and the `Updated`/`Completed` events.
   via `Context.Research`.
 - Map/tiles: `ClientMap`, `Tiles` (`TileInstance` implements `ITargetable`), multi-level (high ground / ascendables),
   `pathfinding/` libraries, fog of war via shadowcasting.
-- High ground and larger units (agreed with the user, 2026-12-15): Larger units (size 2+) may stand **partly** on an *ascendable* high ground (e.g. an Outpost's), with the rest of
-  their tiles on the low ground around it, on purpose: otherwise enemies could easily hold such positions against them.
-  On a *pure* high ground (one without an ascendable) they must stand fully on it. The tiles they cover on the low ground
-  must still be free (no structure that doesn't let them stand there); that part is a known bug to fix (see
-  `bot-verification-plan.md`, "Found so far").
+- High ground and larger units: a larger unit may stand partly on an ascendable high ground (from either level) and
+  then reaches entities on both; on a high ground without an ascendable it must stand fully on it. The pathfinding
+  decides (architecture.md, "Movement and occupation", also for the open question of a larger unit's elevation).
 
-## Known gaps and decided rules (found by the headless runner, 2026-12)
+## Known gaps and decided rules
 
 Not implemented yet (content or rules to add when needed):
 - **Collision effects** (`HighGround.OnCollisionEffects`, by default the shared high ground search) are never run, so
   units on high ground don't get the High Ground Buff (+1 ranged distance and vision).
-- **Entity conditions** (`EntityCondition`) aren't evaluated by `ValidationHandler` (they fail as an unknown
-  condition), e.g. the Ballista's "placed onto a Watchtower or Bastion" never passes.
+- **Entity conditions** aren't evaluated (see "Logic" above).
 - **A selection without any cost can't be built**: an entity without a cost has no build progress, and the build
   ability refuses it ("This entity cannot be built!"). No real selection is free; an entity with only a consumable
   cost completes at once.
@@ -160,13 +159,20 @@ Not implemented yet (content or rules to add when needed):
 - **"Already working on this"** can't show for builders whose build takes their action: the action check runs first
   ("Ability action is not available.").
 - **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
-- Large units and high ground: see `bot-verification-plan.md`, "Found so far" (bugs to fix).
 
 Decided (by the user):
-- Starting entities grow around their start area and may reach past it (2026-12-12).
+- Starting entities grow around their start area and may reach past it.
 - Two players' starting entities claiming the same tiles are both cancelled, like any conflicting candidates; real
-  maps keep start areas apart (2026-12-12).
+  maps keep start areas apart.
 - An actor working on an action-taking planning ability sits out that turn's action phase (as designed).
+- Melee needs a path to its target, also for a distance over 1 (through what its team can pass); only ranged attacks
+  ignore paths. A unit on high ground without a path down can't melee the low ground next to it
+  (architecture.md, "Movement and occupation").
+- Population is a balance, not a stock: the sum of its incomes every turn (shacks and the Citadel give, every
+  Revelators unit takes 1); a deficit (more units than supported population) makes the units take double damage.
+- A player who loses loses all their entities, destroyed in the same order on every peer (by instance id).
+- Open: when a storage structure is destroyed in a running game, should the stockpile above the remaining storage be
+  lost? (Today it stays.)
 
 ## Typical "add content" outcomes
 

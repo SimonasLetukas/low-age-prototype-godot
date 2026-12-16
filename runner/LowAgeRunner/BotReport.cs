@@ -9,7 +9,7 @@ namespace LowAgeRunner;
 /// they point to), the games with problems and the problems by kind, each with its first occurrence in detail (what
 /// led there, and how to reproduce it). A problem repeated on the same subject in a game is counted, not listed again.
 /// Problems that match a <see cref="KnownIssue"/> are listed apart and don't count as new. Files (e.g. a game's save)
-/// are written next to the report. See docs/claude/bot-verification-plan.md.
+/// are written next to the report. See docs/claude/testing.md, bot games.
 /// </summary>
 public sealed class BotReport(string title, string content, IReadOnlyList<BotReport.KnownIssue>? knownIssues = null)
 {
@@ -55,7 +55,7 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
     /// <summary>
     /// A problem already recorded (e.g. a bug to fix later): problems it matches are reported as known, not as new.
     /// </summary>
-    /// <param name="Reference">Where it is recorded, e.g. "bot-verification-plan.md, Found so far".</param>
+    /// <param name="Reference">Where it is recorded, e.g. "testing.md, Known issues".</param>
     public sealed record KnownIssue(string Description, string Reference, Func<Problem, bool> Matches);
 
     /// <summary>One problem, where it first appeared and how often.</summary>
