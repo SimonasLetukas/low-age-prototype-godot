@@ -114,16 +114,16 @@ public partial class ClientLobby : Lobby
         if (save is null)
             return;
         
-        OnPlayerSaveAdded(save);
+        OnPlayerSaveAdded(save, path.GetFile().GetBaseName());
     }
     
     /// <summary>
     /// Callback from the server for each client to add the saved game
     /// </summary>
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true)]
-    protected override void UpdateSaveAdded(string savePayload)
+    protected override void UpdateSaveAdded(string savePayload, string name)
     {
-        base.UpdateSaveAdded(savePayload);
+        base.UpdateSaveAdded(savePayload, name);
         Log.Info(nameof(ClientLobby), nameof(UpdateSaveAdded), string.Empty);
 
         var save = ContentData.Instance.Save;
@@ -178,7 +178,8 @@ public partial class ClientLobby : Lobby
 
     private void UpdateLoadSaveUi(Save save)
     {
-        _loadSaveLabel.Text = $"Loaded ({save.SavedAtUtc.ToLocalTime():g}): {save.GameId}";
+        _loadSaveLabel.Text = $"Loaded: {ContentData.Instance.SaveName ?? save.GameId.ToString()}"
+                              + (ContentData.Instance.SaveIsFromAnotherVersion ? " (another version)" : "");
         _loadSaveButton.Visible = false;
         
         Callable.From(UpdateButtons).CallDeferred();

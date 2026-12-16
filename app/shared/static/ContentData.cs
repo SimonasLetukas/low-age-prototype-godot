@@ -17,6 +17,18 @@ public partial class ContentData : Node
     public Blueprint Blueprint { get; private set; } = null!;
     public string BlueprintHash { get; private set; } = null!;
     public Save? Save { get; private set; }
+
+    /// <summary>
+    /// The name of the loaded save's file (without its folder and extension), as the player who loaded it chose.
+    /// </summary>
+    public string? SaveName { get; private set; }
+
+    /// <summary>
+    /// Whether the loaded save was made with another game version or other content (it may replay differently).
+    /// </summary>
+    public bool SaveIsFromAnotherVersion => Save is not null
+                                            && (Save.GameVersion != Save.CurrentGameVersion
+                                                || Save.DataHash != BlueprintHash);
     
     private const string DataBlueprintLocation = "res://data/data.json";
 
@@ -33,6 +45,7 @@ public partial class ContentData : Node
         Blueprint = null!;
         BlueprintHash = null!;
         Save = null;
+        SaveName = null;
     }
     
     public void ReadBlueprint() 
@@ -60,9 +73,10 @@ public partial class ContentData : Node
                ?? Blueprint.Entities.Doodads.First(x => x.Id.Equals(id));
     }
     
-    public void SetSave(Save save)
+    public void SetSave(Save save, string? name = null)
     {
         Save = save;
+        SaveName = name;
         SaveUpdated(Save);
     }
 }

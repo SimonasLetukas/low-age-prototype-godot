@@ -43,11 +43,11 @@ public partial class ServerLobby : Lobby
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
-    protected override void RequestUpdateSaveAdded(string savePayload)
+    protected override void RequestUpdateSaveAdded(string savePayload, string name)
     {
         GD.Print($"{nameof(ServerLobby)}.{nameof(RequestUpdateSaveAdded)}: called.");
         
-        Rpc(nameof(UpdateSaveAdded), savePayload);
+        Rpc(nameof(UpdateSaveAdded), savePayload, name);
         Server.Instance.SyncSaveAiSeats();
     }
     
