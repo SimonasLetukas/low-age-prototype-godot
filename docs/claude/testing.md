@@ -67,7 +67,8 @@ C turn flow and multiplayer coordination (`TurnFlowScenarios`), D resources and 
 map, vision and high ground (`MovementAndVisionScenarios`), G combat and damage (`CombatScenarios`), H abilities
 (`AbilityScenarios`), I behaviours (`BehaviourScenarios`), J game end (`GameEndScenarios`), K AI seats
 (`AiSeatScenarios`: a session whose AI seats one human peer hosts, `ScenarioBuilder.WithAiSeatsHostedBy`; the seats
-are ticked, `Session.RunWithAiSeats`, and their games compared with the peers' at every sync point). (A session and
+are ticked, `Session.RunWithAiSeats`, and their games compared with the peers' at every sync point; a session can
+continue a save, `ScenarioBuilder.Continuing`). (A session and
 tooling and B saves have no scenario classes: covered by the session itself, `SaveTests` and the bot games' save
 replays.) A new
 manual verification step of a feature becomes a test in its section, with the next free number or the ID of the step

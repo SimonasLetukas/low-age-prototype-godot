@@ -62,7 +62,8 @@ public partial class PlayerInLobby : HBoxContainer
 
     /// <summary>
     /// Shows the player: its own player edits a human's row; an AI seat's faction and team any player edits, and any
-    /// player can remove it (it is always ready, and has no original player of a saved game yet).
+    /// player can remove it (it is always ready). With a saved game, an AI seat is one of the save's AI players: its
+    /// original player is fixed, and it can't be removed (a human takes it over by choosing it as their original player).
     /// </summary>
     public void SetupPlayer(int playerId)
     {
@@ -142,6 +143,7 @@ public partial class PlayerInLobby : HBoxContainer
         
         _factionSelection.Disabled = true;
         _teamSelection.Disabled = true;
+        _remove.Visible = false;
     }
 
     private void OnOriginalPlayerSelected(int originalPlayerStableId)

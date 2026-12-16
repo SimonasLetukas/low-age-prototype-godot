@@ -30,6 +30,12 @@ public sealed class AiPlayer : IDisposable
     /// <summary>An event of the session (in the session's order), applied on the next <see cref="Tick"/>.</summary>
     public void Receive(IGameEvent gameEvent) => Game.Events.Receive(gameEvent);
 
+    /// <summary>
+    /// A saved game's events, to continue it: applied on the next <see cref="Tick"/> (while they load, the controller
+    /// does nothing), before the events received after them.
+    /// </summary>
+    public void Load(IEnumerable<IGameEvent> savedEvents) => Game.Events.Load(savedEvents);
+
     /// <summary>Applies the events received so far, then lets the controller take its next step.</summary>
     /// <returns>What the controller did (see <see cref="AiController.Tick"/>).</returns>
     public AiTick Tick()
