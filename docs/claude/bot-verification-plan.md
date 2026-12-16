@@ -182,16 +182,17 @@ extend in the order below.
   there on the low ground is never checked; coming down from high ground, its footprint there includes low ground tiles
   with other entities. It should only ignore the moving unit itself. **To fix together with the entry above** (same
   function), with tests.
-- **A looping targeted ability stays queued on a target that is gone** (the references invariant, 300 bot games,
+- **Fixed (2026-12-16): a looping targeted ability stayed queued on a target that is gone** (the references invariant, 300 bot games,
   2026-12-15: 139 games, e.g. game 4, a Slave's Repair queued on a structure destroyed by an attack). Slave's Repair
   and Manual Labour are `Target` abilities that loop; a looping focus is requeued at the end of each action phase
   without cancelling it when its activation no longer validates (`ActiveAbilityLifecycle.HandleRequeuedFocus`:
   `Loops is false && invalid` cancels, a looping one is re-reserved), and `Target` doesn't cancel a focus when its
   target is destroyed (`ActiveAbility.OnEntityDestroyed` only cancels when the owner is destroyed). So the Slave keeps
   working on nothing: its ability action is reserved every planning phase and, since it works on an ability that
-  consumes its action, it never gets its actions back, until its player cancels the repair. **To fix:** cancel a
-  target focus when its target entity is destroyed (consistently on every peer, with what that refunds), with a
-  scenario on the gameplay test blueprint.
+  consumes its action, it never gets its actions back, until its player cancels the repair. Fixed: a `Target` cancels
+  its foci on an entity when it is destroyed, on every peer holding them, as its player would (refund and action
+  included), except the focus whose own effects destroyed it. Scenario `H15_ALoopingTargetedAbilityWhoseTargetIs…`
+  (the gameplay test blueprint's builder now tends a structure, healing it every turn) fails without the fix.
 - **A targeted tile's pathfinding point loses its terrain index when serialized** (the serialization round trip, 300
   bot games, 2026-12-15: games 10076 and 10089, an `AbilityExecutionRequestedEvent` whose `TargetFocus.TargetTile` is
   a mountain or marsh tile). A focus on a tile carries the whole `MultipurposePathfinding.Point` (with its

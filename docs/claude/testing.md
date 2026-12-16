@@ -60,7 +60,8 @@ it extends (CLAUDE.md, definition of done, step 5).
 **Gameplay test blueprint** (`GameplayTestBlueprint`): scenarios don't read the real content but test content with
 the gameplay concepts the real content uses, so they prove mechanics without depending on the real numbers.
 - Faction A (the Revelators' id): a leader whose death loses the game (aura, heal, silence, resources, a spreading
-  plague), builder, fighter, material and weapons stored in the leader's stash.
+  plague), builder (it also tends an entity: a looping heal, like a repair), fighter, material and weapons stored in
+  the leader's stash.
 - Faction B (the UEE's id): a core whose destruction loses the game (research), builder, fighter, material and a
   faith-like morale (+1 initiative).
 - Further entities: an archer (targeted damage: flat with a bonus against armoured, health-scaled, a special damage

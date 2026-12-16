@@ -70,22 +70,12 @@ public class BotGames(ITestOutputHelper output)
         new("a larger unit moving onto or off high ground overlaps a structure or a unit (Movement.CanStandOn)",
             "bot-verification-plan.md, Found so far",
             problem => problem.Kind is "Occupation: a unit inside a structure" or "Occupation: two units on one tile"),
-        // Remove this entry once a looping targeted ability stops when its target is gone
-        new("a looping targeted ability (Slave's Repair, Manual Labour) stays queued on a target that is gone",
-            "bot-verification-plan.md, Found so far",
-            problem => problem.Kind is "References: a queued focus on an entity that is gone"
-                       && LoopingTargetAbilities.Value.Any(id => problem.Detail.StartsWith($"{id} is queued"))),
         // Remove this entry once a targeted tile's point travels without losing its terrain
         new("a targeted tile's pathfinding point loses its terrain index when serialized (Point.OriginalTerrainIndex)",
             "bot-verification-plan.md, Found so far",
             problem => problem.Kind is "Serialization: an event changes in a round trip"
                        && problem.Detail.Contains("OriginalTerrainIndex"))
     ];
-
-    /// <summary>The real content's targeted abilities that loop (see the known issue above).</summary>
-    private static readonly Lazy<IReadOnlyList<string>> LoopingTargetAbilities = new(() => RealContent.Blueprint
-        .Abilities.OfType<Data.Target>().Where(ability => ability.Loops).Select(ability => ability.Id.ToString())
-        .ToList());
 
     [Fact]
     public void Bots_ShouldPlayTheRealContent_WithoutNewProblems()

@@ -54,6 +54,30 @@ public class AbilityScenarios
     }
 
     [Fact]
+    public void H15_ALoopingTargetedAbilityWhoseTargetIsDestroyed_ShouldStop_AndGiveTheActionBack()
+    {
+        var session = Scenario([Leader, Builder, Fighter, Marker]).WithMap(Field).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var builder = Play.Own(peerA, Builder);
+        var tend = (Target)builder.GetAbility(Tend)!;
+        var marker = Play.EntityOf<Structure>(peerA, A, Marker);
+        peerA.LocalPlayer.UseTarget(tend, null, marker).IsValid.Should().BeTrue();
+        Play.Turn(session);
+        tend.FocusQueue.Should().ContainSingle("tending loops: it goes on every turn");
+
+        var smite = (Target)Play.Own(peerB, Fighter).GetAbility(Smite)!;
+        peerB.LocalPlayer.UseTarget(smite, null, Play.EntityOf<Structure>(peerB, A, Marker)).IsValid
+            .Should().BeTrue();
+        Play.Turn(session);
+
+        peerA.Game.Entities.GetById(marker.InstanceId).Should().BeNull("smitten");
+        tend.FocusQueue.Should().BeEmpty("there is nothing left to tend");
+        builder.WorkingOn.Should().BeEmpty();
+        builder.ActionEconomy.CanUseAbilityAction.Should().BeTrue("its ability action is free again");
+    }
+
+    [Fact]
     public void H1_H9_AnAbility_ShouldUseTheAbilityAction_AndWorkOnItUntilExecuted_ThenTheActionIsRestored()
     {
         var session = Scenario([Fighter]).WithMap("0...1").Start();

@@ -79,6 +79,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Tithe = new("test-tithe");
     public static readonly AbilityId Plague = new("test-plague");
     public static readonly AbilityId Blast = new("test-blast");
+    public static readonly AbilityId Tend = new("test-tend");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
@@ -126,9 +127,9 @@ public static class GameplayTestBlueprint
 
     private static IEnumerable<Data.Unit> Units() =>
     [
-        // Builder: builds structures with helpers
+        // Builder: builds structures with helpers, and tends one (heals it every turn, like a repair)
         TestBlueprints.Unit(Builder.ToString(), health: 6, movement: 4, initiative: 2, vision: 5, meleeAttack: 1,
-            abilities: [InProduction, Construct]),
+            abilities: [InProduction, Construct, Tend]),
         // Melee unit with a self-buff, an extra attack, an on-hit passive and a destroying planning ability
         TestBlueprints.Unit(Fighter.ToString(), health: 10, movement: 3, initiative: 5, vision: 6, meleeAttack: 3,
             abilities: [InProduction, Rally, Focus, Frenzy, Venom, Smite]),
@@ -225,6 +226,8 @@ public static class GameplayTestBlueprint
             [new EffectId("test-pierce"), new EffectId("test-bound-apply")]),
         new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", "", [new EffectId("test-ward-apply")]),
         new Data.Instant(Blast, TurnPhase.Action, "Blast", "", "", [new EffectId("test-blast-search")]),
+        new Data.Target(Tend, TurnPhase.Planning, "Tend", "", "", new Circle(30), [new EffectId("test-mend")],
+            loops: true),
         new Data.Passive(Dread, "Dread", "", null, periodicSearchEffect: new EffectId("test-dread-search")),
         new Data.Target(Mend, TurnPhase.Action, "Mend", "", "", new Circle(3), [new EffectId("test-mend")]),
         new Data.Target(Hex, TurnPhase.Planning, "Hex", "", "", new Circle(5), [new EffectId("test-hex-apply")]),
