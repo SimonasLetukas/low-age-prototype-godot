@@ -127,7 +127,7 @@ public partial class Entities : Node2D, IEntityQueries
         if (HoveredEntity is null)
             return false;
 
-        if (HoveredEntity.IsBeingDestroyed)
+        if (CanBeHovered(HoveredEntity) is false)
         {
             HoveredEntity = null;
             return false;
@@ -140,7 +140,10 @@ public partial class Entities : Node2D, IEntityQueries
 
     public bool TryHoveringEntity(EntityNode entity)
     {
-        HoveredEntity?.SetTileHovered(false);
+        if (CanBeHovered(entity) is false)
+            return false;
+
+        Unhover();
         entity.SetTileHovered(true);
         HoveredEntity = entity;
         return true;
@@ -157,7 +160,7 @@ public partial class Entities : Node2D, IEntityQueries
         if (occupationExists && IsEntityHovered(occupantEntity!))
             return true;
 
-        HoveredEntity?.SetTileHovered(false);
+        Unhover();
 
         if (occupationExists)
         {
@@ -170,6 +173,22 @@ public partial class Entities : Node2D, IEntityQueries
         return false;
     }
     
+    /// <summary>The hovered entity, if it can still be hovered, stops being hovered.</summary>
+    private void Unhover()
+    {
+        if (IsEntityHovered())
+            HoveredEntity!.SetTileHovered(false);
+        HoveredEntity = null;
+    }
+
+    /// <summary>
+    /// An entity being destroyed can't be hovered: its node (and its collider, found under the cursor) stays until the
+    /// end of the frame, and is freed then.
+    /// </summary>
+    private static bool CanBeHovered(EntityNode entity) => IsInstanceValid(entity)
+                                                           && entity.IsQueuedForDeletion() is false
+                                                           && entity.IsBeingDestroyed is false;
+
     public EntityNode? GetTopEntity(Vector2 globalPosition)
     {
         var topZ = float.NegativeInfinity;
@@ -179,7 +198,7 @@ public partial class Entities : Node2D, IEntityQueries
         
         foreach (var collider in colliders)
         {
-            if ((collider.GetParent().GetParent() is EntityNode entity) is false)
+            if ((collider.GetParent().GetParent() is EntityNode entity) is false || CanBeHovered(entity) is false)
                 continue;
 
             if (entity.Renderer.ContainsSpriteAt(globalPosition) is false)

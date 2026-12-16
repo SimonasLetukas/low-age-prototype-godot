@@ -34,7 +34,7 @@ public partial class ServerGame : GameNode
         // Wait until the parent scene is fully loaded
         await ToSignal(GetTree().Root.GetChild(GetTree().Root.GetChildCount() - 1), "ready");
         
-        foreach (var player in Players.Instance.GetAll())
+        foreach (var player in Players.Instance.GetHumans()) // AI seats load with the host's client
             _notLoadedPlayers.Add(player.Id);
 
         var save = ContentData.Instance.Save;
@@ -136,10 +136,10 @@ public partial class ServerGame : GameNode
 
     private void OnPlayerRemoved(long playerId)
     {
-        if (Players.Instance.Count < 2)
+        if (AiSeats.GameEndsWhenPlayerLeft((int)playerId, Client.Instance.HostId, Players.Instance.GetAll().ToList()))
         {
-            GD.Print($"{nameof(ServerGame)}.{nameof(OnPlayerRemoved)}: not enough players to run the " +
-                     "game, returning to lobby");
+            GD.Print($"{nameof(ServerGame)}.{nameof(OnPlayerRemoved)}: the game can't go on without player " +
+                     $"{playerId}, returning to lobby");
             
             // Tell everyone that the game has ended
             Rpc(nameof(GameEnded));

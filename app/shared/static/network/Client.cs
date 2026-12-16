@@ -18,6 +18,15 @@ public partial class Client : Network
     /// <summary>The gameplay options of the started game: those of the player who started it.</summary>
     public GameOptions? SessionOptions { get; private set; }
 
+    /// <summary>
+    /// The peer id of the player who started the game: the host, whose client plays the AI seats (see
+    /// <see cref="AiSeats"/>).
+    /// </summary>
+    public int HostId { get; private set; }
+
+    /// <summary>Whether this client is the started game's host.</summary>
+    public bool IsHost => HostId != 0 && HostId == Multiplayer.GetUniqueId();
+
     public override void _Ready()
     {
         base._Ready();
@@ -116,15 +125,19 @@ public partial class Client : Network
     public void StartGame()
     {
         GD.Print($"{nameof(Client)}: {nameof(StartGame)} called for {LocalPlayerName}.");
-        Rpc(nameof(OnStartGame), JsonConvert.SerializeObject(Config.Instance.ToGameOptions()));
+        Rpc(nameof(OnStartGame), JsonConvert.SerializeObject(Config.Instance.ToGameOptions()),
+            Multiplayer.GetUniqueId());
     }
 
     /// <param name="gameOptions">The starting player's gameplay options, the session's rules.</param>
+    /// <param name="hostId">The starting player's peer id (see <see cref="HostId"/>).</param>
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true)]
-    public void OnStartGame(string gameOptions)
+    public void OnStartGame(string gameOptions, int hostId)
     {
-        GD.Print($"{nameof(Client)}: {nameof(OnStartGame)} called for {LocalPlayerName} with options {gameOptions}.");
+        GD.Print($"{nameof(Client)}: {nameof(OnStartGame)} called for {LocalPlayerName} with options {gameOptions}, " +
+                 $"host {hostId}.");
         SessionOptions = JsonConvert.DeserializeObject<GameOptions>(gameOptions);
+        HostId = hostId;
         GameStarted();
     }
 }

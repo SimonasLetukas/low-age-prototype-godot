@@ -13,6 +13,7 @@
     <ProjectReference Include="data\LowAgeData.csproj" />
     <ProjectReference Include="pathfinding\dijkstra\DijkstraMap\DijkstraMap.csproj" />
     <ProjectReference Include="pathfinding\multipurpose\MultipurposePathfinding\MultipurposePathfinding.csproj" />
+    <ProjectReference Include="ai\LowAgeAI\LowAgeAI.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="core\**" />
