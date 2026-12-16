@@ -49,8 +49,8 @@ extend in the order below.
     build empties the ability's queue, costs nothing and gives the action back.
 
   Each contract is broken on purpose in `CommandContractsTests`. The report lists how often each contract was checked
-  ("Checks run"): in 300 games none was broken, but a placement never ran into a conflict (the bots' start areas are
-  far apart), so that contract is checked neither by the bots nor by a test yet; and no activation left its queue
+  ("Checks run"): in 300 games none was broken. A placement first ran into a conflict once UEE built (2026-12-16: 12
+  in 300 games; before, only the Revelators placed, near their own start area); no activation leaves its queue
   because its target was gone (the known issue below keeps them queued).
 - **Liveness and runaways** (2026-12-15, `Liveness`, on the first peer's game and the session's log): once the
   session settled, every ability execution was acknowledged by every player (the server waits for that); an action
@@ -106,9 +106,15 @@ extend in the order below.
   use that were never accepted (with their refusal reasons), entities their builders offer that were never built,
   and the refusal reasons that dominate. `BotStatisticsTests` covers them. What the first soaks showed (2026-12-15,
   two soaks of 30 games, and the same in the regular 300 games; to look at with the AI work):
-  - UEE never builds: its Build (Battery Core) was never even tried, because its structures need powered tiles and the
-    bot samples 15 random tiles of the whole map for a placement, almost never a powered one; so 21 of the 32
-    entities the factions' builders offer were never built;
+  - UEE never built: its Build (Battery Core) was never even tried, so 21 of the 32 entities the factions' builders
+    offer were never built. First explained as "its structures need powered tiles", which was wrong (power isn't
+    implemented; corrected by the user, 2026-12-16). The real causes, both fixed 2026-12-16: a build that can go
+    anywhere on the map has no placement area (`PlacementPreview.PlacementArea` is empty), and the bot only tried tiles
+    of the placement area, so it had none (it now picks among the ground tiles its player sees); and the runner's
+    standard map had its scraps and celestium as single tiles, while a 2×2 collector or extractor needs two of its
+    resource's tiles under it (they are pairs now). Since then UEE builds: 5 of the 32 are never built (the
+    Revelators' Camou, Mummy, Parasite, Pyre and Shaman), 137 of 300 games end (74 before), and placements run into
+    conflicts (12 in 300 games);
   - the Leader's One For All was never accepted (refused for range, or no targets found);
   - UEE won every game that ended; a third of all refusals is "Ability action is not available" (the bot tries
     abilities after its action is spent).
@@ -195,7 +201,8 @@ extend in the order below.
   carries the pathfinding configuration. **To fix:** send the tile's position (and height) instead of the whole point,
   or make the point serialize faithfully, with a round-trip test of the focus.
 - **Fixed (2026-12-16): a build that can't be helped stopped after its first turn** (found by the user in the game: the
-  UEE Battery Core's builds; the bot games never reached it, since UEE never builds there). Requeuing a build at the
+  UEE Battery Core's builds; the bot games never reached it, since UEE never built there: see the soak findings
+  below, fixed the same day). Requeuing a build at the
   end of the action phase validates it again, and `AbilityValidator.HelpApplicableAndAllowed` took the builder itself,
   still listed among the building's helpers, for someone else helping: with `canHelp: false` that was refused, the
   requeue cancelled, and the building left unbuilt with nobody building it. Whether the builder spends its action
