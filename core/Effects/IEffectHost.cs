@@ -17,4 +17,15 @@ public interface IEffectHost
     void Destroy(Entity target, Entity? source, bool triggersOnDeathBehaviours);
 
     void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history);
+
+    /// <summary>Holds tiles for an entity coming there (see <see cref="GameMap.Reserve"/>).</summary>
+    void Reserve(Reservation reservation);
+
+    void Release(Reservation reservation);
+
+    /// <summary>Whether the unit could be on the tile right away (see <see cref="GameMap.CanStandOn"/>).</summary>
+    bool CanStandOn(Unit unit, Tile tile);
+
+    /// <summary>Moves the unit to the tile at once (see <see cref="GameMap.TeleportUnit"/>).</summary>
+    void Teleport(Unit unit, Tile to);
 }

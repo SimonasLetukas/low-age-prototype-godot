@@ -40,11 +40,22 @@ public abstract class GameTestBed
             new Validator([new Condition(ConditionFlag.TargetIsLowGround)])
         ]);
 
+    /// <summary>The wait of <see cref="TeleportToHighGround"/>: until the end of this action phase.</summary>
+    protected static readonly Data.Wait TeleportWait = new(new BehaviourId("test-teleport-wait"), "", "", "",
+        Data.EndsAt.EndOf.This.ActionPhase);
+    /// <summary>Teleports its initiator onto unoccupied high ground once its wait completes.</summary>
+    protected static readonly Data.Teleport TeleportToHighGround = new(new EffectId("test-teleport"), TeleportWait.Id,
+    [
+        new Validator([new Condition(ConditionFlag.TargetIsHighGround)]),
+        new Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])
+    ]);
+
     protected static readonly Blueprint Content = new TestContent()
         .With(Passive, Instant, BuildSmall, BuiltOverTurns)
         .With(Plain, Large, WithPassive, WithInstant, Builder)
         .With(Big, Small)
-        .With(StartingBuildable, SmallBuildable)
+        .With(StartingBuildable, SmallBuildable, TeleportWait)
+        .With(TeleportToHighGround)
         .With(new Data.Faction(FactionId.Uee, "", "", [ResourceId.Scraps, ResourceId.Celestium], 
             [Plain.Id, Big.Id]))
         .Build();

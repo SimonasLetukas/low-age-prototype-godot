@@ -28,6 +28,9 @@ public partial class TargetNode : ActiveAbilityNode<TargetRequest, TargetFocus>,
     
     public bool WholeMapIsTargeted() => Target.WholeMapIsTargeted;
 
+    /// <inheritdoc cref="Core.Target.TargetsTiles"/>
+    public bool TargetsTiles => Target.TargetsTiles;
+
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster) => Target.GetTargetPositions();
 
     public IEnumerable<Vector2> GetGlobalPositionsOfFocusedTargets()

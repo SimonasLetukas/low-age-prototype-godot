@@ -46,7 +46,8 @@ public partial class ResourceItem : Control
 
 	public override void _ExitTree()
 	{
-		_resources?.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
+		if (_resources is not null)
+			_resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
 		
 		base._ExitTree();
 	}

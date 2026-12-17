@@ -1,7 +1,7 @@
 # Plan: Camou's Infiltration (`AbilityId.Camou.Infiltration`, `AbilityId.Camou.InfiltrationPassive`)
 
 Status: **agreed (2026-12-16)**, the user's answers are under "Decisions". Step 1 merged (#126); step 2 dropped (the
-nesting was no burden); step 3 merged (#127); step 4 (`Wait`, reservations) in review. Steps are one PR each; the last
+nesting was no burden); step 3 merged (#127); step 4 merged (#128); step 5 (Teleport and Infiltration) in review. Steps are one PR each; the last
 step deletes this plan (`/implementation-plan`).
 
 ## Goal
@@ -235,6 +235,21 @@ Order: 1 → (2) → 3; 4 is independent of them; 5 needs 3 and 4.
   pathfinding entity (no standing, passable for all or none). `TargetIsHighGround` (tile: high ground; unit: on high
   ground; other entities: no). The `BotChecks` invariant waits for step 5: no game makes reservations before
   `Teleport`.
+
+- **Step 5** (`feature/infiltration-teleport`): core `Teleport` (`EffectChain.CreateEffect`): reserves the target
+  (passable, hover target: the initiator), gives the wait, and on its completion releases and teleports if the
+  effect's validators pass again and the unit can stand there; the wait ending otherwise only releases.
+  `GameMap.TeleportUnit` (leaves, `Unit.TeleportTo`, occupies, sees, `CompleteMove(0)`), `GameMap.CanStandOn(unit,
+  tile)`, `Reserve`/`Release` take the view; `IEffectHost` reserves, releases, checks standing and teleports
+  (`EffectHost` gets the map and its view). `IMapView.ShowTeleport`/`ShowReservation`/`HideReservation`: the client
+  moves the unit's view along the two tiles, keeps an arrow per reservation (own node, not cleared with the
+  selection arrows) visible while the local player sees the unit or the tile, and hovers the reservation's hover
+  target on a reserved tile. `GameSnapshot` has the reservations (format 2), so peers and replays compare them.
+  `BotChecks` reservation invariant. Data: `Infiltration` on Camou. Test blueprint: the scout's `Vault` (teleport
+  with the `Vaulting` wait). A targeted ability executes when its owner's action ends: the tile is held from then.
+  Not done: a teleport-specific `CommandContracts` contract (the generic queued-ability contract, the invariant and
+  the peers' snapshot comparison cover it; the bots never build Camou anyway, an existing signal) and the smoke save
+  (needs a recorded game: asked of the user).
 
 ## Open questions
 

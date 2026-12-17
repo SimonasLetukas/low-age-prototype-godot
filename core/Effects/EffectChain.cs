@@ -98,6 +98,7 @@ public class EffectChain : IEffectHistory
             Data.ModifyPlayer modifyPlayer
                 => new ModifyPlayer(modifyPlayer, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Search search => new Search(search, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.Teleport teleport => new Teleport(teleport, this, initialTargets, initiatorPlayer, initiatorEntity),
             // Not implemented effect types yet; chains with them fail validation instead of executing.
             _ => null!
         };

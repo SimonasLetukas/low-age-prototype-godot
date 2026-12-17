@@ -222,7 +222,7 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
             if (Chance(Weights.TargetTile))
             {
                 var map = game.Map!;
-                var tile = map.Grid.GetTile(new Vector2Int(random.Next(map.Size.X), random.Next(map.Size.Y)), false);
+                var tile = map.Grid.GetHighestTile(new Vector2Int(random.Next(map.Size.X), random.Next(map.Size.Y)));
                 if (tile is null)
                     continue;
                 result = Issue(new AiCommand("target tile") { Actor = target.Owner, Ability = target, Tile = tile },

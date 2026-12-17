@@ -13,6 +13,8 @@ using Target = LowAgeCore.Target;
 public class TargetTests
 {
     private static readonly EffectId Hit = new("test-hit");
+    private static readonly EffectId Blink = new("test-blink");
+    private static readonly EffectId Mark = new("test-mark");
 
     private readonly ResourceLedger _resources = new(TestContent.Default, [CoreTestData.Uee,
         CoreTestData.Revelators]);
@@ -29,7 +31,12 @@ public class TargetTests
             Behaviours = [],
             Abilities = [],
             Tiles = TestContent.DefaultTiles,
-            Effects = [new Data.Damage(Hit, DamageType.Melee, new Data.Amount(3), target: Location.Entity)]
+            Effects =
+            [
+                new Data.Damage(Hit, DamageType.Melee, new Data.Amount(3), target: Location.Entity),
+                new Data.Teleport(Blink),
+                new Data.ApplyBehaviour(Mark, [])
+            ]
         };
         foreach (var position in IterateVector2Int.Positions(new Vector2Int(5, 5)))
         {
@@ -56,12 +63,12 @@ public class TargetTests
         return unit;
     }
 
-    private Target Create(LowAgeCore.Unit owner, int range = 1)
+    private Target Create(LowAgeCore.Unit owner, int range = 1, EffectId? firstEffect = null)
     {
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);
         return new Target(new Data.Target(new AbilityId("test-target"), TurnPhase.Planning, "Test", "", "",
-            new Circle(range), [Hit]), _resources)
+            new Circle(range), [firstEffect ?? Hit]), _resources)
         {
             Owner = owner,
             Services = new AbilityServices
@@ -81,6 +88,17 @@ public class TargetTests
     {
         PlayerStableId = player.StableId, ActionWasReserved = true, ReservedConsumableResources = []
     };
+
+    [Theory]
+    [InlineData("test-blink", true)]
+    [InlineData("test-hit", false)]
+    [InlineData("test-mark", false)]
+    public void TargetsTiles_ShouldFollowTheFirstEffectsTargetLocation(string firstEffect, bool targetsTiles)
+    {
+        var sut = Create(Place(CoreTestData.Uee, 0, 0), firstEffect: new EffectId(firstEffect));
+
+        sut.TargetsTiles.Should().Be(targetsTiles);
+    }
 
     [Fact]
     public void ValidateActivation_ShouldNeedTheTargetWithinItsArea()

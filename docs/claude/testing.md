@@ -82,8 +82,9 @@ the gameplay concepts the real content uses, so they prove mechanics without dep
   production without an action or helpers: a fighter at once, an archer over turns, a brute that never fits on its
   one-column walkable area), a tower (high ground with a closing ascendable path), a mine (on a material tile, 3 turns, helper limit, income with a cost and diminishing return), a
   shrine (morale income, one per player), a marker (no build time, carries the dread aura), a bomber (its action
-  ends with a blast hurting every unit next to it, its own player's too) and a scout (a research-gated passive, rope
-  from the core's study, whose buff lets it climb down from any high ground at 1 extra movement per tile).
+  ends with a blast hurting every unit next to it, its own player's too) and a scout (with rope, from the core's
+  study: a research-gated passive whose buff lets it climb down from any high ground at 1 extra movement per tile,
+  and a vault: a targeted teleport onto adjacent high ground that waits until the end of the action phase).
 - `Scenario(startingEntities)` starts both factions with other entities; `GameplayTestBlueprintTests` checks that
   every referenced id exists and every definition creates its core object. When a feature brings a concept the
   blueprint lacks, add a generalized version of it (not a copy of the real numbers).
@@ -110,7 +111,7 @@ controller and runs the session after each step, so the bot games test exactly t
   plays just those games and writes their saves (`game-<seed>.save`, loadable in the game). Quick run without them:
   `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter "FullyQualifiedName!~BotGames"`.
 - **What is checked**, on every peer after every event: rule invariants (`BotChecks`: resources, vitals, action
-  economy, occupation and position, references to entities that are gone, abilities and behaviours, defeat; with what
+  economy, occupation and position, reservations, references to entities that are gone, abilities and behaviours, defeat; with what
   came before: turn flow, vision at sync points, nothing changing once the game is over); the bots' commands against
   their contracts (`CommandContracts`: an accepted move, attack, ability, placement or cancel takes effect on every
   peer; a refusal says why); liveness (`Liveness`: every ability execution acknowledged by every player, an action

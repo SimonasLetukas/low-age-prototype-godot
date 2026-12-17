@@ -5,13 +5,14 @@ namespace LowAgeCore;
 
 /// <summary>
 /// A deterministic description of a game's state as JSON (sorted and rounded, so the same state gives the same text):
-/// turn, phase, actor in action, initiative queue, players (resources, research, defeat) and entities (owner, state,
-/// position, stats, actions, behaviours, abilities, work, build progress). Used to compare peers and replays.
+/// turn, phase, actor in action, initiative queue, players (resources, research, defeat), entities (owner, state,
+/// position, stats, actions, behaviours, abilities, work, build progress) and reserved tiles. Used to compare peers and
+/// replays.
 /// </summary>
 public static class GameSnapshot
 {
     /// <summary>Bump it whenever the format changes.</summary>
-    public const int FormatVersion = 1;
+    public const int FormatVersion = 2;
 
     /// <param name="sharedOnly">
     /// Leave out what only a player's own peer knows: during the planning phase the ability action, "working on"
@@ -47,6 +48,19 @@ public static class GameSnapshot
                                      or EntityLifecycleState.Candidate))
                 .OrderBy(entity => entity.InstanceId)
                 .Select(entity => Entity(entity, hidePlanningIntent))
+                .ToList(),
+            Reservations = (game.Map?.Reservations ?? [])
+                .Select(reservation => new
+                {
+                    Tile = Position(reservation.Tile.Position),
+                    reservation.Tile.IsHighGroundTile,
+                    reservation.Size,
+                    For = reservation.For.InstanceId,
+                    reservation.Passable,
+                    HoverTarget = reservation.HoverTarget.InstanceId
+                })
+                .OrderBy(reservation => reservation.For)
+                .ThenBy(reservation => reservation.Tile.ToString())
                 .ToList()
         };
 

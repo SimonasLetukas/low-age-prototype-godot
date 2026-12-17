@@ -24,10 +24,12 @@ namespace LowAgeData.Collections
                     startingEntities: new List<EntityId>
                     {
                         StructureId.Citadel,
+                        StructureId.Workshop,
                         UnitId.Leader,
                         UnitId.Slave,
-                        UnitId.Slave,
-                        UnitId.Slave,
+                        UnitId.Quickdraw,
+                        UnitId.Gorger,
+                        UnitId.Camou
                     },
                     bonusStartingResources: new List<Payment>
                     {
