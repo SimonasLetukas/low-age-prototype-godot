@@ -152,9 +152,15 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
         return ValidationResult.Valid;
     }
 
-    /// <summary>Targets a tile and what stands on it with a targeted ability.</summary>
+    /// <summary>
+    /// Targets a tile and what stands on it with a targeted ability; an ability aimed at tiles
+    /// (<see cref="Target.TargetsTiles"/>) gets the tile only.
+    /// </summary>
     public ValidationResult UseTarget(Target ability, Tile? tile, Entity? entity)
     {
+        if (ability.TargetsTiles)
+            entity = null;
+
         var owner = CanActWith(ability.Owner);
         if (owner.IsValid)
             owner = CanTarget(entity);

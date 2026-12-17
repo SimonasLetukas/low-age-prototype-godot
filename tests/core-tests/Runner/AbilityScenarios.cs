@@ -63,6 +63,7 @@ public class AbilityScenarios
         var below = grid.GetTile(scout.PrimaryPosition + (scout.PrimaryPosition - heights.Position), false)!;
         var farHeights = HeightsOf(peerA, A)
             .First(tile => Distance(tile.Position, scout.PrimaryPosition) >= 2);
+        var tower = grid.GetTile(heights.Position, false)!.GetOccupants().First();
 
         Play.UntilInAction(session, scout);
         peerA.LocalPlayer.UseTarget(vault, heights, null).Message.Should().Contain("missing research");
@@ -71,8 +72,11 @@ public class AbilityScenarios
 
         Play.UntilInAction(session, scout);
         peerA.LocalPlayer.UseTarget(vault, below, null).Message.Should().Be("Target was not high ground.");
-        peerA.LocalPlayer.UseTarget(vault, farHeights, null).Message.Should().Contain("range");
-        peerA.LocalPlayer.UseTarget(vault, heights, null).Message.Should().BeNullOrEmpty();
+        peerA.LocalPlayer.UseTarget(vault, farHeights, tower).Message.Should()
+            .Contain("range", "an ability aimed at tiles ignores the entity hovered with the tile");
+        vault.TargetsTiles.Should().BeTrue();
+        peerA.LocalPlayer.UseTarget(vault, heights, tower).Message.Should().BeNullOrEmpty();
+        tower.TargetedBy.Should().BeEmpty();
         session.Run();
         Play.EndTurnOf(session, scout);
         peerA.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Action, "the builders still act");

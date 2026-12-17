@@ -12,6 +12,16 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
 
     public bool WholeMapIsTargeted => Blueprint.TargetArea is Data.Map;
 
+    /// <summary>
+    /// The ability is aimed at a tile when its first effect targets a <see cref="Location.Point"/>, otherwise at an
+    /// entity. An inherited location is never a tile here: the first effect has no previous effect to inherit from,
+    /// and no effect's own default is a tile.
+    /// </summary>
+    public bool TargetsTiles => Blueprint.Effects.FirstOrDefault() is { } firstEffectId
+                                && Services.Effects().Content.Effects
+                                    .FirstOrDefault(effect => effect.Id.Equals(firstEffectId)) is { } firstEffect
+                                && firstEffect.Target.Equals(Location.Point);
+
     public Target(Data.Target blueprint, IResourceService resources) : base(blueprint, resources)
     {
         Blueprint = blueprint;

@@ -968,13 +968,17 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			_tileMap.Elevatable.ClearTargetTiles(false);
 			_tileMap.Elevatable.ClearPath();
 			
+			var targetsTiles = ability is TargetNode { TargetsTiles: true };
 			var tiles = abilityWithTargetArea.GetTargetPositions(Entities.SelectedEntity!)
-				.Select(position => _tileMap.GetTile(position, false))
+				.Select(position => targetsTiles ? _tileMap.GetHighestTile(position) : _tileMap.GetTile(position, false))
 				.WhereNotNull();
 			var wholeMapIsTargeted = abilityWithTargetArea.WholeMapIsTargeted();
-			var targetPurpose = ability is BuildNode
-				? ElevatableTiles.TargetPurpose.Placement
-				: ElevatableTiles.TargetPurpose.Ability;
+			var targetPurpose = ability switch
+			{
+				BuildNode => ElevatableTiles.TargetPurpose.Placement,
+				_ when targetsTiles => ElevatableTiles.TargetPurpose.AbilityOnTiles,
+				_ => ElevatableTiles.TargetPurpose.Ability
+			};
 			
 			_tileMap.Elevatable.SetTargetTiles(tiles, wholeMapIsTargeted, false, targetPurpose);
 			_selectionOverlay = SelectionOverlay.Target;

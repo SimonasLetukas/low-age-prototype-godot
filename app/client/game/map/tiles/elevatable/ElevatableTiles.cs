@@ -13,6 +13,11 @@ public partial class ElevatableTiles : Node2D
         AttackMelee,
         AttackRanged,
         Ability,
+        /// <summary>
+        /// An ability aimed at tiles: only the tiles themselves are targets (not their occupants' footprints), and
+        /// the focused tile follows them on every elevation (<see cref="GetTargetTileAtMousePosition"/>).
+        /// </summary>
+        AbilityOnTiles,
         Placement
     }
     
@@ -35,6 +40,7 @@ public partial class ElevatableTiles : Node2D
     private TileMapLayer _targetMapTilesHovering = null!;
     private readonly HashSet<Tiles.TileInstance> _targetNormalTileInstances = [];
     private readonly HashSet<Tiles.TileInstance> _targetMeleeTileInstances = [];
+    private bool _tilesAreTargeted;
     private readonly Dictionary<int, PathTiles> _pathTileMaps = new();
     
     private Guid? _availableTilesCachedEntity = Guid.Empty;
@@ -198,6 +204,8 @@ public partial class ElevatableTiles : Node2D
         }
         
         ClearTargetTiles(hovering, purpose);
+        if (hovering is false)
+            _tilesAreTargeted = purpose is TargetPurpose.AbilityOnTiles;
 
         var targetTileInstances = GetUpdatedTargetTileInstances(targets, hovering, purpose);
         var pointsByElevation = SplitIntoElevations(targetTileInstances);
@@ -214,6 +222,28 @@ public partial class ElevatableTiles : Node2D
             
             entry.Value.SetTiles(targetPositions, hovering, purpose is TargetPurpose.AttackMelee);
         }
+    }
+    
+    /// <summary>
+    /// The target tile under the mouse, the highest one first, while an ability aimed at tiles shows its targets
+    /// (<see cref="TargetPurpose.AbilityOnTiles"/>); null otherwise.
+    /// </summary>
+    public Tiles.TileInstance? GetTargetTileAtMousePosition()
+    {
+        if (_tilesAreTargeted is false)
+            return null;
+
+        var mousePosition = GetGlobalMousePosition();
+        foreach (var (elevation, targetTiles) in _targetNormalTileMaps.OrderByDescending(x => x.Key))
+        {
+            var position = GetMapPositionFromGlobalPosition(mousePosition, targetTiles);
+            var tile = _targetNormalTileInstances.FirstOrDefault(x => x.Position.Equals(position)
+                                                                      && x.YSpriteOffset.Equals(elevation));
+            if (tile is not null)
+                return tile;
+        }
+
+        return null;
     }
     
     public void SetPathTiles(IEnumerable<Point> pathPoints, int size)
@@ -314,6 +344,7 @@ public partial class ElevatableTiles : Node2D
                 tileInstance.TargetType = TargetType.None;
             
             _targetNormalTileInstances.Clear();
+            _tilesAreTargeted = false;
         }
     }
     
@@ -352,7 +383,7 @@ public partial class ElevatableTiles : Node2D
             target.TargetType = targetType;
             targetTileInstances.Add(target);
 
-            if (purpose is TargetPurpose.Placement)
+            if (purpose is TargetPurpose.Placement or TargetPurpose.AbilityOnTiles)
                 continue;
             
             foreach (var occupant in target.GetOccupants())

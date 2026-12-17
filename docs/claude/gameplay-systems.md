@@ -30,7 +30,7 @@ not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `
 | `Instant` | core `Instant` → `InstantNode` (view) | Executes effects on self immediately (or at phase), validators re-checked at execution |
 | `Passive` | core `Passive` → `PassiveNode` (view) | No button use; periodic `Search`, on-hit effects, on-birth effects (an owner born before the research they need gets them when its player gains it: `ResearchState.ResearchGained`), on-build behaviour |
 | `Research` | core `Research` → `ResearchNode` (view) | Selection of researchable items, progress per player |
-| `Target` | core `Target` → `TargetNode` (view) | Target area/entity selection, then effects |
+| `Target` | core `Target` → `TargetNode` (view) | Target area/entity selection, then effects. Aimed at a tile when its first effect targets `Location.Point` (`Target.TargetsTiles`: the UI shows and focuses the highest tile at each position, `UseTarget` drops the entity), otherwise at an entity |
 | `Toggle` | `ToggleNode` | **Node exists but is not wired** (skipped by `Actor.PopulateAbilities`) |
 | `Produce` | — | **Not implemented** |
 

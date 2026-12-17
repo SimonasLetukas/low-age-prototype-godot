@@ -91,6 +91,9 @@ public partial class FocusedTile : AnimatedSprite2D
         if (availableTileElevation > 0 && availableTile != null)
             return (availableTile.Position, availableTile);
 
+        if (_tiles.Elevatable.GetTargetTileAtMousePosition() is { } targetTile)
+            return (targetTile.Position, targetTile);
+
         if (_focusedEntity != null)
         {
             var entityPosition = _focusedEntity.EntityPrimaryPosition;
