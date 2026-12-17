@@ -90,9 +90,36 @@ public class LogicTests
         Validate(new TileCondition(ConditionFlag.Exists, TileId.Marsh)).With([grass]).Handle().IsValid.Should().BeFalse();
         Validate(new Condition(ConditionFlag.TargetIsUnoccupied)).With([grass]).Handle().IsValid.Should().BeTrue();
 
-        grass.AddOccupant(Unit(CoreTestData.Uee));
+        Validate(new Condition(ConditionFlag.TargetIsHighGround)).With([grass]).Handle().Message.Should()
+            .Be("Target was not high ground.");
+
+        var unit = Unit(CoreTestData.Uee);
+        grass.Reservation = new Reservation { Tile = grass, For = unit, HoverTarget = unit };
+        Validate(new Condition(ConditionFlag.TargetIsUnoccupied)).With([grass]).Handle().IsValid.Should()
+            .BeFalse("it is held for an entity coming there");
+        grass.Reservation = null;
+
+        grass.AddOccupant(unit);
         Validate(new Condition(ConditionFlag.TargetIsUnoccupied)).With([grass]).Handle().IsValid.Should().BeFalse();
         Validate(new Condition(ConditionFlag.NoActorTargetsFound)).With([grass]).Handle().IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TargetIsHighGround_ShouldPassForAHighGroundTile_AndAUnitOnHighGround()
+    {
+        var grid = new TileGrid(Vector2Int.One, TestContent.DefaultTiles);
+        grid.AddGroundTile(Vector2Int.Zero, TileId.Grass);
+        grid.OnHighGroundPointCreated(new Point
+        {
+            Id = 2, Position = Vector2Int.Zero, HighGroundAscensionLevel = 100, IsHighGround = true
+        });
+        var high = grid.GetTile(Vector2Int.Zero, true)!;
+        var unit = Unit(CoreTestData.Uee);
+
+        Validate(new Condition(ConditionFlag.TargetIsHighGround)).With([high]).Handle().IsValid.Should().BeTrue();
+        Validate(new Condition(ConditionFlag.TargetIsHighGround)).With([unit]).Handle().IsValid.Should().BeFalse();
+        unit.IsOnHighGround = true;
+        Validate(new Condition(ConditionFlag.TargetIsHighGround)).With([unit]).Handle().IsValid.Should().BeTrue();
     }
 
     [Fact]

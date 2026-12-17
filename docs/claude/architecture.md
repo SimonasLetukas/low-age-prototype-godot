@@ -184,6 +184,11 @@ on (`CanStandOn`, the pathfinding's). When a high ground's provider is destroyed
 to the low ground with fall damage, and a larger unit on the low ground standing partly on it just occupies the low
 tile there.
 
+Reservations (`GameMap.Reserve` / `Release`, core `Reservation`): tiles held for an entity coming there (a tile and a
+size, on its level; `Tile.Reservation`). They count as occupied for `TargetIsUnoccupied`, and the pathfinding gets
+an entity of their own there that no unit can stand on and every team can pass through when `Passable` (blocking
+everyone otherwise). They are rules state, made and released while events apply, so the same on every peer.
+
 **For any change or bug about movement, occupation, unit size or high ground, look at the pathfinding first**: fix it
 there, with a test in `MultipurposePathfindingTests` (`PathfindingPipelineTests`), and only then see what the core
 still needs. Its complex scenarios are drawn in a Google Sheet (link in `PathfindingPipelineTests`, legend in the

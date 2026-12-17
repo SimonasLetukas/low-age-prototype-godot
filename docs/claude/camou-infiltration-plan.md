@@ -1,7 +1,7 @@
 # Plan: Camou's Infiltration (`AbilityId.Camou.Infiltration`, `AbilityId.Camou.InfiltrationPassive`)
 
 Status: **agreed (2026-12-16)**, the user's answers are under "Decisions". Step 1 merged (#126); step 2 dropped (the
-nesting was no burden); step 3 (Infiltration Passive) in review. Steps are one PR each; the last
+nesting was no burden); step 3 merged (#127); step 4 (`Wait`, reservations) in review. Steps are one PR each; the last
 step deletes this plan (`/implementation-plan`).
 
 ## Goal
@@ -224,6 +224,14 @@ Order: 1 → (2) → 3; 4 is independent of them; 5 needs 3 and 4.
   `Grapple` passive (research `Rope` in the core's study, buff `Grappling`). Scenario F10 covers climbing down (2
   movement straight, 2√2 step weight diagonally), melee down, a non-climber's infinite step and the research after
   birth on every peer.
+
+- **Step 4** (`feature/wait-and-reservations`): core `Wait` (`Behaviour.Complete` hook called only when the
+  duration runs out; `Completed` event; `NextBehaviour` applied with the wait's chain) and its view `WaitNode` (the
+  generic behaviour view; its scene has no uid in its header yet: Godot adds one when it is next saved in the editor).
+  `Reservation` + `GameMap.Reserve`/`Release`/`Reservations`, `Tile.Reservation` (`TargetIsUnoccupied` refuses it;
+  `Tile.IsOccupied` stays about entities, as placement and the views use it), the pathfinding entity (no standing,
+  passable for all or none). `TargetIsHighGround` (tile: high ground; unit: on high ground; other entities: no). The
+  `BotChecks` invariant waits for step 5: no game makes reservations before `Teleport`.
 
 ## Open questions
 

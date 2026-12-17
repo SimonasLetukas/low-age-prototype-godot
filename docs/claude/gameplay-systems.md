@@ -86,7 +86,7 @@ Status effects / traits attached to entities. `Behaviours.Add` `switch` (data ty
 
 | Implemented | Not implemented yet |
 |---|---|
-| `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock`, `Tether`, `Wait` |
+| `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Wait` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock`, `Tether` |
 
 Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
 the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).
@@ -95,7 +95,9 @@ the actor's `InterceptDamage` behaviours → resolve again → armour) → `Abso
 created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`, ended by `End`): duration
 (`EndsAt` → core `EndsAt`, shown by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
-`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. The type-specific rules of `Buff`,
+`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. `Wait` completes when its duration runs
+out (`Behaviour.Complete`, not when it ends otherwise, e.g. with its owner): it raises `Completed` (what waits on it
+acts then) and applies its `NextBehaviour`. The type-specific rules of `Buff`,
 `ExtraAttack`, `Income` and `InterceptDamage` live in their core counterparts (`core/Behaviours`, `Buff.Start`/`End`
 apply flags, modifications and effects); the `Behaviours` container creates a view node per behaviour the core attaches,
 and behaviours listen to the game themselves (`Behaviour.Listen`: duration, triggers, owner destruction) and do their game

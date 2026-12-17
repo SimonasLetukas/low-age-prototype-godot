@@ -72,6 +72,7 @@ public partial class Behaviours : Node2D
             Data.Income => IncomeNode.InstantiateAsChild((Core.Income)behaviour, this, Parent),
             Data.InterceptDamage => InterceptDamageNode.InstantiateAsChild((Core.InterceptDamage)behaviour, this, 
                 Parent),
+            Data.Wait => WaitNode.InstantiateAsChild((Core.Wait)behaviour, this, Parent),
             _ => throw new ArgumentOutOfRangeException(nameof(behaviour), behaviour.Blueprint.GetType().Name, 
                 "No view for this behaviour type.")
         };

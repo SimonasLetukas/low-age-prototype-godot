@@ -52,6 +52,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         Data.ExtraAttack extraAttack => new ExtraAttack(extraAttack),
         Data.Income income => new Income(income),
         Data.InterceptDamage interceptDamage => new InterceptDamage(interceptDamage),
+        Data.Wait wait => new Wait(wait),
         _ => null
     };
 
@@ -172,8 +173,14 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         if (IsBeingDestroyed)
             return;
 
+        Complete();
         End(true);
     }
+
+    /// <summary>
+    /// The behaviour's duration ran out (it didn't end otherwise, e.g. with its owner); it ends right after.
+    /// </summary>
+    protected virtual void Complete() { }
 
     public void OnOwnerDestroyed(bool triggersOnDeathBehaviours)
     {
