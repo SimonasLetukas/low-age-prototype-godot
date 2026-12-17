@@ -46,7 +46,7 @@ UEE units: Horrior, Surfer, Marksman, Mortar, Hawk, Engineer, Cannon, Ballista, 
 
 Board lists: Ability Ideas → To Do → Doing → Testing → Done. Re-check the board for current state; this is a summary.
 
-- **Doing**: Content — Camou abilities (Silent Assassin done; Infiltration pending, see `camou-infiltration` branch).
+- **Doing**: Content — Camou abilities (Silent Assassin and Infiltration implemented since).
 - **Testing** (implemented, awaiting playtesting): Gorger, Quickdraw, Leader, Slave abilities; disease ability; save/load;
   vision & fog of war; resources (Scraps, Celestium, special effects); turns & phases; combat; performance metrics.
 - **Next milestones**: *All content for Revelators*, then *All content for UEE*. Also "exchange one resource to another".
