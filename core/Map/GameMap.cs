@@ -131,6 +131,48 @@ public class GameMap
         return tiles;
     }
 
+    /// <summary>The tiles currently held for entities coming there.</summary>
+    public IReadOnlyList<Reservation> Reservations => _reservations;
+
+    private readonly List<Reservation> _reservations = [];
+
+    /// <summary>
+    /// Holds the reservation's tiles: they count as occupied for targeting, no unit can stop there and, unless it is
+    /// passable, none can move through.
+    /// </summary>
+    public void Reserve(Reservation reservation)
+    {
+        Pathfinding.ClearCache();
+        _reservations.Add(reservation);
+        foreach (var tile in ReservedTiles(reservation))
+            tile.Reservation = reservation;
+
+        var isHighGround = reservation.Tile.Point.IsHighGround;
+        var pathfindingEntity = new PathfindingEntity(reservation.Id, reservation.Tile.Position,
+            Vector2Int.One * reservation.Size, reservation.For.Player.Team, isHighGround,
+            (_, _) => reservation.Passable, (_, _, _) => true, (_, _) => false);
+        Pathfinding.AddOrUpdateEntity(pathfindingEntity);
+        Pathfinding.UpdateAround(reservation.Id);
+    }
+
+    /// <summary>The reservation's tiles are free again.</summary>
+    public void Release(Reservation reservation)
+    {
+        if (_reservations.Remove(reservation) is false)
+            return;
+
+        foreach (var tile in ReservedTiles(reservation).Where(tile => tile.Reservation == reservation))
+            tile.Reservation = null;
+
+        Pathfinding.RemoveEntity(reservation.Id);
+        Pathfinding.ClearCache();
+    }
+
+    private IEnumerable<Tile> ReservedTiles(Reservation reservation) => IterateVector2Int
+        .Positions(reservation.Tile.Position, reservation.Tile.Position + Vector2Int.One * reservation.Size)
+        .Select(position => Grid.GetTile(position, reservation.Tile.Point.IsHighGround))
+        .OfType<Tile>();
+
     /// <summary>
     /// The provider's high ground (on its owner) is added: high ground tiles exist for its positions and pathfinding
     /// can reach them.

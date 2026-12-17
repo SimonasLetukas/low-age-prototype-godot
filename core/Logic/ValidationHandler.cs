@@ -295,6 +295,11 @@ public class ValidationHandler
                     ? ValidationResult.Valid 
                     : ValidationResult.Invalid("Target was not low ground."),
             
+            _ when conditionFlag.Equals(ConditionFlag.TargetIsHighGround) 
+                => targetSource.All(TargetIsHighGround) 
+                    ? ValidationResult.Valid 
+                    : ValidationResult.Invalid("Target was not high ground."),
+            
             _ when conditionFlag.Equals(ConditionFlag.TargetIsUnoccupied) 
                 => targetSource.All(TargetIsUnoccupied) 
                     ? ValidationResult.Valid 
@@ -325,9 +330,16 @@ public class ValidationHandler
         _ => false
     };
 
+    private static bool TargetIsHighGround(ITarget target) => target switch
+    {
+        Tile tile => tile.Point.IsHighGround,
+        Unit unit => unit.IsOnHighGround,
+        _ => false
+    };
+
     private static bool TargetIsUnoccupied(ITarget target) => target switch
     {
-        Tile tile => tile.IsOccupied() is false,
+        Tile tile => tile.IsOccupied() is false && tile.Reservation is null,
         Entity => true,
         _ => false
     };

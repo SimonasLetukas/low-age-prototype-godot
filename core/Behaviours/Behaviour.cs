@@ -52,6 +52,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         Data.ExtraAttack extraAttack => new ExtraAttack(extraAttack),
         Data.Income income => new Income(income),
         Data.InterceptDamage interceptDamage => new InterceptDamage(interceptDamage),
+        Data.Wait wait => new Wait(wait),
         _ => null
     };
 

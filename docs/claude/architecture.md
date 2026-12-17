@@ -184,6 +184,11 @@ on (`CanStandOn`, the pathfinding's). When a high ground's provider is destroyed
 to the low ground with fall damage, and a larger unit on the low ground standing partly on it just occupies the low
 tile there.
 
+Reservations (`GameMap.Reserve` / `Release`, core `Reservation`): tiles held for an entity coming there (a tile and a
+size, on its level; `Tile.Reservation`). They count as occupied for `TargetIsUnoccupied`, and the pathfinding gets
+an entity of their own there that no unit can stand on and every team can pass through when `Passable` (blocking
+everyone otherwise). They are rules state, made and released while events apply, so the same on every peer.
+
 **For any change or bug about movement, occupation, unit size or high ground, look at the pathfinding first**: fix it
 there, with a test in `MultipurposePathfindingTests` (`PathfindingPipelineTests`), and only then see what the core
 still needs. Its complex scenarios are drawn in a Google Sheet (link in `PathfindingPipelineTests`, legend in the
@@ -268,6 +273,13 @@ data (blueprints, IDs) ◄── core (state + rules + domain events) ◄── 
   with animations); `ClientMap`, `Tiles` and `Entities` keep input, selection, overlays, the placement preview and
   drawing; `ClientGame` forwards received events to the core's queue, sends requests, hosts AI seats and writes saves;
   `ServerGame` relays events and runs the core `SessionCoordinator`.
+- **View nodes** (`EntityNode`, `BehaviourNode`, the ability nodes, `EndsAtNode`, …): a node is a core object's
+  presence in the engine, created when the core object appears and freed when it goes. It holds what the object shows
+  in the world (sprites, and later the animations and overlays a behaviour plays on its entity) and engine-only work
+  (input, view events); the panels read it for their boxes today, though what they show is the core object's
+  (blueprint, stack, duration). A type gets a node subclass only for view work of its own (`BuildableNode`: building
+  progress; `IncomeNode`: the paid cost in its description); every other type uses the base node (`BehaviourNode`),
+  so no empty subclasses.
 
 **Conventions for `core/`:** one namespace per project (`LowAgeCore`, `LowAgeData`; `LowAgeData.Collections` stays
 separate), file-scoped, folders for organisation only. The game and test projects import both with the aliases `Core`
@@ -275,7 +287,8 @@ and `Data`; the core project imports `LowAgeData` as `Data`. Core types never de
 need through parameters or interfaces), and rule constants live in core (`MovementRules.SearchIncrement`). A class
 configured by a data blueprint implements `IClassFromBlueprint<TBlueprint>` (the blueprint as its first constructor
 parameter, read-only `Blueprint`, only runtime state on top; nodes: `INodeFromBlueprint`), and takes the blueprint's
-name: `Data X → core X → Godot XNode` (`EndsAt` → `EndsAt` → `EndsAtNode`). Not blueprint-configured on purpose:
+name: `Data X → core X → Godot XNode` (`EndsAt` → `EndsAt` → `EndsAtNode`; an `XNode` only where X has view work of its
+own, see "View nodes"). Not blueprint-configured on purpose:
 `ActorStats`, `StructureFootprint`, `ActionEconomy`, `EntityLifecycle`, the turn flow, and services that read the whole
 content as a database (`ResourceLedger`, `ResearchState`). Same-name types: in core files the plain name is the core
 type (`Data.X` is the blueprint); in game and test files both namespaces are imported, so write `Data.X`/`Core.X` or

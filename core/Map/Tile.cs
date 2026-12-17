@@ -75,6 +75,9 @@ public class Tile : IClassFromBlueprint<Data.Tile>, IEquatable<Tile>, ITarget
         return _occupants.Any(o => o is TEntity);
     }
 
+    /// <summary>The reservation holding the tile for an entity coming there, if any.</summary>
+    public Reservation? Reservation { get; set; }
+
     /// <summary>All occupants, including ones being destroyed.</summary>
     public IReadOnlyList<Entity> Occupants => _occupants;
 
