@@ -139,6 +139,36 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   contaminated until the end of its next action).
 - `WondrousGoo` on the Shaman.
 
+### 6. How the goo looks (step 5; a placeholder in step 4)
+
+Three moments, each showing what the goo does next:
+- **Fresh** (the action phase it lands in): a small, thick puddle on its tile and a faint outline of the 3×3 it will
+  spread to, so players can move around it before it spreads.
+- **Spreading** (the end of that action phase, as the planning phase opens): the goo spills outward from its centre
+  over its new tiles, its edges redrawn so the patch reads as one, and the units it reaches show their contamination at
+  the same moment. Every goo thrown in the same action phase spreads together, when the planning phase opens.
+- **Grown, then gone** (its last action phase): the full patch; at the end of that action phase it drains away
+  (shrinking back to its centre, or fading). Contaminated units keep their mark (a tint or an overlay on the unit)
+  until their contamination ends (decision 1).
+
+How it is drawn, decided with the art:
+- **Recommended: a goo terrain in the map's tile set**, autotiled like marsh, scraps and the fog, on a layer of its
+  own per goo, above the fog (like structure foundations) and below the overlays and entities. Spreading repaints the
+  layer to the new tiles and animates a radial reveal (a shader on the goo's layer, its radius growing from the centre
+  tile to the patch's edge). Clipping at the map's edge comes free (cells outside aren't painted), and two
+  overlapping goos overlap like two puddles.
+- **If the art is one painted puddle** rather than a tileable surface: a fresh and a grown sprite, masked to the goo's
+  tiles, cross-faded with a scale-up as it spreads.
+- Seen like a unit (decision 6): the whole patch for its owner and, for others, while one of its tiles is visible
+  (drawn over the fog then, like structure foundations).
+- The animations run at the game's animation speed setting and never hold the event queue: the core already has the
+  new size when one starts. A newer change finishes a running animation at once (e.g. fast replays), and nothing
+  animates while a save loads. The draining plays on a detached copy, since the entity's node goes with the entity.
+- The outline of the area a goo will spread to comes from the core (the area a doodad will grow to, from the size
+  change its waiting behaviour will apply), so the view decides nothing; the target preview can show the same area.
+- Placeholder (step 4): the goo's tiles tinted and its upcoming area tinted fainter, repainted at once when it spreads
+  or goes.
+
 ## Steps (one PR each)
 
 1. **Stat minimums** (data + core). Design 1; `data.json` regenerated. Tests: core unit tests (vision 5 − 3 → 2,
@@ -165,37 +195,45 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
    action start (the turn goes on); the damage is credited to the thrower. The passives' scenarios pass unchanged.
    `docs/turns.excalidraw` gets the new notification if its action end lists the hooks. *Verify:* pure .NET tests,
    bot report.
-4. **Wondrous Goo** (data, bot, smoke save, placeholder look). Design 5; `data.json` regenerated. Engine: the
-   placeholder doodad view shows the goo's tiles (e.g. tinted) and follows growth, destruction and fog, so the rules
+4. **Wondrous Goo** (data, bot, smoke save, placeholder look). Design 5; `data.json` regenerated. Core: the area a
+   doodad will grow to (from its waiting growth; unit tested). Engine: the placeholder look of design 6 (the goo's
+   tiles tinted, its upcoming area fainter, repainted at once as it spreads or goes, following the fog), so the rules
    can be played before the art. Bot upkeep: `RandomBot`'s tile targets get the goo accepted (the report's "abilities
    never accepted"; if not, a nudge toward tiles in the ability's area); `CommandContracts`: an accepted throw puts a
    goo on the tile on every peer. Smoke test: a save in `tests/save-replay/saves` that throws goo (a bot game with
    `LOWAGE_BOT_SEEDS`, or one played by hand), since the smoke saves cover every ability id.
    *Verify in game:* Revelators with a Shaman against a second client with a ranged unit. In the action phase, throw
-   goo at a low ground tile within 4: the goo shows on both clients. The enemy unit standing in it (or moving onto it)
+   goo at a low ground tile within 4: the goo shows on both clients, its upcoming 3×3 fainter around it. The enemy
+   unit standing in it (or moving onto it)
    is contaminated (vision and maximum distance −3, not below its minimum distance); at its action's start it loses 1
    health and stays contaminated through that action even after walking out; afterwards it is clean. At the end of
    the action phase the goo grows to 3×3; at the end of the next action phase it is gone. A throw at a high ground
    tile or onto goo is refused with a message. Save, load: the same.
-5. **Goo visuals** (engine and assets; the user brings the concept art). The look decided with the art: a ground layer
-   under entities like `StructureFoundation` (autotiled, so growing and overlapping goo reads as one patch) or sprites;
-   growing and vanishing; inspecting a goo (hover info, selecting a goo tile without a unit on it, the `EntityPanel`'s
-   doodad TODO: description and timers); the target preview. The Godot smoke test stays clean.
-   *Verify in game:* the goo on both clients through landing, growth, fog of war and its end.
+5. **Goo visuals** (engine and assets; the user brings the concept art). Design 6 after the art: the goo terrain (or
+   the sprites), the fresh goo's outline, the spreading reveal and the draining, the contamination mark on units;
+   inspecting a goo (hover info, selecting a goo tile without a unit on it, the `EntityPanel`'s doodad TODO:
+   description and timers); the target preview with the area the goo will spread to. The Godot smoke test stays clean
+   (step 4's goo save replays a spreading goo, also through live delivery).
+   *Verify in game:* on both clients, a goo landing (its outline around it), spreading as the planning phase opens
+   (units it reaches marked at that moment), seen through the fog of war like a unit, draining away at the end of the
+   next action phase, and two overlapping goos; once at each animation speed setting.
 6. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (gameplay-systems.md:
    doodads, `CreateEntity`, collision effects, `SizeModification`, `EntityStartedAction`, stat minimums and the goo's
    decided rules; architecture.md: doodads on the map, ids from the shared random, synchronous collisions and the
-   after-durations notification; testing.md: the blueprint's puddle; game-design.md's glossary if needed), delete this
-   plan and its references, trim the context files.
+   after-durations notification; testing.md: the blueprint's puddle; visual-identity.md: how doodads are drawn and
+   animated; game-design.md's glossary if needed), delete this plan and its references, trim the context files.
 
 Steps 1 and 2 don't depend on each other; 3 needs 2; 4 needs 1 and 3; 5 needs 4.
 
 ## Open questions (for the visuals step)
 
-1. How the goo is drawn (a ground layer under units, or sprites) and how it grows and vanishes: with the concept art.
-2. How players inspect a goo: hover info only, or also selecting a goo tile without a unit on it (the entity panel
+1. Is the concept art a tileable goo surface (an autotiled goo terrain, recommended) or one painted puddle (sprites)?
+   Design 6.
+2. The outline of the 3×3 a fresh goo will spread to, also in the target preview: wanted?
+3. How players inspect a goo: hover info only, or also selecting a goo tile without a unit on it (the entity panel
    showing its description and its timers)?
-3. Should the target preview show the 3×3 the goo will grow into?
+4. The contamination mark on units: a tint, an overlay on the unit (e.g. dripping goo), or only the behaviour in the
+   entity panel?
 
 ## Later (not in this plan)
 
