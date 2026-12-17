@@ -147,10 +147,8 @@ placement validation, the description text and the `Updated`/`Completed` events.
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` via
   the core `ModificationApplier`/`ModificationRestorer` (other modification types are not handled yet).
   `ClimbingModification` (up and down extra cost, null = not allowed) in a buff's initial modifications makes the unit
-  climb straight up or down where no ascendable leads (`Unit.Climbing`: the cheapest cost per direction of its buffs;
-  the pathfinding keeps graphs for every combination the content has, `MovementRules.ClimbingConnectors`). A move
-  costs each step's pathfinding weight times the terrain entered (`MovementRules.CostOf`), so +1 per tile climbed
-  straight, +√2 diagonally; melee reaches down (or up) where the unit could climb.
+  climb straight up or down where no ascendable leads (`Unit.Climbing`: the cheapest cost per direction of its buffs);
+  melee reaches where it could climb. Graphs and movement cost: architecture.md, "Movement and occupation".
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
   income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
   non-consumable (e.g. population) resources; payment can be spread over turns. The core `Game` starts each phase's
