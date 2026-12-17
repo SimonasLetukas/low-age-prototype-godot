@@ -6,7 +6,9 @@ using static LowAgeTests.Runner.GameplayTestBlueprint;
 
 namespace LowAgeTests.Runner;
 
+using LowHighGroundConnector = MultipurposePathfinding.LowHighGroundConnector;
 using Point = MultipurposePathfinding.Point;
+using Research = LowAgeCore.Research;
 using Structure = LowAgeCore.Structure;
 using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
@@ -192,6 +194,113 @@ public class MovementAndVisionScenarios
             standOn.GetOccupants().Should().Contain(fallen);
         }
     }
+
+    [Fact]
+    public void F10_AClimber_ShouldClimbDownWhereNoPathLeads_AtItsExtraCost_AndMeleeDown_OnceItsPlayerHasTheResearch()
+    {
+        var session = Scenario([Tower, Scout, GameplayTestBlueprint.Core]).WithMap("""
+            ................
+            ................
+            ...00000........
+            ...00000........
+            ...00000........
+            ...00000........
+            ...00000........
+            ................
+            ................
+            ................
+            ...........111..
+            ...........111..
+            ................
+            """).Start();
+        var peerA = session.Peer(A);
+        var scout = Play.EntityOf<Unit>(peerA, A, Scout);
+        var tower = Play.EntityOf<Structure>(peerA, A, Tower);
+        var heights = ClimbOntoTheHeights(session, scout, tower);
+        var pathfinding = peerA.Game.Map!.Pathfinding;
+        var below = peerA.Game.Map.Grid.GetTile(heights.Position + DirectionDown(peerA, heights, tower), false)!;
+        var belowPoint = below.Point;
+
+        pathfinding.GetStepWeight(heights, belowPoint, LowHighGroundConnector.Default, A.Team, 1).Should()
+            .Be(float.PositiveInfinity, "a unit without climbing can't step down there");
+        pathfinding.GetStepWeight(heights, belowPoint, scout.Climbing, A.Team, 1).Should()
+            .Be(float.PositiveInfinity, "the scout can't climb yet (it would have to walk around by the path)");
+        scout.GetAttackTargetTiles(AttackType.Melee, peerA.Game.Map).Should().NotContain(below);
+
+        var study = (Research)Play.Own(peerA, GameplayTestBlueprint.Core).GetAbility(Study)!;
+        peerA.LocalPlayer.Research(study, Rope).IsValid.Should().BeTrue();
+        for (var turn = 0; turn < 5 && peerA.Game.Research.GetResearchByPlayer(A).Contains(Rope) is false; turn++)
+            Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var scoutSeen = Play.EntityOf<Unit>(peer, A, Scout);
+            scoutSeen.Behaviours.Should().ContainSingle(behaviour => behaviour.Blueprint.Id.Equals(Grappling),
+                "it was born before the research, which gave it the passive's buff");
+            scoutSeen.Climbing.Should().Be(new LowHighGroundConnector(int.MaxValue, 1));
+        }
+
+        Play.UntilInAction(session, scout);
+        var diagonal = peerA.Game.Map.Grid.GetTile(heights.Position + DirectionDown(peerA, heights, tower) 
+            + Sideways(DirectionDown(peerA, heights, tower)), false)!;
+        pathfinding.GetStepWeight(heights, diagonal.Point, scout.Climbing, A.Team, 1).Should()
+            .BeApproximately(2 * MovementRules.DiagonalCost, 0.0001f, "+1 times the diagonal's length");
+        scout.GetAttackTargetTiles(AttackType.Melee, peerA.Game.Map).Should().Contain(below, "it can melee down");
+        var target = peerA.Game.Movement.GetMoveTargets(scout).Single(point => point.Id == belowPoint.Id);
+        peerA.LocalPlayer.RequestMove(scout, target).IsValid.Should().BeTrue();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            var moved = Play.EntityOf<Unit>(peer, A, Scout);
+            moved.PrimaryPosition.Should().Be(below.Position);
+            moved.IsOnHighGround.Should().BeFalse();
+            moved.Movement.CurrentAmount.Should().BeApproximately(moved.Movement.MaxAmount - 2, 0.0001f,
+                "a step down costs its tile's 1 plus 1 for climbing");
+        }
+    }
+
+    /// <summary>
+    /// The unit walks onto its tower by the path, then onto the heights next to it: a high ground point no path
+    /// connects to the low ground.
+    /// </summary>
+    private static Point ClimbOntoTheHeights(LowAgeRunner.Session session, Unit unit, Structure tower)
+    {
+        var peer = session.Peer(unit.Player);
+        var towerTiles = tower.OccupyingPositions.ToHashSet();
+        for (var turn = 0; turn < 5; turn++)
+        {
+            Play.UntilInAction(session, unit);
+            var targets = peer.Game.Movement.GetMoveTargets(unit)
+                .Where(point => point.Position.Equals(unit.PrimaryPosition) is false)
+                .ToList();
+            var next = targets.FirstOrDefault(point => point.IsHighGround && point.ConnectedToLowGround is false
+                                                       && towerTiles.Contains(point.Position))
+                       ?? targets.FirstOrDefault(point => point.IsHighGround && unit.IsOnHighGround is false)
+                       ?? targets.Where(point => point.IsLowGround)
+                           .MinBy(point => Distance(point.Position, tower.PrimaryPosition))!;
+            peer.LocalPlayer.RequestMove(unit, next).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, unit);
+            if (next.IsHighGround && next.ConnectedToLowGround is false)
+                return next;
+        }
+
+        throw new InvalidOperationException("The unit didn't get onto its tower's heights.");
+    }
+
+    /// <summary>
+    /// A straight step from the heights point to a low ground tile outside the tower, on the map.
+    /// </summary>
+    private static Vector2Int DirectionDown(Peer peer, Point heights, Structure tower)
+    {
+        var towerTiles = tower.OccupyingPositions.ToHashSet();
+        return new[] { Vector2Int.Up, Vector2Int.Down, Vector2Int.Left, Vector2Int.Right }
+            .First(direction => towerTiles.Contains(heights.Position + direction) is false
+                                && peer.Game.Map!.Grid.GetTile(heights.Position + direction, false) is not null);
+    }
+
+    private static Vector2Int Sideways(Vector2Int direction) => new(direction.Y, direction.X);
 
     [Fact]
     public void F6_EachPlayer_ShouldSeeAroundTheirOwnEntities_EnemiesAppearAndHide_AndSeenStructuresStayShown()

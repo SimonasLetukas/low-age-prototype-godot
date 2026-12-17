@@ -1284,7 +1284,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Camou.InfiltrationPassive,
                     displayName: nameof(AbilityId.Camou.InfiltrationPassive).CamelCaseToWords(),
-                    description: "",
+                    description: "Camou can move down from high ground at the additional cost of 1 Movement.",
                     hasButton: false,
                     sprite: null,
                     researchNeeded: new List<ResearchId>

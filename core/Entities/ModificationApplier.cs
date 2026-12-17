@@ -17,6 +17,10 @@ public class ModificationApplier(ActorStats? stats, bool restoreChanges) : IModi
             attackStat.Apply(modification, restoreChanges is false);
     }
 
+    public void Visit(ClimbingModification modification)
+    {
+    }
+
     public void Visit(DurationModification modification)
     {
     }

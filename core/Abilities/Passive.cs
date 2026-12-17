@@ -46,7 +46,7 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
     /// <summary>
     /// Its cooldown counts down, its periodic search is tracked, then it listens to destroyed entities, moved units,
-    /// action ends, phase starts and ends, and sends its execution requests through the game.
+    /// action ends, phase starts and ends, gained research, and sends its execution requests through the game.
     /// </summary>
     public override void Attach()
     {
@@ -58,6 +58,7 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         notifications.Turns.ActionEnded += OnActionEnded;
         notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
         notifications.Turns.PhaseEnded += OnTurnPhaseEnded;
+        Services.Research.ResearchGained += OnResearchGained;
         ExecutionRequested += RequestExecutionByAll;
     }
 
@@ -72,6 +73,7 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         notifications.Turns.ActionEnded -= OnActionEnded;
         notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
         notifications.Turns.PhaseEnded -= OnTurnPhaseEnded;
+        Services.Research.ResearchGained -= OnResearchGained;
         ExecutionRequested -= RequestExecutionByAll;
         UnregisterTracking();
         Cooldown.Detach();
@@ -257,6 +259,20 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
             return;
 
         ActivateAll(Blueprint.OnBirthEffects.Select(effectId => ((IList<ITarget>)[actor], effectId)));
+    }
+
+    /// <summary>
+    /// The owner's player gained research this passive needs: an owner born before it gets the on-birth effects now
+    /// (an owner born later gets them at birth).
+    /// </summary>
+    public void OnResearchGained(Player player, ResearchId research)
+    {
+        if (player.Equals(Owner.Player) is false
+            || Blueprint.ResearchNeeded.Contains(research) is false
+            || Owner.Lifecycle.IsCompleted is false)
+            return;
+
+        OnActorBirth(Owner);
     }
 
     public void OnUnitMoved(Unit unit) => ActivatePeriodic(CountOnUnitMoved(unit));

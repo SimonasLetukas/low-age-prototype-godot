@@ -1341,11 +1341,11 @@ namespace LowAgeData.Collections
                     displayName: nameof(BehaviourId.Camou.InfiltrationBuff).CamelCaseToWords(),
                     description: "Camou can move down from high ground at the additional cost of 1 Movement.",
                     sprite: "res://assets/icons/icon_ability_climb.png",
-                    modificationFlags: new List<EntityModificationFlag>
+                    modificationFlags: null,
+                    initialModifications: new List<Modification>
                     {
-                        EntityModificationFlag.ClimbsDown
+                        new ClimbingModification(upCost: null, downCost: 1)
                     },
-                    initialModifications: null,
                     initialEffects: null,
                     finalModifications: null,
                     finalEffects: null,

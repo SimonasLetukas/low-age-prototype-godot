@@ -15,6 +15,10 @@ public class ModificationRestorer(ActorStats? stats) : IModificationVisitor
             attackStat.Remove(modification);
     }
 
+    public void Visit(ClimbingModification modification)
+    {
+    }
+
     public void Visit(DurationModification modification)
     {
     }

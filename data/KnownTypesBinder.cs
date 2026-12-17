@@ -20,7 +20,7 @@ namespace LowAgeData
             typeof(SpecificFlag), 
             
             // Modifications:
-            typeof(AttackModification), typeof(DurationModification), typeof(ResourceModification), 
+            typeof(AttackModification), typeof(ClimbingModification), typeof(DurationModification), typeof(ResourceModification), 
             typeof(SizeModification), typeof(StatCopyModification), typeof(StatModification), 
             
             // Shapes:
