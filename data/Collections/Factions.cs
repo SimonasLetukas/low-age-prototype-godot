@@ -24,6 +24,7 @@ namespace LowAgeData.Collections
                     startingEntities: new List<EntityId>
                     {
                         StructureId.Citadel,
+                        StructureId.Workshop,
                         UnitId.Leader,
                         UnitId.Slave,
                         UnitId.Quickdraw,

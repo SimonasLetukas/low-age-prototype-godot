@@ -173,6 +173,7 @@
       ],
       "startingEntities": [
         "structure-citadel",
+        "structure-workshop",
         "unit-leader",
         "unit-slave",
         "unit-quickdraw",
