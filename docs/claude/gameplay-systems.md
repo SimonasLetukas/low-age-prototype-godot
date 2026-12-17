@@ -69,12 +69,21 @@ Effects are core classes named after their blueprints. `EffectChain` is an effec
 a chain; effects/behaviours extend it (behaviours keep it as `History`). `EffectChain.CreateEffect` is a `switch`
 mapping data type → core effect; the chain needs an `EffectContext` (`GameContext.Effects`: content, services, the
 entity registry, the tile grid, the map size and an `IEffectHost`); the core `Game` owns it. Its operations (the
-damage pipeline, heal, destroy, adding behaviours) are done by the core `EffectHost` on core entities; views follow
+damage pipeline, heal, destroy, adding behaviours, reserving tiles and teleporting on the map) are done by the core
+`EffectHost` on core entities and the `GameMap` (told to its `IMapView`); views follow
 the core entities' events, and found targets map to nodes with `CoreViews.ToNode()`.
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search` | `CreateEntity`, `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour`, `Teleport` |
+| `ApplyBehaviour`, `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `CreateEntity`, `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
+
+`Teleport` moves the chain's initiator (a unit) to the target tile at once, spending no movement
+(`GameMap.TeleportUnit`, shown by `IMapView.ShowTeleport`). With `WaitBefore` it first reserves the tile for the unit
+(passable, hovering it hovers the unit) and gives the unit the wait; when the wait completes the reservation is
+released and the unit teleports if the move still holds (the effect's validators pass again and the unit can stand
+there), otherwise nothing happens; the wait ending any other way (e.g. with the unit) only releases the tile. Used
+from a targeted ability it runs when the owner's action ends, so Camou's Infiltration holds its tile from the end of
+Camou's action until the end of the action phase.
 
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →

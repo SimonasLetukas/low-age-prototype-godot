@@ -38,6 +38,7 @@ public sealed class BotChecks(Game game)
         .Concat(Vitals(game))
         .Concat(ActionEconomy(game))
         .Concat(Occupation(game))
+        .Concat(Reservations(game))
         .Concat(References(game))
         .Concat(AbilitiesAndBehaviours(game))
         .Concat(DefeatedPlayers(game));
@@ -433,6 +434,41 @@ public sealed class BotChecks(Game game)
         Toggle toggle => toggle.FocusQueue,
         _ => []
     };
+
+    /// <summary>
+    /// Reserved tiles (a teleport's target while its unit waits): each reservation holds its tile for a unit still in
+    /// the game and waiting, the tiles and the map agree on it, and no unit stands on a reserved tile.
+    /// </summary>
+    private static IEnumerable<BotFinding> Reservations(Game game)
+    {
+        if (game.Map is not { IsInitialized: true } map)
+            yield break;
+
+        foreach (var reservation in map.Reservations)
+        {
+            var subject = $"reservation of {reservation.Tile.Position} for {Describe(reservation.For)}";
+            var key = $"{reservation.For.InstanceId}/{reservation.Tile.Position}";
+            if (InGame(game, reservation.For) is false)
+                yield return new BotFinding("Reservations: held for an entity that is gone", subject, key,
+                    "the entity it is held for left the game, but the tile is still held");
+            else if (reservation.For.Behaviours.OfType<Wait>().Any() is false)
+                yield return new BotFinding("Reservations: held for an entity that doesn't wait", subject, key,
+                    "the entity it is held for has no wait (the tile is held only until its wait ends)");
+
+            var tile = map.Grid.GetTile(reservation.Tile.Position, reservation.Tile.IsHighGroundTile);
+            if (tile is not null && ReferenceEquals(tile.Reservation, reservation) is false)
+                yield return new BotFinding("Reservations: a reserved tile doesn't know it", subject, key,
+                    $"tile {tile.Position} doesn't point to its reservation");
+            if (tile?.GetOccupants().OfType<Unit>().FirstOrDefault() is { } standing)
+                yield return new BotFinding("Reservations: a unit stands on a reserved tile", subject, key,
+                    $"{Describe(standing)} stands on it");
+        }
+
+        foreach (var tile in AllTiles(map).Where(tile => tile.Reservation is { } reservation
+                                                         && map.Reservations.Contains(reservation) is false))
+            yield return new BotFinding("Reservations: a tile held by a released reservation", $"tile {tile.Position}",
+                $"{tile.Position}/{tile.IsHighGroundTile}", "the tile still points to a reservation the map released");
+    }
 
     /// <summary>The entity is in the game and not on its way out.</summary>
     private static bool InGame(Game game, Entity entity) => entity.Lifecycle.IsBeingDestroyed is false

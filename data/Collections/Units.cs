@@ -208,7 +208,7 @@ namespace LowAgeData.Collections
                         AbilityId.Shared.Revelators.PopulationCost,
                         AbilityId.Camou.SilentAssassin,
                         AbilityId.Camou.InfiltrationPassive,
-                        //AbilityId.Camou.Infiltration
+                        AbilityId.Camou.Infiltration
                     }),
 
                 new Unit(

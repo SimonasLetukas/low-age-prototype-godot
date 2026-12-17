@@ -137,10 +137,10 @@ public class GameMap
     private readonly List<Reservation> _reservations = [];
 
     /// <summary>
-    /// Holds the reservation's tiles: they count as occupied for targeting, no unit can stop there and, unless it is
-    /// passable, none can move through.
+    /// Holds the reservation's tiles: they count as occupied for targeting and placement, no unit can stop there and,
+    /// unless it is passable, none can move through.
     /// </summary>
-    public void Reserve(Reservation reservation)
+    public void Reserve(Reservation reservation, IMapView view)
     {
         Pathfinding.ClearCache();
         _reservations.Add(reservation);
@@ -153,10 +153,11 @@ public class GameMap
             (_, _) => reservation.Passable, (_, _, _) => true, (_, _) => false);
         Pathfinding.AddOrUpdateEntity(pathfindingEntity);
         Pathfinding.UpdateAround(reservation.Id);
+        view.ShowReservation(reservation);
     }
 
     /// <summary>The reservation's tiles are free again.</summary>
-    public void Release(Reservation reservation)
+    public void Release(Reservation reservation, IMapView view)
     {
         if (_reservations.Remove(reservation) is false)
             return;
@@ -166,6 +167,37 @@ public class GameMap
 
         Pathfinding.RemoveEntity(reservation.Id);
         Pathfinding.ClearCache();
+        view.HideReservation(reservation);
+    }
+
+    /// <summary>
+    /// Whether the unit could be on the tile right away: its point is passable for its team and size, and nothing on
+    /// its footprint keeps it from standing there (see <see cref="IPathfinding.CanStandOn"/>).
+    /// </summary>
+    public bool CanStandOn(Unit unit, Tile tile)
+    {
+        var team = unit.Player.Team;
+        var size = unit.Size.X;
+        return Pathfinding.CanStandOn(tile.Point, unit.Climbing, team, size, unit.InstanceId)
+               && Pathfinding.GetPointById(tile.Point.Id, unit.Climbing, team, size).IsImpassable is false;
+    }
+
+    /// <summary>
+    /// Moves the unit to the tile at once, without a path and without spending movement or an action: it leaves its
+    /// tiles, is put on the tile (on high ground if the tile is), occupies its new tiles, sees from there and is
+    /// reported as moved.
+    /// </summary>
+    public void TeleportUnit(Unit unit, Tile to, IMapView view)
+    {
+        var from = Grid.GetTile(unit.PrimaryPosition, unit.IsOnHighGround) ?? Grid.GetHighestTile(unit.PrimaryPosition)!;
+
+        view.HideOccupation(unit, RemoveOccupation(unit));
+        unit.TeleportTo(to);
+        view.ShowTeleport(unit, from, to);
+        view.ShowOccupation(unit, AddOccupation(unit));
+        AddVision(unit, null, view);
+
+        unit.CompleteMove(0f);
     }
 
     private IEnumerable<Tile> ReservedTiles(Reservation reservation) => IterateVector2Int
@@ -212,13 +244,7 @@ public class GameMap
     /// </summary>
     public bool CanStandWhereItIs(Unit unit)
     {
-        if (Grid.GetHighestTile(unit.PrimaryPosition)?.Point is not { } tilePoint)
-            return false;
-
-        var team = unit.Player.Team;
-        var size = unit.Size.X;
-        return Pathfinding.CanStandOn(tilePoint, unit.Climbing, team, size, unit.InstanceId)
-               && Pathfinding.GetPointById(tilePoint.Id, unit.Climbing, team, size).IsImpassable is false;
+        return Grid.GetHighestTile(unit.PrimaryPosition) is { Point: not null } tile && CanStandOn(unit, tile);
     }
 
     /// <summary>

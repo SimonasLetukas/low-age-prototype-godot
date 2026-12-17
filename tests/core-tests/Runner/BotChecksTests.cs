@@ -67,6 +67,33 @@ public class BotChecksTests
     }
 
     [Fact]
+    public void BrokenReservations_ShouldEachBeFound()
+    {
+        var session = Start();
+        var game = session.Peer(A).Game;
+        var map = game.Map!;
+        var fighter = Play.EntityOf<Unit>(session.Peer(A), A, Fighter);
+        var builder = Play.EntityOf<Unit>(session.Peer(A), A, Builder);
+        var view = new LowAgeRunner.RecordingMapView();
+
+        map.Reserve(new LowAgeCore.Reservation
+        {
+            Tile = map.Grid.GetTile(builder.PrimaryPosition, false)!, For = fighter, HoverTarget = fighter
+        }, view);
+        var stale = new LowAgeCore.Reservation
+        {
+            Tile = map.Grid.GetTile(new LowAgeCommon.Vector2Int(3, 3), false)!, For = fighter, HoverTarget = fighter
+        };
+        stale.Tile.Reservation = stale;
+
+        BotChecks.Check(game).Select(finding => finding.Kind).Should().Contain([
+            "Reservations: held for an entity that doesn't wait",
+            "Reservations: a unit stands on a reserved tile",
+            "Reservations: a tile held by a released reservation"
+        ]);
+    }
+
+    [Fact]
     public void APopulationDeficit_ShouldNotBeFound_ButAnyOtherStockpileBelowZeroShould()
     {
         var revelators = CoreTestData.Revelators;

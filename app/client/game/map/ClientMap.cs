@@ -37,6 +37,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	private (BuildNode?, EntityId?) _previousBuildSelection = (null, null);
 	private Node2D _lines = null!;
 	private Node2D _arrows = null!;
+	private Node2D _reservationArrows = null!;
+	private readonly Dictionary<Core.Reservation, ParabolicArrow> _arrowByReservation = new();
 
 	private bool _tileMapIsInitialized = false;
 
@@ -51,6 +53,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		Entities = GetNode<Entities>($"{nameof(Entities)}");
 		_lines = GetNode<Node2D>($"Lines");
 		_arrows = GetNode<Node2D>($"Arrows");
+		_reservationArrows = new Node2D { Name = "ReservationArrows" };
+		AddChild(_reservationArrows);
 		
 		ResetLines();
 		ClearArrows();
@@ -199,9 +203,17 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	#region IMapView
 
-	void IMapView.HideVision(IList<Core.Tile> hidden) => _tileMap.HideVision(hidden);
+	void IMapView.HideVision(IList<Core.Tile> hidden)
+	{
+		_tileMap.HideVision(hidden);
+		UpdateReservationArrows();
+	}
 
-	void IMapView.ShowVision(Player player, IList<Core.Tile> revealed) => _tileMap.ShowVision(player, revealed);
+	void IMapView.ShowVision(Player player, IList<Core.Tile> revealed)
+	{
+		_tileMap.ShowVision(player, revealed);
+		UpdateReservationArrows();
+	}
 
 	void IMapView.HideOccupation(Core.Entity entity, IList<Core.Tile> left)
 	{
@@ -214,6 +226,26 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		var tiles = path.Select(tile => tile.ToNode()).ToList();
 		var globalPath = _tileMap.GetGlobalPositionsFromTiles(tiles).ToList();
 		Entities.MoveEntity(unit.ToNode(), globalPath, tiles);
+	}
+
+	void IMapView.ShowTeleport(Core.Unit unit, Core.Tile from, Core.Tile to)
+	{
+		var tiles = new List<Tiles.TileInstance> { from.ToNode(), to.ToNode() };
+		var globalPath = _tileMap.GetGlobalPositionsFromTiles(tiles).ToList();
+		Entities.MoveEntity(unit.ToNode(), globalPath, tiles);
+	}
+
+	void IMapView.ShowReservation(Core.Reservation reservation)
+	{
+		_arrowByReservation[reservation] = ParabolicArrow.InstantiateAsChild(_reservationArrows, Vector2.Zero, 
+			Vector2.Zero);
+		UpdateReservationArrows();
+	}
+
+	void IMapView.HideReservation(Core.Reservation reservation)
+	{
+		if (_arrowByReservation.Remove(reservation, out var arrow))
+			arrow.QueueFree();
 	}
 
 	void IMapView.ShowCandidate(Core.Entity entity)
@@ -507,6 +539,27 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		arrow.Redraw();
 	}
 
+	/// <summary>
+	/// Each reservation's arrow goes from the entity coming to the reserved tile; it shows while the local player sees
+	/// the entity or the tile.
+	/// </summary>
+	private void UpdateReservationArrows()
+	{
+		foreach (var (reservation, arrow) in _arrowByReservation)
+		{
+			var coming = reservation.For.ToNode();
+			arrow.Visible = IsSeen(reservation);
+			arrow.Start = ToLocal(coming.GlobalPosition);
+			arrow.End = ToLocal(_tileMap.GetGlobalPositionsFromTiles([reservation.Tile.ToNode()]).First());
+			arrow.ZIndex = coming.Renderer.ZIndex;
+			arrow.Redraw();
+		}
+	}
+
+	private bool IsSeen(Core.Reservation reservation) => Game.Perspective is not { } player
+	                                                     || Game.Vision.IsVisibleTo(reservation.For, player)
+	                                                     || reservation.Tile.IsVisibleTo(player);
+
 	private void ClearArrows()
 	{
 		foreach (var arrow in _arrows.GetChildren())
@@ -649,6 +702,14 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 				Entities.TryHoveringEntity(topEntity);
 				
 			return topEntity;
+		}
+
+		if (_focusedTile.CurrentTile!.Tile.Reservation is { } reservation && IsSeen(reservation)
+		    && reservation.HoverTarget.ToNode() is var hoverTarget
+		    && (Entities.IsEntityHovered(hoverTarget) || Entities.TryHoveringEntity(hoverTarget)))
+		{
+			_focusedTile.StopEntityFocus();
+			return Entities.HoveredEntity;
 		}
 
 		var entityWasHovered = Entities.TryHoveringEntityOn(_focusedTile.CurrentTile!);

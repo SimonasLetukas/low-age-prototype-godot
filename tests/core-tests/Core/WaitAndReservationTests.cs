@@ -83,7 +83,7 @@ public class WaitAndReservationTests : GameTestBed
         map.Reserve(new LowAgeCore.Reservation
         {
             Tile = tile, For = reservedFor, Passable = passable, HoverTarget = reservedFor
-        });
+        }, View);
 
         tile.Reservation.Should().NotBeNull();
         foreach (var team in new[] { CoreTestData.Uee.Team, CoreTestData.Revelators.Team })
@@ -94,7 +94,7 @@ public class WaitAndReservationTests : GameTestBed
                 .BeFalse("no unit can stop on a reserved tile");
         }
 
-        map.Release(map.Reservations.Single());
+        map.Release(map.Reservations.Single(), View);
 
         tile.Reservation.Should().BeNull();
         map.Pathfinding.ClearCache();
@@ -116,7 +116,7 @@ public class WaitAndReservationTests : GameTestBed
         var reservedFor = PlacedUnit(CoreTestData.Uee, at: new Vector2Int(0, 0));
         var high = map.Grid.GetTile(new Vector2Int(4, 4), true)!;
 
-        map.Reserve(new LowAgeCore.Reservation { Tile = high, For = reservedFor, HoverTarget = reservedFor });
+        map.Reserve(new LowAgeCore.Reservation { Tile = high, For = reservedFor, HoverTarget = reservedFor }, View);
 
         high.Reservation.Should().NotBeNull();
         map.Grid.GetTile(new Vector2Int(4, 4), false)!.Reservation.Should().BeNull("only the level held");

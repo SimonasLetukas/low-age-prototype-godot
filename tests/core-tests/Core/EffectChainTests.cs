@@ -28,6 +28,13 @@ public class EffectChainTests
         public void AddBehaviours(LowAgeCore.Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history)
             => Log.Add($"behaviours {string.Join(",", behaviours)} on {target.CreationToken} origin {history.OriginEntityOrNull?.CreationToken}");
 
+        public void Reserve(LowAgeCore.Reservation reservation) => Log.Add($"reserve {reservation.Tile.Position}");
+
+        public void Release(LowAgeCore.Reservation reservation) => Log.Add($"release {reservation.Tile.Position}");
+
+        public bool CanStandOn(LowAgeCore.Unit unit, LowAgeCore.Tile tile) => true;
+
+        public void Teleport(LowAgeCore.Unit unit, LowAgeCore.Tile to) => Log.Add($"teleport to {to.Position}");
     }
 
     private static readonly EffectId Hit = new("test-hit");

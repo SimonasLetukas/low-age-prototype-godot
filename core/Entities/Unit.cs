@@ -59,6 +59,13 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
         return movementCost;
     }
 
+    /// <summary>The unit is put on the tile at once (on high ground if the tile is), spending nothing.</summary>
+    public void TeleportTo(Tile tile)
+    {
+        IsOnHighGround = tile.Point.IsHighGround;
+        PrimaryPosition = tile.Position;
+    }
+
     /// <summary>The unit moved (spending the given movement) and occupies its new tiles.</summary>
     public event Action<Unit, float> Moved = delegate { };
 

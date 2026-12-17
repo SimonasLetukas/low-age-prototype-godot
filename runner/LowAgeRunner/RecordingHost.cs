@@ -27,6 +27,12 @@ public sealed class RecordingMapView : IMapView
         => Log.Add($"vision of {player.StableId} ({revealed.Count} tiles)");
     public void HideOccupation(Entity entity, IList<Tile> left) => Log.Add($"left {entity.InstanceId}");
     public void ShowMove(Unit unit, IList<Tile> path) => Log.Add($"moved {unit.InstanceId} ({path.Count} tiles)");
+    public void ShowTeleport(Unit unit, Tile from, Tile to)
+        => Log.Add($"teleported {unit.InstanceId} from {from.Position} to {to.Position}");
+    public void ShowReservation(Reservation reservation)
+        => Log.Add($"reserved {reservation.Tile.Position} for {reservation.For.InstanceId}");
+    public void HideReservation(Reservation reservation)
+        => Log.Add($"released {reservation.Tile.Position} for {reservation.For.InstanceId}");
     public void ShowCandidate(Entity entity) => Log.Add($"candidate {entity.InstanceId}");
     public void ShowDroppedToLowGround(Entity entity) => Log.Add($"dropped {entity.InstanceId}");
     public void ShowOccupation(Entity entity, IList<Tile> occupied) => Log.Add($"occupied {entity.InstanceId}");

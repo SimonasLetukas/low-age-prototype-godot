@@ -1,4 +1,6 @@
 using FluentAssertions;
+using LowAgeCommon;
+using LowAgeRunner;
 using LowAgeTests.Core;
 using static LowAgeTests.Runner.GameplayTestBlueprint;
 
@@ -6,6 +8,7 @@ namespace LowAgeTests.Runner;
 
 using Actor = LowAgeCore.Actor;
 using Instant = LowAgeCore.Instant;
+using LowHighGroundConnector = MultipurposePathfinding.LowHighGroundConnector;
 using Research = LowAgeCore.Research;
 using Structure = LowAgeCore.Structure;
 using Target = LowAgeCore.Target;
@@ -29,6 +32,189 @@ public class AbilityScenarios
 
     private static Player A => CoreTestData.Revelators;
     private static Player B => CoreTestData.Uee;
+
+    /// <summary>Faction A's tower, scout and core in the middle of the map, faction B far away.</summary>
+    private const string TowerField = """
+        ................
+        ................
+        ...00000........
+        ...00000........
+        ...00000........
+        ...00000........
+        ...00000........
+        ................
+        ................
+        ................
+        ...........111..
+        ...........111..
+        ................
+        """;
+
+    [Fact]
+    public void H16_ATeleportWithAWait_ShouldHoldTheTile_AndArriveAtTheEndOfTheActionPhase_OnEveryPeer()
+    {
+        // The builders act after the scouts (lower initiative): the action phase goes on after the scout's action
+        var session = Scenario([Tower, Scout, GameplayTestBlueprint.Core, Builder]).WithMap(TowerField).Start();
+        var peerA = session.Peer(A);
+        var scout = Play.EntityOf<Unit>(peerA, A, Scout);
+        var vault = (Target)scout.GetAbility(Vault)!;
+        var heights = WalkNextToTheHeights(session, scout);
+        var grid = peerA.Game.Map!.Grid;
+        var below = grid.GetTile(scout.PrimaryPosition + (scout.PrimaryPosition - heights.Position), false)!;
+        var farHeights = HeightsOf(peerA, A)
+            .First(tile => Distance(tile.Position, scout.PrimaryPosition) >= 2);
+
+        Play.UntilInAction(session, scout);
+        peerA.LocalPlayer.UseTarget(vault, heights, null).Message.Should().Contain("missing research");
+        Play.EndTurnOf(session, scout);
+        ResearchRope(session);
+
+        Play.UntilInAction(session, scout);
+        peerA.LocalPlayer.UseTarget(vault, below, null).Message.Should().Be("Target was not high ground.");
+        peerA.LocalPlayer.UseTarget(vault, farHeights, null).Message.Should().Contain("range");
+        peerA.LocalPlayer.UseTarget(vault, heights, null).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, scout);
+        peerA.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Action, "the builders still act");
+
+        foreach (var peer in session.Peers)
+        {
+            var waiting = Play.EntityOf<Unit>(peer, A, Scout);
+            waiting.Behaviours.Should().ContainSingle(behaviour => behaviour.Blueprint.Id.Equals(Vaulting));
+            waiting.IsOnHighGround.Should().BeFalse("it arrives at the end of the action phase");
+            var reserved = peer.Game.Map!.Grid.GetTile(heights.Position, true)!;
+            reserved.Reservation!.For.Should().Be(waiting);
+            peer.Game.Map.Pathfinding.CanStandOn(reserved.Point, LowHighGroundConnector.Default, A.Team, 1)
+                .Should().BeFalse("no unit can stop on a reserved tile");
+            peer.Game.Map.Pathfinding.GetAvailablePoints(PathStep(peer).Position, 5, true,
+                    LowHighGroundConnector.Default, A.Team, 1)
+                .Should().Contain(point => point.Id == reserved.Point.Id, "units can move through it");
+        }
+
+        Play.PlayActionPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var arrived = Play.EntityOf<Unit>(peer, A, Scout);
+            arrived.PrimaryPosition.Should().Be(heights.Position);
+            arrived.IsOnHighGround.Should().BeTrue();
+            arrived.Behaviours.Should().NotContain(behaviour => behaviour.Blueprint.Id.Equals(Vaulting));
+            peer.Game.Map!.Reservations.Should().BeEmpty();
+            peer.Game.Map.Grid.GetTile(heights.Position, true)!.GetOccupants().Should().Contain(arrived);
+        }
+
+        var nextHeights = HeightsOf(peerA, A).First(tile => Distance(tile.Position, heights.Position) == 1f);
+        Play.UntilInAction(session, scout);
+        peerA.LocalPlayer.UseTarget(vault, nextHeights, null).Message.Should()
+            .BeNullOrEmpty("it can vault from high ground too");
+        session.Run();
+        Play.EndTurnOf(session, scout);
+        Play.PlayActionPhase(session);
+
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Scout).PrimaryPosition.Should().Be(nextHeights.Position);
+    }
+
+    [Fact]
+    public void H16_ASavedGameWithATeleportWaiting_ShouldContinue_AndArrive()
+    {
+        var session = Scenario([Tower, Scout, GameplayTestBlueprint.Core]).WithMap(TowerField).Start();
+        var peerA = session.Peer(A);
+        var scout = Play.EntityOf<Unit>(peerA, A, Scout);
+        var heights = WalkNextToTheHeights(session, scout);
+        ResearchRope(session);
+        Play.UntilInAction(session, scout);
+        peerA.LocalPlayer.UseTarget((Target)scout.GetAbility(Vault)!, heights, null).Message.Should()
+            .BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, scout);
+        var save = LowAgeCore.Save.FromJson(LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "", 
+            DateTimeOffset.UnixEpoch).ToJson());
+
+        var continued = Scenario([Tower, Scout, GameplayTestBlueprint.Core]).WithMap(TowerField).Continuing(save)
+            .Start();
+        foreach (var peer in continued.Peers)
+            peer.Game.Map!.Grid.GetTile(heights.Position, true)!.Reservation.Should()
+                .NotBeNull("the replayed events hold the tile again");
+        Play.PlayActionPhase(continued);
+
+        foreach (var peer in continued.Peers)
+        {
+            Play.EntityOf<Unit>(peer, A, Scout).PrimaryPosition.Should().Be(heights.Position);
+            peer.Game.Map!.Reservations.Should().BeEmpty();
+        }
+    }
+
+    /// <summary>Faction A researches rope at its core (the scout's vault and grapple need it).</summary>
+    private static void ResearchRope(Session session)
+    {
+        var peerA = session.Peer(A);
+        var study = (Research)Play.Own(peerA, GameplayTestBlueprint.Core).GetAbility(Study)!;
+        if (peerA.Game.Turns.CurrentPhase.Equals(TurnPhase.Planning) is false)
+            Play.PlayActionPhase(session);
+        peerA.LocalPlayer.Research(study, Rope).IsValid.Should().BeTrue();
+        for (var turn = 0; turn < 5 && peerA.Game.Research.GetResearchByPlayer(A).Contains(Rope) is false; turn++)
+            Play.Turn(session);
+        peerA.Game.Research.GetResearchByPlayer(A).Should().Contain(Rope);
+    }
+
+    /// <summary>The high ground tiles of the player's tower that its path doesn't lead to.</summary>
+    private static List<LowAgeCore.Tile> HeightsOf(Peer peer, Player owner)
+    {
+        var tower = Play.EntityOf<Structure>(peer, owner, Tower);
+        return tower.OccupyingPositions
+            .Select(position => peer.Game.Map!.Grid.GetTile(position, true))
+            .OfType<LowAgeCore.Tile>()
+            .Where(tile => tile.Point.ConnectedToLowGround is false)
+            .ToList();
+    }
+
+    private static LowAgeCore.Tile PathStep(Peer peer) => Play.EntityOf<Structure>(peer, A, Tower).OccupyingPositions
+        .Select(position => peer.Game.Map!.Grid.GetTile(position, true))
+        .OfType<LowAgeCore.Tile>()
+        .Single(tile => tile.Point.ConnectedToLowGround);
+
+    /// <summary>
+    /// The unit walks onto low ground straight next to its tower's heights (away from the path); returns that heights
+    /// tile.
+    /// </summary>
+    private static LowAgeCore.Tile WalkNextToTheHeights(Session session, Unit unit)
+    {
+        var peer = session.Peer(unit.Player);
+        var tower = Play.EntityOf<Structure>(peer, unit.Player, Tower);
+        var heights = HeightsOf(peer, unit.Player);
+        var nextTo = heights
+            .SelectMany(tile => new[] { Vector2Int.Up, Vector2Int.Down, Vector2Int.Left, Vector2Int.Right }
+                .Select(direction => (Heights: tile, Below: tile.Position + direction)))
+            .Where(pair => tower.OccupyingPositions.Contains(pair.Below) is false
+                           && peer.Game.Map!.Grid.GetTile(pair.Below, false) is not null
+                           && peer.Game.Map.Grid.GetTile(pair.Below - (pair.Heights.Position - pair.Below), false)
+                               is not null)
+            .ToList();
+
+        for (var turn = 0; turn < 5; turn++)
+        {
+            if (nextTo.FirstOrDefault(pair => pair.Below.Equals(unit.PrimaryPosition)) is { Heights: { } found })
+                return found;
+
+            Play.UntilInAction(session, unit);
+            var targets = peer.Game.Movement.GetMoveTargets(unit).Where(point => point.IsLowGround).ToList();
+            var next = targets.FirstOrDefault(point => nextTo.Any(pair => pair.Below.Equals(point.Position)))
+                       ?? targets.MinBy(point => nextTo.Min(pair => Distance(point.Position, pair.Below)))!;
+            if (next.Position.Equals(unit.PrimaryPosition) is false)
+            {
+                peer.LocalPlayer.RequestMove(unit, next).Message.Should().BeNullOrEmpty();
+                session.Run();
+            }
+
+            Play.EndTurnOf(session, unit);
+        }
+
+        throw new InvalidOperationException("The unit didn't get next to its tower's heights.");
+    }
+
+    private static float Distance(Vector2Int a, Vector2Int b)
+        => MathF.Sqrt(MathF.Pow(a.X - b.X, 2) + MathF.Pow(a.Y - b.Y, 2));
 
     [Fact]
     public void H15_ATargetedAbilityWhoseTargetIsDestroyed_ShouldNotExecuteAgain_OnAnyPeer()
