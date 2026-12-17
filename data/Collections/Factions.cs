@@ -26,8 +26,9 @@ namespace LowAgeData.Collections
                         StructureId.Citadel,
                         UnitId.Leader,
                         UnitId.Slave,
-                        UnitId.Slave,
-                        UnitId.Slave,
+                        UnitId.Quickdraw,
+                        UnitId.Gorger,
+                        UnitId.Camou
                     },
                     bonusStartingResources: new List<Payment>
                     {

@@ -175,8 +175,9 @@
         "structure-citadel",
         "unit-leader",
         "unit-slave",
-        "unit-slave",
-        "unit-slave"
+        "unit-quickdraw",
+        "unit-gorger",
+        "unit-camou"
       ],
       "bonusStartingResources": [
         {

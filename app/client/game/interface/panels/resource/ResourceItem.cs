@@ -21,7 +21,7 @@ public partial class ResourceItem : Control
 	private Resource _resource = null!;
 	private Player _player = null!;
 
-	private IResourceService? _resources;
+	private IResourceService _resources = null!;
 
 	private void Initialize(Resource resource, Player player)
 	{
@@ -46,7 +46,7 @@ public partial class ResourceItem : Control
 
 	public override void _ExitTree()
 	{
-		_resources?.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
+		_resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
 		
 		base._ExitTree();
 	}
