@@ -16,6 +16,12 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     /// </summary>
     public bool IsOnHighGround { get; set; }
 
+    /// <summary>
+    /// The unit's extra costs for climbing straight up to or down from high ground (where no ascendable connects
+    /// them): the pathfinding graphs its movement, standing and reach are searched in.
+    /// </summary>
+    public LowHighGroundConnector Climbing => LowHighGroundConnector.Default;
+
     /// <summary>Only allies can pass through a unit.</summary>
     public override bool CanBeMovedThroughAt(Point point, Team forTeam)
         => Player.Team.IsAllyTo(forTeam) && base.CanBeMovedThroughAt(point, forTeam);
@@ -86,7 +92,7 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
                 return [];
 
             var inReach = map.Pathfinding
-                .GetPointsInReach(point, Player.Team, Size.X, Stats.GetAttack(AttackType.Melee)?.MaximumDistance ?? 0)
+                .GetPointsInReach(point, Climbing, Player.Team, Size.X, Stats.GetAttack(AttackType.Melee)?.MaximumDistance ?? 0)
                 .Select(reached => (reached.Position, reached.IsHighGround))
                 .ToHashSet();
 

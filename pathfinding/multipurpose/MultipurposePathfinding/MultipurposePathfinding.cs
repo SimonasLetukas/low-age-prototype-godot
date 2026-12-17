@@ -76,10 +76,12 @@ namespace MultipurposePathfinding
         /// Retrieves <see cref="Point"/> by ID.
         /// </summary>
         /// <param name="pointId">Point ID.</param>
+        /// <param name="connector">Costs for non-ascendable (direct) navigation of up to high-ground and down
+        /// to low-ground.</param>
         /// <param name="team">Which team is pathfinding.</param>
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <returns><see cref="Point"/></returns>
-        Point GetPointById(int pointId, Team team, PathfindingSize pathfindingSize);
+        Point GetPointById(int pointId, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize);
 
         /// <summary>
         /// Recalculates the graph and returns all available points within range. 
@@ -88,12 +90,14 @@ namespace MultipurposePathfinding
         /// <param name="range">Maximum cost of movement allowed to be searched.</param>
         /// <param name="lookingFromHighGround">Should be true if the '<see cref="from"/>' position is on the
         /// high-ground.</param>
+        /// <param name="connector">Costs for non-ascendable (direct) navigation of up to high-ground and down
+        /// to low-ground.</param>
         /// <param name="team">Which team is pathfinding.</param>
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <param name="temporary">If true, the calculation will not be cached. False by default.</param>
         /// <returns>All points available for pathfinding.</returns>
         IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
-            Team team, PathfindingSize pathfindingSize, bool temporary = false);
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false);
 
         /// <summary>
         /// Clears the cached calculation that was done during <see cref="GetAvailablePoints"/>.
@@ -104,10 +108,13 @@ namespace MultipurposePathfinding
         /// Returns the shortest path from the point used to <see cref="GetAvailablePoints"/> to the given point.
         /// </summary>
         /// <param name="to">Destination point.</param>
+        /// <param name="connector">Costs for non-ascendable (direct) navigation of up to high-ground and down
+        /// to low-ground.</param>
         /// <param name="team">Which team is pathfinding.</param>
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <returns>Points along the shortest path.</returns>
-        IEnumerable<Point> FindPath(Point to, Team team, PathfindingSize pathfindingSize);
+        IEnumerable<Point> FindPath(Point to, LowHighGroundConnector connector, Team team, 
+            PathfindingSize pathfindingSize);
 
         /// <summary>
         /// Returns true if an entity of the team and size can stand on the point (e.g. one of
@@ -117,35 +124,47 @@ namespace MultipurposePathfinding
         /// partly on an ascendable high ground.
         /// </summary>
         /// <param name="point">The point the entity would stand on.</param>
+        /// <param name="connector">Costs for non-ascendable (direct) navigation of up to high-ground and down
+        /// to low-ground.</param>
         /// <param name="team">Which team the entity is in.</param>
         /// <param name="pathfindingSize">What is the MxM size of the entity.</param>
         /// <param name="standingEntityId">The entity itself, if it is already on the map: it doesn't block itself.
         /// </param>
-        bool CanStandOn(Point point, Team team, PathfindingSize pathfindingSize, Guid? standingEntityId = null);
+        bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, 
+            Guid? standingEntityId = null);
 
         /// <summary>
         /// Returns the points an entity of the team and size standing on the point reaches within the distance (e.g.
-        /// with a melee attack): from each point of its footprint (see <see cref="CanStandOn"/>) along the connections
-        /// between neighbouring points, one step per neighbour (diagonals included), going on only through points its
-        /// team can pass. A reached point may be one it can't pass (e.g. where an enemy stands). So it reaches the
-        /// levels its footprint is connected to, e.g. both the low ground and the high ground from an ascendable
-        /// step, but not past a structure or an enemy. Its footprint is not included.
+        /// with a melee attack): from each point of its footprint (see <see cref="CanStandOn"/>) along the
+        /// traversable connections from one point to its neighbour (diagonals included), one step per neighbour,
+        /// going on only through points its team can pass. A reached point may be one it can't pass (e.g. where an
+        /// enemy stands). So it reaches the levels its footprint is connected to, e.g. both the low ground and the
+        /// high ground from an ascendable step, or the low ground below the high ground it can climb down from, but
+        /// not past a structure or an enemy. Its footprint is not included.
         /// </summary>
         /// <param name="point">The point the entity stands on.</param>
+        /// <param name="connector">Costs for non-ascendable (direct) navigation of up to high-ground and down
+        /// to low-ground: a direction it can't climb is out of reach.</param>
         /// <param name="team">Which team the entity is in (e.g. a closed ascendable connects only its allies).</param>
         /// <param name="pathfindingSize">What is the MxM size of the entity.</param>
         /// <param name="distance">How many steps it reaches.</param>
-        IEnumerable<Point> GetPointsInReach(Point point, Team team, PathfindingSize pathfindingSize, int distance);
+        IEnumerable<Point> GetPointsInReach(Point point, LowHighGroundConnector connector, Team team, 
+            PathfindingSize pathfindingSize, int distance);
 
         /// <summary>
-        /// Returns true if two points have a connection between them.
+        /// Returns true if two points have a connection between them that can be traversed both ways (a connection
+        /// the connector doesn't allow, e.g. climbing down for <see cref="LowHighGroundConnector.Default"/>, has an
+        /// infinite weight).
         /// </summary>
         /// <param name="pointA">Point A.</param>
         /// <param name="pointB">Point B.</param>
+        /// <param name="connector">Costs for non-ascendable (direct) navigation of up to high-ground and down
+        /// to low-ground.</param>
         /// <param name="team">Which team is pathfinding.</param>
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <returns>True if the two points have a connection.</returns>
-        bool HasConnection(Point pointA, Point pointB, Team team, PathfindingSize pathfindingSize);
+        bool IsConnectionTraversable(Point pointA, Point pointB, LowHighGroundConnector connector, Team team, 
+            PathfindingSize pathfindingSize);
 
         /// <summary>
         /// Gets all terrain (low ground) points from the main (1x1) graph. Can be used to get actual terrain of a
@@ -394,25 +413,29 @@ namespace MultipurposePathfinding
         private Vector2Int _previousPosition = Vector2Int.Max;
         private float _previousRange = -1.0f;
         private bool _previousLookingFromHighGround = false;
+        private LowHighGroundConnector _previousConnector = LowHighGroundConnector.Default;
         private Team _previousTeam = 1;
         private PathfindingSize _previousSize = 1;
 
-        public void ClearCache() => SetCache(Vector2Int.Max, -1.0f, false, 1, 1);
+        public void ClearCache() => SetCache(Vector2Int.Max, -1.0f, false, 
+            LowHighGroundConnector.Default, 1, 1);
 
-        private bool IsCached(Vector2Int position, float range, bool lookingFromHighGround, Team team,
-            PathfindingSize size)
+        private bool IsCached(Vector2Int position, float range, bool lookingFromHighGround, 
+            LowHighGroundConnector connector, Team team, PathfindingSize size)
             => position.Equals(_previousPosition)
                && range.Equals(_previousRange)
                && lookingFromHighGround.Equals(_previousLookingFromHighGround)
+               && connector.Equals(_previousConnector)
                && team.Equals(_previousTeam)
                && size.Equals(_previousSize);
 
-        private void SetCache(Vector2Int position, float range, bool lookingFromHighGround, Team team,
-            PathfindingSize size)
+        private void SetCache(Vector2Int position, float range, bool lookingFromHighGround, 
+            LowHighGroundConnector connector, Team team, PathfindingSize size)
         {
             _previousPosition = position;
             _previousRange = range;
             _previousLookingFromHighGround = lookingFromHighGround;
+            _previousConnector = connector;
             _previousTeam = team;
             _previousSize = size;
         }
@@ -421,11 +444,12 @@ namespace MultipurposePathfinding
 
         #region Getters
 
-        public Point GetPointById(int pointId, Team team, PathfindingSize pathfindingSize) 
-            => Graph.GetPoint(pointId, team, pathfindingSize);
+        public Point GetPointById(int pointId, LowHighGroundConnector connector, Team team, 
+            PathfindingSize pathfindingSize) 
+            => Graph.GetPoint(pointId, connector, team, pathfindingSize);
 
         public IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
-            Team team, PathfindingSize pathfindingSize, bool temporary = false)
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false)
         {
             if (pathfindingSize > Config.MaxSizeForPathfinding)
                 throw new ArgumentException($"{nameof(Pathfinding)}." +
@@ -433,48 +457,52 @@ namespace MultipurposePathfinding
                                             $"{nameof(pathfindingSize)} '{pathfindingSize}' exceeded maximum " +
                                             $"value of '{Config.MaxSizeForPathfinding}'.");
 
-            if (Graph.IsSupported(team, pathfindingSize) is false)
+            if (Graph.IsSupported(connector, team, pathfindingSize) is false)
                 return [];
 
-            if (IsCached(from, range, lookingFromHighGround, team, pathfindingSize) is false)
+            if (IsCached(from, range, lookingFromHighGround, connector, team, pathfindingSize) is false)
             {
-                Graph.Recalculate(from, range, lookingFromHighGround, team, pathfindingSize);
+                Graph.Recalculate(from, range, lookingFromHighGround, connector, team, pathfindingSize);
 
                 if (temporary is false)
-                    SetCache(from, range, lookingFromHighGround, team, pathfindingSize);
+                    SetCache(from, range, lookingFromHighGround, connector, team, pathfindingSize);
             }
 
-            var availablePositions = Graph.GetAllPointsWithCostBetween(0, range, team, pathfindingSize);
+            var availablePositions = Graph.GetAllPointsWithCostBetween(
+                0, range, connector, team, pathfindingSize);
 
-            if (temporary && team.Equals(_previousTeam)
+            if (temporary && connector.Equals(_previousConnector) 
+                          && team.Equals(_previousTeam)
                           && pathfindingSize.Equals(_previousSize)
-                          && Graph.TryGetPointId(_previousPosition, team, pathfindingSize, out var previousPointId,
-                              _previousLookingFromHighGround))
+                          && Graph.TryGetPointId(_previousPosition, connector, team, pathfindingSize, 
+                              out var previousPointId, _previousLookingFromHighGround))
             {
-                Graph.Recalculate(previousPointId, _previousRange, _previousTeam, _previousSize);
+                Graph.Recalculate(previousPointId, _previousRange, _previousConnector, _previousTeam, _previousSize);
             }
 
             return availablePositions;
         }
 
-        public IEnumerable<Point> FindPath(Point to, Team team, PathfindingSize pathfindingSize)
+        public IEnumerable<Point> FindPath(Point to, 
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize)
         {
             if (to.Position.IsInBoundsOf(Config.MapSize) is false
-                || Graph.IsSupported(team, pathfindingSize) is false)
+                || Graph.IsSupported(connector, team, pathfindingSize) is false)
                 return [];
 
-            var points = Graph.GetShortestPathFromPoint(to.Id, team, pathfindingSize);
+            var points = Graph.GetShortestPathFromPoint(to.Id, connector, team, pathfindingSize);
 
-            var path = new List<Point> { Graph.GetPoint(to.Id, team, pathfindingSize) };
+            var path = new List<Point> { Graph.GetPoint(to.Id, connector, team, pathfindingSize) };
             path.AddRange(points);
             path.Reverse();
 
             return path;
         }
 
-        public bool CanStandOn(Point point, Team team, PathfindingSize pathfindingSize, Guid? standingEntityId = null)
+        public bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, 
+            PathfindingSize pathfindingSize, Guid? standingEntityId = null)
         {
-            if (Graph.IsSupported(team, pathfindingSize) is false)
+            if (Graph.IsSupported(connector, team, pathfindingSize) is false)
                 return false;
 
             var upperBounds = point.Position + Vector2Int.One * pathfindingSize.Value;
@@ -482,7 +510,7 @@ namespace MultipurposePathfinding
                 .Where(position => position.IsInBoundsOf(Config.MapSize))
                 .Select(position => position.Equals(point.Position)
                     ? point
-                    : Graph.GetHighestPoint(position, team, pathfindingSize))
+                    : Graph.GetHighestPoint(position, connector, team, pathfindingSize))
                 .ToList();
 
             return GetEntitiesIntersectingWith(point.Position, upperBounds)
@@ -493,18 +521,18 @@ namespace MultipurposePathfinding
                     .All(footprintPoint => entity.CanBeMovedOnAt(footprintPoint, team)));
         }
 
-        public IEnumerable<Point> GetPointsInReach(Point point, Team team, PathfindingSize pathfindingSize, 
-            int distance)
+        public IEnumerable<Point> GetPointsInReach(Point point, LowHighGroundConnector connector, Team team, 
+            PathfindingSize pathfindingSize, int distance)
         {
-            if (Graph.IsSupported(team, 1) is false)
+            if (Graph.IsSupported(connector, team, 1) is false)
                 return [];
 
             var footprint = IterateVector2Int
                 .Positions(point.Position, point.Position + Vector2Int.One * pathfindingSize.Value)
                 .Where(position => position.IsInBoundsOf(Config.MapSize))
                 .Select(position => position.Equals(point.Position)
-                    ? Graph.GetPoint(position, team, 1, point.IsHighGround)
-                    : Graph.GetHighestPoint(position, team, 1))
+                    ? Graph.GetPoint(position, connector, team, 1, point.IsHighGround)
+                    : Graph.GetHighestPoint(position, connector, team, 1))
                 .ToList();
 
             var reached = footprint.Select(x => x.Id).ToHashSet();
@@ -515,10 +543,10 @@ namespace MultipurposePathfinding
                 var next = new List<Point>();
                 foreach (var from in frontier)
                 {
-                    foreach (var neighbour in GetNeighbours(from, team))
+                    foreach (var neighbour in GetNeighbours(from, connector, team))
                     {
                         if (reached.Contains(neighbour.Id) 
-                            || Graph.HasConnection(from, neighbour, team, 1) is false)
+                            || Graph.IsTraversable(from, neighbour, connector, team, 1) is false)
                             continue;
 
                         reached.Add(neighbour.Id);
@@ -534,26 +562,32 @@ namespace MultipurposePathfinding
             return inReach;
         }
 
-        private IEnumerable<Point> GetNeighbours(Point point, Team team) => point.Position
-            .AdjacentPositions(true)
-            .Where(position => position.IsInBoundsOf(Config.MapSize))
-            .SelectMany(position => new[] { false, true }
-                .Where(isHighGround => Graph.ContainsPoint(position, team, 1, isHighGround))
-                .Select(isHighGround => Graph.GetPoint(position, team, 1, isHighGround)));
+        private IEnumerable<Point> GetNeighbours(Point point, LowHighGroundConnector connector, Team team) 
+            => point.Position
+                .AdjacentPositions(true)
+                .Where(position => position.IsInBoundsOf(Config.MapSize))
+                .SelectMany(position => new[] { false, true }
+                    .Where(isHighGround => Graph.ContainsPoint(position, connector, team, 1, isHighGround))
+                    .Select(isHighGround => Graph.GetPoint(position, connector, team, 1, isHighGround)));
 
-        public bool HasConnection(Point pointA, Point pointB, Team team, PathfindingSize pathfindingSize)
+        public bool IsConnectionTraversable(Point pointA, Point pointB, 
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize)
         {
-            if (Graph.IsSupported(team, pathfindingSize) is false)
+            if (Graph.IsSupported(connector, team, pathfindingSize) is false)
                 return false;
 
-            return Graph.HasConnection(pointA, pointB, team, pathfindingSize);
+            return Graph.IsTraversable(pointA, pointB, connector, team, pathfindingSize)
+                && Graph.IsTraversable(pointB, pointA, connector, team, pathfindingSize);
         }
 
         public IEnumerable<Point> GetTerrainPoints() => Graph.GetTerrainPoints();
         
-        internal Point? GetPointAt(Vector2Int position, bool isHighGround, PathfindingSize size, Team? team = null) 
-            => Graph.ContainsPoint(position, team ?? Team.Default, size, isHighGround) 
-                ? Graph.GetPoint(position, team ?? Team.Default, size, isHighGround)
+        internal Point? GetPointAt(Vector2Int position, bool isHighGround, PathfindingSize size, 
+            LowHighGroundConnector? connector = null, Team? team = null) 
+            => Graph.ContainsPoint(
+                position, connector ?? LowHighGroundConnector.Default, team ?? Team.Default, size, isHighGround) 
+                ? Graph.GetPoint(
+                    position, connector ?? LowHighGroundConnector.Default, team ?? Team.Default, size, isHighGround)
                 : null;
 
         #endregion Getters
@@ -817,7 +851,7 @@ namespace MultipurposePathfinding
                 if (Graph.ContainsMainPoint(pos, true))
                     continue;
 
-                var point = Graph.AddPoint(pos, true, 100);
+                var point = Graph.AddPoint(pos, true, false, 100);
 
                 if (Config.DebugEnabled)
                     Console.WriteLine($"1. Creating point {JsonConvert.SerializeObject(point)}");
@@ -826,6 +860,8 @@ namespace MultipurposePathfinding
                              new Vector2Int(-1, -1), new Vector2Int(2, 2)))
                 {
                     TryConnectingToAdjacentHighGroundPoint(point, offset);
+                    
+                    TryConnectingToAdjacentLowGroundPoint(point, offset);
                 }
             }
         }
@@ -836,8 +872,8 @@ namespace MultipurposePathfinding
             if (path.IsEmpty())
                 return;
 
-            var currentAscensionLevel = 100;
-            var ascensionGain = (int)(100f / path.Count);
+            var currentAscensionLevel = Config.MaxAscensionLevel;
+            var ascensionGain = (int)((float)Config.MaxAscensionLevel / path.Count);
             for (var currentStep = 0; currentStep < path.Count; currentStep++)
             {
                 foreach (var pos in path[currentStep])
@@ -887,12 +923,15 @@ namespace MultipurposePathfinding
 
             foreach (var mainPoint in lowGroundPoints)
             {
-                foreach (var team in Graph.SupportedTeams)
+                foreach (var connector in Graph.SupportedConnectors)
                 {
-                    foreach (var pathfindingSize in Graph.SupportedSizes)
+                    foreach (var team in Graph.SupportedTeams)
                     {
-                        var isImpassable = PointShouldBeImpassable(mainPoint, entity, team, pathfindingSize);
-                        Graph.SetPointImpassable(isImpassable, mainPoint.Id, team, pathfindingSize);
+                        foreach (var pathfindingSize in Graph.SupportedSizes)
+                        {
+                            var isImpassable = PointShouldBeImpassable(mainPoint, entity, connector, team, pathfindingSize);
+                            Graph.SetPointImpassable(isImpassable, mainPoint.Id, connector, team, pathfindingSize);
+                        }
                     }
                 }
             }
@@ -908,9 +947,10 @@ namespace MultipurposePathfinding
             }
         }
 
-        private bool PointShouldBeImpassable(Point mainPoint, PathfindingEntity entity, Team team, PathfindingSize size)
+        private bool PointShouldBeImpassable(Point mainPoint, PathfindingEntity entity, 
+            LowHighGroundConnector connector, Team team, PathfindingSize size)
         {
-            if (Graph.GetPoint(mainPoint.Id, team, size).IsImpassable)
+            if (Graph.GetPoint(mainPoint.Id, connector, team, size).IsImpassable)
                 return true;
             
             if (mainPoint.IsLowGround 
@@ -927,24 +967,24 @@ namespace MultipurposePathfinding
                 return true;
 
             var footprintPoints = positionsToCheck
-                .Select(x => Graph.GetHighestPoint(x, team, size))
+                .Select(x => Graph.GetHighestPoint(x, connector, team, size))
                 .ToList();
             
-            if (AllPointsWithinEntityCanBeUsedToMoveThrough(footprintPoints, entity, team)
-                && AllPointsHaveSmoothGradient(footprintPoints, team, size, lowerBounds, upperBounds))
+            if (AllPointsWithinEntityCanBeUsedToMoveThrough(footprintPoints, entity, connector, team)
+                && AllPointsHaveSmoothGradient(footprintPoints, connector, team, size, lowerBounds, upperBounds))
                 return false;
             
             return true;
         }
 
         private static bool AllPointsWithinEntityCanBeUsedToMoveThrough(IEnumerable<Point> points, 
-            PathfindingEntity entity, Team forTeam) 
+            PathfindingEntity entity, LowHighGroundConnector connector, Team forTeam) 
             => points
                 .Where(point => point.Position.IsInBoundsOf(entity.Position, entity.UpperBounds))
                 .All(point => entity.CanBeMovedThroughAt(point, forTeam));
 
-        private bool AllPointsHaveSmoothGradient(List<Point> points, Team team, PathfindingSize size, 
-            Vector2Int lowerBounds, Vector2Int upperBounds)
+        private bool AllPointsHaveSmoothGradient(List<Point> points, LowHighGroundConnector connector, 
+            Team team, PathfindingSize size, Vector2Int lowerBounds, Vector2Int upperBounds)
         {
             if (points.Count <= 1)
                 return true;
@@ -959,10 +999,11 @@ namespace MultipurposePathfinding
                 {
                     // Checking that adjacentPoint is within MapSize bounds is not needed because it is assumed
                     // that lowerBounds and upperBounds were checked to be valid before calling this method.
-                    var adjacentPoint = Graph.GetHighestPoint(adjacentPosition, team, size);
+                    var adjacentPoint = Graph.GetHighestPoint(adjacentPosition, connector, team, size);
 
-                    if (adjacentPoint.IsHighGround
-                        && Graph.HighGroundPointHasLowGroundConnections(adjacentPoint, team, size) is false) 
+                    if (adjacentPoint.IsHighGround 
+                        && Graph.HighGroundPointHasLowGroundConnection(adjacentPoint, point, connector, team, size) 
+                            is false)
                         return false;
                 }
             }
@@ -981,14 +1022,14 @@ namespace MultipurposePathfinding
             }
             else
             {
-                point = Graph.AddPoint(at, true, currentAscensionLevel);
+                point = Graph.AddPoint(at, true, false, currentAscensionLevel);
                 if (Config.DebugEnabled)
                     Console.WriteLine($"2. Creating point {JsonConvert.SerializeObject(point)}");
             }
 
             return point;
         }
-
+        
         private void TryConnectingToAdjacentHighGroundPoint(Point point, Vector2Int offset)
         {
             var highGroundPoint = GetAdjacentConnectableMainPoint(point, offset, true);
@@ -1001,26 +1042,52 @@ namespace MultipurposePathfinding
                                   $"point {JsonConvert.SerializeObject(highGroundPoint)}. ");
         }
 
+        private void TryConnectingToAdjacentLowGroundPoint(Point point, Vector2Int offset) 
+            => TryConnectingToAdjacentLowGroundPointCore(point, offset, (_, _, _) => true, 
+                null, string.Empty);
+
         private void TryConnectingToAdjacentLowGroundPoint(Point point, Vector2Int offset, int currentStep, 
             int pathCount, PathfindingEntity ascendableEntity)
         {
             var isLastStep = currentStep == pathCount - 1;
-            if (isLastStep is false) 
-                return;
-            
+
+            TryConnectingToAdjacentLowGroundPointCore(point, offset,
+                (lowP, p, team) => ascendableEntity.AllowsConnectionBetweenPoints(lowP, p, team),
+                isLastStep ? p => p.ConnectedToLowGround = true : null,
+                "ascendable "
+            );
+        }
+        
+        private void TryConnectingToAdjacentLowGroundPointCore(
+            Point point,
+            Vector2Int offset,
+            Func<Point, Point, Team, bool> canConnect,
+            Action<Point>? onConnectSuccess,
+            string debugPrefix)
+        {
             var lowGroundPoint = GetAdjacentConnectableMainPoint(point, offset, false);
             if (lowGroundPoint is null)
                 return;
 
-            foreach (var team in Graph.SupportedTeams)
+            foreach (var connector in Graph.SupportedConnectors)
             {
-                if (ascendableEntity.AllowsConnectionBetweenPoints(lowGroundPoint, point, team) is false)
-                    continue;
-            
-                Graph.ConnectPoints(point, lowGroundPoint, team);
-                if (Config.DebugEnabled)
-                    Console.WriteLine($"3. Connecting {JsonConvert.SerializeObject(point)} to low ground " +
-                                      $"point {JsonConvert.SerializeObject(lowGroundPoint)} for team {team}. ");
+                foreach (var team in Graph.SupportedTeams)
+                {
+                    var entityAllowsConnection = canConnect(lowGroundPoint, point, team);
+
+                    foreach (var size in Graph.SupportedSizes)
+                    {
+                        var ascendablePoint = Graph.GetPoint(point.Id, connector, team, size);
+                        onConnectSuccess?.Invoke(ascendablePoint);
+                        
+                        Graph.ConnectPoints(ascendablePoint, lowGroundPoint, entityAllowsConnection, 
+                            connector, team, size);
+                    }
+                    
+                    if (Config.DebugEnabled)
+                        Console.WriteLine($"3. Connecting {debugPrefix}{JsonConvert.SerializeObject(point)} to low " +
+                                          $"ground point {JsonConvert.SerializeObject(lowGroundPoint)} for team {team}.");
+                }
             }
         }
 

@@ -33,7 +33,7 @@ public class GameMapTests
         };
 
     private bool CanReach(Vector2Int to, Team team) => _sut.Pathfinding
-        .GetAvailablePoints(Vector2Int.Zero, Size * 2, false, team, 1)
+        .GetAvailablePoints(Vector2Int.Zero, Size * 2, false, LowHighGroundConnector.Default, team, 1)
         .Any(point => point.Position.Equals(to));
 
     [Fact]

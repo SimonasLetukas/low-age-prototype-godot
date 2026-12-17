@@ -174,8 +174,8 @@ public class GameMap
 
         var team = unit.Player.Team;
         var size = unit.Size.X;
-        return Pathfinding.CanStandOn(tilePoint, team, size, unit.InstanceId)
-               && Pathfinding.GetPointById(tilePoint.Id, team, size).IsImpassable is false;
+        return Pathfinding.CanStandOn(tilePoint, unit.Climbing, team, size, unit.InstanceId)
+               && Pathfinding.GetPointById(tilePoint.Id, unit.Climbing, team, size).IsImpassable is false;
     }
 
     /// <summary>
@@ -185,7 +185,7 @@ public class GameMap
     public float MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view)
     {
         var path = pathPointIds
-            .Select(id => Pathfinding.GetPointById(id, unit.Player.Team, unit.Size.X))
+            .Select(id => Pathfinding.GetPointById(id, unit.Climbing, unit.Player.Team, unit.Size.X))
             .ToList();
 
         AddVision(unit, Grid.GetDilated(path, unit.Size.X).Select(tile => tile.Position), view);

@@ -16,6 +16,7 @@ public class PointTests
             Position = Vector2Int.One,
             HighGroundAscensionLevel = 0,
             IsHighGround = false,
+            ConnectedToLowGround = false,
             IsImpassable = false,
             OriginalTerrainIndex = 1,
             Configuration = config
@@ -34,6 +35,7 @@ public class PointTests
             Position = Vector2Int.One,
             HighGroundAscensionLevel = 0,
             IsHighGround = false,
+            ConnectedToLowGround = false,
             IsImpassable = true,
             OriginalTerrainIndex = 0,
             Configuration = config
@@ -52,6 +54,7 @@ public class PointTests
             Position = Vector2Int.One,
             HighGroundAscensionLevel = 0,
             IsHighGround = false,
+            ConnectedToLowGround = false,
             IsImpassable = false,
             OriginalTerrainIndex = 0,
             Configuration = config

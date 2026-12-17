@@ -1,65 +1,76 @@
 using LowAgeCommon;
 using Newtonsoft.Json;
 
-namespace MultipurposePathfinding
+namespace MultipurposePathfinding;
+
+public class Point : IEquatable<Point>
 {
-    public class Point : IEquatable<Point>
+    public required int Id { get; init; }
+    public required Vector2Int Position { get; init; }
+    public required int HighGroundAscensionLevel { get; init; }
+    public required bool IsHighGround { get; init; }
+    /// <summary>
+    /// A high ground point an ascendable connects to the low ground: those connections cost no climbing.
+    /// </summary>
+    [JsonIgnore]
+    public bool ConnectedToLowGround { get; internal set; }
+    public bool IsLowGround => IsHighGround is false;
+    public bool IsAscendable => HighGroundAscensionLevel != Configuration.MaxAscensionLevel;
+    public float Weight => Configuration.TerrainWeights[CalculatedTerrainIndex];
+        
+    private bool _isImpassable;
+    public bool IsImpassable
     {
-        public required int Id { get; init; }
-        public required Vector2Int Position { get; init; }
-        public required int HighGroundAscensionLevel { get; init; }
-        public required bool IsHighGround { get; init; }
-        public bool IsLowGround => IsHighGround is false;
-        public bool IsAscendable => HighGroundAscensionLevel != 100;
-        public float Weight => Configuration.TerrainWeights[CalculatedTerrainIndex];
+        get
+        {
+            if (_isImpassable)
+                return true;
+            var weight = Configuration.TerrainWeights[CalculatedTerrainIndex];
+            return weight.Equals(float.PositiveInfinity);
+        }
+        set => _isImpassable = value;
+    }
+
+    [JsonProperty] // Points travel in game events (e.g. a targeted tile)
+    public int OriginalTerrainIndex { get; internal set; }
         
-        private bool _isImpassable;
-        public bool IsImpassable
-        {
-            get
-            {
-                if (_isImpassable)
-                    return true;
-                var weight = Configuration.TerrainWeights[CalculatedTerrainIndex];
-                return weight.Equals(float.PositiveInfinity);
-            }
-            set => _isImpassable = value;
-        }
+    public int CalculatedTerrainIndex => _isImpassable
+        ? Configuration.ImpassableIndex
+        : IsHighGround
+            ? Configuration.HighGroundIndex
+            : OriginalTerrainIndex;
 
-        [JsonProperty] // Points travel in game events (e.g. a targeted tile)
-        public int OriginalTerrainIndex { get; internal set; }
+    [JsonProperty] // TODO not serializing this would reduce the amount of text logged by ~50%, perhaps static class could be used instead?
+    internal Configuration Configuration { get; init; } = null!;
         
-        public int CalculatedTerrainIndex => _isImpassable
-            ? Configuration.ImpassableIndex
-            : IsHighGround
-                ? Configuration.HighGroundIndex
-                : OriginalTerrainIndex;
+    public bool Equals(Point? other)
+    {
+        return other is not null
+               && Id == other.Id
+               && Position.Equals(other.Position)
+               && IsHighGround == other.IsHighGround;
+    }
 
-        [JsonProperty] // TODO not serializing this would reduce the amount of text logged by ~50%, perhaps static class could be used instead?
-        internal Configuration Configuration { get; init; } = null!;
-        
-        public bool Equals(Point? other)
-        {
-            return other is not null
-                   && Id == other.Id
-                   && Position.Equals(other.Position)
-                   && IsHighGround == other.IsHighGround;
-        }
+    public override bool Equals(object? obj)
+    {
+        return obj is Point other && Equals(other);
+    }
 
-        public override bool Equals(object? obj)
+    public override int GetHashCode()
+    {
+        unchecked
         {
-            return obj is Point other && Equals(other);
+            var hashCode = Id;
+            hashCode = (hashCode * 397) ^ Position.GetHashCode();
+            hashCode = (hashCode * 397) ^ IsHighGround.GetHashCode();
+            return hashCode;
         }
+    }
 
-        public override int GetHashCode()
-        {
-            unchecked
-            {
-                var hashCode = Id;
-                hashCode = (hashCode * 397) ^ Position.GetHashCode();
-                hashCode = (hashCode * 397) ^ IsHighGround.GetHashCode();
-                return hashCode;
-            }
-        }
+    public override string ToString()
+    {
+        var level = IsHighGround ? "High" : "Low";
+        var connected = ConnectedToLowGround ? " connected to low ground" : string.Empty;
+        return $"{level} point {Position}{connected}";
     }
 }

@@ -141,6 +141,7 @@ public class InitializationTerrainTests
             _startingPosition,
             SearchRange,
             false,
+            LowHighGroundConnector.Default, 
             Team.Default,
             pathfindingSize).ToList();
 
@@ -242,6 +243,7 @@ public class InitializationTerrainTests
                 startPosition, 
                 SearchRange,
             false,
+                LowHighGroundConnector.Default, 
                 Team.Default,
                 PathfindingSize.Default)
             .Select(x => x.Position)

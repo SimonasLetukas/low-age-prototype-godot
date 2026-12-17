@@ -21,8 +21,8 @@ public sealed class Movement
     /// unit, see <see cref="RequestMove"/>).
     /// </summary>
     public IList<MultipurposePathfinding.Point> GetAvailableMoves(Unit unit) => _world.RequiredMap.Pathfinding
-        .GetAvailablePoints(unit.PrimaryPosition, unit.Movement.CurrentAmount, unit.IsOnHighGround, unit.Player.Team,
-            unit.Size.X)
+        .GetAvailablePoints(unit.PrimaryPosition, unit.Movement.CurrentAmount, unit.IsOnHighGround, unit.Climbing,
+            unit.Player.Team, unit.Size.X)
         .ToList();
 
     /// <summary>
@@ -37,8 +37,8 @@ public sealed class Movement
     /// stand on, e.g. for the preview shown when hovering it.
     /// </summary>
     public IList<MultipurposePathfinding.Point> GetReach(Unit unit) => WhereItCanStand(unit, _world.RequiredMap
-        .Pathfinding.GetAvailablePoints(unit.PrimaryPosition, unit.Reach, unit.IsOnHighGround, unit.Player.Team,
-            unit.Size.X, true));
+        .Pathfinding.GetAvailablePoints(unit.PrimaryPosition, unit.Reach, unit.IsOnHighGround, unit.Climbing,
+            unit.Player.Team, unit.Size.X, true));
 
     /// <summary>The points (e.g. reachable ones) where the unit can stand.</summary>
     public IList<MultipurposePathfinding.Point> WhereItCanStand(Unit unit, 
@@ -50,7 +50,7 @@ public sealed class Movement
     /// e.g. it can pass through its allies, but not stop on them.
     /// </summary>
     public bool CanStandOn(Unit unit, MultipurposePathfinding.Point point) => _world.RequiredMap.Pathfinding
-        .CanStandOn(point, unit.Player.Team, unit.Size.X, unit.InstanceId);
+        .CanStandOn(point, unit.Climbing, unit.Player.Team, unit.Size.X, unit.InstanceId);
 
     /// <summary>
     /// The unit moves to one of its move targets (<see cref="GetMoveTargets"/>): if it can move, the path there is
@@ -66,7 +66,7 @@ public sealed class Movement
             return ValidationResult.Invalid("Can't move!");
 
         GetAvailableMoves(unit);
-        var path = _world.RequiredMap.Pathfinding.FindPath(to, unit.Player.Team, unit.Size.X).ToList();
+        var path = _world.RequiredMap.Pathfinding.FindPath(to, unit.Climbing, unit.Player.Team, unit.Size.X).ToList();
         _world.Request(new UnitMovedAlongPathEvent(unit.InstanceId, path.Select(point => point.Id)));
         return ValidationResult.Valid;
     }

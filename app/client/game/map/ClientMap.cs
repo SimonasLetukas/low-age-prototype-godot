@@ -159,7 +159,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 				         ?? _focusedTile.CurrentTile!.Point;
 				var team = Entities.SelectedEntity!.Player.Team;
 				var size = Entities.SelectedEntity!.EntitySize.X;
-				var path = Pathfinding.FindPath(to, team, size);
+				var path = Pathfinding.FindPath(to, selectedUnit.Unit.Climbing, team, size);
 				_tileMap.Elevatable.SetPathTiles(path, size);
 			}
 		}
@@ -713,7 +713,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 						if (adjacentTile is null)
 							continue;
 
-						if (Pathfinding.HasConnection(tile.Point, adjacentTile.Point, team, size) is false
+						if (Pathfinding.IsConnectionTraversable(tile.Point, adjacentTile.Point, 
+							    LowHighGroundConnector.Default, team, size) is false
 							|| tile.Point.IsImpassable)
 							continue;
 

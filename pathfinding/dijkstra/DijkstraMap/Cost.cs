@@ -24,5 +24,7 @@ namespace DijkstraMap
         public override int GetHashCode() => Value.GetHashCode();
         
         public static implicit operator Cost(float cost) => new Cost(cost);
+
+        public override string ToString() => $"Cost: {Value}";
     }
 }

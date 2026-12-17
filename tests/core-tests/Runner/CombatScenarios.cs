@@ -459,7 +459,8 @@ public class CombatScenarios
             var position = point.Position + new LowAgeCommon.Vector2Int(x, y);
             if ((x == 0 && y == 0) || map.Grid.GetTile(position, false) is not { Point: { } low } || low.IsHighGround)
                 continue;
-            if (map.Pathfinding.GetAvailablePoints(position, 1 + MovementRules.SearchIncrement, false, player.Team, 1)
+            if (map.Pathfinding.GetAvailablePoints(position, 1 + MovementRules.SearchIncrement, false,
+                    MultipurposePathfinding.LowHighGroundConnector.Default, player.Team, 1)
                 .Any(reachable => reachable.Id == point.Id))
                 return true;
         }

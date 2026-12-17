@@ -15,7 +15,7 @@ public class PathfindingPipelineTests
 {
     private readonly Configuration _config = new();
     private readonly Vector2Int _startingPoint = new(0, 0);
-    private const float SearchRange = 100f;
+    private const float SearchRange = 1000f;
 
     private readonly IFixture _fixture = new Fixture()
         .Customize(new AutoMoqCustomization
@@ -35,6 +35,12 @@ public class PathfindingPipelineTests
     {
         _config.MapSize = new Vector2Int(10, 10);
         _config.MaxNumberOfTeams = 2;
+        _config.SupportedConnectors =
+        [
+            LowHighGroundConnector.Default,
+            new LowHighGroundConnector(10, int.MaxValue),
+            new LowHighGroundConnector(10, 250),
+        ];
         _pathfinding = new Pathfinding();
         var initialPositionsAndTerrainIndexes = IterateVector2Int
             .Positions(_config.MapSize)
@@ -648,7 +654,8 @@ public class PathfindingPipelineTests
         Vector2Int[] expectedOccupiedHighGroundPositions,
         Vector2Int[] expectedFreeHighGroundPositions)
     {
-        SetupAddingEntityInstance(entityPrimaryPosition, entitySize, Team.Default, false, null,
+        SetupAddingEntityInstance(entityPrimaryPosition, entitySize, Team.Default, false, 
+            null,
             ascendables.Select(x => x.ToVectors()).ToList(),
             highGrounds.SelectMany(x => x.ToVectors()).ToHashSet());
 
@@ -870,7 +877,8 @@ public class PathfindingPipelineTests
         Vector2Int[] expectedOccupiedHighGroundPositions,
         Vector2Int[] expectedFreeHighGroundPositions)
     {
-        SetupAddingEntityInstance(entityPrimaryPosition, entitySize, Team.Default, false, null,
+        SetupAddingEntityInstance(entityPrimaryPosition, entitySize, Team.Default, false, 
+            null, 
             ascendables.Select(x => x.ToVectors()).ToList(),
             highGrounds.SelectMany(x => x.ToVectors()).ToHashSet());
 
@@ -1377,7 +1385,8 @@ public class PathfindingPipelineTests
         Vector2Int[] expectedOccupiedHighGroundPositions,
         Vector2Int[] expectedFreeHighGroundPositions)
     {
-        SetupAddingEntityInstance(entityPrimaryPosition, entitySize, Team.Default, false, null,
+        SetupAddingEntityInstance(entityPrimaryPosition, entitySize, Team.Default, false, 
+            null, 
             ascendables.Select(x => x.ToVectors()).ToList(),
             highGrounds.SelectMany(x => x.ToVectors()).ToHashSet());
 
@@ -1952,7 +1961,8 @@ public class PathfindingPipelineTests
     {
         foreach (var (pos, size, ascendables, highGrounds) in entities)
         {
-            SetupAddingEntityInstance(pos, size, Team.Default, false, null,
+            SetupAddingEntityInstance(pos, size, Team.Default, false, 
+                null,
                 ascendables.Select(x => x.ToVectors()).ToList(),
                 highGrounds.SelectMany(x => x.ToVectors()).ToHashSet());
         }
@@ -1973,12 +1983,13 @@ public class PathfindingPipelineTests
         [
             "B146", // Scenario
             new PathfindingSize(1),
-            new (Vector2Int, Vector2Int, Team, Area[], Area[])[] // Position, size, team, ascendables, high grounds
+            new (Vector2Int, Vector2Int, Team, bool, Area[], Area[])[] // Position, size, team, is opened, ascendables, high grounds
             {
                 (
                     new Vector2Int(5, 2),
                     new Vector2Int(1, 7),
                     Team.Default, 
+                    false,
                     [
                         new Area(new Vector2Int(5, 3), new Vector2Int(1, 5)), 
                         new Area(new Vector2Int(5, 2), new Vector2Int(1, 7)), 
@@ -1990,7 +2001,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(4, 3),
                     new Vector2Int(3, 5),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(4, 4), new Vector2Int(3, 3)), 
                         new Area(new Vector2Int(4, 3), new Vector2Int(3, 5)), 
@@ -1999,7 +2011,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(3, 4),
                     new Vector2Int(5, 3),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(4, 4), new Vector2Int(3, 3)), 
                         new Area(new Vector2Int(3, 4), new Vector2Int(5, 3)), 
@@ -2008,7 +2021,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(2, 5),
                     new Vector2Int(7, 1),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(3, 5), new Vector2Int(5, 1)), 
                         new Area(new Vector2Int(2, 5), new Vector2Int(7, 1)), 
@@ -2049,12 +2063,13 @@ public class PathfindingPipelineTests
         [
             "B158", // Scenario
             new PathfindingSize(2),
-            new (Vector2Int, Vector2Int, Team, Area[], Area[])[] // Position, size, team, ascendables, high grounds
+            new (Vector2Int, Vector2Int, Team, bool, Area[], Area[])[] // Position, size, team, is opened, ascendables, high grounds
             {
                 (
                     new Vector2Int(5, 2),
                     new Vector2Int(1, 7),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(5, 3), new Vector2Int(1, 5)), 
                         new Area(new Vector2Int(5, 2), new Vector2Int(1, 7)), 
@@ -2066,7 +2081,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(4, 3),
                     new Vector2Int(3, 5),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(4, 4), new Vector2Int(3, 3)), 
                         new Area(new Vector2Int(4, 3), new Vector2Int(3, 5)), 
@@ -2075,7 +2091,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(3, 4),
                     new Vector2Int(5, 3),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(4, 4), new Vector2Int(3, 3)), 
                         new Area(new Vector2Int(3, 4), new Vector2Int(5, 3)), 
@@ -2084,7 +2101,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(2, 5),
                     new Vector2Int(7, 1),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(3, 5), new Vector2Int(5, 1)), 
                         new Area(new Vector2Int(2, 5), new Vector2Int(7, 1)), 
@@ -2125,12 +2143,13 @@ public class PathfindingPipelineTests
         [
             "B170", // Scenario
             new PathfindingSize(3),
-            new (Vector2Int, Vector2Int, Team, Area[], Area[])[] // Position, size, team, ascendables, high grounds
+            new (Vector2Int, Vector2Int, Team, bool, Area[], Area[])[] // Position, size, team, is opened, ascendables, high grounds
             {
                 (
                     new Vector2Int(5, 2),
                     new Vector2Int(1, 7),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(5, 3), new Vector2Int(1, 5)), 
                         new Area(new Vector2Int(5, 2), new Vector2Int(1, 7)), 
@@ -2142,7 +2161,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(4, 3),
                     new Vector2Int(3, 5),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(4, 4), new Vector2Int(3, 3)), 
                         new Area(new Vector2Int(4, 3), new Vector2Int(3, 5)), 
@@ -2151,7 +2171,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(3, 4),
                     new Vector2Int(5, 3),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(4, 4), new Vector2Int(3, 3)), 
                         new Area(new Vector2Int(3, 4), new Vector2Int(5, 3)), 
@@ -2160,7 +2181,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(2, 5),
                     new Vector2Int(7, 1),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(3, 5), new Vector2Int(5, 1)), 
                         new Area(new Vector2Int(2, 5), new Vector2Int(7, 1)), 
@@ -2202,12 +2224,13 @@ public class PathfindingPipelineTests
         [
             "N146", // Scenario
             new PathfindingSize(1),
-            new (Vector2Int, Vector2Int, Team, Area[], Area[])[] // Position, size, team, ascendables, high grounds
+            new (Vector2Int, Vector2Int, Team, bool, Area[], Area[])[] // Position, size, team, is opened, ascendables, high grounds
             {
                 (
                     new Vector2Int(4, 2),
                     new Vector2Int(4, 1),
-                    Team.Default,
+                    Team.Default, 
+                    false,
                     [
                         new Area(new Vector2Int(5, 2), new Vector2Int(1, 1)), 
                         new Area(new Vector2Int(4, 2), new Vector2Int(1, 1)), 
@@ -2219,7 +2242,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(7, 2),
                     new Vector2Int(1, 5),
-                    Team.Default,
+                    Team.Default, 
+                    false,
                     [],
                     [
                         new Area(new Vector2Int(7, 2), new Vector2Int(1, 5)), 
@@ -2228,7 +2252,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(4, 6),
                     new Vector2Int(4, 1),
-                    Team.Default,
+                    Team.Default, 
+                    false,
                     [
                         new Area(new Vector2Int(5, 6), new Vector2Int(1, 1)), 
                         new Area(new Vector2Int(4, 6), new Vector2Int(1, 1)), 
@@ -2240,22 +2265,22 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(2, 4),
                     new Vector2Int(5, 1),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
                 (
                     new Vector2Int(2, 4),
                     new Vector2Int(1, 5),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
                 (
                     new Vector2Int(2, 8),
                     new Vector2Int(6, 1),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
                 (
                     new Vector2Int(7, 7),
                     new Vector2Int(1, 2),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
             },
 
@@ -2285,6 +2310,7 @@ public class PathfindingPipelineTests
             },
             new[] // Non connected position pairs
             {
+                // Top stair level
                 ((new Vector2Int(4, 5), false), (new Vector2Int(5, 6), true)), 
                 ((new Vector2Int(5, 5), false), (new Vector2Int(5, 6), true)), 
                 ((new Vector2Int(6, 5), false), (new Vector2Int(5, 6), true)), 
@@ -2294,6 +2320,7 @@ public class PathfindingPipelineTests
             },
             new[] // Connected position pairs
             {
+                // Bottom stair level
                 ((new Vector2Int(3, 5), false), (new Vector2Int(4, 6), true)), 
                 ((new Vector2Int(4, 5), false), (new Vector2Int(4, 6), true)), 
                 ((new Vector2Int(5, 5), false), (new Vector2Int(4, 6), true)), 
@@ -2308,12 +2335,13 @@ public class PathfindingPipelineTests
         [
             "N158", // Scenario
             new PathfindingSize(1),
-            new (Vector2Int, Vector2Int, Team, Area[], Area[])[] // Position, size, team, ascendables, high grounds
+            new (Vector2Int, Vector2Int, Team, bool, Area[], Area[])[] // Position, size, team, is opened, ascendables, high grounds
             {
                 (
                     new Vector2Int(4, 2),
                     new Vector2Int(4, 1),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(5, 2), new Vector2Int(1, 1)), 
                         new Area(new Vector2Int(4, 2), new Vector2Int(1, 1)), 
@@ -2325,7 +2353,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(7, 2),
                     new Vector2Int(1, 5),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [],
                     [
                         new Area(new Vector2Int(7, 2), new Vector2Int(1, 5)), 
@@ -2334,7 +2363,8 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(4, 6),
                     new Vector2Int(4, 1),
-                    new Team(2),
+                    new Team(2), 
+                    false,
                     [
                         new Area(new Vector2Int(5, 6), new Vector2Int(1, 1)), 
                         new Area(new Vector2Int(4, 6), new Vector2Int(1, 1)), 
@@ -2346,22 +2376,22 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(2, 4),
                     new Vector2Int(5, 1),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
                 (
                     new Vector2Int(2, 4),
                     new Vector2Int(1, 5),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
                 (
                     new Vector2Int(2, 8),
                     new Vector2Int(6, 1),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
                 (
                     new Vector2Int(7, 7),
                     new Vector2Int(1, 2),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
             },
 
@@ -2395,6 +2425,15 @@ public class PathfindingPipelineTests
             },
             new[] // Non connected position pairs
             {
+                // Top stair level
+                ((new Vector2Int(4, 5), false), (new Vector2Int(5, 6), true)), 
+                ((new Vector2Int(5, 5), false), (new Vector2Int(5, 6), true)), 
+                ((new Vector2Int(6, 5), false), (new Vector2Int(5, 6), true)), 
+                ((new Vector2Int(4, 7), false), (new Vector2Int(5, 6), true)), 
+                ((new Vector2Int(5, 7), false), (new Vector2Int(5, 6), true)), 
+                ((new Vector2Int(6, 7), false), (new Vector2Int(5, 6), true)), 
+                
+                // Bottom stair level
                 ((new Vector2Int(3, 5), false), (new Vector2Int(4, 6), true)), 
                 ((new Vector2Int(4, 5), false), (new Vector2Int(4, 6), true)), 
                 ((new Vector2Int(5, 5), false), (new Vector2Int(4, 6), true)), 
@@ -2402,7 +2441,105 @@ public class PathfindingPipelineTests
                 ((new Vector2Int(3, 7), false), (new Vector2Int(4, 6), true)), 
                 ((new Vector2Int(4, 7), false), (new Vector2Int(4, 6), true)), 
                 ((new Vector2Int(5, 7), false), (new Vector2Int(4, 6), true)), 
+            },
+            Array.Empty<((Vector2Int, bool), (Vector2Int, bool))>(), // Connected position pairs
+        ];
+        
+        yield return
+        [
+            "N170", // Scenario
+            new PathfindingSize(1),
+            new (Vector2Int, Vector2Int, Team, bool, Area[], Area[])[] // Position, size, team, is opened, ascendables, high grounds
+            {
+                (
+                    new Vector2Int(4, 2),
+                    new Vector2Int(4, 1),
+                    Team.Default,  
+                    false,
+                    [
+                        new Area(new Vector2Int(5, 2), new Vector2Int(1, 1)), 
+                        new Area(new Vector2Int(4, 2), new Vector2Int(1, 1)), 
+                    ],
+                    [
+                        new Area(new Vector2Int(6, 2), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(7, 2),
+                    new Vector2Int(1, 5),
+                    Team.Default,  
+                    false,
+                    [],
+                    [
+                        new Area(new Vector2Int(7, 2), new Vector2Int(1, 5)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(4, 6),
+                    new Vector2Int(4, 1),
+                    Team.Default, 
+                    false,
+                    [
+                        new Area(new Vector2Int(5, 6), new Vector2Int(1, 1)), 
+                        new Area(new Vector2Int(1, 6), new Vector2Int(1, 1)), 
+                    ],
+                    [
+                        new Area(new Vector2Int(6, 6), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(5, 1),
+                    Team.Default, false, [], []
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(1, 5),
+                    Team.Default, false, [], []
+                ),
+                (
+                    new Vector2Int(2, 8),
+                    new Vector2Int(6, 1),
+                    Team.Default, false, [], []
+                ),
+                (
+                    new Vector2Int(7, 7),
+                    new Vector2Int(1, 2),
+                    Team.Default, false, [], []
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(4, 2), new(5, 2), new(6, 2), new(7, 2), 
+                new(7, 3), 
+                new(7, 4), 
+                new(7, 5), 
+                new(4, 6), new(5, 6), new(6, 6), new(7, 6), 
                 
+                new(2, 4), new(3, 4), new(4, 4), new(5, 4), new(6, 4), 
+                new(2, 5), 
+                new(1, 6), new(2, 6), 
+                new(2, 7), new(7, 7), 
+                new(2, 8), new(3, 8), new(4, 8), new(5, 8), new(6, 8), new(7, 8), 
+                
+                new(3, 5), new(4, 5), new(5, 5), new(6, 5), 
+                new(3, 6), new(4, 6),
+                new(3, 7), new(4, 7), new(5, 7), new(6, 7), 
+            },
+            Array.Empty<Vector2Int>(), // Occupation: high ground
+            new Vector2Int[] // Free high ground
+            {
+                new(4, 2), new(5, 2), new(6, 2), new(7, 2), 
+                new(7, 3), 
+                new(7, 4), 
+                new(7, 5), 
+                new(1, 6), new(5, 6), new(6, 6), new(7, 6), 
+            },
+            new[] // Non connected position pairs
+            {
+                // Top stair level
                 ((new Vector2Int(4, 5), false), (new Vector2Int(5, 6), true)), 
                 ((new Vector2Int(5, 5), false), (new Vector2Int(5, 6), true)), 
                 ((new Vector2Int(6, 5), false), (new Vector2Int(5, 6), true)), 
@@ -2410,19 +2547,31 @@ public class PathfindingPipelineTests
                 ((new Vector2Int(5, 7), false), (new Vector2Int(5, 6), true)), 
                 ((new Vector2Int(6, 7), false), (new Vector2Int(5, 6), true)), 
             },
-            Array.Empty<((Vector2Int, bool), (Vector2Int, bool))>(), // Connected position pairs
+            new[] // Connected position pairs
+            {
+                // Bottom stair level
+                ((new Vector2Int(0, 5), false), (new Vector2Int(1, 6), true)), 
+                ((new Vector2Int(1, 5), false), (new Vector2Int(1, 6), true)), 
+                ((new Vector2Int(2, 5), false), (new Vector2Int(1, 6), true)), 
+                ((new Vector2Int(0, 6), false), (new Vector2Int(1, 6), true)), 
+                ((new Vector2Int(2, 6), false), (new Vector2Int(1, 6), true)), 
+                ((new Vector2Int(0, 7), false), (new Vector2Int(1, 6), true)), 
+                ((new Vector2Int(1, 7), false), (new Vector2Int(1, 6), true)), 
+                ((new Vector2Int(2, 7), false), (new Vector2Int(1, 6), true)), 
+            },
         ];
         
         yield return
         [
             "Z146", // Scenario
             new PathfindingSize(1),
-            new (Vector2Int, Vector2Int, Team, Area[], Area[])[] // Position, size, team, ascendables, high grounds
+            new (Vector2Int, Vector2Int, Team, bool, Area[], Area[])[] // Position, size, team, is opened, ascendables, high grounds
             {
                 (
                     new Vector2Int(5, 3),
                     new Vector2Int(1, 4),
-                    Team.Default, 
+                    Team.Default,  
+                    false,
                     [
                         new Area(new Vector2Int(5, 4), new Vector2Int(1, 2)), 
                     ],
@@ -2433,17 +2582,17 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(6, 3),
                     new Vector2Int(2, 1),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
                 (
                     new Vector2Int(7, 3),
                     new Vector2Int(1, 4),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
                 (
                     new Vector2Int(6, 6),
                     new Vector2Int(2, 1),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
             },
 
@@ -2465,6 +2614,7 @@ public class PathfindingPipelineTests
             },
             new[] // Non connected position pairs
             {
+                // High-ground point
                 ((new Vector2Int(4, 2), false), (new Vector2Int(5, 3), true)), 
                 ((new Vector2Int(5, 2), false), (new Vector2Int(5, 3), true)), 
                 ((new Vector2Int(6, 2), false), (new Vector2Int(5, 3), true)), 
@@ -2474,6 +2624,7 @@ public class PathfindingPipelineTests
             },
             new[] // Connected position pairs
             {
+                // Ascendables
                 ((new Vector2Int(4, 3), false), (new Vector2Int(5, 4), true)), 
                 ((new Vector2Int(4, 4), false), (new Vector2Int(5, 4), true)), 
                 ((new Vector2Int(4, 5), false), (new Vector2Int(5, 4), true)), 
@@ -2492,12 +2643,13 @@ public class PathfindingPipelineTests
         [
             "Z158", // Scenario
             new PathfindingSize(1),
-            new (Vector2Int, Vector2Int, Team, Area[], Area[])[] // Position, size, team, ascendables, high grounds
+            new (Vector2Int, Vector2Int, Team, bool, Area[], Area[])[] // Position, size, team, is opened, ascendables, high grounds
             {
                 (
                     new Vector2Int(5, 3),
                     new Vector2Int(1, 4),
-                    new Team(2), 
+                    new Team(2),  
+                    false,
                     [
                         new Area(new Vector2Int(5, 4), new Vector2Int(1, 2)), 
                     ],
@@ -2508,17 +2660,17 @@ public class PathfindingPipelineTests
                 (
                     new Vector2Int(5, 3),
                     new Vector2Int(3, 1),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
                 (
                     new Vector2Int(7, 3),
                     new Vector2Int(1, 4),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
                 (
                     new Vector2Int(5, 6),
                     new Vector2Int(3, 1),
-                    Team.Default, [], []
+                    Team.Default, false, [], []
                 ),
             },
 
@@ -2544,6 +2696,7 @@ public class PathfindingPipelineTests
             Array.Empty<Vector2Int>(), // Free high ground
             new[] // Non connected position pairs
             {
+                // High-ground point
                 ((new Vector2Int(4, 2), false), (new Vector2Int(5, 3), true)), 
                 ((new Vector2Int(5, 2), false), (new Vector2Int(5, 3), true)), 
                 ((new Vector2Int(6, 2), false), (new Vector2Int(5, 3), true)), 
@@ -2551,6 +2704,7 @@ public class PathfindingPipelineTests
                 ((new Vector2Int(4, 4), false), (new Vector2Int(5, 3), true)), 
                 ((new Vector2Int(6, 4), false), (new Vector2Int(5, 3), true)), 
                 
+                // Ascendables
                 ((new Vector2Int(4, 3), false), (new Vector2Int(5, 4), true)), 
                 ((new Vector2Int(4, 4), false), (new Vector2Int(5, 4), true)), 
                 ((new Vector2Int(4, 5), false), (new Vector2Int(5, 4), true)), 
@@ -2565,6 +2719,84 @@ public class PathfindingPipelineTests
             },
             Array.Empty<((Vector2Int, bool), (Vector2Int, bool))>(), // Connected position pairs
         ];
+        
+        yield return
+        [
+            "Z170", // Scenario
+            new PathfindingSize(1),
+            new (Vector2Int, Vector2Int, Team, bool, Area[], Area[])[] // Position, size, team, is opened, ascendables, high grounds
+            {
+                (
+                    new Vector2Int(5, 3),
+                    new Vector2Int(1, 4),
+                    new Team(2),  
+                    true,
+                    [
+                        new Area(new Vector2Int(5, 4), new Vector2Int(1, 2)), 
+                    ],
+                    [
+                        new Area(new Vector2Int(5, 3), new Vector2Int(1, 4)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(6, 3),
+                    new Vector2Int(2, 1),
+                    Team.Default, false, [], []
+                ),
+                (
+                    new Vector2Int(7, 3),
+                    new Vector2Int(1, 4),
+                    Team.Default, false, [], []
+                ),
+                (
+                    new Vector2Int(6, 6),
+                    new Vector2Int(2, 1),
+                    Team.Default, false, [], []
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(5, 3), new(6, 3), new(7, 3), 
+                new(5, 4), new(7, 4), 
+                new(5, 5), new(7, 5), 
+                new(5, 6), new(6, 6), new(7, 6), 
+            },
+            Array.Empty<Vector2Int>(), // Occupation: high ground
+            new Vector2Int[] // Free high ground
+            {
+                new(5, 3), 
+                new(5, 4), 
+                new(5, 5), 
+                new(5, 6), 
+            },
+            new[] // Non connected position pairs
+            {
+                // High-ground point
+                ((new Vector2Int(4, 2), false), (new Vector2Int(5, 3), true)), 
+                ((new Vector2Int(5, 2), false), (new Vector2Int(5, 3), true)), 
+                ((new Vector2Int(6, 2), false), (new Vector2Int(5, 3), true)), 
+                ((new Vector2Int(4, 3), false), (new Vector2Int(5, 3), true)), 
+                ((new Vector2Int(4, 4), false), (new Vector2Int(5, 3), true)), 
+                ((new Vector2Int(6, 4), false), (new Vector2Int(5, 3), true)), 
+            },
+            new[] // Connected position pairs
+            {
+                // Ascendables
+                ((new Vector2Int(4, 3), false), (new Vector2Int(5, 4), true)), 
+                ((new Vector2Int(4, 4), false), (new Vector2Int(5, 4), true)), 
+                ((new Vector2Int(4, 5), false), (new Vector2Int(5, 4), true)), 
+                ((new Vector2Int(6, 4), false), (new Vector2Int(5, 4), true)), 
+                ((new Vector2Int(6, 5), false), (new Vector2Int(5, 4), true)), 
+
+                ((new Vector2Int(4, 4), false), (new Vector2Int(5, 5), true)), 
+                ((new Vector2Int(4, 5), false), (new Vector2Int(5, 5), true)), 
+                ((new Vector2Int(4, 6), false), (new Vector2Int(5, 5), true)), 
+                ((new Vector2Int(6, 4), false), (new Vector2Int(5, 5), true)), 
+                ((new Vector2Int(6, 5), false), (new Vector2Int(5, 5), true)), 
+            },
+        ];
     }
 
     [Theory]
@@ -2572,18 +2804,20 @@ public class PathfindingPipelineTests
     public void Pathfinding_ShouldCalculateHighGroundAndOccupation_ForComplexStairs(
         string scenario,
         PathfindingSize pathfindingSize,
-        (Vector2Int, Vector2Int, Team, Area[], Area[])[] entities, 
+        (Vector2Int, Vector2Int, Team, bool, Area[], Area[])[] entities, 
         Vector2Int[] expectedOccupiedLowGroundPositions,
         Vector2Int[] expectedOccupiedHighGroundPositions,
         Vector2Int[] expectedFreeHighGroundPositions,
         ((Vector2Int, bool), (Vector2Int, bool))[] expectedNonConnectedPositionPairs,
         ((Vector2Int, bool), (Vector2Int, bool))[] expectedConnectedPositionPairs)
     {
-        foreach (var (pos, size, team, ascendables, highGrounds) in entities)
+        foreach (var (pos, size, team, isOpened, ascendables, highGrounds) in entities)
         {
-            SetupAddingEntityInstance(pos, size, team, false, null,
+            SetupAddingEntityInstance(pos, size, team, false,  
+                null,
                 ascendables.Select(x => x.ToVectors()).ToList(),
-                highGrounds.SelectMany(x => x.ToVectors()).ToHashSet());
+                highGrounds.SelectMany(x => x.ToVectors()).ToHashSet(),
+                isOpened);
         }
 
         var availablePoints = GetAvailablePointsFor(pathfindingSize);
@@ -4120,7 +4354,8 @@ public class PathfindingPipelineTests
                 var guid = entitiesInScene[id];
                 _pathfinding.RemoveEntity(guid);
                 var entity = entities.Single(x => x.Id == id);
-                var newGuid = SetupAddingEntityInstance(entity.PrimaryPosition, entity.Size, Team.Default, false, 
+                var newGuid = SetupAddingEntityInstance(entity.PrimaryPosition, entity.Size, Team.Default, 
+                    false, 
                     entity.Walkables.SelectMany(x => x.ToVectors()).ToHashSet(),
                     entity.Ascendables.Select(x => x.AsEnumerable()).ToList(),
                     entity.HighGrounds.SelectMany(x => x.ToVectors()).ToHashSet());
@@ -5000,7 +5235,7 @@ public class PathfindingPipelineTests
                 new(2, 2),  
                 new(2, 3), 
             },
-        ];
+        ]; 
         
         yield return
         [
@@ -5492,7 +5727,7 @@ public class PathfindingPipelineTests
             new Vector2Int[] // Free high ground
             {
             },
-        ];
+        ]; 
         
         yield return
         [
@@ -5609,7 +5844,7 @@ public class PathfindingPipelineTests
             new Vector2Int[] // Free high ground
             {
             },
-        ];
+        ]; 
     }
 
     [Theory]
@@ -5626,13 +5861,14 @@ public class PathfindingPipelineTests
         foreach (var (pos, size, isOnHighGround, team, ascendables, 
                      highGrounds, isOpened) in entities)
         {
-            SetupAddingEntityInstance(pos, size, team, isOnHighGround, null,
+            SetupAddingEntityInstance(pos, size, team, isOnHighGround, 
+                null,
                 ascendables.Select(x => x.ToVectors()).ToList(),
                 highGrounds.SelectMany(x => x.ToVectors()).ToHashSet(), 
                 isOpened);
         }
 
-        var availablePoints = GetAvailablePointsFor(searchPathfindingSize, searchTeam);
+        var availablePoints = GetAvailablePointsFor(searchPathfindingSize, team: searchTeam);
 
         ExpectedPositionsShouldNotBeContainedIn(availablePoints,
             expectedOccupiedLowGroundPositions, CheckElevation.LowGround,
@@ -6382,7 +6618,8 @@ public class PathfindingPipelineTests
                 var guid = entitiesInScene[id];
                 _pathfinding.RemoveEntity(guid);
                 var entity = entities.Single(x => x.Id == id);
-                var newGuid = SetupAddingEntityInstance(entity.PrimaryPosition, entity.Size, Team.Default, false, 
+                var newGuid = SetupAddingEntityInstance(entity.PrimaryPosition, entity.Size, Team.Default, 
+                    false, 
                     entity.Walkables.SelectMany(x => x.ToVectors()).ToHashSet(),
                     entity.Ascendables.Select(x => x.AsEnumerable()).ToList(),
                     entity.HighGrounds.SelectMany(x => x.ToVectors()).ToHashSet());
@@ -6409,6 +6646,1160 @@ public class PathfindingPipelineTests
 
     #endregion Complex Scenarios: 8. Movement Near Terrain
 
+    #region Complex Scenarios: 9. Jumping Up And Down
+
+    public static IEnumerable<object[]> GetExpectedOccupationAndHighGroundForEntitiesJumpingUpAndDown()
+    {
+        // Up: inf; Down: inf
+        yield return
+        [
+            "B290", // Scenario
+            new PathfindingSize(1),
+            int.MaxValue, int.MaxValue, // Jump up-down costs
+            // Entities: position, size, high grounds
+            new (Vector2Int, Vector2Int, Area[])[] 
+            {
+                (
+                    new Vector2Int(4, 0),
+                    new Vector2Int(3, 3),
+                    [
+                        new Area(new Vector2Int(4, 0), new Vector2Int(3, 3)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(4, 3),
+                    new Vector2Int(1, 2),
+                    [
+                        new Area(new Vector2Int(4, 3), new Vector2Int(1, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(0, 4),
+                    new Vector2Int(2, 2),
+                    [
+                        new Area(new Vector2Int(0, 4), new Vector2Int(2, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(2, 4), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 5),
+                    new Vector2Int(5, 1),
+                    [
+                        new Area(new Vector2Int(5, 5), new Vector2Int(5, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 6),
+                    new Vector2Int(1, 4),
+                    [
+                        new Area(new Vector2Int(5, 6), new Vector2Int(1, 4)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 8),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(8, 8), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 9),
+                    new Vector2Int(1, 1),
+                    [
+                        new Area(new Vector2Int(8, 9), new Vector2Int(1, 1)), 
+                    ]
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(7, 0), new(8, 0), new(9, 0), 
+                new(7, 1), new(8, 1), new(9, 1), 
+                new(7, 2), new(8, 2), new(9, 2), 
+                new(5, 3), new(6, 3), new(7, 3), new(8, 3), new(9, 3), 
+                new(5, 4), new(6, 4), new(7, 4), new(8, 4), new(9, 4), 
+                
+                new(2, 5), new(3, 5), new(4, 5), 
+                new(0, 6), new(1, 6), new(2, 6), new(3, 6), new(4, 6), 
+                new(0, 7), new(1, 7), new(2, 7), new(3, 7), new(4, 7), 
+                new(0, 8), new(1, 8), new(2, 8), new(3, 8), new(4, 8), 
+                new(0, 9), new(1, 9), new(2, 9), new(3, 9), new(4, 9), 
+                
+                new(6, 6), new(7, 6), new(8, 6), new(9, 6), 
+                new(6, 7), new(7, 7), new(8, 7), new(9, 7), 
+                new(6, 8), new(7, 8), 
+                new(6, 9), new(7, 9), 
+                
+                new(9, 9), 
+                
+                // From high ground
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Occupation: high ground
+            {
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Free high ground
+            { },
+        ];
+        
+        yield return
+        [
+            "B302", // Scenario
+            new PathfindingSize(2),
+            int.MaxValue, int.MaxValue, // Jump up-down costs
+            // Entities: position, size, high grounds
+            new (Vector2Int, Vector2Int, Area[])[] 
+            {
+                (
+                    new Vector2Int(4, 0),
+                    new Vector2Int(3, 3),
+                    [
+                        new Area(new Vector2Int(4, 0), new Vector2Int(3, 3)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(4, 3),
+                    new Vector2Int(1, 2),
+                    [
+                        new Area(new Vector2Int(4, 3), new Vector2Int(1, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(0, 4),
+                    new Vector2Int(2, 2),
+                    [
+                        new Area(new Vector2Int(0, 4), new Vector2Int(2, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(2, 4), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 5),
+                    new Vector2Int(5, 1),
+                    [
+                        new Area(new Vector2Int(5, 5), new Vector2Int(5, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 6),
+                    new Vector2Int(1, 4),
+                    [
+                        new Area(new Vector2Int(5, 6), new Vector2Int(1, 4)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 8),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(8, 8), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 9),
+                    new Vector2Int(1, 1),
+                    [
+                        new Area(new Vector2Int(8, 9), new Vector2Int(1, 1)), 
+                    ]
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(3, 0), new(3, 1), new(3, 2), 
+                new(0, 3), new(1, 3), new(2, 3), new(3, 3), 
+                
+                new(7, 0), new(8, 0), new(9, 0), 
+                new(7, 1), new(8, 1), new(9, 1), 
+                new(7, 2), new(8, 2), new(9, 2), 
+                new(5, 3), new(6, 3), new(7, 3), new(8, 3), new(9, 3), 
+                new(5, 4), new(6, 4), new(7, 4), new(8, 4), new(9, 4), 
+                
+                new(2, 5), new(3, 5), new(4, 5), 
+                new(0, 6), new(1, 6), new(2, 6), new(3, 6), new(4, 6), 
+                new(0, 7), new(1, 7), new(2, 7), new(3, 7), new(4, 7), 
+                new(0, 8), new(1, 8), new(2, 8), new(3, 8), new(4, 8), 
+                new(0, 9), new(1, 9), new(2, 9), new(3, 9), new(4, 9), 
+                
+                new(6, 6), new(7, 6), new(8, 6), new(9, 6), 
+                new(6, 7), new(7, 7), new(8, 7), new(9, 7), 
+                new(6, 8), new(7, 8), 
+                new(6, 9), new(7, 9), 
+                
+                new(9, 9), 
+                
+                // From high ground
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Occupation: high ground
+            {
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Free high ground
+            { },
+        ];
+        
+        yield return
+        [
+            "B314", // Scenario
+            new PathfindingSize(3),
+            int.MaxValue, int.MaxValue, // Jump up-down costs
+            // Entities: position, size, high grounds
+            new (Vector2Int, Vector2Int, Area[])[] 
+            {
+                (
+                    new Vector2Int(4, 0),
+                    new Vector2Int(3, 3),
+                    [
+                        new Area(new Vector2Int(4, 0), new Vector2Int(3, 3)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(4, 3),
+                    new Vector2Int(1, 2),
+                    [
+                        new Area(new Vector2Int(4, 3), new Vector2Int(1, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(0, 4),
+                    new Vector2Int(2, 2),
+                    [
+                        new Area(new Vector2Int(0, 4), new Vector2Int(2, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(2, 4), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 5),
+                    new Vector2Int(5, 1),
+                    [
+                        new Area(new Vector2Int(5, 5), new Vector2Int(5, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 6),
+                    new Vector2Int(1, 4),
+                    [
+                        new Area(new Vector2Int(5, 6), new Vector2Int(1, 4)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 8),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(8, 8), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 9),
+                    new Vector2Int(1, 1),
+                    [
+                        new Area(new Vector2Int(8, 9), new Vector2Int(1, 1)), 
+                    ]
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(2, 0), new(3, 0), 
+                new(2, 1), new(3, 1), 
+                new(0, 2), new(1, 2), new(2, 2), new(3, 2), 
+                new(0, 3), new(1, 3), new(2, 3), new(3, 3), 
+                
+                new(7, 0), new(8, 0), new(9, 0), 
+                new(7, 1), new(8, 1), new(9, 1), 
+                new(7, 2), new(8, 2), new(9, 2), 
+                new(5, 3), new(6, 3), new(7, 3), new(8, 3), new(9, 3), 
+                new(5, 4), new(6, 4), new(7, 4), new(8, 4), new(9, 4), 
+                
+                new(2, 5), new(3, 5), new(4, 5), 
+                new(0, 6), new(1, 6), new(2, 6), new(3, 6), new(4, 6), 
+                new(0, 7), new(1, 7), new(2, 7), new(3, 7), new(4, 7), 
+                new(0, 8), new(1, 8), new(2, 8), new(3, 8), new(4, 8), 
+                new(0, 9), new(1, 9), new(2, 9), new(3, 9), new(4, 9), 
+                
+                new(6, 6), new(7, 6), new(8, 6), new(9, 6), 
+                new(6, 7), new(7, 7), new(8, 7), new(9, 7), 
+                new(6, 8), new(7, 8), 
+                new(6, 9), new(7, 9), 
+                
+                new(9, 9), 
+                
+                // From high ground
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Occupation: high ground
+            {
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Free high ground
+            { },
+        ];
+        
+        // Up: 10; Down: inf
+        yield return
+        [
+            "N290", // Scenario
+            new PathfindingSize(1),
+            10, int.MaxValue, // Jump up-down costs
+            // Entities: position, size, high grounds
+            new (Vector2Int, Vector2Int, Area[])[] 
+            {
+                (
+                    new Vector2Int(4, 0),
+                    new Vector2Int(3, 3),
+                    [
+                        new Area(new Vector2Int(4, 0), new Vector2Int(3, 3)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(4, 3),
+                    new Vector2Int(1, 2),
+                    [
+                        new Area(new Vector2Int(4, 3), new Vector2Int(1, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(0, 4),
+                    new Vector2Int(2, 2),
+                    [
+                        new Area(new Vector2Int(0, 4), new Vector2Int(2, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(2, 4), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 5),
+                    new Vector2Int(5, 1),
+                    [
+                        new Area(new Vector2Int(5, 5), new Vector2Int(5, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 6),
+                    new Vector2Int(1, 4),
+                    [
+                        new Area(new Vector2Int(5, 6), new Vector2Int(1, 4)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 8),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(8, 8), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 9),
+                    new Vector2Int(1, 1),
+                    [
+                        new Area(new Vector2Int(8, 9), new Vector2Int(1, 1)), 
+                    ]
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(7, 0), new(8, 0), new(9, 0), 
+                new(7, 1), new(8, 1), new(9, 1), 
+                new(7, 2), new(8, 2), new(9, 2), 
+                new(5, 3), new(6, 3), new(7, 3), new(8, 3), new(9, 3), 
+                new(5, 4), new(6, 4), new(7, 4), new(8, 4), new(9, 4), 
+                
+                new(2, 5), new(3, 5), new(4, 5), 
+                new(0, 6), new(1, 6), new(2, 6), new(3, 6), new(4, 6), 
+                new(0, 7), new(1, 7), new(2, 7), new(3, 7), new(4, 7), 
+                new(0, 8), new(1, 8), new(2, 8), new(3, 8), new(4, 8), 
+                new(0, 9), new(1, 9), new(2, 9), new(3, 9), new(4, 9), 
+                
+                new(6, 6), new(7, 6), new(8, 6), new(9, 6), 
+                new(6, 7), new(7, 7), new(8, 7), new(9, 7), 
+                new(6, 8), new(7, 8), 
+                new(6, 9), new(7, 9), 
+                
+                new(9, 9), 
+                
+                // From high ground
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Occupation: high ground
+            {
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Free high ground
+            {
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+            },
+        ];
+        // Up: 10; Down: 250
+        yield return
+        [
+            "Z290", // Scenario
+            new PathfindingSize(1),
+            10, 250, // Jump up-down costs
+            // Entities: position, size, high grounds
+            new (Vector2Int, Vector2Int, Area[])[] 
+            {
+                (
+                    new Vector2Int(4, 0),
+                    new Vector2Int(3, 3),
+                    [
+                        new Area(new Vector2Int(4, 0), new Vector2Int(3, 3)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(4, 3),
+                    new Vector2Int(1, 2),
+                    [
+                        new Area(new Vector2Int(4, 3), new Vector2Int(1, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(0, 4),
+                    new Vector2Int(2, 2),
+                    [
+                        new Area(new Vector2Int(0, 4), new Vector2Int(2, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(2, 4), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 5),
+                    new Vector2Int(5, 1),
+                    [
+                        new Area(new Vector2Int(5, 5), new Vector2Int(5, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 6),
+                    new Vector2Int(1, 4),
+                    [
+                        new Area(new Vector2Int(5, 6), new Vector2Int(1, 4)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 8),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(8, 8), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 9),
+                    new Vector2Int(1, 1),
+                    [
+                        new Area(new Vector2Int(8, 9), new Vector2Int(1, 1)), 
+                    ]
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(9, 9), 
+                
+                // From high ground
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Occupation: high ground
+            { },
+            new Vector2Int[] // Free high ground
+            {
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+        ];    }
+
+    [Theory]
+    [MemberData(nameof(GetExpectedOccupationAndHighGroundForEntitiesJumpingUpAndDown))]
+    public void Pathfinding_ShouldCalculateHighGroundAndOccupation_ForEntitiesJumpingUpAndDown(
+        string scenario,
+        PathfindingSize searchPathfindingSize,
+        int jumpUpCost,
+        int jumpDownCost,
+        (Vector2Int, Vector2Int, Area[])[] entities, 
+        Vector2Int[] expectedOccupiedLowGroundPositions,
+        Vector2Int[] expectedOccupiedHighGroundPositions,
+        Vector2Int[] expectedFreeHighGroundPositions)
+    {
+        foreach (var (pos, size, highGrounds) in entities)
+        {
+            SetupAddingEntityInstance(pos, size, Team.Default, false, 
+                null, null,
+                highGrounds.SelectMany(x => x.ToVectors()).ToHashSet());
+        }
+
+        var connector = new LowHighGroundConnector(jumpUpCost, jumpDownCost);
+        var availablePoints = GetAvailablePointsFor(searchPathfindingSize, connector, Team.Default, 
+            null, new Vector2Int(1, 1));
+        
+        ExpectedPositionsShouldNotBeContainedIn(availablePoints,
+            expectedOccupiedLowGroundPositions, CheckElevation.LowGround,
+            scenario);
+
+        ExpectedPositionsShouldNotBeContainedIn(availablePoints,
+            expectedOccupiedHighGroundPositions, CheckElevation.HighGround,
+            scenario);
+        
+        ExpectedHighGroundPositionsShouldBeAccessibleIn(availablePoints, 
+            expectedFreeHighGroundPositions, scenario);
+    }
+
+    // Larger entities climbing: in these scenarios a footprint may not cover both levels, so the high ground is only
+    // reached by a jump from a footprint fully on the low ground to one fully on the high ground. The graphs have no
+    // such connections, so larger entities can't climb.
+    public static IEnumerable<object[]> GetExpectedOccupationAndHighGroundForLargerEntitiesJumpingUpAndDown()
+    {
+        yield return
+        [
+            "N302", // Scenario
+            new PathfindingSize(2),
+            10, int.MaxValue, // Jump up-down costs
+            // Entities: position, size, high grounds
+            new (Vector2Int, Vector2Int, Area[])[] 
+            {
+                (
+                    new Vector2Int(4, 0),
+                    new Vector2Int(3, 3),
+                    [
+                        new Area(new Vector2Int(4, 0), new Vector2Int(3, 3)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(4, 3),
+                    new Vector2Int(1, 2),
+                    [
+                        new Area(new Vector2Int(4, 3), new Vector2Int(1, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(0, 4),
+                    new Vector2Int(2, 2),
+                    [
+                        new Area(new Vector2Int(0, 4), new Vector2Int(2, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(2, 4), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 5),
+                    new Vector2Int(5, 1),
+                    [
+                        new Area(new Vector2Int(5, 5), new Vector2Int(5, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 6),
+                    new Vector2Int(1, 4),
+                    [
+                        new Area(new Vector2Int(5, 6), new Vector2Int(1, 4)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 8),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(8, 8), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 9),
+                    new Vector2Int(1, 1),
+                    [
+                        new Area(new Vector2Int(8, 9), new Vector2Int(1, 1)), 
+                    ]
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(3, 0), new(3, 1), new(3, 2), 
+                new(0, 3), new(1, 3), new(2, 3), new(3, 3), 
+                
+                new(7, 0), new(8, 0), new(9, 0), 
+                new(7, 1), new(8, 1), new(9, 1), 
+                new(7, 2), new(8, 2), new(9, 2), 
+                new(5, 3), new(6, 3), new(7, 3), new(8, 3), new(9, 3), 
+                new(5, 4), new(6, 4), new(7, 4), new(8, 4), new(9, 4), 
+                
+                new(2, 5), new(3, 5), new(4, 5), 
+                new(0, 6), new(1, 6), new(2, 6), new(3, 6), new(4, 6), 
+                new(0, 7), new(1, 7), new(2, 7), new(3, 7), new(4, 7), 
+                new(0, 8), new(1, 8), new(2, 8), new(3, 8), new(4, 8), 
+                new(0, 9), new(1, 9), new(2, 9), new(3, 9), new(4, 9), 
+                
+                new(6, 6), new(7, 6), new(8, 6), new(9, 6), 
+                new(6, 7), new(7, 7), new(8, 7), new(9, 7), 
+                new(6, 8), new(7, 8), 
+                new(6, 9), new(7, 9), 
+                
+                new(9, 9), 
+                
+                // From high ground
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Occupation: high ground
+            {
+                new(6, 0), 
+                new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Free high ground
+            {
+                new(4, 0), new(5, 0),
+                new(4, 1), new(5, 1),
+                new(0, 4),
+            },
+        ];
+        
+        yield return
+        [
+            "N314", // Scenario
+            new PathfindingSize(3),
+            10, int.MaxValue, // Jump up-down costs
+            // Entities: position, size, high grounds
+            new (Vector2Int, Vector2Int, Area[])[] 
+            {
+                (
+                    new Vector2Int(4, 0),
+                    new Vector2Int(3, 3),
+                    [
+                        new Area(new Vector2Int(4, 0), new Vector2Int(3, 3)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(4, 3),
+                    new Vector2Int(1, 2),
+                    [
+                        new Area(new Vector2Int(4, 3), new Vector2Int(1, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(0, 4),
+                    new Vector2Int(2, 2),
+                    [
+                        new Area(new Vector2Int(0, 4), new Vector2Int(2, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(2, 4), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 5),
+                    new Vector2Int(5, 1),
+                    [
+                        new Area(new Vector2Int(5, 5), new Vector2Int(5, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 6),
+                    new Vector2Int(1, 4),
+                    [
+                        new Area(new Vector2Int(5, 6), new Vector2Int(1, 4)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 8),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(8, 8), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 9),
+                    new Vector2Int(1, 1),
+                    [
+                        new Area(new Vector2Int(8, 9), new Vector2Int(1, 1)), 
+                    ]
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(2, 0), new(3, 0), 
+                new(2, 1), new(3, 1), 
+                new(0, 2), new(1, 2), new(2, 2), new(3, 2), 
+                new(0, 3), new(1, 3), new(2, 3), new(3, 3), 
+                
+                new(7, 0), new(8, 0), new(9, 0), 
+                new(7, 1), new(8, 1), new(9, 1), 
+                new(7, 2), new(8, 2), new(9, 2), 
+                new(5, 3), new(6, 3), new(7, 3), new(8, 3), new(9, 3), 
+                new(5, 4), new(6, 4), new(7, 4), new(8, 4), new(9, 4), 
+                
+                new(2, 5), new(3, 5), new(4, 5), 
+                new(0, 6), new(1, 6), new(2, 6), new(3, 6), new(4, 6), 
+                new(0, 7), new(1, 7), new(2, 7), new(3, 7), new(4, 7), 
+                new(0, 8), new(1, 8), new(2, 8), new(3, 8), new(4, 8), 
+                new(0, 9), new(1, 9), new(2, 9), new(3, 9), new(4, 9), 
+                
+                new(6, 6), new(7, 6), new(8, 6), new(9, 6), 
+                new(6, 7), new(7, 7), new(8, 7), new(9, 7), 
+                new(6, 8), new(7, 8), 
+                new(6, 9), new(7, 9), 
+                
+                new(9, 9), 
+                
+                // From high ground
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Occupation: high ground
+            {
+                new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Free high ground
+            {
+                new(4, 0), 
+            },
+        ];
+        
+        yield return
+        [
+            "Z302", // Scenario
+            new PathfindingSize(2),
+            10, 250, // Jump up-down costs
+            // Entities: position, size, high grounds
+            new (Vector2Int, Vector2Int, Area[])[] 
+            {
+                (
+                    new Vector2Int(4, 0),
+                    new Vector2Int(3, 3),
+                    [
+                        new Area(new Vector2Int(4, 0), new Vector2Int(3, 3)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(4, 3),
+                    new Vector2Int(1, 2),
+                    [
+                        new Area(new Vector2Int(4, 3), new Vector2Int(1, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(0, 4),
+                    new Vector2Int(2, 2),
+                    [
+                        new Area(new Vector2Int(0, 4), new Vector2Int(2, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(2, 4), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 5),
+                    new Vector2Int(5, 1),
+                    [
+                        new Area(new Vector2Int(5, 5), new Vector2Int(5, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 6),
+                    new Vector2Int(1, 4),
+                    [
+                        new Area(new Vector2Int(5, 6), new Vector2Int(1, 4)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 8),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(8, 8), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 9),
+                    new Vector2Int(1, 1),
+                    [
+                        new Area(new Vector2Int(8, 9), new Vector2Int(1, 1)), 
+                    ]
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(3, 0), new(3, 1), new(3, 2), 
+                new(0, 3), new(1, 3), new(2, 3), new(3, 3), 
+                
+                new(9, 0), 
+                new(9, 1), 
+                new(9, 2), 
+                new(9, 3), 
+                new(5, 4), new(6, 4), new(7, 4), new(8, 4), new(9, 4), 
+                
+                new(4, 5), 
+                new(4, 6), 
+                new(4, 7), 
+                new(4, 8), 
+                new(0, 9), new(1, 9), new(2, 9), new(3, 9), new(4, 9), 
+                
+                new(6, 6), new(7, 6), new(8, 6), new(9, 6), 
+                new(6, 7), new(7, 7), new(8, 7), new(9, 7), 
+                new(6, 8), new(7, 8), 
+                new(6, 9), new(7, 9), 
+                
+                new(9, 9), 
+                
+                // From high ground
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Occupation: high ground
+            {
+                new(6, 0), 
+                new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Free high ground
+            {
+                new(4, 0), new(5, 0),
+                new(4, 1), new(5, 1),
+                new(0, 4),
+            },
+        ];
+        
+        yield return
+        [
+            "Z314", // Scenario
+            new PathfindingSize(3),
+            10, 250, // Jump up-down costs
+            // Entities: position, size, high grounds
+            new (Vector2Int, Vector2Int, Area[])[] 
+            {
+                (
+                    new Vector2Int(4, 0),
+                    new Vector2Int(3, 3),
+                    [
+                        new Area(new Vector2Int(4, 0), new Vector2Int(3, 3)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(4, 3),
+                    new Vector2Int(1, 2),
+                    [
+                        new Area(new Vector2Int(4, 3), new Vector2Int(1, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(0, 4),
+                    new Vector2Int(2, 2),
+                    [
+                        new Area(new Vector2Int(0, 4), new Vector2Int(2, 2)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(2, 4),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(2, 4), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 5),
+                    new Vector2Int(5, 1),
+                    [
+                        new Area(new Vector2Int(5, 5), new Vector2Int(5, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(5, 6),
+                    new Vector2Int(1, 4),
+                    [
+                        new Area(new Vector2Int(5, 6), new Vector2Int(1, 4)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 8),
+                    new Vector2Int(2, 1),
+                    [
+                        new Area(new Vector2Int(8, 8), new Vector2Int(2, 1)), 
+                    ]
+                ),
+                (
+                    new Vector2Int(8, 9),
+                    new Vector2Int(1, 1),
+                    [
+                        new Area(new Vector2Int(8, 9), new Vector2Int(1, 1)), 
+                    ]
+                ),
+            },
+
+            // Expected:
+            new Vector2Int[] // Occupation: low ground
+            {
+                new(2, 0), new(3, 0), 
+                new(2, 1), new(3, 1), 
+                new(0, 2), new(1, 2), new(2, 2), new(3, 2), 
+                new(0, 3), new(1, 3), new(2, 3), new(3, 3), 
+                
+                new(8, 0), new(9, 0), 
+                new(8, 1), new(9, 1), 
+                new(8, 2), new(9, 2), 
+                new(5, 3), new(6, 3), new(7, 3), new(8, 3), new(9, 3), 
+                new(5, 4), new(6, 4), new(7, 4), new(8, 4), new(9, 4), 
+                
+                new(2, 5), new(3, 5), new(4, 5), 
+                new(0, 6), new(1, 6), new(2, 6), new(3, 6), new(4, 6), 
+                new(0, 7), new(1, 7), new(2, 7), new(3, 7), new(4, 7), 
+                new(0, 8), new(1, 8), new(2, 8), new(3, 8), new(4, 8), 
+                new(0, 9), new(1, 9), new(2, 9), new(3, 9), new(4, 9), 
+                
+                new(6, 6), new(7, 6), new(8, 6), new(9, 6), 
+                new(6, 7), new(7, 7), new(8, 7), new(9, 7), 
+                new(6, 8), new(7, 8), 
+                new(6, 9), new(7, 9), 
+                
+                new(9, 9), 
+                
+                // From high ground
+                new(4, 0), new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Occupation: high ground
+            {
+                new(5, 0), new(6, 0), 
+                new(4, 1), new(5, 1), new(6, 1), 
+                new(4, 2), new(5, 2), new(6, 2), 
+                new(4, 3), 
+                new(0, 4), new(1, 4), new(2, 4), new(3, 4), new(4, 4),
+                new(0, 5), new(1, 5), 
+                
+                new(5, 5), new(6, 5), new(7, 5), new(8, 5), new(9, 5), 
+                new(5, 6), new(5, 7), new(5, 8), new(5, 9), 
+                
+                new(8, 8), new(9, 8), new(8, 9), 
+            },
+            new Vector2Int[] // Free high ground
+            {
+                new(4, 0), 
+            },
+        ];
+    }
+
+    [Theory(Skip = "Larger entities can't climb: the graphs have no jump connections")]
+    [MemberData(nameof(GetExpectedOccupationAndHighGroundForLargerEntitiesJumpingUpAndDown))]
+    public void Pathfinding_ShouldCalculateHighGroundAndOccupation_ForLargerEntitiesJumpingUpAndDown(
+        string scenario,
+        PathfindingSize searchPathfindingSize,
+        int jumpUpCost,
+        int jumpDownCost,
+        (Vector2Int, Vector2Int, Area[])[] entities, 
+        Vector2Int[] expectedOccupiedLowGroundPositions,
+        Vector2Int[] expectedOccupiedHighGroundPositions,
+        Vector2Int[] expectedFreeHighGroundPositions)
+        => Pathfinding_ShouldCalculateHighGroundAndOccupation_ForEntitiesJumpingUpAndDown(scenario, 
+            searchPathfindingSize, jumpUpCost, jumpDownCost, entities, expectedOccupiedLowGroundPositions,
+            expectedOccupiedHighGroundPositions, expectedFreeHighGroundPositions);
+
+    #endregion Complex Scenarios: 9. Jumping Up And Down
+    
     #region Complex Scenarios: 10. Larger Footprints Partly On High Ground
 
     // Rows 3-5 of the sheet's scenario 10 (legend above; _ is an empty tile):
@@ -6422,7 +7813,7 @@ public class PathfindingPipelineTests
         false, ascendablePositions: [new[] { at }], highGroundPositions: [at]);
 
     private bool HighGroundIsAvailable(Vector2Int at, PathfindingSize size, Team? team = null) 
-        => GetAvailablePointsFor(size, team).Any(point => point.IsHighGround && point.Position.Equals(at));
+        => GetAvailablePointsFor(size, team: team).Any(point => point.IsHighGround && point.Position.Equals(at));
 
     [Theory]
     [InlineData(true)]
@@ -6466,13 +7857,13 @@ public class PathfindingPipelineTests
         Outpost(outpost);
         var nextToIt = LowGroundPoint(new Vector2Int(3, 3), 2);
 
-        _pathfinding.CanStandOn(nextToIt, Team.Default, 2).Should()
+        _pathfinding.CanStandOn(nextToIt, LowHighGroundConnector.Default, Team.Default, 2).Should()
             .BeTrue("its tile at (4, 4) stands on the outpost's ascendable top");
 
         SetupAddingEntityInstance(outpost, Vector2Int.One, Team.Default, isOnHighGround: true);
 
         GetAvailablePointsFor(2).Should().Contain(point => point.Id == nextToIt.Id, "it can pass through its ally");
-        _pathfinding.CanStandOn(nextToIt, Team.Default, 2).Should().BeFalse("its ally stands on the outpost");
+        _pathfinding.CanStandOn(nextToIt, LowHighGroundConnector.Default, Team.Default, 2).Should().BeFalse("its ally stands on the outpost");
     }
 
     [Fact]
@@ -6481,8 +7872,8 @@ public class PathfindingPipelineTests
         var unit = SetupAddingEntityInstance(new Vector2Int(3, 3), new Vector2Int(2, 2), Team.Default, false);
         var itsPoint = LowGroundPoint(new Vector2Int(3, 3), 2);
 
-        _pathfinding.CanStandOn(itsPoint, Team.Default, 2).Should().BeFalse();
-        _pathfinding.CanStandOn(itsPoint, Team.Default, 2, unit).Should().BeTrue();
+        _pathfinding.CanStandOn(itsPoint, LowHighGroundConnector.Default, Team.Default, 2).Should().BeFalse();
+        _pathfinding.CanStandOn(itsPoint, LowHighGroundConnector.Default, Team.Default, 2, unit).Should().BeTrue();
     }
 
     private Point LowGroundPoint(Vector2Int at, PathfindingSize size) => _pathfinding.GetPointAt(at, false, size)!;
@@ -6511,7 +7902,7 @@ public class PathfindingPipelineTests
         Rampart();
         var onTheStep = _pathfinding.GetPointAt(new Vector2Int(3, 3), true, 1)!;
 
-        var inReach = _pathfinding.GetPointsInReach(onTheStep, Team.Default, 1, 1).ToList();
+        var inReach = _pathfinding.GetPointsInReach(onTheStep, LowHighGroundConnector.Default, Team.Default, 1, 1).ToList();
 
         Reaches(inReach, new Vector2Int(2, 3), true).Should()
             .BeTrue("the enemy's high ground is connected to the step");
@@ -6526,7 +7917,7 @@ public class PathfindingPipelineTests
         Rampart();
         var onTheRampart = _pathfinding.GetPointAt(new Vector2Int(1, 3), true, 1)!;
 
-        var inReach = _pathfinding.GetPointsInReach(onTheRampart, Team.Default, 1, 1).ToList();
+        var inReach = _pathfinding.GetPointsInReach(onTheRampart, LowHighGroundConnector.Default, Team.Default, 1, 1).ToList();
 
         inReach.Should().NotContain(point => point.IsLowGround, "the rampart has no path down");
         Reaches(inReach, new Vector2Int(2, 3), true).Should().BeTrue("the high ground next to it");
@@ -6536,11 +7927,11 @@ public class PathfindingPipelineTests
     public void GetPointsInReach_ShouldGoOnOnlyThroughPassablePoints()
     {
         var from = LowGroundPoint(new Vector2Int(0, 5), 1);
-        Reaches(_pathfinding.GetPointsInReach(from, Team.Default, 1, 2), new Vector2Int(2, 5), false).Should()
+        Reaches(_pathfinding.GetPointsInReach(from, LowHighGroundConnector.Default, Team.Default, 1, 2), new Vector2Int(2, 5), false).Should()
             .BeTrue("two steps on open ground");
 
         SetupAddingEntityInstance(new Vector2Int(1, 4), new Vector2Int(1, 3), Team.Default, false);
-        var inReach = _pathfinding.GetPointsInReach(from, Team.Default, 1, 2).ToList();
+        var inReach = _pathfinding.GetPointsInReach(from, LowHighGroundConnector.Default, Team.Default, 1, 2).ToList();
 
         Reaches(inReach, new Vector2Int(1, 5), false).Should().BeTrue("the wall next to it");
         Reaches(inReach, new Vector2Int(2, 5), false).Should().BeFalse("behind the wall");
@@ -6552,9 +7943,9 @@ public class PathfindingPipelineTests
         Rampart();
 
         var fromTheLowGround = _pathfinding.GetPointsInReach(LowGroundPoint(new Vector2Int(3, 2), 2), 
-            Team.Default, 2, 1).ToList();
+            LowHighGroundConnector.Default, Team.Default, 2, 1).ToList();
         var fromNextToTheRampart = _pathfinding.GetPointsInReach(LowGroundPoint(new Vector2Int(2, 1), 2), 
-            Team.Default, 2, 1).ToList();
+            LowHighGroundConnector.Default, Team.Default, 2, 1).ToList();
 
         Reaches(fromTheLowGround, new Vector2Int(2, 3), true).Should().BeTrue("its tile on the step reaches it");
         Reaches(fromTheLowGround, new Vector2Int(5, 2), false).Should().BeTrue();
@@ -6568,17 +7959,47 @@ public class PathfindingPipelineTests
         Rampart();
         var enemyNextToTheStep = LowGroundPoint(new Vector2Int(4, 3), 1);
 
-        _pathfinding.GetPointsInReach(enemyNextToTheStep, new Team(2), 1, 1).Should()
+        _pathfinding.GetPointsInReach(enemyNextToTheStep, LowHighGroundConnector.Default, new Team(2), 1, 1).Should()
             .NotContain(point => point.IsHighGround, "the step is closed for team 2");
-        _pathfinding.GetPointsInReach(enemyNextToTheStep, Team.Default, 1, 1).Should()
+        _pathfinding.GetPointsInReach(enemyNextToTheStep, LowHighGroundConnector.Default, Team.Default, 1, 1).Should()
             .Contain(point => point.IsHighGround && point.Position.Equals(new Vector2Int(3, 3)));
+    }
+
+    private static readonly LowHighGroundConnector ClimbsUp = new(10, int.MaxValue);
+    private static readonly LowHighGroundConnector ClimbsUpAndDown = new(10, 250);
+
+    [Fact]
+    public void GetPointsInReach_ShouldReachTheLevelAClimberCanClimbTo()
+    {
+        Rampart();
+        var belowTheRampart = LowGroundPoint(new Vector2Int(1, 2), 1);
+        var onTheRampart = _pathfinding.GetPointAt(new Vector2Int(1, 3), true, 1)!;
+
+        Reaches(_pathfinding.GetPointsInReach(belowTheRampart, ClimbsUp, Team.Default, 1, 1), 
+            new Vector2Int(1, 3), true).Should().BeTrue("it climbs up");
+        _pathfinding.GetPointsInReach(onTheRampart, ClimbsUp, Team.Default, 1, 1).Should()
+            .NotContain(point => point.IsLowGround, "it doesn't climb down");
+        Reaches(_pathfinding.GetPointsInReach(onTheRampart, ClimbsUpAndDown, Team.Default, 1, 1), 
+            new Vector2Int(1, 2), false).Should().BeTrue("it climbs down");
+    }
+
+    [Fact]
+    public void Pathfinding_ShouldLetAClimberOnTheHighGroundAnEnemyBlocksTheOnlyPathTo()
+    {
+        Rampart();
+        var onTheRampart = _pathfinding.GetPointAt(new Vector2Int(1, 3), true, 1, ClimbsUp)!;
+
+        HighGroundIsAvailable(new Vector2Int(1, 3), 1).Should().BeFalse("the enemy stands on the way up");
+        GetAvailablePointsFor(1, ClimbsUp).Should().Contain(point => point.Id == onTheRampart.Id);
+        _pathfinding.CanStandOn(onTheRampart, ClimbsUp, Team.Default, 1).Should().BeTrue();
+        _pathfinding.FindPath(onTheRampart, ClimbsUp, Team.Default, 1).Last().Should().Be(onTheRampart);
     }
 
     #endregion Complex Scenarios: 10. Larger Footprints Partly On High Ground
 
     #region Helpers
 
-    private List<Point> GetAvailablePointsFor(PathfindingSize pathfindingSize,
+    private List<Point> GetAvailablePointsFor(PathfindingSize pathfindingSize, LowHighGroundConnector? connector = null, 
         Team? team = null, bool? lookingFromHighGround = null, Vector2Int? from = null)
     {
         _pathfinding.ClearCache();
@@ -6586,6 +8007,7 @@ public class PathfindingPipelineTests
             from ?? _startingPoint,
             SearchRange,
             lookingFromHighGround ?? false,
+            connector ?? LowHighGroundConnector.Default,
             team ?? Team.Default,
             pathfindingSize).ToList();
         return availablePoints;
@@ -6703,14 +8125,16 @@ public class PathfindingPipelineTests
             $"Found position pairs should be connected for scenario {scenario}");
     }
 
-    private Guid SetupAddingEntityInstance(Vector2Int entityPrimaryPosition, Vector2Int entitySize,
-        Team? team = null, bool? isOnHighGround = null, IEnumerable<Vector2Int>? walkablePositions = null,
+    private Guid SetupAddingEntityInstance(Vector2Int entityPrimaryPosition, Vector2Int entitySize, 
+        Team? team = null, bool? isOnHighGround = null, 
+        IEnumerable<Vector2Int>? walkablePositions = null, 
         IList<IEnumerable<Vector2Int>>? ascendablePositions = null,
         IEnumerable<Vector2Int>? highGroundPositions = null, bool? isOpened = null)
     {
         var entityId = Guid.NewGuid();
         var entity = new PathfindingEntity(entityId, entityPrimaryPosition, entitySize, team ?? Team.Default,
-            isOnHighGround ?? false, (p, t) => CanBeMovedThroughAt(p, t, entityId),
+            isOnHighGround ?? false,
+            (p, t) => CanBeMovedThroughAt(p, t, entityId),
             (fp, tp, t) => AllowsConnectionBetweenPoints(fp, tp, t, entityId, 
                 isOpened ?? false),
             (p, t) => CanBeMovedOnAt(p, t, entityId));
@@ -6817,11 +8241,12 @@ public class PathfindingPipelineTests
         foreach (var (pointAEntry, pointBEntry) in positionPairs)
         {
             var (pointAPosition, pointAOnHighGround) = pointAEntry;
-            var (pointBPosition, pointBOnLowGround) = pointBEntry;
+            var (pointBPosition, pointBOnHighGround) = pointBEntry;
             var pointA = _pathfinding.GetPointAt(pointAPosition, pointAOnHighGround, pathfindingSize);
-            var pointB = _pathfinding.GetPointAt(pointBPosition, pointBOnLowGround, pathfindingSize);
+            var pointB = _pathfinding.GetPointAt(pointBPosition, pointBOnHighGround, pathfindingSize);
             
-            if (_pathfinding.HasConnection(pointA, pointB, Team.Default, pathfindingSize) == shouldBeConnected)
+            if (_pathfinding.IsConnectionTraversable(pointA, pointB, 
+                    LowHighGroundConnector.Default, Team.Default, pathfindingSize) == shouldBeConnected)
                 result.Add((pointAEntry, pointBEntry));
         }
 

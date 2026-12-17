@@ -25,5 +25,7 @@ namespace DijkstraMap
         public override int GetHashCode() => Value.GetHashCode();
         
         public static implicit operator Weight(float weight) => new Weight(weight);
+
+        public override string ToString() => $"Weight: {Value}";
     }
 }
