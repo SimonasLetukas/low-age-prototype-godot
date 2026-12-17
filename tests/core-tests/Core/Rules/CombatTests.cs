@@ -26,7 +26,7 @@ public class CombatTests : GameTestBed
     }
 
     [Fact]
-    public void Attack_ShouldBeIgnored_WhenTheTargetIsBeingDestroyed()
+    public void Attack_ShouldUseTheAttackersAction_ButNotHitATargetBeingDestroyed()
     {
         var attacker = PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
         var target = PlacedUnit(CoreTestData.Revelators);
@@ -37,7 +37,8 @@ public class CombatTests : GameTestBed
             SourceId = attacker.InstanceId, TargetId = target.InstanceId, AttackType = AttackType.Melee
         }, Host);
 
-        attacker.ActionEconomy.CanMeleeAttack.Should().BeTrue();
+        attacker.ActionEconomy.CanMeleeAttack.Should().BeFalse("its on-hit effects may have destroyed the target");
+        target.Stats.Health!.CurrentAmount.Should().Be(target.Stats.Health.MaxAmount);
     }
 
     [Fact]

@@ -28,7 +28,7 @@ not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `
 |---|---|---|
 | `Build` | core `Build` → `BuildNode` (view) | Planning; placement area, helpers, payment progress, candidate entities |
 | `Instant` | core `Instant` → `InstantNode` (view) | Executes effects on self immediately (or at phase), validators re-checked at execution |
-| `Passive` | core `Passive` → `PassiveNode` (view) | No button use; periodic `Search`, on-hit effects, on-birth effects (an owner born before the research they need gets them when its player gains it: `ResearchState.ResearchGained`), on-build behaviour |
+| `Passive` | core `Passive` → `PassiveNode` (view) | No button use; periodic `Search`, on-hit effects (requested before the attack itself: when they kill the target, the attack still uses the attacker's action), on-birth effects (an owner born before the research they need gets them when its player gains it: `ResearchState.ResearchGained`), on-build behaviour |
 | `Research` | core `Research` → `ResearchNode` (view) | Selection of researchable items, progress per player |
 | `Target` | core `Target` → `TargetNode` (view) | Target area/entity selection, then effects |
 | `Toggle` | `ToggleNode` | **Node exists but is not wired** (skipped by `Actor.PopulateAbilities`) |

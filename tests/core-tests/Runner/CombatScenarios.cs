@@ -95,6 +95,37 @@ public class CombatScenarios
     }
 
     [Fact]
+    public void G2_AnAttackWhoseOnHitEffectKillsTheTarget_ShouldStillUseTheAttackersAction_OnEveryPeer()
+    {
+        var session = Scenario([Fighter]).WithMap("01").Start();
+        var peerA = session.Peer(A);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        for (var turn = 1; turn <= 2; turn++)
+        {
+            Play.UntilInAction(session, fighter);
+            Play.EndTurnOf(session, fighter);
+        }
+
+        Play.UntilInAction(session, fighter);
+        fighter.ActionEconomy.MeleeAttackActions.Should().Be(1, "frenzy's extra attack is over");
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, B, Fighter).Stats.Health!.Apply(Change.SetCurrent, 1);
+
+        peerA.LocalPlayer.RequestAttack(fighter, Play.EntityOf<Unit>(peerA, B, Fighter), AttackType.Melee)
+            .IsValid.Should().BeTrue();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.OfType<Unit>().Where(unit => unit.Player.Equals(B))
+                .Should().BeEmpty("venom's 1 damage, applied before the attack, kills it");
+            var attacker = Play.EntityOf<Unit>(peer, A, Fighter);
+            attacker.ActionEconomy.MeleeAttackActions.Should().Be(0);
+            attacker.ActionEconomy.CanMeleeAttack.Should().BeFalse();
+        }
+    }
+
+    [Fact]
     public void G3_Attacks_ShouldBeRefused_OutOfRange_OnTheSameTeam_WithoutAction_NotOnTheirTurn_AndUnseen()
     {
         var session = Scenario([Fighter, Builder])

@@ -52,17 +52,21 @@ public sealed class Combat(GameWorld world)
         return ValidationResult.Valid;
     }
 
-    /// <summary>A confirmed attack: the attacker uses its action on the target (neither may be being destroyed).</summary>
+    /// <summary>
+    /// A confirmed attack: the attacker (unless being destroyed) uses its action, and the target (unless gone or
+    /// being destroyed, e.g. by the attacker's on-hit effects, requested before the attack) receives the attack.
+    /// </summary>
     public void Apply(EntityAttackedEvent @event)
     {
         if (world.Entities.GetById(@event.SourceId) is not Actor source || source.Lifecycle.IsBeingDestroyed)
             return;
 
+        source.ActionEconomy.Attacked(@event.AttackType);
+
         var target = world.Entities.GetById(@event.TargetId);
         if (target is null || target.Lifecycle.IsBeingDestroyed)
             return;
 
-        source.ActionEconomy.Attacked(@event.AttackType);
         if (target is Actor actor)
             actor.ReceiveAttack(source, @event.AttackType, false);
     }
