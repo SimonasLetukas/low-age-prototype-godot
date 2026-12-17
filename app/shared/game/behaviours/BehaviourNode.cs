@@ -6,12 +6,20 @@ using LowAgeCommon.Extensions;
 using Behaviour = LowAgeCore.Behaviour;
 
 /// <summary>
-/// View of a core <see cref="Core.Behaviour"/>, created when the behaviour is put on its entity: shows it and wires
-/// its duration, triggers and the owner's destruction to the core behaviour; frees itself when it ended. Subclasses
-/// add engine-side work once the behaviour started (<see cref="OnStarted"/>).
+/// The view of a core <see cref="Core.Behaviour"/> on its entity, one per behaviour, created when the core puts the
+/// behaviour on the entity and freed when it ends: what the behaviour shows on the entity in the world (animations,
+/// overlays) lives here, and the entity panels read it for the behaviour boxes. The rules are the core behaviour's.
+/// A behaviour type gets a subclass only for view work of its own (<see cref="OnStarted"/>, e.g. building progress,
+/// a changing description); every other type uses this class.
 /// </summary>
 public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>, IBehaviour
 {
+    private const string ScenePath = @"res://app/shared/game/behaviours/BehaviourNode.tscn";
+
+    /// <summary>The view of a behaviour type without view work of its own.</summary>
+    public static BehaviourNode InstantiateAsChild(Behaviour behaviour, Node parentNode, EntityNode parentEntity)
+        => InstantiateAsChild<BehaviourNode>(ScenePath, behaviour, parentNode, parentEntity);
+
     public BehaviourId BlueprintId => Blueprint.Id;
     public Guid InstanceId { get; set; } = Guid.NewGuid();
     public string Description { get; protected set; } = null!;

@@ -34,8 +34,10 @@ public class WaitAndReservationTests : GameTestBed
         owner.Behaviours.Should().NotContain(sut);
     }
 
-    [Fact]
-    public void Wait_ShouldNotComplete_WhenItsOwnerDies()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Wait_ShouldNotComplete_WhenItEndsBeforeItsDurationRunsOut(bool ownerDies)
     {
         var owner = PlacedUnit(CoreTestData.Uee);
         var sut = NewWait();
@@ -43,9 +45,13 @@ public class WaitAndReservationTests : GameTestBed
         sut.Completed += _ => completed++;
         owner.ApplyBehaviour(sut, null, true);
 
-        owner.Destroy(null);
+        if (ownerDies)
+            owner.Destroy(null);
+        else
+            sut.Remove();
 
         completed.Should().Be(0);
+        owner.Behaviours.Should().NotContain(sut);
     }
 
     [Fact]

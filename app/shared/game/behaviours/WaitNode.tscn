@@ -1,7 +1,0 @@
-[gd_scene load_steps=3 format=3]
-
-[ext_resource type="PackedScene" uid="uid://c27u5adjari35" path="res://app/shared/game/behaviours/BehaviourNode.tscn" id="1_lo7i0"]
-[ext_resource type="Script" uid="uid://ccf4htis8uyaq" path="res://app/shared/game/behaviours/WaitNode.cs" id="2_wait"]
-
-[node name="WaitNode" instance=ExtResource("1_lo7i0")]
-script = ExtResource("2_wait")

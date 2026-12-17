@@ -35,9 +35,10 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
 
 - New effect type: core `Xxx : Effect` (`core/Effects`, named after its blueprint) + case in
   `EffectChain.CreateEffect`; operations on entities go through `IEffectHost` (core `EffectHost`).
-- New behaviour type: core `Xxx : Behaviour` (rules; override `Start`/`End`) + case in `Behaviour.Create`, then the view
-  `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild` factory + case in `Behaviours.OnBehaviourAttached`
-  (game work when it starts in core `StartInGame`; view work in `OnStarted()`).
+- New behaviour type: core `Xxx : Behaviour` (rules; override `Start`/`End`) + case in `Behaviour.Create` (game work
+  when it starts in core `StartInGame`). Its view is the generic `BehaviourNode`; only for view work of its own (an
+  animation on the entity, a changing description) a `XxxNode : BehaviourNode` with `.tscn` + `InstantiateAsChild`
+  factory + case in `Behaviours.OnBehaviourAttached`, its work in `OnStarted()` (architecture.md, "View nodes").
 - New ability type: core `Xxx : ActiveAbility<XxxRequest, XxxFocus>` (rules: validation via `AbilityValidator`,
   cancel, focus, payment, execution) with a core `XxxRequest` and `XxxFocus` (`core/Abilities`, plain serializable
   data; renaming a focus later needs an entry in `GameEventSerializer.LegacyNames`); the type in `Ability.Create` and

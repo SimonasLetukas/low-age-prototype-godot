@@ -225,13 +225,16 @@ Order: 1 → (2) → 3; 4 is independent of them; 5 needs 3 and 4.
   movement straight, 2√2 step weight diagonally), melee down, a non-climber's infinite step and the research after
   birth on every peer.
 
-- **Step 4** (`feature/wait-and-reservations`): core `Wait` (`Behaviour.Complete` hook called only when the
-  duration runs out; `Completed` event; `NextBehaviour` applied with the wait's chain) and its view `WaitNode` (the
-  generic behaviour view; its scene has no uid in its header yet: Godot adds one when it is next saved in the editor).
-  `Reservation` + `GameMap.Reserve`/`Release`/`Reservations`, `Tile.Reservation` (`TargetIsUnoccupied` refuses it;
-  `Tile.IsOccupied` stays about entities, as placement and the views use it), the pathfinding entity (no standing,
-  passable for all or none). `TargetIsHighGround` (tile: high ground; unit: on high ground; other entities: no). The
-  `BotChecks` invariant waits for step 5: no game makes reservations before `Teleport`.
+- **Step 4** (`feature/wait-and-reservations`): core `Wait` (completes in its own `End` when its duration
+  `HasCompleted`, not when it ends otherwise; `Completed` event; `NextBehaviour` applied with the wait's chain), shown
+  by the generic `BehaviourNode`. Review (the user, 2026-12-17): no completion hook in the base `Behaviour`; the empty
+  behaviour view subclasses (`Ascendable`, `Buff`, `ExtraAttack`, `HighGround`, `InterceptDamage`) removed for the
+  generic view, the role of view nodes written down (architecture.md "View nodes"); reserved tiles block placement
+  too (`PlacementRules.IsGenerallyValid`). `Reservation` + `GameMap.Reserve`/`Release`/`Reservations`,
+  `Tile.Reservation` (`TargetIsUnoccupied` and placement refuse it; `Tile.IsOccupied` stays about entities), the
+  pathfinding entity (no standing, passable for all or none). `TargetIsHighGround` (tile: high ground; unit: on high
+  ground; other entities: no). The `BotChecks` invariant waits for step 5: no game makes reservations before
+  `Teleport`.
 
 ## Open questions
 

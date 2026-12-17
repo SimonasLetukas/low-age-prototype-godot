@@ -27,8 +27,19 @@ public class Wait : Behaviour, IClassFromBlueprint<Data.Wait>
         base.LeaveGame(notifications);
     }
 
-    /// <summary>Tells that it completed, then its owner gets the next behaviour (as applied by its own chain).</summary>
-    protected override void Complete()
+    /// <summary>
+    /// When it ends because its duration ran out, it completed first: it tells so, then its owner gets the next
+    /// behaviour (as applied by the wait's own chain).
+    /// </summary>
+    public override void End(bool triggersOnDeathBehaviours)
+    {
+        if (Duration.HasCompleted() && IsBeingDestroyed is false)
+            Complete();
+
+        base.End(triggersOnDeathBehaviours);
+    }
+
+    private void Complete()
     {
         Completed(this);
 

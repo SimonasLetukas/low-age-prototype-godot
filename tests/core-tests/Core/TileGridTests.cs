@@ -145,7 +145,7 @@ public class TileGridTests
     }
 
     [Fact]
-    public void PlacementRules_ShouldNeedTiles_Vision_ThePlacementArea_AndNoUnits()
+    public void PlacementRules_ShouldNeedTiles_Vision_ThePlacementArea_AndNoUnitsOrReservations()
     {
         var sut = Grass(2);
         IList<LowAgeCore.Tile?> tiles = [sut.GetTile(Vector2Int.Zero, false), sut.GetTile(Vector2Int.One, false)];
@@ -160,7 +160,13 @@ public class TileGridTests
         area.Add(tiles[0]!);
         PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, area.Contains, false).Should().BeTrue();
 
-        tiles[0]!.AddOccupant(Unit(CoreTestData.Revelators));
+        var coming = Unit(CoreTestData.Revelators);
+        tiles[1]!.Reservation = new Reservation { Tile = tiles[1]!, For = coming, HoverTarget = coming };
+        PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, null, false).Should()
+            .BeFalse("an entity is coming to a tile there");
+        tiles[1]!.Reservation = null;
+
+        tiles[0]!.AddOccupant(coming);
         PlacementRules.IsGenerallyValid(tiles, CoreTestData.Uee, null, false).Should().BeFalse();
     }
 }

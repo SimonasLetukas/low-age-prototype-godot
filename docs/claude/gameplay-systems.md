@@ -82,7 +82,9 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 ## Behaviours (`app/shared/game/behaviours`)
 
-Status effects / traits attached to entities. `Behaviours.Add` `switch` (data type → node):
+Status effects / traits attached to entities. The core creates them (`Behaviour.Create`, data type → core type); the
+`Behaviours` container gives each the generic view `BehaviourNode`, or a subclass for view work of its own
+(architecture.md, "Layering", view nodes):
 
 | Implemented | Not implemented yet |
 |---|---|
@@ -95,9 +97,9 @@ the actor's `InterceptDamage` behaviours → resolve again → armour) → `Abso
 created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`, ended by `End`): duration
 (`EndsAt` → core `EndsAt`, shown by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`, `Stack`),
 `Alignment` (UI colour), `Triggers` (OR between triggers, AND between events inside) + `ConditionalEffects`,
-`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. `Wait` completes when its duration runs
-out (`Behaviour.Complete`, not when it ends otherwise, e.g. with its owner): it raises `Completed` (what waits on it
-acts then) and applies its `NextBehaviour`. The type-specific rules of `Buff`,
+`RemoveOnConditionsMet`. `Buff` adds initial/final modifications & effects. `Wait` completes when it ends because its
+duration ran out (`Wait.End` with `EndsAt.HasCompleted`; ending otherwise, e.g. with its owner or removed, is not
+completing): it raises `Completed` (what waits on it acts then) and applies its `NextBehaviour`. The type-specific rules of `Buff`,
 `ExtraAttack`, `Income` and `InterceptDamage` live in their core counterparts (`core/Behaviours`, `Buff.Start`/`End`
 apply flags, modifications and effects); the `Behaviours` container creates a view node per behaviour the core attaches,
 and behaviours listen to the game themselves (`Behaviour.Listen`: duration, triggers, owner destruction) and do their game

@@ -173,14 +173,8 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         if (IsBeingDestroyed)
             return;
 
-        Complete();
         End(true);
     }
-
-    /// <summary>
-    /// The behaviour's duration ran out (it didn't end otherwise, e.g. with its owner); it ends right after.
-    /// </summary>
-    protected virtual void Complete() { }
 
     public void OnOwnerDestroyed(bool triggersOnDeathBehaviours)
     {
