@@ -87,4 +87,42 @@ public class MovementTests
         sut.Move([At(1, 1, highGround: true), At(2, 2)]);
         sut.IsOnHighGround.Should().BeFalse();
     }
+
+    [Fact]
+    public void CostOf_ShouldWeighEachStepByItsGivenWeight_WhenThereAreStepWeights()
+    {
+        var path = new List<Tile> { At(0, 0, highGround: true), At(1, 0), At(2, 1, Swamp) };
+
+        MovementRules.CostOf(path, [2f, 2 * MovementRules.DiagonalCost])
+            .Should().BeApproximately(2f + 4 * MovementRules.DiagonalCost, 0.0001f, "a climb down, then a step");
+    }
+
+    [Fact]
+    public void Climbing_ShouldTakeTheCheapestCostInEachDirection_AndNoneWhereNothingAllowsIt()
+    {
+        MovementRules.Climbing([]).Should().Be(LowHighGroundConnector.Default);
+        MovementRules.Climbing([new ClimbingModification(null, 3), new ClimbingModification(null, 1)])
+            .Should().Be(new LowHighGroundConnector(int.MaxValue, 1));
+        MovementRules.Climbing([new ClimbingModification(5, null), new ClimbingModification(null, 2)])
+            .Should().Be(new LowHighGroundConnector(5, 2));
+    }
+
+    [Fact]
+    public void ClimbingConnectors_ShouldHaveEveryCombinationTheContentAllows_DefaultFirst()
+    {
+        var content = new TestContent().With(
+            new Data.Buff(new BehaviourId("test-down"), "", "", "",
+                initialModifications: [new ClimbingModification(null, 1)]),
+            new Data.Buff(new BehaviourId("test-up"), "", "", "",
+                initialModifications: [new ClimbingModification(4, null)])).Build();
+
+        var connectors = MovementRules.ClimbingConnectors(content);
+
+        connectors.First().Should().Be(LowHighGroundConnector.Default);
+        connectors.Should().BeEquivalentTo([
+            LowHighGroundConnector.Default, new LowHighGroundConnector(int.MaxValue, 1),
+            new LowHighGroundConnector(4, int.MaxValue), new LowHighGroundConnector(4, 1)
+        ]);
+        MovementRules.ClimbingConnectors(new TestContent().Build()).Should().Equal(LowHighGroundConnector.Default);
+    }
 }

@@ -164,7 +164,8 @@ climbing straight up to high ground and one for climbing down, `int.MaxValue` = 
 neither). In every connector's graphs a high ground point is connected to the low ground points next to it with one
 weight per direction: the step's cost plus the connector's extra, × √2 diagonally, infinite where not allowed (an
 ascendable's last step, `Point.ConnectedToLowGround`, connects normally). Queries take the connector (the unit's
-`Unit.Climbing`); `IsConnectionTraversable` and reach skip infinite connections, reach only in the direction it goes.
+`Unit.Climbing`, from its buffs' `ClimbingModification`s; `GetStepWeight` gives a step's weight, which the core charges
+as movement); `IsConnectionTraversable` and reach skip infinite connections, reach only in the direction it goes.
 A larger footprint can't cover both levels of a climb, so only size 1 climbs: larger climbers would need connections
 that jump from a footprint fully on the low ground to one fully on the high ground (skipped scenarios in
 `PathfindingPipelineTests`). Each connector adds a full set of graphs (on a 100×100 map, sizes up to 3, two teams:

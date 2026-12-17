@@ -86,6 +86,7 @@ public class GameMap
             MaxSizeForPathfinding = _content.Entities.Units.Max(x => x.Size),
             MaxNumberOfTeams = _teams,
             DiagonalCost = MovementRules.DiagonalCost,
+            SupportedConnectors = MovementRules.ClimbingConnectors(_content),
             DebugEnabled = false
         });
     }
@@ -193,7 +194,9 @@ public class GameMap
         view.HideOccupation(unit, RemoveOccupation(unit));
 
         var tiles = path.Select(Grid.GetTile).OfType<Tile>().ToList();
-        var movementSpent = unit.Move(tiles);
+        var stepWeights = path.Zip(path.Skip(1), (from, to) => Pathfinding.GetStepWeight(from, to, unit.Climbing, 
+            unit.Player.Team, unit.Size.X)).ToList();
+        var movementSpent = unit.Move(tiles, stepWeights);
         view.ShowMove(unit, tiles);
 
         view.ShowOccupation(unit, AddOccupation(unit));

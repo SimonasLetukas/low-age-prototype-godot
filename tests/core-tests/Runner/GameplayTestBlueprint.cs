@@ -53,6 +53,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Brute = new("test-brute");
     public static readonly UnitId Leader = new("test-leader");
     public static readonly UnitId Bomber = new("test-bomber");
+    public static readonly UnitId Scout = new("test-scout");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -86,6 +87,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Heights = new("test-heights");
     public static readonly AbilityId Yield = new("test-yield");
     public static readonly AbilityId Devotion = new("test-devotion");
+    public static readonly AbilityId Grapple = new("test-grapple");
     public static readonly AbilityId HallBuilding = new("test-hall-building");
     public static readonly AbilityId TowerBuilding = new("test-tower-building");
     public static readonly AbilityId MineBuilding = new("test-mine-building");
@@ -95,6 +97,7 @@ public static class GameplayTestBlueprint
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
+    public static readonly ResearchId Rope = new("test-rope");
 
     public static readonly BehaviourId RallyBuff = new("test-rally-buff");
     public static readonly BehaviourId FrenzyAttack = new("test-frenzy-attack");
@@ -114,6 +117,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId ShrineIncome = new("test-shrine-income");
     public static readonly BehaviourId TowerHighGround = new("test-tower-high-ground");
     public static readonly BehaviourId TowerAscendable = new("test-tower-ascendable");
+    public static readonly BehaviourId Grappling = new("test-grappling");
     public static readonly BehaviourId HallBuildable = new("test-hall-buildable");
     public static readonly BehaviourId TowerBuildable = new("test-tower-buildable");
     public static readonly BehaviourId MineBuildable = new("test-mine-buildable");
@@ -147,6 +151,9 @@ public static class GameplayTestBlueprint
         // Its action ends with a blast hurting every unit next to it, its own player's too
         TestBlueprints.Unit(Bomber.ToString(), health: 4, movement: 2, initiative: 3, vision: 4, meleeAttack: 1,
             abilities: [InProduction, Blast]),
+        // Climbs down from any high ground, at an extra cost, once its player has the research (like Camou)
+        TestBlueprints.Unit(Scout.ToString(), health: 6, movement: 4, initiative: 4, vision: 5, meleeAttack: 1,
+            abilities: [InProduction, Grapple]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
@@ -208,7 +215,8 @@ public static class GameplayTestBlueprint
         new Data.Research(Study, "Study", "", "",
         [
             new Selection<ResearchId>(Sharpening, cost: [new Payment(Material, 5)], grayOutIfAlreadyExists: true),
-            new Selection<ResearchId>(Masonry, cost: [new Payment(Essence, 30)], grayOutIfAlreadyExists: true)
+            new Selection<ResearchId>(Masonry, cost: [new Payment(Essence, 30)], grayOutIfAlreadyExists: true),
+            new Selection<ResearchId>(Rope, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
         ]),
         new Data.Instant(Rally, TurnPhase.Planning, "Rally", "", "", [new EffectId("test-rally-apply")],
             cooldown: EndsAt.EndOf.Second.ActionPhase),
@@ -242,6 +250,9 @@ public static class GameplayTestBlueprint
             onBirthEffects: [new EffectId("test-heights-apply"), new EffectId("test-path-apply")]),
         new Data.Passive(Yield, "Yield", "", null, onBirthEffects: [new EffectId("test-mine-income-apply")]),
         new Data.Passive(Devotion, "Devotion", "", null, onBirthEffects: [new EffectId("test-shrine-income-apply")]),
+        // A research-gated passive: on birth with the research, or when the research comes after the birth
+        new Data.Passive(Grapple, "Grapple", "", null, researchNeeded: [Rope],
+            onBirthEffects: [new EffectId("test-grapple-apply")]),
         new Data.Passive(HallBuilding, "", "", null, onBuildBehaviour: HallBuildable),
         new Data.Passive(TowerBuilding, "", "", null, onBuildBehaviour: TowerBuildable),
         new Data.Passive(MineBuilding, "", "", null, onBuildBehaviour: MineBuildable),
@@ -317,6 +328,7 @@ public static class GameplayTestBlueprint
         new Data.ApplyBehaviour(new EffectId("test-shrine-income-apply"), [ShrineIncome], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-bound-apply"), [Bound], target: Location.Entity),
         new Data.ApplyBehaviour(new EffectId("test-greedy-apply"), [Greedy], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-grapple-apply"), [Grappling], target: Location.Self),
         // High ground behaviours refer to this shared search by default (their collision effect): units on high
         // ground get the high ground buff
         new Data.Search(EffectId.Shared.HighGroundSearch, new Circle(0), SearchHeight.OnlyHighGround,
@@ -416,6 +428,9 @@ public static class GameplayTestBlueprint
         new Data.Ascendable(TowerAscendable, "Path", "", "",
             [new HighGroundArea(new Area(new Vector2Int(0, 2), new Vector2Int(1, 1)), new Vector2Int(0, 4))],
             closingEnabled: true),
+        // Climbing down from high ground where no path leads, at 1 extra movement per tile (√2 diagonally)
+        new Data.Buff(Grappling, "Grappling", "", "", initialModifications: [new ClimbingModification(null, 1)],
+            endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
         // Placement validators and helper limits
         new Data.Buildable(HallBuildable, "", "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
@@ -460,7 +475,8 @@ public static class GameplayTestBlueprint
         .With(Effects().ToArray())
         .With(Behaviours().ToArray())
         .With(new ResearchDefinition(Sharpening, "Sharpening", "", FactionId.Uee, ""),
-            new ResearchDefinition(Masonry, "Masonry", "", FactionId.Uee, ""))
+            new ResearchDefinition(Masonry, "Masonry", "", FactionId.Uee, ""),
+            new ResearchDefinition(Rope, "Rope", "", FactionId.Uee, ""))
         .With(startingEntities is null
             ? [FactionA, FactionB]
             : [Starting(FactionA, startingEntities), Starting(FactionB, startingEntities)])

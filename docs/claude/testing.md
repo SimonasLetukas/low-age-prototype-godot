@@ -81,8 +81,9 @@ the gameplay concepts the real content uses, so they prove mechanics without dep
   type, a crippling debuff), a brute (size 2, armoured and shielded, interception), a hall (multi-tile, walkable area,
   production without an action or helpers: a fighter at once, an archer over turns, a brute that never fits on its
   one-column walkable area), a tower (high ground with a closing ascendable path), a mine (on a material tile, 3 turns, helper limit, income with a cost and diminishing return), a
-  shrine (morale income, one per player), a marker (no build time, carries the dread aura) and a bomber (its action
-  ends with a blast hurting every unit next to it, its own player's too).
+  shrine (morale income, one per player), a marker (no build time, carries the dread aura), a bomber (its action
+  ends with a blast hurting every unit next to it, its own player's too) and a scout (a research-gated passive, rope
+  from the core's study, whose buff lets it climb down from any high ground at 1 extra movement per tile).
 - `Scenario(startingEntities)` starts both factions with other entities; `GameplayTestBlueprintTests` checks that
   every referenced id exists and every definition creates its core object. When a feature brings a concept the
   blueprint lacks, add a generalized version of it (not a copy of the real numbers).

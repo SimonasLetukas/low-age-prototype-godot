@@ -696,6 +696,16 @@ internal class Graph
         => HasConnection(from, to, connector, team, size) 
            && HasInfiniteConnectionWeight(from, to, connector, team, size) is false;
 
+    /// <summary>
+    /// The one-directional weight of the connection from <paramref name="from"/> to <paramref name="to"/>: infinite
+    /// without one.
+    /// </summary>
+    public float GetConnectionWeight(Point from, Point to, LowHighGroundConnector connector, Team team, 
+        PathfindingSize size)
+        => HasConnection(from, to, connector, team, size)
+            ? DijkstraMapBySizeByTeamByConnector[connector][team][size].GetConnectionWeight(from.Id, to.Id)
+            : float.PositiveInfinity;
+
     public bool HasMainConnection(Point pointA, Point pointB, 
         LowHighGroundConnector? connector = null, Team? team = null)
         => HasConnection(pointA, pointB, connector ?? LowHighGroundConnector.Default, team ?? new Team(1), 1);

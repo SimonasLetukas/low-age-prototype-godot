@@ -22,6 +22,18 @@ public class ResearchStateTests
     }
 
     [Fact]
+    public void GainResearch_ShouldTellOnlyOfResearchThePlayerDidNotHave()
+    {
+        var gained = new List<(Player, ResearchId)>();
+        _sut.ResearchGained += (player, research) => gained.Add((player, research));
+
+        _sut.GainResearch(CoreTestData.Revelators, Definition.Id);
+        _sut.GainResearch(CoreTestData.Revelators, Definition.Id);
+
+        gained.Should().Equal((CoreTestData.Revelators, Definition.Id));
+    }
+
+    [Fact]
     public void GetResearchById_ShouldReturnDefinitionFromBlueprint()
     {
         _sut.GetResearchById(Definition.Id).Should().BeSameAs(Definition);

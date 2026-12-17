@@ -1,7 +1,7 @@
 # Plan: Camou's Infiltration (`AbilityId.Camou.Infiltration`, `AbilityId.Camou.InfiltrationPassive`)
 
-Status: **agreed (2026-12-16)**, the user's answers are under "Decisions". Step 1 (migrating the branch's climbing
-pathfinding) done for size 1, in review; how larger units climb is an open question. Steps are one PR each; the last
+Status: **agreed (2026-12-16)**, the user's answers are under "Decisions". Step 1 merged (#126); step 2 dropped (the
+nesting was no burden); step 3 (Infiltration Passive) in review. Steps are one PR each; the last
 step deletes this plan (`/implementation-plan`).
 
 ## Goal
@@ -81,6 +81,8 @@ passive. Missing at runtime:
 12. **Graphs per connector**: every size for every connector (simplest).
 13. **The reservation's arrow follows fog of war**: a player sees it while they see the teleporting unit or the
     reserved tile (the hover redirect with it).
+14. **Only size 1 climbs for now** (2026-12-17): larger climbers wait until the content has one (the jump or straddle
+    question below stays open until then; the skipped larger scenarios stay skipped).
 
 ## Design
 
@@ -210,9 +212,22 @@ Order: 1 → (2) → 3; 4 is independent of them; 5 needs 3 and 4.
   ground structures added in ~200 ms; migrated with one connector 1.5 s, 101 MB, ~285 ms; with two connectors 1.8 s,
   201 MB, ~490 ms.
 
+- **Step 3** (`feature/infiltration-passive`): data `ClimbingModification(upCost, downCost)` (registered, visited as a
+  no-op by the stat appliers) replaced `EntityModificationFlag.ClimbsDown`; `InfiltrationBuff` has
+  `ClimbingModification(null, 1)`, `InfiltrationPassive` is on Camou with its description. Core: `Unit.Climbing` from
+  its buffs (`MovementRules.Climbing`, cheapest per direction), `GameMap` configures the pathfinding with
+  `MovementRules.ClimbingConnectors(content)` (Default plus every up × down combination), moves cost
+  `IPathfinding.GetStepWeight` × terrain (`MovementRules.CostOf` with step weights; the same as before for every
+  non-climbing step). `ResearchState.ResearchGained`; a `Passive` with research runs its on-birth effects when its
+  born owner's player gains it (on the owner's peer, as events). Research needed by abilities applies whatever
+  `ResearchEnabled` says (that option only unlocks selection items), so no option guard. Test blueprint: scout with the
+  `Grapple` passive (research `Rope` in the core's study, buff `Grappling`). Scenario F10 covers climbing down (2
+  movement straight, 2√2 step weight diagonally), melee down, a non-climber's infinite step and the research after
+  birth on every peer.
+
 ## Open questions
 
-1. **How larger units climb.** The branch's size 2 and 3 scenarios (N302, N314, Z302, Z314) expect a larger footprint
+1. **How larger units climb** (deferred, decision 14). The branch's size 2 and 3 scenarios (N302, N314, Z302, Z314) expect a larger footprint
    never to cover both levels, yet the high ground beyond to be reachable: a larger climber jumps from a footprint
    fully on the low ground to one fully on the high ground (2 or 3 tiles), which the graphs don't connect. Options:
    (a) **jumps**: connect those footprints in the larger graphs (the scenarios as drawn; the core then moves along a

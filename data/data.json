@@ -763,7 +763,8 @@
         "abilities": [
           "ability-shared-unit-in-production",
           "ability-shared-revelators-population-cost",
-          "ability-camou-silent-assassin"
+          "ability-camou-silent-assassin",
+          "ability-camou-infiltration-passive"
         ],
         "displayName": "Camou",
         "description": "A silent assassin. Camous excel when operating alone, picking off isolated armoured enemies and exploiting weak points in enemy defenses. Their infiltration capabilities can be upgraded to climb walls.",
@@ -7278,7 +7279,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Infiltration Passive",
-      "description": "",
+      "description": "Camou can move down from high ground at the additional cost of 1 Movement.",
       "sprite": null,
       "centerOffset": {
         "x": 0,
@@ -15144,10 +15145,16 @@
     {
       "$type": "Buff",
       "id": "behaviour-camou-infiltration-buff",
-      "modificationFlags": [
-        "EntityModificationFlag.ClimbsDown"
+      "modificationFlags": [],
+      "initialModifications": [
+        {
+          "$type": "ClimbingModification",
+          "upCost": null,
+          "downCost": 1,
+          "change": "Change.SetMax",
+          "amount": 0.0
+        }
       ],
-      "initialModifications": [],
       "initialEffects": [],
       "finalModifications": [],
       "finalEffects": [],

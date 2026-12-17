@@ -28,7 +28,7 @@ not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `
 |---|---|---|
 | `Build` | core `Build` → `BuildNode` (view) | Planning; placement area, helpers, payment progress, candidate entities |
 | `Instant` | core `Instant` → `InstantNode` (view) | Executes effects on self immediately (or at phase), validators re-checked at execution |
-| `Passive` | core `Passive` → `PassiveNode` (view) | No button use; periodic `Search`, on-hit effects, on-birth effects, on-build behaviour |
+| `Passive` | core `Passive` → `PassiveNode` (view) | No button use; periodic `Search`, on-hit effects, on-birth effects (an owner born before the research they need gets them when its player gains it: `ResearchState.ResearchGained`), on-build behaviour |
 | `Research` | core `Research` → `ResearchNode` (view) | Selection of researchable items, progress per player |
 | `Target` | core `Target` → `TargetNode` (view) | Target area/entity selection, then effects |
 | `Toggle` | `ToggleNode` | **Node exists but is not wired** (skipped by `Actor.PopulateAbilities`) |
@@ -133,12 +133,18 @@ placement validation, the description text and the `Updated`/`Completed` events.
   that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` via
   the core `ModificationApplier`/`ModificationRestorer` (other modification types are not handled yet).
+  `ClimbingModification` (up and down extra cost, null = not allowed) in a buff's initial modifications makes the unit
+  climb straight up or down where no ascendable leads (`Unit.Climbing`: the cheapest cost per direction of its buffs;
+  the pathfinding keeps graphs for every combination the content has, `MovementRules.ClimbingConnectors`). A move
+  costs each step's pathfinding weight times the terrain entered (`MovementRules.CostOf`), so +1 per tile climbed
+  straight, +√2 diagonally; melee reaches down (or up) where the unit could climb.
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
   income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
   non-consumable (e.g. population) resources; payment can be spread over turns. The core `Game` starts each phase's
   income and executes the income effects. Access via `Context.Resources`.
-- Research (core, `core/Researches`): `ResearchState` — per-player research acquired + research definitions; access
-  via `Context.Research`.
+- Research (core, `core/Researches`): `ResearchState` — per-player research acquired + research definitions, and
+  `ResearchGained` when a player gains research (while an event applies, on every peer); access via
+  `Context.Research`.
 - Map/tiles: `ClientMap`, `Tiles` (`TileInstance` implements `ITargetable`), multi-level (high ground / ascendables),
   `pathfinding/` libraries, fog of war via shadowcasting.
 - High ground and larger units: a larger unit may stand partly on an ascendable high ground (from either level) and

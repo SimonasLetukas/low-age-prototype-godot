@@ -20,7 +20,13 @@ public sealed class ResearchState : IResearchService
             _researchById[research.Id] = research;
     }
 
-    public void GainResearch(Player player, ResearchId researchId) => _researchByPlayer[player].Add(researchId);
+    public event Action<Player, ResearchId> ResearchGained = delegate { };
+
+    public void GainResearch(Player player, ResearchId researchId)
+    {
+        if (_researchByPlayer[player].Add(researchId))
+            ResearchGained(player, researchId);
+    }
 
     public HashSet<ResearchId> GetResearchByPlayer(Player player) => _researchByPlayer[player];
 

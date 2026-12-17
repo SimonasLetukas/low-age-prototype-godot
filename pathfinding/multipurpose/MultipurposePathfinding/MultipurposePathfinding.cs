@@ -152,6 +152,21 @@ namespace MultipurposePathfinding
             PathfindingSize pathfindingSize, int distance);
 
         /// <summary>
+        /// Returns the weight of the step from one point to its neighbour, in that direction: the step's length
+        /// (1, or <see cref="Configuration.DiagonalCost"/> diagonally), times one plus the connector's extra cost when
+        /// the step climbs straight up or down; infinite where there's no step or the connector doesn't allow it. The
+        /// movement a step costs is its weight times the terrain's.
+        /// </summary>
+        /// <param name="from">The point the step leaves.</param>
+        /// <param name="to">The point the step enters.</param>
+        /// <param name="connector">Costs for non-ascendable (direct) navigation of up to high-ground and down
+        /// to low-ground.</param>
+        /// <param name="team">Which team is pathfinding.</param>
+        /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
+        float GetStepWeight(Point from, Point to, LowHighGroundConnector connector, Team team, 
+            PathfindingSize pathfindingSize);
+
+        /// <summary>
         /// Returns true if two points have a connection between them that can be traversed both ways (a connection
         /// the connector doesn't allow, e.g. climbing down for <see cref="LowHighGroundConnector.Default"/>, has an
         /// infinite weight).
@@ -569,6 +584,12 @@ namespace MultipurposePathfinding
                 .SelectMany(position => new[] { false, true }
                     .Where(isHighGround => Graph.ContainsPoint(position, connector, team, 1, isHighGround))
                     .Select(isHighGround => Graph.GetPoint(position, connector, team, 1, isHighGround)));
+
+        public float GetStepWeight(Point from, Point to, LowHighGroundConnector connector, Team team, 
+            PathfindingSize pathfindingSize)
+            => Graph.IsSupported(connector, team, pathfindingSize)
+                ? Graph.GetConnectionWeight(from, to, connector, team, pathfindingSize)
+                : float.PositiveInfinity;
 
         public bool IsConnectionTraversable(Point pointA, Point pointB, 
             LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize)

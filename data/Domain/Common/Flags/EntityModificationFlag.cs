@@ -8,7 +8,6 @@ namespace LowAgeData
     {
         public static EntityModificationFlag CannotBeHealed => new(EntityModificationFlags.CannotBeHealed);
         public static EntityModificationFlag AbilitiesDisabled => new(EntityModificationFlags.AbilitiesDisabled);
-        public static EntityModificationFlag ClimbsDown => new(EntityModificationFlags.ClimbsDown);
         public static EntityModificationFlag MovesThroughEnemyUnits => new(EntityModificationFlags.MovesThroughEnemyUnits);
         public static EntityModificationFlag MustExecuteAttack => new(EntityModificationFlags.MustExecuteAttack);
         public static EntityModificationFlag CannotAttack => new(EntityModificationFlags.CannotAttack);
@@ -32,7 +31,6 @@ namespace LowAgeData
         {
             CannotBeHealed,
             AbilitiesDisabled,
-            ClimbsDown,
             MovesThroughEnemyUnits,
             MustExecuteAttack,
             CannotAttack,

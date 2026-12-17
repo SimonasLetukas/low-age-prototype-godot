@@ -18,9 +18,12 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
 
     /// <summary>
     /// The unit's extra costs for climbing straight up to or down from high ground (where no ascendable connects
-    /// them): the pathfinding graphs its movement, standing and reach are searched in.
+    /// them), from the climbing modifications of its buffs: the pathfinding graphs its movement, standing and reach
+    /// are searched in.
     /// </summary>
-    public LowHighGroundConnector Climbing => LowHighGroundConnector.Default;
+    public LowHighGroundConnector Climbing => MovementRules.Climbing(Behaviours
+        .OfType<Buff>()
+        .SelectMany(buff => buff.Blueprint.InitialModifications.OfType<ClimbingModification>()));
 
     /// <summary>Only allies can pass through a unit.</summary>
     public override bool CanBeMovedThroughAt(Point point, Team forTeam)
@@ -39,12 +42,14 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     /// in the action economy (more moves are possible while at least 1 movement is left) and ends on the last tile,
     /// on high ground if that tile is.
     /// </summary>
+    /// <param name="path">The tiles along the path.</param>
+    /// <param name="stepWeights">The weight of each step, see <see cref="MovementRules.CostOf"/>.</param>
     /// <returns>The movement spent.</returns>
-    public float Move(IList<Tile> path)
+    public float Move(IList<Tile> path, IList<float>? stepWeights = null)
     {
         var resultingTile = path.Last();
 
-        var movementCost = MovementRules.CostOf(path);
+        var movementCost = MovementRules.CostOf(path, stepWeights);
         Movement.Apply(Change.SubtractCurrent, movementCost);
         ActionEconomy.Moved(movementCost, Movement.CurrentAmount >= 1);
 
