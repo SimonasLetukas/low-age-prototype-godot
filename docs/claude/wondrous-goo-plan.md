@@ -1,7 +1,9 @@
 # Plan: Shaman's Wondrous Goo (`AbilityId.Shaman.WondrousGoo`), the first doodad
 
 Status: **decisions taken with the user (2026-12-17); the open questions are for the visuals step.** Steps are one PR
-each; the last step deletes this plan (`/implementation-plan`).
+each; the last step deletes this plan (`/implementation-plan`). The goo's look is data on the visual data set of a
+separate plan, data-driven visuals (`docs/claude/data-driven-visuals-plan.md`, its own PR): step 5 waits for its parts
+the goo needs.
 
 ## Goal
 
@@ -60,6 +62,9 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
 6. **Fog of war:** the goo is seen like a unit: by its owner always, by other players while one of its tiles is
    visible to them.
 7. **Scope:** what the goo needs, built generic; the other doodads' needs are listed under "Later".
+8. **Visuals are data, not code for the goo:** a separate plan makes visuals data-driven (looks of tile patches from
+   tileable textures, transitions, marks on units, outlines; the existing sprites and the terrain moved into a visual
+   data set), and the goo's look is data on it. Nothing in the engine is specific to the goo.
 
 ## Design
 
@@ -151,23 +156,20 @@ Three moments, each showing what the goo does next:
   (shrinking back to its centre, or fading). Contaminated units keep their mark (a tint or an overlay on the unit)
   until their contamination ends (decision 1).
 
-How it is drawn, decided with the art:
-- **Recommended: a goo terrain in the map's tile set**, autotiled like marsh, scraps and the fog, on a layer of its
-  own per goo, above the fog (like structure foundations) and below the overlays and entities. Spreading repaints the
-  layer to the new tiles and animates a radial reveal (a shader on the goo's layer, its radius growing from the centre
-  tile to the patch's edge). Clipping at the map's edge comes free (cells outside aren't painted), and two
-  overlapping goos overlap like two puddles.
-- **If the art is one painted puddle** rather than a tileable surface: a fresh and a grown sprite, masked to the goo's
-  tiles, cross-faded with a scale-up as it spreads.
+How it is drawn is the data-driven visuals plan's (decision 8); the goo is its first consumer and needs from it:
+- the look of a patch of tiles from a tileable texture (the concept art made into one), drawn on the tiles a doodad
+  covers, above the fog and below the overlays and entities, overlapping like two puddles where goos overlap;
+- transitions for appearing, growing (spilling outward from the centre) and disappearing (draining away);
+- a mark a behaviour puts on its unit (the contamination);
+- an outline of an area (the 3×3 a fresh goo will spread to, also in the target preview).
+
+On the goo plan's side:
 - Seen like a unit (decision 6): the whole patch for its owner and, for others, while one of its tiles is visible
   (drawn over the fog then, like structure foundations).
-- The animations run at the game's animation speed setting and never hold the event queue: the core already has the
-  new size when one starts. A newer change finishes a running animation at once (e.g. fast replays), and nothing
-  animates while a save loads. The draining plays on a detached copy, since the entity's node goes with the entity.
-- The outline of the area a goo will spread to comes from the core (the area a doodad will grow to, from the size
-  change its waiting behaviour will apply), so the view decides nothing; the target preview can show the same area.
-- Placeholder (step 4): the goo's tiles tinted and its upcoming area tinted fainter, repainted at once when it spreads
-  or goes.
+- The area a doodad will grow to comes from the core (the size change its waiting behaviour will apply), so the view
+  decides nothing.
+- Until a doodad has a look, the engine draws any doodad generically (its tiles tinted, its upcoming area fainter,
+  repainted at once when it grows or goes): nothing specific to the goo.
 
 ## Steps (one PR each)
 
@@ -182,8 +184,9 @@ How it is drawn, decided with the art:
    ground and out of range; gone when its wait ends; a save continued with a puddle on the map
    (`ScenarioBuilder.Continuing`). `BotChecks`: a doodad is listed by its tiles' doodads, never as an occupant, and
    every listed doodad exists and covers the tile. Bot: doodads are no attack targets, and entity-targeted abilities
-   refuse them unless their filters allow (`CommandContracts`). Engine: `Entities` gives doodads a placeholder view,
-   so a doodad never throws there; no content creates one yet. *Verify:* pure .NET tests, bot report.
+   refuse them unless their filters allow (`CommandContracts`). Engine: `Entities` gives doodads a generic view (its
+   tiles tinted; design 6), so a doodad never throws there; no content creates one yet. *Verify:* pure .NET tests,
+   bot report.
 3. **Collision effects and growth** (core). Designs 3 and 4: the after-durations notification, `EntityStartedAction`,
    the tracking shared with `Passive`, the damage source rule. Gameplay test blueprint: the puddle's collision search
    applies a sticky debuff (vision and distance down until the end of the unit's next action, damage at that action's
@@ -195,12 +198,11 @@ How it is drawn, decided with the art:
    action start (the turn goes on); the damage is credited to the thrower. The passives' scenarios pass unchanged.
    `docs/turns.excalidraw` gets the new notification if its action end lists the hooks. *Verify:* pure .NET tests,
    bot report.
-4. **Wondrous Goo** (data, bot, smoke save, placeholder look). Design 5; `data.json` regenerated. Core: the area a
-   doodad will grow to (from its waiting growth; unit tested). Engine: the placeholder look of design 6 (the goo's
-   tiles tinted, its upcoming area fainter, repainted at once as it spreads or goes, following the fog), so the rules
-   can be played before the art. Bot upkeep: `RandomBot`'s tile targets get the goo accepted (the report's "abilities
-   never accepted"; if not, a nudge toward tiles in the ability's area); `CommandContracts`: an accepted throw puts a
-   goo on the tile on every peer. Smoke test: a save in `tests/save-replay/saves` that throws goo (a bot game with
+4. **Wondrous Goo** (data, bot, smoke save). Design 5; `data.json` regenerated. Core: the area a doodad will grow to
+   (from its waiting growth; unit tested), which the generic doodad view tints fainter, so the rules can be played
+   before the art. Bot upkeep: `RandomBot`'s tile targets get the goo accepted (the report's "abilities never
+   accepted"; if not, a nudge toward tiles in the ability's area); `CommandContracts`: an accepted throw puts a goo on
+   the tile on every peer. Smoke test: a save in `tests/save-replay/saves` that throws goo (a bot game with
    `LOWAGE_BOT_SEEDS`, or one played by hand), since the smoke saves cover every ability id.
    *Verify in game:* Revelators with a Shaman against a second client with a ranged unit. In the action phase, throw
    goo at a low ground tile within 4: the goo shows on both clients, its upcoming 3×3 fainter around it. The enemy
@@ -209,26 +211,28 @@ How it is drawn, decided with the art:
    health and stays contaminated through that action even after walking out; afterwards it is clean. At the end of
    the action phase the goo grows to 3×3; at the end of the next action phase it is gone. A throw at a high ground
    tile or onto goo is refused with a message. Save, load: the same.
-5. **Goo visuals** (engine and assets; the user brings the concept art). Design 6 after the art: the goo terrain (or
-   the sprites), the fresh goo's outline, the spreading reveal and the draining, the contamination mark on units;
-   inspecting a goo (hover info, selecting a goo tile without a unit on it, the `EntityPanel`'s doodad TODO:
-   description and timers); the target preview with the area the goo will spread to. The Godot smoke test stays clean
-   (step 4's goo save replays a spreading goo, also through live delivery).
+5. **The goo's look** (data and assets; after the visuals plan's tile patches, transitions, marks and outlines; the
+   user brings the concept art). Design 6 as data: the concept art made into a tileable texture in the visuals plan's
+   tile layout, the goo's look, transitions and outline, the contamination's mark. Generic doodad UI (engine):
+   inspecting a doodad (hover info, selecting a doodad's tile without a unit on it, the `EntityPanel`'s doodad TODO:
+   description and timers) and the target preview with the area a doodad will grow to. The Godot smoke test stays
+   clean (step 4's goo save replays a spreading goo, also through live delivery).
    *Verify in game:* on both clients, a goo landing (its outline around it), spreading as the planning phase opens
    (units it reaches marked at that moment), seen through the fog of war like a unit, draining away at the end of the
    next action phase, and two overlapping goos; once at each animation speed setting.
 6. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (gameplay-systems.md:
    doodads, `CreateEntity`, collision effects, `SizeModification`, `EntityStartedAction`, stat minimums and the goo's
    decided rules; architecture.md: doodads on the map, ids from the shared random, synchronous collisions and the
-   after-durations notification; testing.md: the blueprint's puddle; visual-identity.md: how doodads are drawn and
-   animated; game-design.md's glossary if needed), delete this plan and its references, trim the context files.
+   after-durations notification; testing.md: the blueprint's puddle; game-design.md's glossary if needed), delete
+   this plan and its references, trim the context files. How visuals are drawn is the visuals plan's to document.
 
-Steps 1 and 2 don't depend on each other; 3 needs 2; 4 needs 1 and 3; 5 needs 4.
+Steps 1 and 2 don't depend on each other; 3 needs 2; 4 needs 1 and 3; 5 needs 4 and the visuals plan's steps for
+tile patches, transitions, marks and outlines.
 
 ## Open questions (for the visuals step)
 
-1. Is the concept art a tileable goo surface (an autotiled goo terrain, recommended) or one painted puddle (sprites)?
-   Design 6.
+1. Making the concept art into a tileable texture in the visuals plan's tile layout: by the user, or derived
+   together from the art?
 2. The outline of the 3×3 a fresh goo will spread to, also in the target preview: wanted?
 3. How players inspect a goo: hover info only, or also selecting a goo tile without a unit on it (the entity panel
    showing its description and its timers)?
