@@ -166,8 +166,9 @@ How it is drawn is the data-driven visuals plan's (decision 8); the goo is its f
 On the goo plan's side:
 - Seen like a unit (decision 6): the whole patch for its owner and, for others, while one of its tiles is visible
   (drawn over the fog then, like structure foundations).
-- The area a doodad will grow to comes from the core (the size change its waiting behaviour will apply), so the view
-  decides nothing.
+- The area a doodad will grow to comes from the core, so the view decides nothing. Step 4's `GetUpcomingArea` is a
+  hard-coded stopgap (it only knows a `Wait` whose next `Buff` changes the size, and only for a doodad that is already
+  there); it has to become generic before the target preview and the outline build on it.
 - Until a doodad has a look, the engine draws any doodad generically (its tiles tinted, its upcoming area fainter,
   repainted at once when it grows or goes): nothing specific to the goo.
 
