@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Reflection;
 using FluentAssertions;
 using LowAgeVisualData;
 
@@ -9,6 +11,9 @@ namespace LowAgeTests.Core;
 /// </summary>
 public class RealVisualsTests
 {
+    private const int TileWidth = 16;
+    private const int TileHeight = 8;
+
     private static readonly string Json = File.ReadAllText(
         Path.Combine(RealContent.RepositoryRoot(), "data", "visual.json"));
 
@@ -70,6 +75,41 @@ public class RealVisualsTests
     }
 
     [Fact]
+    public void EveryTerrainTile_ShouldHaveItsLook()
+        => Visuals.Tiles.Select(visual => visual.Id).Should().BeEquivalentTo(Content.Tiles
+            .Where(tile => tile.Terrain.Equals(Data.Terrain.HighGround) is false) // drawn by its structure
+            .Select(tile => tile.Id));
+
+    [Fact]
+    public void EverythingElseOnTheMap_ShouldHaveItsLook()
+        => Visuals.Map.Select(visual => visual.Id).Should().BeEquivalentTo(typeof(LookId)
+            .GetProperties(BindingFlags.Public | BindingFlags.Static)
+            .Select(property => (LookId)property.GetValue(null)!));
+
+    [Fact]
+    public void EveryTileImage_ShouldFitItsLayout()
+    {
+        foreach (var look in TileLooks)
+        {
+            var (width, height) = PngSize(look.Image);
+            width.Should().Match(x => x % TileWidth == 0, $"{look.Image} is made of whole tiles");
+            height.Should().Match(x => x % TileHeight == 0, $"{look.Image} is made of whole tiles");
+
+            var layout = Visuals.TileLayouts.Single(layout => layout.Id.Equals(look.Layout));
+            layout.TilesOf(look, width / TileWidth, height / TileHeight).Should().NotBeEmpty();
+        }
+    }
+
+    [Fact]
+    public void TheEdgeLayout_ShouldHaveATileForEveryCombinationOfNeighbours()
+    {
+        var edges = Visuals.TileLayouts.Single(layout => layout.Id.Equals(TileLayoutId.Edges));
+
+        edges.TilesOf(new TileLook("", edges.Id), 4, 5).Select(tile => (int)tile.Connections).Should()
+            .BeEquivalentTo(Enumerable.Range(0, 16));
+    }
+
+    [Fact]
     public void EveryImage_ShouldExist()
     {
         var entityLooks = Visuals.Entities
@@ -77,12 +117,26 @@ public class RealVisualsTests
         var icons = Visuals.Abilities.Select(visual => visual.Look)
             .Concat(Visuals.Behaviours.Select(visual => visual.Look))
             .Concat(Visuals.Researches.Select(visual => visual.Look))
-            .Concat(Visuals.Resources.Select(visual => visual.Look));
+            .Concat(Visuals.Resources.Select(visual => visual.Look))
+            .Concat(TileLooks);
 
         var images = entityLooks.OfType<Look>().Concat(icons).Select(look => look.Image).Distinct().ToList();
 
         images.Should().OnlyContain(image => image.StartsWith("res://"));
         images.Where(image => ExistsWithTheSameLetterCase(image["res://".Length..]) is false).Should().BeEmpty();
+    }
+
+    private static IEnumerable<TileLook> TileLooks => Visuals.Tiles.Select(visual => visual.Look)
+        .Concat(Visuals.Map.Select(visual => visual.Look));
+
+    /// <summary>The size written in the image's header.</summary>
+    private static (int Width, int Height) PngSize(string image)
+    {
+        using var file = File.OpenRead(Path.Combine(RealContent.RepositoryRoot(), image["res://".Length..]));
+        var header = new byte[24];
+        file.ReadExactly(header);
+        return (BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(16)),
+            BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(20)));
     }
 
     /// <summary>Windows finds a file whatever the case of its name; the exported game doesn't.</summary>

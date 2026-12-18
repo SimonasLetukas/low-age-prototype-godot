@@ -169,6 +169,7 @@ dotnet build tests/LowAgeTests.csproj
 
 - Prints `[FAIL]` blocks and a final `GODOT TEST RESULT: passed X, failed Y, skipped Z`; process exit code is 0/1.
 - Optional substrings filter by test display name (e.g. `SaveTests`).
+- A test which needs Godot is a `[GodotFact]`: skipped under plain `dotnet test` (e.g. `MapTileSetTests`).
 - Ignore the RID/ObjectDB "leaked at exit" errors at shutdown.
 - Rider integration still works (Rider passes its own runner via positional args; the `--` user-args path is ours).
 - The test project's `Godot.NET.Sdk` version must match the game's (4.5.1); a mismatch shows up as

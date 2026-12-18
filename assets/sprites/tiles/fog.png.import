@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qmdsva1b2mkx"
-path="res://.godot/imported/tiles.png-b71903f88d7445706a48113b03f9edc8.ctex"
+uid="uid://k35xnmrx2f6q"
+path="res://.godot/imported/fog.png-73b4d59feed1b871aa9247974be4d3bc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/tiles/tiles.png"
-dest_files=["res://.godot/imported/tiles.png-b71903f88d7445706a48113b03f9edc8.ctex"]
+source_file="res://assets/sprites/tiles/fog.png"
+dest_files=["res://.godot/imported/fog.png-73b4d59feed1b871aa9247974be4d3bc.ctex"]
 
 [params]
 
@@ -21,7 +21,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1
@@ -31,7 +31,7 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=false
+process/fix_alpha_border=true
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false

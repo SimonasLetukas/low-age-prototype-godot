@@ -1,12 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using LowAgeVisualData;
 
 public partial class ElevatableTileMap : TileMapLayer
 {
-    [Export]
-    public Texture2D ElevatedSpriteTexture { get; set; } = null!;
-
     public Vector2 Offset { get; private set; } = Vector2.Zero;
     
     protected int Height { get; private set; } = 0;
@@ -16,6 +14,7 @@ public partial class ElevatableTileMap : TileMapLayer
     {
         base._Ready();
 
+        TileSet = MapTileSet.Instance.TileSet;
         ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
     }
 
@@ -26,12 +25,12 @@ public partial class ElevatableTileMap : TileMapLayer
         ClientState.Instance.WhenFlattenedChanged -= OnWhenFlattenedChanged;
     }
 
-    public void SetTiles(IEnumerable<(Vector2I, int)> positionsAndZIndexes, int terrainSet, int terrain)
+    public void SetTiles(IEnumerable<(Vector2I, int)> positionsAndZIndexes, LookId look)
     {
+        var tiles = MapTileSet.Instance.Of(look);
         if (Height is 0)
         {
-            SetCellsTerrainConnect(positionsAndZIndexes.Select(x => x.Item1).ToGodotArray(), 
-                terrainSet, terrain);
+            tiles.DrawConnected(this, positionsAndZIndexes.Select(x => x.Item1));
             return;
         }
         
@@ -43,7 +42,7 @@ public partial class ElevatableTileMap : TileMapLayer
             // Handling this using sprites is needed because each tile will have its own z_index that is calculated
             // during rendering. A single TileMap cannot set different z_indexes for different cells. 
             var sprite = new Sprite2D();
-            sprite.Texture = ElevatedSpriteTexture;
+            sprite.Texture = tiles.Alone;
             var localPosition = MapToLocal(position);
             sprite.Position = localPosition + Vector2.Down * Constants.TileHeight / 2;
             sprite.ZIndex = zIndex + 1;

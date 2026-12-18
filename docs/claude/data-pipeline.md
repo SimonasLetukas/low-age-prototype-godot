@@ -48,9 +48,37 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   its back side and its flattened look. Abilities with a button, behaviours, researches and resources need a visual with
   an icon; a behaviour providing high ground also a height per level, in the order of its areas.
 - Images are `res://assets/...` paths. Content whose icon isn't drawn yet uses `Icon.Placeholder`.
-- A **look** is a typed object (`Sprite`, `Icon`), so a new kind never reshapes existing data: a new `Look` type,
-  registered in `LookTypesBinder`, and its engine code (`EntityNode.Show` for entities).
+- **Tiles** are drawn from a `TileLook`: an image of 16×8 tiles in a layout (below). `TileVisualsCollection` has the
+  terrain by `TileId`, in drawing order (later ones on top; a new terrain gets its own layer by itself), and
+  `MapVisualsCollection` everything else on the map by `LookId` (fog, foundations, overlays). On high ground an overlay
+  shows the look's tile without neighbours.
+- A **look** is a typed object (`Sprite`, `Icon`, `TileLook`), so a new kind never reshapes existing data: a new `Look`
+  type, registered in `LookTypesBinder`, and its engine code (`EntityNode.Show` for entities).
 - `RealVisualsTests` checks all of this against the real content, and that `visual.json` was regenerated.
+
+### Tile images
+
+A tile looks different depending on which neighbours it connects to; the layout says which picture of the image is for
+which neighbours. The layouts are data too (`TileLayoutsCollection`), so another arrangement needs no code.
+
+- **`Edges`**, the standard layout: a block of 4×4 tiles, each connecting to the sides it names (TL, TR, BL, BR:
+  top-left, top-right, bottom-left, bottom-right), and the centre tiles (all four sides) in the row below.
+
+  ```
+  BL BR      TL BL BR   TL BL      BL
+  TR BL BR   (none)     TL TR BL   TR BL
+  TR BR      TL TR BR   TL TR      TR
+  BR         TL BR      TL         (free cell)
+  centre…
+  ```
+- **`Fill`:** only centre tiles, for what has no edges (grass, celestium). **`Single`:** a tile that stands alone
+  whatever is next to it (path, targets). **`Walkway`:** the four tiles of a walkable foundation, connecting by corners.
+- **Variants:** more blocks side by side, and as many centre tiles as wanted (`Centres`; they wrap at the image's
+  width). The game chooses among equal tiles at random, by `Weights` for the centre tiles (1 each when not given).
+- The first centre tile is the plain one: shown everywhere when "connect terrain" is off in the settings.
+
+The engine builds one tile set for the map from all of them (`MapTileSet`, a Godot terrain per look); an image that
+doesn't fit its layout is refused with the size it needs.
 
 ## Adding a new polymorphic type
 

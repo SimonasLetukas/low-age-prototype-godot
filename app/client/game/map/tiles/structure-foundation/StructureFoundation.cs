@@ -1,5 +1,6 @@
 using System.Linq;
 using Godot;
+using LowAgeVisualData;
 
 // TODO: Should indicate somehow when the structure is selected / hovered
 public partial class StructureFoundation : TileMapLayer
@@ -13,36 +14,21 @@ public partial class StructureFoundation : TileMapLayer
         return instance;
     }
 
-    private const int FoundationTerrainSetIndex = 0;
-    private const int FoundationTerrainIndex = 6;
-    
-    private const int WalkableFoundationTerrainSetIndex = 1;
-    private const int WalkableFoundationTerrainIndex = 1;
-
     public override void _Ready()
     {
         base._Ready();
-        Clear();
+        TileSet = MapTileSet.Instance.TileSet;
     }
 
     public void Initialize(StructureNode structure)
     {
-        SetCellsTerrainConnect(structure.WalkablePositions
-                .Select(x => x.ToGodotVector2I())
-                .ToGodotArray(), 
-            WalkableFoundationTerrainSetIndex, 
-            WalkableFoundationTerrainIndex,
-            false);
+        MapTileSet.Instance.Of(LookId.WalkableFoundation).DrawConnected(this, 
+            structure.WalkablePositions.Select(x => x.ToGodotVector2I()));
         
         if (structure.HasFlattenedLook)
-        {
             return;
-        }
         
-        SetCellsTerrainConnect(structure.NonWalkablePositions
-                .Select(x => x.ToGodotVector2I())
-                .ToGodotArray(), 
-            FoundationTerrainSetIndex, 
-            FoundationTerrainIndex);
+        MapTileSet.Instance.Of(LookId.Foundation).DrawConnected(this, 
+            structure.NonWalkablePositions.Select(x => x.ToGodotVector2I()));
     }
 }

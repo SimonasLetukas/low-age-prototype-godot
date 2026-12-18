@@ -1,5 +1,6 @@
 using LowAgeVisualData.Collections;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Serialization;
 
 namespace LowAgeVisualData;
@@ -15,13 +16,20 @@ public class VisualBlueprint
     public required IList<ResearchVisual> Researches { get; init; }
     public required IList<ResourceVisual> Resources { get; init; }
 
+    /// <summary>Terrain, in the order it is drawn: each on top of the ones before.</summary>
+    public required IList<TileVisual> Tiles { get; init; }
+
+    public required IList<MapVisual> Map { get; init; }
+    public required IList<TileLayout> TileLayouts { get; init; }
+
     private static readonly JsonSerializerSettings JsonSettings = new()
     {
         ContractResolver = new DefaultContractResolver { NamingStrategy = new CamelCaseNamingStrategy() },
         Formatting = Formatting.Indented,
         NullValueHandling = NullValueHandling.Ignore,
         SerializationBinder = new LookTypesBinder(),
-        TypeNameHandling = TypeNameHandling.Auto
+        TypeNameHandling = TypeNameHandling.Auto,
+        Converters = { new StringEnumConverter() }
     };
 
     /// <summary>The visuals as they are defined in the collections.</summary>
@@ -36,7 +44,10 @@ public class VisualBlueprint
         Abilities = AbilityVisualsCollection.Get(),
         Behaviours = BehaviourVisualsCollection.Get(),
         Researches = ResearchVisualsCollection.Get(),
-        Resources = ResourceVisualsCollection.Get()
+        Resources = ResourceVisualsCollection.Get(),
+        Tiles = TileVisualsCollection.Get(),
+        Map = MapVisualsCollection.Get(),
+        TileLayouts = TileLayoutsCollection.Get()
     };
 
     public static VisualBlueprint FromJson(string json)
