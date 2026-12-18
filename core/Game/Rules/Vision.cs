@@ -12,7 +12,7 @@ public sealed class Vision
     {
         _world = world;
         world.Turns.PhaseStarted += OnPhaseStarted;
-        world.Turns.ActionEnded += OnActionEnded;
+        world.Turns.AfterActionEnded += OnAfterActionEnded;
     }
 
     /// <summary>
@@ -39,7 +39,7 @@ public sealed class Vision
             Update();
     }
 
-    private void OnActionEnded(Actor actor) => Update();
+    private void OnAfterActionEnded(Actor actor) => Update();
 
     private void Update()
     {

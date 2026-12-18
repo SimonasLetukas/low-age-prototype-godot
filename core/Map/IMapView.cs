@@ -35,6 +35,6 @@ public interface IMapView
     /// </summary>
     void ShowDroppedToLowGround(Entity entity);
 
-    /// <summary>The entity newly occupies these tiles.</summary>
+    /// <summary>The entity newly occupies these tiles (a resized doodad: all it covers).</summary>
     void ShowOccupation(Entity entity, IList<Tile> occupied);
 }

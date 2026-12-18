@@ -12,12 +12,41 @@ public class DoodadTests : GameTestBed
         => new(new DoodadId("test-doodad"), "", "", size: size, onlyOneCanExist: onlyOne, alliesCanStack: alliesStack);
 
     [Theory]
-    [InlineData(1, 4)]
-    [InlineData(2, 3)]
-    [InlineData(3, 3)]
-    public void TheArea_ShouldHaveItsTargetInTheCentre(int size, int start)
-        => Doodad.AreaAround(new Vector2Int(4, 4), Blueprint(size)).Should()
-            .Be(new Area(new Vector2Int(start, start), Vector2Int.One * size));
+    [InlineData(4, 4, 1, 4, 4, 1, 1)]
+    [InlineData(4, 4, 2, 3, 3, 2, 2)]
+    [InlineData(4, 4, 3, 3, 3, 3, 3)]
+    [InlineData(0, 4, 3, 0, 3, 2, 3)] // an edge of the map
+    [InlineData(7, 7, 3, 6, 6, 2, 2)] // a corner
+    public void TheArea_ShouldHaveItsCentreInTheMiddle_AndStayOnTheMap(int x, int y, int size, int startX, int startY,
+        int width, int height)
+        => Doodad.AreaAround(new Vector2Int(x, y), size, new Vector2Int(MapSize, MapSize)).Should()
+            .Be(new Area(startX, startY, width, height));
+
+    [Fact]
+    public void ASizeChange_ShouldMoveItOnItsTiles_AndBeRestored()
+    {
+        var sut = (Doodad)Sut.Entities.Create(Blueprint(), CoreTestData.Uee, Guid.NewGuid());
+        sut.CreateAround(new Vector2Int(0, 4), new Vector2Int(MapSize, MapSize), null);
+        sut.Lifecycle.RemoveCost();
+        sut.ForceCandidate(sut.PrimaryPosition, 0);
+        sut.TryPlace();
+        var grow = new SizeModification(Change.SetMax, 3);
+        Covered().Should().Equal(new Vector2Int(0, 4));
+
+        sut.Apply(grow, applyToBaseValue: false);
+        Covered().Should().BeEquivalentTo(new Area(0, 3, 2, 3).ToList());
+
+        sut.Restore(grow);
+        Covered().Should().Equal([new Vector2Int(0, 4)], "also at the edge it shrinks back to its centre");
+
+        sut.Destroy(null);
+        sut.Apply(grow, applyToBaseValue: false);
+        Covered().Should().BeEmpty("a destroyed doodad covers nothing anymore");
+        return;
+
+        IEnumerable<Vector2Int> Covered() => IterateVector2Int.Positions(new Vector2Int(MapSize, MapSize))
+            .Where(position => Sut.Map!.Grid.GetTile(position, false)!.Doodads.Contains(sut));
+    }
 
     [Theory]
     [InlineData(false, false, false, true)] // two enemies' doodads share a tile

@@ -1,10 +1,11 @@
 namespace LowAgeCore;
 
 /// <summary>
-/// Removes temporary stat and attack modifications added by a <see cref="ModificationApplier"/>.
+/// Removes temporary stat, attack and size modifications added by a <see cref="ModificationApplier"/>.
 /// </summary>
 /// <param name="stats">Null when the entity has no stats; nothing is removed then.</param>
-public class ModificationRestorer(ActorStats? stats) : IModificationVisitor
+/// <param name="doodad">Null when the entity is no doodad.</param>
+public class ModificationRestorer(ActorStats? stats, Doodad? doodad = null) : IModificationVisitor
 {
     public void Visit(AttackModification modification)
     {
@@ -27,9 +28,7 @@ public class ModificationRestorer(ActorStats? stats) : IModificationVisitor
     {
     }
 
-    public void Visit(SizeModification modification)
-    {
-    }
+    public void Visit(SizeModification modification) => doodad?.Restore(modification);
 
     public void Visit(StatCopyModification modification)
     {

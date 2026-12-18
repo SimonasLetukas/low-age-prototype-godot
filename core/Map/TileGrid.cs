@@ -144,6 +144,20 @@ public class TileGrid
         return added;
     }
 
+    /// <summary>The doodad covers its tiles now, and no longer those of its previous area.</summary>
+    /// <returns>The tiles it no longer covers.</returns>
+    public IList<Tile> UpdateDoodad(Doodad doodad, Area previous)
+    {
+        var covered = GetOccupiedTiles(doodad);
+        var left = GetTiles(previous.ToList(), false).OfType<Tile>()
+            .Where(tile => covered.Contains(tile) is false).ToList();
+        foreach (var tile in left)
+            tile.RemoveDoodad(doodad);
+
+        AddDoodad(doodad);
+        return left;
+    }
+
     /// <summary>The doodad no longer covers its tiles.</summary>
     /// <returns>The tiles it covered.</returns>
     public IList<Tile> RemoveDoodad(Doodad doodad)

@@ -1,10 +1,12 @@
 using FluentAssertions;
+using LowAgeCommon;
 using LowAgeTests.Core;
 using static LowAgeTests.Runner.GameplayTestBlueprint;
 
 namespace LowAgeTests.Runner;
 
 using Actor = LowAgeCore.Actor;
+using Doodad = LowAgeCore.Doodad;
 using Instant = LowAgeCore.Instant;
 using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
@@ -237,6 +239,233 @@ public class BehaviourScenarios
 
         throw new InvalidOperationException("The crippled fighter never acted.");
     }
+
+    /// <summary>Faction A's archer reaches faction B's units; everyone has room to step aside.</summary>
+    private const string MudField = """
+        ........
+        ........
+        ..0011..
+        ..0011..
+        ........
+        ........
+        """;
+
+    [Fact]
+    public void I7_ADoodadLandingOnAUnit_ShouldDebuffItThroughItsNextAction_AndHurtItWhenThatStarts()
+    {
+        var session = Scenario([Archer, Fighter]).WithMap(MudField).Start();
+        var archer = Play.EntityOf<Unit>(session.Peer(A), A, Archer);
+        var fighter = Play.EntityOf<Unit>(session.Peer(B), B, Fighter);
+        var damageFrom = new List<Guid>();
+        session.Peer(B).Game.Entities.FinalDamageDone += (to, from, _, _) =>
+        {
+            if (to.Equals(fighter))
+                damageFrom.Add(from.InstanceId);
+        };
+        Spill(session, A, fighter.PrimaryPosition);
+
+        foreach (var seen in OnEveryPeer(session, fighter))
+        {
+            IsMuddied(seen).Should().BeTrue("it landed on it");
+            seen.Stats.Vision!.MaxAmount.Should().Be(3, "6 - 3");
+            seen.Stats.Health!.CurrentAmount.Should().Be(10, "it only hurts when its action starts");
+        }
+
+        Play.UntilInAction(session, fighter);
+        foreach (var seen in OnEveryPeer(session, fighter))
+        {
+            seen.Stats.Health!.CurrentAmount.Should().Be(9);
+            IsMuddied(seen).Should().BeTrue();
+        }
+        damageFrom.Should().Equal([archer.InstanceId], "the damage is the thrower's, not the doodad's");
+
+        StepOutOfTheMud(session, fighter);
+        OnEveryPeer(session, fighter).Should().OnlyContain(seen => IsMuddied(seen), "it sticks through the action");
+
+        Play.EndTurnOf(session, fighter);
+        foreach (var seen in OnEveryPeer(session, fighter))
+        {
+            IsMuddied(seen).Should().BeFalse("it walked out");
+            seen.Stats.Vision!.MaxAmount.Should().Be(6);
+        }
+    }
+
+    [Fact]
+    public void I7_ADoodadsDamage_ShouldStayTheThrowers_AfterTheirDeath()
+    {
+        var session = Scenario([Archer, Fighter]).WithMap(MudField).Start();
+        var archer = Play.EntityOf<Unit>(session.Peer(A), A, Archer);
+        var fighter = Play.EntityOf<Unit>(session.Peer(B), B, Fighter);
+        var damageFrom = new List<Guid>();
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.FinalDamageDone += (to, from, _, _) =>
+            {
+                if (to.Equals(fighter))
+                    damageFrom.Add(from.InstanceId);
+            };
+        Spill(session, A, fighter.PrimaryPosition);
+        foreach (var seen in OnEveryPeer(session, archer).ToList())
+            seen.Destroy(null);
+
+        Play.UntilInAction(session, fighter);
+
+        OnEveryPeer(session, fighter).Should().OnlyContain(seen => seen.Stats.Health!.CurrentAmount.Equals(9f));
+        damageFrom.Should().HaveCount(session.Peers.Count).And.OnlyContain(id => id == archer.InstanceId);
+    }
+
+    [Fact]
+    public void I7_AUnitStayingInADoodad_ShouldBeDebuffedAnew_WhenItsActionEnds_AndOutliveItByOneAction()
+    {
+        var session = Scenario([Archer, Fighter]).WithMap(MudField).Start();
+        var fighter = Play.EntityOf<Unit>(session.Peer(B), B, Fighter);
+        Spill(session, A, fighter.PrimaryPosition);
+        Play.UntilInAction(session, fighter);
+        var first = fighter.Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(Muddied));
+
+        Play.EndTurnOf(session, fighter);
+        fighter.Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(Muddied)).Should()
+            .NotBeSameAs(first, "the first ended with its action, then it was still in the puddle");
+
+        Play.PlayActionPhase(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.All.OfType<Doodad>().Should().BeEmpty("the puddle dried up");
+        OnEveryPeer(session, fighter).Should().OnlyContain(seen => IsMuddied(seen), "the mud still sticks");
+
+        Play.UntilInAction(session, fighter);
+        fighter.Stats.Health!.CurrentAmount.Should().Be(8, "hurt at the start of two actions");
+        Play.EndTurnOf(session, fighter);
+        OnEveryPeer(session, fighter).Should().OnlyContain(seen => IsMuddied(seen) == false, "nothing muddies it anew");
+    }
+
+    [Fact]
+    public void I8_WalkingThroughADoodad_ShouldDebuffAtOnce_OnlyForThatAction()
+    {
+        // The builders act after the archers (lower initiative)
+        var session = Scenario([Archer, Builder]).WithMap(MudField).Start();
+        var peerB = session.Peer(B);
+        var builder = Play.EntityOf<Unit>(peerB, B, Builder);
+        var puddle = peerB.Game.Movement.GetReach(builder).Select(point => point.Position)
+            .Where(position => Math.Abs(position.X - builder.PrimaryPosition.X)
+                               + Math.Abs(position.Y - builder.PrimaryPosition.Y) == 1)
+            .MinBy(position => position.X);
+        Spill(session, A, puddle);
+        Play.UntilInAction(session, builder);
+        IsMuddied(builder).Should().BeFalse("it stands next to it");
+
+        MoveTo(session, builder, point => point.Equals(puddle));
+        OnEveryPeer(session, builder).Should().OnlyContain(seen => IsMuddied(seen), "it walked into it");
+        MoveTo(session, builder, point => point.Equals(puddle) is false);
+        OnEveryPeer(session, builder).Should().OnlyContain(seen => IsMuddied(seen));
+
+        Play.EndTurnOf(session, builder);
+        foreach (var seen in OnEveryPeer(session, builder))
+        {
+            IsMuddied(seen).Should().BeFalse("its action ended outside");
+            seen.Stats.Health!.CurrentAmount.Should().Be(6, "no action of its started muddied");
+        }
+    }
+
+    [Fact]
+    public void I9_AGrowingDoodad_ShouldDebuffWhomItReaches_AndStayOnTheMap()
+    {
+        var session = Scenario([Archer, Builder]).WithMap("""
+            ......
+            .0011.
+            .0011.
+            ......
+            """).Start();
+        var peerA = session.Peer(A);
+        var corner = new Vector2Int(0, 0);
+        Spill(session, A, corner);
+        var reached = peerA.Game.Entities.All.OfType<Unit>()
+            .Where(unit => unit.PrimaryPosition is { X: <= 1, Y: <= 1 }).ToList();
+        reached.Should().NotBeEmpty();
+        reached.Should().OnlyContain(unit => IsMuddied(unit) == false, "it covers one tile so far");
+
+        Play.PlayActionPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var puddle = peer.Game.Entities.All.OfType<Doodad>().Single();
+            puddle.OccupyingPositions.Should().BeEquivalentTo(new Area(0, 0, 2, 2).ToList(), "3×3 cut at the corner");
+            puddle.OccupyingPositions.Should().OnlyContain(position => peer.Game.Map!.Grid.GetTile(position, false)!
+                .GetDoodads().Contains(puddle));
+        }
+        foreach (var unit in peerA.Game.Entities.All.OfType<Unit>())
+            OnEveryPeer(session, unit).Should().OnlyContain(seen => IsMuddied(seen) == reached.Contains(unit));
+    }
+
+    [Fact]
+    public void I9_OverlappingDoodads_ShouldDebuffOnce()
+    {
+        var session = Scenario([Archer, Fighter]).WithMap(MudField).Start();
+        var fighter = Play.EntityOf<Unit>(session.Peer(B), B, Fighter);
+        var left = fighter.PrimaryPosition - new Vector2Int(1, 0);
+        var right = fighter.PrimaryPosition + new Vector2Int(1, 0);
+        Play.EndPlanningPhase(session);
+        foreach (var archer in session.Peer(A).Game.Turns.CurrentInitiativeQueue
+                     .Where(actor => actor.Blueprint.Id.Equals(Archer)).ToList())
+            Spill(session, archer.Player, archer.Player.Equals(A) ? left : right); // in the order they act
+
+        Play.PlayActionPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Map!.Grid.GetTile(fighter.PrimaryPosition, false)!.GetDoodads().Should()
+                .HaveCount(2, "they grew over each other");
+            ((Unit)peer.Game.Entities.GetById(fighter.InstanceId)!).Behaviours
+                .Count(behaviour => behaviour.Blueprint.Id.Equals(Muddied)).Should().Be(1);
+        }
+    }
+
+    [Fact]
+    public void I10_AUnitKilledWhenItsActionStarts_ShouldLoseItsAction_AndTheGameGoesOn()
+    {
+        var session = Scenario([Archer, Fighter, Builder]).WithMap(MudField).Start();
+        var fighter = Play.EntityOf<Unit>(session.Peer(B), B, Fighter);
+        foreach (var seen in OnEveryPeer(session, fighter).ToList())
+            seen.Stats.Health!.Apply(Change.SetCurrent, 1);
+        Spill(session, A, fighter.PrimaryPosition);
+        Play.PlayActionPhase(session);
+
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(fighter.InstanceId).Should().BeNull("the mud killed it");
+            peer.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "the others acted and the turn ended");
+        }
+    }
+
+    private static bool IsMuddied(Unit unit)
+        => unit.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(Muddied));
+
+    private static IEnumerable<Unit> OnEveryPeer(LowAgeRunner.Session session, Unit unit)
+        => session.Peers.Select(peer => (Unit)peer.Game.Entities.GetById(unit.InstanceId)!);
+
+    /// <summary>The player's archer, once in action, spills a puddle onto the position; its action ends.</summary>
+    private static void Spill(LowAgeRunner.Session session, Player player, Vector2Int position)
+    {
+        var peer = session.Peer(player);
+        var archer = Play.EntityOf<Unit>(peer, player, Archer);
+        Play.UntilInAction(session, archer);
+        peer.LocalPlayer.UseTarget((Target)archer.GetAbility(GameplayTestBlueprint.Spill)!,
+            peer.Game.Map!.Grid.GetTile(position, false)!, null).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, archer);
+    }
+
+    private static void MoveTo(LowAgeRunner.Session session, Unit unit, Func<Vector2Int, bool> where)
+    {
+        var peer = session.Peer(unit.Player);
+        var target = peer.Game.Movement.GetMoveTargets(unit).First(point => where(point.Position)
+                                                                             && point.Position != unit.PrimaryPosition);
+        peer.LocalPlayer.RequestMove(unit, target).Message.Should().BeNullOrEmpty();
+        session.Run();
+    }
+
+    private static void StepOutOfTheMud(LowAgeRunner.Session session, Unit unit) => MoveTo(session, unit, position
+        => session.Peer(unit.Player).Game.Map!.Grid.GetTile(position, false)!.GetDoodads().Any() is false);
 
     [Fact]
     public void I5_NothingOfADestroyedEntity_ShouldKeepRunning()

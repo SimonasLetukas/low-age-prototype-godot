@@ -119,6 +119,7 @@ public class Game : IGameSession
     public Movement Movement { get; }
     public Combat Combat { get; }
     public Destruction Destruction { get; }
+    public Collisions Collisions { get; }
     public Vision Vision { get; }
     public PhaseIncome PhaseIncome { get; }
     public AbilityExecution AbilityExecution { get; }
@@ -181,13 +182,14 @@ public class Game : IGameSession
         };
 
         // Created in this order on purpose: handlers of the same notification run in subscription order (an added
-        // unit's movement is restored before it is attached, then its cancellation is tracked; vision is seen anew
-        // before the phase's income)
+        // unit's movement is restored before it is attached, then its cancellation is tracked; a placed entity is on
+        // its tiles before doodads collide with it; vision is seen anew after collisions and before the phase's income)
         Initiative = new Initiative(world);
         Movement = new Movement(world);
         Entities.Added += OnEntityAdded;
         Destruction = new Destruction(world);
         Placement = new Placement(world);
+        Collisions = new Collisions(world);
         Vision = new Vision(world);
         PhaseIncome = new PhaseIncome(world);
         Combat = new Combat(world);

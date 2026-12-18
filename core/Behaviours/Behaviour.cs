@@ -140,7 +140,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         {
             var triggerHandler = TriggerHandler.Setup(trigger, ValidationHandler.Validate(trigger.Validators, 
                 effects.Resources, effects.Research, effects.Content));
-            triggerHandler.Listen(notifications);
+            triggerHandler.Listen(notifications, Owner);
             triggerHandler
                 .With(Owner.Player)
                 .With(highestTiles)

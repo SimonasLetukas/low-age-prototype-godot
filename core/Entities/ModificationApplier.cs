@@ -1,12 +1,13 @@
 namespace LowAgeCore;
 
 /// <summary>
-/// Applies stat and attack modifications to an actor's stats: to the base values when the changes are permanent,
-/// otherwise as temporary modifications that a <see cref="ModificationRestorer"/> can remove again. Other
-/// modification types are not handled here.
+/// Applies stat and attack modifications to an actor's stats and size modifications to a doodad: to the base values
+/// when the changes are permanent, otherwise as temporary modifications that a <see cref="ModificationRestorer"/> can
+/// remove again. Other modification types are not handled here.
 /// </summary>
 /// <param name="stats">Null when the entity has no stats; nothing is applied then.</param>
-public class ModificationApplier(ActorStats? stats, bool restoreChanges) : IModificationVisitor
+/// <param name="doodad">Null when the entity is no doodad; its size stays then.</param>
+public class ModificationApplier(ActorStats? stats, bool restoreChanges, Doodad? doodad = null) : IModificationVisitor
 {
     public void Visit(AttackModification modification)
     {
@@ -29,9 +30,7 @@ public class ModificationApplier(ActorStats? stats, bool restoreChanges) : IModi
     {
     }
 
-    public void Visit(SizeModification modification)
-    {
-    }
+    public void Visit(SizeModification modification) => doodad?.Apply(modification, restoreChanges is false);
 
     public void Visit(StatCopyModification modification)
     {

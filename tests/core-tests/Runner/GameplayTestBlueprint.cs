@@ -123,6 +123,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId TowerAscendable = new("test-tower-ascendable");
     public static readonly BehaviourId Grappling = new("test-grappling");
     public static readonly BehaviourId Vaulting = new("test-vaulting");
+    public static readonly BehaviourId Muddied = new("test-muddied");
     public static readonly BehaviourId PuddleSettling = new("test-puddle-settling");
     public static readonly BehaviourId PuddleSettled = new("test-puddle-settled");
     public static readonly BehaviourId HallBuildable = new("test-hall-buildable");
@@ -199,8 +200,9 @@ public static class GameplayTestBlueprint
 
     private static IEnumerable<Data.Doodad> Doodads() =>
     [
-        // One per tile
-        new(Puddle, "Puddle", "", onlyOneCanExist: true)
+        // One per tile; muddies every unit in it
+        new(Puddle, "Puddle", "", onCollisionEffect: new EffectId("test-puddle-search"),
+            collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true)
     ];
 
     #endregion
@@ -356,6 +358,11 @@ public static class GameplayTestBlueprint
         new Data.CreateEntity(new EffectId("test-spill"), Puddle, [PuddleSettling],
             validators: [new Data.Validator([new Condition(ConditionFlag.TargetIsLowGround)])]),
         new Data.Destroy(new EffectId("test-puddle-dry"), target: Location.Self),
+        new Data.Search(new EffectId("test-puddle-search"), new Circle(0), SearchHeight.OnlyLowGround, [],
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnEveryAction],
+            [new EffectId("test-muddy")], Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-muddy"), [Muddied]),
+        new Data.Damage(new EffectId("test-mud-damage"), DamageType.Pure, new Data.Amount(1)),
         // High ground behaviours refer to this shared search by default (their collision effect): units on high
         // ground get the high ground buff
         new Data.Search(EffectId.Shared.HighGroundSearch, new Circle(0), SearchHeight.OnlyHighGround,
@@ -460,10 +467,22 @@ public static class GameplayTestBlueprint
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
         // The vault's wait: the scout arrives when it completes
         new Data.Wait(Vaulting, "Vaulting", "", EndsAt.EndOf.This.ActionPhase),
-        // The puddle settles at the end of the action phase it was spilled in and dries up at the end of the next one
+        // The puddle grows at the end of the action phase it was spilled in and dries up at the end of the next one
         new Data.Wait(PuddleSettling, "Settling", "", EndsAt.EndOf.This.ActionPhase, PuddleSettled),
-        new Data.Buff(PuddleSettled, "Settled", "", finalEffects: [new EffectId("test-puddle-dry")],
-            endsAt: EndsAt.EndOf.This.ActionPhase),
+        new Data.Buff(PuddleSettled, "Settled", "", initialModifications: [new SizeModification(Change.SetMax, 3)],
+            finalEffects: [new EffectId("test-puddle-dry")], endsAt: EndsAt.EndOf.This.ActionPhase),
+        // Sticks to a unit until the end of its next action: it sees and reaches less, and is hurt when that action
+        // starts
+        new Data.Buff(Muddied, "Muddied", "",
+            initialModifications:
+            [
+                new StatModification(Change.SubtractMax, 3, StatType.Vision),
+                new AttackModification(Change.SubtractMax, 3, AttackType.Melee, AttackAttribute.MaxDistance),
+                new AttackModification(Change.SubtractMax, 3, AttackType.Ranged, AttackAttribute.MaxDistance)
+            ],
+            endsAt: EndsAt.EndOf.This.Action, canStack: false, canResetDuration: false,
+            alignment: Alignment.Negative, triggers: [new Trigger(Event.EntityStartedAction)],
+            conditionalEffects: [new EffectId("test-mud-damage")], restoreChangesOnEnd: true),
         // Placement validators and helper limits
         new Data.Buildable(HallBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),

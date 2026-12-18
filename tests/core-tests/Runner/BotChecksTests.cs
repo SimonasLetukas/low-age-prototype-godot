@@ -74,7 +74,8 @@ public class BotChecksTests
         var blueprint = game.Content.Entities.Doodads.Single(doodad => doodad.Id.Equals(Puddle));
         var free = game.Map!.Grid.GetTile(new LowAgeCommon.Vector2Int(7, 0), false)!;
         var other = game.Map.Grid.GetTile(new LowAgeCommon.Vector2Int(7, 1), false)!;
-        var puddle = game.Effects.Host.CreateDoodad(blueprint, A, free.Position);
+        var puddle = game.Effects.Host.CreateDoodad(blueprint, A, free.Position,
+            new EffectChain(game.Effects, new EffectId("test-spill"), [free], A, null));
         BotChecks.Check(game).Should().BeEmpty("a doodad on its tile is fine");
 
         free.RemoveDoodad(puddle);

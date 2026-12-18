@@ -27,6 +27,11 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     public event Action<int, TurnPhase> PhaseEnded = delegate { };
     public event Action<TActor> ActionStarted = delegate { };
     public event Action<TActor> ActionEnded = delegate { };
+
+    /// <summary>
+    /// Right after every <see cref="ActionEnded"/> handler ran, so after the durations that ended with the action.
+    /// </summary>
+    public event Action<TActor> AfterActionEnded = delegate { };
     public event Action<IList<TActor>> InitiativeQueueUpdated = delegate { };
 
     public int CurrentTurn { get; private set; }
@@ -134,7 +139,9 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     public void HandleEvent(ActionEndedRequestEvent @event)
     {
-        ActionEnded(_initiativeQueue.First());
+        var actor = _initiativeQueue.First();
+        ActionEnded(actor);
+        AfterActionEnded(actor);
         
         _initiativeQueue.RemoveAt(0);
         InitiativeQueueUpdated(_initiativeQueue);

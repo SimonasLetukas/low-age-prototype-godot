@@ -32,6 +32,9 @@ public class EntityRegistry
     /// <summary>A unit of the game moved (spending the given movement).</summary>
     public event Action<Unit, float> UnitMoved = delegate { };
 
+    /// <summary>A doodad of the game covers another area than before (the given one).</summary>
+    public event Action<Doodad, LowAgeCommon.Area> DoodadResized = delegate { };
+
     public IEnumerable<Entity> All => _entitiesById.Values;
     public int Count => _entitiesById.Count;
 
@@ -75,6 +78,8 @@ public class EntityRegistry
         entity.Placed += OnEntityPlaced;
         if (entity is Unit unit)
             unit.Moved += OnUnitMoved;
+        if (entity is Doodad doodad)
+            doodad.Resized += OnDoodadResized;
 
         if (entity is not Actor actor)
             return;
@@ -90,6 +95,8 @@ public class EntityRegistry
         entity.Placed -= OnEntityPlaced;
         if (entity is Unit unit)
             unit.Moved -= OnUnitMoved;
+        if (entity is Doodad doodad)
+            doodad.Resized -= OnDoodadResized;
 
         if (entity is not Actor actor)
             return;
@@ -117,6 +124,8 @@ public class EntityRegistry
     private void OnEntityPlaced(Entity entity) => EntityPlaced(entity);
 
     private void OnUnitMoved(Unit unit, float movementSpent) => UnitMoved(unit, movementSpent);
+
+    private void OnDoodadResized(Doodad doodad, LowAgeCommon.Area previous) => DoodadResized(doodad, previous);
 
     public Entity? GetById(Guid instanceId) => _entitiesById.GetValueOrDefault(instanceId);
 

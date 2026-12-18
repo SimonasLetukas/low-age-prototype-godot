@@ -23,12 +23,15 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
         Blueprint = blueprint;
     }
 
-    public override bool Execute()
+    public override bool Execute() => ExecuteOn(FoundTargets);
+
+    /// <summary>Runs its effects on some of the targets it found.</summary>
+    public bool ExecuteOn(IEnumerable<ITarget> targets)
     {
         if (IsValidated is false)
             return false;
 
-        foreach (var target in FoundTargets)
+        foreach (var target in targets)
         {
             foreach (var effectId in Blueprint.Effects)
             {
