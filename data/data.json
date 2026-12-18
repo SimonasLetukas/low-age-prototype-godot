@@ -138,7 +138,8 @@
         "unit-slave",
         "unit-quickdraw",
         "unit-gorger",
-        "unit-camou"
+        "unit-camou",
+        "unit-shaman"
       ],
       "bonusStartingResources": [
         {

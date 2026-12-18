@@ -29,7 +29,8 @@ namespace LowAgeData.Collections
                         UnitId.Slave,
                         UnitId.Quickdraw,
                         UnitId.Gorger,
-                        UnitId.Camou
+                        UnitId.Camou,
+                        UnitId.Shaman
                     },
                     bonusStartingResources: new List<Payment>
                     {
