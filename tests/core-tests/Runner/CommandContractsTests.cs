@@ -131,6 +131,33 @@ public class CommandContractsTests
             "Command: a move didn't spend the path's cost"]);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACreatedDoodadMissingOnAPeer_ShouldBeFound(bool isMissing)
+    {
+        var session = Scenario([Leader, Archer]).Start();
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var peer = session.Peer(A);
+        var archer = (Unit)Play.Own(peer, Archer);
+        Play.UntilInAction(session, archer);
+        var spill = (Target)archer.GetAbility(GameplayTestBlueprint.Spill)!;
+        var tile = peer.Game.Map!.Grid.GetTile(archer.PrimaryPosition, false)!;
+
+        Give(contracts, peer, new AiCommand("target tile") { Actor = archer, Ability = spill, Tile = tile },
+            () => peer.LocalPlayer.UseTarget(spill, tile, null)).Message.Should().BeNullOrEmpty();
+        session.Run();
+        contracts.Verify();
+        Play.EndTurnOf(session, archer);
+        if (isMissing)
+            Play.EntityOf<LowAgeCore.Doodad>(session.Peer(B), A, Puddle).Destroy(null);
+        contracts.Verify();
+
+        _found.Should().Equal(isMissing ? ["Command: a created doodad isn't on its tile"] : []);
+        contracts.Checked.Should().ContainKey("created doodads are on their tile on every peer");
+    }
+
     [Fact]
     public void ATargetedDoodad_ShouldBeFound()
     {

@@ -61,6 +61,28 @@ public class RealContentTests
             .Should().NotBeEmpty().And.OnlyContain(stat => stat.MinAmount == 1);
 
     [Fact]
+    public void EveryDoodadAnAbilityInPlayCreates_ShouldExist_WithACollisionEffectThatIsImplemented()
+    {
+        var inPlay = Actors.SelectMany(actor => actor.Abilities).ToHashSet();
+        var effects = Content.Effects.ToDictionary(effect => effect.Id);
+        var behaviours = Content.Behaviours.Select(behaviour => behaviour.Id).ToHashSet();
+        var created = Content.Abilities.OfType<Data.Target>().Where(ability => inPlay.Contains(ability.Id))
+            .SelectMany(ability => ability.Effects)
+            .Select(id => effects[id])
+            .OfType<Data.CreateEntity>()
+            .ToList();
+
+        created.Should().NotBeEmpty();
+        foreach (var effect in created)
+        {
+            var doodad = Content.Entities.Doodads.Single(doodad => doodad.Id.Equals(effect.EntityToCreate));
+            effect.InitialEntityBehaviours.Should().OnlyContain(id => behaviours.Contains(id));
+            if (doodad.OnCollisionEffect is { } collision)
+                effects[collision].Should().BeOfType<Data.Search>("only searches collide so far");
+        }
+    }
+
+    [Fact]
     public void EveryAbility_ShouldCreateItsCoreAbility()
     {
         var resources = new ResourceLedger(Content, [CoreTestData.Uee, CoreTestData.Revelators]);

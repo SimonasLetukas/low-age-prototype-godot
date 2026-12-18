@@ -34,6 +34,8 @@ public sealed record BotWeights
     // Targeting
     /// <summary>A targeted ability targets a random tile instead of a seen entity.</summary>
     public double TargetTile { get; init; } = 0.25;
+    /// <summary>That tile is in the ability's reach, instead of anywhere on the map.</summary>
+    public double TargetTileInReach { get; init; } = 0.6;
 
     // Action phase
     /// <summary>The actor attacks a valid target when it has one (each attack it could make).</summary>

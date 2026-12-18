@@ -119,7 +119,7 @@ Turn 0 is initialization only. Then per turn:
    ...). Pressing *Next turn* sends `PlanningPhaseEndedRequestEvent` (with candidate entity positions).
 2. Server waits for all players, cancels overlapping candidates from different players, emits
    `EntityPlacedResponseEvent`s + `PlanningPhaseEndedResponseEvent`.
-3. Each client raises `PhaseEnded`, executes planning abilities (each execution: `AbilityExecutionRequestedEvent` →
+3. Each client raises `WhenPhaseEnded`, executes planning abilities (each execution: `AbilityExecutionRequestedEvent` →
    every client executes → each replies `AbilityExecutionCompletedEvent`), then sends `PlanningPhaseEndResolvedEvent`.
 4. When all resolutions + ability acks are in, server emits `ActionPhaseStartedEvent`.
 5. **Action phase** (sequential): clients compute the initiative queue identically; the actor in action's owner moves
@@ -127,13 +127,14 @@ Turn 0 is initialization only. Then per turn:
    each client resolves action end (`ActionEndResolvedEvent`) → server, once all resolved and ability acks complete,
    emits `ActionEndedResponseEvent` → next actor. Empty queue → next planning phase.
 
-The core turn flow's `PhaseStarted/PhaseEnded/ActionStarted/ActionEnded` (`Context.TurnFlow`) are the hooks most rules
-(cooldowns, durations, requeues, passives) react to. All four are **synchronous**: they run when the core `TurnFlow`
-raises them, inside the game event that changes the phase or action. When the action phase starts, its `PhaseStarted`
-handlers (durations ending, income, requeues) run before the initiative queue is built; with an empty queue (or turn
-0) the action phase's `PhaseStarted` runs before its `PhaseEnded`. `AfterActionEnded` follows once every
-`ActionEnded` handler ran, so after the durations that ended with the action: doodads affect who stands on them then,
-and vision is seen anew after that.
+The core turn flow (`Context.TurnFlow`) raises two events at each start and end of a phase and an action: `When...`
+(`WhenPhaseStarted`, `WhenPhaseEnded`, `WhenActionStarted`, `WhenActionEnded`), the hooks most rules (cooldowns,
+durations, requeues, passives) react to, then `After...` (e.g. `AfterActionEnded`) once every `When...` handler ran.
+All are **synchronous**: they run when the core `TurnFlow` raises them, inside the game event that changes the phase or
+action. When the action phase starts, its `WhenPhaseStarted` handlers (durations ending, income, requeues) run before
+the initiative queue is built; with an empty queue (or turn 0) the action phase's `WhenPhaseStarted` runs before its
+`WhenPhaseEnded`. On `AfterActionEnded`, so after the durations that ended with the action, doodads affect who stands
+on them, then vision is seen anew.
 
 ## Client composition (`app/client/game`)
 

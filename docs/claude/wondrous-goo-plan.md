@@ -1,6 +1,6 @@
 # Plan: Shaman's Wondrous Goo (`AbilityId.Shaman.WondrousGoo`), the first doodad
 
-Status: **steps 1 to 3 done (2026-12-18); the open questions are for the visuals step.** Decisions taken with the user
+Status: **steps 1 to 4 done (2026-12-18); the open questions are for the visuals step.** Decisions taken with the user
 (2026-12-17). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The goo's look is data on
 the visual data set of a separate plan, data-driven visuals (`docs/claude/data-driven-visuals-plan.md`, its own PR):
 step 5 waits for its parts the goo needs.
@@ -20,30 +20,23 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
 
 ## Where things stand
 
-**The data is complete; the runtime has almost none of it.**
+**Playable since step 4, drawn as tinted tiles; its look is step 5.**
 
 | Piece (data) | State |
 |---|---|
-| `WondrousGoo` (`Target`, action phase, `Circle(4)`, cooldown `EndOf.Second.ActionPhase`, effect `WondrousGooCreateEntity`) | Commented out on the Shaman (`//AbilityId.Shaman.WondrousGoo`). `Target` works, aimed at tiles since its first effect targets `Location.Point` |
-| `WondrousGooCreateEntity` (`CreateEntity` of the `ShamanWondrousGoo` doodad, initial behaviour `WondrousGooFeatureWait`) | Works since step 2 |
+| `WondrousGoo` (`Target`, action phase, `Circle(4)`, cooldown `EndOf.Second.ActionPhase`, effect `WondrousGooCreateEntity`) | On the Shaman since step 4, aimed at tiles since its first effect targets `Location.Point` |
+| `WondrousGooCreateEntity` (`CreateEntity` of the `ShamanWondrousGoo` doodad, initial behaviour `WondrousGooFeatureWait`, low ground only) | Works since step 2 |
 | Doodad `ShamanWondrousGoo` (1×1, `OnCollisionEffect: WondrousGooSearch`, `CollisionFilters: Unit`, `OnlyOneCanExist`) | A core doodad since step 2, with its collision effect since step 3 |
 | `WondrousGooFeatureWait` (`Wait` until the end of this action phase, then `WondrousGooFeatureBuff`) | Works (`Wait` came with Camou's Infiltration) |
 | `WondrousGooFeatureBuff` (`Buff`: `SizeModification(SetMax, 3)` keeping the centre; final effect `WondrousGooDestroy`; until the end of this action phase) | Works since step 3 (`SizeModification` on doodads) |
 | `WondrousGooSearch` (`Search`, radius 0 around the goo, low ground only, units of every player; `AppliedOnEnter`, `AppliedOnEveryAction`; applies `WondrousGooBuff`) | Works since step 3 (`Collisions`) |
-| `WondrousGooBuff` (melee and ranged max distance −3; ends at the start of the unit's next action with `WondrousGooDamage`, 1 Pure) | No Vision −3 (the texts promise it), nothing enforces the minimum of 1, and a unit in goo acts at full range (below) |
+| `WondrousGooBuff` (vision, melee and ranged max distance −3 until the end of the unit's next action; `WondrousGooDamage`, 1 Pure, when that starts) | Corrected in step 4 (design 5) |
 | `WondrousGooDamage`, `WondrousGooDestroy` | Work; damage from a doodad's chain is dealt by its creator since step 3 |
 | `icon_ability_wondrous_goo.png` | Exists |
 
-- **The data's timing doesn't work:** the debuff ends at the start of the unit's own action and `AppliedOnEveryAction`
-  re-applies it at the end of actions (as passives implement the flag), so a unit in goo always acts at full range.
-- **Nothing in playable content lowers vision or attack distances today** (the goo's buff is the only `SubtractMax` on
-  them), so stat minimums change no current play.
 - **Seven more doodads are in data**, none on a playable unit: Pyre's cargo and flames, the Cannon's danger zone, the
   Radar's sweep and red dot, the Vessel's fortification and the Omen's rendition. They bring what the goo doesn't need:
   occupying space, being attacked, copied stats, periodic effects, tethers, revealing tiles.
-- Footholds: `GameSnapshot` already names a "doodad" kind; `EntityPanel` has a doodad TODO; `StructureFoundation` (a
-  `TileMapLayer` with terrain autotiling under structures) is a precedent for drawing a ground patch; the core handles
-  `TargetIsLowGround`; `Event.EntityStartedAction` exists in data, but the core `TriggerHandler` ignores it.
 
 ## Decisions (the user, 2026-12-17)
 
@@ -118,10 +111,10 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   - `AppliedOnEnter`: a unit ends a move or a teleport on it, or is placed on it (a unit falling from destroyed high
     ground onto it is caught at the next action's end);
   - `AppliedOnEveryAction`: **after** the durations that ended with the action, through a new turn flow notification
-    raised right after `ActionEnded`'s handlers (`AfterActionEnded`). A unit whose contamination ended
-    with its own action and still stands in goo is then contaminated again (decision 1); on `ActionEnded` itself the
+    raised right after `WhenActionEnded`'s handlers (`AfterActionEnded`). A unit whose contamination ended
+    with its own action and still stands in goo is then contaminated again (decision 1); on `WhenActionEnded` itself the
     goo, subscribed before the contamination, would re-apply first and the ending contamination would win. Passives
-    keep `ActionEnded`: their executions arrive through later events anyway;
+    keep `WhenActionEnded`: their executions arrive through later events anyway;
   - `RemovedOnExit` and the phase flags aren't implemented: no doodad in the data has them.
 - The core `Collisions` does this for every doodad, by instance id, before vision is seen anew (which moved to
   `AfterActionEnded` with it). It shares nothing with `Passive`, whose tracking is about removing on exit.
@@ -145,6 +138,8 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   at its action start through a trigger (`Event.EntityStartedAction` with `WondrousGooDamage` as conditional effect)
   instead of a final effect; still not stackable, no duration reset.
 - `WondrousGooCreateEntity`: validator `TargetIsLowGround`.
+- A unit that has no action in the action phase (a slave that keeps building) stays contaminated until it has one, and
+  is hurt only then (decision 1 as it stands).
 - The descriptions of the ability, the buff and the doodad state the same rule (damage at the start of its action,
   contaminated until the end of its next action).
 - `WondrousGoo` on the Shaman.
@@ -202,12 +197,13 @@ On the goo plan's side:
    map's edge; the debuff outlives the puddle by one action; a unit killed by the damage at its action start (the turn
    goes on); the damage is credited to the thrower. The passives' scenarios pass unchanged. `docs/turns.excalidraw` gets
    the new notification if its action end lists the hooks. *Verify:* pure .NET tests, bot report.
-4. **Wondrous Goo** (data, bot, smoke save). Design 5; `data.json` regenerated. Core: the area a doodad will grow to
-   (from its waiting growth; unit tested), which the generic doodad view tints fainter, so the rules can be played
+4. **Done. Wondrous Goo** (data, bot, smoke save). Design 5; `data.json` regenerated. Core: the area a doodad will grow
+   to (from its waiting growth; unit tested), which the generic doodad view tints fainter, so the rules can be played
    before the art. Bot upkeep: `RandomBot`'s tile targets get the goo accepted (the report's "abilities never
-   accepted"; if not, a nudge toward tiles in the ability's area); `CommandContracts`: an accepted throw puts a goo on
-   the tile on every peer. Smoke test: a save in `tests/save-replay/saves` that throws goo (a bot game with
-   `LOWAGE_BOT_SEEDS`, or one played by hand), since the smoke saves cover every ability id.
+   accepted"; they were, rarely, so the bot aims at tiles in reach more often: `TargetTileInReach`);
+   `CommandContracts`: an accepted throw puts a goo on the tile on every peer. Smoke test: a save in
+   `tests/save-replay/saves` that throws goo (a bot game with `LOWAGE_BOT_SEEDS`, or one played by hand), since the
+   smoke saves cover every ability id.
    *Verify in game:* Revelators with a Shaman against a second client with a ranged unit. In the action phase, throw
    goo at a low ground tile within 4: the goo shows on both clients, its upcoming 3×3 fainter around it. The enemy
    unit standing in it (or moving onto it)

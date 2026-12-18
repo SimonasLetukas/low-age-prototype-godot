@@ -68,13 +68,33 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         UpdateArea();
     }
 
+    /// <summary>
+    /// The area it will cover once what it waits for happens (the size changes of the buff a <see cref="Wait"/> on it
+    /// applies next); none when it stays as it is.
+    /// </summary>
+    public Area? GetUpcomingArea(Data.Blueprint content)
+    {
+        var changes = Behaviours.OfType<Wait>()
+            .Select(wait => content.Behaviours.FirstOrDefault(next => next.Id.Equals(wait.Blueprint.NextBehaviour)))
+            .OfType<Data.Buff>()
+            .SelectMany(next => next.InitialModifications)
+            .OfType<SizeModification>()
+            .ToList();
+        var area = AreaOf(Stat.ModifiedMax(CurrentSize, changes));
+        return area.Equals(new Area(PrimaryPosition, Size)) ? null : area;
+    }
+
+    private int CurrentSize => Stat.ModifiedMax(_baseSize, _sizeModifications);
+
+    private Area AreaOf(int size) => AreaAround(_centre, Math.Max(size, 1), _mapSize);
+
     private void UpdateArea()
     {
         if (Lifecycle.IsBeingDestroyed)
             return;
 
         var previous = new Area(PrimaryPosition, Size);
-        var area = AreaAround(_centre, Math.Max(Stat.ModifiedMax(_baseSize, _sizeModifications), 1), _mapSize);
+        var area = AreaOf(CurrentSize);
         PrimaryPosition = area.Start;
         Size = area.Size;
 
