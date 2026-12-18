@@ -167,7 +167,9 @@ A preview is a list of layers, each an **area** and the **tile look** drawn on i
 ```
 
 - **Where it is shown:**
-  - **Ability** (keyed by `AbilityId`): around the hovered tile while the local player aims the ability, only to them.
+  - **Ability** (keyed by `AbilityId`): around the hovered tile while the local player aims the ability, then around
+    the target until the ability executes or is cancelled (a thrown goo lands only when the Shaman's action ends). Only
+    that player sees it (the user, 2026-12-18).
   - **Behaviour** (keyed by `BehaviourId`): around its entity while the behaviour lasts, to everyone who sees the
     entity. The goo's growth is the preview of its waiting behaviour, so it goes when the waiting ends.
 - **Areas, each kind its code once:**
@@ -206,8 +208,9 @@ A preview is a list of layers, each an **area** and the **tile look** drawn on i
 3. **Previews.** Design 7: the preview object on abilities and behaviours, the three area kinds, two plain outline
    looks as placeholders (images in the standard layout), the goo's preview as data. Needs the goo plan's step 4 (the
    goo in play). *Verify in game:* aiming the goo shows its tile and the 3×3 around it following the mouse, cut at the
-   map's edge; once it landed, its coming 3×3 shows on both clients until it grows; changing only the growth's size or
-   a layer in data changes what is shown.
+   map's edge; once thrown, both stay on the target for its player only, also gone when the throw is cancelled; once it
+   landed, its coming 3×3 shows on both clients until it grows; changing only the growth's size or a layer in data
+   changes what is shown.
 4. **Patches.** Design 3: the patch kind, a layer per entity, reveal, redrawing on resize, the default patch for
    doodads. *Verify in game:* the goo drawn as the default patch, growing to 3×3, seen through the fog like a unit, two
    goos overlapping.
@@ -223,11 +226,6 @@ A preview is a list of layers, each an **area** and the **tile look** drawn on i
 
 Steps go in this order (decision 6; previews come first of the rest, since they only need step 2's tile looks). The goo
 plan's step 5 needs steps 3–6.
-
-## Open question (for step 3)
-
-1. Does an ability's preview stay on its target once the ability is given, until it executes (a thrown goo lands only
-   when the Shaman's action ends)? Suggested: yes, for its player only.
 
 ## Settled question
 
