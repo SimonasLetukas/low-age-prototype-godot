@@ -81,7 +81,8 @@ public class TileGrid
     /// <summary>
     /// The tiles an entity occupies. A unit: the tile of its primary position (on high ground if it is), and the
     /// highest tile at each of its other positions, like its footprint in the pathfinding (so a larger unit on the low
-    /// ground may stand partly on an ascendable high ground). Any other entity: the low ground ones.
+    /// ground may stand partly on an ascendable high ground). Any other entity: the low ground ones (a doodad covers
+    /// them, without occupying them).
     /// </summary>
     /// <param name="entity">The entity.</param>
     /// <param name="highGroundLeavingAt">Positions whose high ground is about to leave (it doesn't count).</param>
@@ -128,6 +129,28 @@ public class TileGrid
         var tiles = GetOccupiedTiles(entity);
         foreach (var tile in tiles)
             tile.RemoveOccupant(entity);
+
+        return tiles;
+    }
+
+    /// <summary>The doodad covers its tiles (those it does not cover yet).</summary>
+    /// <returns>The tiles it newly covers.</returns>
+    public IList<Tile> AddDoodad(Doodad doodad)
+    {
+        var added = GetOccupiedTiles(doodad).Where(tile => tile.Doodads.Contains(doodad) is false).ToList();
+        foreach (var tile in added)
+            tile.AddDoodad(doodad);
+
+        return added;
+    }
+
+    /// <summary>The doodad no longer covers its tiles.</summary>
+    /// <returns>The tiles it covered.</returns>
+    public IList<Tile> RemoveDoodad(Doodad doodad)
+    {
+        var tiles = GetOccupiedTiles(doodad);
+        foreach (var tile in tiles)
+            tile.RemoveDoodad(doodad);
 
         return tiles;
     }

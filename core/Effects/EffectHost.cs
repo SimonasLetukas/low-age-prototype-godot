@@ -1,9 +1,13 @@
+using LowAgeCommon;
+
 namespace LowAgeCore;
 
 /// <summary>
 /// Carries out the operations of core effects on the game's core entities and map (shown by its view).
 /// </summary>
-public sealed class EffectHost(Blueprint content, Func<GameMap> map, Func<IMapView> view) : IEffectHost
+/// <param name="createEntity">Creates and sets up an entity (see <see cref="Game.CreateEntity"/>).</param>
+public sealed class EffectHost(Blueprint content, SharedRandom random, Func<GameMap> map, Func<IMapView> view,
+    Func<Data.Entity, Player, Guid, IList<Payment>, Entity> createEntity) : IEffectHost
 {
     public (int Damage, bool IsLethal) ReceiveDamage(Actor target, Actor source, int amount, DamageType type,
         bool ignoreArmour, bool ignoreShields, bool isSimulation)
@@ -16,6 +20,14 @@ public sealed class EffectHost(Blueprint content, Func<GameMap> map, Func<IMapVi
 
     public void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history)
         => target.AddBehaviours(behaviours, history, content);
+
+    public Doodad CreateDoodad(Data.Doodad blueprint, Player player, Vector2Int centre)
+    {
+        var doodad = (Doodad)createEntity(blueprint, player, random.NextGuid(), []);
+        doodad.ForceCandidate(Doodad.AreaAround(centre, blueprint).Start, 0);
+        doodad.TryPlace();
+        return doodad;
+    }
 
     public void Reserve(Reservation reservation) => map().Reserve(reservation, view());
 

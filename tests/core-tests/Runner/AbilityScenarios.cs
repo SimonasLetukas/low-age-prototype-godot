@@ -7,6 +7,7 @@ using static LowAgeTests.Runner.GameplayTestBlueprint;
 namespace LowAgeTests.Runner;
 
 using Actor = LowAgeCore.Actor;
+using Doodad = LowAgeCore.Doodad;
 using Instant = LowAgeCore.Instant;
 using LowHighGroundConnector = MultipurposePathfinding.LowHighGroundConnector;
 using Research = LowAgeCore.Research;
@@ -148,6 +149,159 @@ public class AbilityScenarios
             peer.Game.Map!.Reservations.Should().BeEmpty();
         }
     }
+
+    private const string OpenField = """
+        .........
+        .00......
+        .00......
+        .......11
+        .......11
+        .........
+        """;
+
+    /// <summary>A free tile both players' archers can spill onto.</summary>
+    private static readonly Vector2Int Middle = new(4, 2);
+
+    [Fact]
+    public void H17_AnEffectCreatingADoodad_ShouldPutTheSameOneOnEveryPeer_OnePerTile_UntilItsTimeIsUp()
+    {
+        // The builders act after the archers (lower initiative): the action phase goes on after the spill
+        var session = Scenario([Archer, Builder]).WithMap(OpenField).Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var spill = (Target)archer.GetAbility(Spill)!;
+        Play.UntilInAction(session, archer);
+
+        spill.TargetsTiles.Should().BeTrue();
+        peerA.LocalPlayer.UseTarget(spill, Ground(peerA, new Vector2Int(8, 0)), null).Message.Should()
+            .Be("Target must be within the allowed range.");
+        SpillOnto(session, A, Middle);
+
+        var puddle = Play.EntityOf<Doodad>(peerA, A, Puddle);
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Doodad>(peer, A, Puddle);
+            seen.InstanceId.Should().Be(puddle.InstanceId, "every peer draws its id alike");
+            seen.PrimaryPosition.Should().Be(Middle);
+            seen.Lifecycle.IsCompleted.Should().BeTrue();
+            seen.Behaviours.Select(behaviour => behaviour.Blueprint.Id).Should().Equal(PuddleSettling);
+            Ground(peer, Middle).GetDoodads().Should().Equal(seen);
+            Ground(peer, Middle).IsOccupied().Should().BeFalse("it only covers the tile");
+        }
+
+        var peerB = session.Peer(B);
+        var archerB = Play.EntityOf<Unit>(peerB, B, Archer);
+        Play.UntilInAction(session, archerB);
+        peerB.LocalPlayer.UseTarget((Target)archerB.GetAbility(Spill)!, Ground(peerB, Middle), null).Message.Should()
+            .Be("There is something in the way already.");
+
+        Play.PlayActionPhase(session);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Doodad>(peer, A, Puddle).Behaviours.Select(behaviour => behaviour.Blueprint.Id).Should()
+                .Equal([PuddleSettled], "its wait ended with the action phase");
+
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.Should().NotContain(entity => entity is Doodad, "it dried up");
+            Ground(peer, Middle).Doodads.Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public void H17_ADoodad_ShouldNotBeCreatedOnHighGround_WhenItsEffectNeedsLowGround()
+    {
+        var session = Scenario([Tower, Archer, GameplayTestBlueprint.Core]).WithMap(TowerField).Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        Play.UntilInAction(session, archer);
+        var heights = HeightsOf(peerA, A).MinBy(tile => Distance(tile.Position, archer.PrimaryPosition))!;
+
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Spill)!, heights, null).Message.Should()
+            .Be("Target was not low ground.");
+    }
+
+    [Fact]
+    public void H18_ADoodad_ShouldBlockNothing_AndNotBeATarget()
+    {
+        var session = Scenario([Archer, Fighter, Builder]).WithMap(OpenField).Start();
+        var peerA = session.Peer(A);
+        Play.UntilInAction(session, Play.EntityOf<Unit>(peerA, A, Archer));
+        var builder = Play.EntityOf<Unit>(peerA, A, Builder);
+        var nextToTheBuilder = new[] { Vector2Int.Right, Vector2Int.Down, Vector2Int.Up, Vector2Int.Left }
+            .Select(direction => builder.PrimaryPosition + direction)
+            .First(position => Ground(peerA, position) is { } tile && tile.IsOccupied() is false);
+        SpillOnto(session, A, nextToTheBuilder);
+
+        Play.UntilInAction(session, builder);
+        var fighterB = Play.EntityOf<Unit>(session.Peer(B), B, Fighter);
+        var puddleSeenByB = Play.EntityOf<Doodad>(session.Peer(B), A, Puddle);
+        peerA.LocalPlayer.RequestMove(builder, Ground(peerA, nextToTheBuilder).Point).IsValid.Should()
+            .BeTrue("a unit can stand on it");
+        session.Run();
+        foreach (var peer in session.Peers)
+        {
+            Ground(peer, nextToTheBuilder).GetOccupants().Select(unit => unit.InstanceId).Should()
+                .Equal([builder.InstanceId], "only the unit occupies the tile");
+            Ground(peer, nextToTheBuilder).GetDoodads().Should().ContainSingle();
+        }
+        puddleSeenByB.CanBeTargetedBy(fighterB, allowSameTeamCombat: true).Message.Should()
+            .Be("This cannot be targeted.");
+
+        var back = peerA.Game.Movement.GetMoveTargets(builder).First(point => point.Position.Equals(nextToTheBuilder)
+                                                                             is false && point.IsLowGround);
+        peerA.LocalPlayer.RequestMove(builder, back).IsValid.Should().BeTrue();
+        session.Run();
+        Play.PlayActionPhase(session);
+
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        peerA.LocalPlayer.UseTarget((Target)fighter.GetAbility(Smite)!, null, Play.EntityOf<Doodad>(peerA, A, Puddle))
+            .Message.Should().Be("This cannot be targeted.", "not even by an ability which takes anything");
+        var preview = peerA.LocalPlayer.BeginPlacement((LowAgeCore.Build)builder.GetAbility(Construct)!, Marker);
+        preview.MoveTo(nextToTheBuilder).Should().BeTrue("a structure can be placed on it");
+        peerA.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            Ground(peer, nextToTheBuilder).GetOccupants().Should().ContainSingle(entity => entity is Structure);
+            Ground(peer, nextToTheBuilder).GetDoodads().Should().ContainSingle();
+        }
+    }
+
+    [Fact]
+    public void H17_ASavedGameWithADoodad_ShouldContinueWithTheSameOne_AndEndItInTime()
+    {
+        var session = Scenario([Archer]).WithMap(OpenField).Start();
+        var peerA = session.Peer(A);
+        Play.UntilInAction(session, Play.EntityOf<Unit>(peerA, A, Archer));
+        SpillOnto(session, A, Middle);
+        var puddle = Play.EntityOf<Doodad>(peerA, A, Puddle);
+        Play.PlayActionPhase(session);
+        var save = LowAgeCore.Save.FromJson(LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "",
+            DateTimeOffset.UnixEpoch).ToJson());
+
+        var continued = Scenario([Archer]).WithMap(OpenField).Continuing(save).Start();
+        foreach (var peer in continued.Peers)
+            Play.EntityOf<Doodad>(peer, A, Puddle).InstanceId.Should().Be(puddle.InstanceId);
+
+        Play.Turn(continued);
+        foreach (var peer in continued.Peers)
+            peer.Game.Entities.All.Should().NotContain(entity => entity is Doodad);
+    }
+
+    /// <summary>The player's archer, in action, spills onto the tile; its action ends, which executes it.</summary>
+    private static void SpillOnto(Session session, Player player, Vector2Int position)
+    {
+        var peer = session.Peer(player);
+        var archer = Play.EntityOf<Unit>(peer, player, Archer);
+        peer.LocalPlayer.UseTarget((Target)archer.GetAbility(Spill)!, Ground(peer, position), null).Message.Should()
+            .BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, archer);
+    }
+
+    private static LowAgeCore.Tile Ground(Peer peer, Vector2Int position)
+        => peer.Game.Map!.Grid.GetTile(position, false)!;
 
     /// <summary>Faction A researches rope at its core (the scout's vault and grapple need it).</summary>
     private static void ResearchRope(Session session)

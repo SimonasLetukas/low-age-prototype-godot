@@ -32,6 +32,10 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         => Blueprint.TargetArea.ToPositions(Owner, Services.Effects().MapSize);
 
     public override ValidationResult ValidateActivation(TargetRequest request) => AbilityValidator.With([
+            new AbilityValidator.EntityCanBeTargeted
+            {
+                Entity = request.Entity
+            },
             new AbilityValidator.PlayerHasResearch
             {
                 Research = Services.Research,

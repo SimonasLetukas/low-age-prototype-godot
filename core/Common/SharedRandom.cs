@@ -26,6 +26,14 @@ public sealed class SharedRandom
     /// <summary>Rolls a die with the given number of sides (1 to sides).</summary>
     public int Roll(int sides) => _random.Next(1, sides + 1);
 
+    /// <summary>An id every peer gets the same, when they all ask for it at the same point of the game.</summary>
+    public Guid NextGuid()
+    {
+        var bytes = new byte[16];
+        _random.NextBytes(bytes);
+        return new Guid(bytes);
+    }
+
     public int[] RollMultiple(int sides, int count)
         => Enumerable.Range(0, count).Select(_ => Roll(sides)).ToArray();
 

@@ -97,6 +97,11 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
             {
                 targetEntities.Add(occupant);
             }
+
+            foreach (var doodad in tile.GetDoodads())
+            {
+                targetEntities.Add(doodad);
+            }
         }
 
         return targetEntities;

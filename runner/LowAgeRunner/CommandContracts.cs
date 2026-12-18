@@ -126,6 +126,10 @@ public sealed class CommandContracts
             return;
         }
 
+        if (command is { Target: Doodad, Kind: "attack" or "attack ally" or "target" })
+            Found(peer, new BotFinding("Command: a doodad was targeted", BotChecks.Describe(command.Target!),
+                $"{command.Target!.InstanceId}/targeted", $"the {command.Kind} command on it was accepted"));
+
         _pending.Add(new Pending(peer, command, before));
         switch (command.Kind)
         {

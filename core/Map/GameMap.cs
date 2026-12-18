@@ -92,13 +92,16 @@ public class GameMap
     }
 
     /// <summary>
-    /// The entity occupies its tiles, and pathfinding routes around (or over) it.
+    /// The entity occupies its tiles, and pathfinding routes around (or over) it. A doodad only covers its tiles.
     /// </summary>
     /// <param name="entity">The entity.</param>
     /// <param name="highGroundLeavingAt">Positions whose high ground is about to leave (it doesn't count).</param>
     /// <returns>The tiles it newly occupies.</returns>
     public IList<Tile> AddOccupation(Entity entity, ICollection<Vector2Int>? highGroundLeavingAt = null)
     {
+        if (entity is Doodad doodad)
+            return Grid.AddDoodad(doodad);
+
         Pathfinding.ClearCache();
 
         var occupied = Grid.AddOccupation(entity, highGroundLeavingAt);
@@ -121,6 +124,9 @@ public class GameMap
     /// <returns>The tiles it occupied.</returns>
     public IList<Tile> RemoveOccupation(Entity entity)
     {
+        if (entity is Doodad doodad)
+            return Grid.RemoveDoodad(doodad);
+
         var tiles = Grid.RemoveOccupation(entity);
         if (entity is Structure structure)
             _seenStructures.RemoveWhere(seen => seen.Structure.Equals(structure));

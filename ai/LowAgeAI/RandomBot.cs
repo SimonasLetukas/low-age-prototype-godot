@@ -318,12 +318,12 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
                                            && actor.Lifecycle.IsBeingDestroyed is false)
         .ToList();
 
-    private IList<Entity> Enemies() => game.Entities.All
+    private IList<Actor> Enemies() => game.Entities.All.OfType<Actor>()
         .Where(entity => Player.Owns(entity) is false && Player.Sees(entity)
                          && entity.Lifecycle.IsCandidate is false && entity.Lifecycle.IsBeingDestroyed is false)
         .ToList();
 
-    private Entity? NearestEnemy(Unit unit) => Enemies().MinBy(enemy => Distance(enemy.PrimaryPosition,
+    private Actor? NearestEnemy(Unit unit) => Enemies().MinBy(enemy => Distance(enemy.PrimaryPosition,
         unit.PrimaryPosition));
 
     private bool Exists(Actor actor) => actor.Lifecycle.IsBeingDestroyed is false

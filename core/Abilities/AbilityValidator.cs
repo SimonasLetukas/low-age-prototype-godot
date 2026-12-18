@@ -56,6 +56,14 @@ public sealed class AbilityValidator
         }
     }
 
+    /// <summary>The entity aimed at, if any, is no doodad.</summary>
+    public sealed class EntityCanBeTargeted : IAbilityValidatorItem
+    {
+        public required Entity? Entity { get; init; }
+
+        public ValidationResult Validate() => Entity is Doodad ? Doodad.CannotBeTargeted : ValidationResult.Valid;
+    }
+
     /// <summary>
     /// There is an entity to build, from the selection, that is placed or can be placed where it is.
     /// </summary>
