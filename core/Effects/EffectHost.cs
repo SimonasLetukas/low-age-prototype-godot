@@ -21,10 +21,11 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
     public void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history)
         => target.AddBehaviours(behaviours, history, content);
 
-    public Doodad CreateDoodad(Data.Doodad blueprint, Player player, Vector2Int centre)
+    public Doodad CreateDoodad(Data.Doodad blueprint, Player player, Vector2Int centre, EffectChain createdBy)
     {
         var doodad = (Doodad)createEntity(blueprint, player, random.NextGuid(), []);
-        doodad.ForceCandidate(Doodad.AreaAround(centre, blueprint).Start, 0);
+        doodad.CreateAround(centre, map().Size, createdBy);
+        doodad.ForceCandidate(doodad.PrimaryPosition, 0);
         doodad.TryPlace();
         return doodad;
     }

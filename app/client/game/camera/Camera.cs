@@ -45,12 +45,12 @@ public partial class Camera : Camera2D
 
         _turnFlow = this.GetGameContext().TurnFlow;
 
-        _turnFlow.ActionStarted += OnCoreActionStarted;
+        _turnFlow.WhenActionStarted += OnCoreWhenActionStarted;
     }
 
     public override void _ExitTree()
     {
-        _turnFlow.ActionStarted -= OnCoreActionStarted;
+        _turnFlow.WhenActionStarted -= OnCoreWhenActionStarted;
         
         base._ExitTree();
     }
@@ -235,5 +235,5 @@ public partial class Camera : Camera2D
         VeryClose
     }
 
-    private void OnCoreActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
+    private void OnCoreWhenActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
 }

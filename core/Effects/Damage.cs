@@ -6,7 +6,8 @@ namespace LowAgeCore;
 
 /// <summary>
 /// Damages the actor targets: an amount (and a bonus against an attribute) of a damage type, optionally ignoring
-/// armour or shields; dealt by the chain's source (or the initiator).
+/// armour or shields; dealt by the chain's source (or the initiator), or when that is no actor (a doodad) by the actor
+/// closest before it in the chain (who made the doodad).
 /// </summary>
 public class Damage : Effect, IClassFromBlueprint<Data.Damage>
 {
@@ -41,7 +42,7 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
             return false;
 
         var sourceEntity = History.SourceEntityOrNull ?? InitiatorEntity;
-        if (sourceEntity is not Actor sourceActor)
+        if ((sourceEntity as Actor ?? History.ClosestActorBeforeOrNull) is not { } sourceActor)
             return false;
 
         foreach (var target in FoundTargets)

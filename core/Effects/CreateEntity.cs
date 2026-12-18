@@ -28,7 +28,7 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         if (IsValidated is false || TargetTile is not { } tile || DoodadToCreate is not { } blueprint)
             return false;
 
-        var doodad = Context.Host.CreateDoodad(blueprint, InitiatorPlayer, tile.Position);
+        var doodad = Context.Host.CreateDoodad(blueprint, InitiatorPlayer, tile.Position, History);
         Context.Host.AddBehaviours(doodad, Blueprint.InitialEntityBehaviours, History);
         return true;
     }
@@ -42,7 +42,7 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
             return ValidationResult.Invalid("There is no tile to create it on.");
 
         var canShareTiles = Context.Tiles
-            .GetTiles(Doodad.AreaAround(tile.Position, blueprint).ToList(), false)
+            .GetTiles(Doodad.AreaAround(tile.Position, blueprint.Size, Context.MapSize).ToList(), false)
             .OfType<Tile>()
             .SelectMany(covered => covered.GetDoodads())
             .All(there => Doodad.CanShareTile(blueprint, there.Blueprint,

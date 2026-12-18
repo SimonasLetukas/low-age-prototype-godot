@@ -23,8 +23,14 @@ health bars and views). Structures can be multi-tile and rotatable. The core `En
 doodad covers the low ground tiles at its positions without occupying them (`Tile.GetDoodads`, apart from the
 occupants; the pathfinding doesn't know it), so it blocks no moving, standing, placing or targeting, and no attack or
 ability can target it. Searches find doodads (their filters decide). It is seen like a unit: by its player always, by
-others while one of its tiles is visible to them. Of the data's fields only the size and the stacking rules
-(`OnlyOneCanExist`, `AlliesCanStack`, checked when one is created) work so far. `DoodadNode` draws its tiles tinted.
+others while one of its tiles is visible to them. `DoodadNode` draws its tiles tinted. Of the data's fields these work:
+- **Stacking** (`OnlyOneCanExist`, `AlliesCanStack`), checked when one is created. Growing over another is fine.
+- **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
+- **Collision effect** (`OnCollisionEffect`, a search around the doodad; `CollisionFilters` decide whom it affects), run
+  by the core `Collisions` as the search's flags say: `AppliedOnEnter` on those that came onto it (moved, teleported,
+  placed, or the doodad landed or grew on them) and `AppliedOnEveryAction` on everyone there after each action. Other
+  flags aren't implemented for doodads. Unlike a passive's search it runs on every peer at once, without a game event.
+  What it applied stays when the doodad goes.
 
 ## Abilities (`app/shared/game/abilities`)
 
@@ -88,6 +94,9 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 `Wait` with a next behaviour times what happens to it). Invalid where a doodad is that doesn't share its tile, and for
 units and structures (not implemented). Its `BehaviourOwner` isn't used.
 
+`Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
+who made the doodad, also once they are gone.
+
 `Teleport` moves the chain's initiator (a unit) to the target tile at once, spending no movement
 (`GameMap.TeleportUnit`, shown by `IMapView.ShowTeleport`). With `WaitBefore` it first reserves the tile for the unit
 (passable, hovering it hovers the unit) and gives the unit the wait; when the wait completes the reservation is
@@ -142,7 +151,7 @@ placement validation, the description text and the `Updated`/`Completed` events.
   (always passes).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities and resources once its behaviour listens (`TriggerHandler.Listen`). Events: `OriginIsDestroyed`,
-  `EntityIsAttacked`, `EntityStartedActionPhase`, `PlayerResourcesStockpileUpdated`, ... (see `data/Domain/Logic/Event.cs`).
+  `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`, `PlayerResourcesStockpileUpdated`, ... (see `data/Domain/Logic/Event.cs`).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
   core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`).
 - **When data uses a flag/event/condition not handled by the handlers, it silently does nothing** — check the handler
@@ -157,8 +166,9 @@ placement validation, the description text and the `Updated`/`Completed` events.
   that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
 - Stat minimums: a combat stat's maximum and current amount never go below its `MinAmount` (0 by default, 1 for
   vision), and an attack's maximum distance never below its minimum distance, however much is subtracted.
-- Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` via
-  the core `ModificationApplier`/`ModificationRestorer` (other modification types are not handled yet).
+- Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` (a
+  `SizeModification`: on a doodad) via the core `ModificationApplier`/`ModificationRestorer` (other modification types
+  are not handled yet).
   `ClimbingModification` (up and down extra cost, null = not allowed) in a buff's initial modifications makes the unit
   climb straight up or down where no ascendable leads (`Unit.Climbing`: the cheapest cost per direction of its buffs);
   melee reaches where it could climb. Graphs and movement cost: architecture.md, "Movement and occupation".

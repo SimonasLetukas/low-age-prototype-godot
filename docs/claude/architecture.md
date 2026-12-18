@@ -131,7 +131,9 @@ The core turn flow's `PhaseStarted/PhaseEnded/ActionStarted/ActionEnded` (`Conte
 (cooldowns, durations, requeues, passives) react to. All four are **synchronous**: they run when the core `TurnFlow`
 raises them, inside the game event that changes the phase or action. When the action phase starts, its `PhaseStarted`
 handlers (durations ending, income, requeues) run before the initiative queue is built; with an empty queue (or turn
-0) the action phase's `PhaseStarted` runs before its `PhaseEnded`.
+0) the action phase's `PhaseStarted` runs before its `PhaseEnded`. `AfterActionEnded` follows once every
+`ActionEnded` handler ran, so after the durations that ended with the action: doodads affect who stands on them then,
+and vision is seen anew after that.
 
 ## Client composition (`app/client/game`)
 

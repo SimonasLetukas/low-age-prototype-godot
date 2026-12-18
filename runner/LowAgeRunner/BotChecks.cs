@@ -34,6 +34,9 @@ public sealed class BotChecks(Game game)
     /// <summary>The shared state when the game was first seen over (nothing changes after that).</summary>
     private string? _overSnapshot;
 
+    /// <summary>The entities in the game after the event before.</summary>
+    private HashSet<Guid> _inGameBefore = [];
+
     public static IEnumerable<BotFinding> Check(Game game) => Resources(game)
         .Concat(Vitals(game))
         .Concat(ActionEconomy(game))
@@ -47,11 +50,16 @@ public sealed class BotChecks(Game game)
     /// Every check after the peer applied the event: the state's (<see cref="Check"/>) and those that depend on what
     /// came before or on the event.
     /// </summary>
-    public IEnumerable<BotFinding> After(IGameEvent applied) => Check(game)
-        .Concat(TurnFlow(applied))
-        .Concat(Vision(applied))
-        .Concat(GameOver(applied))
-        .ToList();
+    public IEnumerable<BotFinding> After(IGameEvent applied)
+    {
+        var found = Check(game)
+            .Concat(TurnFlow(applied))
+            .Concat(Vision(applied))
+            .Concat(GameOver(applied))
+            .ToList();
+        _inGameBefore = game.Entities.All.Select(entity => entity.InstanceId).ToHashSet();
+        return found;
+    }
 
     /// <summary>
     /// A resource without a bank that says what a negative amount does (e.g. population: more units than supported
@@ -381,6 +389,10 @@ public sealed class BotChecks(Game game)
 
         // An action starts right after these events
         if (applied is not (ActionPhaseStartedEvent or ActionEndedResponseEvent) || turns.ActorInAction is not { } actor)
+            yield break;
+
+        // The start of its action can kill it (e.g. a debuff's damage): its action ends right away then
+        if (InGame(game, actor) is false && _inGameBefore.Contains(actor.InstanceId))
             yield break;
 
         if (InGame(game, actor) is false || actor.Lifecycle.IsCompleted is false

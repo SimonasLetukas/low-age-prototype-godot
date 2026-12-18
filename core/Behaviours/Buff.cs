@@ -1,8 +1,8 @@
 namespace LowAgeCore;
 
 /// <summary>
-/// Changes an actor's stats while it lasts (initial modifications, restored on end when configured) and/or when it
-/// ends (final modifications).
+/// Changes an actor's stats (or a doodad's size) while it lasts (initial modifications, restored on end when
+/// configured) and/or when it ends (final modifications).
 /// </summary>
 public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
 {
@@ -57,7 +57,7 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
     /// <param name="stats">Null when the entity has no stats; modifications then have no effect.</param>
     public void ApplyInitialModifications(ActorStats? stats)
     {
-        var applier = new ModificationApplier(stats, Blueprint.RestoreChangesOnEnd);
+        var applier = new ModificationApplier(stats, Blueprint.RestoreChangesOnEnd, Owner as Doodad);
 
         foreach (var modification in Blueprint.InitialModifications)
             modification.Accept(applier);
@@ -65,7 +65,7 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
 
     public void RestoreInitialModifications(ActorStats? stats)
     {
-        var restorer = new ModificationRestorer(stats);
+        var restorer = new ModificationRestorer(stats, Owner as Doodad);
 
         foreach (var modification in Blueprint.InitialModifications)
             modification.Accept(restorer);
@@ -73,7 +73,7 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
 
     public void ApplyFinalModifications(ActorStats? stats)
     {
-        var applier = new ModificationApplier(stats, false);
+        var applier = new ModificationApplier(stats, false, Owner as Doodad);
 
         foreach (var modification in Blueprint.FinalModifications)
             modification.Accept(applier);

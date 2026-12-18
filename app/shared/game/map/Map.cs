@@ -25,30 +25,30 @@ public partial class Map : Node2D, ITurnQueries
 		if (Log.DebugEnabled) 
 			Log.Info(nameof(Map), nameof(_Ready), "Entering");
 		
-		_turnFlow.PhaseStarted += OnPhaseStarted;
-		_turnFlow.PhaseEnded += OnPhaseEnded;
-		_turnFlow.ActionStarted += OnCoreActionStarted;
-		_turnFlow.ActionEnded += OnCoreActionEnded;
+		_turnFlow.WhenPhaseStarted += OnWhenPhaseStarted;
+		_turnFlow.WhenPhaseEnded += OnWhenPhaseEnded;
+		_turnFlow.WhenActionStarted += OnCoreWhenActionStarted;
+		_turnFlow.WhenActionEnded += OnCoreWhenActionEnded;
 		
 		base._Ready();
 	}
 
 	public override void _ExitTree()
 	{
-		_turnFlow.PhaseStarted -= OnPhaseStarted;
-		_turnFlow.PhaseEnded -= OnPhaseEnded;
-		_turnFlow.ActionStarted -= OnCoreActionStarted;
-		_turnFlow.ActionEnded -= OnCoreActionEnded;
+		_turnFlow.WhenPhaseStarted -= OnWhenPhaseStarted;
+		_turnFlow.WhenPhaseEnded -= OnWhenPhaseEnded;
+		_turnFlow.WhenActionStarted -= OnCoreWhenActionStarted;
+		_turnFlow.WhenActionEnded -= OnCoreWhenActionEnded;
 
 		base._ExitTree();
 	}
 
-	protected virtual void OnPhaseStarted(int turn, TurnPhase phase)
+	protected virtual void OnWhenPhaseStarted(int turn, TurnPhase phase)
 	{
 		CurrentPhase = phase;
 	}
 
-	protected virtual void OnPhaseEnded(int turn, TurnPhase phase)
+	protected virtual void OnWhenPhaseEnded(int turn, TurnPhase phase)
 	{
 	}
 
@@ -60,7 +60,7 @@ public partial class Map : Node2D, ITurnQueries
 	{
 	}
 
-	private void OnCoreActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
+	private void OnCoreWhenActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
 
-	private void OnCoreActionEnded(Core.Actor actor) => OnActionEnded((ActorNode)actor.ToNode());
+	private void OnCoreWhenActionEnded(Core.Actor actor) => OnActionEnded((ActorNode)actor.ToNode());
 }

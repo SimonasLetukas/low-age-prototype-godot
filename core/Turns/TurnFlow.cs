@@ -9,7 +9,7 @@ namespace LowAgeCore;
 /// server decides when phases and actions end (<see cref="TurnCoordinator"/>).
 /// </para>
 /// <para>
-/// All events are raised synchronously. A caller may defer <see cref="PhaseStarted"/> and <see cref="ActionStarted"/>
+/// All events are raised synchronously. A caller may defer <see cref="WhenPhaseStarted"/> and <see cref="WhenActionStarted"/>
 /// (e.g. to the end of a frame); it must then not apply further game events until they ran, otherwise the outcome
 /// depends on timing.
 /// </para>
@@ -23,10 +23,14 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     public event Action<ActionEndResolvedEvent> ActionEndResolved = delegate { };
 
     // Turn flow notifications
-    public event Action<int, TurnPhase> PhaseStarted = delegate { };
-    public event Action<int, TurnPhase> PhaseEnded = delegate { };
-    public event Action<TActor> ActionStarted = delegate { };
-    public event Action<TActor> ActionEnded = delegate { };
+    public event Action<int, TurnPhase> WhenPhaseStarted = delegate { };
+    public event Action<int, TurnPhase> AfterPhaseStarted = delegate { };
+    public event Action<int, TurnPhase> WhenPhaseEnded = delegate { };
+    public event Action<int, TurnPhase> AfterPhaseEnded = delegate { };
+    public event Action<TActor> WhenActionStarted = delegate { };
+    public event Action<TActor> AfterActionStarted = delegate { };
+    public event Action<TActor> WhenActionEnded = delegate { };
+    public event Action<TActor> AfterActionEnded = delegate { };
     public event Action<IList<TActor>> InitiativeQueueUpdated = delegate { };
 
     public int CurrentTurn { get; private set; }
@@ -96,7 +100,8 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     public void HandleEvent(PlanningPhaseEndedResponseEvent @event)
     {
         ActorInAction = null;
-        PhaseEnded(CurrentTurn, CurrentPhase);
+        WhenPhaseEnded(CurrentTurn, CurrentPhase);
+        AfterPhaseEnded(CurrentTurn, CurrentPhase);
         
         PlanningPhaseEndResolved(new PlanningPhaseEndResolvedEvent
         {
@@ -134,7 +139,9 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     public void HandleEvent(ActionEndedRequestEvent @event)
     {
-        ActionEnded(_initiativeQueue.First());
+        var actor = _initiativeQueue.First();
+        WhenActionEnded(actor);
+        AfterActionEnded(actor);
         
         _initiativeQueue.RemoveAt(0);
         InitiativeQueueUpdated(_initiativeQueue);
@@ -190,7 +197,8 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     {
         ActorInAction = _initiativeQueue.First();
         _actionEndRequested = false;
-        ActionStarted(ActorInAction);
+        WhenActionStarted(ActorInAction);
+        AfterActionStarted(ActorInAction);
     }
 
     private void AdvanceToNextPhase(bool raiseEndTurnEvent = true)
@@ -198,7 +206,8 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         if (raiseEndTurnEvent)
         {
             ActorInAction = null;
-            PhaseEnded(CurrentTurn, CurrentPhase);
+            WhenPhaseEnded(CurrentTurn, CurrentPhase);
+            AfterPhaseEnded(CurrentTurn, CurrentPhase);
         }
 
         CurrentPhase = CurrentPhase.Next();
@@ -209,6 +218,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
             ActorInAction = null;
         }
 
-        PhaseStarted(CurrentTurn, CurrentPhase);
+        WhenPhaseStarted(CurrentTurn, CurrentPhase);
+        AfterPhaseStarted(CurrentTurn, CurrentPhase);
     }
 }

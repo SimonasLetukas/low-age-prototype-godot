@@ -19,10 +19,11 @@ public interface IEffectHost
     void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history);
 
     /// <summary>
-    /// Creates a doodad of the player around the position (see <see cref="Doodad.AreaAround"/>), complete at once. Its
-    /// id comes from the game's random source, so this is only called while effects execute (every peer does).
+    /// Creates a doodad of the player around the position (see <see cref="Doodad.AreaAround"/>), complete at once, as
+    /// the last effect of the chain. Its id comes from the game's random source, so this is only called while effects
+    /// execute (every peer does).
     /// </summary>
-    Doodad CreateDoodad(Data.Doodad blueprint, Player player, LowAgeCommon.Vector2Int centre);
+    Doodad CreateDoodad(Data.Doodad blueprint, Player player, LowAgeCommon.Vector2Int centre, EffectChain createdBy);
 
     /// <summary>Holds tiles for an entity coming there (see <see cref="GameMap.Reserve"/>).</summary>
     void Reserve(Reservation reservation);

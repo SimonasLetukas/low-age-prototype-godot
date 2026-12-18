@@ -11,11 +11,11 @@ public sealed class PhaseIncome
     public PhaseIncome(GameWorld world)
     {
         _world = world;
-        world.Turns.PhaseStarted += OnPhaseStarted;
+        world.Turns.WhenPhaseStarted += OnWhenPhaseStarted;
         world.Resources.IncomeEffectTriggered += OnIncomeEffectTriggered;
     }
 
-    private void OnPhaseStarted(int turn, TurnPhase phase)
+    private void OnWhenPhaseStarted(int turn, TurnPhase phase)
     {
         if (phase.Equals(TurnPhase.Planning))
             _world.Resources.StartPlanningPhase(turn);

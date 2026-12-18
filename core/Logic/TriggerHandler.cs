@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace LowAgeCore;
 
 /// <summary>
-/// Raises <see cref="Triggered"/> when its <see cref="Event"/> happens (and, for some events, its validators pass):
-/// the start of an action or planning phase, the destruction of the chain's origin or source entity, or an update of
-/// the listened player's stockpile. The caller forwards those notifications.
+/// Raises <see cref="Triggered"/> when its <see cref="Event"/> happens (and, for some events, its validators pass): the
+/// start of an action or planning phase or of the listening entity's action, the destruction of the chain's origin or
+/// source entity, or an update of the listened player's stockpile. The caller forwards those notifications.
 /// </summary>
 public sealed class TriggerHandler
 {
@@ -48,11 +48,17 @@ public sealed class TriggerHandler
 
     private GameNotifications? _notifications;
 
-    /// <summary>Listens to phase starts, destroyed entities and resource updates of the game.</summary>
-    public void Listen(GameNotifications notifications)
+    private Entity? _entity;
+
+    /// <summary>
+    /// Listens to phase starts, the entity's action starts, destroyed entities and resource updates of the game.
+    /// </summary>
+    public void Listen(GameNotifications notifications, Entity entity)
     {
         _notifications = notifications;
-        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
+        _entity = entity;
+        notifications.Turns.WhenActionStarted += OnWhenActionStarted;
+        notifications.Turns.WhenPhaseStarted += OnTurnWhenPhaseStarted;
         notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
         notifications.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
     }
@@ -62,13 +68,14 @@ public sealed class TriggerHandler
         if (_notifications is null)
             return;
 
-        _notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
+        _notifications.Turns.WhenActionStarted -= OnWhenActionStarted;
+        _notifications.Turns.WhenPhaseStarted -= OnTurnWhenPhaseStarted;
         _notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
         _notifications.Resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
         _notifications = null;
     }
 
-    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+    private void OnTurnWhenPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
 
     private void OnRegistryEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
         => OnEntityDestroyed(entity);
@@ -83,6 +90,17 @@ public sealed class TriggerHandler
 
         if (_event.Equals(Event.EntityStartedPlanningPhase) && phase.Equals(TurnPhase.Planning))
             Triggered();
+    }
+
+    public void OnWhenActionStarted(Actor actor)
+    {
+        if (_event.Equals(Event.EntityStartedAction) is false || actor.Equals(_entity) is false)
+            return;
+
+        if (_validationHandler.Handle().IsValid is false)
+            return;
+
+        Triggered();
     }
 
     public void OnEntityDestroyed(Entity entity)

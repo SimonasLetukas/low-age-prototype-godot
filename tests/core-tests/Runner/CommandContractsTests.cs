@@ -137,7 +137,8 @@ public class CommandContractsTests
         var (session, contracts) = Start();
         var peer = session.Peer(A);
         var blueprint = peer.Game.Content.Entities.Doodads.Single(doodad => doodad.Id.Equals(Puddle));
-        var puddle = peer.Game.Effects.Host.CreateDoodad(blueprint, A, new LowAgeCommon.Vector2Int(7, 0));
+        var puddle = peer.Game.Effects.Host.CreateDoodad(blueprint, A, new LowAgeCommon.Vector2Int(7, 0),
+            new EffectChain(peer.Game.Effects, new EffectId("test-spill"), [], A, null));
         var fighter = Play.Own(peer, Fighter);
         var command = new AiCommand("target")
         {

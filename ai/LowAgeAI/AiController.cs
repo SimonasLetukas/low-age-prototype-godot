@@ -51,8 +51,8 @@ public sealed class AiController : IDisposable
         Bot = bot;
         Game.EventRequested += OnEventRequested;
         Game.Events.Executed += OnEventExecuted;
-        Game.Turns.ActionStarted += OnActionStarted;
-        Game.Turns.ActionEnded += OnActionEnded;
+        Game.Turns.WhenActionStarted += OnWhenActionStarted;
+        Game.Turns.WhenActionEnded += OnWhenActionEnded;
     }
 
     /// <summary>
@@ -78,8 +78,8 @@ public sealed class AiController : IDisposable
     {
         Game.EventRequested -= OnEventRequested;
         Game.Events.Executed -= OnEventExecuted;
-        Game.Turns.ActionStarted -= OnActionStarted;
-        Game.Turns.ActionEnded -= OnActionEnded;
+        Game.Turns.WhenActionStarted -= OnWhenActionStarted;
+        Game.Turns.WhenActionEnded -= OnWhenActionEnded;
         _decision?.Dispose();
     }
 
@@ -125,7 +125,7 @@ public sealed class AiController : IDisposable
 
     private void OnEventExecuted(IGameEvent gameEvent) => _awaiting.Remove(gameEvent.Id);
 
-    private void OnActionStarted(Actor actor) => _actionsStarted++;
+    private void OnWhenActionStarted(Actor actor) => _actionsStarted++;
 
-    private void OnActionEnded(Actor actor) => _actionsEnded++;
+    private void OnWhenActionEnded(Actor actor) => _actionsEnded++;
 }

@@ -85,7 +85,7 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public void Attach(GameNotifications notifications)
     {
         _notifications = notifications;
-        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
+        notifications.Turns.WhenPhaseStarted += OnTurnWhenPhaseStarted;
     }
 
     /// <summary>Stops listening to the game.</summary>
@@ -94,11 +94,11 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         if (_notifications is null)
             return;
 
-        _notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
+        _notifications.Turns.WhenPhaseStarted -= OnTurnWhenPhaseStarted;
         _notifications = null;
     }
 
-    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+    private void OnTurnWhenPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
 
     /// <summary>A phase started (once attached to the game).</summary>
     protected virtual void OnPhaseStarted(TurnPhase phase)

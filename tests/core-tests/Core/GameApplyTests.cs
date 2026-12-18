@@ -37,7 +37,7 @@ public class GameApplyTests : GameTestBed
         candidate.ForceCandidate(Vector2Int.Zero, 1);
         var placed = PlacedUnit(CoreTestData.Uee);
         var ended = new List<TurnPhase>();
-        Sut.Turns.PhaseEnded += (_, phase) => ended.Add(phase);
+        Sut.Turns.WhenPhaseEnded += (_, phase) => ended.Add(phase);
 
         Sut.Apply(new PlanningPhaseEndedResponseEvent
         {

@@ -5,23 +5,81 @@ namespace LowAgeCore;
 /// <summary>
 /// Scenery an effect created on the map (e.g. a puddle). It covers low ground tiles without occupying them
 /// (<see cref="Tile.GetDoodads"/>), so it blocks no moving, standing, placing or targeting. No actor: it has no stats,
-/// doesn't act and can't be targeted by attacks or abilities.
+/// doesn't act and can't be targeted by attacks or abilities. What it does to the entities on it, see
+/// <see cref="Collisions"/>.
 /// </summary>
 public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
 {
+    /// <summary>It covers another area than the given one it covered before.</summary>
+    public event Action<Doodad, Area> Resized = delegate { };
+
     public new Data.Doodad Blueprint { get; }
+
+    /// <summary>The effect chain that created it; its own effects continue it.</summary>
+    public EffectChain? CreatedBy { get; private set; }
+
+    private Vector2Int _centre;
+    private Vector2Int _mapSize;
+    private int _baseSize;
+    private readonly List<SizeModification> _sizeModifications = [];
 
     public Doodad(Data.Doodad blueprint, Player player, Guid instanceId) : base(blueprint, player, instanceId)
     {
         Blueprint = blueprint;
-        Size = SizeOf(blueprint);
+        _baseSize = blueprint.Size;
     }
 
-    /// <summary>The positions a new doodad covers, with the given one in its centre.</summary>
-    public static Area AreaAround(Vector2Int centre, Data.Doodad blueprint)
+    /// <summary>Puts a new doodad around the position, as created by the effect chain.</summary>
+    public void CreateAround(Vector2Int centre, Vector2Int mapSize, EffectChain? createdBy)
     {
-        var size = SizeOf(blueprint);
-        return new Area(new Vector2Int(centre.X - size.X / 2, centre.Y - size.Y / 2), size);
+        _centre = centre;
+        _mapSize = mapSize;
+        CreatedBy = createdBy;
+        UpdateArea();
+    }
+
+    /// <summary>The positions on the map a doodad of the size covers, with the given one in its centre.</summary>
+    public static Area AreaAround(Vector2Int centre, int size, Vector2Int mapSize)
+    {
+        var startX = Math.Max(centre.X - size / 2, 0);
+        var startY = Math.Max(centre.Y - size / 2, 0);
+        var endX = Math.Min(centre.X - size / 2 + size, mapSize.X);
+        var endY = Math.Min(centre.Y - size / 2 + size, mapSize.Y);
+        return new Area(startX, startY, endX - startX, endY - startY);
+    }
+
+    /// <summary>
+    /// Changes its size around its centre (never below 1), as far as the map goes: for good, or until
+    /// <see cref="Restore"/>.
+    /// </summary>
+    public void Apply(SizeModification modification, bool applyToBaseValue)
+    {
+        if (applyToBaseValue)
+            _baseSize = Stat.ModifiedMax(_baseSize, [modification]);
+        else
+            _sizeModifications.Add(modification);
+
+        UpdateArea();
+    }
+
+    public void Restore(SizeModification modification)
+    {
+        _sizeModifications.Remove(modification);
+        UpdateArea();
+    }
+
+    private void UpdateArea()
+    {
+        if (Lifecycle.IsBeingDestroyed)
+            return;
+
+        var previous = new Area(PrimaryPosition, Size);
+        var area = AreaAround(_centre, Math.Max(Stat.ModifiedMax(_baseSize, _sizeModifications), 1), _mapSize);
+        PrimaryPosition = area.Start;
+        Size = area.Size;
+
+        if (Lifecycle.IsCompleted && area.Equals(previous) is false)
+            Resized(this, previous);
     }
 
     /// <summary>
@@ -36,6 +94,4 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     public override ValidationResult CanBeTargetedBy(Entity source, bool allowSameTeamCombat) => CannotBeTargeted;
 
     public static ValidationResult CannotBeTargeted => ValidationResult.Invalid("This cannot be targeted.");
-
-    private static Vector2Int SizeOf(Data.Doodad blueprint) => Vector2Int.One * blueprint.Size;
 }

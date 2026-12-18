@@ -36,7 +36,12 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
     /// <summary>Its player always sees it; other players while they see one of its tiles.</summary>
     public override void SetRevealed(bool to) => base.SetRevealed(to || Player.Equals(Players.Instance.Current));
 
-    public override void SnapTo(Vector2 globalPosition) => GlobalPosition = globalPosition;
+    /// <summary>Puts it where it is now, drawn in its current size.</summary>
+    public override void SnapTo(Vector2 globalPosition)
+    {
+        GlobalPosition = globalPosition;
+        QueueRedraw();
+    }
 
     public override void _Draw()
     {

@@ -59,7 +59,22 @@ public abstract class Stat : IClassFromBlueprint<Data.Stat>
         return (newCurrent, (int)newMax);
     }
 
+    /// <summary>A maximum with the modifications on top of it, for what is no stat (e.g. a size).</summary>
+    internal static int ModifiedMax(int maxAmount, IEnumerable<Modification> modifications)
+        => WithModifications(maxAmount, maxAmount, modifications).NewMax;
+
     protected (float NewCurrent, int NewMax) GetModified(float currentAmount, int maxAmount,
+        IEnumerable<Modification> modifications)
+    {
+        (currentAmount, maxAmount) = WithModifications(currentAmount, maxAmount, modifications);
+
+        if (Blueprint.AllowsOverflow is false)
+            currentAmount = Math.Min(currentAmount, maxAmount);
+
+        return (currentAmount, maxAmount);
+    }
+
+    private static (float NewCurrent, int NewMax) WithModifications(float currentAmount, int maxAmount,
         IEnumerable<Modification> modifications)
     {
         foreach (var modification in modifications
@@ -69,9 +84,6 @@ public abstract class Stat : IClassFromBlueprint<Data.Stat>
         {
             (currentAmount, maxAmount) = GetUpdated(modification.Change, modification.Amount, currentAmount, maxAmount);
         }
-
-        if (Blueprint.AllowsOverflow is false)
-            currentAmount = Math.Min(currentAmount, maxAmount);
 
         return (currentAmount, maxAmount);
     }

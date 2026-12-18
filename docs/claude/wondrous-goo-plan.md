@@ -1,6 +1,6 @@
 # Plan: Shaman's Wondrous Goo (`AbilityId.Shaman.WondrousGoo`), the first doodad
 
-Status: **steps 1 and 2 done (2026-12-18); the open questions are for the visuals step.** Decisions taken with the user
+Status: **steps 1 to 3 done (2026-12-18); the open questions are for the visuals step.** Decisions taken with the user
 (2026-12-17). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The goo's look is data on
 the visual data set of a separate plan, data-driven visuals (`docs/claude/data-driven-visuals-plan.md`, its own PR):
 step 5 waits for its parts the goo needs.
@@ -26,12 +26,12 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
 |---|---|
 | `WondrousGoo` (`Target`, action phase, `Circle(4)`, cooldown `EndOf.Second.ActionPhase`, effect `WondrousGooCreateEntity`) | Commented out on the Shaman (`//AbilityId.Shaman.WondrousGoo`). `Target` works, aimed at tiles since its first effect targets `Location.Point` |
 | `WondrousGooCreateEntity` (`CreateEntity` of the `ShamanWondrousGoo` doodad, initial behaviour `WondrousGooFeatureWait`) | Works since step 2 |
-| Doodad `ShamanWondrousGoo` (1×1, `OnCollisionEffect: WondrousGooSearch`, `CollisionFilters: Unit`, `OnlyOneCanExist`) | A core doodad since step 2; its collision effect does nothing yet |
+| Doodad `ShamanWondrousGoo` (1×1, `OnCollisionEffect: WondrousGooSearch`, `CollisionFilters: Unit`, `OnlyOneCanExist`) | A core doodad since step 2, with its collision effect since step 3 |
 | `WondrousGooFeatureWait` (`Wait` until the end of this action phase, then `WondrousGooFeatureBuff`) | Works (`Wait` came with Camou's Infiltration) |
-| `WondrousGooFeatureBuff` (`Buff`: `SizeModification(SetMax, 3)` keeping the centre; final effect `WondrousGooDestroy`; until the end of this action phase) | `SizeModification` is ignored (`ModificationApplier` changes actor stats only). Applied while the action phase ends, it counts down from the next action phase's end (a C# event calls the handlers subscribed when it was raised), as the description wants |
-| `WondrousGooSearch` (`Search`, radius 0 around the goo, low ground only, units of every player; `AppliedOnEnter`, `AppliedOnEveryAction`; applies `WondrousGooBuff`) | `Search` works; the trigger flags exist only in `Passive`, whose executions its owner's peer requests through game events |
+| `WondrousGooFeatureBuff` (`Buff`: `SizeModification(SetMax, 3)` keeping the centre; final effect `WondrousGooDestroy`; until the end of this action phase) | Works since step 3 (`SizeModification` on doodads) |
+| `WondrousGooSearch` (`Search`, radius 0 around the goo, low ground only, units of every player; `AppliedOnEnter`, `AppliedOnEveryAction`; applies `WondrousGooBuff`) | Works since step 3 (`Collisions`) |
 | `WondrousGooBuff` (melee and ranged max distance −3; ends at the start of the unit's next action with `WondrousGooDamage`, 1 Pure) | No Vision −3 (the texts promise it), nothing enforces the minimum of 1, and a unit in goo acts at full range (below) |
-| `WondrousGooDamage`, `WondrousGooDestroy` | Work, but a damage effect needs an actor as its source (`Damage.Execute`) and the goo isn't one: the contamination's damage would be dropped |
+| `WondrousGooDamage`, `WondrousGooDestroy` | Work; damage from a doodad's chain is dealt by its creator since step 3 |
 | `icon_ability_wondrous_goo.png` | Exists |
 
 - **The data's timing doesn't work:** the debuff ends at the start of the unit's own action and `AppliedOnEveryAction`
@@ -118,13 +118,13 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   - `AppliedOnEnter`: a unit ends a move or a teleport on it, or is placed on it (a unit falling from destroyed high
     ground onto it is caught at the next action's end);
   - `AppliedOnEveryAction`: **after** the durations that ended with the action, through a new turn flow notification
-    raised right after `ActionEnded`'s handlers (working name `AfterActionEnded`). A unit whose contamination ended
+    raised right after `ActionEnded`'s handlers (`AfterActionEnded`). A unit whose contamination ended
     with its own action and still stands in goo is then contaminated again (decision 1); on `ActionEnded` itself the
     goo, subscribed before the contamination, would re-apply first and the ending contamination would win. Passives
     keep `ActionEnded`: their executions arrive through later events anyway;
-  - `RemovedOnExit` (the goo doesn't use it): what it applied is undone when an entity leaves.
-- Tracking (which entities it affects, removing what it applied) is shared with `Passive`, so both give the flags one
-  meaning.
+  - `RemovedOnExit` and the phase flags aren't implemented: no doodad in the data has them.
+- The core `Collisions` does this for every doodad, by instance id, before vision is seen anew (which moved to
+  `AfterActionEnded` with it). It shares nothing with `Passive`, whose tracking is about removing on exit.
 - A destroyed doodad stops colliding; what it applied stays (decision 1: contamination outlives the goo by one action).
 - The collision chain continues the doodad's creation chain. **Damage from a chain whose source isn't an actor** (a
   doodad) is dealt by the nearest actor before it in the chain: the goo's Shaman, also once it is dead.
@@ -192,17 +192,16 @@ On the goo plan's side:
    refuse them (`CommandContracts`). Engine: `Entities` gives doodads a generic view (its
    tiles tinted; design 6), so a doodad never throws there; no content creates one yet. *Verify:* pure .NET tests,
    bot report.
-3. **Collision effects and growth** (core). Designs 3 and 4: the after-durations notification, `EntityStartedAction`,
-   the tracking shared with `Passive`, the damage source rule. Gameplay test blueprint: the puddle's collision search
-   applies a sticky debuff (vision and distance down until the end of the unit's next action, damage at that action's
-   start), and the puddle grows to 3×3 at the end of the action phase and is gone at the end of the next. Scenarios I
-   (new numbers): entering, landing or growing on a unit debuffs it at once; standing in it when any action ends
-   debuffs it; at its own action's start the unit takes the damage, acts debuffed even after walking out and is clean
-   once that action ends; still in the puddle then, it stays debuffed (the ordering); overlapping puddles debuff once;
-   growth clipped at the map's edge; the debuff outlives the puddle by one action; a unit killed by the damage at its
-   action start (the turn goes on); the damage is credited to the thrower. The passives' scenarios pass unchanged.
-   `docs/turns.excalidraw` gets the new notification if its action end lists the hooks. *Verify:* pure .NET tests,
-   bot report.
+3. **Done. Collision effects and growth** (core). Designs 3 and 4: the after-durations notification,
+   `EntityStartedAction`, the damage source rule. Gameplay test blueprint: the puddle's collision search applies a
+   sticky debuff (vision and distance down until the end of the unit's next action, damage at that action's start), and
+   the puddle grows to 3×3 at the end of the action phase and is gone at the end of the next. Scenarios I (new numbers):
+   entering, landing or growing on a unit debuffs it at once; standing in it when any action ends debuffs it; at its own
+   action's start the unit takes the damage, acts debuffed even after walking out and is clean once that action ends;
+   still in the puddle then, it stays debuffed (the ordering); overlapping puddles debuff once; growth clipped at the
+   map's edge; the debuff outlives the puddle by one action; a unit killed by the damage at its action start (the turn
+   goes on); the damage is credited to the thrower. The passives' scenarios pass unchanged. `docs/turns.excalidraw` gets
+   the new notification if its action end lists the hooks. *Verify:* pure .NET tests, bot report.
 4. **Wondrous Goo** (data, bot, smoke save). Design 5; `data.json` regenerated. Core: the area a doodad will grow to
    (from its waiting growth; unit tested), which the generic doodad view tints fainter, so the rules can be played
    before the art. Bot upkeep: `RandomBot`'s tile targets get the goo accepted (the report's "abilities never
