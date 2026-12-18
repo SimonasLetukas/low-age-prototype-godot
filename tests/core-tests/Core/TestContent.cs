@@ -30,7 +30,7 @@ public sealed class TestContent
 
     private readonly List<Data.Unit> _units = [];
     private readonly List<Data.Structure> _structures = [];
-    private readonly List<Doodad> _doodads = [];
+    private readonly List<Data.Doodad> _doodads = [];
     private readonly List<Data.Ability> _abilities = [];
     private readonly List<Data.Behaviour> _behaviours = [];
     private readonly List<Data.Effect> _effects = [];
@@ -42,7 +42,7 @@ public sealed class TestContent
 
     public TestContent With(params Data.Unit[] units) => Add(_units, units);
     public TestContent With(params Data.Structure[] structures) => Add(_structures, structures);
-    public TestContent With(params Doodad[] doodads) => Add(_doodads, doodads);
+    public TestContent With(params Data.Doodad[] doodads) => Add(_doodads, doodads);
     public TestContent With(params Data.Ability[] abilities) => Add(_abilities, abilities);
     public TestContent With(params Data.Behaviour[] behaviours) => Add(_behaviours, behaviours);
     public TestContent With(params Data.Effect[] effects) => Add(_effects, effects);

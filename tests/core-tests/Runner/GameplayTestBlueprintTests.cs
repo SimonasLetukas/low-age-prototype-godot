@@ -24,13 +24,15 @@ public class GameplayTestBlueprintTests
             .Concat(Content.Effects.Select(x => x.Id))
             .Concat(Content.Entities.Units.Select(x => x.Id))
             .Concat(Content.Entities.Structures.Select(x => x.Id))
+            .Concat(Content.Entities.Doodads.Select(x => x.Id))
             .Concat(Content.Researches.Select(x => x.Id))
             .Concat(Content.Resources.Select(x => x.Id))
             .Concat(Content.Tiles.Select(x => x.Id))
             .Concat(Content.Factions.Select(x => x.Id)));
 
         var definitions = Content.Abilities.Cast<object>().Concat(Content.Behaviours).Concat(Content.Effects)
-            .Concat(Content.Entities.Units).Concat(Content.Entities.Structures).Concat(Content.Resources)
+            .Concat(Content.Entities.Units).Concat(Content.Entities.Structures).Concat(Content.Entities.Doodads)
+            .Concat(Content.Resources)
             .Concat(Content.Factions);
         var missing = definitions
             .SelectMany(definition => References(definition).Select(id => $"{id} (in {DefinitionId(definition)})"))

@@ -7,8 +7,8 @@ vocabulary below matches both sides.
 ## Entities
 
 `data`: `Entity` → `Actor` (has stats, abilities, faction) → `Unit` / `Structure`; plus `Doodad` (scenery).
-Runtime: `EntityNode` → `ActorNode` → `UnitNode` / `StructureNode` (`app/shared/game/entities`), each adapting a core
-`Entity` → `Actor` → `Unit` / `Structure` that owns the state (id, player, position, size, flags, stats, action
+Runtime: `EntityNode` → `ActorNode` → `UnitNode` / `StructureNode`, and `DoodadNode` (`app/shared/game/entities`), each
+adapting a core `Entity` → `Actor` → `Unit` / `Structure`, or `Doodad`, that owns the state (id, player, position, size, flags, stats, action
 economy, rotation, footprint). Each entity has a core `Lifecycle` (`EntityLifecycle`: InPlacement → Candidate → Placed → Completed, placement validity, cost, destroy guard);
 each structure a core `Footprint` (`StructureFootprint`: size, center point, walkable areas, rotation). Each actor has
 children `Abilities` and `Behaviours` containers, `ActionEconomy` (pure class: move / melee / ranged / ability actions
@@ -18,6 +18,13 @@ while being built; the damage pipeline is core (`Actor`), notifications are `Ent
 health bars and views). Structures can be multi-tile and rotatable. The core `EntityRegistry` holds all entities;
 `Entities` (client map) creates their views and handles selection; the player's commands go through
 `Game.LocalPlayer`.
+
+**Doodads** (core `Doodad`) are created by effects only (`CreateEntity`), complete at once, for the effect's player. A
+doodad covers the low ground tiles at its positions without occupying them (`Tile.GetDoodads`, apart from the
+occupants; the pathfinding doesn't know it), so it blocks no moving, standing, placing or targeting, and no attack or
+ability can target it. Searches find doodads (their filters decide). It is seen like a unit: by its player always, by
+others while one of its tiles is visible to them. Of the data's fields only the size and the stacking rules
+(`OnlyOneCanExist`, `AlliesCanStack`, checked when one is created) work so far. `DoodadNode` draws its tiles tinted.
 
 ## Abilities (`app/shared/game/abilities`)
 
@@ -75,7 +82,11 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `CreateEntity`, `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
+| `ApplyBehaviour`, `CreateEntity` (doodads only), `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
+
+`CreateEntity` puts a doodad around the target tile and gives it its initial behaviours, which continue the chain (a
+`Wait` with a next behaviour times what happens to it). Invalid where a doodad is that doesn't share its tile, and for
+units and structures (not implemented). Its `BehaviourOwner` isn't used.
 
 `Teleport` moves the chain's initiator (a unit) to the target tile at once, spending no movement
 (`GameMap.TeleportUnit`, shown by `IMapView.ShowTeleport`). With `WaitBefore` it first reserves the tile for the unit

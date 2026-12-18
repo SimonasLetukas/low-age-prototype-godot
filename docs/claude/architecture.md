@@ -74,6 +74,8 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   "current") when computing shared outcomes; views that list children skip `IsQueuedForDeletion()`. The runner's
   shuffled delivery and the Godot smoke test's live delivery catch new frame-timing traps. Some executions run for one
   player only (the owner requests the execution, every peer executes the focus): see the abilities diagram.
+- **Ids of entities an effect creates** come from the `SharedRandom` (`NextGuid`), so every peer draws the same one.
+  Draw only while effects execute (every peer does), never while they are validated (only the activating peer does).
 - Saves: the core `Save` (game id, map, players, list of serialized events, `GameVersion`, `DataHash`; `Save.Of(game,
   ...)`, `ToJson`/`FromJson`) is due at the start of every planning phase (`Game.SaveDue`, not while loading), and
   `ClientGame.SaveGame()` writes it to `user://saves/<GameId>.save`. Loading = replaying the events.

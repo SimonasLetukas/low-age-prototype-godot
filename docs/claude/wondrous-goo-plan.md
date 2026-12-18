@@ -1,6 +1,6 @@
 # Plan: Shaman's Wondrous Goo (`AbilityId.Shaman.WondrousGoo`), the first doodad
 
-Status: **step 1 done (2026-12-18); the open questions are for the visuals step.** Decisions taken with the user
+Status: **steps 1 and 2 done (2026-12-18); the open questions are for the visuals step.** Decisions taken with the user
 (2026-12-17). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The goo's look is data on
 the visual data set of a separate plan, data-driven visuals (`docs/claude/data-driven-visuals-plan.md`, its own PR):
 step 5 waits for its parts the goo needs.
@@ -25,8 +25,8 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
 | Piece (data) | State |
 |---|---|
 | `WondrousGoo` (`Target`, action phase, `Circle(4)`, cooldown `EndOf.Second.ActionPhase`, effect `WondrousGooCreateEntity`) | Commented out on the Shaman (`//AbilityId.Shaman.WondrousGoo`). `Target` works, aimed at tiles since its first effect targets `Location.Point` |
-| `WondrousGooCreateEntity` (`CreateEntity` of the `ShamanWondrousGoo` doodad, initial behaviour `WondrousGooFeatureWait`) | Not implemented (`EffectChain.CreateEffect` has no case for `CreateEntity`) |
-| Doodad `ShamanWondrousGoo` (1×1, `OnCollisionEffect: WondrousGooSearch`, `CollisionFilters: Unit`, `OnlyOneCanExist`, placeholder sprite) | No core doodad: `Entity.Create` and the client's `Entities.OnEntityAdded` throw for one. Tiles know only occupants, and occupants block moving, placing and targeting |
+| `WondrousGooCreateEntity` (`CreateEntity` of the `ShamanWondrousGoo` doodad, initial behaviour `WondrousGooFeatureWait`) | Works since step 2 |
+| Doodad `ShamanWondrousGoo` (1×1, `OnCollisionEffect: WondrousGooSearch`, `CollisionFilters: Unit`, `OnlyOneCanExist`) | A core doodad since step 2; its collision effect does nothing yet |
 | `WondrousGooFeatureWait` (`Wait` until the end of this action phase, then `WondrousGooFeatureBuff`) | Works (`Wait` came with Camou's Infiltration) |
 | `WondrousGooFeatureBuff` (`Buff`: `SizeModification(SetMax, 3)` keeping the centre; final effect `WondrousGooDestroy`; until the end of this action phase) | `SizeModification` is ignored (`ModificationApplier` changes actor stats only). Applied while the action phase ends, it counts down from the next action phase's end (a C# event calls the handlers subscribed when it was raised), as the description wants |
 | `WondrousGooSearch` (`Search`, radius 0 around the goo, low ground only, units of every player; `AppliedOnEnter`, `AppliedOnEveryAction`; applies `WondrousGooBuff`) | `Search` works; the trigger flags exist only in `Passive`, whose executions its owner's peer requests through game events |
@@ -98,10 +98,13 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   overlap.
 - **`CreateEntity`** (core effect, `Location.Point`): validated by its validators and the stacking rule. Executing it
   creates the doodad centred on the target tile (its initial size from data), puts it on its tiles, applies the
-  `InitialEntityBehaviours` with the effect chain as their history and keeps the chain on the doodad (its origin is the
-  creator). The goo may land on any low ground tile in range: one with a unit (it is contaminated at once) or a
+  `InitialEntityBehaviours` with the effect chain as their history (step 3 also keeps it on the doodad: its origin is
+  the creator). The goo may land on any low ground tile in range: one with a unit (it is contaminated at once) or a
   structure (it reaches the structure's walkable area and, grown, the tiles around). Creating units or structures by
   effects stays unsupported (invalid, "not implemented").
+- Players never target a doodad (an attack or an ability aimed at an entity refuses it): the UI offers no way to, and
+  filters like "enemies" would let it through, wasting the action.
+- Found on the way and fixed: a buff whose final effect destroys its owner ran its final effects and ended twice.
 - The view follows the core doodad's events (created, resized, destroyed). Doodads aren't actors: no initiative,
   attacks or abilities; metrics don't count them as units or structures.
 
@@ -179,14 +182,14 @@ On the goo plan's side:
    → 2, 2 − 3 → 1, restored afterwards; the 2–4 grenade −3 → 2–2; a 1–1 melee stays 1–1); `RealContentTests`: every Vision
    stat has minimum 1. *Verify:* pure .NET tests; the bot report shows nothing new (nothing in play lowers these
    stats).
-2. **Doodads and `CreateEntity`** (core, runner, engine plumbing). Design 2. Gameplay test blueprint: a generalized
-   doodad (a 1×1 puddle, one per tile) and a tile-targeted ability creating it (low ground only, gone at the end of the
+2. **Done. Doodads and `CreateEntity`** (core, runner, engine plumbing). Design 2. Gameplay test blueprint: a
+   generalized doodad (a 1×1 puddle, one per tile) and a tile-targeted ability creating it (low ground only, gone at the end of the
    action phase through a wait). Scenarios H (new numbers): the puddle lands on every peer with the same id, owner and
    tile; units move through and stop on it, a building can be placed on it; refused on a tile that has one, on high
    ground and out of range; gone when its wait ends; a save continued with a puddle on the map
    (`ScenarioBuilder.Continuing`). `BotChecks`: a doodad is listed by its tiles' doodads, never as an occupant, and
    every listed doodad exists and covers the tile. Bot: doodads are no attack targets, and entity-targeted abilities
-   refuse them unless their filters allow (`CommandContracts`). Engine: `Entities` gives doodads a generic view (its
+   refuse them (`CommandContracts`). Engine: `Entities` gives doodads a generic view (its
    tiles tinted; design 6), so a doodad never throws there; no content creates one yet. *Verify:* pure .NET tests,
    bot report.
 3. **Collision effects and growth** (core). Designs 3 and 4: the after-durations notification, `EntityStartedAction`,

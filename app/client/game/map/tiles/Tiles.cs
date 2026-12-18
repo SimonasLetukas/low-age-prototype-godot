@@ -32,6 +32,10 @@ public partial class Tiles : Node2D
         /// <summary>Occupants that are not being destroyed (views of the core tile's occupants).</summary>
         public IEnumerable<EntityNode> GetOccupants() => Tile.GetOccupants().Select(occupant => occupant.ToNode());
 
+        /// <summary>The occupants, and the doodads covering the tile without occupying it.</summary>
+        private IEnumerable<EntityNode> GetEntities() => GetOccupants()
+            .Concat(Tile.GetDoodads().Select(doodad => doodad.ToNode()));
+
         public EntityNode? GetFirstOccupantOrNull() => Tile.GetFirstOccupantOrNull()?.ToNode();
         
         public EntityNode? GetLastOccupantOrNull() => Tile.GetLastOccupantOrNull()?.ToNode();
@@ -54,24 +58,24 @@ public partial class Tiles : Node2D
         public bool IsVisibleTo(Player player) => Tile.IsVisibleTo(player);
 
         /// <summary>
-        /// The tile was just revealed to a player: reveal its occupants if the local player sees it.
+        /// The tile was just revealed to a player: reveal the entities on it if the local player sees it.
         /// </summary>
         public void OnRevealed()
         {
-            foreach (var occupant in GetOccupants())
+            foreach (var entity in GetEntities())
             {
                 if (IsVisibleTo(Players.Instance.Current))
-                    occupant.SetRevealed(true);
+                    entity.SetRevealed(true);
             }
         }
 
         /// <summary>
-        /// The tile was just hidden from all players: hide its occupants.
+        /// The tile was just hidden from all players: hide the entities on it.
         /// </summary>
         public void OnHidden()
         {
-            foreach (var occupant in GetOccupants())
-                occupant.SetRevealed(false);
+            foreach (var entity in GetEntities())
+                entity.SetRevealed(false);
         }
 
         public bool Equals(TileInstance? other)

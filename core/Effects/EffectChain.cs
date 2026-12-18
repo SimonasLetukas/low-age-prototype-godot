@@ -92,6 +92,8 @@ public class EffectChain : IEffectHistory
         {
             Data.ApplyBehaviour applyBehaviour
                 => new ApplyBehaviour(applyBehaviour, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.CreateEntity createEntity
+                => new CreateEntity(createEntity, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Damage damage => new Damage(damage, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Destroy destroy => new Destroy(destroy, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Heal heal => new Heal(heal, this, initialTargets, initiatorPlayer, initiatorEntity),

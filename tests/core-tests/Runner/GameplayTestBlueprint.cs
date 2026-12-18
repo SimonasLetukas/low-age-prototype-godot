@@ -62,6 +62,8 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Shrine = new("test-shrine");
     public static readonly StructureId Marker = new("test-marker");
 
+    public static readonly DoodadId Puddle = new("test-puddle");
+
     public static readonly AbilityId Construct = new("test-construct");
     public static readonly AbilityId Train = new("test-train");
     public static readonly AbilityId Study = new("test-study");
@@ -89,6 +91,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Devotion = new("test-devotion");
     public static readonly AbilityId Grapple = new("test-grapple");
     public static readonly AbilityId Vault = new("test-vault");
+    public static readonly AbilityId Spill = new("test-spill");
     public static readonly AbilityId HallBuilding = new("test-hall-building");
     public static readonly AbilityId TowerBuilding = new("test-tower-building");
     public static readonly AbilityId MineBuilding = new("test-mine-building");
@@ -120,6 +123,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId TowerAscendable = new("test-tower-ascendable");
     public static readonly BehaviourId Grappling = new("test-grappling");
     public static readonly BehaviourId Vaulting = new("test-vaulting");
+    public static readonly BehaviourId PuddleSettling = new("test-puddle-settling");
+    public static readonly BehaviourId PuddleSettled = new("test-puddle-settled");
     public static readonly BehaviourId HallBuildable = new("test-hall-buildable");
     public static readonly BehaviourId TowerBuildable = new("test-tower-buildable");
     public static readonly BehaviourId MineBuildable = new("test-mine-buildable");
@@ -139,9 +144,9 @@ public static class GameplayTestBlueprint
         // Melee unit with a self-buff, an extra attack, an on-hit passive and a destroying planning ability
         TestBlueprints.Unit(Fighter.ToString(), health: 10, movement: 3, initiative: 5, vision: 6, meleeAttack: 3,
             abilities: [InProduction, Rally, Focus, Frenzy, Venom, Smite]),
-        // Ranged unit with targeted damage (flat with a bonus, health-scaled, a special damage type)
+        // Ranged unit with targeted damage (flat with a bonus, health-scaled, a special damage type), spills puddles
         TestBlueprints.Unit(Archer.ToString(), health: 6, movement: 3, initiative: 4, vision: 7, rangedAttack: 2,
-            rangedDistance: 4, abilities: [InProduction, Strike, Drain, Pierce]),
+            rangedDistance: 4, abilities: [InProduction, Strike, Drain, Pierce, Spill]),
         // Size 2, armoured and shielded
         new Data.Unit(Brute, "Brute", "",
         [
@@ -190,6 +195,12 @@ public static class GameplayTestBlueprint
         // that isn't a key entity)
         new(Marker, "Marker", "", StructureStats(5, 1), FactionId.Uee,
             [ActorAttribute.Structure], [MarkerBuilding, Dread], size: new Vector2Int(1, 1))
+    ];
+
+    private static IEnumerable<Data.Doodad> Doodads() =>
+    [
+        // One per tile
+        new(Puddle, "Puddle", "", onlyOneCanExist: true)
     ];
 
     #endregion
@@ -256,6 +267,8 @@ public static class GameplayTestBlueprint
         // A targeted teleport onto adjacent unoccupied high ground, waiting until the end of the action phase
         new Data.Target(Vault, TurnPhase.Action, "Vault", "", new Circle(1, 0), [new EffectId("test-vault")],
             researchNeeded: [Rope]),
+        // Creates a puddle on a low ground tile; it dries up at the end of the next action phase
+        new Data.Target(Spill, TurnPhase.Action, "Spill", "", new Circle(4), [new EffectId("test-spill")]),
         // A research-gated passive: on birth with the research, or when the research comes after the birth
         new Data.Passive(Grapple, "Grapple", "", researchNeeded: [Rope],
             onBirthEffects: [new EffectId("test-grapple-apply")]),
@@ -340,6 +353,9 @@ public static class GameplayTestBlueprint
             new Data.Validator([new Condition(ConditionFlag.TargetIsHighGround)]),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])
         ]),
+        new Data.CreateEntity(new EffectId("test-spill"), Puddle, [PuddleSettling],
+            validators: [new Data.Validator([new Condition(ConditionFlag.TargetIsLowGround)])]),
+        new Data.Destroy(new EffectId("test-puddle-dry"), target: Location.Self),
         // High ground behaviours refer to this shared search by default (their collision effect): units on high
         // ground get the high ground buff
         new Data.Search(EffectId.Shared.HighGroundSearch, new Circle(0), SearchHeight.OnlyHighGround,
@@ -444,6 +460,10 @@ public static class GameplayTestBlueprint
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
         // The vault's wait: the scout arrives when it completes
         new Data.Wait(Vaulting, "Vaulting", "", EndsAt.EndOf.This.ActionPhase),
+        // The puddle settles at the end of the action phase it was spilled in and dries up at the end of the next one
+        new Data.Wait(PuddleSettling, "Settling", "", EndsAt.EndOf.This.ActionPhase, PuddleSettled),
+        new Data.Buff(PuddleSettled, "Settled", "", finalEffects: [new EffectId("test-puddle-dry")],
+            endsAt: EndsAt.EndOf.This.ActionPhase),
         // Placement validators and helper limits
         new Data.Buildable(HallBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
@@ -484,6 +504,7 @@ public static class GameplayTestBlueprint
             new Data.Tile(TileId.Celestium, nameof(TileId.Celestium), "", Terrain.Celestium, 1f))
         .With(Units().ToArray())
         .With(Structures().ToArray())
+        .With(Doodads().ToArray())
         .With(Abilities().ToArray())
         .With(Effects().ToArray())
         .With(Behaviours().ToArray())

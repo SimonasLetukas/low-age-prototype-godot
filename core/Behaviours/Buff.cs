@@ -8,6 +8,8 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
 {
     public new Data.Buff Blueprint { get; }
 
+    private bool _isEnding;
+
     public Buff(Data.Buff blueprint) : base(blueprint)
     {
         Blueprint = blueprint;
@@ -32,8 +34,10 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
     /// </summary>
     public override void End(bool triggersOnDeathBehaviours)
     {
-        if (IsBeingDestroyed)
+        if (IsBeingDestroyed || _isEnding)
             return;
+
+        _isEnding = true; // Its final effects can destroy its owner, which ends it again
 
         foreach (var flag in Blueprint.ModificationFlags)
             Owner.RemoveModificationFlag(flag);

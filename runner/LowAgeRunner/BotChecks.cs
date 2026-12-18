@@ -151,6 +151,15 @@ public sealed class BotChecks(Game game)
                 continue;
             }
 
+            if (entity is Doodad doodad)
+            {
+                foreach (var tile in map.Grid.GetOccupiedTiles(doodad)
+                             .Where(tile => tile.Doodads.Contains(doodad) is false))
+                    yield return new BotFinding("Occupation: a tile doesn't list its doodad", Describe(doodad),
+                        $"{doodad.InstanceId}/{tile.Position}", $"tile {tile.Position} doesn't list it as a doodad");
+                continue;
+            }
+
             foreach (var tile in map.Grid.GetOccupiedTiles(entity).Where(tile => tile.Occupants.Contains(entity) is false))
                 yield return new BotFinding("Occupation: a tile doesn't list its occupant", Describe(entity),
                     $"{entity.InstanceId}/{tile.Position}", $"tile {tile.Position} doesn't list it as an occupant");
@@ -183,9 +192,20 @@ public sealed class BotChecks(Game game)
             }
         }
 
-        // Every occupant a tile lists occupies it
+        // Every occupant a tile lists occupies it, every doodad covers it
         foreach (var tile in AllTiles(map))
         {
+            foreach (var doodad in tile.Occupants.OfType<Doodad>())
+                yield return new BotFinding("Occupation: a doodad occupies a tile", Describe(doodad),
+                    $"{doodad.InstanceId}/{tile.Position}", $"tile {tile.Position} lists it as an occupant");
+
+            foreach (var doodad in tile.Doodads.Where(doodad => game.Entities.GetById(doodad.InstanceId) is null
+                         || map.Grid.GetOccupiedTiles(doodad).Contains(tile) is false))
+                yield return new BotFinding("Occupation: a tile lists a doodad that isn't on it", Describe(doodad),
+                    $"{doodad.InstanceId}/{tile.Position}",
+                    $"tile {tile.Position} lists it, but it is gone or covers " +
+                    $"{string.Join(", ", doodad.OccupyingPositions)}");
+
             foreach (var occupant in tile.GetOccupants().Where(occupant => occupant.Lifecycle.IsBeingDestroyed is false))
             {
                 if (game.Entities.GetById(occupant.InstanceId) is null)

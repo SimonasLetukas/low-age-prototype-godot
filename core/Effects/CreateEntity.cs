@@ -1,0 +1,57 @@
+using LowAgeCommon;
+
+namespace LowAgeCore;
+
+/// <summary>
+/// Creates a doodad of the initiator's player on the target tile (in its centre), complete at once, with its initial
+/// behaviours applied by this chain. It can't be created where another doodad doesn't share its tile
+/// (<see cref="Doodad.CanShareTile"/>). Creating units and structures is not implemented.
+/// </summary>
+public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
+{
+    public new Data.CreateEntity Blueprint { get; }
+
+    private Tile? TargetTile => FoundTargets.OfType<Tile>().FirstOrDefault();
+
+    private Data.Doodad? DoodadToCreate => Context.Content.Entities.Doodads
+        .FirstOrDefault(doodad => doodad.Id.Equals(Blueprint.EntityToCreate));
+
+    public CreateEntity(Data.CreateEntity blueprint, EffectChain history, IList<ITarget> initialTargets,
+        Player initiatorPlayer, Entity? initiatorEntity)
+        : base(blueprint, history, initialTargets, initiatorPlayer, initiatorEntity)
+    {
+        Blueprint = blueprint;
+    }
+
+    public override bool Execute()
+    {
+        if (IsValidated is false || TargetTile is not { } tile || DoodadToCreate is not { } blueprint)
+            return false;
+
+        var doodad = Context.Host.CreateDoodad(blueprint, InitiatorPlayer, tile.Position);
+        Context.Host.AddBehaviours(doodad, Blueprint.InitialEntityBehaviours, History);
+        return true;
+    }
+
+    protected override ValidationResult ValidateOwnRules()
+    {
+        if (DoodadToCreate is not { } blueprint)
+            return ValidationResult.Invalid("Creating this is not implemented.");
+
+        if (TargetTile is not { } tile)
+            return ValidationResult.Invalid("There is no tile to create it on.");
+
+        var canShareTiles = Context.Tiles
+            .GetTiles(Doodad.AreaAround(tile.Position, blueprint).ToList(), false)
+            .OfType<Tile>()
+            .SelectMany(covered => covered.GetDoodads())
+            .All(there => Doodad.CanShareTile(blueprint, there.Blueprint,
+                InitiatorPlayer.Team.IsAllyTo(there.Player.Team)));
+
+        return canShareTiles
+            ? ValidationResult.Valid
+            : ValidationResult.Invalid("There is something in the way already.");
+    }
+
+    protected override IList<IFilterItem> GetFilters() => [];
+}

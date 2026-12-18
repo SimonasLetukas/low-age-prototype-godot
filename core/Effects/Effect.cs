@@ -41,10 +41,15 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
             .With(foundTargets)
             .With(History, validator => History.SearchResult(validator, foundTargets))
             .Handle();
+        if (result.IsValid)
+            result = ValidateOwnRules();
 
         IsValidated = result.IsValid;
         return result;
     }
+
+    /// <summary>What the effect's type needs to run, on top of the data's validators (nothing by default).</summary>
+    protected virtual ValidationResult ValidateOwnRules() => ValidationResult.Valid;
 
     public abstract bool Execute();
 

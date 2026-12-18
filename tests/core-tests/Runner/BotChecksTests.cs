@@ -67,6 +67,28 @@ public class BotChecksTests
     }
 
     [Fact]
+    public void BrokenDoodads_ShouldEachBeFound()
+    {
+        var session = Start();
+        var game = session.Peer(A).Game;
+        var blueprint = game.Content.Entities.Doodads.Single(doodad => doodad.Id.Equals(Puddle));
+        var free = game.Map!.Grid.GetTile(new LowAgeCommon.Vector2Int(7, 0), false)!;
+        var other = game.Map.Grid.GetTile(new LowAgeCommon.Vector2Int(7, 1), false)!;
+        var puddle = game.Effects.Host.CreateDoodad(blueprint, A, free.Position);
+        BotChecks.Check(game).Should().BeEmpty("a doodad on its tile is fine");
+
+        free.RemoveDoodad(puddle);
+        other.AddDoodad(puddle);
+        free.AddOccupant(puddle);
+
+        BotChecks.Check(game).Select(finding => finding.Kind).Should().BeEquivalentTo([
+            "Occupation: a tile doesn't list its doodad",
+            "Occupation: a tile lists a doodad that isn't on it",
+            "Occupation: a doodad occupies a tile"
+        ]);
+    }
+
+    [Fact]
     public void BrokenReservations_ShouldEachBeFound()
     {
         var session = Start();

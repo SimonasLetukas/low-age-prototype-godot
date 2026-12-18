@@ -132,6 +132,27 @@ public class CommandContractsTests
     }
 
     [Fact]
+    public void ATargetedDoodad_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var blueprint = peer.Game.Content.Entities.Doodads.Single(doodad => doodad.Id.Equals(Puddle));
+        var puddle = peer.Game.Effects.Host.CreateDoodad(blueprint, A, new LowAgeCommon.Vector2Int(7, 0));
+        var fighter = Play.Own(peer, Fighter);
+        var command = new AiCommand("target")
+        {
+            Actor = fighter, Ability = fighter.GetAbility(Smite), Target = puddle
+        };
+
+        Give(contracts, peer, command, () => peer.LocalPlayer.UseTarget((Target)command.Ability!, null, puddle))
+            .IsValid.Should().BeFalse();
+        _found.Should().BeEmpty("the game refuses it");
+
+        Give(contracts, peer, command, () => ValidationResult.Valid);
+        _found.Should().Equal("Command: a doodad was targeted");
+    }
+
+    [Fact]
     public void AnAttackThatDoesntLandOrKeepsTheAction_ShouldBeFound()
     {
         var (session, contracts) = Start();

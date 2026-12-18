@@ -66,14 +66,15 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     }
 
     /// <summary>
-    /// The core entity for a blueprint: a unit or a structure.
+    /// The core entity for a blueprint: a unit, a structure or a doodad.
     /// </summary>
     public static Entity Create(Data.Entity blueprint, Player player, Guid instanceId) => blueprint switch
     {
         Data.Unit unit => new Unit(unit, player, instanceId),
         Data.Structure structure => new Structure(structure, player, instanceId),
+        Data.Doodad doodad => new Doodad(doodad, player, instanceId),
         _ => throw new ArgumentOutOfRangeException(nameof(blueprint), blueprint.Id.ToString(),
-            "Only units and structures can be created.")
+            "Only units, structures and doodads can be created.")
     };
 
     public void AddBehaviour(Behaviour behaviour) => _behaviours.Add(behaviour);

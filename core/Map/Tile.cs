@@ -28,6 +28,7 @@ public class Tile : IClassFromBlueprint<Data.Tile>, IEquatable<Tile>, ITarget
 
     private readonly TileGrid _grid;
     private readonly List<Entity> _occupants = [];
+    private readonly List<Doodad> _doodads = [];
     private readonly List<Player> _visibleTo = [];
 
     public Tile(Data.Tile blueprint, Vector2Int position, bool isHighGroundTile, TileGrid grid)
@@ -74,6 +75,19 @@ public class Tile : IClassFromBlueprint<Data.Tile>, IEquatable<Tile>, ITarget
 
         return _occupants.Any(o => o is TEntity);
     }
+
+    /// <summary>
+    /// The doodads covering the tile that are not being destroyed. They are no occupants: the tile is as free as
+    /// without them.
+    /// </summary>
+    public IEnumerable<Doodad> GetDoodads() => _doodads.Where(d => d.Lifecycle.IsBeingDestroyed is false);
+
+    /// <summary>All doodads covering the tile, including ones being destroyed.</summary>
+    public IReadOnlyList<Doodad> Doodads => _doodads;
+
+    public void AddDoodad(Doodad doodad) => _doodads.Add(doodad);
+
+    public void RemoveDoodad(Doodad doodad) => _doodads.Remove(doodad);
 
     /// <summary>The reservation holding the tile for an entity coming there, if any.</summary>
     public Reservation? Reservation { get; set; }

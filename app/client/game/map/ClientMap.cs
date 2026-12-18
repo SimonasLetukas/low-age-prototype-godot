@@ -274,6 +274,10 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	void IMapView.ShowOccupation(Core.Entity entity, IList<Core.Tile> occupied)
 	{
+		if (entity is Core.Doodad)
+			Entities.AdjustGlobalPosition(entity.ToNode(), 
+				_tileMap.GetGlobalPositionFromMapPosition(entity.PrimaryPosition));
+		
 		_tileMap.Elevatable.ClearCache();
 		_tileMap.ShowOccupation(entity.ToNode(), occupied);
 	}

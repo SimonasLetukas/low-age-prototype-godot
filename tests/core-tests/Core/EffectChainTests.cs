@@ -28,6 +28,12 @@ public class EffectChainTests
         public void AddBehaviours(LowAgeCore.Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history)
             => Log.Add($"behaviours {string.Join(",", behaviours)} on {target.CreationToken} origin {history.OriginEntityOrNull?.CreationToken}");
 
+        public LowAgeCore.Doodad CreateDoodad(Data.Doodad blueprint, Player player, Vector2Int centre)
+        {
+            Log.Add($"doodad {blueprint.Id} at {centre}");
+            return new LowAgeCore.Doodad(blueprint, player, Guid.NewGuid());
+        }
+
         public void Reserve(LowAgeCore.Reservation reservation) => Log.Add($"reserve {reservation.Tile.Position}");
 
         public void Release(LowAgeCore.Reservation reservation) => Log.Add($"release {reservation.Tile.Position}");

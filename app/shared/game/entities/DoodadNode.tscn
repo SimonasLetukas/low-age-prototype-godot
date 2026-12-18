@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3 uid="uid://8lrl65e2kjt0"]
+
+[ext_resource type="PackedScene" uid="uid://p1we4fggrwh4" path="res://app/shared/game/entities/EntityNode.tscn" id="1"]
+[ext_resource type="Script" uid="uid://dy6p4efkhyelt" path="res://app/shared/game/entities/DoodadNode.cs" id="2"]
+
+[node name="DoodadNode" instance=ExtResource("1")]
+script = ExtResource("2")

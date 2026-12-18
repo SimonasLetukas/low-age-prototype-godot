@@ -6,7 +6,7 @@ using LowAgeCommon;
 using Newtonsoft.Json;
 
 /// <summary>
-/// Parent of all entities (units & structures) and their rendering on the map.
+/// Parent of all entities (units, structures & doodads) and their rendering on the map.
 /// </summary>
 public partial class Entities : Node2D, IEntityQueries
 {
@@ -25,6 +25,7 @@ public partial class Entities : Node2D, IEntityQueries
     private EntityRenderers _renderers = null!;
     private Node2D _units = null!;
     private Node2D _structures = null!;
+    private Node2D _doodads = null!;
 
     private readonly Dictionary<Guid, EntityNode> _entitiesByIds = new();
     private readonly List<EntityNode> _entitiesBeingDestroyed = [];
@@ -34,6 +35,7 @@ public partial class Entities : Node2D, IEntityQueries
         _renderers = GetNode<EntityRenderers>(nameof(EntityRenderers));
         _units = GetNode<Node2D>("Units");
         _structures = GetNode<Node2D>("Structures");
+        _doodads = GetNode<Node2D>("Doodads");
 
         NewPositionOccupied += _renderers.UpdateSorting;
     }
@@ -65,6 +67,10 @@ public partial class Entities : Node2D, IEntityQueries
         foreach (var structure in _structures.GetChildren().OfType<StructureNode>())
         {
             structure.Destroyed -= OnEntityDestroyed;
+        }
+        foreach (var doodad in _doodads.GetChildren().OfType<DoodadNode>())
+        {
+            doodad.Destroyed -= OnEntityDestroyed;
         }
         
         base._ExitTree();
@@ -183,9 +189,10 @@ public partial class Entities : Node2D, IEntityQueries
 
     /// <summary>
     /// An entity being destroyed can't be hovered: its node (and its collider, found under the cursor) stays until the
-    /// end of the frame, and is freed then.
+    /// end of the frame, and is freed then. A doodad can't be hovered either.
     /// </summary>
     private static bool CanBeHovered(EntityNode entity) => IsInstanceValid(entity)
+                                                           && entity is not DoodadNode
                                                            && entity.IsQueuedForDeletion() is false
                                                            && entity.IsBeingDestroyed is false;
 
@@ -341,6 +348,7 @@ public partial class Entities : Node2D, IEntityQueries
         {
             Core.Structure structure => InstantiateStructure(structure),
             Core.Unit unit => InstantiateUnit(unit),
+            Core.Doodad doodad => DoodadNode.InstantiateAsChild(doodad, _doodads, _context),
             _ => throw new ArgumentOutOfRangeException(nameof(core), core.Blueprint.Id.ToString(), 
                 "No view for this entity.")
         };
