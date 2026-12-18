@@ -1,21 +1,21 @@
-# Plan: Data-driven visuals (a visual data set, tile looks built at runtime, transitions, marks)
+# Plan: Data-driven visuals (a visual data set, tile looks built at runtime, previews, transitions, marks)
 
-Status: **steps 1 and 2 done (2026-12-18); step 3 needs the goo plan's step 2 first.** Decisions taken with the user
-(2026-12-17 and 2026-12-18). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The
-Wondrous Goo plan (`docs/claude/wondrous-goo-plan.md`) is its first consumer: its step 5 (the goo's look) waits for
-steps 3–5 here.
+Status: **steps 1 and 2 done (2026-12-18); next is step 3 (previews).** Decisions taken with the user (2026-12-17 and
+2026-12-18). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The Wondrous Goo plan
+(`docs/claude/wondrous-goo-plan.md`) is its first consumer: its step 5 (the goo's look) waits for steps 3–6 here.
 
 ## Goal
 
 What the game draws becomes data: sprites and icons, tile looks (terrain, fog, foundations, map overlays, and patches
-drawn on the tiles an entity covers), transitions (appearing, growing, disappearing) and marks a behaviour puts on its
-entity, in a visual data set apart from the rules and keyed by content ids. Each kind of look is code once (.NET and
-Godot); content using an existing kind is data and images only, the way new rules content of an existing type is data
-only today (CLAUDE.md, rule 6). A new kind still needs code, as a new effect type does.
+drawn on the tiles an entity covers), transitions (appearing, growing, disappearing), marks a behaviour puts on its
+entity and previews of what an ability will do, in a visual data set apart from the rules and keyed by content ids.
+Each kind of look is code once (.NET and Godot); content using an existing kind is data and images only, the way new
+rules content of an existing type is data only today (CLAUDE.md, rule 6). A new kind still needs code, as a new effect
+type does.
 
 Done when every sprite, icon and map tile the game draws comes from the visual data set, the rules data holds nothing
 visual, the engine builds the map's tile set from images with no hard-coded tile indices left, and patches,
-transitions, marks and outlines exist, so the Wondrous Goo can be drawn by data alone.
+transitions, marks and previews exist, so the Wondrous Goo can be drawn by data alone.
 
 ## Where things stand
 
@@ -28,11 +28,11 @@ transitions, marks and outlines exist, so the Wondrous Goo can be drawn by data 
   shaders are resources in `app/shared/shaders` (the entities' one has the outline and a tint).
   `StructureFoundation` (a terrain-connected `TileMapLayer` per structure) is the closest thing to a patch.
 
-## Decisions (the user, 2026-12-17; 7–10: 2026-12-18)
+## Decisions (the user, 2026-12-17; 7–11: 2026-12-18)
 
-1. **A separate plan** from the Wondrous Goo's; the goo's look waits for this plan's patches, transitions, marks and
-   outlines (steps 3–5) and is data on them.
-2. **First version:** the goo's needs (patches from tileable images, transitions, marks, outlines), the existing
+1. **A separate plan** from the Wondrous Goo's; the goo's look waits for this plan's previews, patches,
+   transitions and marks (steps 3–6) and is data on them.
+2. **First version:** the goo's needs (patches from tileable images, transitions, marks, previews), the existing
    sprites and icons moved into the visual data set, and the terrain (with the fog and foundations) off hard-coded
    tiles. Sprite-sheet animations come later.
 3. **Its own project, under `data/`:** it is data too, so the project lives in `data/visual/` and generates
@@ -50,6 +50,10 @@ transitions, marks and outlines exist, so the Wondrous Goo can be drawn by data 
    different way, e.g. in 3D. If not, it belongs to the visual data. So the high-ground offsets move too.
 10. **The scope stays as it is:** today's entities get no transitions, and combining several marks on one unit comes
     later.
+11. **Previews are data**, like the ability previews of StarCraft 2: an ability's data says what is drawn at the mouse
+    while aiming it, in as many layers as wanted (e.g. one outline for the tile, another for the 3×3 around it). They
+    are visual data (decision 9's test: without them the rules are the same). Not derived from the rules, which would
+    give no control over what is shown. They replace the outlines planned before.
 
 ## Design
 
@@ -78,6 +82,7 @@ transitions, marks and outlines exist, so the Wondrous Goo can be drawn by data 
   - **Patch:** an entity drawn as a tile look on the tiles it covers (design 3).
   - **Transition:** how a look appears, resizes and disappears (design 4).
   - **Mark:** what a behaviour shows on its entity while it lasts (design 5).
+  - **Preview:** what an ability shows while it is aimed, or a behaviour around its entity while it lasts (design 7).
   - **High-ground heights:** how far up entities are drawn on each level of a behaviour's high ground, in the order
     of the rules data's levels.
 - The rules data loses the seven visual fields: `IDisplayable` keeps the display name and description (rules text), and
@@ -116,15 +121,12 @@ Done as designed, described in data-pipeline.md "Tile images". Learned on the wa
   once when a newer change comes (fast replays); doesn't run while a save loads; and a disappearing look plays on a
   detached copy, since the entity's node goes with the entity.
 
-### 5. Marks and outlines
+### 5. Marks
 
 - **Mark** (keyed by `BehaviourId`): while the behaviour lasts, its entity shows a tint (colour and strength, through
   the entity shader's tint, composed with the placement tint) and/or an overlay sprite above or below the entity's
   sprite, at an anchor. The behaviour's view node plays it. Of several marks on one entity the latest shows; combining
   them comes later (decision 10).
-- **Outline:** a tile look drawn on an area in the overlay layer. The engine asks the core for the area (e.g. where a
-  doodad will grow to; a target preview's area) and draws the look the data names (e.g. the goo's look names its
-  upcoming-area outline).
 
 ### 6. Room for Godot scenes (considered, not built)
 
@@ -148,6 +150,42 @@ A look whose animation is made in the Godot editor (bones, particles, several sp
 - It ties that look to Godot, which is fine in the visual data (another engine would bring its own visual set). Scene
   paths only ever come from the game's own `visual.json`, never from a player or a save.
 
+### 7. Previews
+
+A preview is a list of layers, each an **area** and the **tile look** drawn on it. For the goo (names not final):
+
+```json
+{ "id": "ability-shaman-wondrous-goo",
+  "preview": [
+    { "area": { "$type": "EntityArea", "entity": "doodad-shaman-wondrous-goo" }, "look": "preview-strong" },
+    { "area": { "$type": "EntityArea", "entity": "doodad-shaman-wondrous-goo",
+                "with": "behaviour-shaman-wondrous-goo-feature-buff" }, "look": "preview-faint" } ] },
+{ "id": "behaviour-shaman-wondrous-goo-feature-wait",
+  "preview": [
+    { "area": { "$type": "EntityArea", "entity": "doodad-shaman-wondrous-goo",
+                "with": "behaviour-shaman-wondrous-goo-feature-buff" }, "look": "preview-faint" } ] }
+```
+
+- **Where it is shown:**
+  - **Ability** (keyed by `AbilityId`): around the hovered tile while the local player aims the ability, only to them.
+  - **Behaviour** (keyed by `BehaviourId`): around its entity while the behaviour lasts, to everyone who sees the
+    entity. The goo's growth is the preview of its waiting behaviour, so it goes when the waiting ends.
+- **Areas, each kind its code once:**
+  - **Fixed shape:** drawn freely, with no connection to the rules.
+  - **Entity area:** the size of an entity in the rules data, optionally with the size changes of a named behaviour.
+  - **Search area:** where a named search effect looks. It can also highlight the entities the search would find
+    there, so who is affected comes from the rules' own shape and filters, never from the preview.
+- **References instead of copied numbers:** a layer that shows something of the rules names the rules object, so
+  another radius or growth size changes the preview with it. What is shown stays a choice in data: a new stage of
+  growth shows once a layer names it.
+- **Who decides what:** the visual data only names ids. The engine asks the core for the area and the entities found
+  (the same code the rules use: `Doodad.AreaAround`, the search's targets), so the core still doesn't know visuals. What
+  an ability hits is only ever defined in the rules data.
+- **Nothing about the goo in code:** until this step nothing shows where a goo will spread (a first version in code,
+  which only knew one combination of definitions, was taken out again).
+- **Tests** (pure .NET): every id a preview names exists and fits its area kind (a search effect; a behaviour that
+  changes the size), and every look exists. The core's answers for the areas are unit tested.
+
 ## Steps (one PR each)
 
 1. **Done. The visual data set, with the existing sprites, icons and high-ground heights.** Design 1: the project, the
@@ -165,23 +203,31 @@ A look whose animation is made in the Godot editor (bones, particles, several sp
    every terrain (grass, celestium, marsh, mountains, scraps) shows its edges and its variety as before, the rare grass
    tiles still rare; the fog's edges; foundations in the flattened view (walkable ones too); the movement, path and
    attack overlays (normal and melee, hovering), also on high ground.
-3. **Patches.** Design 3: the patch kind, a layer per entity, reveal, redrawing on resize, the default patch for
-   doodads. Needs the goo plan's step 2 (doodads in the core). *Verify in game* (once the goo plan's step 4 put the
-   goo in play): the goo drawn as the default patch, growing to 3×3, seen through the fog like a unit, two goos
-   overlapping.
-4. **Transitions.** Design 4: the kinds, the radial reveal shader, the rules for every transition. The Godot smoke
+3. **Previews.** Design 7: the preview object on abilities and behaviours, the three area kinds, two plain outline
+   looks as placeholders (images in the standard layout), the goo's preview as data. Needs the goo plan's step 4 (the
+   goo in play). *Verify in game:* aiming the goo shows its tile and the 3×3 around it following the mouse, cut at the
+   map's edge; once it landed, its coming 3×3 shows on both clients until it grows; changing only the growth's size or
+   a layer in data changes what is shown.
+4. **Patches.** Design 3: the patch kind, a layer per entity, reveal, redrawing on resize, the default patch for
+   doodads. *Verify in game:* the goo drawn as the default patch, growing to 3×3, seen through the fog like a unit, two
+   goos overlapping.
+5. **Transitions.** Design 4: the kinds, the radial reveal shader, the rules for every transition. The Godot smoke
    test stays clean, also through live delivery. *Verify in game:* a patch given transitions (the goo's placeholder)
    appearing, growing and draining at each animation speed setting; a loaded save shows the final states without
    animating; units and structures appear and go as before.
-5. **Marks and outlines.** Design 5. Needs the goo plan's step 4 (the area a doodad will grow to). *Verify in game:*
-   a behaviour's mark on its unit while it lasts and gone after (the goo's contamination once its look is data, or
-   any behaviour given a mark for the review), and an outline (the 3×3 a fresh goo will spread to).
-6. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (visual-identity.md:
+6. **Marks.** Design 5. *Verify in game:* a behaviour's mark on its unit while it lasts and gone after (the goo's
+   contamination once its look is data, or any behaviour given a mark for the review).
+7. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (visual-identity.md:
    the pipeline from concept art to images and looks, the edge layout, how to add a look; data-pipeline.md;
    architecture.md with design 6; testing.md; CLAUDE.md), delete this plan and its references, trim the context files.
 
-Steps go in this order (decision 6). Step 3 also needs the goo plan's step 2, and step 5 its step 4; the goo plan's
-step 5 needs steps 3–5.
+Steps go in this order (decision 6; previews come first of the rest, since they only need step 2's tile looks). The goo
+plan's step 5 needs steps 3–6.
+
+## Open question (for step 3)
+
+1. Does an ability's preview stay on its target once the ability is given, until it executes (a thrown goo lands only
+   when the Shaman's action ends)? Suggested: yes, for its player only.
 
 ## Settled question
 
@@ -190,6 +236,7 @@ step 5 needs steps 3–5.
 
 ## Later (not in this plan)
 
+- More preview layers: a line from the caster to the target, another look for a tile the ability refuses.
 - Looks shown by Godot scenes (design 6).
 - Sprite-sheet animations per state (idle, moving, attacking, hit, dying, being built), and the focused tile's.
 - Transitions for today's entities; combining several marks on one entity.

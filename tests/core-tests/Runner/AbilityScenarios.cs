@@ -185,8 +185,6 @@ public class AbilityScenarios
             seen.PrimaryPosition.Should().Be(Middle);
             seen.Lifecycle.IsCompleted.Should().BeTrue();
             seen.Behaviours.Select(behaviour => behaviour.Blueprint.Id).Should().Equal(PuddleSettling);
-            seen.GetUpcomingArea(peer.Game.Content).Should()
-                .Be(new Area(Middle - Vector2Int.One, Vector2Int.One * 3), "it will grow around its centre");
             Ground(peer, Middle).GetDoodads().Should().Equal(seen);
             Ground(peer, Middle).IsOccupied().Should().BeFalse("it only covers the tile");
         }
@@ -201,7 +199,6 @@ public class AbilityScenarios
         foreach (var peer in session.Peers)
             Play.EntityOf<Doodad>(peer, A, Puddle).Behaviours.Select(behaviour => behaviour.Blueprint.Id).Should()
                 .Equal([PuddleSettled], "its wait ended with the action phase");
-        Play.EntityOf<Doodad>(peerA, A, Puddle).GetUpcomingArea(peerA.Game.Content).Should().BeNull("it has grown");
 
         Play.Turn(session);
         foreach (var peer in session.Peers)

@@ -1,11 +1,9 @@
-using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using LowAgeCommon;
 using Area = LowAgeCommon.Area;
 
 /// <summary>
-/// The view of a core <see cref="Core.Doodad"/>: the tiles it covers, tinted, and fainter those it will grow to.
+/// The view of a core <see cref="Core.Doodad"/>: the tiles it covers, tinted.
 /// </summary>
 public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doodad>
 {
@@ -28,9 +26,6 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
     }
 
     [Export] public Color TileColor { get; set; } = new(0.6f, 0.8f, 0.35f, 0.5f);
-    [Export] public Color UpcomingTileColor { get; set; } = new(0.6f, 0.8f, 0.35f, 0.2f);
-
-    private Core.Doodad Doodad => (Core.Doodad)Entity;
 
     public void SetBlueprint(Data.Doodad blueprint)
     {
@@ -50,26 +45,17 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
 
     public override void _Draw()
     {
-        var covered = new Area(EntityPrimaryPosition, EntitySize).ToList();
-        DrawTiles(covered, TileColor);
-
-        if (Doodad.GetUpcomingArea(ContentData.Instance.Blueprint) is { } upcoming)
-            DrawTiles(upcoming.ToList().Except(covered), UpcomingTileColor);
-    }
-
-    private void DrawTiles(IEnumerable<Vector2Int> positions, Color color)
-    {
         const float halfWidth = Constants.TileWidth / 2f;
         const float halfHeight = Constants.TileHeight / 2f;
 
-        foreach (var position in positions.Select(position => position - EntityPrimaryPosition))
+        foreach (var position in new Area(Vector2Int.Zero, EntitySize).ToList())
         {
             var centre = new Vector2((position.X - position.Y) * halfWidth, (position.X + position.Y) * halfHeight);
             DrawColoredPolygon(
             [
                 centre + new Vector2(0, -halfHeight), centre + new Vector2(halfWidth, 0),
                 centre + new Vector2(0, halfHeight), centre + new Vector2(-halfWidth, 0)
-            ], color);
+            ], TileColor);
         }
     }
 }

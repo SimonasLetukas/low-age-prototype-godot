@@ -23,9 +23,7 @@ health bars and views). Structures can be multi-tile and rotatable. The core `En
 doodad covers the low ground tiles at its positions without occupying them (`Tile.GetDoodads`, apart from the
 occupants; the pathfinding doesn't know it), so it blocks no moving, standing, placing or targeting, and no attack or
 ability can target it. Searches find doodads (their filters decide). It is seen like a unit: by its player always, by
-others while one of its tiles is visible to them. `DoodadNode` draws its tiles tinted, and fainter those it will grow
-to (`GetUpcomingArea`: a stopgap that only knows one combination, a `Wait` whose next behaviour is a `Buff` with an
-initial `SizeModification`; growth defined any other way isn't shown). Of the data's fields these work:
+others while one of its tiles is visible to them. `DoodadNode` draws its tiles tinted. Of the data's fields these work:
 - **Stacking** (`OnlyOneCanExist`, `AlliesCanStack`), checked when one is created. Growing over another is fine.
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
 - **Collision effect** (`OnCollisionEffect`, a search around the doodad; `CollisionFilters` decide whom it affects), run
