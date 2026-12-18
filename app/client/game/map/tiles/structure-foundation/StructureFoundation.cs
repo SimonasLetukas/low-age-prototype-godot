@@ -34,7 +34,7 @@ public partial class StructureFoundation : TileMapLayer
             WalkableFoundationTerrainIndex,
             false);
         
-        if (structure is { FlattenedSprite: not null, FlattenedCenterOffset: not null })
+        if (structure.HasFlattenedLook)
         {
             return;
         }

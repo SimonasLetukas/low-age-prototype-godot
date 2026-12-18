@@ -10,7 +10,7 @@ using Research = LowAgeCore.Research;
 public class ResearchTests
 {
     private static readonly Data.ResearchDefinition Definition = new(new ResearchId("test-poisoned-slits"),
-        "Poisoned Slits", "", FactionId.Revelators, "");
+        "Poisoned Slits", "", FactionId.Revelators);
     private static readonly ResearchId Slits = Definition.Id;
     private static readonly Blueprint Content = new TestContent().With(Definition).Build();
 
@@ -24,7 +24,7 @@ public class ResearchTests
             Guid.NewGuid());
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);
-        return new Research(new Data.Research(new AbilityId("test-research"), "Test", "", "",
+        return new Research(new Data.Research(new AbilityId("test-research"), "Test", "",
             [new Selection<ResearchId>(Slits, cost: [new Payment(ResourceId.Scraps, 2)])]), _resources)
         {
             Owner = owner,

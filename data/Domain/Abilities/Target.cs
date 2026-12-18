@@ -7,7 +7,6 @@
             TurnPhase turnPhase,
             string displayName,
             string description,
-            string sprite,
             IShape targetArea,
             IList<EffectId> effects,
             bool? loops = null,
@@ -25,7 +24,6 @@
                 loops ?? false,
                 displayName,
                 description,
-                sprite,
                 cooldown,
                 cost)
         {

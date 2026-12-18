@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Build and test The Low Age after a change — regenerate data.json if data/ changed, build the game, run pure .NET tests, run Godot-hosted tests when relevant, and report results honestly. Use before saying a feature or fix is done.
+description: Build and test The Low Age after a change — regenerate data.json and visual.json if data/ changed, build the game, run pure .NET tests, run Godot-hosted tests when relevant, and report results honestly. Use before saying a feature or fix is done.
 ---
 
 # Verify a change
@@ -9,7 +9,7 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
 Run commands that may take over 2 minutes in the background.
 
 1. If anything under `data/` changed: `dotnet run --project data/generator/LowAgeDataGenerator.csproj`, then
-   `git diff --stat data/data.json` (a diff only when content changed).
+   `git diff --stat data/data.json data/visual.json` (a diff only when content or visuals changed).
 2. Build the game: `dotnet build LowAge.csproj -nologo -v q` → `0 Error(s)`. Don't chase pre-existing warnings; add
    none in touched code.
 3. Pure .NET tests: `dotnet test tests/core-tests/LowAgeCoreTests.csproj -nologo` (about 3 minutes, most of it the

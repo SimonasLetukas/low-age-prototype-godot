@@ -193,7 +193,8 @@ Decided (by the user):
 
 ## Typical "add content" outcomes
 
-1. New unit/structure/ability using only implemented types → **data-only change** (+ regenerate `data.json`, sprites).
+1. New unit/structure/ability using only implemented types → **data-only change** (+ its visuals in
+   `data/visual/`, images, regenerate).
 2. Needs a new flag/condition/event/filter → data + handler `switch` case.
 3. Needs a not-yet-implemented effect/behaviour/ability type → new runtime class + `switch` registration (+ UI if it
    has a button/selection) + possibly a new game event.

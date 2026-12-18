@@ -5,7 +5,7 @@ namespace LowAgeTests.Core;
 public class ResearchStateTests
 {
     private static readonly Data.ResearchDefinition Definition = new(new ResearchId("test-research"), "", "",
-        FactionId.Revelators, "");
+        FactionId.Revelators);
 
     private readonly ResearchState _sut = new(new TestContent().With(Definition).Build(),
         [CoreTestData.Revelators, CoreTestData.Uee]);

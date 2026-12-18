@@ -4,8 +4,6 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Serialization;
 
-const string fileName = "data.json";
-
 var resources = ResourcesCollection.Get();
 var factions = FactionsCollection.Get();
 var researches = ResearchesCollection.Get();
@@ -51,9 +49,15 @@ var jsonSettings = new JsonSerializerSettings
 jsonSettings.Converters.Add(new StringEnumConverter());
 var outputJson = JsonConvert.SerializeObject(outputObject, jsonSettings);
 
-var path = Path.Combine(FindRepositoryRoot(), "data", fileName);
-File.WriteAllText(path, outputJson);
-Console.WriteLine($"Written {path}");
+Write("data.json", outputJson);
+Write("visual.json", VisualBlueprint.FromCollections().ToJson());
+
+static void Write(string fileName, string json)
+{
+    var path = Path.Combine(FindRepositoryRoot(), "data", fileName);
+    File.WriteAllText(path, json);
+    Console.WriteLine($"Written {path}");
+}
 
 // The generator can run from any build output folder; the repository root is where LowAge.sln is.
 static string FindRepositoryRoot()

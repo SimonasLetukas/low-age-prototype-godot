@@ -23,7 +23,7 @@ public class BehaviourRulesTests
     ]);
 
     private static InterceptDamage Interceptor(int interceptions, Amount? dealtInstead = null,
-        DamageType? typeInstead = null) => new(new Data.InterceptDamage(Id, "", "", "", EndsAt.Death,
+        DamageType? typeInstead = null) => new(new Data.InterceptDamage(Id, "", "", EndsAt.Death,
         numberOfInterceptions: interceptions, interceptedDamageTypes: [DamageType.Melee],
         amountDealtInstead: dealtInstead, damageTypeDealtInstead: typeInstead));
 
@@ -62,7 +62,7 @@ public class BehaviourRulesTests
     public void Buff_ShouldApplyAndRestoreTemporaryModifications_AndApplyFinalOnesPermanently()
     {
         var stats = Soldier();
-        var sut = new Buff(new Data.Buff(Id, "", "", "",
+        var sut = new Buff(new Data.Buff(Id, "", "",
             initialModifications: [new StatModification(Change.AddMax, 2, StatType.Vision)],
             finalModifications: [new AttackModification(Change.AddMax, 1, AttackType.Ranged,
                 AttackAttribute.MaxDistance)],
@@ -83,7 +83,7 @@ public class BehaviourRulesTests
     [Fact]
     public void Buff_ShouldDoNothing_WithoutStats()
     {
-        var sut = new Buff(new Data.Buff(Id, "", "", "",
+        var sut = new Buff(new Data.Buff(Id, "", "",
             initialModifications: [new StatModification(Change.AddMax, 2, StatType.Vision)]));
 
         sut.Invoking(b => b.ApplyInitialModifications(null)).Should().NotThrow();
@@ -94,7 +94,7 @@ public class BehaviourRulesTests
     {
         var economy = new ActionEconomy();
         var before = (economy.Config.MaxMeleeAttackActions, economy.Config.MaxRangedAttackActions);
-        var sut = new ExtraAttack(new Data.ExtraAttack(Id, "", "", "", [AttackType.Ranged]));
+        var sut = new ExtraAttack(new Data.ExtraAttack(Id, "", "", [AttackType.Ranged]));
 
         sut.GrantTo(economy);
         economy.Config.MaxRangedAttackActions.Should().Be(before.MaxRangedAttackActions + 1);
@@ -107,7 +107,7 @@ public class BehaviourRulesTests
     [Fact]
     public void Income_ShouldCreateAProviderFromItsBlueprint()
     {
-        var sut = new Income(new Data.Income(Id, "", "", "", [new ResourceModification(3, ResourceId.Scraps)],
+        var sut = new Income(new Data.Income(Id, "", "", [new ResourceModification(3, ResourceId.Scraps)],
             diminishingReturn: 2, cost: [new Payment(ResourceId.Celestium, 1)]));
         var providerId = Guid.NewGuid();
         var entityId = Guid.NewGuid();

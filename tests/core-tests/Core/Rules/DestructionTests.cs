@@ -15,7 +15,7 @@ public class DestructionTests : GameTestBed
     {
         var owner = PlacedUnit(CoreTestData.Uee);
         var extraAttack = new LowAgeCore.ExtraAttack(new Data.ExtraAttack(new BehaviourId("test-extra-attack"), "", 
-            "", "", [AttackType.Ranged]));
+            "", [AttackType.Ranged]));
         var rangedActions = owner.ActionEconomy.Config.MaxRangedAttackActions;
         owner.ApplyBehaviour(extraAttack, null, false);
         var origin = Sut.Map!.Grid.GetTile(Vector2Int.Zero, false)!;
@@ -37,7 +37,7 @@ public class DestructionTests : GameTestBed
         structure.ForceCandidate(new Vector2Int(1, 1), 1);
         structure.TryPlace();
         structure.ApplyBehaviour(new LowAgeCore.HighGround(new Data.HighGround(new BehaviourId("test-high-ground"), 
-            "", "", "", [new HighGroundArea(new Area(Vector2Int.Zero, Vector2Int.One), new Vector2Int(0, 5))])), 
+            "", "", [new Area(Vector2Int.Zero, Vector2Int.One)])), 
             null, false);
         var highGroundTile = Sut.Map!.Grid.GetTile(new Vector2Int(1, 1), true);
         highGroundTile.Should().NotBeNull();

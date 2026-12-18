@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
+using LowAgeVisualData;
 using MultipurposePathfinding;
 using Area = LowAgeCommon.Area;
 
@@ -58,7 +59,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         _providingHighGroundHeightByLocalEntityPosition.ToDictionary(pair => pair.Key + EntityPrimaryPosition, 
             pair => pair.Value);
     public string DisplayName { get; private set; } = null!;
-    public string? SpriteLocation => Blueprint.Sprite;
+    public string? SpriteLocation => Visual.Look.Image;
     public bool CanBePlaced => Lifecycle.CanBePlaced;
     public bool HasCost => Lifecycle.HasCost;
     /// <summary>The view of the core entity's build progress (none once completed or without a cost).</summary>
@@ -82,6 +83,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public string CurrentStateName => EntityState.ToString();
     public IReadOnlyList<EntityModificationFlag> CurrentModificationFlags => Entity.ModificationFlags.ToList();
     
+    protected EntityVisual Visual { get; private set; } = null!;
+
     protected IList<Tiles.TileInstance> CurrentTileDuringMovement = [];
 
     private Data.Entity Blueprint { get; set; } = null!;
@@ -127,6 +130,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public void SetBlueprint(Data.Entity blueprint)
     {
         Blueprint = blueprint;
+        Visual = VisualData.Instance.Of(blueprint.Id);
         CoreViews.Register(Entity, this);
         Entity.Destroyed += OnEntityDestroyed;
         Entity.Completed += OnEntityCompleted;
@@ -299,12 +303,22 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Renderer.SetIconVisibility(false);
     }
     
-    protected virtual void UpdateSprite() // TODO fuse with UpdateVisuals?
+    protected virtual void UpdateSprite() => Show(Visual.Look); // TODO fuse with UpdateVisuals?
+
+    protected void Show(Look look, bool isAnchorFlipped = false)
     {
-        if (Blueprint.Sprite != null)
-            Renderer.SetSpriteTexture(Blueprint.Sprite);
-        
-        AdjustSpriteOffset();
+        switch (look)
+        {
+            case Sprite sprite:
+                Renderer.SetSpriteTexture(sprite.Image);
+                var anchor = sprite.Anchor.ToGodotVector2();
+                Renderer.UpdateSpriteOffset(EntitySize, isAnchorFlipped 
+                    ? new Vector2(Renderer.SpriteSize.X - anchor.X, anchor.Y) 
+                    : anchor);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(look), look, "An entity can't be drawn with this look.");
+        }
     }
 
     protected void SetPlacementValidityColor(bool to) 
@@ -313,14 +327,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     protected void SetTint(bool to) => Renderer.SetTintAmount(to ? 1 : 0);
 
     protected void SetTransparency(bool to) => Renderer.SetAlphaAmount(to ? 0.5f : 1);
-
-    protected void AdjustSpriteOffset(Vector2? centerOffset = null)
-    {
-        if (centerOffset is null)
-            centerOffset = Blueprint.CenterOffset.ToGodotVector2();
-        
-        Renderer.UpdateSpriteOffset(EntitySize, (Vector2)centerOffset);
-    }
 
     protected virtual void OnPhaseStarted(int turn, TurnPhase phase) { }
     
@@ -379,8 +385,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         if (isAdded is false || provider.Owner.Equals(Entity) is false)
             return;
 
-        foreach (var pair in provider.FlattenedLocalPositions) 
-            _providingHighGroundHeightByLocalEntityPosition[pair.Key] = pair.Value;
+        foreach (var (position, level) in provider.LevelByLocalPosition) 
+            _providingHighGroundHeightByLocalEntityPosition[position] = 
+                VisualData.Instance.GetHighGroundHeight(provider.Blueprint.Id, level);
     }
 
     public override bool Equals(object? obj) => NodeFromBlueprint.Equals(this, obj);

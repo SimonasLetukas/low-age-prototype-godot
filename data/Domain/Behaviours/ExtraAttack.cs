@@ -6,7 +6,6 @@
             BehaviourId id,
             string displayName, 
             string description,
-            string sprite,
             IList<AttackType> attackTypes,
             EndsAt? endsAt = null,
             bool canStack = false) 
@@ -14,7 +13,6 @@
                 id, 
                 displayName, 
                 description, 
-                sprite,
                 endsAt ?? EndsAt.Death,
                 Alignment.Positive,
                 canStack)

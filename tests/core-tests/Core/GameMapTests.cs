@@ -65,7 +65,7 @@ public class GameMapTests
             TestBlueprints.Structure(size: new Vector2Int(2, 2)),
             CoreTestData.Uee, Guid.NewGuid()) { PrimaryPosition = new Vector2Int(1, 1) };
         var highGround = new LowAgeCore.HighGround(new Data.HighGround(new BehaviourId("test-high-ground"), "", "",
-            "", [new HighGroundArea(new Area(Vector2Int.Zero, Vector2Int.One), new Vector2Int(0, 5))]));
+            [new Area(Vector2Int.Zero, Vector2Int.One)]));
         structure.ApplyBehaviour(highGround, null, false);
         var updates = new List<bool>();
         _sut.HighGroundUpdated += (_, added) => updates.Add(added);

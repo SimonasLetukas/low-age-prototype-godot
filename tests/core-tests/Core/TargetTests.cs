@@ -67,7 +67,7 @@ public class TargetTests
     {
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);
-        return new Target(new Data.Target(new AbilityId("test-target"), TurnPhase.Planning, "Test", "", "",
+        return new Target(new Data.Target(new AbilityId("test-target"), TurnPhase.Planning, "Test", "",
             new Circle(range), [firstEffect ?? Hit]), _resources)
         {
             Owner = owner,

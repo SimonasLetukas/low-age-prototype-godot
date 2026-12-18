@@ -12,12 +12,7 @@
       "negativeIncomeEffects": [],
       "negativeIncomeDescription": "",
       "effectAmountMultipliedByResourceAmount": false,
-      "value": 1,
-      "sprite": "res://assets/sprites/resources/scraps indexed.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "value": 1
     },
     {
       "id": "resource-celestium",
@@ -31,12 +26,7 @@
       "negativeIncomeEffects": [],
       "negativeIncomeDescription": "",
       "effectAmountMultipliedByResourceAmount": false,
-      "value": 1,
-      "sprite": "res://assets/sprites/resources/celestium indexed.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "value": 1
     },
     {
       "id": "resource-population",
@@ -52,12 +42,7 @@
       ],
       "negativeIncomeDescription": "Caution, there are more units than the supported population.",
       "effectAmountMultipliedByResourceAmount": false,
-      "value": 1,
-      "sprite": "res://assets/sprites/resources/population indexed.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "value": 1
     },
     {
       "id": "resource-weapon-storage",
@@ -71,12 +56,7 @@
       "negativeIncomeEffects": [],
       "negativeIncomeDescription": "",
       "effectAmountMultipliedByResourceAmount": false,
-      "value": 1,
-      "sprite": "res://assets/sprites/resources/weapon all indexed.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "value": 1
     },
     {
       "id": "resource-melee-weapon",
@@ -90,12 +70,7 @@
       "negativeIncomeEffects": [],
       "negativeIncomeDescription": "",
       "effectAmountMultipliedByResourceAmount": false,
-      "value": 1,
-      "sprite": "res://assets/sprites/resources/weapon melee indexed.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "value": 1
     },
     {
       "id": "resource-ranged-weapon",
@@ -109,12 +84,7 @@
       "negativeIncomeEffects": [],
       "negativeIncomeDescription": "",
       "effectAmountMultipliedByResourceAmount": false,
-      "value": 2,
-      "sprite": "res://assets/sprites/resources/weapon ranged indexed.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "value": 2
     },
     {
       "id": "resource-special-weapon",
@@ -128,12 +98,7 @@
       "negativeIncomeEffects": [],
       "negativeIncomeDescription": "",
       "effectAmountMultipliedByResourceAmount": false,
-      "value": 3,
-      "sprite": "res://assets/sprites/resources/weapon special indexed.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "value": 3
     },
     {
       "id": "resource-faith",
@@ -149,12 +114,7 @@
       "negativeIncomeEffects": [],
       "negativeIncomeDescription": "",
       "effectAmountMultipliedByResourceAmount": true,
-      "value": 1,
-      "sprite": "res://assets/sprites/resources/faith indexed.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "value": 1
     }
   ],
   "factions": [
@@ -218,155 +178,85 @@
       "id": "research-revelators-poisoned-slits",
       "displayName": "Poisoned Slits",
       "description": "Unlocks Cripple ability for Quickdraw.",
-      "faction": "faction-revelators",
-      "sprite": "res://assets/icons/icon_ability_cripple.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-revelators"
     },
     {
       "id": "research-revelators-radioactive-chyme",
       "displayName": "Radioactive Chyme",
       "description": "Unlocks Disease ability for Gorger.",
-      "faction": "faction-revelators",
-      "sprite": "res://assets/icons/icon_ability_disease.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-revelators"
     },
     {
       "id": "research-revelators-spiked-rope",
       "displayName": "Spiked Rope",
       "description": "Unlocks Infiltration ability for Camou.",
-      "faction": "faction-revelators",
-      "sprite": "res://assets/icons/icon_ability_climb.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-revelators"
     },
     {
       "id": "research-revelators-questionable-cargo",
       "displayName": "Questionable Cargo",
       "description": "Unlocks Phantom Menace ability for Pyre.",
-      "faction": "faction-revelators",
-      "sprite": "res://assets/icons/icon_ability_phantom_menace.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-revelators"
     },
     {
       "id": "research-revelators-humanflesh-rations",
       "displayName": "Humanflesh Rations",
       "description": "Unlocks Leap Of Hunger ability for Mummy.",
-      "faction": "faction-revelators",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-revelators"
     },
     {
       "id": "research-revelators-adaptive-digestion",
       "displayName": "Adaptive Digestion",
       "description": "Unlocks Corrosive Spit ability for Roach.",
-      "faction": "faction-revelators",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-revelators"
     },
     {
       "id": "research-uee-fusion-core-upgrade",
       "displayName": "Fusion Core Upgrade",
       "description": "Upgrades Battery Core to Fusion Core.",
-      "faction": "faction-uee",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-uee"
     },
     {
       "id": "research-uee-celestium-core-upgrade",
       "displayName": "Celestium Core Upgrade",
       "description": "Upgrades Fusion Core to Celestium Core.",
-      "faction": "faction-uee",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-uee"
     },
     {
       "id": "research-uee-heightened-conductivity",
       "displayName": "Heightened Conductivity",
       "description": "Unlocks Improved Power Grid ability for Power Pole.",
-      "faction": "faction-uee",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-uee"
     },
     {
       "id": "research-uee-hoverboard-reignition",
       "displayName": "Hoverboard Reignition",
       "description": "Unlocks Mount ability for Horrior.",
-      "faction": "faction-uee",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-uee"
     },
     {
       "id": "research-uee-explosive-shrapnel",
       "displayName": "Explosive Shrapnel",
       "description": "Unlocks Piercing Blast ability for Mortar.",
-      "faction": "faction-uee",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-uee"
     },
     {
       "id": "research-uee-md-practice",
       "displayName": "Md Practice",
       "description": "Unlocks Health Kit ability for Hawk.",
-      "faction": "faction-uee",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-uee"
     },
     {
       "id": "research-uee-celestium-coated-materials",
       "displayName": "Celestium Coated Materials",
       "description": "Unlocks Radio Location ability for Radar.",
-      "faction": "faction-uee",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-uee"
     },
     {
       "id": "research-uee-hardened-matrix",
       "displayName": "Hardened Matrix",
       "description": "Unlocks Fortify ability for Vessel.",
-      "faction": "faction-uee",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "faction": "faction-uee"
     }
   ],
   "entities": {
@@ -443,12 +333,7 @@
           "ability-slave-manual-labour"
         ],
         "displayName": "Slave",
-        "description": "The backbone labour force of the Revelators. Slaves build and repair structures, working together to speed up construction. They can also extract Scraps from nearby Huts through manual labour.",
-        "sprite": "res://assets/sprites/units/revs/slave indexed 1x1.png",
-        "centerOffset": {
-          "x": 3,
-          "y": 14
-        }
+        "description": "The backbone labour force of the Revelators. Slaves build and repair structures, working together to speed up construction. They can also extract Scraps from nearby Huts through manual labour."
       },
       {
         "id": "unit-leader",
@@ -521,12 +406,7 @@
           "ability-leader-one-for-all"
         ],
         "displayName": "Leader",
-        "description": "",
-        "sprite": "res://assets/sprites/units/revs/leader indexed 1x1.png",
-        "centerOffset": {
-          "x": 10,
-          "y": 19
-        }
+        "description": ""
       },
       {
         "id": "unit-quickdraw",
@@ -612,12 +492,7 @@
           "ability-quickdraw-cripple"
         ],
         "displayName": "Quickdraw",
-        "description": "A versatile ranged fighter. Quickdraws can fire twice and excel at stopping fast-moving Light enemies. Their attacks can be upgraded to cripple targets for a short duration.",
-        "sprite": "res://assets/sprites/units/revs/quickdraw indexed 1x1.png",
-        "centerOffset": {
-          "x": 4,
-          "y": 17
-        }
+        "description": "A versatile ranged fighter. Quickdraws can fire twice and excel at stopping fast-moving Light enemies. Their attacks can be upgraded to cripple targets for a short duration."
       },
       {
         "id": "unit-gorger",
@@ -691,12 +566,7 @@
           "ability-gorger-disease"
         ],
         "displayName": "Gorger",
-        "description": "A volatile suicide unit. Gorgers detonate to deal area damage to all nearby units and are most effective against biological targets. Their explosions can be upgraded to spread disease, which then continues to spread on its own.",
-        "sprite": "res://assets/sprites/units/revs/gorger indexed 1x1.png",
-        "centerOffset": {
-          "x": 8,
-          "y": 15
-        }
+        "description": "A volatile suicide unit. Gorgers detonate to deal area damage to all nearby units and are most effective against biological targets. Their explosions can be upgraded to spread disease, which then continues to spread on its own."
       },
       {
         "id": "unit-camou",
@@ -770,12 +640,7 @@
           "ability-camou-infiltration"
         ],
         "displayName": "Camou",
-        "description": "A silent assassin. Camous excel when operating alone, picking off isolated armoured enemies and exploiting weak points in enemy defenses. Their infiltration capabilities can be upgraded to climb walls.",
-        "sprite": "res://assets/sprites/units/revs/camou indexed 1x1.png",
-        "centerOffset": {
-          "x": 3,
-          "y": 17
-        }
+        "description": "A silent assassin. Camous excel when operating alone, picking off isolated armoured enemies and exploiting weak points in enemy defenses. Their infiltration capabilities can be upgraded to climb walls."
       },
       {
         "id": "unit-shaman",
@@ -859,12 +724,7 @@
           "ability-shared-revelators-population-cost"
         ],
         "displayName": "Shaman",
-        "description": "A specialized anti-ranged unit. Shamans contaminate areas that expand over time, reducing enemy vision as well as attack range.",
-        "sprite": "res://assets/sprites/units/revs/shaman indexed 1x1.png",
-        "centerOffset": {
-          "x": 5,
-          "y": 17
-        }
+        "description": "A specialized anti-ranged unit. Shamans contaminate areas that expand over time, reducing enemy vision as well as attack range."
       },
       {
         "id": "unit-pyre",
@@ -948,12 +808,7 @@
           "ability-shared-revelators-population-cost"
         ],
         "displayName": "Pyre",
-        "description": "",
-        "sprite": "res://assets/sprites/units/revs/pyre hauler_part indexed 1x1.png",
-        "centerOffset": {
-          "x": 10,
-          "y": 14
-        }
+        "description": ""
       },
       {
         "id": "unit-big-bad-bull",
@@ -1024,12 +879,7 @@
           "ability-shared-revelators-population-cost"
         ],
         "displayName": "Big Bad Bull",
-        "description": "",
-        "sprite": "res://assets/sprites/units/revs/big bad bull indexed 2x2.png",
-        "centerOffset": {
-          "x": 13,
-          "y": 23
-        }
+        "description": ""
       },
       {
         "id": "unit-mummy",
@@ -1100,12 +950,7 @@
           "ability-shared-revelators-population-cost"
         ],
         "displayName": "Mummy",
-        "description": "",
-        "sprite": "res://assets/sprites/units/revs/mummy indexed 1x1.png",
-        "centerOffset": {
-          "x": 6,
-          "y": 17
-        }
+        "description": ""
       },
       {
         "id": "unit-roach",
@@ -1173,12 +1018,7 @@
         ],
         "abilities": [],
         "displayName": "Roach",
-        "description": "",
-        "sprite": "res://assets/sprites/units/revs/roach indexed 1x1.png",
-        "centerOffset": {
-          "x": 9,
-          "y": 8
-        }
+        "description": ""
       },
       {
         "id": "unit-parasite",
@@ -1249,12 +1089,7 @@
           "ability-shared-revelators-population-cost"
         ],
         "displayName": "Parasite",
-        "description": "",
-        "sprite": "res://assets/sprites/units/revs/parasite indexed 1x1.png",
-        "centerOffset": {
-          "x": 5,
-          "y": 18
-        }
+        "description": ""
       },
       {
         "id": "unit-horrior",
@@ -1331,12 +1166,7 @@
           "ability-shared-unit-in-production"
         ],
         "displayName": "Horrior",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/horrior indexed 1x1.png",
-        "centerOffset": {
-          "x": 4,
-          "y": 16
-        }
+        "description": ""
       },
       {
         "id": "unit-marksman",
@@ -1426,12 +1256,7 @@
           "ability-shared-unit-in-production"
         ],
         "displayName": "Marksman",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/marksman indexed 1x1.png",
-        "centerOffset": {
-          "x": 4,
-          "y": 15
-        }
+        "description": ""
       },
       {
         "id": "unit-surfer",
@@ -1508,12 +1333,7 @@
           "ability-shared-unit-in-production"
         ],
         "displayName": "Surfer",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/surfer indexed 1x1.png",
-        "centerOffset": {
-          "x": 5,
-          "y": 12
-        }
+        "description": ""
       },
       {
         "id": "unit-mortar",
@@ -1603,12 +1423,7 @@
           "ability-shared-unit-in-production"
         ],
         "displayName": "Mortar",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/mortar 0 indexed 1x1.png",
-        "centerOffset": {
-          "x": 4,
-          "y": 21
-        }
+        "description": ""
       },
       {
         "id": "unit-hawk",
@@ -1685,12 +1500,7 @@
           "ability-shared-unit-in-production"
         ],
         "displayName": "Hawk",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/hawk indexed 1x1.png",
-        "centerOffset": {
-          "x": 3,
-          "y": 17
-        }
+        "description": ""
       },
       {
         "id": "unit-engineer",
@@ -1767,12 +1577,7 @@
           "ability-shared-unit-in-production"
         ],
         "displayName": "Engineer",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/engineer indexed 1x1.png",
-        "centerOffset": {
-          "x": 3,
-          "y": 15
-        }
+        "description": ""
       },
       {
         "id": "unit-cannon",
@@ -1848,12 +1653,7 @@
         ],
         "abilities": [],
         "displayName": "Cannon",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/cannon indexed 2x2.png",
-        "centerOffset": {
-          "x": 14,
-          "y": 26
-        }
+        "description": ""
       },
       {
         "id": "unit-ballista",
@@ -1929,12 +1729,7 @@
         ],
         "abilities": [],
         "displayName": "Ballista",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/ballista indexed 2x2.png",
-        "centerOffset": {
-          "x": 12,
-          "y": 8
-        }
+        "description": ""
       },
       {
         "id": "unit-radar",
@@ -1997,12 +1792,7 @@
         ],
         "abilities": [],
         "displayName": "Radar",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/radar indexed 1x1.png",
-        "centerOffset": {
-          "x": 6,
-          "y": 18
-        }
+        "description": ""
       },
       {
         "id": "unit-vessel",
@@ -2079,12 +1869,7 @@
           "ability-shared-unit-in-production"
         ],
         "displayName": "Vessel",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/vessel indexed 2x2.png",
-        "centerOffset": {
-          "x": 12,
-          "y": 20
-        }
+        "description": ""
       },
       {
         "id": "unit-omen",
@@ -2173,12 +1958,7 @@
           "ability-shared-unit-in-production"
         ],
         "displayName": "Omen",
-        "description": "",
-        "sprite": "res://assets/sprites/units/uee/omen indexed 1x1.png",
-        "centerOffset": {
-          "x": 8,
-          "y": 22
-        }
+        "description": ""
       }
     ],
     "structures": [
@@ -2205,16 +1985,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/boss post back indexed 2x3.png",
-        "backSideCenterOffset": {
-          "x": 14,
-          "y": 14
-        },
-        "flattenedSprite": "res://assets/sprites/structures/revs/boss post bottom indexed 2x3.png",
-        "flattenedCenterOffset": {
-          "x": 28,
-          "y": 15
-        },
         "statistics": [
           {
             "$type": "CombatStat",
@@ -2234,12 +2004,7 @@
           "ability-citadel-promote-goons"
         ],
         "displayName": "Citadel",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/revs/boss post front indexed 2x3.png",
-        "centerOffset": {
-          "x": 30,
-          "y": 22
-        }
+        "description": ""
       },
       {
         "id": "structure-hut",
@@ -2264,13 +2029,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/collectors hut indexed 2x2.png",
-        "backSideCenterOffset": {
-          "x": 15,
-          "y": 14
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -2311,12 +2069,7 @@
           "ability-shared-scraps-income"
         ],
         "displayName": "Hut",
-        "description": "Hut brings Scraps income and should be built on top of Scraps resources.",
-        "sprite": "res://assets/sprites/structures/revs/collectors hut indexed 2x2.png",
-        "centerOffset": {
-          "x": 15,
-          "y": 14
-        }
+        "description": "Hut brings Scraps income and should be built on top of Scraps resources."
       },
       {
         "id": "structure-obelisk",
@@ -2341,13 +2094,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/obelisk indexed 2x2 or 1x1.png",
-        "backSideCenterOffset": {
-          "x": 8,
-          "y": 29
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -2388,12 +2134,7 @@
           "ability-shared-celestium-income"
         ],
         "displayName": "Obelisk",
-        "description": "Obelisk provides Celestium income and should be built on top of Celestium resources",
-        "sprite": "res://assets/sprites/structures/revs/obelisk indexed 2x2 or 1x1.png",
-        "centerOffset": {
-          "x": 8,
-          "y": 29
-        }
+        "description": "Obelisk provides Celestium income and should be built on top of Celestium resources"
       },
       {
         "id": "structure-shack",
@@ -2418,13 +2159,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/shack indexed 1x1.png",
-        "backSideCenterOffset": {
-          "x": 7,
-          "y": 11
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -2465,12 +2199,7 @@
           "ability-shack-accommodation"
         ],
         "displayName": "Shack",
-        "description": "Shack houses Population needed for new unit production.",
-        "sprite": "res://assets/sprites/structures/revs/shack indexed 1x1.png",
-        "centerOffset": {
-          "x": 7,
-          "y": 11
-        }
+        "description": "Shack houses Population needed for new unit production."
       },
       {
         "id": "structure-smith",
@@ -2495,13 +2224,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/smith indexed 1x2.png",
-        "backSideCenterOffset": {
-          "x": 12,
-          "y": 10
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -2542,12 +2264,7 @@
           "ability-smith-melee-weapon-production"
         ],
         "displayName": "Smith",
-        "description": "Smith works on Melee Weapon production.",
-        "sprite": "res://assets/sprites/structures/revs/smith indexed 1x2.png",
-        "centerOffset": {
-          "x": 12,
-          "y": 10
-        }
+        "description": "Smith works on Melee Weapon production."
       },
       {
         "id": "structure-fletcher",
@@ -2572,13 +2289,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/fletchery indexed 2x2.png",
-        "backSideCenterOffset": {
-          "x": 15,
-          "y": 14
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -2619,12 +2329,7 @@
           "ability-fletcher-ranged-weapon-production"
         ],
         "displayName": "Fletcher",
-        "description": "Fletcher works on Ranged Weapon production.",
-        "sprite": "res://assets/sprites/structures/revs/fletchery indexed 2x2.png",
-        "centerOffset": {
-          "x": 15,
-          "y": 14
-        }
+        "description": "Fletcher works on Ranged Weapon production."
       },
       {
         "id": "structure-alchemy",
@@ -2649,13 +2354,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/alchemy indexed 2x3.png",
-        "backSideCenterOffset": {
-          "x": 16,
-          "y": 17
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -2696,12 +2394,7 @@
           "ability-alchemy-special-weapon-production"
         ],
         "displayName": "Alchemy",
-        "description": "Alchemy works on Special Weapon production.",
-        "sprite": "res://assets/sprites/structures/revs/alchemy indexed 2x3.png",
-        "centerOffset": {
-          "x": 16,
-          "y": 17
-        }
+        "description": "Alchemy works on Special Weapon production."
       },
       {
         "id": "structure-depot",
@@ -2726,13 +2419,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/depot indexed 2x2.png",
-        "backSideCenterOffset": {
-          "x": 14,
-          "y": 20
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -2773,12 +2459,7 @@
           "ability-depot-weapon-storage"
         ],
         "displayName": "Depot",
-        "description": "Depot provides storage to all Weapons.",
-        "sprite": "res://assets/sprites/structures/revs/depot indexed 2x2.png",
-        "centerOffset": {
-          "x": 14,
-          "y": 20
-        }
+        "description": "Depot provides storage to all Weapons."
       },
       {
         "id": "structure-workshop",
@@ -2803,13 +2484,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/workshop indexed 2x2.png",
-        "backSideCenterOffset": {
-          "x": 11,
-          "y": 18
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -2850,12 +2524,7 @@
           "ability-workshop-research"
         ],
         "displayName": "Workshop",
-        "description": "Workshop can be used to research various upgrades.",
-        "sprite": "res://assets/sprites/structures/revs/workshop indexed 2x2.png",
-        "centerOffset": {
-          "x": 11,
-          "y": 18
-        }
+        "description": "Workshop can be used to research various upgrades."
       },
       {
         "id": "structure-outpost",
@@ -2880,16 +2549,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/outpost indexed 1x1.png",
-        "backSideCenterOffset": {
-          "x": 8,
-          "y": 17
-        },
-        "flattenedSprite": "res://assets/sprites/structures/revs/outpost bottom indexed 1x1.png",
-        "flattenedCenterOffset": {
-          "x": 6,
-          "y": 6
-        },
         "statistics": [
           {
             "$type": "CombatStat",
@@ -2931,12 +2590,7 @@
           "ability-outpost-high-ground"
         ],
         "displayName": "Outpost",
-        "description": "Outpost can be climbed and used as a tower.",
-        "sprite": "res://assets/sprites/structures/revs/outpost indexed 1x1.png",
-        "centerOffset": {
-          "x": 8,
-          "y": 17
-        }
+        "description": "Outpost can be climbed and used as a tower."
       },
       {
         "id": "structure-barricade",
@@ -2961,13 +2615,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/revs/barricade back indexed 2x1.png",
-        "backSideCenterOffset": {
-          "x": 15,
-          "y": 11
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3007,12 +2654,7 @@
           "ability-shared-revelators-building-structure"
         ],
         "displayName": "Barricade",
-        "description": "Barricade helps to defend against ranged attacks and acts as an obstacle for melee units.",
-        "sprite": "res://assets/sprites/structures/revs/barricade front indexed 2x1.png",
-        "centerOffset": {
-          "x": 12,
-          "y": 16
-        }
+        "description": "Barricade helps to defend against ranged attacks and acts as an obstacle for melee units."
       },
       {
         "id": "structure-battery-core",
@@ -3037,13 +2679,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/core low 3 indexed 3x3.png",
-        "backSideCenterOffset": {
-          "x": 19,
-          "y": 10
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3091,12 +2726,7 @@
           "ability-shared-uee-build"
         ],
         "displayName": "Battery Core",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/core low 3 indexed 3x3.png",
-        "centerOffset": {
-          "x": 19,
-          "y": 10
-        }
+        "description": ""
       },
       {
         "id": "structure-fusion-core",
@@ -3121,13 +2751,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/core mid 3 indexed 3x3.png",
-        "backSideCenterOffset": {
-          "x": 17,
-          "y": 13
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3175,12 +2798,7 @@
           "ability-shared-uee-build"
         ],
         "displayName": "Fusion Core",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/core mid 3 indexed 3x3.png",
-        "centerOffset": {
-          "x": 17,
-          "y": 13
-        }
+        "description": ""
       },
       {
         "id": "structure-celestium-core",
@@ -3205,13 +2823,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/core top 3 indexed 3x3.png",
-        "backSideCenterOffset": {
-          "x": 15,
-          "y": 19
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3259,12 +2870,7 @@
           "ability-shared-uee-build"
         ],
         "displayName": "Celestium Core",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/core top 3 indexed 3x3.png",
-        "centerOffset": {
-          "x": 15,
-          "y": 19
-        }
+        "description": ""
       },
       {
         "id": "structure-collector",
@@ -3289,13 +2895,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/collector1 indexed 2x2.png",
-        "backSideCenterOffset": {
-          "x": 9,
-          "y": 15
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3343,12 +2942,7 @@
           "ability-shared-scraps-income"
         ],
         "displayName": "Collector",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/collector1 indexed 2x2.png",
-        "centerOffset": {
-          "x": 9,
-          "y": 15
-        }
+        "description": ""
       },
       {
         "id": "structure-extractor",
@@ -3373,13 +2967,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/extractor3 indexed 2x2.png",
-        "backSideCenterOffset": {
-          "x": 11,
-          "y": 17
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3427,12 +3014,7 @@
           "ability-shared-celestium-income"
         ],
         "displayName": "Extractor",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/extractor3 indexed 2x2.png",
-        "centerOffset": {
-          "x": 11,
-          "y": 17
-        }
+        "description": ""
       },
       {
         "id": "structure-power-pole",
@@ -3457,13 +3039,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/pole3 indexed 1x1.png",
-        "backSideCenterOffset": {
-          "x": 4,
-          "y": 17
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3510,12 +3085,7 @@
           "ability-shared-uee-building-structure"
         ],
         "displayName": "Power Pole",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/pole3 indexed 1x1.png",
-        "centerOffset": {
-          "x": 4,
-          "y": 17
-        }
+        "description": ""
       },
       {
         "id": "structure-temple",
@@ -3540,13 +3110,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/faith indexed 2x2 or 1x2.png",
-        "backSideCenterOffset": {
-          "x": 9,
-          "y": 19
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3593,12 +3156,7 @@
           "ability-shared-uee-building-structure"
         ],
         "displayName": "Temple",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/faith indexed 2x2 or 1x2.png",
-        "centerOffset": {
-          "x": 9,
-          "y": 19
-        }
+        "description": ""
       },
       {
         "id": "structure-military-base",
@@ -3623,13 +3181,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/military base indexed 1x2.png",
-        "backSideCenterOffset": {
-          "x": 5,
-          "y": 7
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3676,12 +3227,7 @@
           "ability-shared-uee-building-structure"
         ],
         "displayName": "Military Base",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/military base indexed 1x2.png",
-        "centerOffset": {
-          "x": 12,
-          "y": 11
-        }
+        "description": ""
       },
       {
         "id": "structure-factory",
@@ -3706,13 +3252,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/factory back indexed 3x2.png",
-        "backSideCenterOffset": {
-          "x": 8,
-          "y": 14
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3759,12 +3298,7 @@
           "ability-shared-uee-building-structure"
         ],
         "displayName": "Factory",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/factory front indexed 3x2.png",
-        "centerOffset": {
-          "x": 25,
-          "y": 26
-        }
+        "description": ""
       },
       {
         "id": "structure-laboratory",
@@ -3789,13 +3323,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/lab back indexed 3x3.png",
-        "backSideCenterOffset": {
-          "x": 22,
-          "y": 25
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3842,12 +3369,7 @@
           "ability-shared-uee-building-structure"
         ],
         "displayName": "Laboratory",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/lab front indexed 3x3.png",
-        "centerOffset": {
-          "x": 22,
-          "y": 25
-        }
+        "description": ""
       },
       {
         "id": "structure-armoury",
@@ -3872,13 +3394,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/armoury1 indexed 1x2.png",
-        "backSideCenterOffset": {
-          "x": 11,
-          "y": 8
-        },
-        "flattenedSprite": null,
-        "flattenedCenterOffset": null,
         "statistics": [
           {
             "$type": "CombatStat",
@@ -3925,12 +3440,7 @@
           "ability-shared-uee-building-structure"
         ],
         "displayName": "Armoury",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/armoury1 indexed 1x2.png",
-        "centerOffset": {
-          "x": 11,
-          "y": 8
-        }
+        "description": ""
       },
       {
         "id": "structure-wall",
@@ -3955,16 +3465,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/wall indexed 1x1.png",
-        "backSideCenterOffset": {
-          "x": 8,
-          "y": 20
-        },
-        "flattenedSprite": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png",
-        "flattenedCenterOffset": {
-          "x": 8,
-          "y": 6
-        },
         "statistics": [
           {
             "$type": "CombatStat",
@@ -4011,12 +3511,7 @@
           "ability-wall-building"
         ],
         "displayName": "Wall",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/wall indexed 1x1.png",
-        "centerOffset": {
-          "x": 8,
-          "y": 20
-        }
+        "description": ""
       },
       {
         "id": "structure-stairs",
@@ -4041,16 +3536,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/stairs back indexed 2x1.png",
-        "backSideCenterOffset": {
-          "x": 9,
-          "y": 15
-        },
-        "flattenedSprite": "res://assets/sprites/structures/uee/stairs bottom indexed 2x1.png",
-        "flattenedCenterOffset": {
-          "x": 10,
-          "y": 5
-        },
         "statistics": [
           {
             "$type": "CombatStat",
@@ -4097,12 +3582,7 @@
           "ability-shared-uee-building-structure"
         ],
         "displayName": "Stairs",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/stairs front indexed 2x1.png",
-        "centerOffset": {
-          "x": 10,
-          "y": 21
-        }
+        "description": ""
       },
       {
         "id": "structure-gate",
@@ -4127,16 +3607,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/gate 0 indexed 1x4.png",
-        "backSideCenterOffset": {
-          "x": 20,
-          "y": 26
-        },
-        "flattenedSprite": "res://assets/sprites/structures/uee/gate bottom indexed 1x4.png",
-        "flattenedCenterOffset": {
-          "x": 20,
-          "y": 12
-        },
         "statistics": [
           {
             "$type": "CombatStat",
@@ -4186,12 +3656,7 @@
           "ability-gate-entrance"
         ],
         "displayName": "Gate",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/gate 0 indexed 1x4.png",
-        "centerOffset": {
-          "x": 20,
-          "y": 26
-        }
+        "description": ""
       },
       {
         "id": "structure-watchtower",
@@ -4216,16 +3681,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/watchtower indexed 1x1.png",
-        "backSideCenterOffset": {
-          "x": 8,
-          "y": 27
-        },
-        "flattenedSprite": "res://assets/sprites/structures/uee/watchtower bottom indexed 1x1.png",
-        "flattenedCenterOffset": {
-          "x": 8,
-          "y": 8
-        },
         "statistics": [
           {
             "$type": "CombatStat",
@@ -4272,12 +3727,7 @@
           "ability-shared-uee-building-structure"
         ],
         "displayName": "Watchtower",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/watchtower indexed 1x1.png",
-        "centerOffset": {
-          "x": 8,
-          "y": 27
-        }
+        "description": ""
       },
       {
         "id": "structure-bastion",
@@ -4302,16 +3752,6 @@
             }
           }
         ],
-        "backSideSprite": "res://assets/sprites/structures/uee/tower indexed 2x2.png",
-        "backSideCenterOffset": {
-          "x": 16,
-          "y": 23
-        },
-        "flattenedSprite": "res://assets/sprites/structures/uee/tower bottom indexed 2x2.png",
-        "flattenedCenterOffset": {
-          "x": 12,
-          "y": 10
-        },
         "statistics": [
           {
             "$type": "CombatStat",
@@ -4358,12 +3798,7 @@
           "ability-shared-uee-building-structure"
         ],
         "displayName": "Bastion",
-        "description": "",
-        "sprite": "res://assets/sprites/structures/uee/tower indexed 2x2.png",
-        "centerOffset": {
-          "x": 16,
-          "y": 23
-        }
+        "description": ""
       }
     ],
     "doodads": [
@@ -4384,12 +3819,7 @@
         "alliesCanStack": false,
         "onlyOneCanExist": true,
         "displayName": "Shaman Wondrous Goo",
-        "description": "Any unit in this area is contaminated: has its vision and Distance reduced by 3 (total minimum of 1) and receives 1 Pure Damage at the start of its turn.",
-        "sprite": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png",
-        "centerOffset": {
-          "x": 0,
-          "y": 0
-        }
+        "description": "Any unit in this area is contaminated: has its vision and Distance reduced by 3 (total minimum of 1) and receives 1 Pure Damage at the start of its turn."
       },
       {
         "id": "doodad-pyre-cargo",
@@ -4403,12 +3833,7 @@
         "alliesCanStack": false,
         "onlyOneCanExist": true,
         "displayName": "Pyre Cargo",
-        "description": "The cargo which is attached to Pyre leaves a path of flames when moved, which stay until the start of the next Pyre's action or until death.",
-        "sprite": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png",
-        "centerOffset": {
-          "x": 0,
-          "y": 0
-        }
+        "description": "The cargo which is attached to Pyre leaves a path of flames when moved, which stay until the start of the next Pyre's action or until death."
       },
       {
         "id": "doodad-pyre-flames",
@@ -4427,12 +3852,7 @@
         "alliesCanStack": false,
         "onlyOneCanExist": true,
         "displayName": "Pyre Flames",
-        "description": "Any unit which starts its turn or moves onto the flames receives 5 Melee Damage.",
-        "sprite": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png",
-        "centerOffset": {
-          "x": 0,
-          "y": 0
-        }
+        "description": "Any unit which starts its turn or moves onto the flames receives 5 Melee Damage."
       },
       {
         "id": "doodad-cannon-heat-up-danger-zone",
@@ -4446,12 +3866,7 @@
         "alliesCanStack": true,
         "onlyOneCanExist": false,
         "displayName": "Cannon Heat Up Danger Zone",
-        "description": "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's owner has vision of this tile.",
-        "sprite": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png",
-        "centerOffset": {
-          "x": 0,
-          "y": 0
-        }
+        "description": "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's owner has vision of this tile."
       },
       {
         "id": "doodad-radar-resonating-sweep",
@@ -4465,12 +3880,7 @@
         "alliesCanStack": true,
         "onlyOneCanExist": false,
         "displayName": "Radar Resonating Sweep",
-        "description": "These tiles are revealed for Radar's owner until the start of the next planning phase.",
-        "sprite": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png",
-        "centerOffset": {
-          "x": 0,
-          "y": 0
-        }
+        "description": "These tiles are revealed for Radar's owner until the start of the next planning phase."
       },
       {
         "id": "doodad-radar-red-dot",
@@ -4484,12 +3894,7 @@
         "alliesCanStack": false,
         "onlyOneCanExist": false,
         "displayName": "Radar Red Dot",
-        "description": "This red dot shows where enemy unit is currently located inside the fog of war.",
-        "sprite": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png",
-        "centerOffset": {
-          "x": 0,
-          "y": 0
-        }
+        "description": "This red dot shows where enemy unit is currently located inside the fog of war."
       },
       {
         "id": "doodad-vessel-fortification",
@@ -4503,12 +3908,7 @@
         "alliesCanStack": true,
         "onlyOneCanExist": false,
         "displayName": "Vessel Fortification",
-        "description": "Provides +3 Melee Armour and +3 Range Armour to all friendly units until the start of Vessel's action.",
-        "sprite": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png",
-        "centerOffset": {
-          "x": 0,
-          "y": 0
-        }
+        "description": "Provides +3 Melee Armour and +3 Range Armour to all friendly units until the start of Vessel's action."
       },
       {
         "id": "doodad-omen-rendition",
@@ -4522,12 +3922,7 @@
         "alliesCanStack": false,
         "onlyOneCanExist": false,
         "displayName": "Omen Rendition",
-        "description": "50% of all damage done to this rendition will be done as Pure Damage to the original target.",
-        "sprite": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png",
-        "centerOffset": {
-          "x": 0,
-          "y": 0
-        }
+        "description": "50% of all damage done to this rendition will be done as Pure Damage to the original target."
       }
     ]
   },
@@ -4593,12 +3988,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Passive Income",
-      "description": "Provides 3 Scraps and 7 Celestium at the start of each planning phase.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides 3 Scraps and 7 Celestium at the start of each planning phase."
     },
     {
       "$type": "Passive",
@@ -4617,12 +4007,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Scraps Income",
-      "description": "At the start of each planning phase provides 5 Scraps.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "At the start of each planning phase provides 5 Scraps."
     },
     {
       "$type": "Passive",
@@ -4641,12 +4026,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Celestium Income",
-      "description": "At the start of each planning phase provides 5 Celestium (-2 for each subsequently constructed Obelisk, total minimum of 1).",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "At the start of each planning phase provides 5 Celestium (-2 for each subsequently constructed Obelisk, total minimum of 1)."
     },
     {
       "$type": "Passive",
@@ -4663,12 +4043,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Unit In Production",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Passive",
@@ -4687,12 +4062,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Population Cost",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Passive",
@@ -4709,12 +4079,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Building Structure",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Passive",
@@ -4731,12 +4096,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Building Structure",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Passive",
@@ -4755,12 +4115,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Power Generator",
-      "description": "UEE faction loses if Battery Core is destroyed.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "UEE faction loses if Battery Core is destroyed."
     },
     {
       "$type": "Build",
@@ -4997,12 +4352,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Build",
-      "description": "Start building a UEE's structure in vision on a tile with Power. Collector and Extractor can be built on tiles without Power.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Start building a UEE's structure in vision on a tile with Power. Collector and Extractor can be built on tiles without Power."
     },
     {
       "$type": "Passive",
@@ -5019,12 +4369,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Building",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Passive",
@@ -5041,12 +4386,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Building",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Passive",
@@ -5063,12 +4403,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Building",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Passive",
@@ -5087,12 +4422,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Power Dependency",
-      "description": "All abilities get disabled and loses 5 Health at the start of its action or action phase if not connected to Power.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "All abilities get disabled and loses 5 Health at the start of its action or action phase if not connected to Power."
     },
     {
       "$type": "Passive",
@@ -5111,12 +4441,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Executive Stash",
-      "description": "Provides 4 Population and 4 spaces of storage for Weapons.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides 4 Population and 4 spaces of storage for Weapons."
     },
     {
       "$type": "Passive",
@@ -5135,12 +4460,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Ascendable",
-      "description": "Can be navigated through to go up to high ground.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Can be navigated through to go up to high ground."
     },
     {
       "$type": "Passive",
@@ -5159,12 +4479,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "High Ground",
-      "description": "Provides an area of high ground to other units, who all gain +1 vision range and +1 Distance for their ranged attacks.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides an area of high ground to other units, who all gain +1 vision range and +1 Distance for their ranged attacks."
     },
     {
       "$type": "Build",
@@ -5417,12 +4732,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Promote Goons",
-      "description": "Promote a new Revelators goon from the remaining Population.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Promote a new Revelators goon from the remaining Population."
     },
     {
       "$type": "Instant",
@@ -5438,12 +4748,7 @@
       "cooldown": "EndsAt.EndOfFourthActionPhase",
       "cost": [],
       "displayName": "Celestium Discharge",
-      "description": "Heals all nearby units in 5 Distance by 5 Health. Adjacent units are healed by 15 Health instead and their vision, Melee and Ranged Armour are all reduced by 3 for 3 actions.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Heals all nearby units in 5 Distance by 5 Health. Adjacent units are healed by 15 Health instead and their vision, Melee and Ranged Armour are all reduced by 3 for 3 actions."
     },
     {
       "$type": "Passive",
@@ -5462,12 +4767,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Accommodation",
-      "description": "Provides 2 Population",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides 2 Population"
     },
     {
       "$type": "Passive",
@@ -5486,12 +4786,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Melee Weapon Production",
-      "description": "Every 20 Celestium generates a Melee Weapon and either stores it to an empty Weapon space or waits until there is a free space available. ",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Every 20 Celestium generates a Melee Weapon and either stores it to an empty Weapon space or waits until there is a free space available. "
     },
     {
       "$type": "Passive",
@@ -5510,12 +4805,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Ranged Weapon Production",
-      "description": "Every 25 Celestium generates a Ranged Weapon and either stores it to an empty Weapon space or waits until there is a free space available. ",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Every 25 Celestium generates a Ranged Weapon and either stores it to an empty Weapon space or waits until there is a free space available. "
     },
     {
       "$type": "Passive",
@@ -5534,12 +4824,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Special Weapon Production",
-      "description": "Every 30 Celestium generates a Special Weapon and either stores it to an empty Weapon space or waits until there is a free space available. ",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Every 30 Celestium generates a Special Weapon and either stores it to an empty Weapon space or waits until there is a free space available. "
     },
     {
       "$type": "Passive",
@@ -5558,12 +4843,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Weapon Storage",
-      "description": "Provides 4 spaces of storage for Weapons which are used for new unit production.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides 4 spaces of storage for Weapons which are used for new unit production."
     },
     {
       "$type": "Research",
@@ -5676,12 +4956,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Research",
-      "description": "Open a selection of research available for Revelators to unlock.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Open a selection of research available for Revelators to unlock."
     },
     {
       "$type": "Passive",
@@ -5700,12 +4975,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Ascendable",
-      "description": "Can be navigated through to go up to high ground.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Can be navigated through to go up to high ground."
     },
     {
       "$type": "Passive",
@@ -5724,12 +4994,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "High Ground",
-      "description": "Provides an area of high ground to other units, who all gain +1 vision range and +1 Distance for their ranged attacks.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides an area of high ground to other units, who all gain +1 vision range and +1 Distance for their ranged attacks."
     },
     {
       "$type": "Passive",
@@ -5746,12 +5011,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Protective Shield",
-      "description": "Every unit adjacent to the shield of this Barricade receives +2 Range Armour.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Every unit adjacent to the shield of this Barricade receives +2 Range Armour."
     },
     {
       "$type": "Passive",
@@ -5768,12 +5028,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Caltrops",
-      "description": "Every unit adjacent to the spikes of this Barricade receives 5 Pure Damage at the start of each action phase.",
-      "sprite": "res://assets/icons/icon_ability_caltrops.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Every unit adjacent to the spikes of this Barricade receives 5 Pure Damage at the start of each action phase."
     },
     {
       "$type": "Toggle",
@@ -5792,12 +5047,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Decompose",
-      "description": "Toggle to start inflicting 15 Pure Damage to itself at the start of each action phase.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Toggle to start inflicting 15 Pure Damage to itself at the start of each action phase."
     },
     {
       "$type": "Passive",
@@ -5816,12 +5066,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Power Grid",
-      "description": "Provides Power in 4 Distance.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides Power in 4 Distance."
     },
     {
       "$type": "Instant",
@@ -5845,12 +5090,7 @@
         }
       ],
       "displayName": "Fusion Core Upgrade",
-      "description": "Upgrade this Battery Core to Fusion Core.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Upgrade this Battery Core to Fusion Core."
     },
     {
       "$type": "Passive",
@@ -5869,12 +5109,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Power Grid",
-      "description": "Provides Power in 6 Distance.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides Power in 6 Distance."
     },
     {
       "$type": "Target",
@@ -5901,12 +5136,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Defence Protocol",
-      "description": "Select an enemy unit in 6 Distance. At the start of the action phase the target receives 3 ranged attacks, each dealing 3 Range Damage.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select an enemy unit in 6 Distance. At the start of the action phase the target receives 3 ranged attacks, each dealing 3 Range Damage."
     },
     {
       "$type": "Instant",
@@ -5930,12 +5160,7 @@
         }
       ],
       "displayName": "Celestium Core Upgrade",
-      "description": "Upgrade this Fusion Core to Celestium Core.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Upgrade this Fusion Core to Celestium Core."
     },
     {
       "$type": "Passive",
@@ -5954,12 +5179,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Power Grid",
-      "description": "Provides Power in 8 Distance.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides Power in 8 Distance."
     },
     {
       "$type": "Target",
@@ -5987,12 +5207,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Defence Protocol",
-      "description": "Select an enemy unit in 8 Distance. At the start of the action phase the target receives 4 ranged attacks, each dealing 4 Range Damage.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select an enemy unit in 8 Distance. At the start of the action phase the target receives 4 ranged attacks, each dealing 4 Range Damage."
     },
     {
       "$type": "Instant",
@@ -6016,12 +5231,7 @@
         }
       ],
       "displayName": "Heightened Conductivity",
-      "description": "Unlocks Improved Power Grid ability for Power Pole.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Unlocks Improved Power Grid ability for Power Pole."
     },
     {
       "$type": "Passive",
@@ -6040,12 +5250,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Direct Transit System",
-      "description": "Provides +2 Scraps at the start of each planning phase if connected to Power.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides +2 Scraps at the start of each planning phase if connected to Power."
     },
     {
       "$type": "Passive",
@@ -6064,12 +5269,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Reinforced Infrastructure",
-      "description": "Gains additional 3 Melee Armour if connected to Power.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Gains additional 3 Melee Armour if connected to Power."
     },
     {
       "$type": "Passive",
@@ -6088,12 +5288,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Power Grid",
-      "description": "Provides Power in 4 Distance.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides Power in 4 Distance."
     },
     {
       "$type": "Passive",
@@ -6110,12 +5305,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Excess Distribution",
-      "description": "Regenerates +1 Shields to units and structures in 4 Distance at the start of each planning phase.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Regenerates +1 Shields to units and structures in 4 Distance at the start of each planning phase."
     },
     {
       "$type": "Passive",
@@ -6137,12 +5327,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Improved Power Grid",
-      "description": "Distance of provided Power and shield regeneration is increased to 6.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Distance of provided Power and shield regeneration is increased to 6."
     },
     {
       "$type": "Passive",
@@ -6161,12 +5346,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Power Grid Improved",
-      "description": "Provides Power in 6 Distance.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides Power in 6 Distance."
     },
     {
       "$type": "Passive",
@@ -6183,12 +5363,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Excess Distribution Improved",
-      "description": "Regenerates +1 Shields to units and structures in 6 Distance at the start of each planning phase.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Regenerates +1 Shields to units and structures in 6 Distance at the start of each planning phase."
     },
     {
       "$type": "Passive",
@@ -6207,12 +5382,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Keeping The Faith",
-      "description": "Provides +2 Movement to friendly units in 6 Distance at the start of each action phase. Additionally provides +1 Faith. Each point of Faith increases the Initiative of all owned units by 1.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides +2 Movement to friendly units in 6 Distance at the start of each action phase. Additionally provides +1 Faith. Each point of Faith increases the Initiative of all owned units by 1."
     },
     {
       "$type": "Build",
@@ -6319,12 +5489,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Train",
-      "description": "Select a unit to be created at the specified location using Celestium for production.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select a unit to be created at the specified location using Celestium for production."
     },
     {
       "$type": "Build",
@@ -6381,12 +5546,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Train",
-      "description": "Select a unit to be created at the specified location using Celestium for production.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select a unit to be created at the specified location using Celestium for production."
     },
     {
       "$type": "Build",
@@ -6425,12 +5585,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Train",
-      "description": "Select a unit to be created at the specified location using Celestium for production.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select a unit to be created at the specified location using Celestium for production."
     },
     {
       "$type": "Research",
@@ -6537,12 +5692,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Research",
-      "description": "Open a selection of research available for UEE to unlock.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Open a selection of research available for UEE to unlock."
     },
     {
       "$type": "Passive",
@@ -6561,12 +5711,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "High Ground",
-      "description": "Provides an area of high ground to other units, who all gain +1 vision range and +1 Distance for their ranged attacks.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides an area of high ground to other units, who all gain +1 vision range and +1 Distance for their ranged attacks."
     },
     {
       "$type": "Passive",
@@ -6585,12 +5730,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Ascendable",
-      "description": "Can be navigated through to go up to high ground.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Can be navigated through to go up to high ground."
     },
     {
       "$type": "Passive",
@@ -6609,12 +5749,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "High Ground",
-      "description": "Provides an area of high ground to other units, who all gain +1 vision range and +1 Distance for their ranged attacks.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides an area of high ground to other units, who all gain +1 vision range and +1 Distance for their ranged attacks."
     },
     {
       "$type": "Passive",
@@ -6633,12 +5768,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Ascendable",
-      "description": "Can be navigated through to go up to high ground.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Can be navigated through to go up to high ground."
     },
     {
       "$type": "Passive",
@@ -6657,12 +5787,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Entrance",
-      "description": "Allows movement through for friendly units and blocks it for enemy units.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Allows movement through for friendly units and blocks it for enemy units."
     },
     {
       "$type": "Passive",
@@ -6681,12 +5806,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Vantage Point",
-      "description": "Provides +2 vision range, +1 Distance and +1 Range Damage to ranged units on top.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides +2 vision range, +1 Distance and +1 Range Damage to ranged units on top."
     },
     {
       "$type": "Passive",
@@ -6705,12 +5825,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Battlement",
-      "description": "Provides +1 Range Armour, +1 vision range and +1 Distance to all units on top.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provides +1 Range Armour, +1 vision range and +1 Distance to all units on top."
     },
     {
       "$type": "Passive",
@@ -6729,12 +5844,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "All For One",
-      "description": "Revelators faction loses if Leader dies.",
-      "sprite": "res://assets/icons/icon_ability_all_for_one.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Revelators faction loses if Leader dies."
     },
     {
       "$type": "Passive",
@@ -6751,12 +5861,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Menacing Presence",
-      "description": "All friendly and enemy units that enter 6 Distance around Leader have their Melee Damage and Ranged Damage reduced by 2 (total minimum of 1).",
-      "sprite": "res://assets/icons/icon_ability_menacing_presence.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "All friendly and enemy units that enter 6 Distance around Leader have their Melee Damage and Ranged Damage reduced by 2 (total minimum of 1)."
     },
     {
       "$type": "Target",
@@ -6781,12 +5886,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "One For All",
-      "description": "Select a nearby Obelisk and sap its energy to give all friendly units +2 Health. This Obelisk cannot be sapped again for 10 turns.",
-      "sprite": "res://assets/icons/icon_ability_one_for_all.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select a nearby Obelisk and sap its energy to give all friendly units +2 Health. This Obelisk cannot be sapped again for 10 turns."
     },
     {
       "$type": "Build",
@@ -6969,12 +6069,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Build",
-      "description": "Start building a Revelators' structure on a nearby tile. Multiple Slaves can build the structure, each additional one after the first provides half of the Celestium production to the construction than the previous Slave.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Start building a Revelators' structure on a nearby tile. Multiple Slaves can build the structure, each additional one after the first provides half of the Celestium production to the construction than the previous Slave."
     },
     {
       "$type": "Passive",
@@ -6991,12 +6086,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Building",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Passive",
@@ -7013,12 +6103,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Building",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Target",
@@ -7043,12 +6128,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Repair",
-      "description": "Select a nearby structure. At the start of the next planning phase the selected structure receives +1 Health. Multiple Slaves can stack their repairs. Repair can be interrupted.",
-      "sprite": "res://assets/icons/icon_ability_repair.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select a nearby structure. At the start of the next planning phase the selected structure receives +1 Health. Multiple Slaves can stack their repairs. Repair can be interrupted."
     },
     {
       "$type": "Target",
@@ -7073,12 +6153,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Manual Labour",
-      "description": "Select a nearby Hut. At the end of the action phase receive +2 Scraps. Maximum of one Slave per Hut.",
-      "sprite": "res://assets/icons/icon_ability_manual_labour.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select a nearby Hut. At the end of the action phase receive +2 Scraps. Maximum of one Slave per Hut."
     },
     {
       "$type": "Passive",
@@ -7097,12 +6172,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Doubleshot",
-      "description": "Ranged attacks twice.",
-      "sprite": "res://assets/icons/icon_ability_doubleshot.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Ranged attacks twice."
     },
     {
       "$type": "Passive",
@@ -7125,12 +6195,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Cripple",
-      "description": "Each ranged attack cripples the target until the end of their action. During this time target has 60% of their maximum Movement (rounded down) and cannot receive healing from any sources. Multiple attacks on a crippled target have no additional effects.",
-      "sprite": "res://assets/icons/icon_ability_cripple.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Each ranged attack cripples the target until the end of their action. During this time target has 60% of their maximum Movement (rounded down) and cannot receive healing from any sources. Multiple attacks on a crippled target have no additional effects."
     },
     {
       "$type": "Passive",
@@ -7153,12 +6218,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Fanatic Detonation Passive",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Instant",
@@ -7173,12 +6233,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Fanatic Detonation",
-      "description": "Either as an action, or instead of attacking, or upon getting killed Gorger detonates, dealing its Melee Damage to all friendly and enemy units in 1 Distance, killing itself in the process.",
-      "sprite": "res://assets/icons/icon_ability_fanatic_suicide.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Either as an action, or instead of attacking, or upon getting killed Gorger detonates, dealing its Melee Damage to all friendly and enemy units in 1 Distance, killing itself in the process."
     },
     {
       "$type": "Passive",
@@ -7197,12 +6252,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Disease",
-      "description": "All non-mechanical units hit by Fanatic Detonation are infected with disease. Infected units have their Initiative halved and take 1 Pure Damage at the end of the next action phase. At the start of each planning phase, the disease spreads to adjacent non-mechanical units that are not already infected.",
-      "sprite": "res://assets/icons/icon_ability_disease.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "All non-mechanical units hit by Fanatic Detonation are infected with disease. Infected units have their Initiative halved and take 1 Pure Damage at the end of the next action phase. At the start of each planning phase, the disease spreads to adjacent non-mechanical units that are not already infected."
     },
     {
       "$type": "Passive",
@@ -7224,12 +6274,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Silent Assassin",
-      "description": "Before the melee attack hits the target, it deals additional Melee Damage equal to 50% (rounded down) of the target's missing Health and Shields if there are no friendly units in 4 Distance around Camou. If the target also has no allies within that Distance, it is silenced for its next 2 actions, disabling abilities and passives.",
-      "sprite": "res://assets/icons/icon_ability_silent_assassin.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Before the melee attack hits the target, it deals additional Melee Damage equal to 50% (rounded down) of the target's missing Health and Shields if there are no friendly units in 4 Distance around Camou. If the target also has no allies within that Distance, it is silenced for its next 2 actions, disabling abilities and passives."
     },
     {
       "$type": "Target",
@@ -7256,12 +6301,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Infiltration",
-      "description": "Select an adjacent unoccupied high ground tile. This tile is considered occupied until the end of the action phase at which point Camou moves to it. Passively, Camou can move down directly from high ground at an additional cost of 1 Movement.",
-      "sprite": "res://assets/icons/icon_ability_climb.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select an adjacent unoccupied high ground tile. This tile is considered occupied until the end of the action phase at which point Camou moves to it. Passively, Camou can move down directly from high ground at an additional cost of 1 Movement."
     },
     {
       "$type": "Passive",
@@ -7282,12 +6322,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Infiltration Passive",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Target",
@@ -7312,12 +6347,7 @@
       "cooldown": "EndsAt.EndOfSecondActionPhase",
       "cost": [],
       "displayName": "Wondrous Goo",
-      "description": "Select a tile in 4 Distance, which gets contaminated. Any unit in the contamination has its Vision and Distance for all attacks reduced by 3 (total minimum of 1) and receives 1 Pure Damage at the start of its action. At the end of this action phase, the contamination area expands to adjacent tiles and stays until the end of the next action phase.",
-      "sprite": "res://assets/icons/icon_ability_wondrous_goo.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select a tile in 4 Distance, which gets contaminated. Any unit in the contamination has its Vision and Distance for all attacks reduced by 3 (total minimum of 1) and receives 1 Pure Damage at the start of its action. At the end of this action phase, the contamination area expands to adjacent tiles and stays until the end of the next action phase."
     },
     {
       "$type": "Passive",
@@ -7336,12 +6366,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Wall Of Flames",
-      "description": "The cargo leaves a path of flames when moved, which stay until the start of the next Pyre's action or until death. Any unit which starts its turn or moves onto the flames receives 5 Melee Damage.",
-      "sprite": "res://assets/icons/icon_ability_wall_of_flames.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "The cargo leaves a path of flames when moved, which stay until the start of the next Pyre's action or until death. Any unit which starts its turn or moves onto the flames receives 5 Melee Damage."
     },
     {
       "$type": "Passive",
@@ -7362,12 +6387,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Phantom Menace",
-      "description": "Can move through enemy units (but not buildings).",
-      "sprite": "res://assets/icons/icon_ability_phantom_menace.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Can move through enemy units (but not buildings)."
     },
     {
       "$type": "Target",
@@ -7432,12 +6452,7 @@
       "cooldown": "EndsAt.EndOfNextActionPhase",
       "cost": [],
       "displayName": "Unleash The Rage",
-      "description": "Select a direction (1 out of 4) originating from Big Bad Bull. Any two adjacent units towards the selected direction suffer Bull's Melee Damage and are pushed one tile farther. If the destination tile is occupied or impassable, the target receives additional 5 Melee Damage.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select a direction (1 out of 4) originating from Big Bad Bull. Any two adjacent units towards the selected direction suffer Bull's Melee Damage and are pushed one tile farther. If the destination tile is occupied or impassable, the target receives additional 5 Melee Damage."
     },
     {
       "$type": "Target",
@@ -7462,12 +6477,7 @@
       "cooldown": "EndsAt.EndOfNextActionPhase",
       "cost": [],
       "displayName": "Spawn Roach",
-      "description": "Select an adjacent tile in which Roach is created.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select an adjacent tile in which Roach is created."
     },
     {
       "$type": "Passive",
@@ -7488,12 +6498,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Leap Of Hunger",
-      "description": "Roach creation range is increased to 4 Distance.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Roach creation range is increased to 4 Distance."
     },
     {
       "$type": "Target",
@@ -7518,12 +6523,7 @@
       "cooldown": "EndsAt.EndOfNextActionPhase",
       "cost": [],
       "displayName": "Spawn Roach",
-      "description": "Select a tile in 4 Distance in which Roach is created.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select a tile in 4 Distance in which Roach is created."
     },
     {
       "$type": "Passive",
@@ -7542,12 +6542,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Degrading Carapace",
-      "description": "At the start of each action loses 1 Health more than the previous action.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "At the start of each action loses 1 Health more than the previous action."
     },
     {
       "$type": "Target",
@@ -7574,12 +6569,7 @@
       "cooldown": "EndsAt.EndOfSecondActionPhase",
       "cost": [],
       "displayName": "Corrosive Spit",
-      "description": "Perform a ranged attack in 4 Distance dealing 6 (+8 to mechanical) Range Damage.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Perform a ranged attack in 4 Distance dealing 6 (+8 to mechanical) Range Damage."
     },
     {
       "$type": "Passive",
@@ -7601,12 +6591,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Paralysing Grasp",
-      "description": "Instead of attacking, Parasite attaches to the target. Both units occupy the same space and are considered enemy to all players. Parasite can only detach when the target is killed. All units who attack this combined unit do damage to both. On its turn, Parasite can move the target, using target's Movement. On target's turn, it must execute attack action to any friendly or enemy unit in range, otherwise skip turn.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Instead of attacking, Parasite attaches to the target. Both units occupy the same space and are considered enemy to all players. Parasite can only detach when the target is killed. All units who attack this combined unit do damage to both. On its turn, Parasite can move the target, using target's Movement. On target's turn, it must execute attack action to any friendly or enemy unit in range, otherwise skip turn."
     },
     {
       "$type": "Passive",
@@ -7623,12 +6608,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Expert Formation",
-      "description": "Gains +2 Range Armour if at least one other Horrior is adjacent.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Gains +2 Range Armour if at least one other Horrior is adjacent."
     },
     {
       "$type": "Instant",
@@ -7645,12 +6625,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Mount",
-      "description": "Spend 3 turns mounting (unable to act) and at the start of the fourth planning phase transform into Surfer.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Spend 3 turns mounting (unable to act) and at the start of the fourth planning phase transform into Surfer."
     },
     {
       "$type": "Passive",
@@ -7671,12 +6646,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Critical Mark",
-      "description": "Each ranged attack marks the target unit. If a friendly non-Marksman unit attacks the marked target, the mark is consumed and the target receives 5 Melee Damage. The mark lasts until the end of the next action phase.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Each ranged attack marks the target unit. If a friendly non-Marksman unit attacks the marked target, the mark is consumed and the target receives 5 Melee Damage. The mark lasts until the end of the next action phase."
     },
     {
       "$type": "Passive",
@@ -7695,12 +6665,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Dismount",
-      "description": "Upon death, reemerges as Horrior.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Upon death, reemerges as Horrior."
     },
     {
       "$type": "Passive",
@@ -7719,12 +6684,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Deadly Ammunition",
-      "description": "Each ranged attack consumes 1 ammo out of 2 total. Cannot range attack when out of ammo. Each ranged attack deals full Ranged Damage to all adjacent units around the target.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Each ranged attack consumes 1 ammo out of 2 total. Cannot range attack when out of ammo. Each ranged attack deals full Ranged Damage to all adjacent units around the target."
     },
     {
       "$type": "Instant",
@@ -7739,12 +6699,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Reload",
-      "description": "Spend this action phase reloading to full ammo.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Spend this action phase reloading to full ammo."
     },
     {
       "$type": "Passive",
@@ -7765,12 +6720,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Piercing Blast",
-      "description": "Ranged Armour from the main target is ignored when attacking with Deadly Ammunition.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Ranged Armour from the main target is ignored when attacking with Deadly Ammunition."
     },
     {
       "$type": "Passive",
@@ -7789,12 +6739,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Tactical Goggles",
-      "description": "Gains +3 Vision range.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Gains +3 Vision range."
     },
     {
       "$type": "Target",
@@ -7819,12 +6764,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Leadership",
-      "description": "Selected ranged adjacent friendly unit gains +1 Distance. The bonus is lost at the end of the target's next action, or if the targeted unit is no longer adjacent.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Selected ranged adjacent friendly unit gains +1 Distance. The bonus is lost at the end of the target's next action, or if the targeted unit is no longer adjacent."
     },
     {
       "$type": "Passive",
@@ -7845,12 +6785,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Health Kit",
-      "description": "Restores 1 Health to all adjacent friendly units at the start of each planning phase.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Restores 1 Health to all adjacent friendly units at the start of each planning phase."
     },
     {
       "$type": "Build",
@@ -7921,12 +6856,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Assemble Machine",
-      "description": "Start building a Machine on an adjacent tile. Multiple Engineers can build the Machine, up to a number needed to operate the Machine. Each Engineer provides current Celestium production to the construction.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Start building a Machine on an adjacent tile. Multiple Engineers can build the Machine, up to a number needed to operate the Machine. Each Engineer provides current Celestium production to the construction."
     },
     {
       "$type": "Passive",
@@ -7943,12 +6873,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Assembling",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Passive",
@@ -7965,12 +6890,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Assembling",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Passive",
@@ -7987,12 +6907,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Assembling",
-      "description": "",
-      "sprite": null,
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": ""
     },
     {
       "$type": "Target",
@@ -8017,12 +6932,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Operate",
-      "description": "Select an adjacent Machine and start operating it if the Machine is built and does not have the maximum number of operating Engineers already.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select an adjacent Machine and start operating it if the Machine is built and does not have the maximum number of operating Engineers already."
     },
     {
       "$type": "Target",
@@ -8049,12 +6959,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Repair",
-      "description": "Select an adjacent structure, Machine or Horrior. At the start of the next planning phase the selected structure or Machine receives +2 Health and selected Horrior's mounting time is decreased by 1 turn. Multiple Engineers can stack their repairs. Repair can be interrupted.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select an adjacent structure, Machine or Horrior. At the start of the next planning phase the selected structure or Machine receives +2 Health and selected Horrior's mounting time is decreased by 1 turn. Multiple Engineers can stack their repairs. Repair can be interrupted."
     },
     {
       "$type": "Passive",
@@ -8073,12 +6978,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Machine",
-      "description": "Can be built and operated by Engineers only. The Machine is functional and can act only if maximum number of 3 Engineers are operating it.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Can be built and operated by Engineers only. The Machine is functional and can act only if maximum number of 3 Engineers are operating it."
     },
     {
       "$type": "Target",
@@ -8105,12 +7005,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Heat Up",
-      "description": "Instead of a regular ranged attack, select any tile in Distance. This tile is revealed for allies and highlighted as dangerous for enemies. Instead of the next Cannon's action, the attack is triggered which deals massive Range Damage.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Instead of a regular ranged attack, select any tile in Distance. This tile is revealed for allies and highlighted as dangerous for enemies. Instead of the next Cannon's action, the attack is triggered which deals massive Range Damage."
     },
     {
       "$type": "Passive",
@@ -8129,12 +7024,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Machine",
-      "description": "Can be built and operated by Engineers only. The Machine is functional and can act only if maximum number of 1 Engineer is operating it.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Can be built and operated by Engineers only. The Machine is functional and can act only if maximum number of 1 Engineer is operating it."
     },
     {
       "$type": "Passive",
@@ -8151,12 +7041,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Add On",
-      "description": "Can only be built on a Watchtower or Bastion.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Can only be built on a Watchtower or Bastion."
     },
     {
       "$type": "Target",
@@ -8184,12 +7069,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Aim",
-      "description": "Spends 1 action aiming, when attacking a new target. A dotted line to the target indicates aiming. The target can stop this process if it moves out of Ballista's Attack Distance. Once aimed, same target can be attacked each action.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Spends 1 action aiming, when attacking a new target. A dotted line to the target indicates aiming. The target can stop this process if it moves out of Ballista's Attack Distance. Once aimed, same target can be attacked each action."
     },
     {
       "$type": "Passive",
@@ -8208,12 +7088,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Machine",
-      "description": "Can be built and operated by Engineers only. The Machine is functional and can act only if maximum number of 1 Engineer is operating it.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Can be built and operated by Engineers only. The Machine is functional and can act only if maximum number of 1 Engineer is operating it."
     },
     {
       "$type": "Target",
@@ -8238,12 +7113,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Resonating Sweep",
-      "description": "Selected tile in 15 Distance and all adjacent tiles are revealed until the start of the next planning phase.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Selected tile in 15 Distance and all adjacent tiles are revealed until the start of the next planning phase."
     },
     {
       "$type": "Passive",
@@ -8262,12 +7132,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Radio Location",
-      "description": "Enemy units in 15 Distance are shown as red dots in the fog of war.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Enemy units in 15 Distance are shown as red dots in the fog of war."
     },
     {
       "$type": "Passive",
@@ -8286,12 +7151,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Machine",
-      "description": "Can be operated by Engineers only (after it is built from Factory). The Machine is functional and can act only if maximum number of 3 Engineers are operating it.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Can be operated by Engineers only (after it is built from Factory). The Machine is functional and can act only if maximum number of 3 Engineers are operating it."
     },
     {
       "$type": "Passive",
@@ -8308,12 +7168,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Absorbent Field",
-      "description": "Reduces Melee and Range damage done by 50% to all friendly units in 3 Distance, which is instead dealt to Vessel.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Reduces Melee and Range damage done by 50% to all friendly units in 3 Distance, which is instead dealt to Vessel."
     },
     {
       "$type": "Instant",
@@ -8330,12 +7185,7 @@
       "cooldown": "EndsAt.EndOfSecondActionPhase",
       "cost": [],
       "displayName": "Fortify",
-      "description": "Provide +3 Melee Armour and +3 Range Armour to all friendly units in 3 Attack Distance until the start of the next Vessel's action.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Provide +3 Melee Armour and +3 Range Armour to all friendly units in 3 Attack Distance until the start of the next Vessel's action."
     },
     {
       "$type": "Target",
@@ -8360,12 +7210,7 @@
       "cooldown": "EndsAt.EndOfSecondActionPhase",
       "cost": [],
       "displayName": "Rendition",
-      "description": "Place a ghostly rendition of a selected enemy unit in 7 Distance to an unoccupied space in a 3 Distance from the selected target. The rendition has the same amount of Health, Melee and Range Armour as the selected target, cannot act, can be attacked and stays for 2 action phases or until the selected target is dead. 50% of all damage done to the rendition is done as Pure Damage to the selected target. If the rendition is destroyed before disappearing, the selected target emits a blast which deals 10 Melee Damage and slows all adjacent enemies by 50% until the end of their next action.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Place a ghostly rendition of a selected enemy unit in 7 Distance to an unoccupied space in a 3 Distance from the selected target. The rendition has the same amount of Health, Melee and Range Armour as the selected target, cannot act, can be attacked and stays for 2 action phases or until the selected target is dead. 50% of all damage done to the rendition is done as Pure Damage to the selected target. If the rendition is destroyed before disappearing, the selected target emits a blast which deals 10 Melee Damage and slows all adjacent enemies by 50% until the end of their next action."
     },
     {
       "$type": "Target",
@@ -8390,12 +7235,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Rendition Placement",
-      "description": "Select an unoccupied space in a 3 Distance to place the rendition of the selected target.",
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "description": "Select an unoccupied space in a 3 Distance to place the rendition of the selected target."
     }
   ],
   "effects": [
@@ -12433,12 +11273,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_behaviour_high_ground.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -12470,12 +11305,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -12502,12 +11332,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -12534,12 +11359,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -12585,12 +11405,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -12628,12 +11443,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -12690,12 +11500,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -12722,12 +11527,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_behaviour_population.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "InterceptDamage",
@@ -12776,12 +11576,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_behaviour_population.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -12848,12 +11643,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -12876,12 +11666,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -12937,12 +11722,7 @@
         "effect-shared-uee-power-dependency-apply-behaviour-inactive"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -12981,12 +11761,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -13027,12 +11802,7 @@
         "effect-shared-uee-power-dependency-apply-behaviour"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -13060,12 +11830,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -13097,31 +11862,20 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Ascendable",
       "id": "behaviour-citadel-ascendable-ascendable",
       "path": [
         {
-          "area": {
-            "start": {
-              "x": 1,
-              "y": 1
-            },
-            "size": {
-              "x": 1,
-              "y": 1
-            }
+          "start": {
+            "x": 1,
+            "y": 1
           },
-          "spriteOffset": {
-            "x": 0,
-            "y": 9
+          "size": {
+            "x": 1,
+            "y": 1
           }
         }
       ],
@@ -13136,31 +11890,20 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "HighGround",
       "id": "behaviour-citadel-high-ground-high-ground",
       "highGroundAreas": [
         {
-          "area": {
-            "start": {
-              "x": 0,
-              "y": 0
-            },
-            "size": {
-              "x": 2,
-              "y": 3
-            }
-          },
-          "spriteOffset": {
+          "start": {
             "x": 0,
-            "y": 9
+            "y": 0
+          },
+          "size": {
+            "x": 2,
+            "y": 3
           }
         }
       ],
@@ -13177,12 +11920,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -13210,12 +11948,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -13245,12 +11978,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -13290,12 +12018,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -13322,12 +12045,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -13359,12 +12077,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -13396,12 +12109,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -13433,12 +12141,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -13465,31 +12168,20 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Ascendable",
       "id": "behaviour-outpost-ascendable-ascendable",
       "path": [
         {
-          "area": {
-            "start": {
-              "x": 0,
-              "y": 0
-            },
-            "size": {
-              "x": 1,
-              "y": 1
-            }
-          },
-          "spriteOffset": {
+          "start": {
             "x": 0,
-            "y": 12
+            "y": 0
+          },
+          "size": {
+            "x": 1,
+            "y": 1
           }
         }
       ],
@@ -13504,31 +12196,20 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "HighGround",
       "id": "behaviour-outpost-high-ground-high-ground",
       "highGroundAreas": [
         {
-          "area": {
-            "start": {
-              "x": 0,
-              "y": 0
-            },
-            "size": {
-              "x": 1,
-              "y": 1
-            }
-          },
-          "spriteOffset": {
+          "start": {
             "x": 0,
-            "y": 12
+            "y": 0
+          },
+          "size": {
+            "x": 1,
+            "y": 1
           }
         }
       ],
@@ -13545,12 +12226,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -13578,12 +12254,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -13607,12 +12278,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "MaskProvider",
@@ -13633,12 +12299,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -13695,12 +12356,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -13757,12 +12413,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -13818,12 +12469,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -13849,12 +12495,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "MaskProvider",
@@ -13875,12 +12516,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -13906,12 +12542,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "MaskProvider",
@@ -13932,12 +12563,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -13976,12 +12602,7 @@
         "effect-collector-direct-transit-system-apply-behaviour-active"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -14026,12 +12647,7 @@
         "effect-collector-direct-transit-system-apply-behaviour-inactive"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14070,12 +12686,7 @@
         "effect-extractor-reinforced-infrastructure-apply-behaviour-active"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14121,12 +12732,7 @@
         "effect-extractor-reinforced-infrastructure-apply-behaviour-inactive"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "MaskProvider",
@@ -14147,12 +12753,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14180,12 +12781,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "MaskProvider",
@@ -14206,12 +12802,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14239,12 +12830,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Income",
@@ -14271,31 +12857,20 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "HighGround",
       "id": "behaviour-wall-high-ground-high-ground",
       "highGroundAreas": [
         {
-          "area": {
-            "start": {
-              "x": 0,
-              "y": 0
-            },
-            "size": {
-              "x": 1,
-              "y": 1
-            }
-          },
-          "spriteOffset": {
+          "start": {
             "x": 0,
-            "y": 16
+            "y": 0
+          },
+          "size": {
+            "x": 1,
+            "y": 1
           }
         }
       ],
@@ -14312,47 +12887,30 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Ascendable",
       "id": "behaviour-stairs-ascendable-ascendable",
       "path": [
         {
-          "area": {
-            "start": {
-              "x": 0,
-              "y": 0
-            },
-            "size": {
-              "x": 1,
-              "y": 1
-            }
-          },
-          "spriteOffset": {
+          "start": {
             "x": 0,
-            "y": 13
+            "y": 0
+          },
+          "size": {
+            "x": 1,
+            "y": 1
           }
         },
         {
-          "area": {
-            "start": {
-              "x": 1,
-              "y": 0
-            },
-            "size": {
-              "x": 1,
-              "y": 1
-            }
+          "start": {
+            "x": 1,
+            "y": 0
           },
-          "spriteOffset": {
-            "x": 0,
-            "y": 6
+          "size": {
+            "x": 1,
+            "y": 1
           }
         }
       ],
@@ -14367,31 +12925,20 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "HighGround",
       "id": "behaviour-gate-high-ground-high-ground",
       "highGroundAreas": [
         {
-          "area": {
-            "start": {
-              "x": 0,
-              "y": 0
-            },
-            "size": {
-              "x": 1,
-              "y": 4
-            }
-          },
-          "spriteOffset": {
+          "start": {
             "x": 0,
-            "y": 16
+            "y": 0
+          },
+          "size": {
+            "x": 1,
+            "y": 4
           }
         }
       ],
@@ -14408,31 +12955,20 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Ascendable",
       "id": "behaviour-gate-ascendable-ascendable",
       "path": [
         {
-          "area": {
-            "start": {
-              "x": 0,
-              "y": 1
-            },
-            "size": {
-              "x": 1,
-              "y": 2
-            }
-          },
-          "spriteOffset": {
+          "start": {
             "x": 0,
-            "y": 16
+            "y": 1
+          },
+          "size": {
+            "x": 1,
+            "y": 2
           }
         }
       ],
@@ -14447,12 +12983,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "MovementBlock",
@@ -14489,31 +13020,20 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "HighGround",
       "id": "behaviour-watchtower-vantage-point-high-ground",
       "highGroundAreas": [
         {
-          "area": {
-            "start": {
-              "x": 0,
-              "y": 0
-            },
-            "size": {
-              "x": 1,
-              "y": 1
-            }
-          },
-          "spriteOffset": {
+          "start": {
             "x": 0,
-            "y": 22
+            "y": 0
+          },
+          "size": {
+            "x": 1,
+            "y": 1
           }
         }
       ],
@@ -14530,12 +13050,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14579,31 +13094,20 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "HighGround",
       "id": "behaviour-bastion-battlement-high-ground",
       "highGroundAreas": [
         {
-          "area": {
-            "start": {
-              "x": 0,
-              "y": 0
-            },
-            "size": {
-              "x": 2,
-              "y": 2
-            }
-          },
-          "spriteOffset": {
+          "start": {
             "x": 0,
-            "y": 15
+            "y": 0
+          },
+          "size": {
+            "x": 2,
+            "y": 2
           }
         }
       ],
@@ -14620,12 +13124,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14667,12 +13166,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14695,12 +13189,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_all_for_one.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14738,12 +13227,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_menacing_presence.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14766,12 +13250,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_one_for_all.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -14828,12 +13307,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -14890,12 +13364,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14928,12 +13397,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_repair.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -14961,12 +13425,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_manual_labour.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "ExtraAttack",
@@ -14984,12 +13443,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_doubleshot.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15019,12 +13473,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_cripple.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15047,12 +13496,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_fanatic_suicide.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15089,12 +13533,7 @@
         "effect-gorger-disease-search"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_disease.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15117,12 +13556,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_silent_assassin.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Wait",
@@ -15138,12 +13572,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_climb.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15172,12 +13601,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_climb.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Wait",
@@ -15193,12 +13617,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_wondrous_goo.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15228,12 +13647,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_wondrous_goo.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15273,12 +13687,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_wondrous_goo.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Tether",
@@ -15298,12 +13707,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_wall_of_flames.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15331,12 +13735,7 @@
         "effect-pyre-wall-of-flames-create-entity"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_wall_of_flames.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15366,12 +13765,7 @@
         "effect-pyre-wall-of-flames-destroy"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_wall_of_flames.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15394,12 +13788,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_phantom_menace.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15423,12 +13812,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15453,12 +13837,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Tether",
@@ -15478,12 +13857,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15515,12 +13889,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15557,12 +13926,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15590,12 +13954,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Wait",
@@ -15611,12 +13970,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15641,12 +13995,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15692,12 +14041,7 @@
         "effect-marksman-critical-mark-damage"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15720,12 +14064,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Ammunition",
@@ -15750,12 +14089,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Wait",
@@ -15771,12 +14105,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15799,12 +14128,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15836,12 +14160,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15869,12 +14188,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15909,12 +14223,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15938,12 +14247,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -15971,12 +14275,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -16022,12 +14321,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -16063,12 +14357,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buildable",
@@ -16114,12 +14403,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16144,12 +14428,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16184,12 +14463,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16224,12 +14498,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Wait",
@@ -16245,12 +14514,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Counter",
@@ -16273,12 +14537,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16301,12 +14560,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16353,12 +14607,7 @@
         "effect-cannon-heat-up-destroy"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Wait",
@@ -16374,12 +14623,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Counter",
@@ -16402,12 +14646,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16430,12 +14669,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16476,12 +14710,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": true,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Counter",
@@ -16504,12 +14733,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16532,12 +14756,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16569,12 +14788,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16599,12 +14813,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16630,12 +14839,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Counter",
@@ -16658,12 +14862,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16686,12 +14885,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "InterceptDamage",
@@ -16722,12 +14916,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": true,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16750,12 +14939,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16789,12 +14973,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16817,12 +14996,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "InterceptDamage",
@@ -16854,12 +15028,7 @@
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16889,12 +15058,7 @@
         "effect-omen-rendition-destroy"
       ],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16917,12 +15081,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     },
     {
       "$type": "Buff",
@@ -16950,12 +15109,7 @@
       "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false,
-      "sprite": "res://assets/icons/icon_ability_build.png",
-      "centerOffset": {
-        "x": 0,
-        "y": 0
-      }
+      "hasSameInstanceForAllOwners": false
     }
   ],
   "masks": [

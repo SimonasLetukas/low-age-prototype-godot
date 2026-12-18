@@ -39,11 +39,11 @@ public class GameAttachmentTests : GameTestBed
     public void BehaviourOnAGamesEntity_ShouldDoItsGameWork_AndEndWithItsOwner()
     {
         var owner = PlacedUnit(CoreTestData.Uee);
-        var income = new LowAgeCore.Income(new Data.Income(new BehaviourId("test-income"), "", "", "", 
+        var income = new LowAgeCore.Income(new Data.Income(new BehaviourId("test-income"), "", "", 
             [new ResourceModification(3, ResourceId.Scraps)]));
         var extraAttack = new LowAgeCore.ExtraAttack(new Data.ExtraAttack(new BehaviourId("test-extra-attack"), "", 
-            "", "", [AttackType.Ranged]));
-        var untilDeath = new LowAgeCore.Buff(new Data.Buff(new BehaviourId("test-buff"), "", "", ""));
+            "", [AttackType.Ranged]));
+        var untilDeath = new LowAgeCore.Buff(new Data.Buff(new BehaviourId("test-buff"), "", ""));
         var rangedActions = owner.ActionEconomy.Config.MaxRangedAttackActions;
         var ended = new List<LowAgeCore.Behaviour>();
         untilDeath.Ended += ended.Add;

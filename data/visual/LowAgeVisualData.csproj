@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        Visual content definitions: what the game draws for the objects of LowAgeData, keyed by their ids. Used by the
+        game and the data generator; the core must not reference it, so that rules can't read visuals.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>LowAgeVisualData</RootNamespace>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\LowAgeData.csproj" />
+        <ProjectReference Include="..\..\common\LowAgeCommon.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="LowAgeData" />
+    </ItemGroup>
+
+</Project>

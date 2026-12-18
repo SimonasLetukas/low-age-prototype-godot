@@ -21,6 +21,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | Autoload | Role |
 |---|---|
 | `ContentData` | Reads `res://data/data.json` into `Blueprint`; holds the current `Save`. `GetEntityBlueprintById` |
+| `VisualData` | What the game draws for its content, by content id (`Of(id)`), from `res://data/visual.json`; read on first use, so only by clients |
 | `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
 | `Config` | User settings persisted to `user://` |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
@@ -305,14 +306,16 @@ alias the one used plainly (`using EndsAt = LowAgeCore.EndsAt;`, also for clashe
 `using Resource = Godot.Resource;`); inside `namespace LowAgeTests.Core`, write `LowAgeCore.X`. Generic arity alone
 doesn't clash (`Buildable` vs `Buildable<THelper>`).
 
-**Dependency rule (game → core → data).** The game layer uses data types only as shared vocabulary (IDs and enum-like
-value objects: `EntityId`, `FactionId`, `TurnPhase`, …), for presentation (sprites, names, descriptions read from the
-blueprint a core object exposes) and for bootstrapping (reading `data.json`, the lobby's content lists). Never in the
-game layer: rule decisions from blueprint fields, `switch`es mapping data types to runtime logic (core factories do
-that: `EffectChain.CreateEffect`, `Behaviour.Create`, `Actor.PopulateAbilities`) or `ContentData.Instance` lookups for
-rules. Possible later: presentation data in its own set keyed by ID, and an architecture test enforcing the rule.
-Creating an `EntityNode` initializes its renderer and needs `Players.Current`, so test entity rules through their core
-objects.
+**Dependency rule (game → core → data, game → visual data → data).** The game layer uses data types only as shared
+vocabulary (IDs and enum-like value objects: `EntityId`, `FactionId`, `TurnPhase`, …), for presentation (names and
+descriptions read from the blueprint a core object exposes) and for bootstrapping (reading `data.json`, the lobby's
+content lists). Never in the game layer: rule decisions from blueprint fields, `switch`es mapping data types to runtime
+logic (core factories do that: `EffectChain.CreateEffect`, `Behaviour.Create`, `Actor.PopulateAbilities`) or
+`ContentData.Instance` lookups for rules. What things look like is in the visual data (`LowAgeVisualData`,
+data-pipeline.md), which the core doesn't reference, so no rule can read it; the core names things (a high ground's
+level) and the engine looks up how they are drawn (the level's height). Possible later: an architecture test enforcing
+the rule. Creating an `EntityNode` initializes its renderer and needs `Players.Current`, so test entity rules through
+their core objects.
 
 **Player identity:** `StableId` identifies a player in the game domain (rules, state, events, saves, hashed
 collections; `Player` equality is based on it, and it only changes in the lobby); the peer `Id` is a network

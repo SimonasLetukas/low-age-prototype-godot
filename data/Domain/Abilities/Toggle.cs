@@ -16,7 +16,6 @@
             TurnPhase turnPhase,
             string displayName,
             string activationDescription,
-            string sprite,
             IList<EffectId> onActivatedEffects,
             IList<EffectId> onDeactivatedEffects,
             EndsAt? cooldown = null,
@@ -31,7 +30,6 @@
                 false,
                 displayName,
                 activationDescription,
-                sprite,
                 cooldown,
                 cost)
         {

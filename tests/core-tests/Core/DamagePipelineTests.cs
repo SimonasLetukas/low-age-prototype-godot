@@ -22,7 +22,7 @@ public class DamagePipelineTests
         if (meleeAttack > 0)
             stats.Add(new Data.AttackStat("Claw", meleeAttack, AttackType.Melee, 1, 1));
 
-        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), "test-unit", "", "", Vector2Int.Zero, stats,
+        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), "test-unit", "", stats,
             FactionId.Uee, [], [], 1);
         return new LowAgeCore.Unit(unitBlueprint, player, Guid.NewGuid());
     }
@@ -71,7 +71,7 @@ public class DamagePipelineTests
     {
         var attacker = Actor(CoreTestData.Uee, 10, meleeAttack: 6);
         var target = Actor(CoreTestData.Revelators, 10);
-        var interceptor = new LowAgeCore.InterceptDamage(new Data.InterceptDamage(InterceptorId, "", "", "",
+        var interceptor = new LowAgeCore.InterceptDamage(new Data.InterceptDamage(InterceptorId, "", "",
             Data.EndsAt.Death, numberOfInterceptions: 1, interceptedDamageTypes: [DamageType.Melee],
             amountDealtInstead: new Data.Amount(1)));
         var ended = 0;
@@ -93,7 +93,7 @@ public class DamagePipelineTests
     {
         var attacker = Actor(CoreTestData.Uee, 10, meleeAttack: 6);
         var target = Actor(CoreTestData.Revelators, 10);
-        var interceptor = new LowAgeCore.InterceptDamage(new Data.InterceptDamage(InterceptorId, "", "", "",
+        var interceptor = new LowAgeCore.InterceptDamage(new Data.InterceptDamage(InterceptorId, "", "",
             Data.EndsAt.Death, numberOfInterceptions: 1, interceptedDamageTypes: [DamageType.Melee],
             amountDealtInstead: new Data.Amount(1)));
         var ended = 0;

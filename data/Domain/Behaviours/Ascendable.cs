@@ -1,4 +1,6 @@
-﻿namespace LowAgeData
+﻿using LowAgeCommon;
+
+namespace LowAgeData
 {
     /// <summary>
     /// Can be added to an <see cref="Actor"/> to create and specify an entry point of going up to the <see cref="HighGround"/>.
@@ -9,14 +11,12 @@
             BehaviourId id,
             string displayName, 
             string description,
-            string sprite,
-            IList<HighGroundArea> path,
+            IList<Area> path,
             bool closingEnabled) 
             : base(
                 id, 
                 displayName, 
                 description, 
-                sprite,
                 EndsAt.Death,
                 Alignment.Neutral)
         {
@@ -34,10 +34,10 @@
         /// between the first and the last connect to each other in sequence, and also to any adjacent high-ground
         /// within ascension tolerance. 
         /// </summary>
-        public IList<HighGroundArea> Path { get; }
+        public IList<Area> Path { get; }
         
         /// <summary>
-        /// If true, when allies occupy the <see cref="HighGroundArea"/>s in <see cref="Path"/>, the
+        /// If true, when allies occupy the <see cref="Area"/>s in <see cref="Path"/>, the
         /// <see cref="Ascendable"/> is considered 'closed' for enemies. When enemies occupy that area, the
         /// <see cref="Ascendable"/> is considered 'opened' for allies and enemies. The 'closed' and 'opened' states
         /// define what is allowed to pass through the last element of <see cref="Path"/> and the low ground that it

@@ -14,7 +14,7 @@ public class EntityPlacementTests
 {
     private readonly TileGrid _grid = new(new Vector2Int(3, 1), TestContent.DefaultTiles);
     /// <summary>A unit in production: placed on low ground, not on mountains.</summary>
-    private static readonly Data.Buildable InProduction = new(new BehaviourId("test-in-production"), "", "", "",
+    private static readonly Data.Buildable InProduction = new(new BehaviourId("test-in-production"), "", "",
         placementValidators:
         [
             new Validator([new Condition(ConditionFlag.TargetIsLowGround)]),

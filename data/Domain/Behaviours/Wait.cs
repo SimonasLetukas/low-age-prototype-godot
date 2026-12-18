@@ -6,14 +6,12 @@
             BehaviourId id,
             string displayName, 
             string description,
-            string sprite,
             EndsAt endsAt,
             BehaviourId? nextBehaviour = null) 
             : base(
                 id, 
                 displayName, 
                 description, 
-                sprite,
                 endsAt,
                 Alignment.Neutral)
         {

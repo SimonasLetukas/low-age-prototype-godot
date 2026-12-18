@@ -10,9 +10,9 @@ namespace LowAgeTests.Core;
 public class SelectionTests
 {
     private static readonly Data.ResearchDefinition Slits = new(new ResearchId("test-slits"), "", "",
-        FactionId.Revelators, "");
+        FactionId.Revelators);
     private static readonly Data.ResearchDefinition Claws = new(new ResearchId("test-claws"), "", "",
-        FactionId.Revelators, "");
+        FactionId.Revelators);
     private static readonly Data.Unit Plain = TestBlueprints.Unit("test-plain");
     private static readonly Data.Unit Advanced = TestBlueprints.Unit("test-advanced");
     private static readonly Data.Unit Unique = TestBlueprints.Unit("test-unique");
@@ -51,7 +51,7 @@ public class SelectionTests
     private LowAgeCore.Unit Owner() => new(Plain, CoreTestData.Revelators, Guid.NewGuid());
 
     private LowAgeCore.Build Build(bool researchEnabled) => new(new Data.Build(new AbilityId("test-build"), "", "",
-        "", new Circle(1), false,
+        new Circle(1), false,
         [
             new Selection<EntityId>(Plain.Id),
             new Selection<EntityId>(Advanced.Id, researchNeeded: [Slits.Id]),
@@ -59,7 +59,7 @@ public class SelectionTests
         ]), _resources) { Owner = Owner(), Services = Services(researchEnabled) };
 
     private LowAgeCore.Research Research(bool researchEnabled) => new(new Data.Research(new AbilityId(
-        "test-research"), "", "", "",
+        "test-research"), "", "",
         [
             new Selection<ResearchId>(Slits.Id, grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Claws.Id, researchNeeded: [Slits.Id])
@@ -152,7 +152,7 @@ public class SelectionTests
     public void MissingResearch_ShouldBeWhatTheAbilityNeeds_AndThePlayerLacks()
     {
         var sut = new LowAgeCore.Instant(new Data.Instant(new AbilityId("test-instant"), TurnPhase.Planning, "", "",
-            "", [], researchNeeded: [Slits.Id, Claws.Id]), _resources) { Owner = Owner(), Services = Services(true) };
+            [], researchNeeded: [Slits.Id, Claws.Id]), _resources) { Owner = Owner(), Services = Services(true) };
 
         _research.GainResearch(CoreTestData.Revelators, Slits.Id);
 

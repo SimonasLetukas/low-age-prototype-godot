@@ -10,8 +10,8 @@ using Game = LowAgeCore.Game;
 /// </summary>
 public abstract class GameTestBed
 {
-    protected static readonly Data.Passive Passive = new(new AbilityId("test-passive"), "", "", null);
-    protected static readonly Data.Instant Instant = new(new AbilityId("test-instant"), TurnPhase.Planning, "", "", "",
+    protected static readonly Data.Passive Passive = new(new AbilityId("test-passive"), "", "");
+    protected static readonly Data.Instant Instant = new(new AbilityId("test-instant"), TurnPhase.Planning, "", "",
         []);
     protected static readonly Data.Unit Plain = TestBlueprints.Unit("test-plain", vision: 4);
     protected static readonly Data.Unit Large = TestBlueprints.Unit("test-large", size: 2, meleeAttack: 2);
@@ -20,28 +20,28 @@ public abstract class GameTestBed
         abilities: [Instant.Id]);
     protected static readonly Data.Structure Big = TestBlueprints.Structure("test-big", size: new Vector2Int(2, 2));
     /// <summary>A small structure is built over turns (its passive gives it a build progress when built).</summary>
-    protected static readonly Data.Buildable SmallBuildable = new(new BehaviourId("test-small-buildable"), "", "", "");
-    protected static readonly Data.Passive BuiltOverTurns = new(new AbilityId("test-built-over-turns"), "", "", null,
+    protected static readonly Data.Buildable SmallBuildable = new(new BehaviourId("test-small-buildable"), "", "");
+    protected static readonly Data.Passive BuiltOverTurns = new(new AbilityId("test-built-over-turns"), "", "",
         onBuildBehaviour: SmallBuildable.Id);
     protected static readonly Data.Structure Small = TestBlueprints.Structure("test-small", 
         size: new Vector2Int(1, 1), abilities: [BuiltOverTurns.Id]);
 
     /// <summary>Builds a small structure (for celestium, paid over turns) within 2 tiles of its owner.</summary>
-    protected static readonly Data.Build BuildSmall = new(new AbilityId("test-build"), "", "", "", new Circle(2), 
+    protected static readonly Data.Build BuildSmall = new(new AbilityId("test-build"), "", "", new Circle(2), 
         false, [new Selection<EntityId>(Small.Id, cost: [new Payment(ResourceId.Celestium, 4)])]);
     protected static readonly Data.Unit Builder = TestBlueprints.Unit("test-builder", vision: 4, 
         abilities: [BuildSmall.Id]);
 
     /// <summary>Starting entities are placed on unoccupied low ground (like the real starting buildable).</summary>
     protected static readonly Data.Buildable StartingBuildable = new(BehaviourId.Shared.StartingEntityBuildable, "",
-        "", "", placementValidators:
+        "", placementValidators:
         [
             new Validator([new Condition(ConditionFlag.TargetIsUnoccupied)]),
             new Validator([new Condition(ConditionFlag.TargetIsLowGround)])
         ]);
 
     /// <summary>The wait of <see cref="TeleportToHighGround"/>: until the end of this action phase.</summary>
-    protected static readonly Data.Wait TeleportWait = new(new BehaviourId("test-teleport-wait"), "", "", "",
+    protected static readonly Data.Wait TeleportWait = new(new BehaviourId("test-teleport-wait"), "", "",
         Data.EndsAt.EndOf.This.ActionPhase);
     /// <summary>Teleports its initiator onto unoccupied high ground once its wait completes.</summary>
     protected static readonly Data.Teleport TeleportToHighGround = new(new EffectId("test-teleport"), TeleportWait.Id,
@@ -82,8 +82,8 @@ public abstract class GameTestBed
             new Data.CombatStat(3, true, StatType.Movement)];
         if (meleeAttack > 0)
             stats.Add(new Data.AttackStat("Claw", meleeAttack, AttackType.Melee, 1, meleeDistance));
-        var unit = (LowAgeCore.Unit)Sut.Entities.Create(new Data.Unit(new UnitId("test-unit"), "test-unit", "", "",
-            Vector2Int.Zero, stats, FactionId.Uee, [], [], 1), player, Guid.NewGuid());
+        var unit = (LowAgeCore.Unit)Sut.Entities.Create(new Data.Unit(new UnitId("test-unit"), "test-unit", "",
+            stats, FactionId.Uee, [], [], 1), player, Guid.NewGuid());
         unit.IsOnHighGround = onHighGround;
         unit.ForceCandidate(at ?? Vector2Int.Zero, 1);
         unit.TryPlace();
@@ -112,12 +112,12 @@ public abstract class GameTestBed
     {
         var structure = (LowAgeCore.Structure)ReadyActor(TestBlueprints.Structure($"test-high-ground-{size}",
             size: size), CoreTestData.Uee, at);
-        var area = new HighGroundArea(new Area(Vector2Int.Zero, size), new Vector2Int(0, 5));
+        var area = new Area(Vector2Int.Zero, size);
         structure.ApplyBehaviour(new LowAgeCore.HighGround(new Data.HighGround(
-            new BehaviourId("test-high-ground"), "", "", "", [area])), null, false);
+            new BehaviourId("test-high-ground"), "", "", [area])), null, false);
         if (ascendable)
             structure.ApplyBehaviour(new LowAgeCore.Ascendable(new Data.Ascendable(
-                new BehaviourId("test-ascendable"), "", "", "", [area], closingEnabled: true)), null, false);
+                new BehaviourId("test-ascendable"), "", "", [area], closingEnabled: true)), null, false);
         return structure;
     }
 

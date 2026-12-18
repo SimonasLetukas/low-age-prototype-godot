@@ -5,33 +5,27 @@ using MultipurposePathfinding;
 namespace LowAgeCore;
 
 /// <summary>
-/// A behaviour that provides high ground on its owner: levels of positions (rotated with the owner), each with its
-/// height, that units can be moved on.
+/// A behaviour that provides high ground on its owner: levels of positions (rotated with the owner) that units can be
+/// moved on. A level is named by its index in the blueprint; how high it looks is up to the views.
 /// </summary>
 public abstract class HighGroundProvider : Behaviour
 {
-    /// <summary>The levels (local, before rotation) and their heights (Y sprite offsets).</summary>
-    protected abstract IList<(Area Area, int Height)> Levels { get; }
+    /// <summary>The areas of the levels (local, before rotation), first the highest.</summary>
+    protected abstract IList<Area> Levels { get; }
 
-    /// <summary>Levels of local positions (starting at (0, 0)), first the highest, with their heights.</summary>
-    public IList<(IEnumerable<Vector2Int>, int)> LeveledLocalPositions { get; private set; } = [];
+    /// <summary>Level of each local position (starting at (0, 0)).</summary>
+    public Dictionary<Vector2Int, int> LevelByLocalPosition { get; } = new();
 
-    /// <summary>Height of each local position.</summary>
-    public Dictionary<Vector2Int, int> FlattenedLocalPositions { get; } = new();
-
-    public IList<(IEnumerable<Vector2Int>, int)> LeveledPositions => LeveledLocalPositions
-        .Select(x => (x.Item1.Select(y => y + Owner.PrimaryPosition), x.Item2))
-        .ToList();
-
-    public IList<IEnumerable<Vector2Int>> LeveledPositionsWithoutSpriteOffset => LeveledLocalPositions
-        .Select(x => x.Item1.Select(y => y + Owner.PrimaryPosition))
-        .ToList();
-
-    public Dictionary<Vector2Int, int> FlattenedPositions => FlattenedLocalPositions
+    /// <summary>Level of each position on the map.</summary>
+    public Dictionary<Vector2Int, int> LevelByPosition => LevelByLocalPosition
         .ToDictionary(pair => pair.Key + Owner.PrimaryPosition, pair => pair.Value);
 
-    public IEnumerable<Vector2Int> FlattenedPositionsWithoutSpriteOffset => FlattenedLocalPositions
-        .Select(x => x.Key + Owner.PrimaryPosition);
+    /// <summary>Positions on the map of every level, first the highest.</summary>
+    public IList<IEnumerable<Vector2Int>> LeveledPositions => _leveledLocalPositions
+        .Select(level => level.Select(position => position + Owner.PrimaryPosition))
+        .ToList();
+
+    private IList<IList<Vector2Int>> _leveledLocalPositions = [];
 
     protected HighGroundProvider(Data.Behaviour blueprint) : base(blueprint)
     {
@@ -52,7 +46,7 @@ public abstract class HighGroundProvider : Behaviour
         notifications.Map().RemoveHighGround(this);
     }
 
-    public bool CanBeMovedOnAt(Vector2Int position, Team forTeam) => FlattenedPositions.ContainsKey(position);
+    public bool CanBeMovedOnAt(Vector2Int position, Team forTeam) => LevelByPosition.ContainsKey(position);
 
     public abstract bool AllowsConnectionBetweenPoints(Point fromPoint, Point toPoint, Team forTeam);
 
@@ -62,26 +56,17 @@ public abstract class HighGroundProvider : Behaviour
         var finalRotation = Owner is Actor actor ? actor.Rotation : startingRotation;
         var rotationCount = startingRotation.CountTo(finalRotation);
 
-        var levels = Levels;
-
         var entityBoundsBeforeRotation = finalRotation is IsometricRotation.BottomLeft or IsometricRotation.TopRight
             ? new Vector2Int(Owner.Size.Y, Owner.Size.X)
             : Owner.Size;
 
-        var rotatedAreas = levels.Select(level => level.Area).ToList()
+        _leveledLocalPositions = Levels
             .RotateClockwiseInside(entityBoundsBeforeRotation, rotationCount)
+            .Select(IList<Vector2Int> (area) => area.ToList())
             .ToList();
 
-        var leveledPositions = new List<(IEnumerable<Vector2Int>, int)>();
-        for (var i = 0; i < levels.Count; i++)
-        {
-            var positions = rotatedAreas[i].ToList();
-            var height = levels[i].Height;
-            leveledPositions.Add((positions, height));
-            foreach (var position in positions)
-                FlattenedLocalPositions[position] = height;
-        }
-
-        LeveledLocalPositions = leveledPositions;
+        for (var level = 0; level < _leveledLocalPositions.Count; level++)
+            foreach (var position in _leveledLocalPositions[level])
+                LevelByLocalPosition[position] = level;
     }
 }

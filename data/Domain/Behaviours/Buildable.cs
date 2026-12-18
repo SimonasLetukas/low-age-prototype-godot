@@ -15,7 +15,6 @@
             BehaviourId id,
             string displayName, 
             string description,
-            string sprite,
             IList<Validator>? placementValidators = null,
             int? maximumHelpers = null,
             bool? canBeDragged = null) 
@@ -23,7 +22,6 @@
                 id, 
                 displayName, 
                 description, 
-                sprite,
                 EndsAt.Death,
                 Alignment.Neutral)
         {

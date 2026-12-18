@@ -1,6 +1,4 @@
-﻿using LowAgeCommon;
-
-namespace LowAgeData
+﻿namespace LowAgeData
 {
     public class Resource : IDisplayable
     {
@@ -8,7 +6,6 @@ namespace LowAgeData
             ResourceId id, 
             string displayName, 
             string description, 
-            string sprite,
             bool hasLimit, 
             bool isConsumable, 
             bool hasBank, 
@@ -22,8 +19,6 @@ namespace LowAgeData
             Id = id;
             DisplayName = displayName;
             Description = description;
-            Sprite = sprite;
-            CenterOffset = new Vector2Int(0, 0);
             HasLimit = hasLimit;
             IsConsumable = isConsumable;
             HasBank = hasBank;
@@ -99,9 +94,5 @@ namespace LowAgeData
         /// Default = 1.
         /// </summary>
         public int Value { get; }
-        
-        public string? Sprite { get; }
-        
-        public Vector2Int CenterOffset { get; }
     }
 }

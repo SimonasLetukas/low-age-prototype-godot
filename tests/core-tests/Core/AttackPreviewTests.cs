@@ -11,7 +11,7 @@ using Game = LowAgeCore.Game;
 public class AttackPreviewTests
 {
     private static readonly EffectId Hit = new("test-preview-hit");
-    private static readonly Data.Passive OnHit = new(new AbilityId("test-on-hit"), "", "", null,
+    private static readonly Data.Passive OnHit = new(new AbilityId("test-on-hit"), "", "",
         onHitEffects: [Hit], onHitAttackTypes: [AttackType.Melee]);
     private static readonly Data.Unit Attacker = TestBlueprints.Unit("test-attacker", meleeAttack: 3,
         abilities: [OnHit.Id]);

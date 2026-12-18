@@ -1,6 +1,4 @@
-﻿using LowAgeCommon;
-
-namespace LowAgeData
+﻿namespace LowAgeData
 {
     public class Unit : Actor
     {
@@ -8,8 +6,6 @@ namespace LowAgeData
             UnitId id, 
             string displayName, 
             string description, 
-            string sprite,
-            Vector2Int centerOffset,
             IList<Stat> statistics, 
             FactionId originalFaction, 
             IList<ActorAttribute> actorAttributes, 
@@ -18,8 +14,6 @@ namespace LowAgeData
             id, 
             displayName, 
             description, 
-            sprite, 
-            centerOffset,
             statistics, 
             originalFaction, 
             actorAttributes, 

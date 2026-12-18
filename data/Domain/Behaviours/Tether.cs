@@ -10,7 +10,6 @@
             BehaviourId id,
             string displayName,
             string description,
-            string sprite,
             Location? source = null,
             bool? extendsSelection = null,
             bool? sharedDamage = null,
@@ -21,7 +20,6 @@
                 id, 
                 displayName, 
                 description, 
-                sprite,
                 endsAt ?? EndsAt.Death,
                 Alignment.Neutral)
         {

@@ -58,7 +58,7 @@ public class PassiveTests
     }
 
     private Passive Create(LowAgeCore.Unit owner, IList<EffectId>? onBirth = null) => new(
-        new Data.Passive(new AbilityId("test-passive"), "Test", "", null, onHitEffects: [Hit],
+        new Data.Passive(new AbilityId("test-passive"), "Test", "", onHitEffects: [Hit],
             onHitAttackTypes: [AttackType.Melee], onBirthEffects: onBirth), _resources)
     {
         Owner = owner,

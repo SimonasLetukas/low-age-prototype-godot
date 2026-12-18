@@ -36,10 +36,10 @@ public static class GameplayTestBlueprint
 
     private static IEnumerable<Resource> Resources() =>
     [
-        new(Storage, "Storage", "", "", hasLimit: false, isConsumable: false, hasBank: false),
-        new(Weapons, "Weapons", "", "", hasLimit: true, isConsumable: true, hasBank: true, storedAs: Storage,
+        new(Storage, "Storage", "", hasLimit: false, isConsumable: false, hasBank: false),
+        new(Weapons, "Weapons", "", hasLimit: true, isConsumable: true, hasBank: true, storedAs: Storage,
             value: 1),
-        new(Morale, "Morale", "", "", hasLimit: false, isConsumable: false, hasBank: false,
+        new(Morale, "Morale", "", hasLimit: false, isConsumable: false, hasBank: false,
             positiveIncomeEffects: [MoraleSearch], effectAmountMultipliedByResourceAmount: true)
     ];
 
@@ -143,7 +143,7 @@ public static class GameplayTestBlueprint
         TestBlueprints.Unit(Archer.ToString(), health: 6, movement: 3, initiative: 4, vision: 7, rangedAttack: 2,
             rangedDistance: 4, abilities: [InProduction, Strike, Drain, Pierce]),
         // Size 2, armoured and shielded
-        new Data.Unit(Brute, "Brute", "", "", Vector2Int.Zero,
+        new Data.Unit(Brute, "Brute", "",
         [
             new CombatStat(12, true, StatType.Health), new CombatStat(4, true, StatType.Shields),
             new CombatStat(2, false, StatType.MeleeArmour), new CombatStat(1, false, StatType.RangedArmour),
@@ -171,24 +171,24 @@ public static class GameplayTestBlueprint
     private static IEnumerable<Data.Structure> Structures() =>
     [
         // Faction B's key structure: the game is lost when it is destroyed; it researches
-        new(Core, "Core", "", "", Vector2Int.Zero, StructureStats(30, 5), FactionId.Uee, [ActorAttribute.Structure],
+        new(Core, "Core", "", StructureStats(30, 5), FactionId.Uee, [ActorAttribute.Structure],
             [Bastion, Study], size: new Vector2Int(2, 2)),
         // Multi-tile, rotatable, with a walkable area units are produced into
-        new(Hall, "Hall", "", "", Vector2Int.Zero, StructureStats(40, 4), FactionId.Revelators,
-            [ActorAttribute.Structure], [HallBuilding, Train], backSideSprite: "back",
+        new(Hall, "Hall", "", StructureStats(40, 4), FactionId.Revelators,
+            [ActorAttribute.Structure], [HallBuilding, Train],
             size: new Vector2Int(3, 3), walkableAreas: [new Area(new Vector2Int(1, 0), new Vector2Int(1, 3))]),
         // High ground with an ascendable path that can close for enemies
-        new(Tower, "Tower", "", "", Vector2Int.Zero, StructureStats(30, 6), FactionId.Uee, [ActorAttribute.Structure],
+        new(Tower, "Tower", "", StructureStats(30, 6), FactionId.Uee, [ActorAttribute.Structure],
             [TowerBuilding, Heights], size: new Vector2Int(2, 3)),
         // Income on a material tile, with a helper limit
-        new(Mine, "Mine", "", "", Vector2Int.Zero, StructureStats(20, 2), FactionId.Revelators,
+        new(Mine, "Mine", "", StructureStats(20, 2), FactionId.Revelators,
             [ActorAttribute.Structure], [MineBuilding, Yield], size: new Vector2Int(1, 1)),
         // Faction resource income (placing it onto a mine waits for entity conditions, see gameplay-systems.md)
-        new(Shrine, "Shrine", "", "", Vector2Int.Zero, StructureStats(20, 2), FactionId.Uee,
+        new(Shrine, "Shrine", "", StructureStats(20, 2), FactionId.Uee,
             [ActorAttribute.Structure], [ShrineBuilding, Devotion], size: new Vector2Int(1, 1)),
         // Without a build time (only a consumable cost): complete at once; carries the dread aura too (an aura owner
         // that isn't a key entity)
-        new(Marker, "Marker", "", "", Vector2Int.Zero, StructureStats(5, 1), FactionId.Uee,
+        new(Marker, "Marker", "", StructureStats(5, 1), FactionId.Uee,
             [ActorAttribute.Structure], [MarkerBuilding, Dread], size: new Vector2Int(1, 1))
     ];
 
@@ -198,7 +198,7 @@ public static class GameplayTestBlueprint
 
     private static IEnumerable<Data.Ability> Abilities() =>
     [
-        new Data.Build(Construct, "Construct", "", "", new Circle(2), false,
+        new Data.Build(Construct, "Construct", "", new Circle(2), false,
         [
             new Selection<EntityId>(Mine, cost: [new Payment(Material, 4), new Payment(Essence, 80)]),
             new Selection<EntityId>(Hall, cost: [new Payment(Material, 10), new Payment(Essence, 30)]),
@@ -209,63 +209,63 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Marker, cost: [new Payment(Material, 1)])
         ], casterConsumesAction: true, canHelp: true, helpEfficiency: 0.5f),
         // A structure's production: no action, no helping (like a core building), a fighter at once, an archer over turns
-        new Data.Build(Train, "Train", "", "", new MapShape(), true,
+        new Data.Build(Train, "Train", "", new MapShape(), true,
         [
             new Selection<EntityId>(Fighter, cost: [new Payment(Material, 6), new Payment(Weapons, 1)]),
             new Selection<EntityId>(Archer, cost: [new Payment(Material, 2), new Payment(Essence, 60)]),
             new Selection<EntityId>(Brute, cost: [new Payment(Material, 4)])
         ]),
-        new Data.Research(Study, "Study", "", "",
+        new Data.Research(Study, "Study", "",
         [
             new Selection<ResearchId>(Sharpening, cost: [new Payment(Material, 5)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Masonry, cost: [new Payment(Essence, 30)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Rope, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
         ]),
-        new Data.Instant(Rally, TurnPhase.Planning, "Rally", "", "", [new EffectId("test-rally-apply")],
+        new Data.Instant(Rally, TurnPhase.Planning, "Rally", "", [new EffectId("test-rally-apply")],
             cooldown: EndsAt.EndOf.Second.ActionPhase),
-        new Data.Instant(Focus, TurnPhase.Planning, "Focus", "", "", [new EffectId("test-rally-apply")],
+        new Data.Instant(Focus, TurnPhase.Planning, "Focus", "", [new EffectId("test-rally-apply")],
             cost: [new Payment(Essence, 10)]),
         // An extra attack from birth, for the first action phases (like Doubleshot, which keeps it)
-        new Data.Passive(Frenzy, "Frenzy", "", null, onBirthEffects: [new EffectId("test-frenzy-apply")]),
-        new Data.Passive(Venom, "Venom", "", null, onHitEffects: [new EffectId("test-venom-damage"),
+        new Data.Passive(Frenzy, "Frenzy", "", onBirthEffects: [new EffectId("test-frenzy-apply")]),
+        new Data.Passive(Venom, "Venom", "", onHitEffects: [new EffectId("test-venom-damage"),
             new EffectId("test-venom-apply")], onHitAttackTypes: [AttackType.Melee]),
-        new Data.Target(Smite, TurnPhase.Planning, "Smite", "", "", new Circle(30), [new EffectId("test-smite")]),
-        new Data.Target(Strike, TurnPhase.Action, "Strike", "", "", new Circle(5), [new EffectId("test-strike")],
+        new Data.Target(Smite, TurnPhase.Planning, "Smite", "", new Circle(30), [new EffectId("test-smite")]),
+        new Data.Target(Strike, TurnPhase.Action, "Strike", "", new Circle(5), [new EffectId("test-strike")],
             researchNeeded: [Sharpening]),
-        new Data.Target(Drain, TurnPhase.Action, "Drain", "", "", new Circle(4),
+        new Data.Target(Drain, TurnPhase.Action, "Drain", "", new Circle(4),
             [new EffectId("test-drain"), new EffectId("test-cripple-apply")]),
-        new Data.Target(Pierce, TurnPhase.Action, "Pierce", "", "", new Circle(4),
+        new Data.Target(Pierce, TurnPhase.Action, "Pierce", "", new Circle(4),
             [new EffectId("test-pierce"), new EffectId("test-bound-apply")]),
-        new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", "", [new EffectId("test-ward-apply")]),
-        new Data.Instant(Blast, TurnPhase.Action, "Blast", "", "", [new EffectId("test-blast-search")]),
-        new Data.Target(Tend, TurnPhase.Planning, "Tend", "", "", new Circle(30), [new EffectId("test-mend")],
+        new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", [new EffectId("test-ward-apply")]),
+        new Data.Instant(Blast, TurnPhase.Action, "Blast", "", [new EffectId("test-blast-search")]),
+        new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
-        new Data.Passive(Dread, "Dread", "", null, periodicSearchEffect: new EffectId("test-dread-search")),
-        new Data.Target(Mend, TurnPhase.Action, "Mend", "", "", new Circle(3), [new EffectId("test-mend")]),
-        new Data.Target(Hex, TurnPhase.Planning, "Hex", "", "", new Circle(5), [new EffectId("test-hex-apply")]),
-        new Data.Instant(Tithe, TurnPhase.Planning, "Tithe", "", "", [new EffectId("test-tithe")]),
-        new Data.Target(Plague, TurnPhase.Planning, "Plague", "", "", new Circle(5),
+        new Data.Passive(Dread, "Dread", "", periodicSearchEffect: new EffectId("test-dread-search")),
+        new Data.Target(Mend, TurnPhase.Action, "Mend", "", new Circle(3), [new EffectId("test-mend")]),
+        new Data.Target(Hex, TurnPhase.Planning, "Hex", "", new Circle(5), [new EffectId("test-hex-apply")]),
+        new Data.Instant(Tithe, TurnPhase.Planning, "Tithe", "", [new EffectId("test-tithe")]),
+        new Data.Target(Plague, TurnPhase.Planning, "Plague", "", new Circle(5),
             [new EffectId("test-plague-apply")]),
-        new Data.Passive(Champion, "Champion", "", null, onBirthEffects: [new EffectId("test-champion-apply")]),
-        new Data.Passive(Stash, "Stash", "", null, onBirthEffects: [new EffectId("test-stash-apply")]),
-        new Data.Passive(Bastion, "Bastion", "", null, onBirthEffects: [new EffectId("test-core-apply")]),
-        new Data.Passive(Heights, "Heights", "", null,
+        new Data.Passive(Champion, "Champion", "", onBirthEffects: [new EffectId("test-champion-apply")]),
+        new Data.Passive(Stash, "Stash", "", onBirthEffects: [new EffectId("test-stash-apply")]),
+        new Data.Passive(Bastion, "Bastion", "", onBirthEffects: [new EffectId("test-core-apply")]),
+        new Data.Passive(Heights, "Heights", "",
             onBirthEffects: [new EffectId("test-heights-apply"), new EffectId("test-path-apply")]),
-        new Data.Passive(Yield, "Yield", "", null, onBirthEffects: [new EffectId("test-mine-income-apply")]),
-        new Data.Passive(Devotion, "Devotion", "", null, onBirthEffects: [new EffectId("test-shrine-income-apply")]),
+        new Data.Passive(Yield, "Yield", "", onBirthEffects: [new EffectId("test-mine-income-apply")]),
+        new Data.Passive(Devotion, "Devotion", "", onBirthEffects: [new EffectId("test-shrine-income-apply")]),
         // A targeted teleport onto adjacent unoccupied high ground, waiting until the end of the action phase
-        new Data.Target(Vault, TurnPhase.Action, "Vault", "", "", new Circle(1, 0), [new EffectId("test-vault")],
+        new Data.Target(Vault, TurnPhase.Action, "Vault", "", new Circle(1, 0), [new EffectId("test-vault")],
             researchNeeded: [Rope]),
         // A research-gated passive: on birth with the research, or when the research comes after the birth
-        new Data.Passive(Grapple, "Grapple", "", null, researchNeeded: [Rope],
+        new Data.Passive(Grapple, "Grapple", "", researchNeeded: [Rope],
             onBirthEffects: [new EffectId("test-grapple-apply")]),
-        new Data.Passive(HallBuilding, "", "", null, onBuildBehaviour: HallBuildable),
-        new Data.Passive(TowerBuilding, "", "", null, onBuildBehaviour: TowerBuildable),
-        new Data.Passive(MineBuilding, "", "", null, onBuildBehaviour: MineBuildable),
-        new Data.Passive(ShrineBuilding, "", "", null, onBuildBehaviour: ShrineBuildable),
-        new Data.Passive(MarkerBuilding, "", "", null, onBuildBehaviour: MarkerBuildable),
+        new Data.Passive(HallBuilding, "", "", onBuildBehaviour: HallBuildable),
+        new Data.Passive(TowerBuilding, "", "", onBuildBehaviour: TowerBuildable),
+        new Data.Passive(MineBuilding, "", "", onBuildBehaviour: MineBuildable),
+        new Data.Passive(ShrineBuilding, "", "", onBuildBehaviour: ShrineBuildable),
+        new Data.Passive(MarkerBuilding, "", "", onBuildBehaviour: MarkerBuildable),
         // Units are produced (like the real units' shared "unit in production")
-        new Data.Passive(InProduction, "", "", null, onBuildBehaviour: InProductionBuildable)
+        new Data.Passive(InProduction, "", "", onBuildBehaviour: InProductionBuildable)
     ];
 
     private static IList<IFilterItem> Enemies =>
@@ -361,12 +361,12 @@ public static class GameplayTestBlueprint
 
     private static IEnumerable<Data.Behaviour> Behaviours() =>
     [
-        new Data.Buildable(BehaviourId.Shared.StartingEntityBuildable, "", "", "",
+        new Data.Buildable(BehaviourId.Shared.StartingEntityBuildable, "", "",
         [
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)]), OnLowGroundUnoccupied()
         ]),
         // High ground: +1 ranged distance and +1 vision
-        new Data.Buff(BehaviourId.Shared.HighGroundBuff, "High ground", "", "",
+        new Data.Buff(BehaviourId.Shared.HighGroundBuff, "High ground", "",
             initialModifications:
             [
                 new AttackModification(Change.AddMax, 1, AttackType.Ranged, AttackAttribute.MaxDistance),
@@ -375,28 +375,28 @@ public static class GameplayTestBlueprint
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive,
             restoreChangesOnEnd: true),
         // Faith-like: +1 initiative until the next planning phase, stacking, resetting
-        new Data.Buff(MoraleBuff, "Morale", "", "",
+        new Data.Buff(MoraleBuff, "Morale", "",
             initialModifications: [new StatModification(Change.AddMax, 1, StatType.Initiative)],
             endsAt: EndsAt.StartOf.Next.Planning, canStack: true, canResetDuration: true,
             alignment: Alignment.Positive, restoreChangesOnEnd: true),
         // Timed buff (phase duration, stat change, final effect)
-        new Data.Buff(RallyBuff, "Rallied", "", "",
+        new Data.Buff(RallyBuff, "Rallied", "",
             initialModifications: [new AttackModification(Change.AddMax, 2, AttackType.Melee,
                 AttackAttribute.MaxAmount)],
             finalEffects: [new EffectId("test-greedy-apply")],
             endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false, canResetDuration: false,
             alignment: Alignment.Positive, restoreChangesOnEnd: true),
-        new Data.ExtraAttack(FrenzyAttack, "Frenzy", "", "", [AttackType.Melee], EndsAt.EndOf.Second.ActionPhase),
+        new Data.ExtraAttack(FrenzyAttack, "Frenzy", "", [AttackType.Melee], EndsAt.EndOf.Second.ActionPhase),
         // Stackable debuff
-        new Data.Buff(Poison, "Poisoned", "", "",
+        new Data.Buff(Poison, "Poisoned", "",
             initialModifications: [new StatModification(Change.SubtractMax, 1, StatType.Movement)],
             endsAt: EndsAt.StartOf.Second.Planning, canStack: true, canResetDuration: false,
             alignment: Alignment.Negative, restoreChangesOnEnd: true),
         // Damage interception
-        new Data.InterceptDamage(Ward, "Ward", "", "", EndsAt.Death, numberOfInterceptions: 2,
+        new Data.InterceptDamage(Ward, "Ward", "", EndsAt.Death, numberOfInterceptions: 2,
             interceptedDamageTypes: [DamageType.Melee, DamageType.Ranged], amountDealtInstead: new Data.Amount(1)),
         // Non-stackable debuff resetting its duration (action duration)
-        new Data.Buff(Dreaded, "Dreaded", "", "",
+        new Data.Buff(Dreaded, "Dreaded", "",
             initialModifications: [new AttackModification(Change.SubtractMax, 2, AttackType.Melee,
                 AttackAttribute.MaxAmount)],
             endsAt: EndsAt.EndOf.Next.Action, canStack: false, canResetDuration: true,
@@ -404,61 +404,61 @@ public static class GameplayTestBlueprint
         // Flags: silence and no healing
         // Action-based duration: until the end of its owner's action (like Quickdraw's Cripple; counts only the
         // owner's action ends)
-        new Data.Buff(Crippled, "Crippled", "", "",
+        new Data.Buff(Crippled, "Crippled", "",
             initialModifications: [new StatModification(Change.SubtractMax, 1, StatType.Movement)],
             endsAt: EndsAt.EndOf.This.Action, canStack: false, canResetDuration: true,
             alignment: Alignment.Negative, restoreChangesOnEnd: true),
-        new Data.Buff(Hexed, "Hexed", "", "",
+        new Data.Buff(Hexed, "Hexed", "",
             modificationFlags: [EntityModificationFlag.AbilitiesDisabled, EntityModificationFlag.CannotBeHealed],
             endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false, canResetDuration: true,
             alignment: Alignment.Negative),
         // Trigger at a phase start: damages and spreads
-        new Data.Buff(Plagued, "Plagued", "", "", endsAt: EndsAt.StartOf.Third.Planning, canStack: false,
+        new Data.Buff(Plagued, "Plagued", "", endsAt: EndsAt.StartOf.Third.Planning, canStack: false,
             canResetDuration: false, alignment: Alignment.Negative,
             triggers: [new Trigger(Event.EntityStartedActionPhase)],
             conditionalEffects: [new EffectId("test-plague-damage"), new EffectId("test-plague-spread")]),
         // Trigger: ends when its origin is destroyed
-        new Data.Buff(Bound, "Bound", "", "", endsAt: EndsAt.Death, canStack: false,
+        new Data.Buff(Bound, "Bound", "", endsAt: EndsAt.Death, canStack: false,
             triggers: [new Trigger(Event.OriginIsDestroyed)], removeOnConditionsMet: true),
         // Trigger: ends when its player's stockpile was updated
-        new Data.Buff(Greedy, "Greedy", "", "", endsAt: EndsAt.Death, canStack: false,
+        new Data.Buff(Greedy, "Greedy", "", endsAt: EndsAt.Death, canStack: false,
             triggers: [new Trigger(Event.PlayerResourcesStockpileUpdated)], removeOnConditionsMet: true),
         // Death durations with a final effect: losing the game
-        new Data.Buff(ChampionBuff, "Champion", "", "", finalEffects: [new EffectId("test-lose")]),
-        new Data.Buff(CoreBuff, "Core", "", "", finalEffects: [new EffectId("test-lose")]),
+        new Data.Buff(ChampionBuff, "Champion", "", finalEffects: [new EffectId("test-lose")]),
+        new Data.Buff(CoreBuff, "Core", "", finalEffects: [new EffectId("test-lose")]),
         // Incomes: storage, with a cost and diminishing return, and a faction resource
-        new Data.Income(StashIncome, "Stash", "", "", [new ResourceModification(20, Storage),
+        new Data.Income(StashIncome, "Stash", "", [new ResourceModification(20, Storage),
             new ResourceModification(30, Essence)]),
-        new Data.Income(CoreIncome, "Wellspring", "", "", [new ResourceModification(30, Essence)]),
-        new Data.Income(MineIncome, "Mine", "", "", [new ResourceModification(2, Weapons)], diminishingReturn: 1,
+        new Data.Income(CoreIncome, "Wellspring", "", [new ResourceModification(30, Essence)]),
+        new Data.Income(MineIncome, "Mine", "", [new ResourceModification(2, Weapons)], diminishingReturn: 1,
             cost: [new Payment(Material, 2)]),
-        new Data.Income(ShrineIncome, "Shrine", "", "", [new ResourceModification(1, Morale)]),
+        new Data.Income(ShrineIncome, "Shrine", "", [new ResourceModification(1, Morale)]),
         // High ground, with an ascendable path closing for enemies
-        new Data.HighGround(TowerHighGround, "Heights", "", "",
-            [new HighGroundArea(new Area(new Vector2Int(0, 0), new Vector2Int(2, 2)), new Vector2Int(0, 9))]),
-        new Data.Ascendable(TowerAscendable, "Path", "", "",
-            [new HighGroundArea(new Area(new Vector2Int(0, 2), new Vector2Int(1, 1)), new Vector2Int(0, 4))],
+        new Data.HighGround(TowerHighGround, "Heights", "",
+            [new Area(new Vector2Int(0, 0), new Vector2Int(2, 2))]),
+        new Data.Ascendable(TowerAscendable, "Path", "",
+            [new Area(new Vector2Int(0, 2), new Vector2Int(1, 1))],
             closingEnabled: true),
         // Climbing down from high ground where no path leads, at 1 extra movement per tile (√2 diagonally)
-        new Data.Buff(Grappling, "Grappling", "", "", initialModifications: [new ClimbingModification(null, 1)],
+        new Data.Buff(Grappling, "Grappling", "", initialModifications: [new ClimbingModification(null, 1)],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
         // The vault's wait: the scout arrives when it completes
-        new Data.Wait(Vaulting, "Vaulting", "", "", EndsAt.EndOf.This.ActionPhase),
+        new Data.Wait(Vaulting, "Vaulting", "", EndsAt.EndOf.This.ActionPhase),
         // Placement validators and helper limits
-        new Data.Buildable(HallBuildable, "", "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
+        new Data.Buildable(HallBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
-        new Data.Buildable(TowerBuildable, "", "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
+        new Data.Buildable(TowerBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
-        new Data.Buildable(MineBuildable, "", "", "",
+        new Data.Buildable(MineBuildable, "", "",
         [
             OnLowGroundUnoccupied(), new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)]),
             new Data.Validator([new TileCondition(ConditionFlag.Exists, TileId.Scraps)]), NotOnMountains()
         ], maximumHelpers: 2),
-        new Data.Buildable(ShrineBuildable, "", "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
+        new Data.Buildable(ShrineBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
-        new Data.Buildable(MarkerBuildable, "", "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
+        new Data.Buildable(MarkerBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
-        new Data.Buildable(InProductionBuildable, "", "", "",
+        new Data.Buildable(InProductionBuildable, "", "",
         [
             OnLowGroundUnoccupied(),
             new Data.Validator([new TileCondition(ConditionFlag.DoesNotExist, TileId.Mountains)])
@@ -487,9 +487,9 @@ public static class GameplayTestBlueprint
         .With(Abilities().ToArray())
         .With(Effects().ToArray())
         .With(Behaviours().ToArray())
-        .With(new ResearchDefinition(Sharpening, "Sharpening", "", FactionId.Uee, ""),
-            new ResearchDefinition(Masonry, "Masonry", "", FactionId.Uee, ""),
-            new ResearchDefinition(Rope, "Rope", "", FactionId.Uee, ""))
+        .With(new ResearchDefinition(Sharpening, "Sharpening", "", FactionId.Uee),
+            new ResearchDefinition(Masonry, "Masonry", "", FactionId.Uee),
+            new ResearchDefinition(Rope, "Rope", "", FactionId.Uee))
         .With(startingEntities is null
             ? [FactionA, FactionB]
             : [Starting(FactionA, startingEntities), Starting(FactionB, startingEntities)])

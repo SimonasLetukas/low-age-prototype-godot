@@ -6,7 +6,6 @@
             AbilityId id,
             string displayName,
             string description,
-            string? sprite,
             bool hasButton = false,
             EffectId? periodicSearchEffect = null,
             IList<ResearchId>? researchNeeded = null,
@@ -22,7 +21,6 @@
                 false,
                 displayName,
                 description,
-                sprite,
                 EndsAt.Instant,
                 new List<Payment>())
         {

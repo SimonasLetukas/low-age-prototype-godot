@@ -43,7 +43,7 @@ public class MovementTests
             new Data.CombatStat(10, true, StatType.Health),
             new Data.CombatStat(movement, true, StatType.Movement, allowsOverflow: true),
         ];
-        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), "test-unit", "", "", Vector2Int.Zero, stats,
+        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), "test-unit", "", stats,
             FactionId.Uee, [], [], 1);
         return new LowAgeCore.Unit(unitBlueprint, CoreTestData.Uee, Guid.NewGuid());
     }
@@ -111,9 +111,9 @@ public class MovementTests
     public void ClimbingConnectors_ShouldHaveEveryCombinationTheContentAllows_DefaultFirst()
     {
         var content = new TestContent().With(
-            new Data.Buff(new BehaviourId("test-down"), "", "", "",
+            new Data.Buff(new BehaviourId("test-down"), "", "",
                 initialModifications: [new ClimbingModification(null, 1)]),
-            new Data.Buff(new BehaviourId("test-up"), "", "", "",
+            new Data.Buff(new BehaviourId("test-up"), "", "",
                 initialModifications: [new ClimbingModification(4, null)])).Build();
 
         var connectors = MovementRules.ClimbingConnectors(content);

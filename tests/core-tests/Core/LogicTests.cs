@@ -9,7 +9,7 @@ namespace LowAgeTests.Core;
 /// </summary>
 public class LogicTests
 {
-    private static readonly Data.Buff Buff = new(new BehaviourId("test-buff"), "", "", "");
+    private static readonly Data.Buff Buff = new(new BehaviourId("test-buff"), "", "");
     private static readonly Blueprint Content = new TestContent().With(Buff).Build();
 
     private readonly ResourceLedger _resources = new(Content, [CoreTestData.Uee, CoreTestData.Revelators]);
