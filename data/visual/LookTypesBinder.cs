@@ -5,7 +5,7 @@ namespace LowAgeVisualData;
 /// <summary>The kinds of looks as they are named in visual.json.</summary>
 public class LookTypesBinder : ISerializationBinder
 {
-    private static readonly Type[] KnownTypes = [typeof(Icon), typeof(Sprite)];
+    private static readonly Type[] KnownTypes = [typeof(Icon), typeof(Sprite), typeof(TileLook)];
 
     public Type BindToType(string? assemblyName, string typeName)
         => KnownTypes.SingleOrDefault(type => type.Name == typeName)

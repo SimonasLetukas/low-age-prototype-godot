@@ -1,8 +1,9 @@
 # Plan: Data-driven visuals (a visual data set, tile looks built at runtime, transitions, marks)
 
-Status: **step 1 done (2026-12-18), step 2 next, with one open question.** Decisions taken with the user (2026-12-17
-and 2026-12-18). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The Wondrous Goo plan
-(`docs/claude/wondrous-goo-plan.md`) is its first consumer: its step 5 (the goo's look) waits for steps 3–5 here.
+Status: **steps 1 and 2 done (2026-12-18); step 3 needs the goo plan's step 2 first.** Decisions taken with the user
+(2026-12-17 and 2026-12-18). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The
+Wondrous Goo plan (`docs/claude/wondrous-goo-plan.md`) is its first consumer: its step 5 (the goo's look) waits for
+steps 3–5 here.
 
 ## Goal
 
@@ -20,18 +21,9 @@ transitions, marks and outlines exist, so the Wondrous Goo can be drawn by data 
 
 - **Sprites, icons and high-ground heights are visual data** since step 1 (data-pipeline.md, "Visual data"); the rules
   data holds nothing visual.
-- **The map is one atlas and tile set:** `assets/sprites/tiles/tiles.png` (16×8 isometric tiles) and
-  `app/client/game/map/tiles/Tiles.tres`, whose edge rules ("match sides") were set tile by tile.
-  - The looks with edges (marsh, mountains, scraps, fog, foundation, available tiles) all use **one pattern** (design
-    2). The first three have variety: 4 variants of every edge tile and 12, 8 and 4 centre tiles, equally likely.
-  - Fills without edges: grass (24 tiles with weights 1, 0.6, 0.3 and 0.1), celestium (8 equal ones) and the overlays
-    (path, normal and melee targets with their hovering versions: one tile each). The walkable foundation has 4 tiles
-    by "match corners".
-  - The engine names them by hard-coded indices and atlas positions in `Tiles.cs`, `ElevatableTiles.cs`,
-    `TargetTiles.cs` and `StructureFoundation.cs`. Overlays on high ground are a sprite per tile from images of their
-    own (`available.png`, `path.png`, `target-*.png`), since a tile map can't give its cells different z-indices.
-  - 21 drawn tiles of the atlas aren't in the tile set (four brown ground tiles, spare centre tiles of the foundation
-    and the available tiles, a second path dot, line sketches).
+- **Everything drawn on the map's tiles is visual data** since step 2 (data-pipeline.md, "Tile images"): `MapTileSet`
+  builds the tile set from the looks, and the layers ask it for a look by id. Overlays on high ground are still a
+  sprite per tile, since a tile map can't give its cells different z-indices.
 - **Animations and shaders:** a unit's movement tween and the focused tile (an `AnimatedSprite2D` in its scene);
   shaders are resources in `app/shared/shaders` (the entities' one has the outline and a tint).
   `StructureFoundation` (a terrain-connected `TileMapLayer` per structure) is the closest thing to a patch.
@@ -81,8 +73,8 @@ transitions, marks and outlines exist, so the Wondrous Goo can be drawn by data 
 - Kinds, each its engine code once:
   - **Sprite:** an image and its anchor. An entity has a front sprite and optionally a back-side and a flattened one
     (today's fields); abilities, behaviours, researches and resources have icons (an image alone).
-  - **Tile look:** an image in a layout (design 2), the weights of its variants, and the layer it draws on: terrain
-    (below the fog), surface (above the fog, below the overlays) or overlay.
+  - **Tile look:** an image in a layout and the weights of its variants (done). The layer it draws on comes with the
+    patches (step 3), which can be below or above the fog.
   - **Patch:** an entity drawn as a tile look on the tiles it covers (design 3).
   - **Transition:** how a look appears, resizes and disappears (design 4).
   - **Mark:** what a behaviour shows on its entity while it lasts (design 5).
@@ -98,27 +90,12 @@ transitions, marks and outlines exist, so the Wondrous Goo can be drawn by data 
 
 ### 2. Tile looks built at runtime
 
-- **The edge layout** is today's pattern: a block of 4×4 tiles, each connecting to the sides it names (TL, TR, BL, BR:
-  top-left, top-right, bottom-left, bottom-right), and the centre tiles (all four sides) in a row below.
+Done as designed, described in data-pipeline.md "Tile images". Learned on the way, for the next steps:
 
-  ```
-  BL BR      TL BL BR   TL BL      BL
-  TR BL BR   (none)     TL TR BL   TR BL
-  TR BR      TL TR BR   TL TR      TR
-  BR         TL BR      TL         (free cell)
-  ```
-
-  More variants are more blocks side by side, and as many centre tiles as wanted. The other layouts are a **fill** (any
-  number of centre tiles) and the walkable foundation's four corner tiles. A layout is data as well (its match mode
-  and what each cell connects to), so another arrangement needs no code.
-- **Weights:** every tile has one, 1 unless the look says otherwise (grass keeps its 1, 0.6, 0.3 and 0.1).
-- The engine builds one tile set for the map at startup from every tile look (an atlas source per image, a terrain
-  per look, peering bits from its layout), and the map's layers use it. The four classes with hard-coded indices ask
-  for a look by id. Overlays on high ground stay sprites per tile, their image named by the same look.
-- **The atlas is split into one image per look** (`grass.png`, `marsh.png`, …), so a look is its own file and entry,
-  and a new one needs no room in a shared image. A script cuts the blocks out as they are; only the fog, the
-  foundation and the available tiles have their centre tile elsewhere, and it moves into the row below. The script
-  runs in step 2's PR and isn't kept; `tiles.png` and `Tiles.tres` go.
+- Godot leaves a cell empty when a look without edge tiles is drawn next to empty cells and those are ignored, so
+  `MapTiles` decides that by the look (`HasEdges`), not its callers.
+- Every terrain has its own layer, also celestium, which shared the grass's.
+- The images for overlays on high ground were each look's tile without neighbours, so they needed no entry of their own.
 
 ### 3. Patches (entities drawn on tiles)
 
@@ -182,8 +159,8 @@ A look whose animation is made in the Godot editor (bones, particles, several sp
    clean. *Verify in game:* every unit and structure (both rotations, the flattened view) and every icon (ability
    buttons, behaviour boxes, research, resources, selection, entity overlay) looks as before; units walking up onto a
    Citadel, an Outpost and a Gate stand as high as before.
-2. **Terrain from data.** Design 2: the layouts, the weights, the runtime tile set, the split atlas, the four classes
-   by look id, `Tiles.tres` and `tiles.png` deleted. Tests: every image fits its layout, every edge look has its 16
+2. **Done. Terrain from data.** Design 2: the layouts, the weights, the runtime tile set, the split atlas, the four
+   classes by look id, `Tiles.tres` and `tiles.png` deleted. Tests: every image fits its layout, every edge look has its 16
    combinations; a Godot-hosted test builds the tile set. The Godot smoke test stays clean. *Verify in game:* a map with
    every terrain (grass, celestium, marsh, mountains, scraps) shows its edges and its variety as before, the rare grass
    tiles still rare; the fog's edges; foundations in the flattened view (walkable ones too); the movement, path and
@@ -206,10 +183,10 @@ A look whose animation is made in the Godot editor (bones, particles, several sp
 Steps go in this order (decision 6). Step 3 also needs the goo plan's step 2, and step 5 its step 4; the goo plan's
 step 5 needs steps 3–5.
 
-## Open question
+## Settled question
 
-1. (Step 2) The 21 tiles drawn in `tiles.png` that the tile set doesn't use: add some as variants (e.g. the spare
-   foundation centres), keep them in the art folder, or let them go with the atlas?
+1. (Step 2) The atlas's drawn tiles which the tile set didn't use are kept out of the game, as `unused map tiles.png` in
+   the user's concept art folder.
 
 ## Later (not in this plan)
 

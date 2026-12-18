@@ -13,7 +13,7 @@ public partial class VisualData : Node
 
     private const string VisualBlueprintLocation = "res://data/visual.json";
 
-    private VisualBlueprint Blueprint => _blueprint ??= ReadBlueprint();
+    public VisualBlueprint Blueprint => _blueprint ??= ReadBlueprint();
     private VisualBlueprint? _blueprint;
 
     public override void _Ready()

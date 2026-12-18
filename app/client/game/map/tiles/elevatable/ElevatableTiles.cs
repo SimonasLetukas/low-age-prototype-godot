@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
+using LowAgeVisualData;
 using MultipurposePathfinding;
 
 public partial class ElevatableTiles : Node2D
@@ -48,14 +49,6 @@ public partial class ElevatableTiles : Node2D
     private Guid? _availableHoveringTilesCachedEntity = Guid.Empty;
     private Vector2Int _availableHoveringTilesCachedEntityPosition = Vector2Int.Zero;
 
-    private const int SourceId = 0;
-    
-    private const int TileMapAvailableTileTerrainSetIndex = 0;
-    private const int TileMapAvailableTileTerrainIndex = 1;
-    
-    private const int TileMapPathTerrainSetIndex = 0;
-    private const int TileMapPathTerrainIndex = 9;
-
     public override void _Ready()
     {
         base._Ready();
@@ -68,9 +61,9 @@ public partial class ElevatableTiles : Node2D
         _targetNormalTileMapsHovering[0] = GetNode<TargetTiles>($"Alpha/{nameof(TargetTiles)}Hovering");
         _targetMeleeTileMapsHovering[0] = GetNode<TargetMeleeTiles>($"Alpha/{nameof(TargetMeleeTiles)}Hovering");
         _targetMapTiles = GetNode<TileMapLayer>("Alpha/TargetMap");
-        _targetMapTiles.Clear();
+        _targetMapTiles.TileSet = MapTileSet.Instance.TileSet;
         _targetMapTilesHovering = GetNode<TileMapLayer>("Alpha/TargetMapHovering");
-        _targetMapTilesHovering.Clear();
+        _targetMapTilesHovering.TileSet = MapTileSet.Instance.TileSet;
         
         _pathTileMaps[0] = GetNode<PathTiles>($"{nameof(PathTiles)}");
         
@@ -107,8 +100,8 @@ public partial class ElevatableTiles : Node2D
 
     public void SetMapWideTargetTiles(Vector2I at)
     {
-        _targetMapTiles.SetCell(at, SourceId, TargetTiles.TileMapNormalTargetAtlasPosition);
-        _targetMapTilesHovering.SetCell(at, SourceId, TargetTiles.TileMapHoveringTargetAtlasPosition);
+        MapTileSet.Instance.Of(LookId.TargetNormal).DrawPlain(_targetMapTiles, [at]);
+        MapTileSet.Instance.Of(LookId.TargetNormalHovering).DrawPlain(_targetMapTilesHovering, [at]);
     }
 
     public void SetAvailableTiles(EntityNode entity, IEnumerable<Point> availablePoints, int size, bool hovering)
@@ -141,17 +134,11 @@ public partial class ElevatableTiles : Node2D
             
             if (hovering)
             {
-                availableHoveringTiles.SetTiles(
-                    availablePositions,
-                    TileMapAvailableTileTerrainSetIndex,
-                    TileMapAvailableTileTerrainIndex);
+                availableHoveringTiles.SetTiles(availablePositions, LookId.Available);
                 continue;
             }
             
-            availableTiles.SetTiles(
-                availablePositions, 
-                TileMapAvailableTileTerrainSetIndex, 
-                TileMapAvailableTileTerrainIndex);
+            availableTiles.SetTiles(availablePositions, LookId.Available);
         }
 
         var availableTileInstances = availablePointsSource
@@ -261,7 +248,7 @@ public partial class ElevatableTiles : Node2D
                 .SelectMany(x => x.Value, (_, point) => 
                     (point.Position.ToGodotVector2I(), GetZIndexAt(point.Position, entry.Key)));
             
-            entry.Value.SetTiles(pathPositions, TileMapPathTerrainSetIndex, TileMapPathTerrainIndex);
+            entry.Value.SetTiles(pathPositions, LookId.Path);
         }
     }
     

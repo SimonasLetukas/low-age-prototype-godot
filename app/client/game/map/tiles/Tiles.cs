@@ -3,9 +3,9 @@ using Godot;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using Godot.Collections;
 using LowAgeCommon;
 using LowAgeCommon.Extensions;
+using LowAgeVisualData;
 using MultipurposePathfinding;
 
 /// <summary>
@@ -106,41 +106,17 @@ public partial class Tiles : Node2D
     private GameMap? _gameMap;
     public ICollection<TileInstance> RevealedTilesByAllPlayers => Grid.RevealedTilesByAllPlayers
         .Select(GetInstance).ToList();
-    private readonly System.Collections.Generic.Dictionary<Core.Tile, TileInstance> _instances = 
+    private readonly Dictionary<Core.Tile, TileInstance> _instances = 
         new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Vector2I> _revealedFogPositionsByCurrentPlayer = [];
     private Vector2Int _mapSize;
     private int _mountainsFillOffset;
-    private TileMapLayer _grass = null!;
-    private TileMapLayer _scraps = null!;
-    private TileMapLayer _marsh = null!;
-    private TileMapLayer _mountains = null!;
+    private readonly Dictionary<TileId, TileMapLayer> _terrain = new();
     private TileMapLayer _fog = null!;
     private bool _connectTerrain = Config.Instance.ConnectTerrain;
 
-    private const int SourceId = 0;
-    private const int TerrainSetIndex = 0;
-    private const int TileMapGrassIndex = 10;
-    private readonly Vector2I _tileMapGrassAtlasPosition = new(2, 0);
-    private const int TileMapCelestiumIndex = 2;
-    private readonly Vector2I _tileMapCelestiumAtlasPosition = new(12, 0);
-    private const int TileMapScrapsIndex = 3;
-    private readonly Vector2I _tileMapScrapsAtlasPosition = new(0, 18);
-    private const int TileMapMarshIndex = 4;
-    private readonly Vector2I _tileMapMarshAtlasPosition = new(0, 8);
-    private const int TileMapMountainsIndex = 5;
-    private readonly Vector2I _tileMapMountainsAtlasPosition = new(0, 13);
-    private const int TileMapFogIndex = 13;
-    private readonly Vector2I _tileMapFogAtlasPosition = new(8, 22);
-    
-    private readonly System.Collections.Generic.Dictionary<Terrain, int> _tileMapIndexesByTerrain = new()
-    {
-        { Terrain.Grass,     TileMapGrassIndex },
-        { Terrain.Mountains, TileMapMountainsIndex },
-        { Terrain.Marsh,     TileMapMarshIndex },
-        { Terrain.Scraps,    TileMapScrapsIndex },
-        { Terrain.Celestium, TileMapCelestiumIndex }
-    };
+    private static readonly TileId Ground = TileId.Grass;
+    private static readonly TileId OutsideTheMap = TileId.Mountains;
 
     private const int InitializationChunk = 2000;
     private bool _mainVisualsInitialized = false;
@@ -155,15 +131,25 @@ public partial class Tiles : Node2D
     {
         ProcessMode = ProcessModeEnum.Always;
         
-        _grass = GetNode<TileMapLayer>("Grass");
-        _scraps = GetNode<TileMapLayer>("Scraps");
-        _marsh = GetNode<TileMapLayer>("Marsh");
-        _mountains = GetNode<TileMapLayer>("Stone");
+        var terrain = GetNode<Node2D>("Terrain");
+        foreach (var visual in VisualData.Instance.Blueprint.Tiles)
+        {
+            var layer = new TileMapLayer
+            {
+                Name = visual.Id.ToString(), 
+                TileSet = MapTileSet.Instance.TileSet, 
+                CollisionEnabled = false, 
+                NavigationEnabled = false
+            };
+            terrain.AddChild(layer);
+            _terrain[visual.Id] = layer;
+        }
+        
         _fog = GetNode<TileMapLayer>("Fog");
+        _fog.TileSet = MapTileSet.Instance.TileSet;
 
         StructureFoundations = GetNode<StructureFoundations>($"{nameof(StructureFoundations)}");
         Elevatable = GetNode<ElevatableTiles>($"{nameof(ElevatableTiles)}");
-
     }
 
     public override void _ExitTree()
@@ -253,16 +239,13 @@ public partial class Tiles : Node2D
             return;
         }
 
-        var (pos, _) = _tilesForMainVisualsInitialization[0];
+        var (pos, tile) = _tilesForMainVisualsInitialization[0];
         _tilesForMainVisualsInitialization.RemoveAt(0);
 
-        var position = new Array<Vector2I>{ pos.ToGodotVector2I() };
-        if (_connectTerrain)
-            _grass.SetCellsTerrainConnect(position, TerrainSetIndex, TileMapGrassIndex, false);
-        else
-            _grass.SetCell(pos.ToGodotVector2I(), SourceId, _tileMapGrassAtlasPosition);
-        
-        SetCells(position, GetTerrain(pos));
+        Vector2I[] position = [pos.ToGodotVector2I()];
+        DrawTerrain(position, Ground);
+        if (tile.Equals(Ground) is false)
+            DrawTerrain(position, tile);
         Elevatable.SetMapWideTargetTiles(pos.ToGodotVector2I());
         
         SetFogCells(position, true);
@@ -291,25 +274,12 @@ public partial class Tiles : Node2D
         
         var positions = _positionsForOutsideVisualsInitialization.Take(InitializationChunk)
             .Select(x => x.ToGodotVector2I())
-            .ToGodotArray();
+            .ToList();
         
         _positionsForOutsideVisualsInitialization.RemoveRange(0,
             Math.Min(InitializationChunk, _positionsForOutsideVisualsInitialization.Count));
 
-        if (_connectTerrain)
-        {
-            _mountains.SetCellsTerrainConnect(
-                positions, 
-                TerrainSetIndex, TileMapMountainsIndex);
-        }
-        else
-        {
-            foreach (var position in positions)
-            {
-                _mountains.SetCell(position, SourceId, _tileMapMountainsAtlasPosition);
-            }
-        }
-        
+        DrawTerrain(positions, OutsideTheMap);
         SetFogCells(positions, true);
     }
     
@@ -319,14 +289,14 @@ public partial class Tiles : Node2D
     public Vector2Int GetMapPositionFromGlobalPosition(Vector2 globalPosition)
     {
         var localPosition = ToLocal(globalPosition);
-        return _grass.LocalToMap(localPosition).ToVector2();
+        return _fog.LocalToMap(localPosition).ToVector2();
     }
 
     public Vector2 GetGlobalPositionFromMapPosition(Vector2Int mapPosition) 
     {
         var adjustedMapPosition = mapPosition.ToGodotVector2I();
-        var localPosition = _grass.MapToLocal(adjustedMapPosition);
-        return _grass.ToGlobal(localPosition);
+        var localPosition = _fog.MapToLocal(adjustedMapPosition);
+        return _fog.ToGlobal(localPosition);
     }
 
     public IEnumerable<Vector2> GetGlobalPositionsFromTiles(IEnumerable<TileInstance> tiles) => tiles
@@ -421,94 +391,39 @@ public partial class Tiles : Node2D
         SetFogCells(fogToReveal, false);
     }
 
-    private void SetFogCells(IEnumerable<Vector2I> at, bool to)
+    private void SetFogCells(ICollection<Vector2I> at, bool to)
     {
-        var positions = at.ToGodotArray();
-        
-        if (_connectTerrain)
+        var fog = MapTileSet.Instance.Of(LookId.Fog);
+        switch (to)
         {
-            var index = to ? TileMapFogIndex : -1;
-            _fog.SetCellsTerrainConnect(positions, TerrainSetIndex, index);
-        }
-        else
-        {
-            var index = to ? SourceId : -1;
-            foreach (var position in positions)
-            {
-                _fog.SetCell(position, index, _tileMapFogAtlasPosition);
-            }
-        }
-    }
-
-    private void SetCells(IList<Vector2I> at, Terrain terrain)
-    {
-        var tilemapIndex = GetTilemapIndexFrom(terrain);
-        var positions = at.ToGodotArray();
-        
-        switch (tilemapIndex)
-        {
-            case TileMapMountainsIndex:
-                if (_connectTerrain)
-                    _mountains.SetCellsTerrainConnect(positions, TerrainSetIndex, TileMapMountainsIndex);
-                else
-                {
-                    foreach (var position in positions)
-                    {
-                        _mountains.SetCell(position, SourceId, _tileMapMountainsAtlasPosition);
-                    }
-                }
+            case true when _connectTerrain:
+                fog.DrawConnected(_fog, at);
                 break;
-            case TileMapMarshIndex:
-                if (_connectTerrain)
-                    _marsh.SetCellsTerrainConnect(positions, TerrainSetIndex, TileMapMarshIndex);
-                else
-                {
-                    foreach (var position in positions)
-                    {
-                        _marsh.SetCell(position, SourceId, _tileMapMarshAtlasPosition);
-                    }
-                }
+            case true:
+                fog.DrawPlain(_fog, at);
                 break;
-            case TileMapScrapsIndex:
-                if (_connectTerrain)
-                    _scraps.SetCellsTerrainConnect(positions, TerrainSetIndex, TileMapScrapsIndex);
-                else
-                {
-                    foreach (var position in positions)
-                    {
-                        _scraps.SetCell(position, SourceId, _tileMapScrapsAtlasPosition);
-                    }
-                }
+            case false when _connectTerrain:
+                fog.EraseConnected(_fog, at);
                 break;
-            case TileMapCelestiumIndex:
-                if (_connectTerrain)
-                    _grass.SetCellsTerrainConnect(positions, TerrainSetIndex, TileMapCelestiumIndex);
-                else
-                {
-                    foreach (var position in positions)
-                    {
-                        _grass.SetCell(position, SourceId, _tileMapCelestiumAtlasPosition);
-                    }
-                }
-                break;
-            case TileMapGrassIndex:
             default:
-                if (_connectTerrain)
-                    _grass.SetCellsTerrainConnect(positions, TerrainSetIndex, TileMapGrassIndex);
-                else
-                {
-                    foreach (var position in positions)
-                    {
-                        _grass.SetCell(position, SourceId, _tileMapGrassAtlasPosition);
-                    }
-                }
+                fog.ErasePlain(_fog, at);
                 break;
         }
     }
 
-    private int GetTilemapIndexFrom(Terrain terrain) 
-        => _tileMapIndexesByTerrain.GetValueOrDefault(terrain, TileMapGrassIndex);
-    
+    /// <summary>Draws the tile at the positions; one which isn't visual data (high ground) has nothing to draw.</summary>
+    private void DrawTerrain(ICollection<Vector2I> at, TileId tile)
+    {
+        if (_terrain.TryGetValue(tile, out var layer) is false)
+            return;
+
+        var tiles = MapTileSet.Instance.Of(tile);
+        if (_connectTerrain)
+            tiles.DrawConnected(layer, at);
+        else
+            tiles.DrawPlain(layer, at);
+    }
+
     private void ClearTilemaps()
     {
         Elevatable.ClearPath();
@@ -516,10 +431,8 @@ public partial class Tiles : Node2D
         Elevatable.ClearAvailableTiles(false);
         Elevatable.ClearTargetTiles(true);
         Elevatable.ClearTargetTiles(false);
-        _grass.Clear();
-        _scraps.Clear();
-        _marsh.Clear();
-        _mountains.Clear();
+        foreach (var layer in _terrain.Values)
+            layer.Clear();
         _fog.Clear();
     }
 

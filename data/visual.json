@@ -2464,5 +2464,210 @@
         "image": "res://assets/sprites/resources/faith indexed.png"
       }
     }
+  ],
+  "tiles": [
+    {
+      "id": "tile-grass",
+      "look": {
+        "layout": "layout-fill",
+        "centres": 24,
+        "weights": [
+          0.6,
+          1.0,
+          1.0,
+          0.6,
+          0.3,
+          0.3,
+          0.3,
+          0.3,
+          0.1,
+          0.1,
+          0.6,
+          0.6,
+          1.0,
+          1.0,
+          0.6,
+          0.6,
+          0.3,
+          0.3,
+          0.3,
+          0.3,
+          0.1,
+          0.1,
+          0.6,
+          0.6
+        ],
+        "image": "res://assets/sprites/tiles/grass.png"
+      }
+    },
+    {
+      "id": "tile-celestium",
+      "look": {
+        "layout": "layout-fill",
+        "centres": 8,
+        "image": "res://assets/sprites/tiles/celestium.png"
+      }
+    },
+    {
+      "id": "tile-scraps",
+      "look": {
+        "layout": "layout-edges",
+        "centres": 4,
+        "image": "res://assets/sprites/tiles/scraps.png"
+      }
+    },
+    {
+      "id": "tile-marsh",
+      "look": {
+        "layout": "layout-edges",
+        "centres": 12,
+        "image": "res://assets/sprites/tiles/marsh.png"
+      }
+    },
+    {
+      "id": "tile-mountains",
+      "look": {
+        "layout": "layout-edges",
+        "centres": 8,
+        "image": "res://assets/sprites/tiles/mountains.png"
+      }
+    }
+  ],
+  "map": [
+    {
+      "id": "look-fog",
+      "look": {
+        "layout": "layout-edges",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/fog.png"
+      }
+    },
+    {
+      "id": "look-foundation",
+      "look": {
+        "layout": "layout-edges",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/foundation.png"
+      }
+    },
+    {
+      "id": "look-walkable-foundation",
+      "look": {
+        "layout": "layout-walkway",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/walkable-foundation.png"
+      }
+    },
+    {
+      "id": "look-available",
+      "look": {
+        "layout": "layout-edges",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/available.png"
+      }
+    },
+    {
+      "id": "look-path",
+      "look": {
+        "layout": "layout-single",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/path.png"
+      }
+    },
+    {
+      "id": "look-target-normal",
+      "look": {
+        "layout": "layout-single",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/target-normal.png"
+      }
+    },
+    {
+      "id": "look-target-normal-hovering",
+      "look": {
+        "layout": "layout-single",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/target-normal-hovering.png"
+      }
+    },
+    {
+      "id": "look-target-melee",
+      "look": {
+        "layout": "layout-single",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/target-melee.png"
+      }
+    },
+    {
+      "id": "look-target-melee-hovering",
+      "look": {
+        "layout": "layout-single",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/target-melee-hovering.png"
+      }
+    }
+  ],
+  "tileLayouts": [
+    {
+      "id": "layout-edges",
+      "match": "Sides",
+      "block": [
+        [
+          "BottomLeft, BottomRight",
+          "TopLeft, BottomLeft, BottomRight",
+          "TopLeft, BottomLeft",
+          "BottomLeft"
+        ],
+        [
+          "TopRight, BottomLeft, BottomRight",
+          "None",
+          "TopLeft, TopRight, BottomLeft",
+          "TopRight, BottomLeft"
+        ],
+        [
+          "TopRight, BottomRight",
+          "TopLeft, TopRight, BottomRight",
+          "TopLeft, TopRight",
+          "TopRight"
+        ],
+        [
+          "BottomRight",
+          "TopLeft, BottomRight",
+          "TopLeft",
+          null
+        ]
+      ],
+      "centre": "Sides"
+    },
+    {
+      "id": "layout-fill",
+      "match": "Sides",
+      "block": [],
+      "centre": "Sides"
+    },
+    {
+      "id": "layout-single",
+      "match": "Sides",
+      "block": [],
+      "centre": "None"
+    },
+    {
+      "id": "layout-walkway",
+      "match": "Corners",
+      "block": [
+        [
+          "Top, Right, Left"
+        ],
+        [
+          "Right, Bottom, Left"
+        ],
+        [
+          "Right, Left"
+        ],
+        [
+          "Corners"
+        ]
+      ]
+    }
   ]
 }

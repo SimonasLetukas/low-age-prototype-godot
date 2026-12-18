@@ -16,6 +16,8 @@ these rules are replaced from scratch.
   `ui/`, per faction `rev`/`revs`, `uee`) → downscaled (`small-hard` / `small-soft`) → palette-indexed
   (`processed indexed/`) → copied into `assets/sprites/{units,structures,doodads,tiles,interface,resources}/<faction>/`.
   A 1x1 unit is roughly 10–20 px wide.
+- **Tiles**: 16×8 px each, one image per look in `assets/sprites/tiles/`, arranged as data-pipeline.md "Tile images"
+  describes.
 - **Icons**: `assets/icons/icon_ability_*.png` for abilities/behaviours; `Icon.Placeholder` in the visual data is
   acceptable.
 - **UI colours**: behaviour alignment uses red (negative) / green (positive) modulation (TODO: take from palette).
