@@ -58,7 +58,7 @@ public class BotChecksTests
 
         BotChecks.Check(game).Select(finding => finding.Kind).Should().Contain([
             "Action economy: actions below 0",
-            "Vitals: a complete entity without health",
+            "Vitals: an entity without health",
             "Resources: stockpile below 0",
             "Occupation: two units on one tile",
             "Occupation: a tile doesn't list its occupant",

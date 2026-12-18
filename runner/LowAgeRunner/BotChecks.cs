@@ -103,8 +103,8 @@ public sealed class BotChecks(Game game)
                         $"{name} {stat.CurrentAmount} of {stat.MaxAmount} (must be between 0 and {stat.MaxAmount})");
             }
 
-            if (actor.Lifecycle.IsCompleted && actor.Stats.Health is { CurrentAmount: <= 0 } health)
-                yield return new BotFinding("Vitals: a complete entity without health", Describe(actor),
+            if (actor.Stats.Health is { CurrentAmount: <= 0 } health)
+                yield return new BotFinding("Vitals: an entity without health", Describe(actor),
                     actor.InstanceId.ToString(),
                     $"health {health.CurrentAmount} but it is still in the game (it should have been destroyed)");
         }

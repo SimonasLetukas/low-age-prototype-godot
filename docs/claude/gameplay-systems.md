@@ -144,6 +144,8 @@ placement validation, the description text and the `Updated`/`Completed` events.
   `EndsAt.Attach`); `GetText()` for UI.
 - data `Amount` → core `Amount` (adapted by `AmountNode`, which picks the actor for a location) — numeric values
   that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
+- Stat minimums: a combat stat's maximum and current amount never go below its `MinAmount` (0 by default, 1 for
+  vision), and an attack's maximum distance never below its minimum distance, however much is subtracted.
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` via
   the core `ModificationApplier`/`ModificationRestorer` (other modification types are not handled yet).
   `ClimbingModification` (up and down extra cost, null = not allowed) in a buff's initial modifications makes the unit

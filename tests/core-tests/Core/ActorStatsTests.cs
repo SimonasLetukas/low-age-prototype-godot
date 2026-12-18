@@ -183,6 +183,65 @@ public class ActorStatsTests
         sut.Health!.MaxAmount.Should().Be(10);
     }
 
+    [Theory]
+    [InlineData(5, 2)]
+    [InlineData(2, 1)]
+    public void AStat_ShouldNotGoBelowItsMinimum_AndComeBackWhenTheModificationEnds(int vision, int lowered)
+    {
+        var sut = Create(new Data.CombatStat(vision, false, StatType.Vision, minAmount: 1)).Vision!;
+        var subtract = new StatModification(Change.SubtractMax, 3, StatType.Vision);
+
+        sut.Apply(subtract, applyToBaseValue: false);
+        sut.MaxAmount.Should().Be(lowered);
+        sut.CurrentAmount.Should().Be(lowered);
+
+        sut.Remove(subtract);
+        sut.MaxAmount.Should().Be(vision);
+    }
+
+    [Fact]
+    public void ALastingChange_ShouldStopAtTheMinimum()
+    {
+        var sut = Create(Combat(StatType.Movement, 2)).Combat.Single();
+
+        sut.Apply(Change.SubtractCurrent, 5);
+        sut.CurrentAmount.Should().Be(0, "the minimum is 0 when the stat has none of its own");
+
+        sut.Apply(Change.AddCurrent, 1);
+        sut.CurrentAmount.Should().Be(1);
+    }
+
+    [Fact]
+    public void AbsorbDamage_ShouldPassWhatShieldsDoNotHold_ToHealth_AlsoWithFractions()
+    {
+        var sut = Soldier();
+        sut.Shields!.Apply(Change.SetCurrent, 1.5f);
+
+        sut.AbsorbDamage(4, ignoreShields: false);
+
+        sut.Shields!.CurrentAmount.Should().Be(0);
+        sut.Health!.CurrentAmount.Should().Be(8, "2.5 is passed on and rounded down");
+    }
+
+    [Theory]
+    [InlineData(2, 4, 2)] // a grenade still reaches the ring around it
+    [InlineData(1, 1, 1)]
+    [InlineData(1, 6, 3)]
+    public void AttackDistance_ShouldNotGoBelowItsMinimumDistance(int minimum, int maximum, int lowered)
+    {
+        var sut = Create(new Data.AttackStat("Throw", 1, AttackType.Ranged, minimum, maximum)).RangedAttack!;
+        var subtract = new AttackModification(Change.SubtractMax, 3, AttackType.Ranged, AttackAttribute.MaxDistance);
+
+        sut.Apply(subtract, applyToBaseValue: false);
+        (sut.MinimumDistance, sut.MaximumDistance).Should().Be((minimum, lowered));
+
+        sut.Remove(subtract);
+        sut.MaximumDistance.Should().Be(maximum);
+
+        sut.Apply(subtract, applyToBaseValue: true);
+        sut.MaximumDistance.Should().Be(lowered);
+    }
+
     [Fact]
     public void Modifications_ShouldOnlyAffectTheMatchingStatOrAttack()
     {

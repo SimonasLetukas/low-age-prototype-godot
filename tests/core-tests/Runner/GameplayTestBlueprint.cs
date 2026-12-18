@@ -148,7 +148,7 @@ public static class GameplayTestBlueprint
             new CombatStat(12, true, StatType.Health), new CombatStat(4, true, StatType.Shields),
             new CombatStat(2, false, StatType.MeleeArmour), new CombatStat(1, false, StatType.RangedArmour),
             new CombatStat(2, true, StatType.Movement), new CombatStat(3, true, StatType.Initiative),
-            new CombatStat(4, false, StatType.Vision), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
+            new CombatStat(4, false, StatType.Vision, minAmount: 1), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace], 2),
         // Its action ends with a blast hurting every unit next to it, its own player's too
         TestBlueprints.Unit(Bomber.ToString(), health: 4, movement: 2, initiative: 3, vision: 4, meleeAttack: 1,
@@ -165,7 +165,7 @@ public static class GameplayTestBlueprint
     private static List<Data.Stat> StructureStats(int health, int vision) =>
     [
         new CombatStat(health, true, StatType.Health), new CombatStat(1, false, StatType.MeleeArmour),
-        new CombatStat(1, false, StatType.RangedArmour), new CombatStat(vision, false, StatType.Vision)
+        new CombatStat(1, false, StatType.RangedArmour), new CombatStat(vision, false, StatType.Vision, minAmount: 1)
     ];
 
     private static IEnumerable<Data.Structure> Structures() =>

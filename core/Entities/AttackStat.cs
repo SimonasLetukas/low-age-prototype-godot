@@ -14,9 +14,11 @@ public class AttackStat : Stat, IClassFromBlueprint<Data.AttackStat>
     public int MinimumDistance => GetModified(_baseMinimumDistance, _baseMinimumDistance, Modifications
             .Where(m => m is AttackModification a && a.Attribute.Equals(AttackAttribute.MinDistance)))
         .NewMax;
-    public int MaximumDistance => GetModified(_baseMaximumDistance, _baseMaximumDistance, Modifications
-            .Where(m => m is AttackModification a && a.Attribute.Equals(AttackAttribute.MaxDistance)))
-        .NewMax;
+    /// <summary>Never below the minimum distance: an attack always reaches something.</summary>
+    public int MaximumDistance => Math.Max(MinimumDistance, 
+        GetModified(_baseMaximumDistance, _baseMaximumDistance, Modifications
+                .Where(m => m is AttackModification a && a.Attribute.Equals(AttackAttribute.MaxDistance)))
+            .NewMax);
 
     public int Damage => Math.Max(MaxAmount, 1);
     public bool HasBonusDamage => BonusTo is not null && BonusDamage > 0;
@@ -72,7 +74,7 @@ public class AttackStat : Stat, IClassFromBlueprint<Data.AttackStat>
                 case var _ when attackModification.Attribute.Equals(AttackAttribute.MaxDistance):
                     var (_, newMaxDistance) = GetUpdated(attackModification.Change, attackModification.Amount,
                         _baseMaximumDistance, _baseMaximumDistance);
-                    _baseMaximumDistance = newMaxDistance;
+                    _baseMaximumDistance = Math.Max(newMaxDistance, _baseMinimumDistance);
                     break;
 
                 case var _ when attackModification.Attribute.Equals(AttackAttribute.BonusAmount):

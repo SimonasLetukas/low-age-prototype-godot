@@ -140,6 +140,33 @@ public class MovementAndVisionScenarios
     }
 
     [Fact]
+    public void F3_PassingThroughAnAlly_ShouldCostTheTileItStandsOn_ForEveryTeam()
+    {
+        var session = Scenario([Builder, Builder]).WithMap("""
+            ^^^^^^^^^
+            00.....11
+            ^^^^^^^^^
+            """).Start();
+
+        foreach (var (player, from, to) in new[]
+                 {
+                     (A, new Vector2Int(0, 1), new Vector2Int(2, 1)), (B, new Vector2Int(8, 1), new Vector2Int(6, 1))
+                 })
+        {
+            var builder = UnitAt(session.Peer(player), from);
+            Play.UntilInAction(session, builder);
+            var before = builder.Movement.CurrentAmount;
+
+            Move(session, builder, to).IsValid.Should().BeTrue();
+
+            foreach (var peer in session.Peers)
+                ((Unit)peer.Game.Entities.GetById(builder.InstanceId)!).Movement.CurrentAmount.Should()
+                    .Be(before - 2, $"player {player.StableId}'s builder moved two tiles");
+            Play.EndTurnOf(session, builder);
+        }
+    }
+
+    [Fact]
     public void F4_F5_AUnit_ShouldClimbItsTowerByThePath_TheEnemyNot_AndFallWhenTheTowerIsDestroyed()
     {
         // Start areas away from the map's edges: the tower's path must not face the edge

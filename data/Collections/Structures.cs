@@ -14,7 +14,7 @@ namespace LowAgeData.Collections
                     description: "",
                     statistics: new List<Stat>
                     {
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>(),
@@ -46,7 +46,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 50, hasCurrent: true, combatType: StatType.Health),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>
@@ -71,7 +71,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 60, hasCurrent: true, combatType: StatType.Health),
                         new CombatStat(maxAmount: 3, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>
@@ -97,7 +97,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 35, hasCurrent: true, combatType: StatType.Health),
                         new CombatStat(maxAmount: 2, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 15, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>
@@ -121,7 +121,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 75, hasCurrent: true, combatType: StatType.Health),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>
@@ -145,7 +145,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 80, hasCurrent: true, combatType: StatType.Health),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>
@@ -169,7 +169,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 90, hasCurrent: true, combatType: StatType.Health),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>
@@ -193,7 +193,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 65, hasCurrent: true, combatType: StatType.Health),
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>
@@ -218,7 +218,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 55, hasCurrent: true, combatType: StatType.Health),
                         new CombatStat(maxAmount: 2, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>
@@ -242,7 +242,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 90, hasCurrent: true, combatType: StatType.Health),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>
@@ -268,7 +268,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 65, hasCurrent: true, combatType: StatType.Health),
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Revelators,
                     actorAttributes: new List<ActorAttribute>
@@ -295,7 +295,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 15, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 15, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -323,7 +323,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 25, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 15, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 15, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -352,7 +352,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 50, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 15, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 15, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -381,7 +381,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 30, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -407,7 +407,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 15, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -433,7 +433,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 60, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -461,7 +461,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 10, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -487,7 +487,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 15, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -519,7 +519,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 20, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -551,7 +551,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 30, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -583,7 +583,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 25, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -609,7 +609,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 10, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -635,7 +635,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 10, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 2, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -661,7 +661,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 10, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 2, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -689,7 +689,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 2, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -715,7 +715,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: true, combatType: StatType.Shields),
                         new CombatStat(maxAmount: 3, hasCurrent: false, combatType: StatType.MeleeArmour),
                         new CombatStat(maxAmount: 20, hasCurrent: false, combatType: StatType.RangedArmour),
-                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 4, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>

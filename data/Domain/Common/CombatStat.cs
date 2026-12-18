@@ -6,12 +6,19 @@
             int maxAmount, 
             bool hasCurrent, 
             StatType combatType, 
-            bool? allowsOverflow = null) 
+            bool? allowsOverflow = null,
+            int? minAmount = null) 
             : base(maxAmount, hasCurrent, allowsOverflow)
         {
             CombatType = combatType;
+            MinAmount = minAmount ?? 0;
         }
 
         public StatType CombatType { get; }
+
+        /// <summary>
+        /// Neither the maximum nor the current amount goes below it, however much is subtracted. 0 by default.
+        /// </summary>
+        public int MinAmount { get; }
     }
 }
