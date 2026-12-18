@@ -125,16 +125,9 @@ public class ActorStats
     {
         if (ignoreShields is false && HasShields && Shields!.CurrentAmount > 0)
         {
+            var passedToHealth = (int)Math.Max(amount - Shields!.CurrentAmount, 0);
             Shields!.Apply(Change.SubtractCurrent, amount);
-            if (Shields!.CurrentAmount < 0)
-            {
-                amount = (int)Shields!.CurrentAmount * -1;
-                Shields!.Apply(Change.SetCurrent, 0);
-            }
-            else
-            {
-                amount = 0;
-            }
+            amount = passedToHealth;
         }
 
         if (HasHealth is false)

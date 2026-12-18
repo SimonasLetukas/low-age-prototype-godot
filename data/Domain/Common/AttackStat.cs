@@ -25,6 +25,10 @@ namespace LowAgeData
         public string DisplayName { get; }
         public AttackType AttackType { get; }
         public int MinimumDistance { get; }
+        
+        /// <summary>
+        /// When lowered, it never goes below the <see cref="MinimumDistance"/>.
+        /// </summary>
         public int MaximumDistance { get; }
         public ActorAttribute? BonusTo { get; }
         public int BonusAmount { get; }

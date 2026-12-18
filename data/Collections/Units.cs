@@ -21,7 +21,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 14, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 20, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Bite",
                             maxAmount: 1, 
@@ -55,7 +55,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 7, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 28, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Glory Blade",
                             maxAmount: 5, 
@@ -93,7 +93,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 8, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 18, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Dagger",
                             maxAmount: 1,
@@ -137,7 +137,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 9, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 26, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Stomach Acid",
                             maxAmount: 3,
@@ -176,7 +176,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 10, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 23, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Elongated Claws",
                             maxAmount: 6,
@@ -213,7 +213,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 8, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 19, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Staff",
                             maxAmount: 1,
@@ -254,7 +254,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 11, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 12, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Kick",
                             maxAmount: 1,
@@ -296,7 +296,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 9, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 25, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 6, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 6, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Hardened Antlers",
                             maxAmount: 8,
@@ -331,7 +331,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 4, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 16, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Infected Syringe",
                             maxAmount: 3,
@@ -365,7 +365,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 2, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 10, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 15, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Corrosive Sting",
                             maxAmount: 6,
@@ -398,7 +398,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 12, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 14, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Shrivelling Touch",
                             maxAmount: 0,
@@ -431,7 +431,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 4, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 32, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Energy Sword",
                             maxAmount: 9,
@@ -466,7 +466,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 10, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 17, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Punch",
                             maxAmount: 1,
@@ -507,7 +507,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 11, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 30, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Energy Sword",
                             maxAmount: 5,
@@ -541,7 +541,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 8, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 21, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Buttstroke",
                             maxAmount: 2,
@@ -584,7 +584,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 0, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 8, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 45, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Silver Army Knife",
                             maxAmount: 3,
@@ -620,7 +620,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 8, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 11, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Crowbar",
                             maxAmount: 1,
@@ -656,7 +656,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 3, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 1, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 8, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Heavy Artillery",
                             maxAmount: 20,
@@ -693,7 +693,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 0, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 27, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 6, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 6, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Homing Missile",
                             maxAmount: 9,
@@ -730,7 +730,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 0, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 8, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision)
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
                     },
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
@@ -759,7 +759,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 2, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 6, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 29, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 6, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 6, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Electric Blast",
                             maxAmount: 2,
@@ -796,7 +796,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 1, hasCurrent: false, combatType: StatType.RangedArmour),
                         new CombatStat(maxAmount: 10, hasCurrent: true, combatType: StatType.Movement, allowsOverflow: true),
                         new CombatStat(maxAmount: 13, hasCurrent: true, combatType: StatType.Initiative, allowsOverflow: true),
-                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision),
+                        new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Purification",
                             maxAmount: 10,

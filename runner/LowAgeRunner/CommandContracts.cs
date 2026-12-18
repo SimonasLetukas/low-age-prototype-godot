@@ -172,8 +172,11 @@ public sealed class CommandContracts
                     $"it was sent to {destination.Position}{(destination.IsHighGround ? " (high ground)" : "")}"));
 
             var moves = _moves[peer].Skip(before.MoveIndex[peer]).Where(move => move.Unit == unitId).ToList();
-            if (moves.Count != 1 || moves[0].Spent <= 0 || moves[0].Spent != spentHere
-                || Math.Abs(before.Movement - moves[0].Spent - unit.Movement.CurrentAmount) > 0.001f)
+            // Stopping in costly terrain can cost a little more than the movement left (the pathfinding counts half of
+            // a tile's cost when entering it): nothing is left then
+            if (moves.Count != 1 || moves[0].Spent <= 0 || float.IsFinite(moves[0].Spent) is false
+                || moves[0].Spent != spentHere
+                || Math.Abs(Math.Max(before.Movement - moves[0].Spent, 0) - unit.Movement.CurrentAmount) > 0.001f)
                 Found(peer, new BotFinding("Command: a move didn't spend the path's cost", BotChecks.Describe(unit),
                     $"{unitId}/move cost",
                     $"its movement went from {before.Movement} to {unit.Movement.CurrentAmount}; it moved " +

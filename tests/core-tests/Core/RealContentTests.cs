@@ -55,6 +55,12 @@ public class RealContentTests
     }
 
     [Fact]
+    public void EveryVision_ShouldStayAtLeastOne_HoweverMuchIsSubtracted()
+        => Actors.SelectMany(actor => actor.Statistics).OfType<Data.CombatStat>()
+            .Where(stat => stat.CombatType.Equals(StatType.Vision))
+            .Should().NotBeEmpty().And.OnlyContain(stat => stat.MinAmount == 1);
+
+    [Fact]
     public void EveryAbility_ShouldCreateItsCoreAbility()
     {
         var resources = new ResourceLedger(Content, [CoreTestData.Uee, CoreTestData.Revelators]);

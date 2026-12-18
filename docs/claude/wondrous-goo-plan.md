@@ -1,9 +1,9 @@
 # Plan: Shaman's Wondrous Goo (`AbilityId.Shaman.WondrousGoo`), the first doodad
 
-Status: **decisions taken with the user (2026-12-17); the open questions are for the visuals step.** Steps are one PR
-each; the last step deletes this plan (`/implementation-plan`). The goo's look is data on the visual data set of a
-separate plan, data-driven visuals (`docs/claude/data-driven-visuals-plan.md`, its own PR): step 5 waits for its parts
-the goo needs.
+Status: **step 1 done (2026-12-18); the open questions are for the visuals step.** Decisions taken with the user
+(2026-12-17). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The goo's look is data on
+the visual data set of a separate plan, data-driven visuals (`docs/claude/data-driven-visuals-plan.md`, its own PR):
+step 5 waits for its parts the goo needs.
 
 ## Goal
 
@@ -72,8 +72,10 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
 
 - Data `CombatStat(..., int? minAmount = null)` → `MinAmount` (0 by default). Every Vision stat in `Units.cs` and
   `Structures.cs` gets `minAmount: 1` (49 stats), and so do the gameplay test blueprint's.
-- Core `CombatStat`: its modified maximum and its current amount never go below `MinAmount`. With 0 as everyone's
-  default, check that nothing relies on negative amounts today (health on a lethal hit, movement, initiative).
+- Core `CombatStat`: its modified maximum and its current amount never go below `MinAmount`. Only shields relied on
+  negative amounts (what they didn't hold went to health); `ActorStats.AbsorbDamage` works that out directly.
+- Found on the way and fixed: a move through an ally cost the second team's units infinite movement (the cost was
+  read from the first team's pathfinding point, where that ally blocks), hidden by movement going to −∞.
 - Core `AttackStat.MaximumDistance` never drops below `MinimumDistance` (no attack in data has a minimum below 1, so
   every attack stays usable at its minimum distance).
 
@@ -173,8 +175,8 @@ On the goo plan's side:
 
 ## Steps (one PR each)
 
-1. **Stat minimums** (data + core). Design 1; `data.json` regenerated. Tests: core unit tests (vision 5 − 3 → 2,
-   2 − 3 → 1, restored afterwards; the 2–4 grenade −3 → 2–2; a 1–1 melee stays 1–1); `RealContentTests`: every Vision
+1. **Done. Stat minimums** (data + core). Design 1; `data.json` regenerated. Tests: core unit tests (vision 5 − 3
+   → 2, 2 − 3 → 1, restored afterwards; the 2–4 grenade −3 → 2–2; a 1–1 melee stays 1–1); `RealContentTests`: every Vision
    stat has minimum 1. *Verify:* pure .NET tests; the bot report shows nothing new (nothing in play lowers these
    stats).
 2. **Doodads and `CreateEntity`** (core, runner, engine plumbing). Design 2. Gameplay test blueprint: a generalized
