@@ -11,8 +11,8 @@ public static class MovementRules
     public const float DiagonalCost = 1.41421356237309504880168872420969808f;
 
     /// <summary>
-    /// Movement spent along a path (its first tile is where the unit starts): each step's weight times the weight of
-    /// the tile it enters. A step weighs its length (1, or <see cref="DiagonalCost"/> diagonally) unless the step
+    /// Movement spent along a path (its first tile is where the unit starts): each step's weight times the movement
+    /// cost of the tile it enters, whoever stands there (a unit can pass through its allies). A step weighs its length (1, or <see cref="DiagonalCost"/> diagonally) unless the step
     /// weights say otherwise (e.g. a climb, see <see cref="IPathfinding.GetStepWeight"/>).
     /// </summary>
     /// <param name="path">The tiles along the path.</param>
@@ -31,7 +31,7 @@ public static class MovementRules
             var stepWeight = stepWeights?[i - 1] 
                              ?? (previousTile.Position.IsDiagonalTo(currentTile.Position) ? DiagonalCost : 1f);
 
-            cost += stepWeight * currentTile.Point.Weight;
+            cost += stepWeight * currentTile.Blueprint.MovementCost;
         }
 
         return cost;

@@ -26,7 +26,7 @@ public class MovementTests
     {
         var position = new Vector2Int(x, y);
         if (_grid.GetTile(position, false) is null)
-            _grid.AddGroundTile(position, TileId.Grass);
+            _grid.AddGroundTile(position, terrain == Swamp ? TileId.Marsh : TileId.Grass);
         _grid.SetPoint(new Point
         {
             Id = x * 5 + y, Position = position, HighGroundAscensionLevel = 0, IsHighGround = highGround,
