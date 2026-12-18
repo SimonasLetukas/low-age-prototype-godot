@@ -1,9 +1,9 @@
 # Plan: Shaman's Wondrous Goo (`AbilityId.Shaman.WondrousGoo`), the first doodad
 
-Status: **steps 1 to 3 done (2026-12-18); the open questions are for the visuals step.** Decisions taken with the user
-(2026-12-17). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The goo's look is data on
-the visual data set of a separate plan, data-driven visuals (`docs/claude/data-driven-visuals-plan.md`, its own PR):
-step 5 waits for its parts the goo needs.
+Status: **steps 1 to 4 done (2026-12-18); next are "Planned abilities" (its own PR) and step 5.** Decisions taken with
+the user (2026-12-17). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The goo's look
+is data on the visual data set of a separate plan, data-driven visuals (`docs/claude/data-driven-visuals-plan.md`, its
+own PR): step 5 waits for its parts the goo needs.
 
 ## Goal
 
@@ -20,30 +20,23 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
 
 ## Where things stand
 
-**The data is complete; the runtime has almost none of it.**
+**Playable since step 4, drawn as tinted tiles; its look is step 5.**
 
 | Piece (data) | State |
 |---|---|
-| `WondrousGoo` (`Target`, action phase, `Circle(4)`, cooldown `EndOf.Second.ActionPhase`, effect `WondrousGooCreateEntity`) | Commented out on the Shaman (`//AbilityId.Shaman.WondrousGoo`). `Target` works, aimed at tiles since its first effect targets `Location.Point` |
-| `WondrousGooCreateEntity` (`CreateEntity` of the `ShamanWondrousGoo` doodad, initial behaviour `WondrousGooFeatureWait`) | Works since step 2 |
+| `WondrousGoo` (`Target`, action phase, `Circle(4)`, cooldown `EndOf.Second.ActionPhase`, effect `WondrousGooCreateEntity`) | On the Shaman since step 4, aimed at tiles since its first effect targets `Location.Point` |
+| `WondrousGooCreateEntity` (`CreateEntity` of the `ShamanWondrousGoo` doodad, initial behaviour `WondrousGooFeatureWait`, low ground only) | Works since step 2 |
 | Doodad `ShamanWondrousGoo` (1×1, `OnCollisionEffect: WondrousGooSearch`, `CollisionFilters: Unit`, `OnlyOneCanExist`) | A core doodad since step 2, with its collision effect since step 3 |
 | `WondrousGooFeatureWait` (`Wait` until the end of this action phase, then `WondrousGooFeatureBuff`) | Works (`Wait` came with Camou's Infiltration) |
 | `WondrousGooFeatureBuff` (`Buff`: `SizeModification(SetMax, 3)` keeping the centre; final effect `WondrousGooDestroy`; until the end of this action phase) | Works since step 3 (`SizeModification` on doodads) |
 | `WondrousGooSearch` (`Search`, radius 0 around the goo, low ground only, units of every player; `AppliedOnEnter`, `AppliedOnEveryAction`; applies `WondrousGooBuff`) | Works since step 3 (`Collisions`) |
-| `WondrousGooBuff` (melee and ranged max distance −3; ends at the start of the unit's next action with `WondrousGooDamage`, 1 Pure) | No Vision −3 (the texts promise it), nothing enforces the minimum of 1, and a unit in goo acts at full range (below) |
+| `WondrousGooBuff` (vision, melee and ranged max distance −3 until the end of the unit's next action; `WondrousGooDamage`, 1 Pure, when that starts) | Corrected in step 4 (design 5) |
 | `WondrousGooDamage`, `WondrousGooDestroy` | Work; damage from a doodad's chain is dealt by its creator since step 3 |
 | `icon_ability_wondrous_goo.png` | Exists |
 
-- **The data's timing doesn't work:** the debuff ends at the start of the unit's own action and `AppliedOnEveryAction`
-  re-applies it at the end of actions (as passives implement the flag), so a unit in goo always acts at full range.
-- **Nothing in playable content lowers vision or attack distances today** (the goo's buff is the only `SubtractMax` on
-  them), so stat minimums change no current play.
 - **Seven more doodads are in data**, none on a playable unit: Pyre's cargo and flames, the Cannon's danger zone, the
   Radar's sweep and red dot, the Vessel's fortification and the Omen's rendition. They bring what the goo doesn't need:
   occupying space, being attacked, copied stats, periodic effects, tethers, revealing tiles.
-- Footholds: `GameSnapshot` already names a "doodad" kind; `EntityPanel` has a doodad TODO; `StructureFoundation` (a
-  `TileMapLayer` with terrain autotiling under structures) is a precedent for drawing a ground patch; the core handles
-  `TargetIsLowGround`; `Event.EntityStartedAction` exists in data, but the core `TriggerHandler` ignores it.
 
 ## Decisions (the user, 2026-12-17)
 
@@ -63,8 +56,13 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
    visible to them.
 7. **Scope:** what the goo needs, built generic; the other doodads' needs are listed under "Later".
 8. **Visuals are data, not code for the goo:** a separate plan makes visuals data-driven (looks of tile patches from
-   tileable textures, transitions, marks on units, outlines; the existing sprites and the terrain moved into a visual
+   tileable textures, transitions, marks on units, previews; the existing sprites and the terrain moved into a visual
    data set), and the goo's look is data on it. Nothing in the engine is specific to the goo.
+9. **A planned ability is its actor's action of the turn** (2026-12-18): it is executed just before the action phase
+   starts, and that is where the actor's action starts and ends. So a slave that keeps building is hurt and gets clean
+   like any other unit. Passives that trigger on actions trigger on planned ones too. See "Planned abilities".
+10. **What the goo will cover is a preview in data** (2026-12-18; the visuals plan's decision 11), while aiming the goo
+   and around a fresh one, not worked out by code that knows the goo's definitions.
 
 ## Design
 
@@ -118,10 +116,10 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   - `AppliedOnEnter`: a unit ends a move or a teleport on it, or is placed on it (a unit falling from destroyed high
     ground onto it is caught at the next action's end);
   - `AppliedOnEveryAction`: **after** the durations that ended with the action, through a new turn flow notification
-    raised right after `ActionEnded`'s handlers (`AfterActionEnded`). A unit whose contamination ended
-    with its own action and still stands in goo is then contaminated again (decision 1); on `ActionEnded` itself the
+    raised right after `WhenActionEnded`'s handlers (`AfterActionEnded`). A unit whose contamination ended
+    with its own action and still stands in goo is then contaminated again (decision 1); on `WhenActionEnded` itself the
     goo, subscribed before the contamination, would re-apply first and the ending contamination would win. Passives
-    keep `ActionEnded`: their executions arrive through later events anyway;
+    keep `WhenActionEnded`: their executions arrive through later events anyway;
   - `RemovedOnExit` and the phase flags aren't implemented: no doodad in the data has them.
 - The core `Collisions` does this for every doodad, by instance id, before vision is seen anew (which moved to
   `AfterActionEnded` with it). It shares nothing with `Passive`, whose tracking is about removing on exit.
@@ -145,6 +143,8 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   at its action start through a trigger (`Event.EntityStartedAction` with `WondrousGooDamage` as conditional effect)
   instead of a final effect; still not stackable, no duration reset.
 - `WondrousGooCreateEntity`: validator `TargetIsLowGround`.
+- Until "Planned abilities" is done, a unit without an action in the action phase (a slave that keeps building) stays
+  contaminated until it has one, and is hurt only then.
 - The descriptions of the ability, the buff and the doodad state the same rule (damage at the start of its action,
   contaminated until the end of its next action).
 - `WondrousGoo` on the Shaman.
@@ -166,15 +166,43 @@ How it is drawn is the data-driven visuals plan's (decision 8); the goo is its f
   covers, above the fog and below the overlays and entities, overlapping like two puddles where goos overlap;
 - transitions for appearing, growing (spilling outward from the centre) and disappearing (draining away);
 - a mark a behaviour puts on its unit (the contamination);
-- an outline of an area (the 3×3 a fresh goo will spread to, also in the target preview).
+- previews: the 3×3 a fresh goo will spread to, around it and while aiming.
 
 On the goo plan's side:
 - Seen like a unit (decision 6): the whole patch for its owner and, for others, while one of its tiles is visible
   (drawn over the fog then, like structure foundations).
-- The area a doodad will grow to comes from the core (the size change its waiting behaviour will apply), so the view
-  decides nothing.
-- Until a doodad has a look, the engine draws any doodad generically (its tiles tinted, its upcoming area fainter,
-  repainted at once when it grows or goes): nothing specific to the goo.
+- What a doodad will grow to is a preview of its waiting behaviour (the visuals plan's design 7, its step 3). Until
+  then a fresh goo only shows its own tile.
+- Until a doodad has a look, the engine draws any doodad generically (its tiles tinted, repainted at once when it grows
+  or goes): nothing specific to the goo.
+
+### 7. Planned abilities (decision 9; its own PR, not a step here)
+
+A general turn rule the goo brought up, so it isn't part of the goo's steps; nothing here waits for it. It also fixes
+the other effects counted in actions, which get stuck on an actor that plans every turn (Quickdraw's Cripple, the
+Leader's Menacing Presence).
+
+- **Where things stand:** planned abilities are executed after every player ended the planning phase and before the
+  action phase starts, which is the moment decided. But no action starts or ends there: an actor whose planned ability
+  takes its action is left out of the initiative queue (`Initiative`), and durations, triggers and passives never hear
+  of an action of its.
+- **Whose:** actors with a planned ability that takes their action (`CasterConsumesAction`), each turn it is executed (a
+  build: every turn it goes on). Others (e.g. the UEE structures' builds) act in the action phase as before.
+- **Start:** when the actor's first such ability of the turn is executed, right before it, in the order the server
+  relays the executions (the same on every peer). An actor that dies of it doesn't execute the ability.
+- **End:** once every planned ability was executed, before the initiative queue is built. Durations end first, then
+  doodads affect who stands on them, as after any action.
+- **Passives** that trigger on actions do so on planned ones too (the user), before the first actor acts. They ask the
+  server for their executions, so it has to wait for them: the end needs an event of its own from the server, between
+  the last planned execution and `ActionPhaseStartedEvent`, resolved by every peer like an action's end. A new event
+  type changes no existing event; a save from before it has none, and has to load and replay without it.
+- **Apart from an action in the queue:** own turn flow notifications, so rules (durations, triggers, passives, doodads)
+  listen to both, while the camera, the turn panel and the AI's steps only follow the actions somebody plays.
+- **Scenarios:** a muddied builder is hurt when its build goes on and clean after it; one that dies of it builds
+  nothing; one still in the mud is muddied anew; a debuff counted in actions runs out on an actor that plans every
+  turn; a passive triggering on its owner's action does so before the first actor acts; an actor whose planned ability
+  doesn't take its action still acts; the same on every peer and in a continued save.
+- **Docs:** gameplay-systems.md (decided rules), architecture.md (the turn flow), `docs/turns.excalidraw`.
 
 ## Steps (one PR each)
 
@@ -202,28 +230,27 @@ On the goo plan's side:
    map's edge; the debuff outlives the puddle by one action; a unit killed by the damage at its action start (the turn
    goes on); the damage is credited to the thrower. The passives' scenarios pass unchanged. `docs/turns.excalidraw` gets
    the new notification if its action end lists the hooks. *Verify:* pure .NET tests, bot report.
-4. **Wondrous Goo** (data, bot, smoke save). Design 5; `data.json` regenerated. Core: the area a doodad will grow to
-   (from its waiting growth; unit tested), which the generic doodad view tints fainter, so the rules can be played
-   before the art. Bot upkeep: `RandomBot`'s tile targets get the goo accepted (the report's "abilities never
-   accepted"; if not, a nudge toward tiles in the ability's area); `CommandContracts`: an accepted throw puts a goo on
-   the tile on every peer. Smoke test: a save in `tests/save-replay/saves` that throws goo (a bot game with
-   `LOWAGE_BOT_SEEDS`, or one played by hand), since the smoke saves cover every ability id.
+4. **Done. Wondrous Goo** (data, bot, smoke save). Design 5; `data.json` regenerated. Bot upkeep: `RandomBot`'s tile
+   targets get the goo accepted (the report's "abilities never accepted"; they were, rarely, so the bot aims at tiles
+   in reach more often: `TargetTileInReach`); `CommandContracts`: an accepted throw puts a goo on the tile on every
+   peer. Smoke test: a save in `tests/save-replay/saves` that throws goo (a bot game with `LOWAGE_BOT_SEEDS`, or one
+   played by hand), since the smoke saves cover every ability id.
    *Verify in game:* Revelators with a Shaman against a second client with a ranged unit. In the action phase, throw
-   goo at a low ground tile within 4: the goo shows on both clients, its upcoming 3×3 fainter around it. The enemy
+   goo at a low ground tile within 4: the goo shows on both clients. The enemy
    unit standing in it (or moving onto it)
    is contaminated (vision and maximum distance −3, not below its minimum distance); at its action's start it loses 1
    health and stays contaminated through that action even after walking out; afterwards it is clean. At the end of
    the action phase the goo grows to 3×3; at the end of the next action phase it is gone. A throw at a high ground
    tile or onto goo is refused with a message. Save, load: the same.
-5. **The goo's look** (data and assets; after the visuals plan's tile patches, transitions, marks and outlines; the
+5. **The goo's look** (data and assets; after the visuals plan's previews, tile patches, transitions and marks; the
    user brings the concept art). Design 6 as data: the concept art made into a tileable texture in the visuals plan's
-   tile layout, the goo's look, transitions and outline, the contamination's mark. Generic doodad UI (engine):
+   tile layout, the goo's look, transitions and previews, the contamination's mark. Generic doodad UI (engine):
    inspecting a doodad (hover info, selecting a doodad's tile without a unit on it, the `EntityPanel`'s doodad TODO:
-   description and timers) and the target preview with the area a doodad will grow to. The Godot smoke test stays
-   clean (step 4's goo save replays a spreading goo, also through live delivery).
-   *Verify in game:* on both clients, a goo landing (its outline around it), spreading as the planning phase opens
-   (units it reaches marked at that moment), seen through the fog of war like a unit, draining away at the end of the
-   next action phase, and two overlapping goos; once at each animation speed setting.
+   description and timers). The Godot smoke test stays clean (step 4's goo save replays a spreading goo, also through
+   live delivery).
+   *Verify in game:* on both clients, a goo aimed (its previews), landing (the 3×3 around it), spreading as the planning
+   phase opens (units it reaches marked at that moment), seen through the fog of war like a unit, draining away at the
+   end of the next action phase, and two overlapping goos; once at each animation speed setting.
 6. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (gameplay-systems.md:
    doodads, `CreateEntity`, collision effects, `SizeModification`, `EntityStartedAction`, stat minimums and the goo's
    decided rules; architecture.md: doodads on the map, ids from the shared random, synchronous collisions and the
@@ -231,16 +258,15 @@ On the goo plan's side:
    this plan and its references, trim the context files. How visuals are drawn is the visuals plan's to document.
 
 Steps 1 and 2 don't depend on each other; 3 needs 2; 4 needs 1 and 3; 5 needs 4 and the visuals plan's steps for
-tile patches, transitions, marks and outlines.
+previews, tile patches, transitions and marks. "Planned abilities" (design 7) can be done at any time; it is next.
 
 ## Open questions (for the visuals step)
 
 1. Making the concept art into a tileable texture in the visuals plan's tile layout: by the user, or derived
    together from the art?
-2. The outline of the 3×3 a fresh goo will spread to, also in the target preview: wanted?
-3. How players inspect a goo: hover info only, or also selecting a goo tile without a unit on it (the entity panel
+2. How players inspect a goo: hover info only, or also selecting a goo tile without a unit on it (the entity panel
    showing its description and its timers)?
-4. The contamination mark on units: a tint, an overlay on the unit (e.g. dripping goo), or only the behaviour in the
+3. The contamination mark on units: a tint, an overlay on the unit (e.g. dripping goo), or only the behaviour in the
    entity panel?
 
 ## Later (not in this plan)

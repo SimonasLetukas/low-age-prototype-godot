@@ -10,6 +10,8 @@ description: How to run a multi-step implementation plan in The Low Age (several
 - Investigate first, then write the plan to `docs/claude/<topic>-plan.md`, linked from CLAUDE.md's doc table while it
   lives: the goal, where things stand, the options with a recommendation, the steps (each one PR, each verifiable on
   its own), the open questions. Agree it with the user before implementing; record their decisions with the date.
+- Check every design against "No hard-coded solutions" (CLAUDE.md, rule 6): say what still works when only the data
+  changes, and name any shortcut as one, with what it would take to replace it.
 - Work through the steps in the agreed order, one PR each (a step built on an open PR branches from it, and its PR
   says "Depends on #n"). Keep the plan's status current in each PR: what was done, what was decided, bugs found along
   the way (fixed, or registered and listed), follow-ups.

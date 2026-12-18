@@ -240,7 +240,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Shared.Revelators.PopulationCost,
-                        //AbilityId.Shaman.WondrousGoo
+                        AbilityId.Shaman.WondrousGoo
                     }),
 
                 new Unit(

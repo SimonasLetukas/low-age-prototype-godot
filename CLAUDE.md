@@ -92,6 +92,12 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    `data.json`); a core class implements each *type* (e.g. `Instant` → core `Instant`, with `InstantNode` its view).
    New content of an existing type is usually data-only. What content looks like is data too, but never rules data: it
    lives in `data/visual/`, which the core doesn't reference. See data-pipeline.md.
+   **No hard-coded solutions.** Code knows what a *type* means, never how particular content combines types: no content
+   ids or numbers, and no looking for one particular chain of definitions (e.g. "a wait whose next buff changes the
+   size"). Test: if someone changes only `data/` (another timing, a longer chain, another entity), does the feature
+   still work? If not, let each type contribute its part (a method on its core class, as with `Execute`), so every
+   combination works. If that is too big for the task, **ask the user before building the shortcut**, with both options;
+   never present a shortcut as generic.
 7. **Text docs are the source of truth; diagrams are for humans.** When you change a process shown in
    `docs/abilities.excalidraw` or `docs/turns.excalidraw`, update the diagram too (text elements in the JSON), and
    keep `docs/claude/*` in sync with architectural changes.

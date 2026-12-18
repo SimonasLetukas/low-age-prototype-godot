@@ -1228,11 +1228,11 @@ namespace LowAgeData.Collections
                     id: AbilityId.Shaman.WondrousGoo,
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Shaman.WondrousGoo).CamelCaseToWords(),
-                    description: "Select a tile in 4 Distance, which gets contaminated. Any unit in the " +
-                                 "contamination has its Vision and Distance for all attacks reduced by 3 (total " +
-                                 "minimum of 1) and receives 1 Pure Damage at the start of its action. At the end of " +
-                                 "this action phase, the contamination area expands to adjacent tiles and stays " +
-                                 "until the end of the next action phase.",
+                    description: "Contaminates a low ground tile in 4 Distance. Any unit in the contamination has its " +
+                                 "Vision and attack Distance reduced by 3 (total minimum of 1) until the end of its " +
+                                 "next action and receives 1 Pure Damage at the start of it. The contamination " +
+                                 "expands to adjacent tiles at the end of this action phase and stays until the end " +
+                                 "of the next one.",
                     targetArea: new Circle(radius: 4),
                     effects: new List<EffectId>
                     {

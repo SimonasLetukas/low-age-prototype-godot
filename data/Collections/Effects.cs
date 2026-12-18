@@ -1293,6 +1293,13 @@ namespace LowAgeData.Collections
                     initialEntityBehaviours: new List<BehaviourId>
                     {
                         BehaviourId.Shaman.WondrousGooFeatureWait
+                    },
+                    validators: new List<Validator>
+                    {
+                        new Validator(conditions: new List<Condition>
+                        {
+                            new Condition(conditionFlag: ConditionFlag.TargetIsLowGround)
+                        })
                     }),
 
                 new Search(
