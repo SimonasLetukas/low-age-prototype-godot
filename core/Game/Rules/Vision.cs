@@ -11,7 +11,7 @@ public sealed class Vision
     public Vision(GameWorld world)
     {
         _world = world;
-        world.Turns.PhaseStarted += OnPhaseStarted;
+        world.Turns.WhenPhaseStarted += OnWhenPhaseStarted;
         world.Turns.AfterActionEnded += OnAfterActionEnded;
     }
 
@@ -33,7 +33,7 @@ public sealed class Vision
             : map.Grid.GetOccupiedTiles(entity).Any(tile => tile.IsVisibleTo(player));
     }
 
-    private void OnPhaseStarted(int turn, TurnPhase phase)
+    private void OnWhenPhaseStarted(int turn, TurnPhase phase)
     {
         if (phase.Equals(TurnPhase.Action))
             Update();

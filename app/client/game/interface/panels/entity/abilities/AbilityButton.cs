@@ -34,7 +34,7 @@ public partial class AbilityButton : BaseButton
         base.Hovering += OnButtonHovering;
         base.Clicked += OnButtonClicked;
         _turnFlow = this.GetGameContext().TurnFlow;
-        _turnFlow.PhaseStarted += OnPhaseStarted;
+        _turnFlow.WhenPhaseStarted += OnWhenPhaseStarted;
     }
 
     public override void _ExitTree()
@@ -44,12 +44,12 @@ public partial class AbilityButton : BaseButton
         
         base.Hovering -= OnButtonHovering;
         base.Clicked -= OnButtonClicked;
-        _turnFlow.PhaseStarted -= OnPhaseStarted;
+        _turnFlow.WhenPhaseStarted -= OnWhenPhaseStarted;
 
         base._ExitTree();
     }
 
-    private void OnPhaseStarted(int turn, TurnPhase phase) 
+    private void OnWhenPhaseStarted(int turn, TurnPhase phase) 
         => DisableVisually(Ability.TurnPhase.Equals(TurnPhase.Passive) is false 
                            && phase.Equals(Ability.TurnPhase) is false);
 

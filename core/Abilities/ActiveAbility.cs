@@ -126,8 +126,8 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     public override void Attach()
     {
         var notifications = Notifications;
-        notifications.Turns.PhaseEnded += OnTurnPhaseEnded;
-        notifications.Turns.ActionEnded += OnActionEnded;
+        notifications.Turns.WhenPhaseEnded += OnTurnWhenPhaseEnded;
+        notifications.Turns.WhenActionEnded += OnWhenActionEnded;
         notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
         ExecutionRequested += OnOwnExecutionRequested;
         AttachOwn(notifications);
@@ -139,8 +139,8 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
         if (Services.Notifications is not { } notifications)
             return;
 
-        notifications.Turns.PhaseEnded -= OnTurnPhaseEnded;
-        notifications.Turns.ActionEnded -= OnActionEnded;
+        notifications.Turns.WhenPhaseEnded -= OnTurnWhenPhaseEnded;
+        notifications.Turns.WhenActionEnded -= OnWhenActionEnded;
         notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
         ExecutionRequested -= OnOwnExecutionRequested;
         DetachOwn(notifications);
@@ -156,7 +156,7 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     {
     }
 
-    private void OnTurnPhaseEnded(int turn, TurnPhase phase) => OnPhaseEnded(phase);
+    private void OnTurnWhenPhaseEnded(int turn, TurnPhase phase) => OnPhaseEnded(phase);
 
     private void OnRegistryEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
         => OnEntityDestroyed(entity);
@@ -165,7 +165,7 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
 
     public void OnPhaseEnded(TurnPhase phase) => Lifecycle.OnPhaseEnded(phase);
 
-    public void OnActionEnded(Actor actor)
+    public void OnWhenActionEnded(Actor actor)
     {
         if (Owner.Equals(actor) is false)
             return;

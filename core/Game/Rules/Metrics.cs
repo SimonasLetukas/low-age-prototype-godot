@@ -22,7 +22,7 @@ public sealed class Metrics
         if (world.Perspective is null)
             return;
 
-        world.Turns.PhaseStarted += OnPhaseStarted;
+        world.Turns.WhenPhaseStarted += OnWhenPhaseStarted;
         world.Turns.InitiativeQueueUpdated += OnInitiativeQueueUpdated;
         world.Resources.ResourcesSpent += OnResourcesSpent;
         world.Resources.ResourcesGained += OnResourcesGained;
@@ -37,7 +37,7 @@ public sealed class Metrics
     /// <summary>The row of this peer's player for the player (none for others, or before the first planning phase).</summary>
     private MetricsRow? RowOf(Player player) => player.Equals(_world.Perspective) ? _row : null;
 
-    private void OnPhaseStarted(int turn, TurnPhase phase)
+    private void OnWhenPhaseStarted(int turn, TurnPhase phase)
     {
         if (phase.Equals(TurnPhase.Planning) is false)
             return;

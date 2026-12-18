@@ -57,8 +57,8 @@ public sealed class TriggerHandler
     {
         _notifications = notifications;
         _entity = entity;
-        notifications.Turns.ActionStarted += OnActionStarted;
-        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
+        notifications.Turns.WhenActionStarted += OnWhenActionStarted;
+        notifications.Turns.WhenPhaseStarted += OnTurnWhenPhaseStarted;
         notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
         notifications.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
     }
@@ -68,14 +68,14 @@ public sealed class TriggerHandler
         if (_notifications is null)
             return;
 
-        _notifications.Turns.ActionStarted -= OnActionStarted;
-        _notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
+        _notifications.Turns.WhenActionStarted -= OnWhenActionStarted;
+        _notifications.Turns.WhenPhaseStarted -= OnTurnWhenPhaseStarted;
         _notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
         _notifications.Resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
         _notifications = null;
     }
 
-    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+    private void OnTurnWhenPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
 
     private void OnRegistryEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
         => OnEntityDestroyed(entity);
@@ -92,7 +92,7 @@ public sealed class TriggerHandler
             Triggered();
     }
 
-    public void OnActionStarted(Actor actor)
+    public void OnWhenActionStarted(Actor actor)
     {
         if (_event.Equals(Event.EntityStartedAction) is false || actor.Equals(_entity) is false)
             return;

@@ -31,8 +31,8 @@ public partial class TurnPanel : Control
 		_nextTurnButton.Clicked += OnNextTurnButtonClicked;
 		_turnFlow = this.GetGameContext().TurnFlow;
 		_localPlayer = this.GetGameContext().Game.LocalPlayer!;
-		_turnFlow.PhaseStarted += OnPhaseStarted;
-		_turnFlow.ActionStarted += OnCoreActionStarted;
+		_turnFlow.WhenPhaseStarted += OnWhenPhaseStarted;
+		_turnFlow.WhenActionStarted += OnCoreWhenActionStarted;
 	}
 
 	private void OnActionStarted(ActorNode actor) => SetTurnButtonDisable(_localPlayer.CanEndTurn().IsValid is false);
@@ -40,8 +40,8 @@ public partial class TurnPanel : Control
 	public override void _ExitTree()
 	{
 		_nextTurnButton.Clicked -= OnNextTurnButtonClicked;
-		_turnFlow.PhaseStarted -= OnPhaseStarted;
-		_turnFlow.ActionStarted -= OnCoreActionStarted;
+		_turnFlow.WhenPhaseStarted -= OnWhenPhaseStarted;
+		_turnFlow.WhenActionStarted -= OnCoreWhenActionStarted;
 		
 		base._ExitTree();
 	}
@@ -52,7 +52,7 @@ public partial class TurnPanel : Control
 		_nextTurnText.Text = playerDefeated ? "[center][b]Defeated!" : "[center][b]Winner!";
 	}
 
-	public void OnPhaseStarted(int turn, TurnPhase phase)
+	public void OnWhenPhaseStarted(int turn, TurnPhase phase)
 	{
 		_currentPhase = phase;
 		SetTurnButtonDisable(_localPlayer.CanEndTurn().IsValid is false); // in the action phase, until an action starts
@@ -90,5 +90,5 @@ public partial class TurnPanel : Control
 		NextTurnClicked();
 	}
 
-	private void OnCoreActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
+	private void OnCoreWhenActionStarted(Core.Actor actor) => OnActionStarted((ActorNode)actor.ToNode());
 }

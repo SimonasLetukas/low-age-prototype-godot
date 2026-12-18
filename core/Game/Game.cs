@@ -199,7 +199,7 @@ public class Game : IGameSession
         LocalPlayer = perspective is null ? null : new LocalPlayer(perspective, world, Placement,
             Movement, Combat, Defeat, Vision);
 
-        Turns.PhaseStarted += OnPhaseStarted;
+        Turns.WhenPhaseStarted += OnWhenPhaseStarted;
 
         // The turn flow's requests and acknowledgements are this peer's requests too
         Turns.PlanningPhaseEndRequested += SendRequest;
@@ -319,7 +319,7 @@ public class Game : IGameSession
             EventRequested(gameEvent);
     }
 
-    private void OnPhaseStarted(int turn, TurnPhase phase)
+    private void OnWhenPhaseStarted(int turn, TurnPhase phase)
     {
         if (phase.Equals(TurnPhase.Planning) && LoadingSavedGame is false)
             SaveDue();

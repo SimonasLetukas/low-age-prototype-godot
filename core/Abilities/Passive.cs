@@ -55,9 +55,9 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         RegisterTracking();
         notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
         notifications.Entities.UnitMoved += OnRegistryUnitMoved;
-        notifications.Turns.ActionEnded += OnActionEnded;
-        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
-        notifications.Turns.PhaseEnded += OnTurnPhaseEnded;
+        notifications.Turns.WhenActionEnded += OnWhenActionEnded;
+        notifications.Turns.WhenPhaseStarted += OnTurnWhenPhaseStarted;
+        notifications.Turns.WhenPhaseEnded += OnTurnWhenPhaseEnded;
         Services.Research.ResearchGained += OnResearchGained;
         ExecutionRequested += RequestExecutionByAll;
     }
@@ -70,9 +70,9 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
         notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
         notifications.Entities.UnitMoved -= OnRegistryUnitMoved;
-        notifications.Turns.ActionEnded -= OnActionEnded;
-        notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
-        notifications.Turns.PhaseEnded -= OnTurnPhaseEnded;
+        notifications.Turns.WhenActionEnded -= OnWhenActionEnded;
+        notifications.Turns.WhenPhaseStarted -= OnTurnWhenPhaseStarted;
+        notifications.Turns.WhenPhaseEnded -= OnTurnWhenPhaseEnded;
         Services.Research.ResearchGained -= OnResearchGained;
         ExecutionRequested -= RequestExecutionByAll;
         UnregisterTracking();
@@ -84,9 +84,9 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
     private void OnRegistryUnitMoved(Unit unit, float movementSpent) => OnUnitMoved(unit);
 
-    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+    private void OnTurnWhenPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
 
-    private void OnTurnPhaseEnded(int turn, TurnPhase phase) => OnPhaseEnded(phase);
+    private void OnTurnWhenPhaseEnded(int turn, TurnPhase phase) => OnPhaseEnded(phase);
 
     /// <summary>
     /// The damage effects of the owner's on-hit effects that would apply to the target with an attack of the type.
@@ -277,7 +277,7 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
     public void OnUnitMoved(Unit unit) => ActivatePeriodic(CountOnUnitMoved(unit));
 
-    public void OnActionEnded(Actor actor) => ActivatePeriodic(CountOnActionEnded(actor));
+    public void OnWhenActionEnded(Actor actor) => ActivatePeriodic(CountOnActionEnded(actor));
 
     public void OnPhaseStarted(TurnPhase phase) => ActivatePeriodic(OnPhaseChanged(phase,
         SearchTriggerFlag.AppliedOnPlanningPhaseStart, SearchTriggerFlag.AppliedOnActionPhaseStart));

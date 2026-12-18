@@ -23,10 +23,10 @@ public class TurnFlowTests
         _sut.ActionEndRequested += e => _sent.Add(e);
         _sut.ActionEndResolved += e => _sent.Add(e);
         
-        _sut.PhaseStarted += (turn, phase) => _log.Add($"started {turn} {phase}");
-        _sut.PhaseEnded += (turn, phase) => _log.Add($"ended {turn} {phase}");
-        _sut.ActionStarted += actor => _log.Add($"action started {actor.Name}");
-        _sut.ActionEnded += actor => _log.Add($"action ended {actor.Name}");
+        _sut.WhenPhaseStarted += (turn, phase) => _log.Add($"started {turn} {phase}");
+        _sut.WhenPhaseEnded += (turn, phase) => _log.Add($"ended {turn} {phase}");
+        _sut.WhenActionStarted += actor => _log.Add($"action started {actor.Name}");
+        _sut.WhenActionEnded += actor => _log.Add($"action ended {actor.Name}");
         _sut.InitiativeQueueUpdated += queue => _log.Add($"queue [{string.Join(",", queue.Select(a => a.Name))}]");
     }
 

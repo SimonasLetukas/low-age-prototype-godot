@@ -158,10 +158,10 @@ public class EndsAt : IClassFromBlueprint<Data.EndsAt>, IComparable<EndsAt>
     {
         _notifications = notifications;
         _owner = owner;
-        notifications.Turns.PhaseStarted += OnTurnPhaseStarted;
-        notifications.Turns.PhaseEnded += OnTurnPhaseEnded;
-        notifications.Turns.ActionStarted += OnTurnActionStarted;
-        notifications.Turns.ActionEnded += OnTurnActionEnded;
+        notifications.Turns.WhenPhaseStarted += OnTurnWhenPhaseStarted;
+        notifications.Turns.WhenPhaseEnded += OnTurnWhenPhaseEnded;
+        notifications.Turns.WhenActionStarted += OnTurnWhenActionStarted;
+        notifications.Turns.WhenActionEnded += OnTurnWhenActionEnded;
         notifications.Entities.EntityDestroyed += OnEntityDestroyed;
     }
 
@@ -171,25 +171,25 @@ public class EndsAt : IClassFromBlueprint<Data.EndsAt>, IComparable<EndsAt>
         if (_notifications is null)
             return;
 
-        _notifications.Turns.PhaseStarted -= OnTurnPhaseStarted;
-        _notifications.Turns.PhaseEnded -= OnTurnPhaseEnded;
-        _notifications.Turns.ActionStarted -= OnTurnActionStarted;
-        _notifications.Turns.ActionEnded -= OnTurnActionEnded;
+        _notifications.Turns.WhenPhaseStarted -= OnTurnWhenPhaseStarted;
+        _notifications.Turns.WhenPhaseEnded -= OnTurnWhenPhaseEnded;
+        _notifications.Turns.WhenActionStarted -= OnTurnWhenActionStarted;
+        _notifications.Turns.WhenActionEnded -= OnTurnWhenActionEnded;
         _notifications.Entities.EntityDestroyed -= OnEntityDestroyed;
         _notifications = null;
     }
 
-    private void OnTurnPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
+    private void OnTurnWhenPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
 
-    private void OnTurnPhaseEnded(int turn, TurnPhase phase) => OnPhaseEnded(phase);
+    private void OnTurnWhenPhaseEnded(int turn, TurnPhase phase) => OnPhaseEnded(phase);
 
-    private void OnTurnActionStarted(Actor actor)
+    private void OnTurnWhenActionStarted(Actor actor)
     {
         if (actor.Equals(_owner))
             OnOwnerActionStarted();
     }
 
-    private void OnTurnActionEnded(Actor actor)
+    private void OnTurnWhenActionEnded(Actor actor)
     {
         if (actor.Equals(_owner))
             OnOwnerActionEnded();
