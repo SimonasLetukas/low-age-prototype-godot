@@ -36,7 +36,7 @@ public class BuildTests
     {
         var owner = (LowAgeCore.Unit)_registry.Create(Builder, CoreTestData.Uee,
             Guid.NewGuid());
-        return new Build(new Data.Build(new AbilityId("test-build"), "Build", "", "", new Circle(3), false,
+        return new Build(new Data.Build(new AbilityId("test-build"), "Build", "", new Circle(3), false,
             [new Selection<EntityId>(_structure.Id, cost: [new Payment(ResourceId.Celestium, 4)])],
             canHelp: canHelp, helpEfficiency: 1f), _resources)
         {
@@ -62,7 +62,7 @@ public class BuildTests
     private (LowAgeCore.Entity Entity, Buildable<Ability> Progress) Candidate()
     {
         var entity = _registry.Create(_structure, CoreTestData.Uee, Guid.NewGuid());
-        var progress = new Buildable<Ability>(new Data.Buildable(new BehaviourId("test-buildable"), "", "", ""),
+        var progress = new Buildable<Ability>(new Data.Buildable(new BehaviourId("test-buildable"), "", ""),
             _resources);
         entity.ApplyBehaviour(progress, null, false);
         progress.SetTotalCost([new Payment(ResourceId.Celestium, 4)]);

@@ -26,8 +26,8 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Data.S
     }
     
     public override Area RelativeSize => Footprint.RelativeSize;
-    public string? FlattenedSprite { get; private set; }
-    public Vector2? FlattenedCenterOffset { get; private set; }
+    /// <summary>Whether the structure is drawn in the flattened view (otherwise its foundation and icon are).</summary>
+    public bool HasFlattenedLook => Visual.Flattened is not null;
     public Core.Structure Structure => (Core.Structure)Entity;
     public StructureFootprint Footprint => Structure.Footprint;
     public Vector2Int CenterPoint => Footprint.CenterPoint;
@@ -43,8 +43,6 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Data.S
     {
         base.SetBlueprint(blueprint);
         Blueprint = blueprint;
-        FlattenedSprite = blueprint.FlattenedSprite;
-        FlattenedCenterOffset = Blueprint.FlattenedCenterOffset?.ToGodotVector2();
 
         Renderer.Initialize(this, false);
         UpdateSprite();
@@ -68,33 +66,22 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Data.S
         if (IsCompleted() is false || ClientState.Instance.Flattened is false) 
             return;
         
-        if (FlattenedSprite is null || FlattenedCenterOffset is null)
+        if (Visual.Flattened is null)
         {
             Renderer.SetSpriteVisibility(false); 
             Renderer.SetIconVisibility(true);
             return;
         }
 
-        Renderer.SetSpriteTexture(FlattenedSprite);
-        AdjustSpriteOffset(FlattenedCenterOffset);
+        Show(Visual.Flattened);
     }
 
     protected override void UpdateSprite()
     {
-        var needsBackSprite = ActorRotation is IsometricRotation.TopLeft or IsometricRotation.TopRight;
+        var needsBackSide = ActorRotation is IsometricRotation.TopLeft or IsometricRotation.TopRight;
         var needsFlipping = ActorRotation is IsometricRotation.BottomLeft or IsometricRotation.TopRight;
         
-        var spriteLocation = needsBackSprite ? Blueprint.BackSideSprite : Blueprint.Sprite;
-        if (spriteLocation.IsNotNullOrEmpty())
-            Renderer.SetSpriteTexture(spriteLocation!);
-
-        var offset = needsBackSprite
-            ? Blueprint.BackSideCenterOffset.ToGodotVector2()
-            : Blueprint.CenterOffset.ToGodotVector2();
-        AdjustSpriteOffset(needsFlipping 
-            ? new Vector2(Renderer.SpriteSize.X - offset.X, offset.Y)
-            : offset);
-        
+        Show(needsBackSide ? Visual.BackSide ?? Visual.Look : Visual.Look, isAnchorFlipped: needsFlipping);
         Renderer.FlipSprite(needsFlipping);
     }
 }

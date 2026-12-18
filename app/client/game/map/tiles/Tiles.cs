@@ -528,8 +528,9 @@ public partial class Tiles : Node2D
         if (isAdded is false)
             return;
 
-        foreach (var (position, ySpriteOffset) in provider.FlattenedPositions)
-            GetInstance(Grid.GetTile(position, true)!).YSpriteOffset = ySpriteOffset;
+        foreach (var (position, level) in provider.LevelByPosition)
+            GetInstance(Grid.GetTile(position, true)!).YSpriteOffset = 
+                VisualData.Instance.GetHighGroundHeight(provider.Blueprint.Id, level);
     }
 
     private void OnTileAdded(Core.Tile tile)

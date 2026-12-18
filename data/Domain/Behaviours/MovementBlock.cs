@@ -12,14 +12,12 @@ namespace LowAgeData
             BehaviourId id,
             string displayName, 
             string description,
-            string sprite,
             IList<Area> blockedAreas,
             IList<IFilterItem> filters) 
             : base(
                 id, 
                 displayName, 
                 description, 
-                sprite,
                 EndsAt.Death,
                 Alignment.Neutral)
         {

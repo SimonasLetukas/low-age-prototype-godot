@@ -14,9 +14,7 @@ public class Ascendable : HighGroundProvider, IClassFromBlueprint<Data.Ascendabl
     // TODO connect with logic that tracks when allies or enemies end movement on any of the ascendable positions
     public bool Opened { get; private set; } = false;
 
-    protected override IList<(Area Area, int Height)> Levels => Blueprint.Path
-        .Select(step => (step.Area, step.SpriteOffset.Y))
-        .ToList();
+    protected override IList<Area> Levels => Blueprint.Path;
 
     public Ascendable(Data.Ascendable blueprint) : base(blueprint)
     {
@@ -27,7 +25,7 @@ public class Ascendable : HighGroundProvider, IClassFromBlueprint<Data.Ascendabl
     {
         var isAllowedToEnter = Blueprint.ClosingEnabled is false || forTeam.IsAllyTo(Owner.Player.Team) || Opened;
 
-        return FlattenedPositions.ContainsKey(toPoint.Position)
+        return LevelByPosition.ContainsKey(toPoint.Position)
                && ((isAllowedToEnter && fromPoint.IsLowGround) || fromPoint.IsHighGround);
     }
 }

@@ -12,7 +12,7 @@ using Ability = LowAgeCore.Ability;
 public class AbilityTests
 {
     private static readonly Data.ResearchDefinition PoisonedSlits = new(new ResearchId("test-poisoned-slits"),
-        "Poisoned Slits", "", FactionId.Revelators, "");
+        "Poisoned Slits", "", FactionId.Revelators);
 
     /// <summary>Revelators start with 3 scraps; the research needed below exists.</summary>
     private static readonly Blueprint Content = new TestContent()
@@ -25,7 +25,7 @@ public class AbilityTests
     private readonly ResearchState _research = new(Content, [CoreTestData.Revelators]);
 
     private Ability Create(EndsAt? cooldown = null, IList<Payment>? cost = null) => new(
-        new Data.Instant(new AbilityId("test-ability"), TurnPhase.Action, "Test", "", "", [],
+        new Data.Instant(new AbilityId("test-ability"), TurnPhase.Action, "Test", "", [],
             cooldown: cooldown, cost: cost),
         _resources);
 
@@ -135,7 +135,7 @@ public class AbilityTests
     [Fact]
     public void HelpApplicableAndAllowed_ShouldAllowStarting_AndRejectHelpingTwice()
     {
-        var progress = new Buildable<string>(new Buildable(new BehaviourId("b"), "", "", ""), _resources);
+        var progress = new Buildable<string>(new Buildable(new BehaviourId("b"), "", ""), _resources);
         progress.SetTotalCost([new Payment(ResourceId.Celestium, 10)]);
         AbilityValidator.HelpApplicableAndAllowed<string> Validator(string helper) => new()
         {
@@ -158,7 +158,7 @@ public class AbilityTests
     [Fact]
     public void HelpApplicableAndAllowed_ShouldLetARequeuedBuilderGoOnAlone_AlsoWhereHelpingIsNotAllowed()
     {
-        var progress = new Buildable<string>(new Buildable(new BehaviourId("b"), "", "", ""), _resources);
+        var progress = new Buildable<string>(new Buildable(new BehaviourId("b"), "", ""), _resources);
         progress.SetTotalCost([new Payment(ResourceId.Celestium, 10)]);
         progress.Helpers["builder"] = 1f; // building since an earlier turn
         AbilityValidator.HelpApplicableAndAllowed<string> Validator(string helper, bool requeued) => new()

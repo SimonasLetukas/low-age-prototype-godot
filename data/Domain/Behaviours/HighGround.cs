@@ -1,4 +1,6 @@
-﻿namespace LowAgeData
+﻿using LowAgeCommon;
+
+namespace LowAgeData
 {
     /// <summary>
     /// Can be added to an <see cref="Actor"/> to make part of its size host high ground for other <see cref="Unit"/>s
@@ -11,14 +13,12 @@
             BehaviourId id,
             string displayName, 
             string description,
-            string sprite,
-            IList<HighGroundArea> highGroundAreas,
+            IList<Area> highGroundAreas,
             IList<EffectId>? onCollisionEffects = null) 
             : base(
                 id, 
                 displayName, 
                 description, 
-                sprite,
                 EndsAt.Death,
                 Alignment.Neutral)
         {
@@ -36,7 +36,7 @@
         /// Specifies the areas inside the <see cref="Actor"/>'s size to become high ground. Multiple
         /// <see cref="HighGroundAreas"/> can intersect on the same tile.
         /// </summary>
-        public IList<HighGroundArea> HighGroundAreas { get; }
+        public IList<Area> HighGroundAreas { get; }
         
         /// <summary>
         /// By default, all units gain +1 Ranged Distance when on high ground, but

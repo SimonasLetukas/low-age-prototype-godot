@@ -21,13 +21,12 @@ public class BehaviourLifecycleTests
             new Data.CombatStat(10, true, StatType.Health),
             new Data.CombatStat(4, false, StatType.Vision),
         ];
-        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), "test-unit", "", "", Vector2Int.Zero, stats,
+        var unitBlueprint = new Data.Unit(new UnitId("test-unit"), "test-unit", "", stats,
             FactionId.Uee, [], [], 1);
         return new LowAgeCore.Unit(unitBlueprint, CoreTestData.Uee, Guid.NewGuid());
     }
 
     private static Data.Buff Blueprint(bool canStack = false, bool restoreChangesOnEnd = true) => new(BuffId, "", "",
-        "",
         modificationFlags: [EntityModificationFlag.AbilitiesDisabled],
         initialModifications: [new StatModification(Change.AddMax, 2, StatType.Vision)],
         finalModifications: [new StatModification(Change.AddMax, 1, StatType.Vision)],

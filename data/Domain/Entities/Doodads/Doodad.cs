@@ -1,6 +1,4 @@
-﻿using LowAgeCommon;
-
-namespace LowAgeData
+﻿namespace LowAgeData
 {
     public class Doodad : Entity
     { 
@@ -8,8 +6,6 @@ namespace LowAgeData
             DoodadId id,
             string displayName, 
             string description, 
-            string sprite, 
-            Vector2Int centerOffset,
             EffectId? onCollisionEffect = null,
             IList<IFilterItem>? collisionFilters = null,
             EffectId? periodicEffect = null,
@@ -18,7 +14,7 @@ namespace LowAgeData
             bool? occupiesSpace = null,
             bool? statsCopiedFromSource = null,
             bool? alliesCanStack = null,
-            bool? onlyOneCanExist = null) : base(id, displayName, description, sprite, centerOffset)
+            bool? onlyOneCanExist = null) : base(id, displayName, description)
         {
             OnCollisionEffect = onCollisionEffect;
             CollisionFilters = collisionFilters ?? new List<IFilterItem>();

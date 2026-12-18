@@ -10,7 +10,6 @@
             BehaviourId id, 
             string displayName, 
             string description,
-            string sprite,
             int maxAmmunitionAmount,
             IList<AttackType> ammunitionAttackTypes,
             int? ammunitionAmountLostOnHit = null,
@@ -21,7 +20,6 @@
                 id, 
                 displayName, 
                 description, 
-                sprite,
                 EndsAt.Death,
                 Alignment.Neutral)
         {

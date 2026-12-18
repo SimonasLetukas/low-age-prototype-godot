@@ -1,24 +1,19 @@
-﻿using LowAgeCommon;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 
 namespace LowAgeData
 {
     public abstract class Entity : IDisplayable
     {
-        protected Entity(EntityId id, string displayName, string description, string sprite, Vector2Int centerOffset)
+        protected Entity(EntityId id, string displayName, string description)
         {
             Id = id;
             DisplayName = displayName;
             Description = description;
-            Sprite = sprite;
-            CenterOffset = centerOffset;
         }
 
         [JsonProperty(Order = -3)]
         public EntityId Id { get; }
         public string DisplayName { get; }
         public string Description { get; }
-        public string? Sprite { get; }
-        public Vector2Int CenterOffset { get; }
     }
 }

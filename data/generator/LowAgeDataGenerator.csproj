@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <!--
-        Console tool that serializes the content definitions (LowAgeData collections) into data/data.json.
+        Console tool that serializes the content definitions (LowAgeData collections) into data/data.json and the
+        visual ones (LowAgeVisualData) into data/visual.json.
         Kept separate from LowAgeData so that the library referenced by the game is not an executable (referencing an
         executable project made Godot exports fail with NETSDK1152, duplicate publish outputs).
         Run (from the repository root): dotnet run with the project data/generator/LowAgeDataGenerator.csproj
@@ -20,10 +21,12 @@
 
     <ItemGroup>
         <ProjectReference Include="..\LowAgeData.csproj" />
+        <ProjectReference Include="..\visual\LowAgeVisualData.csproj" />
     </ItemGroup>
 
     <ItemGroup>
         <Using Include="LowAgeData" />
+        <Using Include="LowAgeVisualData" />
     </ItemGroup>
 
 </Project>

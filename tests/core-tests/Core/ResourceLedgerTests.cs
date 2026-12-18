@@ -4,10 +4,10 @@ namespace LowAgeTests.Core;
 
 public class ResourceLedgerTests
 {
-    private static readonly Data.Resource Faith = new(ResourceId.Faith, nameof(ResourceId.Faith), "", "",
+    private static readonly Data.Resource Faith = new(ResourceId.Faith, nameof(ResourceId.Faith), "",
         hasLimit: false, isConsumable: false, hasBank: false);
     private static readonly Data.Resource MeleeWeapon = new(ResourceId.MeleeWeapon, nameof(ResourceId.MeleeWeapon), 
-        "", "", hasLimit: false, isConsumable: true, hasBank: true);
+        "", hasLimit: false, isConsumable: true, hasBank: true);
 
     private readonly ResourceLedger _sut = new(new TestContent()
         .With(Faith, MeleeWeapon)

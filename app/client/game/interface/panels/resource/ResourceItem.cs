@@ -54,11 +54,8 @@ public partial class ResourceItem : Control
 
 	private void UpdateIcon()
 	{
-		if (_resource.Sprite is null)
-			return;
-		
-		var icon = CachedResources.Load<Texture2D>(_resource.Sprite);
-		_textureRect.Texture = icon;
+		if (VisualData.Instance.Of(_resource.Id) is { } visual)
+			_textureRect.Texture = CachedResources.Load<Texture2D>(visual.Look.Image);
 	}
 
 	private void UpdateAmount()

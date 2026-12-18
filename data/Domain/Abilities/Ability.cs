@@ -1,5 +1,4 @@
-﻿using LowAgeCommon;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 
 namespace LowAgeData
 {
@@ -13,7 +12,6 @@ namespace LowAgeData
             bool loops,
             string displayName,
             string description, 
-            string? sprite, 
             EndsAt? cooldown = null,
             IList<Payment>? cost = null)
         {
@@ -26,8 +24,6 @@ namespace LowAgeData
             Cost = cost ?? new List<Payment>();
             DisplayName = displayName;
             Description = description;
-            Sprite = sprite;
-            CenterOffset = new Vector2Int(0, 0);
         }
 
         [JsonProperty(Order = -4)] public AbilityId Id { get; }
@@ -70,7 +66,5 @@ namespace LowAgeData
         
         public string DisplayName { get; }
         public string Description { get; }
-        public string? Sprite { get; }
-        public Vector2Int CenterOffset { get; }
     }
 }

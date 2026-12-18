@@ -36,7 +36,7 @@ public abstract partial class AbilityNode : Node2D, INodeFromBlueprint<Data.Abil
         Id = Blueprint.Id;
         DisplayName = Blueprint.DisplayName;
         Description = Blueprint.Description;
-        SpriteLocation = Blueprint.Sprite;
+        SpriteLocation = VisualData.Instance.Of(Blueprint.Id)?.Look.Image;
         TurnPhase = Blueprint.TurnPhase;
         ResearchNeeded = Blueprint.ResearchNeeded;
         CoreViews.Register(Ability, this);

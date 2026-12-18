@@ -1,0 +1,2468 @@
+{
+  "entities": [
+    {
+      "id": "unit-slave",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 3,
+          "y": 14
+        },
+        "image": "res://assets/sprites/units/revs/slave indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-leader",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 10,
+          "y": 19
+        },
+        "image": "res://assets/sprites/units/revs/leader indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-quickdraw",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 4,
+          "y": 17
+        },
+        "image": "res://assets/sprites/units/revs/quickdraw indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-gorger",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 15
+        },
+        "image": "res://assets/sprites/units/revs/gorger indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-camou",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 3,
+          "y": 17
+        },
+        "image": "res://assets/sprites/units/revs/camou indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-shaman",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 5,
+          "y": 17
+        },
+        "image": "res://assets/sprites/units/revs/shaman indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-pyre",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 10,
+          "y": 14
+        },
+        "image": "res://assets/sprites/units/revs/pyre hauler_part indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-big-bad-bull",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 13,
+          "y": 23
+        },
+        "image": "res://assets/sprites/units/revs/big bad bull indexed 2x2.png"
+      }
+    },
+    {
+      "id": "unit-mummy",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 6,
+          "y": 17
+        },
+        "image": "res://assets/sprites/units/revs/mummy indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-roach",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 9,
+          "y": 8
+        },
+        "image": "res://assets/sprites/units/revs/roach indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-parasite",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 5,
+          "y": 18
+        },
+        "image": "res://assets/sprites/units/revs/parasite indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-horrior",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 4,
+          "y": 16
+        },
+        "image": "res://assets/sprites/units/uee/horrior indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-marksman",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 4,
+          "y": 15
+        },
+        "image": "res://assets/sprites/units/uee/marksman indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-surfer",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 5,
+          "y": 12
+        },
+        "image": "res://assets/sprites/units/uee/surfer indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-mortar",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 4,
+          "y": 21
+        },
+        "image": "res://assets/sprites/units/uee/mortar 0 indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-hawk",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 3,
+          "y": 17
+        },
+        "image": "res://assets/sprites/units/uee/hawk indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-engineer",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 3,
+          "y": 15
+        },
+        "image": "res://assets/sprites/units/uee/engineer indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-cannon",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 14,
+          "y": 26
+        },
+        "image": "res://assets/sprites/units/uee/cannon indexed 2x2.png"
+      }
+    },
+    {
+      "id": "unit-ballista",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 12,
+          "y": 8
+        },
+        "image": "res://assets/sprites/units/uee/ballista indexed 2x2.png"
+      }
+    },
+    {
+      "id": "unit-radar",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 6,
+          "y": 18
+        },
+        "image": "res://assets/sprites/units/uee/radar indexed 1x1.png"
+      }
+    },
+    {
+      "id": "unit-vessel",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 12,
+          "y": 20
+        },
+        "image": "res://assets/sprites/units/uee/vessel indexed 2x2.png"
+      }
+    },
+    {
+      "id": "unit-omen",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 22
+        },
+        "image": "res://assets/sprites/units/uee/omen indexed 1x1.png"
+      }
+    },
+    {
+      "id": "structure-citadel",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 30,
+          "y": 22
+        },
+        "image": "res://assets/sprites/structures/revs/boss post front indexed 2x3.png"
+      },
+      "backSide": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 14,
+          "y": 14
+        },
+        "image": "res://assets/sprites/structures/revs/boss post back indexed 2x3.png"
+      },
+      "flattened": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 28,
+          "y": 15
+        },
+        "image": "res://assets/sprites/structures/revs/boss post bottom indexed 2x3.png"
+      }
+    },
+    {
+      "id": "structure-hut",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 15,
+          "y": 14
+        },
+        "image": "res://assets/sprites/structures/revs/collectors hut indexed 2x2.png"
+      }
+    },
+    {
+      "id": "structure-obelisk",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 29
+        },
+        "image": "res://assets/sprites/structures/revs/obelisk indexed 2x2 or 1x1.png"
+      }
+    },
+    {
+      "id": "structure-shack",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 7,
+          "y": 11
+        },
+        "image": "res://assets/sprites/structures/revs/shack indexed 1x1.png"
+      }
+    },
+    {
+      "id": "structure-smith",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 12,
+          "y": 10
+        },
+        "image": "res://assets/sprites/structures/revs/smith indexed 1x2.png"
+      }
+    },
+    {
+      "id": "structure-fletcher",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 15,
+          "y": 14
+        },
+        "image": "res://assets/sprites/structures/revs/fletchery indexed 2x2.png"
+      }
+    },
+    {
+      "id": "structure-alchemy",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 16,
+          "y": 17
+        },
+        "image": "res://assets/sprites/structures/revs/alchemy indexed 2x3.png"
+      }
+    },
+    {
+      "id": "structure-depot",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 14,
+          "y": 20
+        },
+        "image": "res://assets/sprites/structures/revs/depot indexed 2x2.png"
+      }
+    },
+    {
+      "id": "structure-workshop",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 11,
+          "y": 18
+        },
+        "image": "res://assets/sprites/structures/revs/workshop indexed 2x2.png"
+      }
+    },
+    {
+      "id": "structure-outpost",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 17
+        },
+        "image": "res://assets/sprites/structures/revs/outpost indexed 1x1.png"
+      },
+      "flattened": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 6,
+          "y": 6
+        },
+        "image": "res://assets/sprites/structures/revs/outpost bottom indexed 1x1.png"
+      }
+    },
+    {
+      "id": "structure-barricade",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 12,
+          "y": 16
+        },
+        "image": "res://assets/sprites/structures/revs/barricade front indexed 2x1.png"
+      },
+      "backSide": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 15,
+          "y": 11
+        },
+        "image": "res://assets/sprites/structures/revs/barricade back indexed 2x1.png"
+      }
+    },
+    {
+      "id": "structure-battery-core",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 19,
+          "y": 10
+        },
+        "image": "res://assets/sprites/structures/uee/core low 3 indexed 3x3.png"
+      }
+    },
+    {
+      "id": "structure-fusion-core",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 17,
+          "y": 13
+        },
+        "image": "res://assets/sprites/structures/uee/core mid 3 indexed 3x3.png"
+      }
+    },
+    {
+      "id": "structure-celestium-core",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 15,
+          "y": 19
+        },
+        "image": "res://assets/sprites/structures/uee/core top 3 indexed 3x3.png"
+      }
+    },
+    {
+      "id": "structure-collector",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 9,
+          "y": 15
+        },
+        "image": "res://assets/sprites/structures/uee/collector1 indexed 2x2.png"
+      }
+    },
+    {
+      "id": "structure-extractor",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 11,
+          "y": 17
+        },
+        "image": "res://assets/sprites/structures/uee/extractor3 indexed 2x2.png"
+      }
+    },
+    {
+      "id": "structure-power-pole",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 4,
+          "y": 17
+        },
+        "image": "res://assets/sprites/structures/uee/pole3 indexed 1x1.png"
+      }
+    },
+    {
+      "id": "structure-temple",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 9,
+          "y": 19
+        },
+        "image": "res://assets/sprites/structures/uee/faith indexed 2x2 or 1x2.png"
+      }
+    },
+    {
+      "id": "structure-military-base",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 12,
+          "y": 11
+        },
+        "image": "res://assets/sprites/structures/uee/military base indexed 1x2.png"
+      },
+      "backSide": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 5,
+          "y": 7
+        },
+        "image": "res://assets/sprites/structures/uee/military base indexed 1x2.png"
+      }
+    },
+    {
+      "id": "structure-factory",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 25,
+          "y": 26
+        },
+        "image": "res://assets/sprites/structures/uee/factory front indexed 3x2.png"
+      },
+      "backSide": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 14
+        },
+        "image": "res://assets/sprites/structures/uee/factory back indexed 3x2.png"
+      }
+    },
+    {
+      "id": "structure-laboratory",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 22,
+          "y": 25
+        },
+        "image": "res://assets/sprites/structures/uee/lab front indexed 3x3.png"
+      },
+      "backSide": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 22,
+          "y": 25
+        },
+        "image": "res://assets/sprites/structures/uee/lab back indexed 3x3.png"
+      }
+    },
+    {
+      "id": "structure-armoury",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 11,
+          "y": 8
+        },
+        "image": "res://assets/sprites/structures/uee/armoury1 indexed 1x2.png"
+      }
+    },
+    {
+      "id": "structure-wall",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 20
+        },
+        "image": "res://assets/sprites/structures/uee/wall indexed 1x1.png"
+      },
+      "flattened": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 6
+        },
+        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+      }
+    },
+    {
+      "id": "structure-stairs",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 10,
+          "y": 21
+        },
+        "image": "res://assets/sprites/structures/uee/stairs front indexed 2x1.png"
+      },
+      "backSide": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 9,
+          "y": 15
+        },
+        "image": "res://assets/sprites/structures/uee/stairs back indexed 2x1.png"
+      },
+      "flattened": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 10,
+          "y": 5
+        },
+        "image": "res://assets/sprites/structures/uee/stairs bottom indexed 2x1.png"
+      }
+    },
+    {
+      "id": "structure-gate",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 20,
+          "y": 26
+        },
+        "image": "res://assets/sprites/structures/uee/gate 0 indexed 1x4.png"
+      },
+      "flattened": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 20,
+          "y": 12
+        },
+        "image": "res://assets/sprites/structures/uee/gate bottom indexed 1x4.png"
+      }
+    },
+    {
+      "id": "structure-watchtower",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 27
+        },
+        "image": "res://assets/sprites/structures/uee/watchtower indexed 1x1.png"
+      },
+      "flattened": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 8
+        },
+        "image": "res://assets/sprites/structures/uee/watchtower bottom indexed 1x1.png"
+      }
+    },
+    {
+      "id": "structure-bastion",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 16,
+          "y": 23
+        },
+        "image": "res://assets/sprites/structures/uee/tower indexed 2x2.png"
+      },
+      "flattened": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 12,
+          "y": 10
+        },
+        "image": "res://assets/sprites/structures/uee/tower bottom indexed 2x2.png"
+      }
+    },
+    {
+      "id": "doodad-shaman-wondrous-goo",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 0,
+          "y": 0
+        },
+        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+      }
+    },
+    {
+      "id": "doodad-pyre-cargo",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 0,
+          "y": 0
+        },
+        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+      }
+    },
+    {
+      "id": "doodad-pyre-flames",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 0,
+          "y": 0
+        },
+        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+      }
+    },
+    {
+      "id": "doodad-cannon-heat-up-danger-zone",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 0,
+          "y": 0
+        },
+        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+      }
+    },
+    {
+      "id": "doodad-radar-resonating-sweep",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 0,
+          "y": 0
+        },
+        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+      }
+    },
+    {
+      "id": "doodad-radar-red-dot",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 0,
+          "y": 0
+        },
+        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+      }
+    },
+    {
+      "id": "doodad-vessel-fortification",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 0,
+          "y": 0
+        },
+        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+      }
+    },
+    {
+      "id": "doodad-omen-rendition",
+      "look": {
+        "$type": "Sprite",
+        "anchor": {
+          "x": 0,
+          "y": 0
+        },
+        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+      }
+    }
+  ],
+  "abilities": [
+    {
+      "id": "ability-shared-passive-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-shared-scraps-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-shared-celestium-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-shared-uee-power-generator",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-shared-uee-build",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-shared-uee-power-dependency",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-citadel-executive-stash",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-citadel-ascendable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-citadel-high-ground",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-citadel-promote-goons",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-obelisk-celestium-discharge",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-shack-accommodation",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-smith-melee-weapon-production",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-fletcher-ranged-weapon-production",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-alchemy-special-weapon-production",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-depot-weapon-storage",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-workshop-research",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-outpost-ascendable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-outpost-high-ground",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-barricade-protective-shield",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-barricade-caltrops",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_caltrops.png"
+      }
+    },
+    {
+      "id": "ability-barricade-decompose",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-battery-core-power-grid",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-battery-core-fusion-core-upgrade",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-fusion-core-power-grid",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-fusion-core-defence-protocol",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-fusion-core-celestium-core-upgrade",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-celestium-core-power-grid",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-celestium-core-defence-protocol",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-celestium-core-heightened-conductivity",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-collector-direct-transit-system",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-extractor-reinforced-infrastructure",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-power-pole-power-grid",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-power-pole-excess-distribution",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-power-pole-improved-power-grid",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-power-pole-power-grid-improved",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-power-pole-excess-distribution-improved",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-temple-keeping-the-faith",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-military-base-train",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-factory-train",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-laboratory-train",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-armoury-research",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-wall-high-ground",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-stairs-ascendable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-gate-high-ground",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-gate-ascendable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-gate-entrance",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-watchtower-vantage-point",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-bastion-battlement",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-leader-all-for-one",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_all_for_one.png"
+      }
+    },
+    {
+      "id": "ability-leader-menacing-presence",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_menacing_presence.png"
+      }
+    },
+    {
+      "id": "ability-leader-one-for-all",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_one_for_all.png"
+      }
+    },
+    {
+      "id": "ability-slave-build",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-slave-repair",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_repair.png"
+      }
+    },
+    {
+      "id": "ability-slave-manual-labour",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_manual_labour.png"
+      }
+    },
+    {
+      "id": "ability-quickdraw-doubleshot",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_doubleshot.png"
+      }
+    },
+    {
+      "id": "ability-quickdraw-cripple",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_cripple.png"
+      }
+    },
+    {
+      "id": "ability-gorger-fanatic-detonation",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_fanatic_suicide.png"
+      }
+    },
+    {
+      "id": "ability-gorger-disease",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_disease.png"
+      }
+    },
+    {
+      "id": "ability-camou-silent-assassin",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_silent_assassin.png"
+      }
+    },
+    {
+      "id": "ability-camou-infiltration",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_climb.png"
+      }
+    },
+    {
+      "id": "ability-shaman-wondrous-goo",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_wondrous_goo.png"
+      }
+    },
+    {
+      "id": "ability-pyre-wall-of-flames",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_wall_of_flames.png"
+      }
+    },
+    {
+      "id": "ability-pyre-phantom-menace",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_phantom_menace.png"
+      }
+    },
+    {
+      "id": "ability-big-bad-bull-unleash-the-rage",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-mummy-spawn-roach",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-mummy-leap-of-hunger",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-mummy-spawn-roach-modified",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-roach-degrading-carapace",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-roach-corrosive-spit",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-parasite-paralysing-grasp",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-horrior-expert-formation",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-horrior-mount",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-marksman-critical-mark",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-surfer-dismount",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-mortar-deadly-ammunition",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-mortar-reload",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-mortar-piercing-blast",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-hawk-tactical-goggles",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-hawk-leadership",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-hawk-health-kit",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-engineer-assemble-machine",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-engineer-operate",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-engineer-repair",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-cannon-machine",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-cannon-heat-up",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-ballista-machine",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-ballista-add-on",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-ballista-aim",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-radar-machine",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-radar-resonating-sweep",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-radar-radio-location",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-vessel-machine",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-vessel-absorbent-field",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-vessel-fortify",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-omen-rendition",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-omen-rendition-placement",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    }
+  ],
+  "behaviours": [
+    {
+      "id": "behaviour-shared-high-ground-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_behaviour_high_ground.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-passive-income-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-scraps-income-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-celestium-income-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-starting-entity-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-unit-in-production-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-revelators-building-structure-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-revelators-population-cost-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_behaviour_population.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-revelators-no-population-space-intercept-damage",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_behaviour_population.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-uee-building-structure-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-uee-power-generator-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-uee-power-dependency-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-uee-power-dependency-buff-disable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-uee-power-dependency-buff-inactive",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shared-uee-positive-faith-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-citadel-executive-stash-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-citadel-ascendable-ascendable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      },
+      "highGroundHeights": [
+        9
+      ]
+    },
+    {
+      "id": "behaviour-citadel-high-ground-high-ground",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      },
+      "highGroundHeights": [
+        9
+      ]
+    },
+    {
+      "id": "behaviour-obelisk-celestium-discharge-buff-long",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-obelisk-celestium-discharge-buff-short",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-obelisk-celestium-discharge-buff-negative",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shack-accommodation-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-smith-melee-weapon-production-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-fletcher-ranged-weapon-production-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-alchemy-special-weapon-production-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-depot-weapon-storage-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-outpost-ascendable-ascendable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      },
+      "highGroundHeights": [
+        12
+      ]
+    },
+    {
+      "id": "behaviour-outpost-high-ground-high-ground",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      },
+      "highGroundHeights": [
+        12
+      ]
+    },
+    {
+      "id": "behaviour-barricade-protective-shield-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-barricade-decompose-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-battery-core-power-grid-mask-provider",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-collector-building-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-extractor-building-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-wall-building-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-battery-core-fusion-core-upgrade-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-fusion-core-power-grid-mask-provider",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-fusion-core-celestium-core-upgrade-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-celestium-core-power-grid-mask-provider",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-collector-direct-transit-system-inactive-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-collector-direct-transit-system-active-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-extractor-reinforced-infrastructure-inactive-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-extractor-reinforced-infrastructure-active-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-power-pole-power-grid-mask-provider",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-power-pole-excess-distribution-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-power-pole-power-grid-improved-mask-provider",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-temple-keeping-the-faith-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-temple-keeping-the-faith-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-wall-high-ground-high-ground",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      },
+      "highGroundHeights": [
+        16
+      ]
+    },
+    {
+      "id": "behaviour-stairs-ascendable-ascendable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      },
+      "highGroundHeights": [
+        13,
+        6
+      ]
+    },
+    {
+      "id": "behaviour-gate-high-ground-high-ground",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      },
+      "highGroundHeights": [
+        16
+      ]
+    },
+    {
+      "id": "behaviour-gate-ascendable-ascendable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      },
+      "highGroundHeights": [
+        16
+      ]
+    },
+    {
+      "id": "behaviour-gate-entrance-movement-block",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-watchtower-vantage-point-high-ground",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      },
+      "highGroundHeights": [
+        22
+      ]
+    },
+    {
+      "id": "behaviour-watchtower-vantage-point-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-bastion-battlement-high-ground",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      },
+      "highGroundHeights": [
+        15
+      ]
+    },
+    {
+      "id": "behaviour-bastion-battlement-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-leader-all-for-one-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_all_for_one.png"
+      }
+    },
+    {
+      "id": "behaviour-leader-menacing-presence-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_menacing_presence.png"
+      }
+    },
+    {
+      "id": "behaviour-leader-one-for-all-obelisk-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_one_for_all.png"
+      }
+    },
+    {
+      "id": "behaviour-hut-building-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-obelisk-building-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-slave-repair-structure-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_repair.png"
+      }
+    },
+    {
+      "id": "behaviour-slave-manual-labour-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_manual_labour.png"
+      }
+    },
+    {
+      "id": "behaviour-quickdraw-doubleshot-extra-attack",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_doubleshot.png"
+      }
+    },
+    {
+      "id": "behaviour-quickdraw-cripple-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_cripple.png"
+      }
+    },
+    {
+      "id": "behaviour-gorger-fanatic-detonation-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_fanatic_suicide.png"
+      }
+    },
+    {
+      "id": "behaviour-gorger-disease-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_disease.png"
+      }
+    },
+    {
+      "id": "behaviour-camou-silent-assassin-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_silent_assassin.png"
+      }
+    },
+    {
+      "id": "behaviour-camou-infiltration-wait",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_climb.png"
+      }
+    },
+    {
+      "id": "behaviour-camou-infiltration-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_climb.png"
+      }
+    },
+    {
+      "id": "behaviour-shaman-wondrous-goo-feature-wait",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_wondrous_goo.png"
+      }
+    },
+    {
+      "id": "behaviour-shaman-wondrous-goo-feature-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_wondrous_goo.png"
+      }
+    },
+    {
+      "id": "behaviour-shaman-wondrous-goo-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_wondrous_goo.png"
+      }
+    },
+    {
+      "id": "behaviour-pyre-cargo-tether",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_wall_of_flames.png"
+      }
+    },
+    {
+      "id": "behaviour-pyre-cargo-wall-of-flames-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_wall_of_flames.png"
+      }
+    },
+    {
+      "id": "behaviour-pyre-wall-of-flames-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_wall_of_flames.png"
+      }
+    },
+    {
+      "id": "behaviour-pyre-phantom-menace-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_phantom_menace.png"
+      }
+    },
+    {
+      "id": "behaviour-roach-degrading-carapace-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-roach-degrading-carapace-periodic-damage-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-parasite-paralysing-grasp-tether",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-parasite-paralysing-grasp-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-parasite-paralysing-grasp-self-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-horrior-expert-formation-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-horrior-mount-wait",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-horrior-mount-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-marksman-critical-mark-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-surfer-dismount-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-mortar-deadly-ammunition-ammunition",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-mortar-reload-wait",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-mortar-reload-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-mortar-piercing-blast-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-hawk-tactical-goggles-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-hawk-leadership-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-hawk-health-kit-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-hawk-health-kit-heal-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-cannon-assembling-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-ballista-assembling-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-radar-assembling-buildable",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-engineer-operate-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-engineer-repair-structure-or-machine-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-engineer-repair-horrior-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-engineer-repair-wait",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-cannon-machine-counter",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-cannon-machine-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-cannon-heat-up-danger-zone-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-cannon-heat-up-wait",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-ballista-machine-counter",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-ballista-machine-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-ballista-aim-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-radar-machine-counter",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-radar-machine-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-radar-resonating-sweep-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-radar-radio-location-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-radar-radio-location-feature-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-vessel-machine-counter",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-vessel-machine-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-vessel-absorbent-field-intercept-damage",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-vessel-fortify-destroy-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-vessel-fortify-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-omen-rendition-placement-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-omen-rendition-intercept-damage",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-omen-rendition-buff-timer",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-omen-rendition-buff-death",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    }
+  ],
+  "researches": [
+    {
+      "id": "research-revelators-poisoned-slits",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_cripple.png"
+      }
+    },
+    {
+      "id": "research-revelators-radioactive-chyme",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_disease.png"
+      }
+    },
+    {
+      "id": "research-revelators-spiked-rope",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_climb.png"
+      }
+    },
+    {
+      "id": "research-revelators-questionable-cargo",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_phantom_menace.png"
+      }
+    },
+    {
+      "id": "research-revelators-humanflesh-rations",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "research-revelators-adaptive-digestion",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "research-uee-fusion-core-upgrade",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "research-uee-celestium-core-upgrade",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "research-uee-heightened-conductivity",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "research-uee-hoverboard-reignition",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "research-uee-explosive-shrapnel",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "research-uee-md-practice",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "research-uee-celestium-coated-materials",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "research-uee-hardened-matrix",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "id": "resource-scraps",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/sprites/resources/scraps indexed.png"
+      }
+    },
+    {
+      "id": "resource-celestium",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/sprites/resources/celestium indexed.png"
+      }
+    },
+    {
+      "id": "resource-population",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/sprites/resources/population indexed.png"
+      }
+    },
+    {
+      "id": "resource-weapon-storage",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/sprites/resources/weapon all indexed.png"
+      }
+    },
+    {
+      "id": "resource-melee-weapon",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/sprites/resources/weapon melee indexed.png"
+      }
+    },
+    {
+      "id": "resource-ranged-weapon",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/sprites/resources/weapon ranged indexed.png"
+      }
+    },
+    {
+      "id": "resource-special-weapon",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/sprites/resources/weapon special indexed.png"
+      }
+    },
+    {
+      "id": "resource-faith",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/sprites/resources/faith indexed.png"
+      }
+    }
+  ]
+}

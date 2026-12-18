@@ -211,15 +211,15 @@ public class GameMap
     /// </summary>
     public void AddHighGround(HighGroundProvider provider)
     {
-        foreach (var position in provider.FlattenedPositions.Keys)
+        foreach (var position in provider.LevelByPosition.Keys)
             Grid.EnsureHighGroundTile(position);
 
         Pathfinding.ClearCache();
         var entityId = provider.Owner.InstanceId;
         if (provider is Ascendable)
-            Pathfinding.AddAscendableHighGround(entityId, provider.LeveledPositionsWithoutSpriteOffset);
+            Pathfinding.AddAscendableHighGround(entityId, provider.LeveledPositions);
         else
-            Pathfinding.AddHighGround(entityId, provider.FlattenedPositionsWithoutSpriteOffset);
+            Pathfinding.AddHighGround(entityId, provider.LevelByPosition.Keys);
         Pathfinding.UpdateAround(entityId);
 
         HighGroundUpdated(provider, true);

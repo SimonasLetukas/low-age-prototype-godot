@@ -10,9 +10,7 @@ public class HighGround : HighGroundProvider, IClassFromBlueprint<Data.HighGroun
 {
     public new Data.HighGround Blueprint { get; }
 
-    protected override IList<(Area Area, int Height)> Levels => Blueprint.HighGroundAreas
-        .Select(step => (step.Area, step.SpriteOffset.Y))
-        .ToList();
+    protected override IList<Area> Levels => Blueprint.HighGroundAreas;
 
     public HighGround(Data.HighGround blueprint) : base(blueprint)
     {

@@ -15,11 +15,11 @@
       <ProjectReference Include="..\common\LowAgeCommon.csproj" />
     </ItemGroup>
 
-    <!-- The data.json generator is its own executable project (generator/), not part of this library -->
+    <!-- The generator (an executable) and the visual data are their own projects, not part of this library -->
     <ItemGroup>
-      <Compile Remove="generator\**" />
-      <EmbeddedResource Remove="generator\**" />
-      <None Remove="generator\**" />
+      <Compile Remove="generator\**;visual\**" />
+      <EmbeddedResource Remove="generator\**;visual\**" />
+      <None Remove="generator\**;visual\**" />
     </ItemGroup>
 
 </Project>

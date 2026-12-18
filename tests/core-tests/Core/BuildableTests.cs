@@ -12,7 +12,7 @@ public class BuildableTests
 
     private Buildable<string> Create(int maximumHelpers = -1, params (string Helper, float Efficiency)[] helpers)
     {
-        var blueprint = new Buildable(new BehaviourId("test-buildable"), "Test", "", "",
+        var blueprint = new Buildable(new BehaviourId("test-buildable"), "Test", "",
             maximumHelpers: maximumHelpers);
         var sut = new Buildable<string>(blueprint, _resources);
         sut.SetTotalCost(Cost);

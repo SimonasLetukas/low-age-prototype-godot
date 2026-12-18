@@ -9,7 +9,6 @@
             BehaviourId id,
             string displayName, 
             string description,
-            string sprite,
             int maxAmount,
             int triggerAmount,
             IList<EffectId> triggeredEffects, 
@@ -22,7 +21,6 @@
                 id, 
                 displayName, 
                 description, 
-                sprite,
                 endsAt ?? EndsAt.Death,
                 Alignment.Neutral,
                 canResetDuration: canResetDuration)

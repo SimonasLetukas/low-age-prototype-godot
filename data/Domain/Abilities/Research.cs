@@ -9,7 +9,6 @@
             AbilityId id,
             string displayName,
             string description,
-            string sprite,
             IList<Selection<ResearchId>> selection,
             bool casterConsumesAction = false,
             bool canHelp = false,
@@ -22,8 +21,7 @@
                 true,
                 false,
                 displayName,
-                description,
-                sprite)
+                description)
         {
             Selection = selection;
             CasterConsumesAction = casterConsumesAction;

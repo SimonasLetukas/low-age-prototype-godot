@@ -11,7 +11,7 @@ Deeper reference (read the relevant one before working in that area):
 |---|---|
 | [docs/claude/architecture.md](docs/claude/architecture.md) | Networking, game events, turns, autoloads, movement and occupation, the AI player, layering (core vs. engine) |
 | [docs/claude/gameplay-systems.md](docs/claude/gameplay-systems.md) | Abilities / behaviours / effects / validators / filters, implementation status, decided rules |
-| [docs/claude/data-pipeline.md](docs/claude/data-pipeline.md) | Adding or changing content in `data/`, regenerating `data.json` |
+| [docs/claude/data-pipeline.md](docs/claude/data-pipeline.md) | Adding or changing content or its visuals in `data/`, regenerating `data.json` and `visual.json` |
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, bot games (checks, known issues), the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/data-driven-visuals-plan.md](docs/claude/data-driven-visuals-plan.md) | Implementation plan (in progress): data-driven visuals (a visual data set, tile looks built at runtime, transitions, marks) |
@@ -26,7 +26,7 @@ cleanup that deletes the plan and trims these docs).
 
 ```powershell
 dotnet build LowAge.csproj                       # the game (what Godot runs): 0 errors; ~200 warnings are normal
-dotnet run --project data/generator/LowAgeDataGenerator.csproj      # regenerate data/data.json — ALWAYS after editing data/
+dotnet run --project data/generator/LowAgeDataGenerator.csproj      # regenerate data/data.json and data/visual.json — ALWAYS after editing data/
 dotnet test tests/core-tests/LowAgeCoreTests.csproj                          # pure .NET: core, runner scenarios, bot games
 dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # engine layer (app/), no Godot runtime
 dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj   # pathfinding
@@ -53,6 +53,7 @@ core/            Pure .NET game rules and state (LowAgeCore; no Godot reference)
 ai/              Pure .NET AI player (LowAgeAI): a seat's own core game + the random bot's controller
 runner/          Pure .NET headless runner: whole games of core peers + an in-process relay (scenarios, bot games)
 data/            Pure .NET content definitions (Domain/ types, Collections/ instances) -> data.json
+data/visual/     Pure .NET visual definitions (LowAgeVisualData: sprites, icons, …, by content id) -> visual.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
 pathfinding/     Pure .NET pathfinding (+ its test projects): where units can move and stand (rule 8)
 tests/           core-tests/ (pure .NET), LowAgeTests.csproj (engine layer; RiderTestRunner/ hosts it in Godot),
@@ -89,7 +90,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    client-only view events live in `ClientState`. Prefer direct wiring over new events.
 6. **Content is data-driven.** Units, structures, abilities, effects and behaviours are defined in `data/` (C# →
    `data.json`); a core class implements each *type* (e.g. `Instant` → core `Instant`, with `InstantNode` its view).
-   New content of an existing type is usually data-only. See data-pipeline.md.
+   New content of an existing type is usually data-only. What content looks like is data too, but never rules data: it
+   lives in `data/visual/`, which the core doesn't reference. See data-pipeline.md.
 7. **Text docs are the source of truth; diagrams are for humans.** When you change a process shown in
    `docs/abilities.excalidraw` or `docs/turns.excalidraw`, update the diagram too (text elements in the JSON), and
    keep `docs/claude/*` in sync with architectural changes.
@@ -143,7 +145,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 - Editing `.tscn` by hand is allowed: load the `/godot-editing` skill first. Never invent uids: after adding `.cs` files
   or assets run `godot --headless --path . --import` to generate the `.uid` sidecars, and commit them.
 - **Definition of done** for a feature:
-  1. `dotnet build LowAge.csproj` has 0 errors; `data.json` regenerated if `data/` changed (commit both).
+  1. `dotnet build LowAge.csproj` has 0 errors; `data.json` and `visual.json` regenerated if `data/` changed
+     (commit them with it).
   2. Relevant tests pass: pure .NET (runner scenarios and bot games included), the pathfinding test projects whenever
      `pathfinding/` changed (with new or updated tests there), Godot-hosted if touched; new pure logic gets tests.
      **Read the bot games' `report.md`** (path in the test output): new problems fail the run; also look at the known

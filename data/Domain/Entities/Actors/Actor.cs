@@ -1,6 +1,4 @@
-﻿using LowAgeCommon;
-
-namespace LowAgeData
+﻿namespace LowAgeData
 {
     public abstract class Actor : Entity
     {
@@ -8,12 +6,10 @@ namespace LowAgeData
             EntityId id, 
             string displayName, 
             string description,
-            string sprite,
-            Vector2Int centerOffset,
             IList<Stat> statistics,
             FactionId originalFaction,
             IList<ActorAttribute> actorAttributes,
-            IList<AbilityId> abilities) : base(id, displayName, description, sprite, centerOffset)
+            IList<AbilityId> abilities) : base(id, displayName, description)
         {
             Statistics = statistics;
             OriginalFaction = originalFaction;

@@ -33,20 +33,39 @@ public class HighGroundTests
         IsHighGround = highGround
     };
 
-    private static Data.HighGround TopLeftHighGround() => new(new BehaviourId("test-high-ground"), "", "", "",
-        [new HighGroundArea(new Area(Vector2Int.Zero, Vector2Int.One), new Vector2Int(0, 7))]);
+    private static Data.HighGround TopLeftHighGround() => new(new BehaviourId("test-high-ground"), "", "",
+        [new Area(Vector2Int.Zero, Vector2Int.One)]);
 
     [Fact]
-    public void HighGround_ShouldProvideItsAreaOnTheOwner_WithItsHeight()
+    public void HighGround_ShouldProvideItsAreaOnTheOwner()
     {
         var owner = Structure(new Vector2Int(3, 4));
         var sut = new HighGround(TopLeftHighGround());
 
         owner.ApplyBehaviour(sut, null, false);
 
-        sut.FlattenedLocalPositions.Should().Equal(new Dictionary<Vector2Int, int> { [Vector2Int.Zero] = 7 });
-        sut.FlattenedPositions.Keys.Should().Equal(new Vector2Int(3, 4));
+        sut.LevelByLocalPosition.Keys.Should().Equal(Vector2Int.Zero);
+        sut.LevelByPosition.Keys.Should().Equal(new Vector2Int(3, 4));
         owner.ProvidesHighGround.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Levels_ShouldBeNamedByTheirPlaceInTheData_WhicheverWayTheOwnerFaces()
+    {
+        var owner = Structure(new Vector2Int(3, 4));
+        owner.RotateClockwise();
+        var sut = new Ascendable(new Data.Ascendable(new BehaviourId("test-ascendable"), "", "",
+            [new Area(Vector2Int.Zero, Vector2Int.One), new Area(new Vector2Int(1, 0), Vector2Int.One)],
+            closingEnabled: false));
+
+        owner.ApplyBehaviour(sut, null, false);
+
+        sut.LevelByPosition.Should().Equal(new Dictionary<Vector2Int, int>
+        {
+            [new Vector2Int(4, 4)] = 0, [new Vector2Int(4, 5)] = 1
+        });
+        sut.LeveledPositions.Select(positions => positions.Single()).Should()
+            .Equal(new Vector2Int(4, 4), new Vector2Int(4, 5));
     }
 
     [Fact]
@@ -58,7 +77,7 @@ public class HighGroundTests
 
         owner.ApplyBehaviour(sut, null, false);
 
-        sut.FlattenedLocalPositions.Keys.Should().NotContain(Vector2Int.Zero,
+        sut.LevelByLocalPosition.Keys.Should().NotContain(Vector2Int.Zero,
             "the top-left corner moved when the structure was rotated");
     }
 
@@ -92,8 +111,8 @@ public class HighGroundTests
     public void ClosedAscendable_ShouldOnlyLetAlliesUpFromTheLowGround()
     {
         var owner = Structure(Vector2Int.Zero);
-        var sut = new Ascendable(new Data.Ascendable(new BehaviourId("test-ascendable"), "", "", "",
-            [new HighGroundArea(new Area(Vector2Int.Zero, Vector2Int.One), new Vector2Int(0, 4))],
+        var sut = new Ascendable(new Data.Ascendable(new BehaviourId("test-ascendable"), "", "",
+            [new Area(Vector2Int.Zero, Vector2Int.One)],
             closingEnabled: true));
         owner.ApplyBehaviour(sut, null, false);
         var lowGround = PointAt(new Vector2Int(0, 1), false);

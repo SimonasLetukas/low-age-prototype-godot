@@ -1,0 +1,10 @@
+namespace LowAgeVisualData;
+
+/// <summary>The visuals of a behaviour.</summary>
+/// <param name="Id">The behaviour shown.</param>
+/// <param name="Look">Its icon in the entity panel.</param>
+/// <param name="HighGroundHeights">
+/// For a behaviour providing high ground: how many pixels up its levels are drawn, with everything standing on them.
+/// One height per area of <see cref="HighGround.HighGroundAreas"/> or <see cref="Ascendable.Path"/>, in their order.
+/// </param>
+public sealed record BehaviourVisual(BehaviourId Id, Look Look, IList<int>? HighGroundHeights = null);

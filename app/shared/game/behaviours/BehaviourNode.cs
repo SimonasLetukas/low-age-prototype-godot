@@ -54,7 +54,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     {
         Blueprint = blueprint;
         Description = Blueprint.Description;
-        SpriteLocation = Blueprint.Sprite;
+        SpriteLocation = VisualData.Instance.Of(Blueprint.Id)?.Look.Image;
         Alignment = Blueprint.Alignment;
     }
 

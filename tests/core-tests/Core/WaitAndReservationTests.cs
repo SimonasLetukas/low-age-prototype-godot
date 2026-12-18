@@ -12,10 +12,10 @@ using Wait = LowAgeCore.Wait;
 /// </summary>
 public class WaitAndReservationTests : GameTestBed
 {
-    private static readonly Data.Buff Next = new(new BehaviourId("test-next"), "", "", "");
+    private static readonly Data.Buff Next = new(new BehaviourId("test-next"), "", "");
 
     private static Wait NewWait(BehaviourId? next = null) => new(new Data.Wait(new BehaviourId("test-wait"), "", "",
-        "", Data.EndsAt.EndOf.This.ActionPhase, next));
+        Data.EndsAt.EndOf.This.ActionPhase, next));
 
     [Fact]
     public void Wait_ShouldComplete_AtTheEndOfTheActionPhase_ThenEnd()

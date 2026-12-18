@@ -42,7 +42,7 @@ public class EffectChainTests
     private static readonly EffectId Burst = new("test-burst");
     private static readonly EffectId Mark = new("test-mark");
     private static readonly EffectId Lose = new("test-lose");
-    private static readonly Data.Buff Marked = new(new BehaviourId("test-marked"), "", "", "");
+    private static readonly Data.Buff Marked = new(new BehaviourId("test-marked"), "", "");
 
     private readonly FakeHost _host = new();
     private readonly EntityRegistry _registry = new();

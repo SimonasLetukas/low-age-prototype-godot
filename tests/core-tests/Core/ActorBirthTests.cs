@@ -18,7 +18,7 @@ public class ActorBirthTests
     private (LowAgeCore.Actor Actor, Buildable<Ability> Progress) BeingBuilt()
     {
         var actor = (LowAgeCore.Actor)_registry.Create(StructureWithHealth(), CoreTestData.Uee, Guid.NewGuid());
-        var progress = new Buildable<Ability>(new Data.Buildable(new BehaviourId("test-buildable"), "", "", ""),
+        var progress = new Buildable<Ability>(new Data.Buildable(new BehaviourId("test-buildable"), "", ""),
             _resources);
         actor.ApplyBehaviour(progress, null, false);
         progress.SetTotalCost([new Payment(ResourceId.Celestium, 4)]);

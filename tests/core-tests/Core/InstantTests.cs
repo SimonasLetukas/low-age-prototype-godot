@@ -44,7 +44,7 @@ public class InstantTests
             Guid.NewGuid());
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);
-        return new Instant(new Data.Instant(new AbilityId("test-instant"), TurnPhase.Planning, "Test", "", "", [Lose],
+        return new Instant(new Data.Instant(new AbilityId("test-instant"), TurnPhase.Planning, "Test", "", [Lose],
             cooldown: cooldown), _resources)
         {
             Owner = owner,

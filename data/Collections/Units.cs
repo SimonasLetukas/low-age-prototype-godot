@@ -14,8 +14,6 @@ namespace LowAgeData.Collections
                     description: "The backbone labour force of the Revelators. Slaves build and repair structures, " +
                                  "working together to speed up construction. They can also extract Scraps from " +
                                  "nearby Huts through manual labour.",
-                    sprite: "res://assets/sprites/units/revs/slave indexed 1x1.png",
-                    centerOffset: new Vector2Int(3, 14),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 6, hasCurrent: true, combatType: StatType.Health),
@@ -50,8 +48,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Leader,
                     displayName: nameof(UnitId.Leader),
                     description: "",
-                    sprite: "res://assets/sprites/units/revs/leader indexed 1x1.png",
-                    centerOffset: new Vector2Int(10, 19),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 50, hasCurrent: true, combatType: StatType.Health),
@@ -90,8 +86,6 @@ namespace LowAgeData.Collections
                     description: "A versatile ranged fighter. Quickdraws can fire twice and excel at stopping " +
                                  "fast-moving Light enemies. Their attacks can be upgraded to cripple targets for " +
                                  "a short duration.",
-                    sprite: "res://assets/sprites/units/revs/quickdraw indexed 1x1.png",
-                    centerOffset: new Vector2Int(4, 17),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 13, hasCurrent: true, combatType: StatType.Health),
@@ -136,8 +130,6 @@ namespace LowAgeData.Collections
                     description: "A volatile suicide unit. Gorgers detonate to deal area damage to all nearby " +
                                  "units and are most effective against biological targets. Their explosions can " +
                                  "be upgraded to spread disease, which then continues to spread on its own.",
-                    sprite: "res://assets/sprites/units/revs/gorger indexed 1x1.png",
-                    centerOffset: new Vector2Int(8, 15),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 7, hasCurrent: true, combatType: StatType.Health),
@@ -177,8 +169,6 @@ namespace LowAgeData.Collections
                     description: "A silent assassin. Camous excel when operating alone, picking off isolated " +
                                  "armoured enemies and exploiting weak points in enemy defenses. Their infiltration " +
                                  "capabilities can be upgraded to climb walls.",                    
-                    sprite: "res://assets/sprites/units/revs/camou indexed 1x1.png",
-                    centerOffset: new Vector2Int(3, 17),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 19, hasCurrent: true, combatType: StatType.Health),
@@ -216,8 +206,6 @@ namespace LowAgeData.Collections
                     displayName: nameof(UnitId.Shaman),
                     description: "A specialized anti-ranged unit. Shamans contaminate areas that expand over " +
                                  "time, reducing enemy vision as well as attack range.",
-                    sprite: "res://assets/sprites/units/revs/shaman indexed 1x1.png",
-                    centerOffset: new Vector2Int(5, 17),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 18, hasCurrent: true, combatType: StatType.Health),
@@ -259,8 +247,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Pyre,
                     displayName: nameof(UnitId.Pyre),
                     description: "",
-                    sprite: "res://assets/sprites/units/revs/pyre hauler_part indexed 1x1.png",
-                    centerOffset: new Vector2Int(10, 14),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 22, hasCurrent: true, combatType: StatType.Health),
@@ -303,8 +289,6 @@ namespace LowAgeData.Collections
                     id: UnitId.BigBadBull,
                     displayName: nameof(UnitId.BigBadBull).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/units/revs/big bad bull indexed 2x2.png",
-                    centerOffset: new Vector2Int(13, 23),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 40, hasCurrent: true, combatType: StatType.Health),
@@ -340,8 +324,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Mummy,
                     displayName: nameof(UnitId.Mummy),
                     description: "",
-                    sprite: "res://assets/sprites/units/revs/mummy indexed 1x1.png",
-                    centerOffset: new Vector2Int(6, 17),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 39, hasCurrent: true, combatType: StatType.Health),
@@ -376,8 +358,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Roach,
                     displayName: nameof(UnitId.Roach),
                     description: "",
-                    sprite: "res://assets/sprites/units/revs/roach indexed 1x1.png",
-                    centerOffset: new Vector2Int(9, 8),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 5, hasCurrent: true, combatType: StatType.Health),
@@ -411,8 +391,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Parasite,
                     displayName: nameof(UnitId.Parasite),
                     description: "",
-                    sprite: "res://assets/sprites/units/revs/parasite indexed 1x1.png",
-                    centerOffset: new Vector2Int(5, 18),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 36, hasCurrent: true, combatType: StatType.Health),
@@ -445,8 +423,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Horrior, 
                     displayName: nameof(UnitId.Horrior),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/horrior indexed 1x1.png",
-                    centerOffset: new Vector2Int(4, 16),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 25, hasCurrent: true, combatType: StatType.Health),
@@ -482,8 +458,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Marksman,
                     displayName: nameof(UnitId.Marksman),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/marksman indexed 1x1.png",
-                    centerOffset: new Vector2Int(4, 15),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 7, hasCurrent: true, combatType: StatType.Health),
@@ -525,8 +499,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Surfer,
                     displayName: nameof(UnitId.Surfer),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/surfer indexed 1x1.png",
-                    centerOffset: new Vector2Int(5, 12),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 2, hasCurrent: true, combatType: StatType.Health),
@@ -561,8 +533,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Mortar, 
                     displayName: nameof(UnitId.Mortar),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/mortar 0 indexed 1x1.png",
-                    centerOffset: new Vector2Int(4, 21),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 10, hasCurrent: true, combatType: StatType.Health),
@@ -606,8 +576,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Hawk,
                     displayName: nameof(UnitId.Hawk),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/hawk indexed 1x1.png",
-                    centerOffset: new Vector2Int(3, 17),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 9, hasCurrent: true, combatType: StatType.Health),
@@ -644,8 +612,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Engineer,
                     displayName: nameof(UnitId.Engineer),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/engineer indexed 1x1.png",
-                    centerOffset: new Vector2Int(3, 15),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 8, hasCurrent: true, combatType: StatType.Health),
@@ -682,8 +648,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Cannon,
                     displayName: nameof(UnitId.Cannon),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/cannon indexed 2x2.png",
-                    centerOffset: new Vector2Int(14, 26),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 30, hasCurrent: true, combatType: StatType.Health),
@@ -721,8 +685,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Ballista,
                     displayName: nameof(UnitId.Ballista),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/ballista indexed 2x2.png",
-                    centerOffset: new Vector2Int(12, 8),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 14, hasCurrent: true, combatType: StatType.Health),
@@ -760,8 +722,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Radar,
                     displayName: nameof(UnitId.Radar),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/radar indexed 1x1.png",
-                    centerOffset: new Vector2Int(6, 18),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 20, hasCurrent: true, combatType: StatType.Health),
@@ -791,8 +751,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Vessel,
                     displayName: nameof(UnitId.Vessel),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/vessel indexed 2x2.png",
-                    centerOffset: new Vector2Int(12, 20),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 50, hasCurrent: true, combatType: StatType.Health),
@@ -830,8 +788,6 @@ namespace LowAgeData.Collections
                     id: UnitId.Omen,
                     displayName: nameof(UnitId.Omen),
                     description: "",
-                    sprite: "res://assets/sprites/units/uee/omen indexed 1x1.png",
-                    centerOffset: new Vector2Int(8, 22),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 5, hasCurrent: true, combatType: StatType.Health),

@@ -1,9 +1,9 @@
 # Testing
 
 Two test projects (xUnit 2, FluentAssertions 7, Moq, AutoFixture):
-- `tests/core-tests/LowAgeCoreTests.csproj`, pure .NET: references `LowAgeCommon`, `LowAgeData`, `LowAgeCore` and
-  `LowAgeRunner`, not the game, so it builds without Godot, can't depend on the engine layer, and runs its test
-  classes in parallel (xUnit's default). The core and data tests (`Core/`), the runner scenarios and bot games
+- `tests/core-tests/LowAgeCoreTests.csproj`, pure .NET: references `LowAgeCommon`, `LowAgeData`, `LowAgeVisualData`,
+  `LowAgeCore` and `LowAgeRunner`, not the game, so it builds without Godot, can't depend on the engine layer, and runs
+  its test classes in parallel (xUnit's default). The core and data tests (`Core/`), the runner scenarios and bot games
   (`Runner/`) and other pure tests live here. The core and the pathfinding library grant it their internals.
 - `tests/LowAgeTests.csproj`, the engine layer: references the game (`LowAge.csproj`) for tests of app/ code (game
   context, equality of nodes, Godot vector extensions, event serialization of app types). It links `TestContent` and
@@ -33,7 +33,8 @@ a test declares (plus default tiles, scraps/celestium and the test players' fact
 and structures with neutral defaults (a test states the values it relies on), and `CoreTestData` provides the sample
 players; see `ResourceLedgerTests` or `GameApplyTests` for the style. Only `RealContentTests` reads `data/data.json`
 (located via the test's source path because the test output is outside the repository), to check that the real
-content loads, its references exist and every definition creates its core object. Server-side rules are only
+content loads, its references exist and every definition creates its core object, and `RealVisualsTests`, to check that
+the real visuals (`data/visual.json`) fit it and their images exist. Server-side rules are only
 covered here (the save replay runs the client path): e.g. `TurnCoordinatorTests` for the server's phase coordination.
 
 ```powershell

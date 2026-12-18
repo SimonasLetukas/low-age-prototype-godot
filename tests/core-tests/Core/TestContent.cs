@@ -22,9 +22,9 @@ public sealed class TestContent
     /// <summary>Scraps (consumable, banked) and celestium (non-consumable).</summary>
     public static IList<Resource> DefaultResources =>
     [
-        new(ResourceId.Scraps, nameof(ResourceId.Scraps), "", "", hasLimit: false, isConsumable: true,
+        new(ResourceId.Scraps, nameof(ResourceId.Scraps), "", hasLimit: false, isConsumable: true,
             hasBank: true),
-        new(ResourceId.Celestium, nameof(ResourceId.Celestium), "", "", hasLimit: false, isConsumable: false,
+        new(ResourceId.Celestium, nameof(ResourceId.Celestium), "", hasLimit: false, isConsumable: false,
             hasBank: false)
     ];
 
@@ -110,7 +110,7 @@ public static class TestBlueprints
     public static Data.Unit Unit(string id = "test-unit", int health = 10, int movement = 3, int size = 1,
         int shields = 0, int initiative = 0, int vision = 0, int meleeAttack = 0, int rangedAttack = 0,
         int rangedDistance = 4, IList<AbilityId>? abilities = null, FactionId? faction = null) => new(
-        new UnitId(id), id, "", "", Vector2Int.Zero,
+        new UnitId(id), id, "",
         Stats(health, shields, movement, initiative, vision, meleeAttack, rangedAttack, rangedDistance),
         faction ?? FactionId.Uee, [], abilities ?? [], size);
 
@@ -118,7 +118,7 @@ public static class TestBlueprints
     public static Data.Structure Structure(string id = "test-structure", int health = 10, Vector2Int? size = null,
         int shields = 0, int vision = 0, IList<AbilityId>? abilities = null, IList<Area>? walkableAreas = null,
         FactionId? faction = null) => new(
-        new StructureId(id), id, "", "", Vector2Int.Zero,
+        new StructureId(id), id, "",
         Stats(health, shields, 0, 0, vision, 0, 0, 0),
         faction ?? FactionId.Uee, [], abilities ?? [], size: size ?? new Vector2Int(2, 2),
         walkableAreas: walkableAreas);

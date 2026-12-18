@@ -22,7 +22,7 @@ public class ActiveAbilityLifecycleTests
 
     private ActiveAbilityLifecycle<string, BuildFocus> Create(TurnPhase phase, bool loops = false)
     {
-        var ability = new Ability(new Data.Instant(new AbilityId("test-ability"), phase, "Test", "", "", [],
+        var ability = new Ability(new Data.Instant(new AbilityId("test-ability"), phase, "Test", "", [],
             loops: loops), _resources);
         return new ActiveAbilityLifecycle<string, BuildFocus>(_host, ability, _queue,
             () => LocalPlayer, () => _loading);

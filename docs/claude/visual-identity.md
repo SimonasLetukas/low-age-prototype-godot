@@ -11,10 +11,11 @@ these rules are replaced from scratch.
   Sprites are reduced to the palette ("indexed").
 - **Naming**: `<name> indexed <W>x<H>.png` where `W`x`H` is the tile footprint (e.g. `camou indexed 1x1.png`,
   `ballista indexed 2x2.png`). Structures may have `front`/`back` variants (back side shown when rotated). Entities
-  define a `centerOffset` in data to anchor the sprite.
+  anchor each of their sprites in the visual data (data-pipeline.md, "Visual data").
 - **Pipeline** (from `C:\Repos\LowAgeVisualsIso\concept art`): high-res concept art (`units/`, `buildings/`, `doodads/`,
   `ui/`, per faction `rev`/`revs`, `uee`) → downscaled (`small-hard` / `small-soft`) → palette-indexed
   (`processed indexed/`) → copied into `assets/sprites/{units,structures,doodads,tiles,interface,resources}/<faction>/`.
   A 1x1 unit is roughly 10–20 px wide.
-- **Icons**: `assets/icons/icon_ability_*.png` for abilities/behaviours; placeholder icon + `// TODO` is acceptable.
+- **Icons**: `assets/icons/icon_ability_*.png` for abilities/behaviours; `Icon.Placeholder` in the visual data is
+  acceptable.
 - **UI colours**: behaviour alignment uses red (negative) / green (positive) modulation (TODO: take from palette).

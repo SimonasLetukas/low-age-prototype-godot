@@ -1,7 +1,7 @@
 # Plan: Data-driven visuals (a visual data set, tile looks built at runtime, transitions, marks)
 
-Status: **decisions taken with the user (2026-12-17 and 2026-12-18); one open question, for step 2.** Steps are one PR
-each; the last step deletes this plan (`/implementation-plan`). The Wondrous Goo plan
+Status: **step 1 done (2026-12-18), step 2 next, with one open question.** Decisions taken with the user (2026-12-17
+and 2026-12-18). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The Wondrous Goo plan
 (`docs/claude/wondrous-goo-plan.md`) is its first consumer: its step 5 (the goo's look) waits for steps 3–5 here.
 
 ## Goal
@@ -18,14 +18,8 @@ transitions, marks and outlines exist, so the Wondrous Goo can be drawn by data 
 
 ## Where things stand
 
-- **The rules data holds seven visual fields**, and no others (every field checked with decision 9's test):
-  `IDisplayable.Sprite`/`CenterOffset` (entities, and the icons of abilities, behaviours, researches and resources,
-  whose offset is always zero), `IRotatable.BackSideSprite`/`BackSideCenterOffset`,
-  `Structure.FlattenedSprite`/`FlattenedCenterOffset` and `HighGroundArea.SpriteOffset`. They are in `data.json`, so
-  `Blueprint.ComputeHash` (what a save's content is compared by) changes when a sprite does. About 14 engine files read
-  them (entity nodes and renderer, ability and behaviour nodes, panels, the entity overlay, tiles).
-- **No rule reads the high-ground offset:** the core carries its Y through to the view (`HighGroundProvider`), and the
-  pathfinding gets the levels in the order the data lists them. 10 behaviours use it, with 11 areas; X is always 0.
+- **Sprites, icons and high-ground heights are visual data** since step 1 (data-pipeline.md, "Visual data"); the rules
+  data holds nothing visual.
 - **The map is one atlas and tile set:** `assets/sprites/tiles/tiles.png` (16×8 isometric tiles) and
   `app/client/game/map/tiles/Tiles.tres`, whose edge rules ("match sides") were set tile by tile.
   - The looks with edges (marsh, mountains, scraps, fog, foundation, available tiles) all use **one pattern** (design
@@ -41,7 +35,6 @@ transitions, marks and outlines exist, so the Wondrous Goo can be drawn by data 
 - **Animations and shaders:** a unit's movement tween and the focused tile (an `AnimatedSprite2D` in its scene);
   shaders are resources in `app/shared/shaders` (the entities' one has the outline and a tint).
   `StructureFoundation` (a terrain-connected `TileMapLayer` per structure) is the closest thing to a patch.
-- `data.json` is read by the `ContentData` autoload (`res://data/data.json`) on clients and the server.
 
 ## Decisions (the user, 2026-12-17; 7–10: 2026-12-18)
 
@@ -180,7 +173,7 @@ A look whose animation is made in the Godot editor (bones, particles, several sp
 
 ## Steps (one PR each)
 
-1. **The visual data set, with the existing sprites, icons and high-ground heights.** Design 1: the project, the
+1. **Done. The visual data set, with the existing sprites, icons and high-ground heights.** Design 1: the project, the
    generator writing `data/visual.json`, the `VisualData` autoload, the engine reading every visual by id, the rules
    data without its seven visual fields (`data.json` changes shape, in this step only: saves made before are shown as
    other content in the lobby), the tests. Docs: CLAUDE.md (repository layout; the generator writes both files),

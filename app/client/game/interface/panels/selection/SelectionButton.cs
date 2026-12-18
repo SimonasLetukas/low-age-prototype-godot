@@ -39,18 +39,11 @@ public partial class SelectionButton : BaseButton
         
         TooltipText = ability.GetSelectableItemText(selectionId);
 
-        if (selectionId is EntityId entityId)
-        {
-            var entity = ContentData.Instance.GetEntityBlueprintById(entityId);
-            if (entity?.Sprite != null)
-                SetIcon(CachedResources.Load<Texture2D>(entity.Sprite));
-        }
-        else
-        {
-            var research = ContentData.Instance.GetResearchBlueprintById((ResearchId)selectionId);
-            if (research?.Sprite != null)
-                SetIcon(CachedResources.Load<Texture2D>(research.Sprite));
-        }
+        var look = selectionId is EntityId entityId
+            ? VisualData.Instance.Of(entityId).Look
+            : VisualData.Instance.Of((ResearchId)selectionId)?.Look;
+        if (look is not null)
+            SetIcon(CachedResources.Load<Texture2D>(look.Image));
         
         // Need to call this after the new node had time to become _Ready
         Callable.From(() => SetDisabled(ability.IsSelectableItemDisabled(selectionId))).CallDeferred();

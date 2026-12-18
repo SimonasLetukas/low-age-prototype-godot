@@ -1,5 +1,4 @@
-﻿using LowAgeCommon;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 
 namespace LowAgeData
 {
@@ -9,7 +8,6 @@ namespace LowAgeData
             BehaviourId id, 
             string displayName, 
             string description,
-            string sprite,
             EndsAt endsAt, 
             Alignment alignment, 
             bool? canStack = null,
@@ -23,8 +21,6 @@ namespace LowAgeData
             Id = id;
             DisplayName = displayName;
             Description = description;
-            Sprite = sprite;
-            CenterOffset = Vector2Int.Zero;
             EndsAt = endsAt;
             Alignment = alignment;
             CanStack = canStack ?? false;
@@ -95,9 +91,5 @@ namespace LowAgeData
         /// This means that only one instance of behaviour can co-exist among any number of owners. 
         /// </summary>
         public bool HasSameInstanceForAllOwners { get; }
-
-        public string? Sprite { get; }
-        
-        public Vector2Int CenterOffset { get; }
     }
 }

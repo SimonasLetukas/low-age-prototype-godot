@@ -9,7 +9,6 @@
             AbilityId id,
             string displayName,
             string description,
-            string sprite,
             IShape placementArea,
             bool useWalkableTilesAsPlacementArea,
             IList<Selection<EntityId>> selection,
@@ -24,8 +23,7 @@
                 true,
                 false,
                 displayName,
-                description,
-                sprite)
+                description)
         {
             PlacementArea = placementArea;
             UseWalkableTilesAsPlacementArea = useWalkableTilesAsPlacementArea;

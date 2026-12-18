@@ -12,12 +12,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Citadel,
                     displayName: nameof(StructureId.Citadel).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/revs/boss post front indexed 2x3.png",
-                    centerOffset: new Vector2Int(30, 22),
-                    backSideSprite: "res://assets/sprites/structures/revs/boss post back indexed 2x3.png",
-                    backSideCenterOffset: new Vector2Int(14, 14),
-                    flattenedSprite: "res://assets/sprites/structures/revs/boss post bottom indexed 2x3.png",
-                    flattenedCenterOffset: new Vector2Int(28, 15),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision)
@@ -47,8 +41,6 @@ namespace LowAgeData.Collections
                     displayName: nameof(StructureId.Hut).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Hut).CamelCaseToWords()} brings Scraps income and should be " +
                                  $"built on top of Scraps resources.",
-                    sprite: "res://assets/sprites/structures/revs/collectors hut indexed 2x2.png",
-                    centerOffset: new Vector2Int(15, 14),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 50, hasCurrent: true, combatType: StatType.Health),
@@ -74,8 +66,6 @@ namespace LowAgeData.Collections
                     displayName: nameof(StructureId.Obelisk).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Obelisk).CamelCaseToWords()} provides Celestium income and " +
                                  $"should be built on top of Celestium resources",
-                    sprite: "res://assets/sprites/structures/revs/obelisk indexed 2x2 or 1x1.png",
-                    centerOffset: new Vector2Int(8, 29),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 60, hasCurrent: true, combatType: StatType.Health),
@@ -102,8 +92,6 @@ namespace LowAgeData.Collections
                     displayName: nameof(StructureId.Shack).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Shack).CamelCaseToWords()} houses Population needed for new " +
                                  $"unit production.",
-                    sprite: "res://assets/sprites/structures/revs/shack indexed 1x1.png",
-                    centerOffset: new Vector2Int(7, 11),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 35, hasCurrent: true, combatType: StatType.Health),
@@ -128,8 +116,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Smith,
                     displayName: nameof(StructureId.Smith).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Smith).CamelCaseToWords()} works on Melee Weapon production.",
-                    sprite: "res://assets/sprites/structures/revs/smith indexed 1x2.png",
-                    centerOffset: new Vector2Int(12, 10),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 75, hasCurrent: true, combatType: StatType.Health),
@@ -154,8 +140,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Fletcher,
                     displayName: nameof(StructureId.Fletcher).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Fletcher).CamelCaseToWords()} works on Ranged Weapon production.",
-                    sprite: "res://assets/sprites/structures/revs/fletchery indexed 2x2.png",
-                    centerOffset: new Vector2Int(15, 14),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 80, hasCurrent: true, combatType: StatType.Health),
@@ -180,8 +164,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Alchemy,
                     displayName: nameof(StructureId.Alchemy).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Alchemy).CamelCaseToWords()} works on Special Weapon production.",
-                    sprite: "res://assets/sprites/structures/revs/alchemy indexed 2x3.png",
-                    centerOffset: new Vector2Int(16, 17),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 90, hasCurrent: true, combatType: StatType.Health),
@@ -206,8 +188,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Depot,
                     displayName: nameof(StructureId.Depot).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Depot).CamelCaseToWords()} provides storage to all Weapons.",
-                    sprite: "res://assets/sprites/structures/revs/depot indexed 2x2.png",
-                    centerOffset: new Vector2Int(14, 20),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 65, hasCurrent: true, combatType: StatType.Health),
@@ -233,8 +213,6 @@ namespace LowAgeData.Collections
                     displayName: nameof(StructureId.Workshop).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Workshop).CamelCaseToWords()} can be used to research various " +
                                  $"upgrades.",
-                    sprite: "res://assets/sprites/structures/revs/workshop indexed 2x2.png",
-                    centerOffset: new Vector2Int(11, 18),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 55, hasCurrent: true, combatType: StatType.Health),
@@ -259,10 +237,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Outpost,
                     displayName: nameof(StructureId.Outpost).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Outpost).CamelCaseToWords()} can be climbed and used as a tower.",
-                    sprite: "res://assets/sprites/structures/revs/outpost indexed 1x1.png",
-                    centerOffset: new Vector2Int(8, 17),
-                    flattenedSprite: "res://assets/sprites/structures/revs/outpost bottom indexed 1x1.png",
-                    flattenedCenterOffset: new Vector2Int(6, 6),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 90, hasCurrent: true, combatType: StatType.Health),
@@ -289,10 +263,6 @@ namespace LowAgeData.Collections
                     displayName: nameof(StructureId.Barricade).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Barricade).CamelCaseToWords()} helps to defend against ranged " +
                                  $"attacks and acts as an obstacle for melee units.",
-                    sprite: "res://assets/sprites/structures/revs/barricade front indexed 2x1.png",
-                    centerOffset: new Vector2Int(12, 16),
-                    backSideSprite: "res://assets/sprites/structures/revs/barricade back indexed 2x1.png",
-                    backSideCenterOffset: new Vector2Int(15, 11),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 65, hasCurrent: true, combatType: StatType.Health),
@@ -319,8 +289,6 @@ namespace LowAgeData.Collections
                     id: StructureId.BatteryCore,
                     displayName: nameof(StructureId.BatteryCore).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/core low 3 indexed 3x3.png",
-                    centerOffset: new Vector2Int(19, 10),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 100, hasCurrent: true, combatType: StatType.Health),
@@ -349,8 +317,6 @@ namespace LowAgeData.Collections
                     id: StructureId.FusionCore,
                     displayName: nameof(StructureId.FusionCore).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/core mid 3 indexed 3x3.png",
-                    centerOffset: new Vector2Int(17, 13),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 100, hasCurrent: true, combatType: StatType.Health),
@@ -380,8 +346,6 @@ namespace LowAgeData.Collections
                     id: StructureId.CelestiumCore,
                     displayName: nameof(StructureId.CelestiumCore).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/core top 3 indexed 3x3.png",
-                    centerOffset: new Vector2Int(15, 19),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 100, hasCurrent: true, combatType: StatType.Health),
@@ -411,8 +375,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Collector,
                     displayName: nameof(StructureId.Collector).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/collector1 indexed 2x2.png",
-                    centerOffset: new Vector2Int(9, 15),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 40, hasCurrent: true, combatType: StatType.Health),
@@ -439,8 +401,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Extractor,
                     displayName: nameof(StructureId.Extractor).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/extractor3 indexed 2x2.png",
-                    centerOffset: new Vector2Int(11, 17),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 70, hasCurrent: true, combatType: StatType.Health),
@@ -467,8 +427,6 @@ namespace LowAgeData.Collections
                     id: StructureId.PowerPole,
                     displayName: nameof(StructureId.PowerPole).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/pole3 indexed 1x1.png",
-                    centerOffset: new Vector2Int(4, 17),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 6, hasCurrent: true, combatType: StatType.Health),
@@ -497,8 +455,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Temple,
                     displayName: nameof(StructureId.Temple).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/faith indexed 2x2 or 1x2.png",
-                    centerOffset: new Vector2Int(9, 19),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 35, hasCurrent: true, combatType: StatType.Health),
@@ -525,9 +481,6 @@ namespace LowAgeData.Collections
                     id: StructureId.MilitaryBase,
                     displayName: nameof(StructureId.MilitaryBase).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/military base indexed 1x2.png",
-                    centerOffset: new Vector2Int(12, 11),
-                    backSideCenterOffset: new Vector2Int(5, 7),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 80, hasCurrent: true, combatType: StatType.Health),
@@ -560,10 +513,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Factory,
                     displayName: nameof(StructureId.Factory).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/factory front indexed 3x2.png",
-                    centerOffset: new Vector2Int(25, 26),
-                    backSideSprite: "res://assets/sprites/structures/uee/factory back indexed 3x2.png",
-                    backSideCenterOffset: new Vector2Int(8, 14),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 95, hasCurrent: true, combatType: StatType.Health),
@@ -596,10 +545,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Laboratory,
                     displayName: nameof(StructureId.Laboratory).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/lab front indexed 3x3.png",
-                    centerOffset: new Vector2Int(22, 25),
-                    backSideSprite: "res://assets/sprites/structures/uee/lab back indexed 3x3.png",
-                    backSideCenterOffset: new Vector2Int(22, 25),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 110, hasCurrent: true, combatType: StatType.Health),
@@ -632,8 +577,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Armoury,
                     displayName: nameof(StructureId.Armoury).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/armoury1 indexed 1x2.png",
-                    centerOffset: new Vector2Int(11, 8),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 65, hasCurrent: true, combatType: StatType.Health),
@@ -660,10 +603,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Wall,
                     displayName: nameof(StructureId.Wall).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/wall indexed 1x1.png",
-                    centerOffset: new Vector2Int(8, 20),
-                    flattenedSprite: "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png",
-                    flattenedCenterOffset: new Vector2Int(8, 6),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 100, hasCurrent: true, combatType: StatType.Health),
@@ -690,12 +629,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Stairs,
                     displayName: nameof(StructureId.Stairs).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/stairs front indexed 2x1.png",
-                    centerOffset: new Vector2Int(10, 21),
-                    backSideSprite: "res://assets/sprites/structures/uee/stairs back indexed 2x1.png",
-                    backSideCenterOffset: new Vector2Int(9, 15),
-                    flattenedSprite: "res://assets/sprites/structures/uee/stairs bottom indexed 2x1.png",
-                    flattenedCenterOffset: new Vector2Int(10, 5),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 60, hasCurrent: true, combatType: StatType.Health),
@@ -722,10 +655,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Gate,
                     displayName: nameof(StructureId.Gate).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/gate 0 indexed 1x4.png",
-                    centerOffset: new Vector2Int(20, 26),
-                    flattenedSprite: "res://assets/sprites/structures/uee/gate bottom indexed 1x4.png",
-                    flattenedCenterOffset: new Vector2Int(20, 12),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 300, hasCurrent: true, combatType: StatType.Health),
@@ -754,10 +683,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Watchtower,
                     displayName: nameof(StructureId.Watchtower).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/watchtower indexed 1x1.png",
-                    centerOffset: new Vector2Int(8, 27),
-                    flattenedSprite: "res://assets/sprites/structures/uee/watchtower bottom indexed 1x1.png",
-                    flattenedCenterOffset: new Vector2Int(8, 8),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 95, hasCurrent: true, combatType: StatType.Health),
@@ -784,10 +709,6 @@ namespace LowAgeData.Collections
                     id: StructureId.Bastion,
                     displayName: nameof(StructureId.Bastion).CamelCaseToWords(),
                     description: "",
-                    sprite: "res://assets/sprites/structures/uee/tower indexed 2x2.png",
-                    centerOffset: new Vector2Int(16, 23),
-                    flattenedSprite: "res://assets/sprites/structures/uee/tower bottom indexed 2x2.png",
-                    flattenedCenterOffset: new Vector2Int(12, 10),
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 550, hasCurrent: true, combatType: StatType.Health),
