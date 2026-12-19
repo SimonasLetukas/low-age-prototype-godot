@@ -6613,7 +6613,7 @@
       "cooldown": "EndsAt.EndOfSecondActionPhase",
       "cost": [],
       "displayName": "Wondrous Goo",
-      "description": "Contaminates a low ground tile in 4 Distance. Any unit in the contamination has its Vision and attack Distance reduced by 3 (total minimum of 1) until the end of its next action and receives 1 Pure Damage at the start of it. The contamination expands to adjacent tiles at the end of this action phase and stays until the end of the next one."
+      "description": "Contaminates a low ground tile in 4 Distance. Any unit in the contamination has its Vision and attack Distance reduced by 4 (up to a minimum) until the end of its next action and receives 3 Pure Damage at the start of it. The contamination expands to adjacent tiles at the end of this action phase and stays until the end of the next one."
     },
     {
       "$type": "Passive",
@@ -9744,7 +9744,7 @@
       "id": "effect-shaman-wondrous-goo-damage",
       "damageType": "DamageType.Pure",
       "amount": {
-        "flat": 1,
+        "flat": 3,
         "multiplier": null,
         "multiplierOf": null,
         "multiplyTarget": "Location.Inherited"
@@ -13933,7 +13933,7 @@
           "$type": "StatModification",
           "statType": "StatType.Vision",
           "change": "Change.SubtractMax",
-          "amount": 3.0
+          "amount": 4.0
         },
         {
           "$type": "AttackModification",
@@ -13941,7 +13941,7 @@
           "attribute": "AttackAttribute.MaxDistance",
           "modificationFlags": [],
           "change": "Change.SubtractMax",
-          "amount": 3.0
+          "amount": 4.0
         },
         {
           "$type": "AttackModification",
@@ -13949,7 +13949,7 @@
           "attribute": "AttackAttribute.MaxDistance",
           "modificationFlags": [],
           "change": "Change.SubtractMax",
-          "amount": 3.0
+          "amount": 4.0
         }
       ],
       "initialEffects": [],
@@ -13957,7 +13957,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": true,
       "displayName": "Wondrous Goo Buff",
-      "description": "Unit has its Vision and Distance for all attacks reduced by 3 (total minimum of 1) until the end of its action, and receives 1 Pure Damage at the start of that action.",
+      "description": "Unit has its Vision and attack Distance reduced by 4 (up to a minimum) until the end of its next action and receives 3 Pure Damage at the start it.",
       "endsAt": "EndsAt.EndOfThisAction",
       "alignment": "Alignment.Negative",
       "canStack": false,
