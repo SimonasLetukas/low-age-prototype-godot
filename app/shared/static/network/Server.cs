@@ -18,14 +18,16 @@ public partial class Server : Network
 
         // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
         Instance ??= this;
+
+        if (LaunchMode.IsServer && LaunchMode.GetOwnerProcessId() is { } ownerProcessId)
+            StopWithOwner(ownerProcessId);
     }
-    
-    public override void _Notification(int what)
+
+    public override void _ExitTree()
     {
-        if (what == NotificationWMCloseRequest)
-        {
-            ShutdownServer();
-        }
+        ShutdownServer();
+
+        base._ExitTree();
     }
 
     /// <summary>
@@ -171,13 +173,7 @@ public partial class Server : Network
                 return;
             }
 
-            var executablePath = GetLocalServerExecutablePath();
-
-            _serverProcess = new Process();
-            _serverProcess.StartInfo.FileName = executablePath;
-            _serverProcess.StartInfo.UseShellExecute = false;
-            _serverProcess.StartInfo.CreateNoWindow = true;
-
+            _serverProcess = new Process { StartInfo = GetLocalServerStartInfo() };
             _serverProcess.Start();
         }
         catch (Exception e)
@@ -241,23 +237,52 @@ public partial class Server : Network
         }
     }
     
-    private static string GetLocalServerExecutablePath()
+    /// <summary>
+    /// A server started by a game for itself has no window to close, and a game stopped from the editor (or crashed)
+    /// can't stop it: it stops on its own once that game is gone.
+    /// </summary>
+    private void StopWithOwner(int ownerProcessId)
     {
-        if (OS.HasFeature(nameof(Client).ToLower()) is false)
+        Process? owner = null;
+        try
         {
-            // Running from editor (Rider / Godot editor), otherwise there would be "client" feature at this point.
-            return ProjectSettings.GlobalizePath("res://server.exe");
+            owner = Process.GetProcessById(ownerProcessId);
         }
-        
-        var basePath = OS.GetExecutablePath().GetBaseDir();
+        catch (ArgumentException)
+        {
+            // It is gone already
+        }
 
-        if (OS.GetName() == "Windows")
-            return basePath + "/server.exe";
+        var timer = new Timer { WaitTime = 1, Autostart = true };
+        timer.Timeout += () =>
+        {
+            if (owner is { HasExited: false })
+                return;
+
+            GD.Print($"{nameof(Server)}.{nameof(StopWithOwner)}: the game which started this server is gone, " +
+                     $"shutting down.");
+            GetTree().Quit();
+        };
+        AddChild(timer);
+    }
+
+    private static ProcessStartInfo GetLocalServerStartInfo()
+    {
+        // An app bundle has no place for a second executable next to the game's
         if (OS.GetName() == "macOS")
-            return basePath + "/server";
-        
-        // Linux
-        return basePath + "/server";
+            return LaunchMode.CreateServerStartInfo();
+
+        var basePath = LaunchMode.IsFromProject
+            ? ProjectSettings.GlobalizePath("res://").TrimSuffix("/")
+            : OS.GetExecutablePath().GetBaseDir();
+        var fileName = LaunchMode.IsFromProject || OS.GetName() == "Windows" ? "server.exe" : "server";
+
+        return new ProcessStartInfo
+        {
+            FileName = $"{basePath}/{fileName}",
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
     }
 
     private void OnPlayerConnected(long playerId)

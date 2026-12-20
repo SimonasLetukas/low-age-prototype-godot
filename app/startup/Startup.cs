@@ -5,23 +5,20 @@ using Godot;
 /// </summary>
 public partial class Startup : Node
 {
-	public string Client = nameof(Client).ToLower();
-	public string Server = nameof(Server).ToLower();
-
 	public override void _Ready()
 	{
 		GD.Print("Application started.");
 		
-		if (OS.HasFeature(Client))
+		if (LaunchMode.IsClient)
 		{
-			GD.Print($"Starting as {Client}.");
+			GD.Print($"Starting as {nameof(Client)}.");
             Callable.From(() => GetTree().ChangeSceneToFile(ClientStartup.ScenePath)).CallDeferred();
 			return;
 		}
 
-		if (OS.HasFeature(Server))
+		if (LaunchMode.IsServer)
 		{
-			GD.Print($"Starting as {Server}.");
+			GD.Print($"Starting as {nameof(Server)}.");
             Callable.From(() => GetTree().ChangeSceneToFile(ServerStartup.ScenePath)).CallDeferred();
 			return;
 		}

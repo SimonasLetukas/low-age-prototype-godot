@@ -24,8 +24,9 @@ param(
     # Smoke test saves, committed (never the game's own saves folder).
     [string]$SavesPath = (Join-Path $PSScriptRoot "..\..\tests\save-replay\saves"),
     [string]$Filter = "*.save",
-    [string]$OutDir = (Join-Path $env:TEMP "lowage-save-replay"),
-    [string]$Godot = "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe",
+    [string]$OutDir = (Join-Path ([IO.Path]::GetTempPath()) "lowage-save-replay"),
+    [string]$Godot = $(if ($IsMacOS) { "$HOME/Applications/Godot_mono.app/Contents/MacOS/Godot" }
+        else { "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" }),
     [int]$TimeoutSeconds = 180,
     [switch]$NoLiveDelivery
 )
