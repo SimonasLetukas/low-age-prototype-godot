@@ -11826,7 +11826,7 @@
       "reduceByTheSharedAmount": false,
       "displayName": "No Population Space Intercept Damage",
       "description": "This unit receives double damage from all sources, because there's not enough population space. Will be removed automatically when there is enough population space again.",
-      "endsAt": "EndsAt.EndOfThisPlanning",
+      "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Negative",
       "canStack": false,
       "canResetDuration": false,

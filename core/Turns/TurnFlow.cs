@@ -13,7 +13,7 @@ namespace LowAgeCore;
 /// ability takes its action: it starts right before that ability is executed, after the planning phase ended, and
 /// ends with the others when the server ends the planned actions, before the action phase starts). The action
 /// notifications (<see cref="WhenActionStarted"/>, …) are raised for both, for the rules; the played ones
-/// (<see cref="WhenPlayedActionStarted"/>, <see cref="WhenPlayedActionEnded"/>) only for the queue's actions, for
+/// (<see cref="WhenInitiativeActionStarted"/>, <see cref="WhenInitiativeActionEnded"/>) only for the queue's actions, for
 /// what follows the actions somebody plays (the camera, the turn panel, the AI).
 /// </para>
 /// <para>
@@ -39,8 +39,10 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     public event Action<TActor> AfterActionStarted = delegate { };
     public event Action<TActor> WhenActionEnded = delegate { };
     public event Action<TActor> AfterActionEnded = delegate { };
-    public event Action<TActor> WhenPlayedActionStarted = delegate { };
-    public event Action<TActor> WhenPlayedActionEnded = delegate { };
+    public event Action<TActor> WhenInitiativeActionStarted = delegate { };
+    public event Action<TActor> AfterInitiativeActionStarted = delegate { };
+    public event Action<TActor> WhenInitiativeActionEnded = delegate { };
+    public event Action<TActor> AfterInitiativeActionEnded = delegate { };
     public event Action<IList<TActor>> InitiativeQueueUpdated = delegate { };
 
     public int CurrentTurn { get; private set; }
@@ -186,7 +188,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     {
         var actor = _initiativeQueue.First();
         WhenActionEnded(actor);
-        WhenPlayedActionEnded(actor);
+        WhenInitiativeActionEnded(actor);
         AfterActionEnded(actor);
         
         _initiativeQueue.RemoveAt(0);
@@ -245,7 +247,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         ActorInAction = _initiativeQueue.First();
         _actionEndRequested = false;
         WhenActionStarted(ActorInAction);
-        WhenPlayedActionStarted(ActorInAction);
+        WhenInitiativeActionStarted(ActorInAction);
         AfterActionStarted(ActorInAction);
     }
 

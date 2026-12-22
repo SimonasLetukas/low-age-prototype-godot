@@ -45,12 +45,12 @@ public partial class Camera : Camera2D
 
         _turnFlow = this.GetGameContext().TurnFlow;
 
-        _turnFlow.WhenPlayedActionStarted += OnCoreWhenActionStarted;
+        _turnFlow.WhenInitiativeActionStarted += OnCoreWhenActionStarted;
     }
 
     public override void _ExitTree()
     {
-        _turnFlow.WhenPlayedActionStarted -= OnCoreWhenActionStarted;
+        _turnFlow.WhenInitiativeActionStarted -= OnCoreWhenActionStarted;
         
         base._ExitTree();
     }

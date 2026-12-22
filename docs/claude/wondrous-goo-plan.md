@@ -196,6 +196,10 @@ Done as designed (gameplay-systems.md "Decided", architecture.md "Turn and phase
   (`WhenPlayedActionStarted`/`Ended`) for the camera, the turn panel, the map and the AI. Planned actions overlap, so
   none of them is `ActorInAction`, and no player command works during them.
 - `RecordedSavesTests` replays the smoke test's saves (all from before the new event) headlessly with today's rules.
+- Planned actions happen between the end of the planning phase and the start of the action phase, where a behaviour
+  that ends with the planning phase and is renewed when the action phase starts is missing. The population deficit's
+  double damage had that gap (a contaminated Slave took normal damage at its planned action's start): it now lasts
+  until the population is back. The Barricade's shield has the same gap (not changed yet).
 
 - **Where things stand:** planned abilities are executed after every player ended the planning phase and before the
   action phase starts, which is the moment decided. But no action starts or ends there: an actor whose planned ability

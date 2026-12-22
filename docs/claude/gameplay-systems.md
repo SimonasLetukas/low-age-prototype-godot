@@ -217,7 +217,9 @@ Decided (by the user):
   ignore paths. A unit on high ground without a path down can't melee the low ground next to it
   (architecture.md, "Movement and occupation").
 - Population is a balance, not a stock: the sum of its incomes every turn (shacks and the Citadel give, every
-  Revelators unit takes 1); a deficit (more units than supported population) makes the units take double damage.
+  Revelators unit takes 1); a deficit (more units than supported population) makes the units take double damage, from
+  the next action phase's start for as long as it lasts (its behaviour goes once the stockpile is updated with
+  enough population, e.g. at a planning phase's start), so also during planned actions.
 - A player who loses loses all their entities, destroyed in the same order on every peer (by instance id).
 - Once the game is over, its turns stop where the loss came: no action or phase starts after it (the peers ignore
   the server's turn events, e.g. the end of the action a key unit died in).
