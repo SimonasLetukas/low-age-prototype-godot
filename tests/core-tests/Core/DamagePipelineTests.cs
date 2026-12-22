@@ -117,4 +117,68 @@ public class DamagePipelineTests
 
         target.Stats.Health!.CurrentAmount.Should().Be(5, "1 + the source's melee attack of 4");
     }
+
+    [Fact]
+    public void ReceiveDamage_ShouldNotifyTheInterceptedDamage_AfterArmour()
+    {
+        var source = Actor(CoreTestData.Uee, 10);
+        var target = Actor(CoreTestData.Revelators, 20, meleeArmour: 1);
+        target.ApplyBehaviour(DoubleDamage(), null, true);
+        var log = NotificationsOf(target);
+
+        target.ReceiveDamage(source, 3, DamageType.Melee, false, false, false);
+
+        target.Stats.Health!.CurrentAmount.Should().Be(15, "3 doubled is 6, less 1 armour");
+        log.Should().Equal("raw 6 DamageType.Melee", "final 5");
+    }
+
+    [Fact]
+    public void Attack_ShouldNotifyTheInterceptedDamage_AfterArmour()
+    {
+        var attacker = Actor(CoreTestData.Uee, 10, meleeAttack: 3);
+        var target = Actor(CoreTestData.Revelators, 20, meleeArmour: 1);
+        target.ApplyBehaviour(DoubleDamage(), null, true);
+        var log = NotificationsOf(target);
+
+        target.ReceiveAttack(attacker, AttackType.Melee, false);
+
+        target.Stats.Health!.CurrentAmount.Should().Be(15);
+        log.Should().Equal("raw 6 DamageType.Melee", "final 5");
+    }
+
+    [Fact]
+    public void ReceiveDamage_ShouldNotifyOnlyTheDamageDealt_NotTheAttackThatSizesASpecialType()
+    {
+        var source = Actor(CoreTestData.Uee, 10, meleeAttack: 4);
+        var target = Actor(CoreTestData.Revelators, 10);
+        var log = NotificationsOf(target);
+
+        target.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
+
+        log.Should().Equal("raw 5 DamageType.Melee", "final 5");
+    }
+
+    [Fact]
+    public void ReceiveDamage_ShouldNotifyAtMostTheVitalsLeft()
+    {
+        var source = Actor(CoreTestData.Uee, 10);
+        var target = Actor(CoreTestData.Revelators, 4);
+        target.ApplyBehaviour(DoubleDamage(), null, true);
+        var log = NotificationsOf(target);
+
+        target.ReceiveDamage(source, 3, DamageType.Pure, false, false, false);
+
+        log.Should().Equal("raw 6 DamageType.Pure", "final 4");
+    }
+
+    private static LowAgeCore.InterceptDamage DoubleDamage() => new(new Data.InterceptDamage(InterceptorId, "", "",
+        Data.EndsAt.Death, amountDealtInstead: new Data.Amount(0, 2)));
+
+    private static List<string> NotificationsOf(LowAgeCore.Actor target)
+    {
+        var log = new List<string>();
+        target.RawDamageDone += (_, _, amount, type) => log.Add($"raw {amount} {type}");
+        target.FinalDamageDone += (_, _, amount, _) => log.Add($"final {amount}");
+        return log;
+    }
 }

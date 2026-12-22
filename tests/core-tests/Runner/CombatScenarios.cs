@@ -350,6 +350,38 @@ public class CombatScenarios
         rowOfB.PureDamageReceived.Should().Be(1);
     }
 
+    [Fact]
+    public void G7_Metrics_ShouldRecordTheDamageAfterInterception_OncePerHit()
+    {
+        var session = Scenario([Archer, Brute]).WithMap("""
+            00.11
+            00.11
+            00.11
+            """).Start();
+        var rows = new List<LowAgeCore.MetricsRow>();
+        foreach (var peer in session.Peers)
+            peer.Game.Metrics.Published += rows.Add;
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        peerB.LocalPlayer.UseInstant((Instant)Play.Own(peerB, Brute).GetAbility(Brace)!).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+
+        Play.UntilInAction(session, archer);
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Pierce)!, null, Play.EntityOf<Unit>(peerA, B, Brute))
+            .IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, archer);
+        Play.PlayActionPhase(session);
+
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, B, Brute).Stats.Shields!.CurrentAmount.Should().Be(3, "the ward dealt 1 instead");
+        var rowOfA = rows.Single(row => row.PlayerStableId == A.StableId);
+        var rowOfB = rows.Single(row => row.PlayerStableId == B.StableId);
+        rowOfA.RawRangedDamageDone.Should().Be(1, "the archer's attack only sizes the pierce, it isn't dealt itself");
+        rowOfA.FinalRangedDamageDone.Should().Be(1);
+        rowOfB.RangedDamageReceived.Should().Be(1);
+    }
+
     /// <summary>A tower in each start area, away from the map's edges, faction B's units close to faction A's tower.</summary>
     private const string Towers = """
         .........

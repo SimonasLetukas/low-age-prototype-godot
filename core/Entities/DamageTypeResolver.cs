@@ -9,7 +9,7 @@ public static class DamageTypeResolver
     /// <see cref="DamageType.Ranged"/> or <see cref="DamageType.Pure"/>, updating the damage amount accordingly.
     /// </summary>
     /// <param name="sourceAttackDamage">Attack damage of the damage source; only called when the type needs it
-    /// (it may have side effects, e.g. raising damage notifications).</param>
+    /// (it may have side effects, e.g. using up damage interceptions).</param>
     /// <param name="targetAttackDamage">Attack damage of the target itself; only called when the type needs it.</param>
     public static (int Amount, DamageType Type) Resolve(int damage, DamageType type,
         Func<AttackType, int> sourceAttackDamage, Func<AttackType, int> targetAttackDamage) => type switch
