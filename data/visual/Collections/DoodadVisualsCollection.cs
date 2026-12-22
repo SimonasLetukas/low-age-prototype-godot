@@ -9,7 +9,12 @@ public static class DoodadVisualsCollection
         [
             new EntityVisual(
                 Id: DoodadId.ShamanWondrousGoo,
-                Look: Patch.Placeholder),
+                Look: new Patch(
+                    new TileLook("res://assets/sprites/tiles/goo.png", TileLayoutId.Edges, Centres: 4,
+                        Weights: [4, 1, 1, 1]),
+                    Appear: new Transition(TransitionKind.RadialReveal, Steps: 2, TransitionEasing.Out),
+                    Resize: new Transition(TransitionKind.RadialReveal, Steps: 3),
+                    Disappear: new Transition(TransitionKind.RadialReveal, Steps: 2, TransitionEasing.In))),
 
             new EntityVisual(
                 Id: DoodadId.PyreCargo,

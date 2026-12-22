@@ -649,8 +649,14 @@
         "$type": "Patch",
         "tiles": {
           "layout": "layout-edges",
-          "centres": 1,
-          "image": "res://assets/sprites/tiles/default-patch.png"
+          "centres": 4,
+          "weights": [
+            4.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "image": "res://assets/sprites/tiles/goo.png"
         },
         "appear": {
           "kind": "RadialReveal",
@@ -667,7 +673,7 @@
           "steps": 2.0,
           "easing": "In"
         },
-        "image": "res://assets/sprites/tiles/default-patch.png"
+        "image": "res://assets/sprites/tiles/goo.png"
       }
     },
     {
@@ -2098,6 +2104,16 @@
         "tint": {
           "colour": "#a5e4bb",
           "strength": 0.8
+        },
+        "overlay": {
+          "sprite": {
+            "anchor": {
+              "x": 6,
+              "y": 15
+            },
+            "image": "res://assets/sprites/doodads/goo drips indexed 1x1.png"
+          },
+          "below": false
         }
       }
     },
