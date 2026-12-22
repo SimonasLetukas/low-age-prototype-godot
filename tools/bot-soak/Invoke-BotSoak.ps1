@@ -12,7 +12,8 @@
     (rule invariants, command contracts, liveness, determinism, save replay); the report lists the problems (known
     issues apart), the signals (abilities never accepted, refusal reasons that dominate, entities never built, win
     rates per faction, game length) and, per problem, the line that plays that game again with its save written next
-    to the report. With -Minutes, games not started by then are skipped (0, the default: every game is played).
+    to the report. With -Minutes, games that would not end within that time are skipped (0, the default: every game is
+    played).
 
     -Seeds plays just those games instead (seed:weightsSeed, comma separated, from a report's reproduction line).
 

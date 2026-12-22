@@ -10,6 +10,25 @@ Two test projects (xUnit 2, FluentAssertions 7, Moq, AutoFixture):
   `CoreTestData` from the pure project. Output goes to `C:\Repos\.mono\xUnitTests\bin\Debug` (outside the repo); it can
   also run inside Godot ("Godot-hosted tests").
 
+## Verifying a change: one command
+
+```powershell
+./tools/verify/Invoke-Verify.ps1 [-Fast] [-Godot] [-Smoke] [-All] [-Data] [-BotMinutes <n>] [-BotSeeds "<seed>:<weights seed>,…"]
+```
+
+It builds `LowAge.csproj` and both test projects once, then runs the stages below with `--no-build`: the core tests
+without the bot games, the engine-layer tests, the Godot-hosted tests (`-Godot`) and the smoke test (`-Smoke`) at the
+same time, the `dotnet test` ones at below-normal priority (the smoke test's Godot processes are mostly one thread
+each and run about four times slower on a busy machine); then the bot games on their own (not with `-Fast`), as they
+play as many games as fit in their time on every processor. `-All` is `-Godot -Smoke` with the bot games; `-Data`
+regenerates `data.json` and `visual.json` first and shows their diff stat; `-BotMinutes` and `-BotSeeds` pass
+`LOWAGE_BOT_MINUTES` and `LOWAGE_BOT_SEEDS`. It prints each stage's counts and time, the failing tests with the first
+line of their message, the bot games' report path and summary, and every smoke replay that isn't clean; the full logs
+(and each `dotnet test` stage's `.trx`) stay under `%TEMP%\lowage-verify\<time>`, and the exit code is 1 on any
+failure. Stages share no output once built: the engine tests under `dotnet test` and inside Godot read the same
+`LowAgeTests.dll` at the same time without trouble. A whole `-All` run takes about 4.5 minutes on a quiet machine,
+3.5 of them the bot games (the same stages one after another took about 6).
+
 **On macOS** the same commands work in zsh, with these differences:
 - The `.ps1` scripts need PowerShell: `pwsh ./tools/bot-soak/Invoke-BotSoak.ps1` (and the same for
   `Invoke-SaveReplay.ps1`).
@@ -119,8 +138,12 @@ flow calls for them) plays every player of the real content on the standard map;
 controller and runs the session after each step, so the bot games test exactly the AI that plays in the game.
 - **Which games:** groups run in parallel (group 0 with the default weights, the others with randomly varied ones;
   half of each group's games with shuffled delivery). By default every run draws new seeds and weights (the scenarios
-  are the baselines): 10 groups × 50 games in a random order, started for 2.5 minutes (about 150 games, 3 minutes;
-  the test project uses the server GC). `LOWAGE_BOT_MINUTES` sets the time (0: every game), `LOWAGE_BOT_GROUPS` and
+  are the baselines): 10 groups × 50 games in a random order, played within 3.5 minutes (about 55 games), one per
+  processor at a time (more at a time only make each game slower; the test project uses the server GC). A game is
+  started only while it is expected to end within the time (the median time of the last games played, one per
+  processor; twice that for a game played twice), so the run keeps to it, also on a busy machine, and every game
+  started is checked to its end. `LOWAGE_BOT_MINUTES` sets the time (0:
+  every game), `LOWAGE_BOT_GROUPS` and
   `LOWAGE_BOT_GAMES_PER_GROUP` the list; `LOWAGE_BOT_FIXED=1` plays the same games every run (group g's seeds
   g × 10000 + 1, 2, …), to compare a change's signals on equal games; `LOWAGE_BOT_SEEDS="<seed>:<weights seed>,…"`
   plays just those games and writes their saves (`game-<seed>.save`, loadable in the game). Quick run without them:
@@ -211,11 +234,15 @@ unit and one cut at the map's edge).
 ```powershell
 dotnet build LowAge.csproj
 ./tools/save-replay/Invoke-SaveReplay.ps1                    # every save loaded and live-delivered (exit 1 unless all clean)
-# options: -NoLiveDelivery, -SavesPath <dir>, -Filter "name*.save", -TimeoutSeconds <n>
+# options: -NoLiveDelivery, -SavesPath <dir>, -Filter "name*.save", -Parallel <n>, -TimeoutSeconds <n>, -HangSeconds <n>
 ```
 
 Run it before opening a PR that touches the engine layer, the event pipeline or loading (expected: every replay
-`clean`, about a minute).
+`clean`). Replays run several at a time (`-Parallel`, by default half the processors on Windows), the longest saves
+first, so a run takes about as long as the longest replay (about a minute on a quiet machine). On Windows each replay
+has its own user data folder (Godot finds `user://` through `APPDATA`, set per process under the logs folder): every
+Godot start loads and saves `user://config.json`, which replays running at the same time would otherwise race on,
+and the player's own config, logs and saves stay untouched (replays play with the default config).
 
 - `tools/save-replay/SaveReplayRunner.tscn` (main scene override) registers the save's players locally (the
   perspective player gets offline peer ID 1 → `Players.Current`), sets the save (or, with `--live-delivery`, feeds its
