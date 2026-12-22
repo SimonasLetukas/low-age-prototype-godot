@@ -211,6 +211,8 @@ Decided (by the user):
 - Population is a balance, not a stock: the sum of its incomes every turn (shacks and the Citadel give, every
   Revelators unit takes 1); a deficit (more units than supported population) makes the units take double damage.
 - A player who loses loses all their entities, destroyed in the same order on every peer (by instance id).
+- Once the game is over, its turns stop where the loss came: no action or phase starts after it (the peers ignore
+  the server's turn events, e.g. the end of the action a key unit died in).
 - Open: when a storage structure is destroyed in a running game, should the stockpile above the remaining storage be
   lost? (Today it stays.)
 
