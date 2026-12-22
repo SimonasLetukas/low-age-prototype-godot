@@ -387,8 +387,9 @@ public sealed class BotChecks(Game game)
                 $"({PhaseName(last.Phase)} phase), after {applied.GetType().Name}");
         _lastTurn = now;
 
-        // An action starts right after these events
-        if (applied is not (ActionPhaseStartedEvent or ActionEndedResponseEvent) || turns.ActorInAction is not { } actor)
+        // An action starts right after these events, unless the game is over
+        if (applied is not (ActionPhaseStartedEvent or ActionEndedResponseEvent) || game.Defeat.IsGameOver
+                                                                                  || turns.ActorInAction is not { } actor)
             yield break;
 
         // The start of its action can kill it (e.g. a debuff's damage): its action ends right away then

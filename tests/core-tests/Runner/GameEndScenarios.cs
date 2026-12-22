@@ -57,4 +57,69 @@ public class GameEndScenarios
             GameSnapshot.Capture(replayed, sharedOnly: true).Should().Be(expected);
         }
     }
+
+    [Fact]
+    public void J1_LosingTheKeyUnitAtTheStartOfItsOwnAction_ShouldEndTheGame_WithNoActionOrPhaseAfterIt()
+    {
+        IList<EntityId> startingEntities = [Leader, Archer];
+        var session = Scenario(startingEntities).WithMap("""
+            ........
+            ..0011..
+            ..0011..
+            ........
+            """).Start();
+        var peerB = session.Peer(B);
+        var leaderA = Play.EntityOf<Unit>(peerB, A, Leader);
+        var archerB = Play.Own(peerB, Archer);
+        Play.UntilInAction(session, archerB);
+        peerB.LocalPlayer.UseTarget((Target)archerB.GetAbility(Spill)!,
+            peerB.Game.Map!.Grid.GetTile(leaderA.PrimaryPosition, false)!, null).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, archerB);
+        foreach (var peer in session.Peers)
+            ((Unit)peer.Game.Entities.GetById(leaderA.InstanceId)!).Stats.Health!.Apply(Change.SetCurrent, 1);
+        var afterTheEnd = new List<string>();
+        foreach (var peer in session.Peers)
+        {
+            var game = peer.Game;
+            game.Turns.WhenActionStarted += actor =>
+            {
+                if (game.Defeat.IsGameOver)
+                    afterTheEnd.Add($"{actor.Blueprint.Id}'s action started");
+            };
+            game.Turns.WhenPhaseStarted += (turn, phase) =>
+            {
+                if (game.Defeat.IsGameOver)
+                    afterTheEnd.Add($"turn {turn}'s {phase} phase started");
+            };
+        }
+
+        for (var actions = 0; actions < 20 && peerB.Game.Defeat.IsGameOver is false; actions++)
+        {
+            if (peerB.Game.Turns.CurrentPhase.Equals(TurnPhase.Planning))
+                Play.EndPlanningPhase(session);
+            else
+                Play.EndTurnOf(session, peerB.Game.Turns.ActorInAction!);
+        }
+
+        session.Run();
+        session.Log.OfType<GameLostEvent>().Should().ContainSingle()
+            .Which.PlayerStableId.Should().Be(A.StableId, "the mud hurt faction A's leader when its action started");
+        session.Log.SkipWhile(e => e is not GameLostEvent).OfType<ActionEndedResponseEvent>().Should()
+            .NotBeEmpty("the server still ends the action the loss came in");
+        afterTheEnd.Should().BeEmpty();
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Defeat.IsGameOver.Should().BeTrue();
+            peer.Game.Turns.CurrentTurn.Should().Be(2);
+            peer.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Action);
+        }
+
+        var save = Save.Of(peerB.Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch);
+        var expected = GameSnapshot.Capture(peerB.Game, sharedOnly: true);
+        foreach (var player in new[] { A, B })
+            GameSnapshot.Capture(SaveReplay.Replay(Content(startingEntities), Save.FromJson(save.ToJson()),
+                    player.StableId, new GameOptions(UseLineOfSight: false)), sharedOnly: true)
+                .Should().Be(expected);
+    }
 }

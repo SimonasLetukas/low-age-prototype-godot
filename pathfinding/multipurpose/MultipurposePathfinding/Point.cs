@@ -18,7 +18,13 @@ public class Point : IEquatable<Point>
     public bool IsAscendable => HighGroundAscensionLevel != Configuration.MaxAscensionLevel;
     public float Weight => Configuration.TerrainWeights[CalculatedTerrainIndex];
         
+    // Travels as set, not as read: read back, a terrain's infinite weight would become the impassable index
+    [JsonProperty(nameof(IsImpassable))]
     private bool _isImpassable;
+    /// <summary>
+    /// Whether nothing can pass the point: it was set impassable (e.g. occupied) or its terrain has an infinite weight.
+    /// </summary>
+    [JsonIgnore]
     public bool IsImpassable
     {
         get

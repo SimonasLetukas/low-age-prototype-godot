@@ -36,17 +36,19 @@ public class DeterminismTests
             .StartWith("event 2 of 1 and 2");
     }
 
-    [Fact]
-    public void ATargetedTilesPoint_ShouldSurviveASerializationRoundTrip_WithItsTerrain()
+    [Theory]
+    [InlineData(3, "marsh")]
+    [InlineData(4, "mountains")]
+    public void ATargetedTilesPoint_ShouldSurviveASerializationRoundTrip_WithItsTerrain(int x, string terrain)
     {
         var game = Scenario([Leader]).WithMap("""
-            00.~~
-            00.~~
+            00.~^
+            00.~^
             ...11
             ...11
             """).Start().Peer(A).Game;
-        var marsh = game.Map!.Grid.GetTile(new LowAgeCommon.Vector2Int(3, 0), false)!.Point;
-        marsh.OriginalTerrainIndex.Should().NotBe(0, "marsh isn't the first terrain");
+        var point = game.Map!.Grid.GetTile(new LowAgeCommon.Vector2Int(x, 0), false)!.Point;
+        point.OriginalTerrainIndex.Should().NotBe(0, $"{terrain} isn't the first terrain");
         var execution = new AbilityExecutionRequestedEvent
         {
             SourceActorId = Guid.NewGuid(),
@@ -56,7 +58,7 @@ public class DeterminismTests
                 Reservation = new AbilityReservationResult
                     { PlayerStableId = 0, ActionWasReserved = false, ReservedConsumableResources = [] },
                 TargetEntity = null,
-                TargetTile = marsh
+                TargetTile = point
             }
         };
 
@@ -64,8 +66,10 @@ public class DeterminismTests
         var read = SaveReplay.Serializer.Deserialize(json);
 
         SaveReplay.Serializer.Serialize(read).Should().Be(json);
-        ((LowAgeCore.TargetFocus)((AbilityExecutionRequestedEvent)read).Focus).TargetTile!.OriginalTerrainIndex
-            .Should().Be(marsh.OriginalTerrainIndex);
+        var readPoint = ((LowAgeCore.TargetFocus)((AbilityExecutionRequestedEvent)read).Focus).TargetTile!;
+        readPoint.OriginalTerrainIndex.Should().Be(point.OriginalTerrainIndex);
+        readPoint.CalculatedTerrainIndex.Should().Be(point.CalculatedTerrainIndex);
+        readPoint.IsImpassable.Should().Be(point.IsImpassable);
     }
 
     [Fact]
