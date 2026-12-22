@@ -193,7 +193,7 @@ Done as designed (gameplay-systems.md "Decided", architecture.md "Turn and phase
   `PlannedActionsEndedEvent`. `TurnCoordinator` follows its own decisions when they come back, which is what lets a
   save from before the new event continue (its saved `ActionPhaseStartedEvent` ends the wait).
 - The action notifications stay the rules' (raised for both kinds); played actions have their own
-  (`WhenPlayedActionStarted`/`Ended`) for the camera, the turn panel, the map and the AI. Planned actions overlap, so
+  (`WhenInitiativeActionStarted`/`Ended`, and their `After...`) for the camera, the turn panel, the map and the AI. Planned actions overlap, so
   none of them is `ActorInAction`, and no player command works during them.
 - `RecordedSavesTests` replays the smoke test's saves (all from before the new event) headlessly with today's rules.
 - Planned actions happen between the end of the planning phase and the start of the action phase, where a behaviour

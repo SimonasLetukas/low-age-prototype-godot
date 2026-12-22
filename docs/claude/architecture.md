@@ -143,8 +143,8 @@ The core turn flow (`Context.TurnFlow`) raises two events at each start and end 
 durations, requeues, passives) react to, then `After...` (e.g. `AfterActionEnded`) once every `When...` handler ran.
 The action ones are raised for played actions (the initiative queue's, one at a time) and planned ones (several
 between the planning and the action phase, none of them `ActorInAction`); what follows only the actions somebody plays
-(the camera, the turn panel, the map's selection, the AI's steps) listens to `WhenPlayedActionStarted` /
-`WhenPlayedActionEnded` instead.
+(the camera, the turn panel, the map's selection, the AI's steps) listens to `WhenInitiativeActionStarted` /
+`WhenInitiativeActionEnded` (and their `After...`) instead.
 All are **synchronous**: they run when the core `TurnFlow` raises them, inside the game event that changes the phase or
 action. When the action phase starts, its `WhenPhaseStarted` handlers (durations ending, income, requeues) run before
 the initiative queue is built; with an empty queue (or turn 0) the action phase's `WhenPhaseStarted` runs before its
