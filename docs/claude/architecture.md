@@ -293,7 +293,7 @@ Open points:
 
 ## Layering: core rules, engine views
 
-Agreed with the user (2026-12-06) and done (2026-12-15): all game rules and state are plain .NET in `core/`
+All game rules and state are plain .NET in `core/`
 (`LowAgeCore`, no Godot reference), Godot nodes are views and adapters, so the engine (or a 3D client) can be swapped and
 games run headlessly (`runner/`, `ai/`). A rule still found in a node moves to the core (CLAUDE.md, definition of done,
 step 5), behaviour-preserving: the runner scenarios and bot games pass and the Godot smoke test stays clean. Each

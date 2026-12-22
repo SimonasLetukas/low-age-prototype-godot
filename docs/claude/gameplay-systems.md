@@ -24,7 +24,9 @@ doodad covers the low ground tiles at its positions without occupying them (`Til
 occupants; the pathfinding doesn't know it), so it blocks no moving, standing, placing or targeting, and no attack or
 ability can target it. Searches find doodads (their filters decide). It is seen like a unit: by its player always, by
 others while one of its tiles is visible to them. `DoodadNode` draws it with its look, a patch on its tiles
-(data-pipeline.md, "Visual data"). Of the data's fields these work:
+(data-pipeline.md, "Visual data"); it is hovered and selected like other entities, after the actors over it
+(architecture.md, "Client composition"), and selected it shows its description and behaviours. Doodads are named without the
+actor they come from ("Wondrous Goo"). Of the data's fields these work:
 - **Stacking** (`OnlyOneCanExist`, `AlliesCanStack`), checked when one is created. Growing over another is fine.
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
 - **Collision effect** (`OnCollisionEffect`, a search around the doodad; `CollisionFilters` decide whom it affects), run
@@ -197,7 +199,15 @@ placement validation, the description text and the `Updated`/`Completed` events.
 
 Not implemented yet (content or rules to add when needed):
 - **Collision effects** (`HighGround.OnCollisionEffects`, by default the shared high ground search) are never run, so
-  units on high ground don't get the High Ground Buff (+1 ranged distance and vision).
+  units on high ground don't get the High Ground Buff (+1 ranged distance and vision); the doodads' `Collisions` could
+  run them.
+- **Doodads beyond the goo's needs**: occupying space (a pathfinding entity like a unit: Pyre's cargo, the Omen's
+  rendition), being attacked, stats copied from their source (the Cannon), periodic effects (the Vessel), tethers
+  (Pyre), revealing tiles (the Radar), `CreateEntity` of units and structures, and `SizeModification` on units and
+  structures (their size is a pathfinding matter).
+- **The Barricade's shield** ends with the planning phase and is renewed when the action phase starts, so it is
+  missing during planned actions (the population deficit's double damage avoids that by lasting until the
+  population is back).
 - **Entity conditions** aren't evaluated (see "Logic" above).
 - **A selection without any cost can't be built**: an entity without a cost has no build progress, and the build
   ability refuses it ("This entity cannot be built!"). No real selection is free; an entity with only a consumable
@@ -219,6 +229,11 @@ Decided (by the user):
   an actor that dies of that start doesn't execute the ability. All planned actions end together, before the action
   phase starts: durations counted in actions run out, passives triggering on actions trigger, doodads affect who stands
   on them, as after any action. So a debuff counted in actions doesn't get stuck on an actor that plans every turn.
+- Wondrous Goo: a unit is contaminated while in goo (the goo lands or grows on it, it enters or passes over it, or it
+  stands in it when an action ends) until the end of its next action, taking the damage at that action's start;
+  walking out mid-action doesn't help that action. Every unit, own and allied included. Low ground only: a throw at a
+  high ground tile is refused, units on high ground are never contaminated. No throw onto a doodad
+  (`OnlyOneCanExist`), but growth may overlap; a unit in two goos is contaminated once (the debuff doesn't stack).
 - Melee needs a path to its target, also for a distance over 1 (through what its team can pass); only ranged attacks
   ignore paths. A unit on high ground without a path down can't melee the low ground next to it
   (architecture.md, "Movement and occupation").
