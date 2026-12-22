@@ -237,6 +237,9 @@ Decided (by the user):
 - Melee needs a path to its target, also for a distance over 1 (through what its team can pass); only ranged attacks
   ignore paths. A unit on high ground without a path down can't melee the low ground next to it
   (architecture.md, "Movement and occupation").
+- Line of sight (the `UseLineOfSight` option): mountains, missing tiles and high ground block the view of what
+  stands on the ground; a unit standing on high ground (any, an enemy's too) sees over all high ground
+  (`VisionSource.OnHighGround`, `TileGrid.AddVision`).
 - Population is a balance, not a stock: the sum of its incomes every turn (shacks and the Citadel give, every
   Revelators unit takes 1); a deficit (more units than supported population) makes the units take double damage, from
   the next action phase's start for as long as it lasts (its behaviour goes once the stockpile is updated with

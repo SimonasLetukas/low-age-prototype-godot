@@ -203,15 +203,16 @@ public class TileGrid
     }
 
     /// <summary>
-    /// Reveals the ground tiles within the vision range of the search positions to the player: a circle, or with
-    /// line of sight, shadow casting where mountains, missing tiles and high ground block the view.
+    /// Reveals the ground tiles within the vision range of the sources to the player: a circle, or with line of
+    /// sight, shadow casting where mountains, missing tiles and high ground block the view (high ground only for a
+    /// source on the ground: from high ground, the view goes over it).
     /// </summary>
     /// <param name="onRevealed">Called right after each tile was revealed to the player, before the next one (e.g.
     /// to reveal the tile's occupants in a view).</param>
-    public void AddVision(IEnumerable<Vector2Int> searchPositions, int visionRange, Player player,
+    public void AddVision(IEnumerable<VisionSource> sources, int visionRange, Player player,
         bool useLineOfSight, Action<Tile>? onRevealed = null)
     {
-        var revealedTiles = GetRevealedTiles(searchPositions, visionRange, useLineOfSight);
+        var revealedTiles = GetRevealedTiles(sources, visionRange, useLineOfSight);
         foreach (var revealedTile in revealedTiles)
         {
             revealedTile.AddVisibleTo(player);
@@ -234,17 +235,17 @@ public class TileGrid
         _revealedTilesByAllPlayers.Clear();
     }
 
-    private IEnumerable<Tile> GetRevealedTiles(IEnumerable<Vector2Int> searchPositions, int visionRange,
+    private IEnumerable<Tile> GetRevealedTiles(IEnumerable<VisionSource> sources, int visionRange,
         bool useLineOfSight)
     {
         var revealedTiles = new HashSet<Tile>();
 
         if (useLineOfSight is false)
         {
-            foreach (var searchPosition in searchPositions)
+            foreach (var source in sources)
             {
                 var foundTiles = new Circle(visionRange)
-                    .ToPositions(searchPosition, Size)
+                    .ToPositions(source.Position, Size)
                     .Select(p => GetTile(p, false))
                     .WhereNotNull();
 
@@ -255,11 +256,11 @@ public class TileGrid
             return revealedTiles;
         }
 
-        foreach (var searchPosition in searchPositions)
+        foreach (var source in sources)
         {
             var size = new Vector2Int(visionRange + 1, visionRange + 1);
             var grid = new ShadowCastGrid(
-                searchPosition,
+                source.Position,
                 size,
                 (x, y) =>
                 {
@@ -271,7 +272,7 @@ public class TileGrid
                     if (tile.Terrain.Equals(Terrain.Mountains))
                         return true;
 
-                    if (tile.Point.IsHighGround)
+                    if (tile.Point.IsHighGround && source.OnHighGround is false)
                         return true;
 
                     return false;

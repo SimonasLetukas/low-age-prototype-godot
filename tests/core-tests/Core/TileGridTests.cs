@@ -99,7 +99,7 @@ public class TileGridTests
         var sut = Grass(9);
         var revealed = new List<LowAgeCore.Tile>();
 
-        sut.AddVision([new Vector2Int(4, 4)], 1, CoreTestData.Uee, useLineOfSight: false, revealed.Add);
+        sut.AddVision([new VisionSource(new Vector2Int(4, 4), false)], 1, CoreTestData.Uee, useLineOfSight: false, revealed.Add);
 
         revealed.Should().NotBeEmpty();
         revealed.Should().OnlyContain(t => t.IsVisibleTo(CoreTestData.Uee) && t.IsVisibleTo(CoreTestData.Revelators) == false);
@@ -127,9 +127,40 @@ public class TileGridTests
         }
 
         var revealed = new List<LowAgeCore.Tile>();
-        sut.AddVision([Vector2Int.Zero], 5, CoreTestData.Uee, useLineOfSight: true, revealed.Add);
+        sut.AddVision([new VisionSource(Vector2Int.Zero, false)], 5, CoreTestData.Uee, useLineOfSight: true, revealed.Add);
 
         revealed.Select(t => t.Position.X).Should().Contain(1).And.NotContain(4, "the mountain at 2 blocks the view");
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void AddVision_WithLineOfSight_ShouldBeBlockedByHighGround_OnlyForASourceOnTheGround(bool fromHighGround,
+        bool seesBeyond)
+    {
+        var sut = new TileGrid(new Vector2Int(7, 1), TestContent.DefaultTiles);
+        for (var x = 0; x < 7; x++)
+        {
+            var position = new Vector2Int(x, 0);
+            sut.AddGroundTile(position, TileId.Grass);
+            sut.SetPoint(PointAt(position));
+        }
+        foreach (var x in new[] { 0, 1, 2 })
+        {
+            var position = new Vector2Int(x, 0);
+            sut.EnsureHighGroundTile(position);
+            sut.OnHighGroundPointCreated(PointAt(position, isHighGround: true));
+        }
+
+        var revealed = new List<LowAgeCore.Tile>();
+        sut.AddVision([new VisionSource(Vector2Int.Zero, fromHighGround)], 5, CoreTestData.Uee, useLineOfSight: true,
+            revealed.Add);
+
+        revealed.Select(t => t.Position.X).Should().Contain(1);
+        if (seesBeyond)
+            revealed.Select(t => t.Position.X).Should().Contain([3, 4], "from high ground, the view goes over it");
+        else
+            revealed.Select(t => t.Position.X).Should().NotContain(3, "the high ground at 1 blocks the view");
     }
 
     [Fact]
