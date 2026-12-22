@@ -151,6 +151,10 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
         EntityToBuildId = request.EntityToBuild!.InstanceId
     };
 
+    /// <summary>
+    /// The owner leaves the entity; what this peer alone paid goes back: a candidate nobody builds anymore, or a
+    /// reservation that the other peers didn't pay yet (they pay it when the execution arrives).
+    /// </summary>
     public override void CancelActivation(BuildRequest request)
     {
         var entityToBuild = request.EntityToBuild;
@@ -162,8 +166,12 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
         var focus = FocusQueue.FirstOrDefault(f => f.EntityToBuildId.Equals(entityToBuild.InstanceId));
         if (focus is not null)
         {
+            // A reservation only this peer paid (e.g. its owner died when its planned action started) goes back,
+            // as the other peers never paid it
             if (costOfDestroyedEntity.Count != 0)
                 RefundResources(costOfDestroyedEntity);
+            else if (IsPaidByEveryPeer(focus) is false && focus.Reservation.ReservedConsumableResources.Any())
+                RefundResources(focus.Reservation.ReservedConsumableResources);
 
             RemoveFocus(focus);
         }

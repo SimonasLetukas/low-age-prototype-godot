@@ -17,6 +17,7 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
     public IList<TFocus> FocusQueue { get; }
     public bool IsActivated => FocusQueue.Any();
 
+    private readonly HashSet<object> _paidByEveryPeer = new(ReferenceEqualityComparer.Instance);
     private readonly IActiveAbilityHost<TRequest, TFocus> _host;
     private readonly Ability _ability;
     private readonly Func<int> _localPlayerStableId;
@@ -67,6 +68,7 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
     public void OnExecutionRequested(TFocus focus)
     {
         SpendActionAndConsumableResources(focus);
+        _paidByEveryPeer.Add(focus);
 
         ExecuteNonConsumablePayment(focus, null);
 
@@ -90,9 +92,16 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
     public void ExecuteNonConsumablePayment(TFocus focus, IList<Payment>? nonConsumableCost)
         => _ability.PayNonConsumableStep(focus, nonConsumableCost);
 
+    /// <summary>
+    /// Whether every peer has paid the focus's current reservation: each peer pays it when the execution arrives, so
+    /// until then only the peer of the player who activated it has (when it activated it).
+    /// </summary>
+    public bool IsPaidByEveryPeer(TFocus focus) => _paidByEveryPeer.Contains(focus);
+
     public void RemoveFocus(TFocus focus)
     {
         FocusQueue.Remove(focus);
+        _paidByEveryPeer.Remove(focus);
 
         if (FocusQueue.Any() is false)
             _host.StopWorkingOn();
@@ -161,6 +170,7 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
         }
 
         focus.Reservation = _host.HandleReservation(request);
+        _paidByEveryPeer.Remove(focus);
         focus.Requeued = false;
     }
 
