@@ -2093,6 +2093,12 @@
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_ability_wondrous_goo.png"
+      },
+      "mark": {
+        "tint": {
+          "colour": "#a5e4bb",
+          "strength": 0.8
+        }
       }
     },
     {

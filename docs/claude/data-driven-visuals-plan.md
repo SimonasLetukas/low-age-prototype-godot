@@ -1,7 +1,7 @@
 # Plan: Data-driven visuals (a visual data set, tile looks built at runtime, previews, transitions, marks)
 
-Status: **steps 1 and 2 done (2026-12-18), steps 3 (previews), 4 (patches) and 5 (transitions) done (2026-12-22);
-next is step 6 (marks).** Decisions taken with the user (2026-12-17 and
+Status: **steps 1 and 2 done (2026-12-18), steps 3 to 6 (previews, patches, transitions, marks) done (2026-12-22);
+next is step 7 (clean-up).** Decisions taken with the user (2026-12-17 and
 2026-12-18). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The Wondrous Goo plan
 (`docs/claude/wondrous-goo-plan.md`) is its first consumer: its step 5 (the goo's look) waits for steps 3–6 here.
 
@@ -169,6 +169,19 @@ Done in step 5, learned on the way:
   sprite, at an anchor. The behaviour's view node plays it. Of several marks on one entity the latest shows; combining
   them comes later (decision 10).
 
+Done in step 6, learned on the way:
+
+- `BehaviourVisual.Mark` holds a `MarkTint` (an HTML colour and a strength) and/or a `MarkOverlay` (a `Sprite`, anchored
+  like the entity's own, above or below it). `Behaviours` (the views of an entity's behaviours) gives the entity the
+  mark of the latest behaviour that has one whenever a behaviour comes or goes; `EntityNode.ShowMark` shows it.
+- The entity shader's tint **multiplies** the colours, so a light tint changes dark sprites little; a mark that must
+  stand out on every unit is better an overlay. Placement shows its own colours: the mark's tint shows once the entity
+  is placed.
+- The overlay is a second `Sprite2D` in the renderer's sprite container, so it is hidden, flattened and mirrored with
+  the entity's sprite. Marks have no transitions yet (none needed).
+- The goo's contamination has a placeholder mark (a light green tint at 0.8) until the goo plan's step 5 decides its
+  look (its open question 3).
+
 ### 6. Room for Godot scenes (considered, not built)
 
 A look whose animation is made in the Godot editor (bones, particles, several sprites) would be one more kind:
@@ -268,7 +281,7 @@ A preview is a list of layers, each an **area**, drawn in the one preview look, 
    test stays clean, also through live delivery. *Verify in game:* a patch given transitions (the goo's placeholder)
    appearing, growing and draining at each animation speed setting; a loaded save shows the final states without
    animating; units and structures appear and go as before.
-6. **Marks.** Design 5. *Verify in game:* a behaviour's mark on its unit while it lasts and gone after (the goo's
+6. **Done. Marks.** Design 5. *Verify in game:* a behaviour's mark on its unit while it lasts and gone after (the goo's
    contamination once its look is data, or any behaviour given a mark for the review).
 7. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (visual-identity.md:
    the pipeline from concept art to images and looks, the edge layout, how to add a look; data-pipeline.md;

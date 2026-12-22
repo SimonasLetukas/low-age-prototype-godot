@@ -41,6 +41,9 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
 
     private Node2D _spriteContainer = null!;
     private Sprite2D _sprite = null!;
+    private Sprite2D? _overlay;
+    private Vector2 _overlayAnchor;
+    private Vector2Int _entitySize = Vector2Int.One;
     private TextureRect _icon = null!;
     private readonly Vector2 _iconOffset = new(-4, -5);
 
@@ -151,11 +154,9 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     
     public void UpdateSpriteOffset(Vector2Int entitySize, Vector2 centerOffset)
     {
-        const int quarterWidth = Constants.TileWidth / 4;
-        const int quarterHeight = Constants.TileHeight / 4;
-        var offsetFromX = (entitySize.X - 1) * new Vector2(quarterWidth, quarterHeight);
-        var offsetFromY = (entitySize.Y - 1) * new Vector2(quarterWidth * -1, quarterHeight);
-        _sprite.Offset = (centerOffset * -1) + offsetFromX + offsetFromY - _padding;
+        _entitySize = entitySize;
+        _sprite.Offset = OffsetFor(centerOffset) - _padding;
+        UpdateOverlayOffset();
         UpdateSpriteBounds();
     }
 
@@ -163,8 +164,54 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     {
         _sprite.FlipH = to;
         _icon.FlipH = to;
+        UpdateOverlayOffset();
         
         UpdateSpriteBounds();
+    }
+
+    /// <summary>
+    /// A mark's sprite, drawn with the entity's sprite (below or above it) and anchored like it: the anchor pixel stands
+    /// in the centre of the entity's area, mirrored with the entity's sprite.
+    /// </summary>
+    public void ShowOverlay(string image, Vector2 anchor, bool below)
+    {
+        if (_overlay is null)
+        {
+            _overlay = new Sprite2D { Name = "Overlay", Centered = false };
+            _spriteContainer.AddChild(_overlay);
+        }
+
+        _overlay.Texture = CachedResources.Load<Texture2D>(image);
+        _overlayAnchor = anchor;
+        _spriteContainer.MoveChild(_overlay, below ? 0 : -1);
+        UpdateOverlayOffset();
+    }
+
+    public void HideOverlay()
+    {
+        _overlay?.QueueFree();
+        _overlay = null;
+    }
+
+    private void UpdateOverlayOffset()
+    {
+        if (_overlay is null)
+            return;
+
+        _overlay.FlipH = _sprite.FlipH;
+        _overlay.Offset = OffsetFor(_sprite.FlipH
+            ? new Vector2(_overlay.Texture.GetSize().X - _overlayAnchor.X, _overlayAnchor.Y)
+            : _overlayAnchor);
+    }
+
+    /// <summary>Where an image is drawn so that its anchor pixel stands in the centre of the entity's area.</summary>
+    private Vector2 OffsetFor(Vector2 anchor)
+    {
+        const int quarterWidth = Constants.TileWidth / 4;
+        const int quarterHeight = Constants.TileHeight / 4;
+        var offsetFromX = (_entitySize.X - 1) * new Vector2(quarterWidth, quarterHeight);
+        var offsetFromY = (_entitySize.Y - 1) * new Vector2(quarterWidth * -1, quarterHeight);
+        return anchor * -1 + offsetFromX + offsetFromY;
     }
 
     public void AimSprite(Vector2 target)
