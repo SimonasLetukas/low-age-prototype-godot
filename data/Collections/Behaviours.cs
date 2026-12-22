@@ -152,7 +152,7 @@ namespace LowAgeData.Collections
                     description: "This unit receives double damage from all sources, because there's not enough " +
                                  "population space. Will be removed automatically when there is enough population " +
                                  "space again.",
-                    endsAt: EndsAt.EndOf.This.Planning,
+                    endsAt: EndsAt.Death,
                     amountDealtInstead: new Amount(
                         flat: 0,
                         multiplier: 2),

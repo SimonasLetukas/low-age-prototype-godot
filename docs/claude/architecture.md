@@ -127,7 +127,12 @@ Turn 0 is initialization only. Then per turn:
    `EntityPlacedResponseEvent`s + `PlanningPhaseEndedResponseEvent`.
 3. Each client raises `WhenPhaseEnded`, executes planning abilities (each execution: `AbilityExecutionRequestedEvent` →
    every client executes → each replies `AbilityExecutionCompletedEvent`), then sends `PlanningPhaseEndResolvedEvent`.
-4. When all resolutions + ability acks are in, server emits `ActionPhaseStartedEvent`.
+   An execution of a planned action (gameplay-systems.md, "Decided") first starts its actor's action.
+4. When all resolutions + ability acks are in, server emits `PlannedActionsEndedEvent`: each client ends the planned
+   actions (passives may request executions) and replies `ActionEndResolvedEvent`. When all of those + ability acks
+   are in, server emits `ActionPhaseStartedEvent`. A save from before `PlannedActionsEndedEvent` existed has none:
+   the clients end the planned actions when the action phase starts, and the server's `TurnCoordinator` follows the
+   saved `ActionPhaseStartedEvent` (it follows its own decisions when they come back).
 5. **Action phase** (sequential): clients compute the initiative queue identically; the actor in action's owner moves
    (`UnitMovedAlongPathEvent`), attacks (`EntityAttackedEvent`), uses abilities. *Next* → `ActionEndedRequestEvent` →
    each client resolves action end (`ActionEndResolvedEvent`) → server, once all resolved and ability acks complete,
@@ -136,6 +141,10 @@ Turn 0 is initialization only. Then per turn:
 The core turn flow (`Context.TurnFlow`) raises two events at each start and end of a phase and an action: `When...`
 (`WhenPhaseStarted`, `WhenPhaseEnded`, `WhenActionStarted`, `WhenActionEnded`), the hooks most rules (cooldowns,
 durations, requeues, passives) react to, then `After...` (e.g. `AfterActionEnded`) once every `When...` handler ran.
+The action ones are raised for played actions (the initiative queue's, one at a time) and planned ones (several
+between the planning and the action phase, none of them `ActorInAction`); what follows only the actions somebody plays
+(the camera, the turn panel, the map's selection, the AI's steps) listens to `WhenInitiativeActionStarted` /
+`WhenInitiativeActionEnded` (and their `After...`) instead.
 All are **synchronous**: they run when the core `TurnFlow` raises them, inside the game event that changes the phase or
 action. When the action phase starts, its `WhenPhaseStarted` handlers (durations ending, income, requeues) run before
 the initiative queue is built; with an empty queue (or turn 0) the action phase's `WhenPhaseStarted` runs before its

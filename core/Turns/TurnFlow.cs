@@ -9,6 +9,14 @@ namespace LowAgeCore;
 /// server decides when phases and actions end (<see cref="TurnCoordinator"/>).
 /// </para>
 /// <para>
+/// An action is either played (an actor of the initiative queue, one at a time) or planned (an actor whose planned
+/// ability takes its action: it starts right before that ability is executed, after the planning phase ended, and
+/// ends with the others when the server ends the planned actions, before the action phase starts). The action
+/// notifications (<see cref="WhenActionStarted"/>, …) are raised for both, for the rules; the played ones
+/// (<see cref="WhenInitiativeActionStarted"/>, <see cref="WhenInitiativeActionEnded"/>) only for the queue's actions, for
+/// what follows the actions somebody plays (the camera, the turn panel, the AI).
+/// </para>
+/// <para>
 /// All events are raised synchronously. A caller may defer <see cref="WhenPhaseStarted"/> and <see cref="WhenActionStarted"/>
 /// (e.g. to the end of a frame); it must then not apply further game events until they ran, otherwise the outcome
 /// depends on timing.
@@ -31,6 +39,10 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     public event Action<TActor> AfterActionStarted = delegate { };
     public event Action<TActor> WhenActionEnded = delegate { };
     public event Action<TActor> AfterActionEnded = delegate { };
+    public event Action<TActor> WhenInitiativeActionStarted = delegate { };
+    public event Action<TActor> AfterInitiativeActionStarted = delegate { };
+    public event Action<TActor> WhenInitiativeActionEnded = delegate { };
+    public event Action<TActor> AfterInitiativeActionEnded = delegate { };
     public event Action<IList<TActor>> InitiativeQueueUpdated = delegate { };
 
     public int CurrentTurn { get; private set; }
@@ -41,6 +53,8 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     public IReadOnlyList<TActor> CurrentInitiativeQueue => _initiativeQueue.ToList();
 
     private IList<TActor> _initiativeQueue = [];
+    private readonly List<TActor> _plannedActions = [];
+    private bool _planningPhaseEnded;
     private bool _waitingForServerResponse;
     private bool _actionEndRequested;
 
@@ -100,6 +114,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     public void HandleEvent(PlanningPhaseEndedResponseEvent @event)
     {
         ActorInAction = null;
+        _planningPhaseEnded = true;
         WhenPhaseEnded(CurrentTurn, CurrentPhase);
         AfterPhaseEnded(CurrentTurn, CurrentPhase);
         
@@ -109,8 +124,40 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         });
     }
 
+    /// <summary>
+    /// The actor's planned ability (one that takes its action) is about to be executed: its action of the turn starts,
+    /// unless it already did (only between the end of the planning phase and the start of the action phase).
+    /// </summary>
+    public void StartPlannedAction(TActor actor)
+    {
+        if (_planningPhaseEnded is false || _plannedActions.Contains(actor))
+            return;
+
+        _plannedActions.Add(actor);
+        WhenActionStarted(actor);
+        AfterActionStarted(actor);
+    }
+
+    /// <summary>
+    /// The server ends the planned actions: they end in the order they started, then this peer resolves it.
+    /// </summary>
+    public void HandleEvent(PlannedActionsEndedEvent @event)
+    {
+        EndPlannedActions();
+
+        ActionEndResolved(new ActionEndResolvedEvent
+        {
+            PlayerStableId = _getLocalPlayerStableId()
+        });
+    }
+
+    /// <summary>
+    /// The action phase starts; planned actions still going (a save from before the server ended them) end first.
+    /// </summary>
     public void HandleEvent(ActionPhaseStartedEvent @event)
     {
+        EndPlannedActions();
+        _planningPhaseEnded = false;
         _waitingForServerResponse = false;
         CurrentTurn = @event.Turn;
         
@@ -141,7 +188,9 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     {
         var actor = _initiativeQueue.First();
         WhenActionEnded(actor);
+        WhenInitiativeActionEnded(actor);
         AfterActionEnded(actor);
+        AfterInitiativeActionEnded(actor);
         
         _initiativeQueue.RemoveAt(0);
         InitiativeQueueUpdated(_initiativeQueue);
@@ -171,6 +220,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     /// </summary>
     public void OnActorDestroyed(TActor actor)
     {
+        _plannedActions.Remove(actor);
         if (_initiativeQueue.IsEmpty()) 
             return;
 
@@ -198,7 +248,20 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         ActorInAction = _initiativeQueue.First();
         _actionEndRequested = false;
         WhenActionStarted(ActorInAction);
+        WhenInitiativeActionStarted(ActorInAction);
         AfterActionStarted(ActorInAction);
+        AfterInitiativeActionStarted(ActorInAction);
+    }
+
+    private void EndPlannedActions()
+    {
+        foreach (var actor in _plannedActions.ToList())
+        {
+            WhenActionEnded(actor);
+            AfterActionEnded(actor);
+        }
+
+        _plannedActions.Clear();
     }
 
     private void AdvanceToNextPhase(bool raiseEndTurnEvent = true)

@@ -277,13 +277,17 @@ public class Game : IGameSession
                 return true;
 
             // The server doesn't know the game is over: it still ends the action or phase a loss came in
-            case PlanningPhaseEndedResponseEvent or ActionPhaseStartedEvent or ActionEndedRequestEvent
-                or ActionEndedResponseEvent when Defeat.IsGameOver:
+            case PlanningPhaseEndedResponseEvent or PlannedActionsEndedEvent or ActionPhaseStartedEvent
+                or ActionEndedRequestEvent or ActionEndedResponseEvent when Defeat.IsGameOver:
                 return true;
 
             case PlanningPhaseEndedResponseEvent planningPhaseEnded:
                 Placement.CancelRejected(planningPhaseEnded.CancelledCandidateEntities);
                 Turns.HandleEvent(planningPhaseEnded);
+                return true;
+
+            case PlannedActionsEndedEvent plannedActionsEnded:
+                Turns.HandleEvent(plannedActionsEnded);
                 return true;
 
             case ActionPhaseStartedEvent actionPhaseStarted:

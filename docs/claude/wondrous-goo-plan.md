@@ -1,6 +1,6 @@
 # Plan: Shaman's Wondrous Goo (`AbilityId.Shaman.WondrousGoo`), the first doodad
 
-Status: **steps 1 to 4 done (2026-12-18); next are "Planned abilities" (its own PR) and step 5.** Decisions taken with
+Status: **steps 1 to 4 done (2026-12-18), "Planned abilities" done (2026-12-22); next is step 5.** Decisions taken with
 the user (2026-12-17). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The goo's look
 is data on the visual data set (data-pipeline.md, "Visual data"), which has every kind the goo needs: patches,
 transitions, marks and previews.
@@ -144,8 +144,8 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   at its action start through a trigger (`Event.EntityStartedAction` with `WondrousGooDamage` as conditional effect)
   instead of a final effect; still not stackable, no duration reset.
 - `WondrousGooCreateEntity`: validator `TargetIsLowGround`.
-- Until "Planned abilities" is done, a unit without an action in the action phase (a slave that keeps building) stays
-  contaminated until it has one, and is hurt only then.
+- A unit without an action in the action phase (a slave that keeps building) has its planned action instead (design
+  7): it is hurt when that starts and clean after it, unless it still stands in goo.
 - The descriptions of the ability, the buff and the doodad state the same rule (damage at the start of its action,
   contaminated until the end of its next action).
 - `WondrousGoo` on the Shaman.
@@ -178,11 +178,28 @@ On the goo plan's side:
 - Until a doodad has a look of its own, it is drawn as the visual set's placeholder patch (`Patch.Placeholder`), which
   reveals itself when it appears and grows and drains when it goes: nothing specific to the goo.
 
-### 7. Planned abilities (decision 9; its own PR, not a step here)
+### 7. Planned abilities (decision 9; its own PR, done 2026-12-22)
 
 A general turn rule the goo brought up, so it isn't part of the goo's steps; nothing here waits for it. It also fixes
 the other effects counted in actions, which get stuck on an actor that plans every turn (Quickdraw's Cripple, the
 Leader's Menacing Presence).
+
+Done as designed (gameplay-systems.md "Decided", architecture.md "Turn and phase flow"); learned on the way:
+
+- Whether an execution starts its actor's action is decided from the ability (`Ability.IsPlannedAction`: a
+  planning-phase ability whose type takes its caster's action), not from what the actor works on: on the other
+  players' peers that is only recorded inside the execution, so it would decide differently there.
+- The end resolves with the existing `ActionEndResolvedEvent`; the only new event is the server's
+  `PlannedActionsEndedEvent`. `TurnCoordinator` follows its own decisions when they come back, which is what lets a
+  save from before the new event continue (its saved `ActionPhaseStartedEvent` ends the wait).
+- The action notifications stay the rules' (raised for both kinds); played actions have their own
+  (`WhenInitiativeActionStarted`/`Ended`, and their `After...`) for the camera, the turn panel, the map and the AI. Planned actions overlap, so
+  none of them is `ActorInAction`, and no player command works during them.
+- `RecordedSavesTests` replays the smoke test's saves (all from before the new event) headlessly with today's rules.
+- Planned actions happen between the end of the planning phase and the start of the action phase, where a behaviour
+  that ends with the planning phase and is renewed when the action phase starts is missing. The population deficit's
+  double damage had that gap (a contaminated Slave took normal damage at its planned action's start): it now lasts
+  until the population is back. The Barricade's shield has the same gap (not changed yet).
 
 - **Where things stand:** planned abilities are executed after every player ended the planning phase and before the
   action phase starts, which is the moment decided. But no action starts or ends there: an actor whose planned ability
@@ -259,7 +276,8 @@ Leader's Menacing Presence).
    after-durations notification; testing.md: the blueprint's puddle; game-design.md's glossary if needed), delete
    this plan and its references, trim the context files. How visuals are drawn is documented in data-pipeline.md.
 
-Steps 1 and 2 don't depend on each other; 3 needs 2; 4 needs 1 and 3; 5 needs 4. "Planned abilities" (design 7) can be done at any time; it is next.
+Steps 1 and 2 don't depend on each other; 3 needs 2; 4 needs 1 and 3; 5 needs 4. "Planned abilities" (design 7) is
+done.
 
 ## Open questions (for the visuals step)
 

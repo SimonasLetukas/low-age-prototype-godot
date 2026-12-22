@@ -5,6 +5,7 @@ using Actor = LowAgeCore.Actor;
 using Unit = LowAgeCore.Unit;
 using Instant = LowAgeCore.Instant;
 using Target = LowAgeCore.Target;
+using Gameplay = LowAgeTests.Runner.GameplayTestBlueprint;
 
 namespace LowAgeTests.Runner;
 
@@ -221,4 +222,174 @@ public class TurnFlowScenarios
     private static void EndPlanningPhase(Session session) => Play.EndPlanningPhase(session);
 
     private static void PlayActionPhase(Session session) => Play.PlayActionPhase(session);
+
+    /// <summary>Faction A's archer reaches faction B's units; everyone has room to step aside.</summary>
+    private const string MudField = """
+        ........
+        ........
+        ..0011..
+        ..0011..
+        ........
+        ........
+        """;
+
+    /// <summary>
+    /// Faction B's builder tends faction B's wounded archer: a planning ability that takes the builder's action and
+    /// loops, so the builder plans every turn and never gets an action in the action phase.
+    /// </summary>
+    private static (Session Session, Unit Builder) PlannerOfFactionB()
+    {
+        var session = Gameplay.Scenario([Gameplay.Archer, Gameplay.Builder]).WithMap(MudField).Start();
+        var uee = Uee(session);
+        var builder = Play.EntityOf<Unit>(uee, uee.Player, Gameplay.Builder);
+        var archer = Play.EntityOf<Unit>(uee, uee.Player, Gameplay.Archer);
+        WoundArcherOf(session, uee.Player);
+        uee.LocalPlayer.UseTarget((Target)builder.GetAbility(Gameplay.Tend)!, null, archer).Message.Should()
+            .BeNullOrEmpty();
+        return (session, builder);
+    }
+
+    private static void WoundArcherOf(Session session, Player owner)
+    {
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, owner, Gameplay.Archer).Stats.Health!.Apply(Change.SetCurrent, 2);
+    }
+
+    /// <summary>Faction A's archer, once in action, uses a targeted ability; its action ends.</summary>
+    private static void ArcherOfFactionAUses(Session session, AbilityId ability, LowAgeCore.Tile? tile,
+        LowAgeCore.Entity? entity)
+    {
+        var revelators = Revelators(session);
+        var archer = Play.EntityOf<Unit>(revelators, revelators.Player, Gameplay.Archer);
+        Play.UntilInAction(session, archer);
+        revelators.LocalPlayer.UseTarget((Target)archer.GetAbility(ability)!, tile, entity).Message.Should()
+            .BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, archer);
+    }
+
+    private static void SpillOnto(Session session, Unit unit) => ArcherOfFactionAUses(session, Gameplay.Spill,
+        Uee(session).Game.Map!.Grid.GetTile(unit.PrimaryPosition, false), null);
+
+    private static IEnumerable<Unit> OnEveryPeer(Session session, Unit unit)
+        => session.Peers.Select(peer => (Unit)peer.Game.Entities.GetById(unit.InstanceId)!);
+
+    private static bool Has(Unit unit, BehaviourId behaviour)
+        => unit.Behaviours.Any(attached => attached.Blueprint.Id.Equals(behaviour));
+
+    [Fact]
+    public void C13_APlannedAbilityTakingItsActorsAction_ShouldStartThatAction_HurtingAMuddiedActor_AndMuddyItAnew()
+    {
+        var (session, builder) = PlannerOfFactionB();
+        Play.EndPlanningPhase(session);
+        SpillOnto(session, builder);
+        Play.PlayActionPhase(session);
+        var muddied = builder.Behaviours.Single(attached => attached.Blueprint.Id.Equals(Gameplay.Muddied));
+        OnEveryPeer(session, builder).Should().OnlyContain(seen => seen.Stats.Health!.CurrentAmount.Equals(6f),
+            "it planned its action, so no action of its started yet");
+
+        Play.EndPlanningPhase(session);
+
+        foreach (var seen in OnEveryPeer(session, builder))
+        {
+            seen.Stats.Health!.CurrentAmount.Should().Be(5, "its action started when its tending went on");
+            Has(seen, Gameplay.Muddied).Should().BeTrue("it still stands in the mud");
+        }
+        builder.Behaviours.Single(attached => attached.Blueprint.Id.Equals(Gameplay.Muddied)).Should()
+            .NotBeSameAs(muddied, "the first ended with its action, then the mud muddied it anew");
+        Uee(session).Game.Turns.CurrentInitiativeQueue.Should().NotContain(builder);
+    }
+
+    [Fact]
+    public void C13_AnActorDyingWhenItsPlannedActionStarts_ShouldNotExecuteItsPlannedAbility()
+    {
+        var (session, builder) = PlannerOfFactionB();
+        Play.EndPlanningPhase(session);
+        SpillOnto(session, builder);
+        Play.PlayActionPhase(session);
+        WoundArcherOf(session, Uee(session).Player);
+        foreach (var seen in OnEveryPeer(session, builder).ToList())
+            seen.Stats.Health!.Apply(Change.SetCurrent, 1);
+
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(builder.InstanceId).Should().BeNull("the mud hurt it when its action started");
+            Play.EntityOf<Unit>(peer, Uee(session).Player, Gameplay.Archer).Stats.Health!.CurrentAmount.Should()
+                .Be(2, "it died before it tended");
+        }
+    }
+
+    [Fact]
+    public void C13_ADebuffCountedInActions_ShouldRunOut_OnAnActorThatPlansEveryTurn_AlsoInAContinuedSave()
+    {
+        var (session, builder) = PlannerOfFactionB();
+        Play.EndPlanningPhase(session);
+        ArcherOfFactionAUses(session, Gameplay.Drain, null, builder);
+        Play.PlayActionPhase(session);
+        OnEveryPeer(session, builder).Should().OnlyContain(seen => Has(seen, Gameplay.Crippled));
+        var uee = Uee(session);
+        var save = Save.FromJson(Save.Of(uee.Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch)
+            .ToJson());
+
+        Play.EndPlanningPhase(session);
+        OnEveryPeer(session, builder).Should().OnlyContain(seen => Has(seen, Gameplay.Crippled) == false,
+            "its planned action ended");
+
+        var continued = Gameplay.Scenario([Gameplay.Archer, Gameplay.Builder]).WithMap(MudField).Continuing(save)
+            .Start();
+        OnEveryPeer(continued, builder).Should().OnlyContain(seen => Has(seen, Gameplay.Crippled));
+        Play.EndPlanningPhase(continued);
+        OnEveryPeer(continued, builder).Should().OnlyContain(seen => Has(seen, Gameplay.Crippled) == false);
+    }
+
+    [Fact]
+    public void C13_APassiveTriggeringOnItsOwnersAction_ShouldTriggerOnAPlannedOne_BeforeTheFirstActorActs()
+    {
+        var session = Gameplay.Scenario([Gameplay.Leader, Gameplay.Builder]).WithMap(MudField).Start();
+        var revelators = Revelators(session);
+        var leader = Play.EntityOf<Actor>(revelators, revelators.Player, Gameplay.Leader);
+        revelators.LocalPlayer.UseInstant((Instant)leader.GetAbility(Gameplay.Tithe)!).IsValid.Should().BeTrue();
+
+        Play.EndPlanningPhase(session);
+
+        var log = session.Log.ToList();
+        var plannedActionsEnd = log.FindIndex(e => e is PlannedActionsEndedEvent { Turn: 1 });
+        var actionPhase = log.FindIndex(e => e is ActionPhaseStartedEvent { Turn: 1 });
+        plannedActionsEnd.Should().BePositive();
+        log.Skip(plannedActionsEnd).Take(actionPhase - plannedActionsEnd).OfType<AbilityExecutionRequestedEvent>()
+            .Should().Contain(request => request.AbilityId.Equals(Gameplay.Dread) 
+                                         && request.SourceActorId.Equals(leader.InstanceId),
+                "the leader's aura triggers on its action, which was its planned tithe");
+    }
+
+    [Fact]
+    public void C13_APlannedAbilityThatDoesntTakeItsActorsAction_ShouldStartNoAction()
+    {
+        var session = Gameplay.Scenario([Gameplay.Hall, Gameplay.Leader]).WithMap("""
+            00......
+            00......
+            ........
+            ........
+            ........
+            ......11
+            ......11
+            """).Start();
+        var revelators = Revelators(session);
+        var hall = Play.EntityOf<Actor>(revelators, revelators.Player, Gameplay.Hall);
+        var train = (LowAgeCore.Build)hall.GetAbility(Gameplay.Train)!;
+        train.IsPlannedAction.Should().BeFalse("the hall's production takes no action");
+        var preview = revelators.LocalPlayer.BeginPlacement(train, Gameplay.Archer);
+        _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
+        revelators.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+        var started = new List<Actor>();
+        revelators.Game.Turns.WhenActionStarted += started.Add;
+
+        Play.EndPlanningPhase(session);
+
+        session.Log.OfType<PlannedActionsEndedEvent>().Should().ContainSingle(e => e.Turn == 1);
+        started.Should().Equal([revelators.Game.Turns.ActorInAction],
+            "the hall's production started no action: only the first played action did");
+    }
 }

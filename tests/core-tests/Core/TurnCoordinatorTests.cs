@@ -78,7 +78,7 @@ public class TurnCoordinatorTests
     }
 
     [Fact]
-    public void ActionPhase_ShouldStart_AfterEveryPlayerResolvedThePlanningPhaseEnd()
+    public void PlannedActions_ShouldEnd_AfterEveryPlayerResolvedThePlanningPhaseEnd_ThenTheActionPhaseStarts()
     {
         EndPlanningPhase(turn: 3);
 
@@ -86,13 +86,20 @@ public class TurnCoordinatorTests
         _raised.Should().BeEmpty();
         
         _sut.HandleEvent(new PlanningPhaseEndResolvedEvent { PlayerStableId = 1 });
+        _raised.Should().ContainSingle().Which.Should().BeOfType<PlannedActionsEndedEvent>()
+            .Which.Turn.Should().Be(3);
+        _raised.Clear();
+
+        _sut.HandleEvent(new ActionEndResolvedEvent { PlayerStableId = 0 });
+        _raised.Should().BeEmpty();
+        _sut.HandleEvent(new ActionEndResolvedEvent { PlayerStableId = 1 });
 
         _raised.Should().ContainSingle().Which.Should().BeOfType<ActionPhaseStartedEvent>()
             .Which.Turn.Should().Be(3);
     }
 
     [Fact]
-    public void ActionPhase_ShouldWaitForAbilityExecutionsOnEveryPeer()
+    public void PlannedActions_ShouldWaitForTheirAbilityExecutionsOnEveryPeer()
     {
         EndPlanningPhase();
         var execution = AbilityExecution();
@@ -104,7 +111,41 @@ public class TurnCoordinatorTests
         _raised.Should().BeEmpty();
         _sut.HandleEvent(Completed(execution, player: 1));
 
+        _raised.Should().ContainSingle().Which.Should().BeOfType<PlannedActionsEndedEvent>();
+    }
+
+    [Fact]
+    public void ActionPhase_ShouldWaitForTheExecutionsThePlannedActionsEndRequested()
+    {
+        EndPlanningPhase();
+        ResolvePlanningPhaseEnd();
+        _raised.Clear();
+        var execution = AbilityExecution();
+        _sut.HandleEvent(execution);
+        ResolvePlannedActionsEnd();
+        _sut.HandleEvent(Completed(execution, player: 0));
+        _raised.Should().BeEmpty();
+
+        _sut.HandleEvent(Completed(execution, player: 1));
+
         _raised.Should().ContainSingle().Which.Should().BeOfType<ActionPhaseStartedEvent>();
+    }
+
+    [Fact]
+    public void ASaveWithoutThePlannedActionsEnd_ShouldGoOn_FromItsActionPhaseStart()
+    {
+        EndPlanningPhase();
+        ResolvePlanningPhaseEnd();
+        _sut.HandleEvent(new ActionPhaseStartedEvent { Turn = 1 });
+        _raised.Clear();
+        var actor = Guid.NewGuid();
+
+        _sut.HandleEvent(new ActionEndedRequestEvent { ActorInAction = actor });
+        _sut.HandleEvent(new ActionEndResolvedEvent { PlayerStableId = 0 });
+        _sut.HandleEvent(new ActionEndResolvedEvent { PlayerStableId = 1 });
+
+        _raised.Should().ContainSingle().Which.Should().BeOfType<ActionEndedResponseEvent>()
+            .Which.ActorInAction.Should().Be(actor, "the action's resolutions aren't taken for the planned actions'");
     }
 
     [Fact]
@@ -156,10 +197,17 @@ public class TurnCoordinatorTests
             _sut.HandleEvent(new PlanningPhaseEndResolvedEvent { PlayerStableId = player });
     }
 
+    private void ResolvePlannedActionsEnd()
+    {
+        foreach (var player in _players)
+            _sut.HandleEvent(new ActionEndResolvedEvent { PlayerStableId = player });
+    }
+
     private void StartActionPhase()
     {
         EndPlanningPhase();
         ResolvePlanningPhaseEnd();
+        ResolvePlannedActionsEnd();
         _raised.Clear();
     }
 
