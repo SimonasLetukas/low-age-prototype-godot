@@ -72,6 +72,12 @@ Post-payment** → **Execute focus** (run effects, start cooldown) → **Requeue
 (refund, remove focus, stop working on it). Execution completion is acknowledged by every client
 (`AbilityExecutionCompletedEvent`) so the server can gate phase/action transitions.
 
+Who pays: the activating player's peer pays the reservation when it activates; every other peer (and a loading game)
+pays it when the execution arrives (`ActiveAbilityLifecycle.IsPaidByEveryPeer` from then on). A focus cancelled before
+that, e.g. because its owner died earlier in the planned actions or when its planned action started (its execution is
+then skipped everywhere), refunds what its activation paid, so no peer has paid it; a build's entity already placed
+stays, unpaid.
+
 The core `AbilityValidator` (`core/Abilities`) provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`,
 `ActorHasEnoughAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
 `HelpApplicableAndAllowed<THelper>`); add new checks there when they only need core types. Checks that still need

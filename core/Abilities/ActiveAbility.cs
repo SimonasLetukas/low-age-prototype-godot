@@ -119,6 +119,9 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
 
     public void RemoveFocus(TFocus focus) => Lifecycle.RemoveFocus(focus);
 
+    /// <inheritdoc cref="ActiveAbilityLifecycle{TRequest,TFocus}.IsPaidByEveryPeer"/>
+    protected bool IsPaidByEveryPeer(TFocus focus) => Lifecycle.IsPaidByEveryPeer(focus);
+
     /// <summary>
     /// Listens to phase and action ends and destroyed entities, sends its execution requests through the game, then
     /// its cooldown counts down.

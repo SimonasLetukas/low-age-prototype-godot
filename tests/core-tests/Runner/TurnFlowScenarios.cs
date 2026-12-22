@@ -322,6 +322,34 @@ public class TurnFlowScenarios
     }
 
     [Fact]
+    public void C13_ABuilderDyingWhenItsPlannedBuildStarts_ShouldHavePaidNothing_OnEveryPeer()
+    {
+        var session = Gameplay.Scenario([Gameplay.Archer, Gameplay.Builder]).WithMap(MudField).Start();
+        var uee = Uee(session);
+        var builder = Play.EntityOf<Unit>(uee, uee.Player, Gameplay.Builder);
+        Play.EndPlanningPhase(session);
+        SpillOnto(session, builder);
+        Play.PlayActionPhase(session);
+        foreach (var seen in OnEveryPeer(session, builder).ToList())
+            seen.Stats.Health!.Apply(Change.SetCurrent, 1);
+        var material = Play.Stockpile(uee, uee.Player, Gameplay.Material);
+
+        var preview = uee.LocalPlayer.BeginPlacement((LowAgeCore.Build)builder.GetAbility(Gameplay.Construct)!,
+            Gameplay.Marker);
+        _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
+        uee.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+        Play.Stockpile(uee, uee.Player, Gameplay.Material).Should().Be(material - 1, "placing pays its cost");
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(builder.InstanceId).Should().BeNull("the mud hurt it when its action started");
+            Play.Stockpile(peer, uee.Player, Gameplay.Material).Should()
+                .Be(material, "it died before it built: only its own player's peer had paid");
+        }
+    }
+
+    [Fact]
     public void C13_ADebuffCountedInActions_ShouldRunOut_OnAnActorThatPlansEveryTurn_AlsoInAContinuedSave()
     {
         var (session, builder) = PlannerOfFactionB();
