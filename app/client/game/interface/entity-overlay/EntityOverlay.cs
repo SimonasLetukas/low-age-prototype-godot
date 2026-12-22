@@ -60,9 +60,9 @@ public partial class EntityOverlay : Control
 		Visible = true;
 	}
 	
-	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? occupants)
+	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? entities)
 	{
-		if (occupants is not null && occupants.Any(x => x.InstanceId.Equals(_targetInstanceId))) 
+		if (entities is not null && entities.Any(x => x.InstanceId.Equals(_targetInstanceId))) 
 			return;
 		
 		Visible = false;

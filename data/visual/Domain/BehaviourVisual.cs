@@ -8,5 +8,9 @@ namespace LowAgeVisualData;
 /// One height per area of <see cref="HighGround.HighGroundAreas"/> or <see cref="Ascendable.Path"/>, in their order.
 /// </param>
 /// <param name="Mark">What the behaviour shows on its entity while it lasts.</param>
+/// <param name="Preview">
+/// What the behaviour will do, shown on its entity while the entity is selected: areas drawn like an ability's preview
+/// (<see cref="AbilityVisual.Preview"/>), the first layer's top-most tile on the entity's primary tile.
+/// </param>
 public sealed record BehaviourVisual(BehaviourId Id, Look Look, IList<int>? HighGroundHeights = null,
-    Mark? Mark = null);
+    Mark? Mark = null, IList<PreviewArea>? Preview = null);

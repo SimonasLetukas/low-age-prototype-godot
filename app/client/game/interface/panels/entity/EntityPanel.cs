@@ -124,7 +124,12 @@ public partial class EntityPanel : Control
         
         _biggestPreviousAbilityTextSize = 0;
         
-        // if (_selectedEntity is DoodadNode selectedDoodad) TODO
+        if (_selectedEntity is DoodadNode selectedDoodad)
+        {
+            _display.SetDescription(selectedDoodad.Description);
+            _display.ShowView(View.Description);
+            return;
+        }
 
         var selectedActor = (ActorNode)_selectedEntity;
         
@@ -159,7 +164,7 @@ public partial class EntityPanel : Control
     private void MovePanel()
     {
         Vector2 newSize;
-        if (_isShowingAbility)
+        if (_isShowingAbility || _selectedEntity is DoodadNode)
         {
             var abilityTextBoxSizeY = CalculateBiggestPreviousSize((int)_abilityTextBox.Size.Y);
             

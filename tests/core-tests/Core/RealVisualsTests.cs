@@ -130,8 +130,10 @@ public class RealVisualsTests
     [Fact]
     public void EveryPreview_ShouldNameExistingRules_ThatFitItsArea()
     {
-        var areas = Visuals.Abilities.SelectMany(visual => visual.Preview ?? []).ToList();
+        var areas = Visuals.Abilities.SelectMany(visual => visual.Preview ?? [])
+            .Concat(Visuals.Behaviours.SelectMany(visual => visual.Preview ?? [])).ToList();
         areas.Should().NotBeEmpty();
+        Visuals.Behaviours.Should().Contain(visual => visual.Preview != null, "behaviours have previews too");
 
         foreach (var previewArea in areas)
         {

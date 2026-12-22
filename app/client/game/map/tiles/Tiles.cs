@@ -32,9 +32,12 @@ public partial class Tiles : Node2D
         /// <summary>Occupants that are not being destroyed (views of the core tile's occupants).</summary>
         public IEnumerable<EntityNode> GetOccupants() => Tile.GetOccupants().Select(occupant => occupant.ToNode());
 
-        /// <summary>The occupants, and the doodads covering the tile without occupying it.</summary>
-        private IEnumerable<EntityNode> GetEntities() => GetOccupants()
-            .Concat(Tile.GetDoodads().Select(doodad => doodad.ToNode()));
+        /// <summary>
+        /// What is on the tile for the views: the doodads covering it, then its occupants (the rules keep doodads
+        /// apart: they occupy nothing).
+        /// </summary>
+        public IEnumerable<EntityNode> GetEntities() => Tile.GetDoodads().Select(doodad => doodad.ToNode())
+            .Concat(GetOccupants());
 
         public EntityNode? GetFirstOccupantOrNull() => Tile.GetFirstOccupantOrNull()?.ToNode();
         

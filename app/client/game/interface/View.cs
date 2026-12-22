@@ -4,5 +4,7 @@ public enum View
     StructureStats,
     AttackMelee,
     AttackRanged,
-    Ability
+    Ability,
+    /// <summary>What an entity without stats is (e.g. a doodad): its description.</summary>
+    Description
 }

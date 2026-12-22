@@ -155,23 +155,27 @@ public partial class Entities : Node2D, IEntityQueries
         return true;
     }
     
-    public bool TryHoveringEntityOn(Tiles.TileInstance tile)
+    /// <summary>
+    /// Hovers what is on the tile: its (last) occupant, or else (when wanted) the last doodad covering it, if the
+    /// local player sees it.
+    /// </summary>
+    public bool TryHoveringEntityOn(Tiles.TileInstance tile, bool doodads)
     {
-        var occupationExists = tile.IsOccupied();
-        var occupantEntity = tile.GetLastOccupantOrNull();
+        var entity = tile.GetLastOccupantOrNull() 
+                     ?? (doodads ? tile.GetEntities().LastOrDefault(candidate => candidate is DoodadNode) : null);
 
-        if (occupantEntity?.IsRevealed() is false)
+        if (entity?.IsRevealed() is false)
             return false;
         
-        if (occupationExists && IsEntityHovered(occupantEntity!))
+        if (entity is not null && IsEntityHovered(entity))
             return true;
 
         Unhover();
 
-        if (occupationExists)
+        if (entity is not null && CanBeHovered(entity))
         {
-            occupantEntity?.SetTileHovered(true);
-            HoveredEntity = occupantEntity;
+            entity.SetTileHovered(true);
+            HoveredEntity = entity;
             return true;
         }
         
@@ -189,13 +193,16 @@ public partial class Entities : Node2D, IEntityQueries
 
     /// <summary>
     /// An entity being destroyed can't be hovered: its node (and its collider, found under the cursor) stays until the
-    /// end of the frame, and is freed then. A doodad can't be hovered either.
+    /// end of the frame, and is freed then.
     /// </summary>
     private static bool CanBeHovered(EntityNode entity) => IsInstanceValid(entity)
-                                                           && entity is not DoodadNode
                                                            && entity.IsQueuedForDeletion() is false
                                                            && entity.IsBeingDestroyed is false;
 
+    /// <summary>
+    /// The top actor whose sprite is under the cursor. Doodads are left to their tiles
+    /// (<see cref="TryHoveringEntityOn"/>), so an actor drawn over a doodad comes first.
+    /// </summary>
     public EntityNode? GetTopEntity(Vector2 globalPosition)
     {
         var topZ = float.NegativeInfinity;
@@ -205,7 +212,8 @@ public partial class Entities : Node2D, IEntityQueries
         
         foreach (var collider in colliders)
         {
-            if ((collider.GetParent().GetParent() is EntityNode entity) is false || CanBeHovered(entity) is false)
+            if ((collider.GetParent().GetParent() is EntityNode entity) is false || entity is DoodadNode 
+                || CanBeHovered(entity) is false)
                 continue;
 
             if (entity.Renderer.ContainsSpriteAt(globalPosition) is false)

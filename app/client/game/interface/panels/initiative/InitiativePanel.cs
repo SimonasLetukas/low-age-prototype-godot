@@ -179,7 +179,7 @@ public partial class InitiativePanel : Control
 		}
 	}
 
-	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? occupants)
+	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? entities)
 	{
 		if (_currentlyHoveringButton != null)
 		{
@@ -187,10 +187,10 @@ public partial class InitiativePanel : Control
 			_currentlyHoveringButton = null;
 		}
 
-		if (occupants is null || occupants.IsEmpty() || _currentInitiativeQueue.IsEmpty())
+		if (entities is null || entities.IsEmpty() || _currentInitiativeQueue.IsEmpty())
 			return;
 
-		if (occupants.FirstOrDefault(e => e.IsRevealed() && e is ActorNode { HasInitiative: true }) 
+		if (entities.FirstOrDefault(e => e.IsRevealed() && e is ActorNode { HasInitiative: true }) 
 		    is not ActorNode actorWithInitiative)
 			return;
 

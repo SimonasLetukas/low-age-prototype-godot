@@ -10,7 +10,7 @@ namespace LowAgeData.Collections
             {
                 new Doodad(
                     id: DoodadId.ShamanWondrousGoo,
-                    displayName: nameof(DoodadId.ShamanWondrousGoo).CamelCaseToWords(),
+                    displayName: "Wondrous Goo",
                     description: "Any unit in or passing through this area is contaminated: has its Vision and attack " +
                                  "Distance reduced by 4 (up to a minimum) until the end of its next action and " +
                                  "receives 3 Pure Damage at the start of it.",
@@ -23,7 +23,7 @@ namespace LowAgeData.Collections
 
                 new Doodad(
                     id: DoodadId.PyreCargo,
-                    displayName: nameof(DoodadId.PyreCargo).CamelCaseToWords(),
+                    displayName: "Cargo",
                     description: "The cargo which is attached to Pyre leaves a path of flames when moved, which " +
                                  "stay until the start of the next Pyre's action or until death.",
                     canBeAttacked: true,
@@ -32,7 +32,7 @@ namespace LowAgeData.Collections
 
                 new Doodad(
                     id: DoodadId.PyreFlames,
-                    displayName: nameof(DoodadId.PyreFlames).CamelCaseToWords(),
+                    displayName: "Flames",
                     description: "Any unit which starts its turn or moves onto the flames receives 5 Melee Damage.",
                     onCollisionEffect: EffectId.Pyre.WallOfFlamesDamage,
                     collisionFilters: new List<IFilterItem>
@@ -43,7 +43,7 @@ namespace LowAgeData.Collections
 
                 new Doodad(
                     id: DoodadId.CannonHeatUpDangerZone,
-                    displayName: nameof(DoodadId.CannonHeatUpDangerZone).CamelCaseToWords(),
+                    displayName: "Heat Up Danger Zone",
                     description:
                     "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's " +
                     "owner has vision of this tile.",
@@ -53,7 +53,7 @@ namespace LowAgeData.Collections
 
                 new Doodad(
                     id: DoodadId.RadarResonatingSweep,
-                    displayName: nameof(DoodadId.RadarResonatingSweep).CamelCaseToWords(),
+                    displayName: "Resonating Sweep",
                     description:
                     "These tiles are revealed for Radar's owner until the start of the next planning phase.",
                     size: 3,
@@ -61,13 +61,13 @@ namespace LowAgeData.Collections
 
                 new Doodad(
                     id: DoodadId.RadarRedDot,
-                    displayName: nameof(DoodadId.RadarRedDot).CamelCaseToWords(),
+                    displayName: "Red Dot",
                     description: "This red dot shows where enemy unit is currently located inside the fog of war.",
                     size: 1),
 
                 new Doodad(
                     id: DoodadId.VesselFortification,
-                    displayName: nameof(DoodadId.VesselFortification).CamelCaseToWords(),
+                    displayName: "Fortification",
                     description:
                     "Provides +3 Melee Armour and +3 Range Armour to all friendly units until the start of " +
                     "Vessel's action.",
@@ -78,7 +78,7 @@ namespace LowAgeData.Collections
 
                 new Doodad(
                     id: DoodadId.OmenRendition,
-                    displayName: nameof(DoodadId.OmenRendition).CamelCaseToWords(),
+                    displayName: "Rendition",
                     description:
                     "50% of all damage done to this rendition will be done as Pure Damage to the original " +
                     "target.",

@@ -7,13 +7,15 @@ using Area = LowAgeCommon.Area;
 
 /// <summary>
 /// An entity drawn as its <see cref="Patch"/>: the patch's tile look on the tiles the entity covers, connected within
-/// itself. A layer of its own, as a child of the entity's node, so it is shown with the entity, and two patches
-/// overlap. It plays the patch's transitions when it appears, resizes and disappears (see <see cref="PatchChange"/>):
-/// never while a saved game loads, and a running one finishes at once when the next change comes.
+/// itself. A layer of its own, in a <see cref="CanvasGroup"/> under the entity's node, so it is shown with the entity,
+/// and two patches overlap. It plays the patch's transitions when it appears, resizes and disappears (see
+/// <see cref="PatchChange"/>): never while a saved game loads, and a running one finishes at once when the next change
+/// comes. Its group draws it as one image, so an outline can run around the patch's own shape, as around a sprite.
 /// </summary>
 public partial class EntityPatch : TileMapLayer
 {
     private const string ShaderPath = @"res://app/shared/shaders/PatchTransition.gdshader";
+    private const string OutlineShaderPath = @"res://app/shared/shaders/PatchOutline.gdshader";
 
     private MapTiles _tiles = null!;
     private Patch _look = null!;
@@ -22,6 +24,8 @@ public partial class EntityPatch : TileMapLayer
     private Vector2 _position;
     private Tween? _tween;
     private Action? _finish;
+    private CanvasGroup _group = null!;
+    private ShaderMaterial? _outline;
 
     /// <param name="loadingSavedGame">Whether a saved game is loading (its states are shown at once).</param>
     public static EntityPatch InstantiateAsChild(Patch patch, Node2D entityNode, Func<bool> loadingSavedGame)
@@ -33,9 +37,11 @@ public partial class EntityPatch : TileMapLayer
             TileSet = MapTileSet.Instance.TileSet,
             _tiles = MapTileSet.Instance.Of(patch),
             _look = patch,
-            _loadingSavedGame = loadingSavedGame
+            _loadingSavedGame = loadingSavedGame,
+            _group = new CanvasGroup()
         };
-        entityNode.AddChild(instance);
+        entityNode.AddChild(instance._group);
+        instance._group.AddChild(instance);
         return instance;
     }
 
@@ -59,6 +65,24 @@ public partial class EntityPatch : TileMapLayer
         Play(transition, change, () => Draw(area));
     }
 
+    /// <summary>Outlines the patch in the colour (pulsing, like a hovered entity's outline), or not (none).</summary>
+    public void SetOutline(Color? colour)
+    {
+        if (colour is not { } shown)
+        {
+            _group.Material = null;
+            _outline = null;
+            return;
+        }
+
+        _outline ??= new ShaderMaterial { Shader = CachedResources.Load<Shader>(OutlineShaderPath) };
+        _outline.SetShaderParameter("outline_color", shown);
+        UpdateOutlineWidth();
+        _group.Material = _outline;
+    }
+
+    public override void _Process(double delta) => UpdateOutlineWidth();
+
     /// <summary>
     /// The entity is gone: the patch moves to the keeper (where it is) to disappear, then goes. At once when it isn't
     /// shown.
@@ -66,16 +90,21 @@ public partial class EntityPatch : TileMapLayer
     public void Disappear(Node keeper)
     {
         FinishTransition();
+        SetOutline(null);
         if (_shown is not { } shown || IsVisibleInTree() is false)
         {
-            QueueFree();
+            _group.QueueFree();
             return;
         }
 
-        Reparent(keeper);
+        _group.Reparent(keeper);
         _position = Position;
-        Play(_look.Disappear, new PatchChange(shown, null), QueueFree);
+        Play(_look.Disappear, new PatchChange(shown, null), _group.QueueFree);
     }
+
+    /// <summary>The group's shader works in screen pixels: the outline keeps the entities' thickness at any zoom.</summary>
+    private void UpdateOutlineWidth()
+        => _outline?.SetShaderParameter("pixel_scale", GetViewport().GetCanvasTransform().Scale.X);
 
     private void Play(Transition? transition, PatchChange change, Action end)
     {

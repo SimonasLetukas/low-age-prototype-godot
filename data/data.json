@@ -4084,7 +4084,7 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": false,
         "onlyOneCanExist": true,
-        "displayName": "Shaman Wondrous Goo",
+        "displayName": "Wondrous Goo",
         "description": "Any unit in or passing through this area is contaminated: has its Vision and attack Distance reduced by 4 (up to a minimum) until the end of its next action and receives 3 Pure Damage at the start of it."
       },
       {
@@ -4098,7 +4098,7 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": false,
         "onlyOneCanExist": true,
-        "displayName": "Pyre Cargo",
+        "displayName": "Cargo",
         "description": "The cargo which is attached to Pyre leaves a path of flames when moved, which stay until the start of the next Pyre's action or until death."
       },
       {
@@ -4117,7 +4117,7 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": false,
         "onlyOneCanExist": true,
-        "displayName": "Pyre Flames",
+        "displayName": "Flames",
         "description": "Any unit which starts its turn or moves onto the flames receives 5 Melee Damage."
       },
       {
@@ -4131,7 +4131,7 @@
         "statsCopiedFromSource": true,
         "alliesCanStack": true,
         "onlyOneCanExist": false,
-        "displayName": "Cannon Heat Up Danger Zone",
+        "displayName": "Heat Up Danger Zone",
         "description": "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's owner has vision of this tile."
       },
       {
@@ -4145,7 +4145,7 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": true,
         "onlyOneCanExist": false,
-        "displayName": "Radar Resonating Sweep",
+        "displayName": "Resonating Sweep",
         "description": "These tiles are revealed for Radar's owner until the start of the next planning phase."
       },
       {
@@ -4159,7 +4159,7 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": false,
         "onlyOneCanExist": false,
-        "displayName": "Radar Red Dot",
+        "displayName": "Red Dot",
         "description": "This red dot shows where enemy unit is currently located inside the fog of war."
       },
       {
@@ -4173,7 +4173,7 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": true,
         "onlyOneCanExist": false,
-        "displayName": "Vessel Fortification",
+        "displayName": "Fortification",
         "description": "Provides +3 Melee Armour and +3 Range Armour to all friendly units until the start of Vessel's action."
       },
       {
@@ -4187,7 +4187,7 @@
         "statsCopiedFromSource": true,
         "alliesCanStack": false,
         "onlyOneCanExist": false,
-        "displayName": "Omen Rendition",
+        "displayName": "Rendition",
         "description": "50% of all damage done to this rendition will be done as Pure Damage to the original target."
       }
     ]

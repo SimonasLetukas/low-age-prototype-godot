@@ -78,6 +78,7 @@ public partial class InfoDisplay : MarginContainer
     private AttackTypeBox _rightSideRangedAttack = null!;
     private Control _abilityDescription = null!;
     private Text _abilityText = null!;
+    private string _valueDescription = string.Empty;
     private ActorAttributes _actorAttributes = null!;
     private PlayerAttributes _playerAttributes = null!;
 
@@ -178,6 +179,10 @@ public partial class InfoDisplay : MarginContainer
             case View.Ability:
                 Reset();
                 ShowAbility();
+                break;
+            case View.Description:
+                Reset();
+                ShowDescription();
                 break;
         }
         
@@ -299,6 +304,8 @@ public partial class InfoDisplay : MarginContainer
         _valueAbilityCooldown = cooldown;
     }
     
+    public void SetDescription(string text) => _valueDescription = text;
+
     public void ResetAttacks()
     {
         _hasMeleeAttack = false;
@@ -465,6 +472,13 @@ public partial class InfoDisplay : MarginContainer
         
         _rightSideMeleeAttack.SetSelected(false);
         _rightSideRangedAttack.SetSelected(false);
+    }
+
+    private void ShowDescription()
+    {
+        _abilityText.Text = _valueDescription;
+        _abilityText.ResetSize();
+        _abilityDescription.Visible = true;
     }
 
     private void OnMeleeClicked()

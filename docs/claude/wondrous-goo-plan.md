@@ -1,10 +1,6 @@
 # Plan: Shaman's Wondrous Goo (`AbilityId.Shaman.WondrousGoo`), the first doodad
 
-Status: **steps 1 to 4 done (2026-12-18), "Planned abilities" and step 5 done (2026-12-22); next is step 6
-(inspecting doodads).** Decisions taken with
-the user (2026-12-17). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The goo's look
-is data on the visual data set (data-pipeline.md, "Visual data"), which has every kind the goo needs: patches,
-transitions, marks and previews.
+Status: **steps 1 to 6 and "Planned abilities" done (2026-12-22); next is step 7 (clean-up).**
 
 ## Goal
 
@@ -69,7 +65,9 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
    {actorNames}`, so doodads are in the tile's list of what stands on it, without blocking pathfinding (a doodad may
    block it later, e.g. Pyre's cargo). Doodads are hoverable (outlined) and selectable; selected, they show their
    description, behaviours and preview (if any). Actors come first where their visuals and a doodad's overlap, and the
-   focus selection key prefers the (low ground) actors on the tile.
+   focus selection key prefers the (low ground) actors on the tile. Doodads are named without the actor they come
+   from ("Wondrous Goo", not "Shaman Wondrous Goo"). In the panel, the tile's name keeps its own field and the next
+   line lists the doodads, then the actors.
 13. **The contamination is an overlay of goo drips on the unit** (2026-12-22), with a light green tint kept for its
    flavour.
 
@@ -286,11 +284,17 @@ Done as designed (gameplay-systems.md "Decided", architecture.md "Turn and phase
    *Verify in game:* on both clients, a goo aimed (its preview), landing, spreading as the planning
    phase opens (units it reaches marked at that moment), seen through the fog of war like a unit, draining away at the
    end of the next action phase, and two overlapping goos; once at each animation speed setting.
-6. **Inspecting doodads** (engine, decision 12): doodads in the tile's list of what stands on it for the views (the
-   rules keep them apart: they block no moving, standing, placing or targeting, design 2), the hover panel's format,
-   hovering (outline) and selecting a doodad with actors first, the entity panel for a doodad (description, behaviours),
-   and a behaviour's preview while its doodad is selected (data-pipeline.md, "Previews": previews of behaviours come
-   back here). *Verify in game:* hovering and selecting a goo, and a unit standing in one.
+6. **Done. Inspecting doodads** (engine, decision 12). The views' list of what is on a tile
+   (`Tiles.TileInstance.GetEntities`: its doodads, then its occupants) feeds the focused-tile notification; the rules
+   keep doodads apart (design 2). Hovering: the top actor by its sprite (`Entities.GetTopEntity` skips doodads), else
+   the tile's last occupant, else its last doodad (the focus selection key skips the sprites, so the tile's actors
+   come first); never a doodad while an attack or ability is aimed (players never target one). A patch is drawn in a
+   `CanvasGroup`, so a hovered or selected doodad gets an outline around its own shape (`PatchOutline.gdshader`,
+   whose colour and pulse it shares with the entity shader through `Outline.gdshaderinc`). Selected, the entity panel
+   shows its name, description (`View.Description`) and behaviours; a behaviour's visual may have a `Preview`, shown
+   on its entity while the entity is selected (the goo's wait: where it will spread). Doodads' names lost their
+   actor's.
+   *Verify in game:* hovering and selecting a goo, and a unit standing in one.
 7. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (gameplay-systems.md:
    doodads, `CreateEntity`, collision effects, `SizeModification`, `EntityStartedAction`, stat minimums and the goo's
    decided rules; architecture.md: doodads on the map, ids from the shared random, synchronous collisions and the
