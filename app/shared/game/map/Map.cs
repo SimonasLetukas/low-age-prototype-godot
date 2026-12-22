@@ -27,8 +27,8 @@ public partial class Map : Node2D, ITurnQueries
 		
 		_turnFlow.WhenPhaseStarted += OnWhenPhaseStarted;
 		_turnFlow.WhenPhaseEnded += OnWhenPhaseEnded;
-		_turnFlow.WhenActionStarted += OnCoreWhenActionStarted;
-		_turnFlow.WhenActionEnded += OnCoreWhenActionEnded;
+		_turnFlow.WhenPlayedActionStarted += OnCoreWhenActionStarted;
+		_turnFlow.WhenPlayedActionEnded += OnCoreWhenActionEnded;
 		
 		base._Ready();
 	}
@@ -37,8 +37,8 @@ public partial class Map : Node2D, ITurnQueries
 	{
 		_turnFlow.WhenPhaseStarted -= OnWhenPhaseStarted;
 		_turnFlow.WhenPhaseEnded -= OnWhenPhaseEnded;
-		_turnFlow.WhenActionStarted -= OnCoreWhenActionStarted;
-		_turnFlow.WhenActionEnded -= OnCoreWhenActionEnded;
+		_turnFlow.WhenPlayedActionStarted -= OnCoreWhenActionStarted;
+		_turnFlow.WhenPlayedActionEnded -= OnCoreWhenActionEnded;
 
 		base._ExitTree();
 	}

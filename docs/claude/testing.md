@@ -43,7 +43,9 @@ and structures with neutral defaults (a test states the values it relies on), an
 players; see `ResourceLedgerTests` or `GameApplyTests` for the style. Only `RealContentTests` reads `data/data.json`
 (located via the test's source path because the test output is outside the repository), to check that the real
 content loads, its references exist and every definition creates its core object, and `RealVisualsTests`, to check that
-the real visuals (`data/visual.json`) fit it and their images exist. Server-side rules are only
+the real visuals (`data/visual.json`) fit it and their images exist. `RecordedSavesTests` replays the smoke test's
+saves headlessly with the real content (from the first player's view): a save from before an event type existed must
+still replay to its end. Server-side rules are only
 covered here (the save replay runs the client path): e.g. `TurnCoordinatorTests` for the server's phase coordination.
 
 ```powershell

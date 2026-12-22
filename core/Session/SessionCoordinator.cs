@@ -115,6 +115,12 @@ public sealed class SessionCoordinator
             case ActionEndResolvedEvent actionEndResolved:
                 Turns.HandleEvent(actionEndResolved);
                 return true;
+            case PlannedActionsEndedEvent plannedActionsEnded:
+                Turns.HandleEvent(plannedActionsEnded);
+                return true;
+            case ActionPhaseStartedEvent actionPhaseStarted:
+                Turns.HandleEvent(actionPhaseStarted);
+                return true;
             default:
                 return false;
         }

@@ -32,7 +32,7 @@ public partial class TurnPanel : Control
 		_turnFlow = this.GetGameContext().TurnFlow;
 		_localPlayer = this.GetGameContext().Game.LocalPlayer!;
 		_turnFlow.WhenPhaseStarted += OnWhenPhaseStarted;
-		_turnFlow.WhenActionStarted += OnCoreWhenActionStarted;
+		_turnFlow.WhenPlayedActionStarted += OnCoreWhenActionStarted;
 	}
 
 	private void OnActionStarted(ActorNode actor) => SetTurnButtonDisable(_localPlayer.CanEndTurn().IsValid is false);
@@ -41,7 +41,7 @@ public partial class TurnPanel : Control
 	{
 		_nextTurnButton.Clicked -= OnNextTurnButtonClicked;
 		_turnFlow.WhenPhaseStarted -= OnWhenPhaseStarted;
-		_turnFlow.WhenActionStarted -= OnCoreWhenActionStarted;
+		_turnFlow.WhenPlayedActionStarted -= OnCoreWhenActionStarted;
 		
 		base._ExitTree();
 	}

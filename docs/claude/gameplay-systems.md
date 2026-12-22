@@ -206,7 +206,13 @@ Decided (by the user):
 - Starting entities grow around their start area and may reach past it.
 - Two players' starting entities claiming the same tiles are both cancelled, like any conflicting candidates; real
   maps keep start areas apart.
-- An actor working on an action-taking planning ability sits out that turn's action phase (as designed).
+- An actor working on an action-taking planning ability sits out that turn's action phase (as designed): that ability
+  is its action of the turn (a **planned action**, `Ability.IsPlannedAction`). The action starts right before the
+  actor's first such execution of the turn (after the planning phase ended, in the order the server relays them), so
+  "at the start of its action" effects happen then (a muddied or contaminated builder is hurt when its build goes on);
+  an actor that dies of that start doesn't execute the ability. All planned actions end together, before the action
+  phase starts: durations counted in actions run out, passives triggering on actions trigger, doodads affect who stands
+  on them, as after any action. So a debuff counted in actions doesn't get stuck on an actor that plans every turn.
 - Melee needs a path to its target, also for a distance over 1 (through what its team can pass); only ranged attacks
   ignore paths. A unit on high ground without a path down can't melee the low ground next to it
   (architecture.md, "Movement and occupation").

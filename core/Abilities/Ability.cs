@@ -20,6 +20,15 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     /// <summary>The game's services the ability uses; set when it is added.</summary>
     public AbilityServices Services { get; internal set; } = null!;
 
+    /// <summary>Whether using it takes its owner's action (an ability without an action of its own: no).</summary>
+    public virtual bool CasterConsumesAction => false;
+
+    /// <summary>
+    /// Whether executing it is its owner's action of the turn: a planning-phase ability that takes the owner's action,
+    /// executed between the planning and the action phase (decided alike on every peer, from its blueprint).
+    /// </summary>
+    public bool IsPlannedAction => CasterConsumesAction && Blueprint.TurnPhase.Equals(TurnPhase.Planning);
+
     /// <summary>
     /// The core ability for a blueprint (types whose rules are not core yet get the base ability).
     /// </summary>
