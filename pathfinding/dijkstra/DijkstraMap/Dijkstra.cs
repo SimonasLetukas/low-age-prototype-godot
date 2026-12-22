@@ -290,28 +290,48 @@ namespace DijkstraMap
                 }
 
                 var point1Cost = this.GetCostAtPoint(point1);
-                var point1Terrain = this.GetTerrainForPoint(point1);
-                var weightOfPoint1 = point1Terrain.Equals(Terrain.Default)
-                    ? Weight.One
-                    : terrainWeights.GetValueOrDefault(point1Terrain, Weight.Infinite);
 
-                foreach (var kvp in GetConnections(point1, inputDirection.Value) ?? new Dictionary<PointId, Weight>())
+                foreach (var (point2, stepCost) in GetSteps(point1, inputDirection.Value, terrainWeights))
                 {
-                    var point2 = kvp.Key;
-                    var dirCost = kvp.Value;
-
-                    var cost = new Cost(point1Cost.Value + dirCost.Halved *
-                        (weightOfPoint1.Value +
-                         terrainWeights.GetValueOrDefault(this.GetTerrainForPoint(point2), Weight.One).Value));
+                    var cost = new Cost(point1Cost.Value + stepCost.Value);
 
                     if (cost.Value < this.GetCostAtPoint(point2).Value
-                        && cost.Value <= maximumCost.Value.Value
-                        && !DisabledPoints.Contains(point2))
+                        && cost.Value <= maximumCost.Value.Value)
                     {
                         openQueue.EnqueueOrUpdate(point2, cost.Value);
                         ComputedInfo[point2] = new PointComputedInfo(cost, point1);
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// The steps from the point along its connections (disabled points left out) and what each costs: the same
+        /// costs <c>Recalculate</c> adds up from an origin, so a search of its own (e.g. over more than the point)
+        /// gets the same costs.
+        /// </summary>
+        /// <param name="from">The point the steps leave.</param>
+        /// <param name="terrainWeights">Weights of the terrain types, as for <c>Recalculate</c>.</param>
+        public IEnumerable<(PointId To, Cost Cost)> GetStepsFrom(PointId from, Dictionary<int, float> terrainWeights)
+            => GetSteps(from, InputDirection.InputIsOrigin,
+                terrainWeights.ToDictionary(kvp => new Terrain(kvp.Key), kvp => new Weight(kvp.Value)));
+
+        private IEnumerable<(PointId, Cost)> GetSteps(PointId point1, InputDirection inputDirection,
+            Dictionary<Terrain, Weight> terrainWeights)
+        {
+            var point1Terrain = this.GetTerrainForPoint(point1);
+            var weightOfPoint1 = point1Terrain.Equals(Terrain.Default)
+                ? Weight.One
+                : terrainWeights.GetValueOrDefault(point1Terrain, Weight.Infinite);
+
+            foreach (var (point2, dirCost) in GetConnections(point1, inputDirection) ?? new Dictionary<PointId, Weight>())
+            {
+                if (DisabledPoints.Contains(point2))
+                    continue;
+
+                yield return (point2, new Cost(dirCost.Halved *
+                    (weightOfPoint1.Value +
+                     terrainWeights.GetValueOrDefault(this.GetTerrainForPoint(point2), Weight.One).Value)));
             }
         }
 

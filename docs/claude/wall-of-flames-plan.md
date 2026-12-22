@@ -1,6 +1,6 @@
 # Plan: Pyre's Wall of Flames (`AbilityId.Pyre.WallOfFlames`): the cargo and its flames
 
-Status: **decided (the user, 2026-12-22); next is step 1. Nothing is implemented.**
+Status: **decided (the user, 2026-12-22); step 1 in review (pathfinding followers), next is step 2.**
 
 ## Goal
 
@@ -234,6 +234,14 @@ look (visual data). Not implemented, with no content in play needing it: tethere
 
 1. **Pathfinding: followers** (`pathfinding/` only). Design 1's library part (the search over pairs, the follower's
    moves along a path) and its tests. *Verify:* both pathfinding test projects; the game doesn't use followers yet.
+   *Done:* `Follower(Id, SourceId, Point, Size, Leash)` with its follow (`Follower.Follow`: with a leash of 0, or
+   wherever even the point the source left is out of the leash, the follower moves onto the source's new point);
+   `GetAvailablePoints` and `FindPath` take an optional follower and search the pairs (`FollowerSearch`; the last one
+   is kept like the plain search, a temporary one isn't); `GetFollowerPoints(path, sourceSize, follower, …)` gives the
+   follower's point at each point of a path; `CanStandOn` also takes several entities to ignore (the source standing
+   on its follower). The steps' costs come from the Dijkstra (`Dijkstra.GetStepsFrom`, which `Recalculate` uses
+   too), so both searches cost the same. Tests: `PathfindingPipelineTests`, region "11. Followers" (grids for the
+   user's sheet); `GettersTests.GetStepsFrom_…`.
 2. **Doodad levels, occupying doodads and the tether's following** (core, runner, engine plumbing). Designs 2 and 3
    (the chain through created entities included), design 1's core part, point effects given an entity (design 5).
    Gameplay test blueprint: a hauler, a unit whose passive creates a cart on its tile at birth (an occupying doodad

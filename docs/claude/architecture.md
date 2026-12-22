@@ -203,6 +203,16 @@ nothing from high ground without a path down (and nothing up there from below), 
 nothing past a structure or an enemy (the user, 2026-12-16; a closed ascendable connects only its allies). Ranged
 attacks ignore paths.
 
+Followers: an entity may drag a `Follower` (an id, its point, size and leash). For each step of its source the follower
+stays while within its leash of the source, otherwise it moves onto the point the source left (onto the source's new
+point if even that is out of the leash, e.g. a leash of 0), whatever connects the points: up or down high ground, also
+when cut off (the user, 2026-12-22). Where the follower ends depends on the whole path, so `GetAvailablePoints` and
+`FindPath` given a follower search pairs (the source's point, the follower's point) at the source's own costs
+(`Dijkstra.GetStepsFrom`, the costs `Recalculate` adds up): a point is offered when some path within range leaves the
+follower where it can stand (`CanStandOn` ignoring both; it may share the source's point), and `FindPath` returns the
+cheapest such path, not necessarily the shortest. `GetFollowerPoints` gives the follower's point along a path, the one
+place the follow is computed.
+
 Climbing: the graphs are also per `LowHighGroundConnector` (`Configuration.SupportedConnectors`, every up × down
 combination in the content: `MovementRules.ClimbingConnectors`; an extra cost for climbing straight up to high ground
 and one for climbing down, `int.MaxValue` = not allowed; `Default` allows neither). In every connector's graphs a high

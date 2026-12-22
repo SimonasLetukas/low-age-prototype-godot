@@ -664,7 +664,21 @@ internal class Graph
         return points;
     }
 
-    public IEnumerable<Point> GetShortestPathFromPoint(int pointId, 
+    /// <summary>
+    /// The steps from the point and what each costs, the same costs <see cref="Recalculate(int, float,
+    /// LowHighGroundConnector, Team, PathfindingSize)"/> adds up (infinite where it can't be taken).
+    /// </summary>
+    public IEnumerable<(Point To, float Cost)> GetSteps(Point from, LowHighGroundConnector connector, Team team,
+        PathfindingSize size)
+        => DijkstraMapBySizeByTeamByConnector[connector][team][size]
+            .GetStepsFrom(from.Id, Config.TerrainWeights)
+            .Select(step => (GetPoint(step.To.Value, connector, team, size), step.Cost.Value));
+
+    public bool TryGetPoint(int id, LowHighGroundConnector connector, Team team, PathfindingSize size,
+        out Point point)
+        => PointByIdBySizeByTeamByConnector[connector][team][size].TryGetValue(id, out point!);
+
+    public IEnumerable<Point> GetShortestPathFromPoint(int pointId,
         LowHighGroundConnector connector, Team team, PathfindingSize size)
     {
         var pointIds = DijkstraMapBySizeByTeamByConnector[connector][team][size]

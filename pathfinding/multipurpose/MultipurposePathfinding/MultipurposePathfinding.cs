@@ -95,9 +95,12 @@ namespace MultipurposePathfinding
         /// <param name="team">Which team is pathfinding.</param>
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <param name="temporary">If true, the calculation will not be cached. False by default.</param>
+        /// <param name="follower">What the entity drags along, if anything: then only the points where some path
+        /// within range leaves the follower where it can stand (see <see cref="Follower"/>).</param>
         /// <returns>All points available for pathfinding.</returns>
         IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
-            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false);
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false, 
+            Follower? follower = null);
 
         /// <summary>
         /// Clears the cached calculation that was done during <see cref="GetAvailablePoints"/>.
@@ -112,9 +115,26 @@ namespace MultipurposePathfinding
         /// to low-ground.</param>
         /// <param name="team">Which team is pathfinding.</param>
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
+        /// <param name="follower">What the entity drags along, as given to <see cref="GetAvailablePoints"/>: then the
+        /// cheapest path that leaves the follower where it can stand (not necessarily the shortest path to the
+        /// point), or none.</param>
         /// <returns>Points along the shortest path.</returns>
         IEnumerable<Point> FindPath(Point to, LowHighGroundConnector connector, Team team, 
-            PathfindingSize pathfindingSize);
+            PathfindingSize pathfindingSize, Follower? follower = null);
+
+        /// <summary>
+        /// Returns where the follower is while the entity it follows is at each point of the path (e.g. one
+        /// <see cref="FindPath"/> returned), by the follow (see <see cref="Follower"/>): the first is where it stands,
+        /// then one point for each step (the same point where it stays). Empty if a point is missing from the
+        /// follower's graph.
+        /// </summary>
+        /// <param name="path">The points the entity it follows moves along, from where it stands.</param>
+        /// <param name="sourceSize">What is the MxM size of the entity it follows.</param>
+        /// <param name="follower">The follower, where it stands before the move.</param>
+        /// <param name="connector">The connector of the follower's points.</param>
+        /// <param name="team">Which team the follower is in.</param>
+        IList<Point> GetFollowerPoints(IList<Point> path, PathfindingSize sourceSize, Follower follower, 
+            LowHighGroundConnector connector, Team team);
 
         /// <summary>
         /// Returns true if an entity of the team and size can stand on the point (e.g. one of
@@ -132,6 +152,13 @@ namespace MultipurposePathfinding
         /// </param>
         bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, 
             Guid? standingEntityId = null);
+
+        /// <summary>
+        /// <see cref="CanStandOn(Point, LowHighGroundConnector, Team, PathfindingSize, Guid?)"/>, where none of the
+        /// given entities keeps it from standing (e.g. the entity itself and its <see cref="Follower"/>).
+        /// </summary>
+        bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, 
+            IReadOnlyCollection<Guid> ignoredEntityIds);
 
         /// <summary>
         /// Returns the points an entity of the team and size standing on the point reaches within the distance (e.g.
@@ -432,8 +459,13 @@ namespace MultipurposePathfinding
         private Team _previousTeam = 1;
         private PathfindingSize _previousSize = 1;
 
-        public void ClearCache() => SetCache(Vector2Int.Max, -1.0f, false, 
-            LowHighGroundConnector.Default, 1, 1);
+        private FollowerSearch? _followerSearch;
+
+        public void ClearCache()
+        {
+            SetCache(Vector2Int.Max, -1.0f, false, LowHighGroundConnector.Default, 1, 1);
+            _followerSearch = null;
+        }
 
         private bool IsCached(Vector2Int position, float range, bool lookingFromHighGround, 
             LowHighGroundConnector connector, Team team, PathfindingSize size)
@@ -464,16 +496,19 @@ namespace MultipurposePathfinding
             => Graph.GetPoint(pointId, connector, team, pathfindingSize);
 
         public IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
-            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false)
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false, 
+            Follower? follower = null)
         {
-            if (pathfindingSize > Config.MaxSizeForPathfinding)
-                throw new ArgumentException($"{nameof(Pathfinding)}." +
-                                            $"{nameof(GetAvailablePoints)}: argument " +
-                                            $"{nameof(pathfindingSize)} '{pathfindingSize}' exceeded maximum " +
-                                            $"value of '{Config.MaxSizeForPathfinding}'.");
+            ThrowIfAboveMaximum(pathfindingSize, nameof(pathfindingSize));
+            if (follower is not null)
+                ThrowIfAboveMaximum(follower.Size, nameof(follower));
 
             if (Graph.IsSupported(connector, team, pathfindingSize) is false)
                 return [];
+
+            if (follower is not null)
+                return GetAvailablePointsWithFollower(from, range, lookingFromHighGround, connector, team, 
+                    pathfindingSize, temporary, follower);
 
             if (IsCached(from, range, lookingFromHighGround, connector, team, pathfindingSize) is false)
             {
@@ -498,12 +533,49 @@ namespace MultipurposePathfinding
             return availablePositions;
         }
 
+        private void ThrowIfAboveMaximum(PathfindingSize size, string argument)
+        {
+            if (size > Config.MaxSizeForPathfinding)
+                throw new ArgumentException($"{nameof(Pathfinding)}." +
+                                            $"{nameof(GetAvailablePoints)}: argument " +
+                                            $"{argument} size '{size}' exceeded maximum " +
+                                            $"value of '{Config.MaxSizeForPathfinding}'.");
+        }
+
+        private IEnumerable<Point> GetAvailablePointsWithFollower(Vector2Int from, float range, 
+            bool lookingFromHighGround, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, 
+            bool temporary, Follower follower)
+        {
+            if (Graph.IsSupported(connector, team, follower.Size) is false
+                || Graph.TryGetPointId(from, connector, team, pathfindingSize, out var fromId, 
+                    lookingFromHighGround) is false)
+                return [];
+
+            var fromPoint = Graph.GetPoint(fromId, connector, team, pathfindingSize);
+            if (_followerSearch is not null 
+                && _followerSearch.IsFor(fromPoint, range, connector, team, pathfindingSize, follower))
+                return _followerSearch.Available.ToList();
+
+            var search = FollowerSearch.Run(Graph, fromPoint, range, connector, team, pathfindingSize, follower,
+                point => CanStandOn(point, connector, team, follower.Size, [follower.Id, follower.SourceId]));
+            if (temporary is false)
+                _followerSearch = search;
+
+            return search.Available.ToList();
+        }
+
         public IEnumerable<Point> FindPath(Point to, 
-            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize)
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, Follower? follower = null)
         {
             if (to.Position.IsInBoundsOf(Config.MapSize) is false
                 || Graph.IsSupported(connector, team, pathfindingSize) is false)
                 return [];
+
+            if (follower is not null)
+                return _followerSearch is not null 
+                       && _followerSearch.IsFor(connector, team, pathfindingSize, follower)
+                    ? _followerSearch.FindPath(to)
+                    : [];
 
             var points = Graph.GetShortestPathFromPoint(to.Id, connector, team, pathfindingSize);
 
@@ -514,8 +586,19 @@ namespace MultipurposePathfinding
             return path;
         }
 
+        public IList<Point> GetFollowerPoints(IList<Point> path, PathfindingSize sourceSize, Follower follower, 
+            LowHighGroundConnector connector, Team team)
+            => Graph.IsSupported(connector, team, follower.Size)
+                ? FollowerSearch.GetFollowerPoints(Graph, path, sourceSize, follower, connector, team) ?? []
+                : [];
+
         public bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, 
             PathfindingSize pathfindingSize, Guid? standingEntityId = null)
+            => CanStandOn(point, connector, team, pathfindingSize, 
+                standingEntityId is { } id ? [id] : Array.Empty<Guid>());
+
+        public bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, 
+            PathfindingSize pathfindingSize, IReadOnlyCollection<Guid> ignoredEntityIds)
         {
             if (Graph.IsSupported(connector, team, pathfindingSize) is false)
                 return false;
@@ -529,7 +612,7 @@ namespace MultipurposePathfinding
                 .ToList();
 
             return GetEntitiesIntersectingWith(point.Position, upperBounds)
-                .Where(entity => entity.Id.Equals(standingEntityId) is false)
+                .Where(entity => ignoredEntityIds.Contains(entity.Id) is false)
                 .All(entity => footprint
                     .Where(footprintPoint => footprintPoint.Position.IsInBoundsOf(entity.Position, entity.UpperBounds))
                     .Where(footprintPoint => entity.IsOnHighGround is false || footprintPoint.IsHighGround)
