@@ -16,6 +16,7 @@ namespace LowAgeRunner;
 /// attack action;</item>
 /// <item>an ability is queued, then executed or requeued, never dropped without a reason (its owner, the entity it
 /// builds or targets gone, or its player cancelling it);</item>
+/// <item>an executed ability that creates a doodad puts it on its tile on every peer;</item>
 /// <item>a placement becomes a candidate where it stood, then is placed there on every peer when the planning phase
 /// ends, or cancelled for a conflict;</item>
 /// <item>cancelling a candidate refunds what placing it paid and the builder's action; stopping a build empties the
@@ -39,6 +40,9 @@ public sealed class CommandContracts
     private readonly HashSet<Guid> _cancelledCandidates = [];
     private readonly Dictionary<Peer, Dictionary<IActiveAbilityFocus, TrackedFocus>> _foci = [];
 
+    /// <summary>How much of the session's log was searched for executions.</summary>
+    private int _executionsChecked;
+
     /// <summary>
     /// What the commanding peer looked like right before the command (commands are given one at a time).
     /// </summary>
@@ -58,6 +62,7 @@ public sealed class CommandContracts
     public CommandContracts(Session session, IReadOnlyList<AiController> controllers)
     {
         _session = session;
+        _executionsChecked = session.Log.Count;
         foreach (var (peer, controller) in session.Peers.Zip(controllers))
         {
             _damage[peer] = [];
@@ -67,7 +72,7 @@ public sealed class CommandContracts
             controller.Bot.Issued += (command, result) => Issued(peer, command, result);
             peer.Game.Entities.RawDamageDone += (target, source, _, _) =>
                 _damage[peer].Add((target.InstanceId, source.InstanceId));
-            peer.Game.Entities.UnitMoved += (unit, spent) => _moves[peer].Add((unit.InstanceId, spent));
+            peer.Game.Entities.UnitMoved += (unit, spent, _) => _moves[peer].Add((unit.InstanceId, spent));
             peer.EventApplied += (applying, gameEvent, _) =>
             {
                 if (gameEvent is PlanningPhaseEndedResponseEvent ended)
@@ -97,6 +102,7 @@ public sealed class CommandContracts
         }
 
         _pending.Clear();
+        CheckCreatedDoodads();
         TrackFoci();
     }
 
@@ -241,6 +247,41 @@ public sealed class CommandContracts
                 $"{owner.InstanceId}/{ability.Blueprint.Id}/queued",
                 $"{command.Kind} with {ability.Blueprint.Id} was accepted, but it has nothing queued and didn't " +
                 "execute"));
+    }
+
+    /// <summary>The executions aimed at a tile since the last time: the doodad each creates is there.</summary>
+    private void CheckCreatedDoodads()
+    {
+        foreach (var execution in _session.Log.Skip(_executionsChecked).OfType<AbilityExecutionRequestedEvent>())
+            CheckCreatedDoodad(execution);
+        _executionsChecked = _session.Log.Count;
+    }
+
+    private void CheckCreatedDoodad(AbilityExecutionRequestedEvent execution)
+    {
+        var content = _session.Peers[0].Game.Content;
+        if (execution.Focus is not TargetFocus { TargetTile: { } tile }
+            || content.Abilities.OfType<Data.Target>()
+                .FirstOrDefault(ability => ability.Id.Equals(execution.AbilityId)) is not { } target)
+            return;
+
+        var doodadId = content.Effects.OfType<Data.CreateEntity>()
+            .Where(effect => target.Effects.Contains(effect.Id))
+            .Select(effect => effect.EntityToCreate)
+            .FirstOrDefault(id => content.Entities.Doodads.Any(doodad => doodad.Id.Equals(id)));
+        if (doodadId is null)
+            return;
+
+        Count("created doodads are on their tile on every peer");
+        foreach (var peer in _session.Peers)
+        {
+            if (peer.Game.Map!.Grid.GetTile(tile.Position, false)!.Doodads
+                .Any(doodad => doodad.Blueprint.Id.Equals(doodadId)))
+                continue;
+
+            Found(peer, new BotFinding("Command: a created doodad isn't on its tile", $"{execution.AbilityId}",
+                $"{execution.Id}/doodad", $"it was executed on {tile.Position}, but no {doodadId} is there"));
+        }
     }
 
     /// <summary>

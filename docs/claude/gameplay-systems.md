@@ -28,7 +28,8 @@ others while one of its tiles is visible to them. `DoodadNode` draws its tiles t
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
 - **Collision effect** (`OnCollisionEffect`, a search around the doodad; `CollisionFilters` decide whom it affects), run
   by the core `Collisions` as the search's flags say: `AppliedOnEnter` on those that came onto it (moved, teleported,
-  placed, or the doodad landed or grew on them) and `AppliedOnEveryAction` on everyone there after each action. Other
+  placed, or the doodad landed or grew on them) or passed over it during a move (its tiles at the height of the step;
+  nothing is removed when they leave, there is no `RemovedOnExit` for doodads) and `AppliedOnEveryAction` on everyone there after each action. Other
   flags aren't implemented for doodads. Unlike a passive's search it runs on every peer at once, without a game event.
   What it applied stays when the doodad goes.
 

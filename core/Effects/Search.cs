@@ -16,6 +16,9 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
     public IList<SearchTriggerFlag> TriggerFlags => Blueprint.TriggerFlags;
     public bool UsedForValidator => Blueprint.UsedForValidator;
 
+    /// <summary>The tiles it looked on for its targets; null when it looked at the whole map.</summary>
+    private HashSet<Tile>? _searchedTiles = [];
+
     public Search(Data.Search blueprint, EffectChain history, IList<ITarget> initialTargets,
         Player initiatorPlayer, Entity? initiatorEntity)
         : base(blueprint, history, initialTargets, initiatorPlayer, initiatorEntity)
@@ -44,12 +47,22 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
         return true;
     }
 
+    /// <summary>
+    /// Whether it would have found the entity standing on any of the tiles: they are among the tiles it looked on
+    /// (none when it took its targets from another effect) and its filters accept the entity.
+    /// </summary>
+    public bool WouldFind(Entity entity, IEnumerable<Tile> tiles)
+        => (_searchedTiles is null || tiles.Any(_searchedTiles.Contains)) && Filter([entity]).Count > 0;
+
     protected override IList<IFilterItem> GetFilters() => Blueprint.Filters;
 
     protected override IEnumerable<ITarget> GetInheritedTargets(IList<ITarget> initialTargets, Entity? initiator)
     {
         if (Blueprint.Shape is Data.Map && initialTargets.IsEmpty())
+        {
+            _searchedTiles = null;
             return Context.Entities.All.ToList();
+        }
 
         return initialTargets.Where(t => t is Entity);
     }
@@ -74,7 +87,10 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
         IsometricRotation pointRotation)
     {
         if (Blueprint.Shape is Data.Map)
+        {
+            _searchedTiles = null;
             return Context.Entities.All.ToList();
+        }
 
         var tiles = Context.Tiles;
         var positions = Blueprint.Shape
@@ -93,8 +109,9 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
             _ => []
         };
 
+        _searchedTiles = foundTiles.WhereNotNull().ToHashSet();
         var targetEntities = new HashSet<Entity>();
-        foreach (var tile in foundTiles.WhereNotNull())
+        foreach (var tile in _searchedTiles)
         {
             foreach (var occupant in tile.GetOccupants())
             {

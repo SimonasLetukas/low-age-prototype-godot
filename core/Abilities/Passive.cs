@@ -82,7 +82,7 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     private void OnRegistryEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
         => OnEntityDestroyed(entity);
 
-    private void OnRegistryUnitMoved(Unit unit, float movementSpent) => OnUnitMoved(unit);
+    private void OnRegistryUnitMoved(Unit unit, float movementSpent, IReadOnlyList<Tile> passed) => OnUnitMoved(unit);
 
     private void OnTurnWhenPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
 

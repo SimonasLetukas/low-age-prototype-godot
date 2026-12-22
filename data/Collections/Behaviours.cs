@@ -1300,35 +1300,42 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Shaman.WondrousGooBuff,
                     displayName: nameof(BehaviourId.Shaman.WondrousGooBuff).CamelCaseToWords(),
-                    description: "Unit has its vision and Distance for all attacks reduced by 3 (total minimum of 1) " +
-                                 "and receives 1 Pure Damage at the start of its turn, at which point the effect ends.",
+                    description: "Unit has its Vision and attack Distance reduced by 4 (up to a minimum) " +
+                                 "until the end of its next action and receives 3 Pure Damage at the start of it.",
                     modificationFlags: null,
                     initialModifications: new List<Modification>
                     {
+                        new StatModification(
+                            change: Change.SubtractMax,
+                            amount: 4,
+                            statType: StatType.Vision),
                         new AttackModification(
                             change: Change.SubtractMax,
-                            amount: 3,
+                            amount: 4,
                             attackType: AttackType.Melee,
                             attribute: AttackAttribute.MaxDistance),
                         new AttackModification(
                             change: Change.SubtractMax,
-                            amount: 3,
+                            amount: 4,
                             attackType: AttackType.Ranged,
                             attribute: AttackAttribute.MaxDistance)
                     },
                     initialEffects: null,
                     finalModifications: null,
-                    finalEffects: new List<EffectId>
-                    {
-                        EffectId.Shaman.WondrousGooDamage
-                    },
-                    endsAt: EndsAt.StartOf.Next.Action,
+                    finalEffects: null,
+                    endsAt: EndsAt.EndOf.This.Action,
                     canStack: false,
                     canResetDuration: false,
                     alignment: Alignment.Negative,
-                    triggers: null,
+                    triggers: new List<Trigger>
+                    {
+                        new Trigger(@event: Event.EntityStartedAction)
+                    },
                     removeOnConditionsMet: false,
-                    conditionalEffects: null,
+                    conditionalEffects: new List<EffectId>
+                    {
+                        EffectId.Shaman.WondrousGooDamage
+                    },
                     restoreChangesOnEnd: true),
 
                 new Tether(

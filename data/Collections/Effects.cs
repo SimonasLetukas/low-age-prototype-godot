@@ -1293,6 +1293,13 @@ namespace LowAgeData.Collections
                     initialEntityBehaviours: new List<BehaviourId>
                     {
                         BehaviourId.Shaman.WondrousGooFeatureWait
+                    },
+                    validators: new List<Validator>
+                    {
+                        new Validator(conditions: new List<Condition>
+                        {
+                            new Condition(conditionFlag: ConditionFlag.TargetIsLowGround)
+                        })
                     }),
 
                 new Search(
@@ -1336,7 +1343,7 @@ namespace LowAgeData.Collections
                 new Damage(
                     id: EffectId.Shaman.WondrousGooDamage,
                     damageType: DamageType.Pure,
-                    amount: new Amount(flat: 1)),
+                    amount: new Amount(flat: 3)),
 
                 new CreateEntity(
                     id: EffectId.Pyre.CargoCreateEntity,

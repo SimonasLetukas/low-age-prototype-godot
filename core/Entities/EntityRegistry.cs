@@ -29,8 +29,9 @@ public class EntityRegistry
     /// <summary>An entity of the game was placed on the map.</summary>
     public event Action<Entity> EntityPlaced = delegate { };
 
-    /// <summary>A unit of the game moved (spending the given movement).</summary>
-    public event Action<Unit, float> UnitMoved = delegate { };
+    /// <summary>A unit of the game moved (spending the given movement, over the given tiles: see
+    /// <see cref="Unit.Moved"/>).</summary>
+    public event Action<Unit, float, IReadOnlyList<Tile>> UnitMoved = delegate { };
 
     /// <summary>A doodad of the game covers another area than before (the given one).</summary>
     public event Action<Doodad, LowAgeCommon.Area> DoodadResized = delegate { };
@@ -123,7 +124,8 @@ public class EntityRegistry
 
     private void OnEntityPlaced(Entity entity) => EntityPlaced(entity);
 
-    private void OnUnitMoved(Unit unit, float movementSpent) => UnitMoved(unit, movementSpent);
+    private void OnUnitMoved(Unit unit, float movementSpent, IReadOnlyList<Tile> passed)
+        => UnitMoved(unit, movementSpent, passed);
 
     private void OnDoodadResized(Doodad doodad, LowAgeCommon.Area previous) => DoodadResized(doodad, previous);
 

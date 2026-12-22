@@ -203,7 +203,7 @@ public class GameMap
         view.ShowOccupation(unit, AddOccupation(unit));
         AddVision(unit, null, view);
 
-        unit.CompleteMove(0f);
+        unit.CompleteMove(0f, Grid.GetOccupiedTiles(unit).ToList());
     }
 
     private IEnumerable<Tile> ReservedTiles(Reservation reservation) => IterateVector2Int
@@ -263,7 +263,8 @@ public class GameMap
             .Select(id => Pathfinding.GetPointById(id, unit.Climbing, unit.Player.Team, unit.Size.X))
             .ToList();
 
-        AddVision(unit, Grid.GetDilated(path, unit.Size.X).Select(tile => tile.Position), view);
+        var passed = Grid.GetDilated(path, unit.Size.X).ToList();
+        AddVision(unit, passed.Select(tile => tile.Position), view);
 
         view.HideOccupation(unit, RemoveOccupation(unit));
 
@@ -275,7 +276,7 @@ public class GameMap
 
         view.ShowOccupation(unit, AddOccupation(unit));
 
-        unit.CompleteMove(movementSpent);
+        unit.CompleteMove(movementSpent, passed);
         return movementSpent;
     }
 

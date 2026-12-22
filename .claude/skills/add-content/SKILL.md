@@ -19,6 +19,8 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
   2. Data + new flag/condition/event/filter handling in the core `ValidationHandler` / `TriggerHandler` / `FilterEvaluator` (`core/Logic`) /
      search/effect nodes.
   3. New runtime type (effect/behaviour/ability type listed as "not implemented" in gameplay-systems.md).
+- Whatever the code needs must work for any content of that type, not only for the one being added (CLAUDE.md, rule 6,
+  "No hard-coded solutions").
 - Look at the most similar already-implemented content and mirror it (e.g. `git log --oneline` → `git show --stat` of
   the commit that implemented a similar ability).
 
