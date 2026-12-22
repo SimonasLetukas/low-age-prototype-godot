@@ -131,6 +131,9 @@ Status effects / traits attached to entities. The core creates them (`Behaviour.
 
 Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
 the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).
+Decided rule: a special damage type (current/override/target melee or ranged) is sized with the raw attack damage
+against the target's attributes (no interception, no armour); the resolved total then goes once through each
+interceptor and armour, so a hit uses each interception at most once.
 
 `BehaviourNode` base (view of the core `Behaviour`, which owns the duration, the stacking rules and the lifecycle:
 created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`, ended by `End`): duration

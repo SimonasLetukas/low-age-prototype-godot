@@ -277,6 +277,30 @@ public class CombatScenarios
     }
 
     [Fact]
+    public void G5_ASpecialDamageType_ShouldUseOneInterceptionPerHit()
+    {
+        var session = Scenario([Archer, Brute]).WithMap("""
+            00.11
+            00.11
+            00.11
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        peerB.LocalPlayer.UseInstant((Instant)Play.Own(peerB, Brute).GetAbility(Brace)!).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+
+        Play.UntilInAction(session, archer);
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Pierce)!, null, Play.EntityOf<Unit>(peerA, B, Brute))
+            .IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, archer);
+
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, B, Brute).Behaviours.OfType<LowAgeCore.InterceptDamage>().Single()
+                .InterceptionsLeft.Should().Be(1, "the pierce's attack part is sized without intercepting it");
+    }
+
+    [Fact]
     public void G6_Healing_ShouldStopAtTheMaximum_AndNotHealWhatCannotBeHealed()
     {
         var session = Scenario([Leader, Fighter]).WithMap("""

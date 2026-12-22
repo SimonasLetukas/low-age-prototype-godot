@@ -299,7 +299,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     public (int Damage, bool IsLethal) ReceiveAttack(Actor attacker, AttackType attackType, bool isSimulation)
     {
         if (isSimulation is false)
-            return AbsorbDamage(attacker, GetAttackDamage(attacker, attackType, false, true).Amount, false, false);
+            return AbsorbDamage(attacker, GetAttackDamage(attacker, attackType, false).Amount, false, false);
 
         var interceptionsLeft = Behaviours.OfType<InterceptDamage>()
             .Select(interceptor => (Interceptor: interceptor, interceptor.InterceptionsLeft))
@@ -307,7 +307,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         try
         {
             var simulatedOnHitDamage = attacker.SimulateOnHitDamage(attackType, this);
-            var (attackDamage, _) = GetAttackDamage(attacker, attackType, true, false);
+            var (attackDamage, _) = GetAttackDamage(attacker, attackType, true);
             return AbsorbDamage(attacker, attackDamage + simulatedOnHitDamage, false, true);
         }
         finally
@@ -363,22 +363,18 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     }
 
     /// <summary>
-    /// Damage after type resolution, interception by the actor's behaviours (a second resolution) and armour.
+    /// Damage after type resolution, interception by the actor's behaviours (each once, the damage resolved again
+    /// after an interception that deals a special type instead) and armour; notifies the damage dealt
+    /// (<see cref="RawDamageDone"/>) unless it is a preview.
     /// </summary>
     public (int Amount, DamageType Type) GetDamage(Actor from, int damage, DamageType type, bool ignoreArmour,
-        bool isSimulation) => GetDamage(from, damage, type, ignoreArmour, isSimulation, isSimulation is false);
-
-    /// <param name="notifies">Whether the damage is dealt (<see cref="RawDamageDone"/>); not when it only sizes
-    /// another damage (a special damage type's attack damage) or in a preview.</param>
-    private (int Amount, DamageType Type) GetDamage(Actor from, int damage, DamageType type, bool ignoreArmour,
-        bool isSimulation, bool notifies)
+        bool isSimulation)
     {
-        var (initialAmount, initialType) = ResolveDamageType(damage, type, from, isSimulation);
+        var (initialAmount, initialType) = ResolveDamageType(damage, type, from);
         var (interceptedAmount, interceptedType) = InterceptDamage(initialAmount, initialType, from, isSimulation);
-        var (adjustedAmount, adjustedType) = ResolveDamageType(interceptedAmount, interceptedType, from,
-            isSimulation);
+        var (adjustedAmount, adjustedType) = ResolveDamageType(interceptedAmount, interceptedType, from);
 
-        if (notifies)
+        if (isSimulation is false)
             RawDamageDone(this, from, adjustedAmount, adjustedType);
 
         var amountAfterArmour = Stats.ResolveArmour(adjustedAmount, adjustedType, ignoreArmour);
@@ -386,18 +382,26 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     }
 
     /// <summary>
-    /// Resolves special damage types (current/override/target melee or ranged) with the attack damage of the source
-    /// or of this actor. That attack damage is not dealt itself, so it raises no damage notifications.
+    /// Resolves special damage types (current/override/target melee or ranged) with the raw attack damage of the
+    /// source or of this actor against this actor's attributes: not intercepted, not reduced by armour and not
+    /// dealt itself, so resolving has no side effects.
     /// </summary>
-    public (int Amount, DamageType Type) ResolveDamageType(int damage, DamageType type, Actor from,
-        bool isSimulation) => DamageTypeResolver.Resolve(damage, type,
-        attackType => GetAttackDamage(from, attackType, isSimulation, false).Amount,
-        attackType => GetAttackDamage(this, attackType, isSimulation, false).Amount);
+    public (int Amount, DamageType Type) ResolveDamageType(int damage, DamageType type, Actor from) =>
+        DamageTypeResolver.Resolve(damage, type,
+            attackType => GetRawAttackDamage(from, attackType),
+            attackType => GetRawAttackDamage(this, attackType));
 
-    /// <param name="notifies">Whether the attack damage is dealt (<see cref="RawDamageDone"/> and
-    /// <see cref="FinalDamageDone"/>).</param>
-    private (int Amount, DamageType Type) GetAttackDamage(Actor from, AttackType attackType, bool isSimulation,
-        bool notifies)
+    /// <summary>
+    /// The attack damage of the attacker's attack of the type against this actor's attributes, before interception
+    /// and armour; 0 when it has no such attack.
+    /// </summary>
+    private int GetRawAttackDamage(Actor attacker, AttackType attackType)
+    {
+        var attack = attackType.Equals(AttackType.Melee) ? attacker.Stats.MeleeAttack : attacker.Stats.RangedAttack;
+        return attack is null ? 0 : ActorStats.GetAttackDamage(attack, Attributes);
+    }
+
+    private (int Amount, DamageType Type) GetAttackDamage(Actor from, AttackType attackType, bool isSimulation)
     {
         var attack = attackType.Equals(AttackType.Melee) ? from.Stats.MeleeAttack : from.Stats.RangedAttack;
         if (attack is null)
@@ -406,11 +410,11 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         var damage = ActorStats.GetAttackDamage(attack, Attributes);
         var damageType = attackType.Equals(AttackType.Melee) ? DamageType.Melee : DamageType.Ranged;
 
-        var finalDamage = GetDamage(from, damage, damageType, false, isSimulation, notifies);
+        var finalDamage = GetDamage(from, damage, damageType, false, isSimulation);
 
         var currentVitals = (Stats.Shields?.CurrentAmount ?? 0) + (Stats.Health?.CurrentAmount ?? 0);
         var finalDamageAmount = finalDamage.Amount > currentVitals ? currentVitals : finalDamage.Amount;
-        if (notifies)
+        if (isSimulation is false)
             FinalDamageDone(this, from, (int)finalDamageAmount, finalDamage.Type);
         return finalDamage;
     }
@@ -433,7 +437,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         var currentType = type;
         foreach (var interceptDamage in interceptDamageBehaviours)
         {
-            var (resolvedDamage, resolvedType) = ResolveDamageType(currentDamage, currentType, from, isSimulation);
+            var (resolvedDamage, resolvedType) = ResolveDamageType(currentDamage, currentType, from);
             (currentDamage, currentType) = interceptDamage.Resolve(resolvedDamage, resolvedType, from, this,
                 isSimulation);
         }
