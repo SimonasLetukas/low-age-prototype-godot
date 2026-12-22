@@ -116,7 +116,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    `PathfindingPipelineTests`): read it, don't edit it; for a new or changed scenario, give the user its grids as a CSV
    block to paste. Details: architecture.md "Movement and occupation".
 9. **No leftovers.** Don't commit `*.orig`, `*.old`, backup or temp files, dead projects or commented-out experiments;
-   delete them when found (mention it).
+   delete them when found (mention it). `SteamEmu/` folders (Aseprite leaves them next to the images it opens) are
+   always deleted.
 
 ## Code conventions
 

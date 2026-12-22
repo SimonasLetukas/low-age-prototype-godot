@@ -52,7 +52,11 @@ and drawn:
    nothing; hovering or clicking the cargo hovers or selects Pyre, both outlined; Pyre sees, acts and moves from its
    own tile.
 2. **The cargo goes with Pyre through data:** a new buff on the cargo, triggered by `SourceIsDestroyed`, destroys it.
-   A behaviour's source becomes the initiator of the effect that applied it (Pyre for the cargo's buffs).
+   **The effect chain carries on through what it creates:** Pyre's passive creates the cargo, the cargo's initial
+   behaviours continue that chain, one of them creates a flame through its trigger, and the flame's initial behaviours
+   continue it again. A created entity keeps the chain that created it and passes it to every effect it initiates.
+   From the cargo's point of view Pyre is its source (and its origin); from a flame's, the cargo is its source and Pyre
+   its origin. Abilities to come will use the same logic.
 3. **The cargo starts on Pyre's tile.** Read from this: Pyre and its cargo may share a tile after a move too (Pyre
    stepping onto it), and the cargo is no ground cover (doodad stacking stays between the other doodads).
 4. **The tether always forces the cargo's moves:** it follows Pyre whatever connects them, jumping up or down high
@@ -64,16 +68,17 @@ and drawn:
    left; their search (data: its height and trigger flags) decides whom they hurt and when. So doodads get a level.
 7. **Flames:** each time the cargo moves, a flame appears on the tile it left. They hurt every unit, Pyre included,
    moving onto or over them (the cargo too, so Pyre) or starting its action on them, never at once when they appear:
-   the cargo has just left the tile, Pyre stands within the leash of the cargo's new tile, and (read from this) a unit
-   a flame appears under, e.g. an ally the cargo passed mid-move, isn't hurt then. For this `EntityIsAboutToMove`, its
-   only usage, is renamed `EntityLeftTile`.
+   the cargo has just left the tile, Pyre stands within the leash of the cargo's new tile, and a unit a flame appears
+   under (e.g. an ally the cargo passed mid-move) is hurt during its turn, at the start of its action, as the flames'
+   description says. For this `EntityIsAboutToMove`, its only usage, is renamed `EntityLeftTile`.
 8. **Durations counted in actions on a doodad count the actions of the closest source actor in its effect chain**,
    from the effect that created it backwards: the flames' (created by the cargo, no actor) are Pyre's, so they end at
    the start of Pyre's next action.
 9. **Visuals:** the flames from `fire 1.jpg` #3 (the wall of flames), made less rectangular and more square, still
-   isometric. References ripped from other games are fine: downsampled to this size nothing of the original is left,
-   and the prototype's art will be redone. How the tether is drawn (its sprite or a generated line) and how the hauler
-   and its cargo mirror and turn is found by experimenting.
+   isometric, burning in a loop of 2 or 3 frames and fading in and out (opacity). References ripped from other games
+   are fine: downsampled to this size nothing of the original is left, and the prototype's art will be redone. How the
+   tether is drawn (its sprite or a generated line) and how the hauler and its cargo mirror and turn is found by
+   experimenting.
 
 ## Design
 
@@ -97,9 +102,13 @@ point is fine (decision 3), and so is high ground (decision 6).
 - **Tests** (`PathfindingPipelineTests`, region "Followers", drawn as grids, with CSV blocks for the user's sheet):
   slack (the mover circles the follower, which stays); taut (a straight line, the follower a tile behind); a detour
   taken so the follower doesn't end on an ally (where the shortest path would leave it); not available when every path
-  leaves it on an ally or a reservation; sharing (the mover stops on the follower's point); cut off (the follower on
-  high ground without a way down, or the other way round: it jumps to the mover's points); up an ascendable (the
-  follower ends on a step); leash 2 and leash 0; the same costs as without a follower.
+  leaves it on an ally or a reservation; sharing (the mover stops on the follower's point); up an ascendable (the
+  follower ends on a step); leash 2 and leash 0; the same costs as without a follower. And two cut off (decision 4):
+  - the mover on high ground, free to move to the high ground point on its right, the follower on the low ground on its
+    left, isolated: the mover moves right and the follower jumps up onto the mover's first point (both one point to
+    the right);
+  - the mover on the low ground, the follower on a single high ground point on its left without an ascendable: the
+    mover moves right and the follower jumps down onto the mover's first point (both one point to the right).
 - **Core:** `Movement` gives the library the unit's follower (its tether with `CalculatedForSourcePathfinding`, design
   3) in `GetAvailableMoves`, `GetMoveTargets`, `GetReach` and `RequestMove`; a core `Movement.FindPath(unit, to)`
   replaces the client's own call to the library for the path it shows (`ClientMap`), so the path shown is the path sent.
@@ -131,8 +140,13 @@ point is fine (decision 3), and so is high ground (decision 6).
 - **`CalculatedForSourcePathfinding`:** the source's moves take its owner as their follower (design 1). False is not
   implemented (no content has it).
 - **`ExtendsSelection` and `SharedDamage`:** design 4.
-- **A behaviour's source** (decision 2) is the initiator of the effect that applied it, also for `SourceIsDestroyed`
-  and durations (design 5); nothing in play uses it yet.
+- **The chain carries on through created entities** (decision 2). A doodad keeps the chain that created it
+  (`Doodad.CreatedBy`), and the effects its behaviours and collisions initiate continue it, as today. What is missing is
+  the entity's own point of view: for its behaviours (their triggers, durations and modifications), its source is the
+  initiator of the effect that created it, and its origin the chain's first initiator; today their source is the
+  initiator of the effect before that one, nobody for the cargo. The same goes for any behaviour: its source is the
+  initiator of the effect that applied it, which is also what Parasite's data expects (its self-buff copies the
+  possessed unit's movement through `Location.Source`). Nothing in play relies on the old reading.
 - A tethered unit (Parasite: leash 0, two healths) needs more: two units on one tile, damage shared between two
   healths. Later.
 
@@ -166,7 +180,7 @@ point is fine (decision 3), and so is high ground (decision 6).
 - **Collision flags** (`Collisions`): `AppliedOnActionStart` (new): when an actor starts an action (planned ones too),
   every doodad with this flag that it stands on runs its search's effects on it. `AppliedOnLanding` (new): on what a
   doodad is created or grows on, split from `AppliedOnEnter` and added to the goo's search, so the goo keeps its decided
-  rule while a flame appearing under a unit doesn't hurt it (decision 7).
+  rule while a flame appearing under a unit hurts it only at the start of its action (decision 7).
 - **Durations counted in actions on a doodad** count the actions of the closest source actor in its chain (decision 8):
   the flames end at the start of Pyre's next action, before that start's other effects.
 - **Within one move:** Pyre moves and its cargo follows; the move's collisions run once (Pyre entering a flame through
@@ -195,7 +209,10 @@ To create:
    in the canvas), replacing `Patch.Placeholder`; usable from step 5.
 2. **The flames' look:** from `fire 1` #3, less rectangular and more square, still isometric, palette-indexed. Its
    flames rise above the tile, so it is a sprite on the tile (sorted with the units, raised on high ground) rather
-   than a flat patch; appearing and going out need transitions for sprites (not built yet), if wanted.
+   than a flat patch. Two new kinds for sprites (decision 9): an **animated sprite**, 2 or 3 frames side by side in one
+   image, looping while the flame burns (a frame length in the visual data; the frames stop while a save loads), and
+   **fade transitions**: the opacity rises when it appears and falls when it goes (like the patches' transitions:
+   never holding the game, at once while a save loads).
 3. **The tether** (experiment): `pyre tether_part` as a sprite, or a line generated between the hauler and its cargo,
    in palette colours, following both while they move; with it, how the hauler and its cargo mirror and turn by where
    the other is.
@@ -217,17 +234,18 @@ look (visual data). Not implemented, with no content in play needing it: tethere
 
 1. **Pathfinding: followers** (`pathfinding/` only). Design 1's library part (the search over pairs, the follower's
    moves along a path) and its tests. *Verify:* both pathfinding test projects; the game doesn't use followers yet.
-2. **Doodad levels, occupying doodads and the tether's following** (core, runner, engine plumbing). Designs 2 and 3,
-   design 1's core part, point effects given an entity and a behaviour's source (design 5). Gameplay test blueprint: a
-   hauler, a unit whose passive creates a cart on its tile at birth (an occupying doodad tethered to it, leash 1).
-   Scenarios (F, new numbers): the cart created on the hauler's tile on every peer, with the same id; it follows by the
-   leash (slack while the hauler circles it, a tile behind on a straight line, several moves in one action, sharing the
-   hauler's tile, up an ascendable, jumping when cut off); moves that would leave it on no tile it can stand on aren't
-   offered and are refused; enemies can't pass it, allies can, nobody stops on it; no building placed and no teleport
-   landing on it; a doodad created on high ground covers that tile and drops when the high ground goes; a save
-   continued with a cart (`ScenarioBuilder.Continuing`). `BotChecks` and `CommandContracts` as in designs 2 and 3 (a
-   tethered doodad ends where the follow rule puts it). Engine: the doodad's move shown, so nothing throws (the cart's
-   view snaps to its tile). *Verify:* pure .NET tests, bot report.
+2. **Doodad levels, occupying doodads and the tether's following** (core, runner, engine plumbing). Designs 2 and 3
+   (the chain through created entities included), design 1's core part, point effects given an entity (design 5).
+   Gameplay test blueprint: a hauler, a unit whose passive creates a cart on its tile at birth (an occupying doodad
+   tethered to it, leash 1). Scenarios (F, new numbers): the cart created on the hauler's tile on every peer, with the
+   same id; it follows by the leash (slack while the hauler circles it, a tile behind on a straight line, several moves
+   in one action, sharing the hauler's tile, up an ascendable, jumping up and down when cut off as in design 1's two
+   cases); moves that would leave it on no tile it can stand on aren't offered and are refused; enemies can't pass it,
+   allies can, nobody stops on it; no building placed and no teleport landing on it; a doodad created on high ground
+   covers that tile and drops when the high ground goes; a save continued with a cart (`ScenarioBuilder.Continuing`).
+   `BotChecks` and `CommandContracts` as in designs 2 and 3 (a tethered doodad ends where the follow rule puts it).
+   Engine: the doodad's move shown, so nothing throws (the cart's view snaps to its tile). *Verify:* pure .NET tests,
+   bot report.
 3. **The cart stands for the hauler** (core, runner, bot). Design 4; the blueprint's cart extends selection, shares
    damage and gets a buff destroying it when its source is destroyed. Scenarios (G and H, new numbers): an enemy
    attacks the cart in melee and at range, the hauler takes it with its armour and bonus damage, the preview agrees;
@@ -241,9 +259,10 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    that move onto or over it or start their action on it, gone at the start of the hauler's next action or with the
    hauler). Scenarios (I, new numbers): an ember on every tile the cart moves off, none while it stays; a unit walking
    onto or over them, or starting its action on them, is hurt (credited to the hauler), the hauler too; a unit an ember
-   appears under isn't; embers on high ground; gone at the start of the hauler's next action, not of anyone else's, and
-   with the hauler. The step landing after the other of 3 and 4 adds the scenarios needing both (the hauler hurt once
-   through itself and its cart; the cart dragged onto embers). *Verify:* pure .NET tests, bot report.
+   appears under isn't hurt then, but at the start of its action; embers on high ground; gone at the start of the
+   hauler's next action, not of anyone else's, and with the hauler. The step landing after the other of 3 and 4 adds
+   the scenarios needing both (the hauler hurt once through itself and its cart; the cart dragged onto embers).
+   *Verify:* pure .NET tests, bot report.
 5. **Wall of Flames on Pyre, playable** (data, engine, bot, smoke save). Pyre's data: `WallOfFlamesSearch`,
    `WallOfFlamesCreateEntity` applying `WallOfFlamesBuff`, the cargo's destroying buff and its `Destroy` effect, the
    renamed trigger on `CargoWallOfFlamesBuff`, the descriptions; `WallOfFlames` on Pyre and Pyre among the Revelators'
@@ -263,14 +282,14 @@ look (visual data). Not implemented, with no content in play needing it: tethere
 6. **The flames' look and the tether** (assets, visual data, engine; experimenting with the user). Design 7, items 2 to
    4, and design 6's raised doodads (visual-identity.md, "From an image to what the game draws"). The smoke test stays
    clean (step 5's save replays the flames).
-   *Verify in game:* on both clients, flames appearing behind the cargo and vanishing at Pyre's next action, on low
-   and high ground, the tether following Pyre and its cargo as they mirror and turn; once at each animation speed
-   setting.
+   *Verify in game:* on both clients, flames fading in behind the cargo, burning in their loop, and fading out at
+   Pyre's next action, on low and high ground; the tether following Pyre and its cargo as they mirror and turn; once at
+   each animation speed setting.
 7. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (doodads on high ground,
-   occupying and moving doodads, the tether, a behaviour's source, `EntityLeftTile`, the new collision flags, durations
-   on doodads, the decided rules), architecture.md ("Movement and occupation": followers, occupying doodads),
-   data-pipeline.md (the tether's look, raised doodads, sprite transitions if built), testing.md (the hauler, its cart
-   and embers); delete this plan and its references; trim the context files.
+   occupying and moving doodads, the tether, the chain through created entities, `EntityLeftTile`, the new collision
+   flags, durations on doodads, the decided rules), architecture.md ("Movement and occupation": followers, occupying
+   doodads), data-pipeline.md (the tether's look, raised doodads, animated sprites and their fades), testing.md (the
+   hauler, its cart and embers); delete this plan and its references; trim the context files.
 
 Step 1 comes first, then 2; steps 3 and 4 both need 2 but not each other; 5 needs 2 to 4; 6 needs 5.
 
