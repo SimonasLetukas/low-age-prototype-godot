@@ -37,4 +37,7 @@ look, never a particular image. To add or change one:
 
 Placeholders stand in until an image is drawn: `Icon.Placeholder`, `Patch.Placeholder` (every doodad without a look of
 its own), the preview look. Simple tile placeholders are recoloured copies of an existing image in the same layout
-(e.g. `available.png`), in palette colours.
+(e.g. `available.png`), in palette colours. A tile look that covers whole tiles (a patch) can take its tiles' shapes
+from `foundation.png` (rimmed only on open sides): make the open sides ragged (like the mountains) only in their
+quarters of the diamond, shade by the distance to the rim, and keep details off tile borders, so neighbouring tiles
+join without seams; more blocks side by side give variants (the goo's tiles are made that way).

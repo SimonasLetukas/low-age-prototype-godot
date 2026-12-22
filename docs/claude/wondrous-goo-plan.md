@@ -1,6 +1,7 @@
 # Plan: Shaman's Wondrous Goo (`AbilityId.Shaman.WondrousGoo`), the first doodad
 
-Status: **steps 1 to 4 done (2026-12-18), "Planned abilities" done (2026-12-22); next is step 5.** Decisions taken with
+Status: **steps 1 to 4 done (2026-12-18), "Planned abilities" and step 5 done (2026-12-22); next is step 6
+(inspecting doodads).** Decisions taken with
 the user (2026-12-17). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The goo's look
 is data on the visual data set (data-pipeline.md, "Visual data"), which has every kind the goo needs: patches,
 transitions, marks and previews.
@@ -20,7 +21,7 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
 
 ## Where things stand
 
-**Playable since step 4, drawn as the placeholder patch (`Patch.Placeholder`); its look is step 5.**
+**Playable since step 4, with its own look since step 5 (goo tiles, transitions, the contamination's drips).**
 
 | Piece (data) | State |
 |---|---|
@@ -38,7 +39,7 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   Radar's sweep and red dot, the Vessel's fortification and the Omen's rendition. They bring what the goo doesn't need:
   occupying space, being attacked, copied stats, periodic effects, tethers, revealing tiles.
 
-## Decisions (the user, 2026-12-17)
+## Decisions (the user, 2026-12-17; 9–10: 2026-12-18; 11–13: 2026-12-22)
 
 1. **Contamination lasts through the unit's next action.** A unit is contaminated while in goo (entering it, the goo
    landing or growing on it, standing in it when an action ends) and stays contaminated until the end of its next
@@ -62,6 +63,15 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
    like any other unit. Passives that trigger on actions trigger on planned ones too. See "Planned abilities".
 10. **What the goo will cover is a preview in data** (2026-12-18; data-pipeline.md, "Previews"), while aiming the goo
    and until it lands, not worked out by code that knows the goo's definitions.
+11. **The goo's tiles are derived from the concept art's glowing toxic pool** ("goo 3"; 2026-12-22), in palette
+   colours and the standard tile layout.
+12. **Inspecting doodads** (2026-12-22): the hover panel names what is on the tile as `{tileName}, {doodadNames},
+   {actorNames}`, so doodads are in the tile's list of what stands on it, without blocking pathfinding (a doodad may
+   block it later, e.g. Pyre's cargo). Doodads are hoverable (outlined) and selectable; selected, they show their
+   description, behaviours and preview (if any). Actors come first where their visuals and a doodad's overlap, and the
+   focus selection key prefers the (low ground) actors on the tile.
+13. **The contamination is an overlay of goo drips on the unit** (2026-12-22), with a light green tint kept for its
+   flavour.
 
 ## Design
 
@@ -173,10 +183,18 @@ On the goo plan's side:
 - Seen like a unit (decision 6): the whole patch for its owner and, for others, while one of its tiles is visible
   (drawn over the fog then, like structure foundations).
 - Where a goo will spread is the goo ability's preview (data-pipeline.md, "Previews"): a placeholder outline while
-  aiming the goo and until it lands. A landed goo shows none (too much clutter); once
-  doodads are clickable, its waiting behaviour may show it while the goo is selected. Step 5 gives it its final look.
-- Until a doodad has a look of its own, it is drawn as the visual set's placeholder patch (`Patch.Placeholder`), which
-  reveals itself when it appears and grows and drains when it goes: nothing specific to the goo.
+  aiming the goo and until it lands. A landed goo shows none (too much clutter); once doodads can be selected (step
+  6), its waiting behaviour may show it while the goo is selected.
+- Step 5 (done): the goo is a `Patch` of its own (`goo.png`), revealed from its centre when it lands and grows and
+  draining to its centre when it goes; the contamination is an overlay of drips (`goo drips indexed 1x1.png`, the top
+  of its splash breaking up into the ground) and a light tint. Both are drawn at 0.8 opacity (in their images).
+  `goo.png` has four blocks of the standard layout: two variants of each edge tile (blocks 3 and 4 repeat 1 and 2) and
+  four of the tile alone, plus four centre tiles (the plain one most common). The tiles take their shapes from
+  `foundation.png` and goo 3's colours as the palette has them (no bright lime: mint glow over greens, a dark olive
+  rim, yellow specks). Only the open sides of an edge tile are splat-like (eroded at random, spilling over the edge, a
+  few drops), each side by its quarter of the diamond, so connected sides join without seams; shading follows the
+  distance to the rim, details stay off tile borders, and the tile alone gets a few highlights. The generic preview
+  look stays the placeholder outline.
 
 ### 7. Planned abilities (decision 9; its own PR, done 2026-12-22)
 
@@ -261,33 +279,30 @@ Done as designed (gameplay-systems.md "Decided", architecture.md "Turn and phase
    health and stays contaminated through that action even after walking out; afterwards it is clean. At the end of
    the action phase the goo grows to 3×3; at the end of the next action phase it is gone. A throw at a high ground
    tile or onto goo is refused with a message. Save, load: the same.
-5. **The goo's look** (data and assets; the user brings the concept art). Design 6 as data
-   (visual-identity.md, "From an image to what the game draws"): the concept art made into a tileable texture in the
-   standard tile layout, the goo's look, transitions and previews, the contamination's mark. Generic doodad UI (engine):
-   inspecting a doodad (hover info, selecting a doodad's tile without a unit on it, the `EntityPanel`'s doodad TODO:
-   description and timers). The Godot smoke test stays clean (step 4's goo save replays a spreading goo, also through
-   live delivery).
+5. **The goo's look** (data and assets). Design 6 as data (visual-identity.md, "From an image to what the game
+   draws"): the goo's tiles derived from the concept art (decision 11), its patch with transitions, the contamination's
+   overlay of drips (decision 13). The Godot smoke test stays clean (step 4's goo save replays a spreading goo, also
+   through live delivery).
    *Verify in game:* on both clients, a goo aimed (its preview), landing, spreading as the planning
    phase opens (units it reaches marked at that moment), seen through the fog of war like a unit, draining away at the
    end of the next action phase, and two overlapping goos; once at each animation speed setting.
-6. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (gameplay-systems.md:
+6. **Inspecting doodads** (engine, decision 12): doodads in the tile's list of what stands on it for the views (the
+   rules keep them apart: they block no moving, standing, placing or targeting, design 2), the hover panel's format,
+   hovering (outline) and selecting a doodad with actors first, the entity panel for a doodad (description, behaviours),
+   and a behaviour's preview while its doodad is selected (data-pipeline.md, "Previews": previews of behaviours come
+   back here). *Verify in game:* hovering and selecting a goo, and a unit standing in one.
+7. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (gameplay-systems.md:
    doodads, `CreateEntity`, collision effects, `SizeModification`, `EntityStartedAction`, stat minimums and the goo's
    decided rules; architecture.md: doodads on the map, ids from the shared random, synchronous collisions and the
    after-durations notification; testing.md: the blueprint's puddle; game-design.md's glossary if needed), delete
    this plan and its references, trim the context files. How visuals are drawn is documented in data-pipeline.md.
 
-Steps 1 and 2 don't depend on each other; 3 needs 2; 4 needs 1 and 3; 5 needs 4. "Planned abilities" (design 7) is
+Steps 1 and 2 don't depend on each other; 3 needs 2; 4 needs 1 and 3; 5 and 6 need 4. "Planned abilities" (design 7) is
 done.
 
-## Open questions (for the visuals step)
+## Settled questions
 
-1. Making the concept art into a tileable texture in the standard tile layout: by the user, or derived together from
-   the art?
-2. How players inspect a goo: hover info only, or also selecting a goo tile without a unit on it (the entity panel
-   showing its description and its timers)?
-3. The contamination mark on units: a tint, an overlay on the unit (e.g. dripping goo), or only the behaviour in the
-   entity panel? Until then it has a placeholder tint; the shader's tint multiplies, so it shows little on dark
-   sprites.
+1.–3. The texture, inspecting a goo and the contamination's mark: decisions 11–13 (2026-12-22).
 
 ## Later (not in this plan)
 
