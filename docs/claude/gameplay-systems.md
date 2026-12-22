@@ -205,9 +205,6 @@ Not implemented yet (content or rules to add when needed):
   rendition), being attacked, stats copied from their source (the Cannon), periodic effects (the Vessel), tethers
   (Pyre), revealing tiles (the Radar), `CreateEntity` of units and structures, and `SizeModification` on units and
   structures (their size is a pathfinding matter).
-- **The Barricade's shield** ends with the planning phase and is renewed when the action phase starts, so it is
-  missing during planned actions (the population deficit's double damage avoids that by lasting until the
-  population is back).
 - **Entity conditions** aren't evaluated (see "Logic" above).
 - **A selection without any cost can't be built**: an entity without a cost has no build progress, and the build
   ability refuses it ("This entity cannot be built!"). No real selection is free; an entity with only a consumable

@@ -540,9 +540,9 @@ namespace LowAgeData.Collections
                             amount: 2,
                             statType: StatType.RangedArmour)
                     },
-                    endsAt: EndsAt.EndOf.This.Planning,
+                    endsAt: EndsAt.Death,
                     canStack: false,
-                    canResetDuration: true,
+                    canResetDuration: false,
                     alignment: Alignment.Positive,
                     removeOnConditionsMet: false,
                     restoreChangesOnEnd: true),
