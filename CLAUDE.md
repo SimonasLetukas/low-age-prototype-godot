@@ -15,7 +15,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, bot games (checks, known issues), the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
-| [docs/claude/wall-of-flames-plan.md](docs/claude/wall-of-flames-plan.md) | Implementation plan (proposed): Pyre's Wall of Flames, with occupying, attackable and moving doodads, the tether, followers in the pathfinding |
+| [docs/claude/wall-of-flames-plan.md](docs/claude/wall-of-flames-plan.md) | Implementation plan (decided, not started): Pyre's Wall of Flames, with doodads on high ground, occupying and moving doodads, the tether (a doodad standing for its source), followers in the pathfinding |
 
 Skills: `/add-content` (new ability/behaviour/effect end-to-end), `/add-game-event`, `/verify`, `/godot-editing`
 (.tscn/.uid mechanics, lifecycle gotchas, headless runs), `/implementation-plan` (multi-PR plans, ending with the
