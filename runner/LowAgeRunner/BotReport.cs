@@ -22,8 +22,11 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
     private readonly HashSet<KnownIssue> _knownWithContext = [];
     private readonly Dictionary<int, List<string>> _filesBySeed = [];
 
-    /// <summary>How to play a game again on its own, by its seed (a command line), if known.</summary>
-    public Func<int, string>? Reproduction { get; init; }
+    /// <summary>
+    /// How to play a game again on its own, by its seed (a command line), if known; none for a problem of the whole run
+    /// (no such game).
+    /// </summary>
+    public Func<int, string?>? Reproduction { get; init; }
 
     /// <summary>A section of statistical signals over the games (see <see cref="BotStatistics"/>), if any.</summary>
     public Func<string>? Signals { get; init; }
@@ -307,8 +310,8 @@ public sealed class BotReport(string title, string content, IReadOnlyList<BotRep
                                     (problem.Count > 1 ? $" (seen {problem.Count} times)" : "") +
                                     (problem.Known is { } issue ? $" — known: {issue.Description} ({issue.Reference})" : ""));
                     text.AppendLine($"  - first seen {problem.Where}");
-                    if (Reproduction is not null)
-                        text.AppendLine($"  - reproduce: `{Reproduction(problem.Seed)}`");
+                    if (Reproduction?.Invoke(problem.Seed) is { } reproduction)
+                        text.AppendLine($"  - reproduce: `{reproduction}`");
                     if (problem.Context is { } context)
                     {
                         text.AppendLine("  - what led there:");

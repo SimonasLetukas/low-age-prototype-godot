@@ -16,14 +16,32 @@ namespace LowAgeTests.Runner;
 /// (<see cref="BotStatistics"/>) and each problem's reproduction line (<c>LOWAGE_BOT_SEEDS</c>).
 /// By default every run draws new seeds and weights at random (never the same games twice) and plays games, in a
 /// random order of its <see cref="Groups"/> × <see cref="GamesPerGroup"/>, within <see cref="DefaultMinutes"/> (see
-/// <see cref="TimeBudget"/>), one per processor at a time. Settings (environment variables): <c>LOWAGE_BOT_GROUPS</c>,
-/// <c>LOWAGE_BOT_GAMES_PER_GROUP</c>, <c>LOWAGE_BOT_MINUTES</c> (0: every game), <c>LOWAGE_BOT_SEEDS</c> (only those
-/// games), <c>LOWAGE_BOT_FIXED</c> (the same games every run). tools/bot-soak/Invoke-BotSoak.ps1 runs longer ones. See
-/// docs/claude/testing.md, bot games.
+/// <see cref="TimeBudget"/>), one per processor at a time, each up to <see cref="MaximumTurns"/>, on the content without
+/// research needs unless research is played (<see cref="ResearchPlayed"/>). Settings (environment variables):
+/// <c>LOWAGE_BOT_GROUPS</c>, <c>LOWAGE_BOT_GAMES_PER_GROUP</c>, <c>LOWAGE_BOT_MINUTES</c> (0: every game),
+/// <c>LOWAGE_BOT_SEEDS</c> (only those games), <c>LOWAGE_BOT_FIXED</c> (the same games every run),
+/// <c>LOWAGE_BOT_TURNS</c> (the turn limit), <c>LOWAGE_BOT_RESEARCH</c> (research played).
+/// tools/bot-soak/Invoke-BotSoak.ps1 runs longer ones. See docs/claude/testing.md, bot games.
 /// </summary>
 public class BotGames(ITestOutputHelper output)
 {
-    private const int MaximumTurns = 30;
+    private const int DefaultMaximumTurns = 30;
+
+    /// <summary>
+    /// The turn limit of a game (<c>LOWAGE_BOT_TURNS</c>, by default <see cref="DefaultMaximumTurns"/>).
+    /// </summary>
+    private static int MaximumTurns => Setting("LOWAGE_BOT_TURNS", DefaultMaximumTurns);
+
+    /// <summary>
+    /// Research is played as the content has it (<c>LOWAGE_BOT_RESEARCH=1</c>). By default the games play the content
+    /// without research needs (<see cref="RealContent.BlueprintWithoutResearchNeeds"/>), as if every player had all
+    /// research, so the bots also reach what research gates (e.g. a new ability needing research).
+    /// </summary>
+    private static bool ResearchPlayed => Environment.GetEnvironmentVariable("LOWAGE_BOT_RESEARCH") is "1" or "true";
+
+    /// <summary>The content the games are played with (see <see cref="ResearchPlayed"/>).</summary>
+    private static Blueprint Content
+        => ResearchPlayed ? RealContent.Blueprint : RealContent.BlueprintWithoutResearchNeeds;
 
     private static int Groups => Setting("LOWAGE_BOT_GROUPS", 10);
     private static int GamesPerGroup => Setting("LOWAGE_BOT_GAMES_PER_GROUP", 50);
@@ -82,17 +100,29 @@ public class BotGames(ITestOutputHelper output)
     [Fact]
     public void Bots_ShouldPlayTheRealContent_WithoutNewProblems()
     {
-        var dataPath = Path.Combine(RealContent.RepositoryRoot(), "data", "data.json");
-        var hash = Blueprint.ComputeHash(File.ReadAllText(dataPath)); // what the game checks when loading a save
+        // What the game checks when loading a save: without research needs, the game (data.json) tells it apart
+        var hash = Blueprint.ComputeHash(ResearchPlayed ? RealContent.Json : RealContent.JsonWithoutResearchNeeds);
         var games = Games();
         var weightsSeeds = games.ToDictionary(game => game.Seed, game => game.WeightsSeed);
         var statistics = new BotStatistics();
-        var report = new BotReport("Bot games", $"data.json {hash}, {MaximumTurns} turns at most", KnownIssues)
+        var research = ResearchPlayed ? "research played" : "without research needs";
+        var report = new BotReport("Bot games", $"data.json {hash}, {MaximumTurns} turns at most, {research}",
+            KnownIssues)
         {
-            Reproduction = seed => $"$env:LOWAGE_BOT_SEEDS=\"{seed}:{weightsSeeds[seed]}\"; dotnet test " +
-                                   "tests/core-tests/LowAgeCoreTests.csproj --filter \"FullyQualifiedName~BotGames\"",
-            Signals = () => statistics.ToMarkdown(RealContent.Blueprint, [Revelators.Faction, Uee.Faction])
+            Reproduction = seed => weightsSeeds.TryGetValue(seed, out var weightsSeed) is false ? null :
+                                   $"$env:LOWAGE_BOT_SEEDS=\"{seed}:{weightsSeed}\"; " +
+                                   (ResearchPlayed ? "$env:LOWAGE_BOT_RESEARCH=\"1\"; " : "") +
+                                   (MaximumTurns != DefaultMaximumTurns
+                                       ? $"$env:LOWAGE_BOT_TURNS=\"{MaximumTurns}\"; "
+                                       : "") +
+                                   "dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter " +
+                                   "\"FullyQualifiedName~BotGames\"",
+            Signals = () => statistics.ToMarkdown(Content, [Revelators.Faction, Uee.Faction])
         };
+        if (ResearchPlayed is false)
+            report.Notes.Add("Played without research needs (as if every player had all research; " +
+                             "LOWAGE_BOT_RESEARCH=1 plays research): a save written next to this report is of that " +
+                             "content, so the game, loading data.json, takes it for another version.");
         if (Fixed is false && Seeds is null)
             report.Notes.Add($"Seeds drawn at random for this run: {games.Count} games in " +
                              $"{games.Select(game => game.WeightsSeed).Distinct().Count()} groups of bot weights " +
@@ -121,7 +151,7 @@ public class BotGames(ITestOutputHelper output)
             var delivery = game.Seed % 2 == 0 ? "shuffled" : "in order";
             var weightsLabel = game.WeightsSeed == 0 ? "default" : weights.ToString();
             var played = new BotGame(Builder().Start(), game.Seed, weights);
-            if (played.PlayAndCheck(MaximumTurns, RealContent.Blueprint, report, game.Group, delivery, weightsLabel,
+            if (played.PlayAndCheck(MaximumTurns, Content, report, game.Group, delivery, weightsLabel,
                     hash, saveAlways: Seeds is not null, statistics)) // a reproduced game is to be watched
                 Interlocked.Increment(ref ended);
             progress.Played(Interlocked.Increment(ref done), report.NewProblems.Count);
@@ -131,7 +161,7 @@ public class BotGames(ITestOutputHelper output)
                 return;
 
             var again = new BotGame(Builder().Start(), game.Seed, weights);
-            again.PlayAndCheck(MaximumTurns, RealContent.Blueprint, new BotReport("again", ""), "again", delivery,
+            again.PlayAndCheck(MaximumTurns, Content, new BotReport("again", ""), "again", delivery,
                 weightsLabel);
             report.AddChecks(new Dictionary<string, int> { ["games played twice give the same events"] = 1 });
             if (BotGame.FirstDifference(played.Session.Log, again.Session.Log) is { } difference)
@@ -185,12 +215,12 @@ public class BotGames(ITestOutputHelper output)
             // The game again, recording its bots' commands (it plays the same)
             var original = new BotGame(Scenario(seed).Start(), seed, Weights(weightsSeeds[seed]));
             var script = CommandScript.Record(original);
-            original.PlayAndCheck(MaximumTurns, RealContent.Blueprint, new BotReport("recording", "", KnownIssues),
+            original.PlayAndCheck(MaximumTurns, Content, new BotReport("recording", "", KnownIssues),
                 "", "", "");
 
             bool IsTheProblem(BotReport.Problem problem)
                 => problem.Kind == target.Kind && problem.PointsTo == target.PointsTo;
-            var shrinker = new Shrinker(() => Scenario(seed).Start(), seed, RealContent.Blueprint, IsTheProblem,
+            var shrinker = new Shrinker(() => Scenario(seed).Start(), seed, Content, IsTheProblem,
                 KnownIssues);
             var result = shrinker.Shrink(script, MaximumTurns,
                 line => progress.Shrinking($"{number} of {targets.Count}: {label}", line));
@@ -236,7 +266,7 @@ public class BotGames(ITestOutputHelper output)
     /// <summary>A new session of the game with this seed (odd seeds in order, even ones shuffled).</summary>
     private static ScenarioBuilder Scenario(int seed)
     {
-        var builder = new ScenarioBuilder(RealContent.Blueprint).WithPlayers(Revelators, Uee).WithSeed(seed);
+        var builder = new ScenarioBuilder(Content).WithPlayers(Revelators, Uee).WithSeed(seed);
         return seed % 2 == 0 ? builder.WithShuffledDelivery(seed) : builder;
     }
 

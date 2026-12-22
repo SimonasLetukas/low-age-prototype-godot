@@ -17,6 +17,10 @@
 
     -Seeds plays just those games instead (seed:weightsSeed, comma separated, from a report's reproduction line).
 
+    -Turns sets each game's turn limit (30 by default). The games play the content without research needs, as if every
+    player had all research, so the bots also reach what research gates; -Research plays research as the content has
+    it instead.
+
     -Shrink (off by default: each shrink replays its game hundreds of times, minutes per problem) shrinks the problems
     found afterwards: the new ones, or with -Seeds every problem of those games (known issues too), one game per kind
     of problem and what it points to; -ShrinkKind keeps only kinds containing it. Each result (the fewest commands
@@ -30,6 +34,7 @@
     ./tools/bot-soak/Invoke-BotSoak.ps1
     ./tools/bot-soak/Invoke-BotSoak.ps1 -Groups 20 -GamesPerGroup 100 -Minutes 60 -Shrink
     ./tools/bot-soak/Invoke-BotSoak.ps1 -Seeds "68:0" -Shrink -ShrinkKind "Occupation"
+    ./tools/bot-soak/Invoke-BotSoak.ps1 -Turns 60 -Research
     powershell -File tools\bot-soak\Invoke-BotSoak.ps1 -Groups 2 -GamesPerGroup 10   (from cmd)
 #>
 param(
@@ -39,6 +44,10 @@ param(
     [int]$Minutes = 0,
     # Only these games (seed:weightsSeed, comma separated) instead of random ones
     [string]$Seeds = "",
+    # Each game's turn limit
+    [int]$Turns = 30,
+    # Research played as the content has it (by default the content without research needs)
+    [switch]$Research,
     [switch]$Shrink,
     [string]$ShrinkKind = ""
 )
@@ -57,6 +66,8 @@ $settings = @{
     LOWAGE_BOT_GAMES_PER_GROUP = "$GamesPerGroup"
     LOWAGE_BOT_MINUTES = "$Minutes"
     LOWAGE_BOT_SEEDS = $Seeds
+    LOWAGE_BOT_TURNS = "$Turns"
+    LOWAGE_BOT_RESEARCH = $(if ($Research) { "1" } else { "" })
     LOWAGE_BOT_SHRINK = $(if ($Shrink) { "1" } else { "" })
     LOWAGE_BOT_SHRINK_KIND = $ShrinkKind
     LOWAGE_BOT_PROGRESS = $progressFile
@@ -70,7 +81,8 @@ foreach ($name in $settings.Keys) {
 $what = if ($Seeds) { "the games $Seeds" } else { "$Groups groups x $GamesPerGroup games with random seeds" }
 $budget = if ($Minutes -gt 0) { ", within $Minutes minutes" } else { "" }
 $shrinking = if ($Shrink) { ", then shrinking the problems found" } else { "" }
-Write-Host "Bot soak: $what$budget$shrinking"
+$researchText = if ($Research) { "research played" } else { "without research needs" }
+Write-Host "Bot soak: $what, $Turns turns at most, $researchText$budget$shrinking"
 $started = Get-Date
 
 try {
