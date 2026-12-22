@@ -168,14 +168,14 @@ How it is drawn is the data-driven visuals plan's (decision 8); the goo is its f
   covers, above the fog and below the overlays and entities, overlapping like two puddles where goos overlap;
 - transitions for appearing, growing (spilling outward from the centre) and disappearing (draining away);
 - a mark a behaviour puts on its unit (the contamination);
-- previews: the 3×3 a fresh goo will spread to, around it and while aiming.
+- previews: where a goo will spread, while aiming it and until it lands.
 
 On the goo plan's side:
 - Seen like a unit (decision 6): the whole patch for its owner and, for others, while one of its tiles is visible
   (drawn over the fog then, like structure foundations).
-- What a doodad will grow to is a preview of its waiting behaviour (the visuals plan's design 7, done in its step 3,
-  2026-12-22): a placeholder outline while aiming the goo, until it lands, and around a fresh goo until it grows. Step 5
-  gives them their final looks.
+- Where a goo will spread is the goo ability's preview (the visuals plan's design 7, done in its step 3, 2026-12-22):
+  a placeholder outline while aiming the goo and until it lands. A landed goo shows none (too much clutter); once
+  doodads are clickable, its waiting behaviour may show it while the goo is selected. Step 5 gives it its final look.
 - Until a doodad has a look, the engine draws any doodad generically (its tiles tinted, repainted at once when it grows
   or goes): nothing specific to the goo.
 
@@ -251,7 +251,7 @@ Leader's Menacing Presence).
    inspecting a doodad (hover info, selecting a doodad's tile without a unit on it, the `EntityPanel`'s doodad TODO:
    description and timers). The Godot smoke test stays clean (step 4's goo save replays a spreading goo, also through
    live delivery).
-   *Verify in game:* on both clients, a goo aimed (its previews), landing (the 3×3 around it), spreading as the planning
+   *Verify in game:* on both clients, a goo aimed (its preview), landing, spreading as the planning
    phase opens (units it reaches marked at that moment), seen through the fog of war like a unit, draining away at the
    end of the next action phase, and two overlapping goos; once at each animation speed setting.
 6. **Clean-up** (always last, `/implementation-plan`): move what lasts into the permanent docs (gameplay-systems.md:

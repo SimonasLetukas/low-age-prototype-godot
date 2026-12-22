@@ -3,7 +3,6 @@ using LowAgeCommon;
 
 namespace LowAgeTests.Core;
 
-using Doodad = LowAgeCore.Doodad;
 using Tile = LowAgeCore.Tile;
 
 public class AreasTests
@@ -34,25 +33,23 @@ public class AreasTests
             .Positions(new Vector2Int(MapSize, MapSize)).Select(position => (position, TileId.Grass)).ToList());
     }
 
-    private Tile TileAt(int x, int y) => _game.Map!.Grid.GetTile(new Vector2Int(x, y), false)!;
-
     private static IEnumerable<Vector2Int> PositionsOf(IEnumerable<Tile> tiles) => tiles.Select(tile => tile.Position);
 
     [Fact]
     public void ADoodad_ShouldCoverItsOwnSize_OrTheSizeABehaviourGivesIt_CutAtTheMapsEdge()
     {
-        PositionsOf(_game.Areas.OfEntity(Puddle.Id, TileAt(4, 4))).Should().Equal(new Vector2Int(4, 4));
-        PositionsOf(_game.Areas.OfEntity(Puddle.Id, TileAt(4, 4), Growth.Id)).Should()
+        PositionsOf(_game.Areas.OfEntity(Puddle.Id, new Vector2Int(4, 4), false)).Should().Equal(new Vector2Int(4, 4));
+        PositionsOf(_game.Areas.OfEntity(Puddle.Id, new Vector2Int(4, 4), false, Growth.Id)).Should()
             .BeEquivalentTo(new Area(3, 3, 3, 3).ToList());
-        PositionsOf(_game.Areas.OfEntity(Puddle.Id, TileAt(0, 4), Growth.Id)).Should()
+        PositionsOf(_game.Areas.OfEntity(Puddle.Id, new Vector2Int(0, 4), false, Growth.Id)).Should()
             .BeEquivalentTo(new Area(0, 3, 2, 3).ToList());
-        PositionsOf(_game.Areas.OfEntity(Puddle.Id, TileAt(4, 4), Haste.Id)).Should()
+        PositionsOf(_game.Areas.OfEntity(Puddle.Id, new Vector2Int(4, 4), false, Haste.Id)).Should()
             .Equal([new Vector2Int(4, 4)], "the behaviour changes no size");
     }
 
     [Fact]
     public void AShape_ShouldCoverItsPositionsAroundTheTile()
-        => PositionsOf(_game.Areas.OfShape(new Circle(1), TileAt(4, 4))).Should().BeEquivalentTo(
+        => PositionsOf(_game.Areas.OfShape(new Circle(1), new Vector2Int(4, 4), false)).Should().BeEquivalentTo(
             new Circle(1).ToPositions(new Vector2Int(4, 4), new Vector2Int(MapSize, MapSize)));
 
     [Fact]
@@ -62,7 +59,7 @@ public class AreasTests
         Placed(CoreTestData.Uee, 3, 4);
         Placed(CoreTestData.Revelators, 7, 7);
 
-        var (searched, found) = _game.Areas.OfSearch(EnemyUnitsNear.Id, TileAt(4, 4), Vector2Int.One,
+        var (searched, found) = _game.Areas.OfSearch(EnemyUnitsNear.Id, new Vector2Int(4, 4), Vector2Int.One,
             CoreTestData.Uee, null);
 
         PositionsOf(searched).Should().BeEquivalentTo(
@@ -73,7 +70,7 @@ public class AreasTests
     [Fact]
     public void AnEffectThatIsNoSearch_ShouldCoverNothing()
     {
-        var (searched, found) = _game.Areas.OfSearch(NoSearch.Id, TileAt(4, 4), Vector2Int.One, CoreTestData.Uee,
+        var (searched, found) = _game.Areas.OfSearch(NoSearch.Id, new Vector2Int(4, 4), Vector2Int.One, CoreTestData.Uee,
             null);
 
         searched.Should().BeEmpty();
@@ -81,15 +78,9 @@ public class AreasTests
     }
 
     [Fact]
-    public void ADoodad_ShouldBePlacedAtItsCentre_WhateverItsSize()
-    {
-        var puddle = (Doodad)_game.Entities.Create(Puddle, CoreTestData.Uee, Guid.NewGuid());
-        puddle.CreateAround(new Vector2Int(4, 4), new Vector2Int(MapSize, MapSize), null);
-        puddle.Apply(new SizeModification(Change.SetMax, 3), applyToBaseValue: false);
-
-        puddle.PrimaryPosition.Should().Be(new Vector2Int(3, 3));
-        _game.Areas.PlacedTileOf(puddle).Should().Be(TileAt(4, 4));
-    }
+    public void ACentreOffTheMap_ShouldCoverWhatOfTheAreaIsOnIt()
+        => PositionsOf(_game.Areas.OfEntity(Puddle.Id, new Vector2Int(-1, 4), false, Growth.Id)).Should()
+            .BeEquivalentTo(new Area(0, 3, 1, 3).ToList());
 
     private LowAgeCore.Unit Placed(Player player, int x, int y)
     {

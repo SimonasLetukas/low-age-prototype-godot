@@ -58,14 +58,16 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
 
 ### Previews
 
-What an ability or a behaviour will do is shown by its visual's `Preview`: a list of areas, each a layer drawn in the
-one `LookId.Preview` look. The first layer is the strongest; each next one keeps half the opacity of the one before
+What an ability will do is shown by its visual's `Preview`: a list of areas, each a layer drawn in the one
+`LookId.Preview` look. The first layer is the strongest; each next one keeps half the opacity of the one before
 (`ElevatableTiles.PreviewOpacityPerLayer`) and is drawn below it, so a preview can have any number of layers.
 
-- **Where:** an ability's around the hovered tile while its player aims it, then around its target until it executes or
-  is cancelled, only for that player; a behaviour's around its entity (`Entity.PlacedAt`) while it lasts, for everyone
-  who sees the entity. `MapPreviews` (engine) draws them; the ones that last are checked every frame, since aiming and
-  cancelling are no game events.
+- **Where:** at the hovered tile while its player aims the ability, then at its target until it executes or is
+  cancelled, only for that player. `MapPreviews` (engine) draws them; the ones at targets are checked every frame,
+  since aiming and cancelling are no game events.
+- **How it sits on its tile** (`PreviewAnchoring`): like every selection bigger than one tile, with the first layer's
+  top-most tile on it; the other layers keep their place to the first. So the first layer is usually what the ability
+  lands on (the goo's tile), and the rest is around it (where it will spread).
 - **Areas**, each kind its type (`PreviewArea`, registered in `LookTypesBinder`), computed by the core's `Game.Areas`
   with the rules' own code: `ShapeArea` (a shape of the rules data's kinds, drawn freely), `EntityArea` (what an entity
   covers placed there, optionally with the size changes of a named buff, e.g. a doodad's growth), `SearchArea` (where a

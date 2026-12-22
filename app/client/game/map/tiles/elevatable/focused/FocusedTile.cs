@@ -66,20 +66,13 @@ public partial class FocusedTile : AnimatedSprite2D
                 $"Updating tile to position {mapPosition}, reason: new position " +
                 $"({_previousPosition != mapPosition}), state changed ({_stateChanged}).");
         
-        var hoveredTerrain = _tiles.GetTerrain(tile);
-        ClientState.Instance.RaiseNewTileFocused(mapPosition, hoveredTerrain, tile?.GetOccupants().ToList());
-        
         MoveTo(mapPosition, GetHeight(tile), GetZIndex(tile));
         _previousPosition = mapPosition;
         _stateChanged = false;
-
-        if (tile is null)
-        {
-            CurrentTile = null;
-            return;
-        }
-
         CurrentTile = tile;
+
+        var hoveredTerrain = _tiles.GetTerrain(tile);
+        ClientState.Instance.RaiseNewTileFocused(mapPosition, hoveredTerrain, tile?.GetOccupants().ToList());
     }
 
     public void SetPaused(bool to) => _paused = to;

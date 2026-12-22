@@ -23,9 +23,6 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     private int _baseSize;
     private readonly List<SizeModification> _sizeModifications = [];
 
-    /// <summary>The centre it covers its area around (see <see cref="AreaAround"/>).</summary>
-    public override Vector2Int PlacedAt => _centre;
-
     public Doodad(Data.Doodad blueprint, Player player, Guid instanceId) : base(blueprint, player, instanceId)
     {
         Blueprint = blueprint;

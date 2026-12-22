@@ -5,6 +5,8 @@ namespace LowAgeVisualData;
 /// <param name="Look">Its icon, e.g. on its button.</param>
 /// <param name="Preview">
 /// What its player sees around the hovered tile while aiming it, then around its target until it executes or is
-/// cancelled: areas drawn in <see cref="LookId.Preview"/>, the first one strongest, each next one fainter.
+/// cancelled: areas drawn in <see cref="LookId.Preview"/>, the first one strongest, each next one fainter. The first
+/// area's top-most tile is on the hovered tile or the target (as with every selection bigger than one tile), and the
+/// other areas keep their place to it.
 /// </param>
 public sealed record AbilityVisual(AbilityId Id, Look Look, IList<PreviewArea>? Preview = null);

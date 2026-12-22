@@ -36,7 +36,7 @@ public class LookId : Id
     public static LookId TargetMeleeHovering => new(nameof(TargetMeleeHovering).ToKebabCase(), true);
 
     /// <summary>
-    /// What an ability or a behaviour will do: each area of a preview, drawn fainter the later it comes in the preview.
+    /// What an ability will do: each area of its preview, drawn fainter the later it comes in the preview.
     /// </summary>
     public static LookId Preview => new(nameof(Preview).ToKebabCase(), true);
 }
