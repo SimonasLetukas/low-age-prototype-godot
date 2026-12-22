@@ -33,6 +33,19 @@ public class RealContentTests
     }
 
     [Fact]
+    public void ContentWithoutResearchNeeds_ShouldBeTheRealContent_WithoutAnyAbilityNeedingResearch()
+    {
+        var sut = RealContent.BlueprintWithoutResearchNeeds;
+
+        Content.Abilities.Should().Contain(ability => ability.ResearchNeeded.Count > 0, "otherwise nothing is removed");
+        sut.Abilities.Select(ability => ability.Id).Should().Equal(Content.Abilities.Select(ability => ability.Id));
+        sut.Abilities.Should().OnlyContain(ability => ability.ResearchNeeded.Count == 0);
+        sut.Entities.Units.Count.Should().Be(Content.Entities.Units.Count);
+        sut.Effects.Count.Should().Be(Content.Effects.Count);
+        sut.Behaviours.Count.Should().Be(Content.Behaviours.Count);
+    }
+
+    [Fact]
     public void References_ShouldExist()
     {
         var abilityIds = Content.Abilities.Select(a => a.Id).ToHashSet();

@@ -21,9 +21,11 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    pre-existing build warnings; add none in touched code.
 2. Every failing test is new: investigate. A `PeersDivergedException` in a runner scenario is a desync, never
    "flaky". **Read the bot games' `report.md`** and report what you found (CLAUDE.md, definition of done, step 2;
-   testing.md, "Bot games"); `-BotSeeds "<seed>:<weights seed>"` replays a report's games. A `degraded` or `broken`
-   smoke replay names its log in the `smoke` folder of the logs: read it. In Godot-hosted runs, ignore leak errors at
-   exit.
+   testing.md, "Bot games"); `-BotSeeds "<seed>:<weights seed>"` replays a report's games. The bot games play the
+   real content without research needs (as if every player had all research), so a new feature gated by research is
+   played too; check its ability or entity isn't among the report's "never accepted" or "never built". A `degraded`
+   or `broken` smoke replay names its log in the `smoke` folder of the logs: read it. In Godot-hosted runs, ignore
+   leak errors at exit.
 3. If `pathfinding/` changed (or a movement, occupation or high ground fix touched it): both pathfinding test projects
    (CLAUDE.md, Commands), with new or updated tests there. A new or changed complex scenario of
    `PathfindingPipelineTests` goes to the user as a CSV block for their Google Sheet (CLAUDE.md, rule 8).

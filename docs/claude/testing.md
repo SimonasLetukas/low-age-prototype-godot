@@ -143,9 +143,13 @@ controller and runs the session after each step, so the bot games test exactly t
   processor at a time (more at a time only make each game slower; the test project uses the server GC). A game is
   started only while it is expected to end within the time (the median time of the last games played, one per
   processor; twice that for a game played twice), so the run keeps to it, also on a busy machine, and every game
-  started is checked to its end. `LOWAGE_BOT_MINUTES` sets the time (0:
-  every game), `LOWAGE_BOT_GROUPS` and
-  `LOWAGE_BOT_GAMES_PER_GROUP` the list; `LOWAGE_BOT_FIXED=1` plays the same games every run (group g's seeds
+  started is checked to its end. Each game is played to its end or 30 turns (`LOWAGE_BOT_TURNS`). The games play the
+  real content without research needs (`RealContent.BlueprintWithoutResearchNeeds`: every `researchNeeded` emptied,
+  as if every player had all research), so the bots reach what research gates, e.g. a new ability needing research;
+  `LOWAGE_BOT_RESEARCH=1` plays research as the content has it (the report's first line says which; a save of a game
+  without research needs carries that content's hash, so the game takes it for another version). `LOWAGE_BOT_MINUTES`
+  sets the time (0: every game), `LOWAGE_BOT_GROUPS` and `LOWAGE_BOT_GAMES_PER_GROUP` the list;
+  `LOWAGE_BOT_FIXED=1` plays the same games every run (group g's seeds
   g × 10000 + 1, 2, …), to compare a change's signals on equal games; `LOWAGE_BOT_SEEDS="<seed>:<weights seed>,…"`
   plays just those games and writes their saves (`game-<seed>.save`, loadable in the game). Quick run without them:
   `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter "FullyQualifiedName!~BotGames"`.
@@ -175,9 +179,10 @@ controller and runs the session after each step, so the bot games test exactly t
   change. A bug the change at hand doesn't fix is registered there, matched as narrowly as it can be (its kind and
   what its detail says), with a line here, and removed when fixed. Currently: none.
 - **Bot soak** (on demand, the repository has no CI): `./tools/bot-soak/Invoke-BotSoak.ps1 [-Groups 10]
-  [-GamesPerGroup 50] [-Minutes 60]` (also from cmd through `powershell -File`) plays random games with every check,
-  shows progress and prints the report's summary and path (exit code 1 on new problems). `-Seeds "<seed>:<weights
-  seed>,…"` plays just those games.
+  [-GamesPerGroup 50] [-Minutes 60] [-Turns 30] [-Research]` (also from cmd through `powershell -File`) plays random
+  games with every check, shows progress and prints the report's summary and path (exit code 1 on new problems).
+  `-Turns` is each game's turn limit, `-Research` plays research (by default without research needs, as above);
+  `-Seeds "<seed>:<weights seed>,…"` plays just those games.
 - **Shrinking:** `-Shrink` (off by default, minutes per problem; with `-Seeds` every problem of those games, otherwise
   the new ones; `-ShrinkKind` keeps only kinds containing it) cuts a game down to the fewest bot commands that still
   show the problem and writes `shrunk-<seed>-<kind>.md` and its save next to the report. Commands are recorded with
