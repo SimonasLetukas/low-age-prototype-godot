@@ -15,6 +15,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, bot games (checks, known issues), the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
+| [docs/claude/wall-of-flames-plan.md](docs/claude/wall-of-flames-plan.md) | Implementation plan (decided, not started): Pyre's Wall of Flames, with doodads on high ground, occupying and moving doodads, the tether (a doodad standing for its source), followers in the pathfinding |
 
 Skills: `/add-content` (new ability/behaviour/effect end-to-end), `/add-game-event`, `/verify`, `/godot-editing`
 (.tscn/.uid mechanics, lifecycle gotchas, headless runs), `/implementation-plan` (multi-PR plans, ending with the
@@ -115,7 +116,8 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    `PathfindingPipelineTests`): read it, don't edit it; for a new or changed scenario, give the user its grids as a CSV
    block to paste. Details: architecture.md "Movement and occupation".
 9. **No leftovers.** Don't commit `*.orig`, `*.old`, backup or temp files, dead projects or commented-out experiments;
-   delete them when found (mention it).
+   delete them when found (mention it). `SteamEmu/` folders (Aseprite leaves them next to the images it opens) are
+   always deleted.
 
 ## Code conventions
 
