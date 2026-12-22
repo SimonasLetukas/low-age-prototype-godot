@@ -17,7 +17,24 @@ these rules are replaced from scratch.
   (`processed indexed/`) → copied into `assets/sprites/{units,structures,doodads,tiles,interface,resources}/<faction>/`.
   A 1x1 unit is roughly 10–20 px wide.
 - **Tiles**: 16×8 px each, one image per look in `assets/sprites/tiles/`, arranged as data-pipeline.md "Tile images"
-  describes.
+  describes (the user's tile pattern is the standard `Edges` layout). Drawn tiles the game doesn't use are kept out of
+  it, in the concept art folder (`unused map tiles.png`).
 - **Icons**: `assets/icons/icon_ability_*.png` for abilities/behaviours; `Icon.Placeholder` in the visual data is
   acceptable.
 - **UI colours**: behaviour alignment uses red (negative) / green (positive) modulation (TODO: take from palette).
+
+## From an image to what the game draws
+
+Every image the game draws is named in the visual data (data-pipeline.md, "Visual data"); code knows each *kind* of
+look, never a particular image. To add or change one:
+
+1. Make the image (pipeline above) and put it under `assets/`; for tiles, in the layout its look names.
+2. Name it in `data/visual/Collections/`: an entity's `Sprite` (with its anchor), an `Icon`, a `TileLook` (terrain by
+   `TileId`, other map looks by `LookId`), a `Patch` (an entity drawn on its tiles, with its transitions), a behaviour's
+   `Mark` (tint and/or overlay sprite), or an ability's `Preview` (areas only: they share the preview look).
+3. Regenerate (`dotnet run --project data/generator/LowAgeDataGenerator.csproj`), run Godot's import
+   (`godot --headless --path . --import`) for the `.import` sidecars, and let `RealVisualsTests` check it.
+
+Placeholders stand in until an image is drawn: `Icon.Placeholder`, `Patch.Placeholder` (every doodad without a look of
+its own), the preview look. Simple tile placeholders are recoloured copies of an existing image in the same layout
+(e.g. `available.png`), in palette colours.
