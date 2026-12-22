@@ -17,7 +17,6 @@ uniform float disabled_saturation = 0.2;
 uniform vec4 tint_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform float tint_effect_factor : hint_range(0, 1) = 0.0;
 
-const float precision = 0.0065;
 
 varying vec2 o;
 varying vec2 f;
@@ -68,7 +67,7 @@ vec4 outlines(sampler2D var_TEXTURE, vec2 var_UV, vec2 var_TEXTURE_PIXEL_SIZE, o
 		regular_color = vec4(0.0);
 	}
 
-	vec2 ps = var_TEXTURE_PIXEL_SIZE * float(intensity) * precision;
+	vec2 ps = var_TEXTURE_PIXEL_SIZE * float(intensity) * outline_precision;
 
 	vec4 final_color = regular_color;
 	if (regular_color.a <= 1.0 && draw_outline)
