@@ -57,6 +57,10 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
 - A **patch** draws an entity as a tile look on the tiles it covers, connected within itself, drawn again when the
   entity resizes (`EntityPatch`, a layer of its own, so two patches overlap). A doodad whose look isn't drawn yet uses
   `Patch.Placeholder`.
+- A patch names a **transition** for when it appears, resizes and disappears (at once when not given): a kind (`Fade`,
+  `Scale`, `RadialReveal`), a length in animation steps (one step: a unit moving one tile at the animation speed
+  setting) and an easing. Transitions never hold the game, finish at once when the next change comes, don't play while
+  a save loads, and a disappearing patch plays on after its entity is gone.
 - `RealVisualsTests` checks all of this against the real content, and that `visual.json` was regenerated.
 
 ### Previews

@@ -61,6 +61,17 @@ public partial class Config : Node, IGameOptions
         set => GetData().AnimationSpeed = value;
     }
 
+    /// <summary>
+    /// How long one animation step lasts at the animation speed: a unit moving one tile, a transition's step.
+    /// </summary>
+    public float AnimationStepSeconds => AnimationSpeed switch
+    {
+        AnimationSpeeds.Fast => 0.1f,
+        AnimationSpeeds.Medium => 0.25f,
+        AnimationSpeeds.Slow => 0.5f,
+        _ => 0.25f
+    };
+
     /// <summary>How long the AI seats this player hosts wait between their steps in the action phase.</summary>
     public AiSpeeds AiSpeed
     {
