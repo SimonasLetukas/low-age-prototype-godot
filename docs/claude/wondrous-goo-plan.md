@@ -113,8 +113,10 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   and unlike passives (whose owner's peer requests each execution through a game event): no new game event, no save
   version bump, nothing more for the server to wait for. Its triggers:
   - created or grown: the entities it newly covers (as entering);
-  - `AppliedOnEnter`: a unit ends a move or a teleport on it, or is placed on it (a unit falling from destroyed high
-    ground onto it is caught at the next action's end);
+  - `AppliedOnEnter`: a unit ends a move or a teleport on it, passes over it during a move (decided 2026-12-22: "any
+    unit in the contamination" includes those walking through; contaminated through the end of that action, no
+    damage), or is placed on it (a unit falling from destroyed high ground onto it is caught at the next action's
+    end);
   - `AppliedOnEveryAction`: **after** the durations that ended with the action, through a new turn flow notification
     raised right after `WhenActionEnded`'s handlers (`AfterActionEnded`). A unit whose contamination ended
     with its own action and still stands in goo is then contaminated again (decision 1); on `WhenActionEnded` itself the
@@ -237,8 +239,8 @@ Leader's Menacing Presence).
    played by hand), since the smoke saves cover every ability id.
    *Verify in game:* Revelators with a Shaman against a second client with a ranged unit. In the action phase, throw
    goo at a low ground tile within 4: the goo shows on both clients. The enemy
-   unit standing in it (or moving onto it)
-   is contaminated (vision and maximum distance −3, not below its minimum distance); at its action's start it loses 1
+   unit standing in it (or moving onto or over it)
+   is contaminated (vision and maximum distance −4, not below its minimum distance); at its action's start it loses 3
    health and stays contaminated through that action even after walking out; afterwards it is clean. At the end of
    the action phase the goo grows to 3×3; at the end of the next action phase it is gone. A throw at a high ground
    tile or onto goo is refused with a message. Save, load: the same.

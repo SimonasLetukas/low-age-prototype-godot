@@ -94,15 +94,18 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
             _ => []
         };
 
-        return FilterEvaluator
-            .Apply(foundTargets, GetFilters(), new FilterContext
-            {
-                Initiator = InitiatorEntity,
-                InitiatorPlayer = InitiatorPlayer,
-                Chain = History
-            })
-            .ToList();
+        return Filter(foundTargets);
     }
+
+    /// <summary>The targets its filters accept.</summary>
+    protected IList<ITarget> Filter(IEnumerable<ITarget> targets) => FilterEvaluator
+        .Apply(targets, GetFilters(), new FilterContext
+        {
+            Initiator = InitiatorEntity,
+            InitiatorPlayer = InitiatorPlayer,
+            Chain = History
+        })
+        .ToList();
 
     public override string ToString() => $"{Id} effect";
 }

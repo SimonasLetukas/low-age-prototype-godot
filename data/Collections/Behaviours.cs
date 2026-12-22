@@ -1301,7 +1301,7 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Shaman.WondrousGooBuff,
                     displayName: nameof(BehaviourId.Shaman.WondrousGooBuff).CamelCaseToWords(),
                     description: "Unit has its Vision and attack Distance reduced by 4 (up to a minimum) " +
-                                 "until the end of its next action and receives 3 Pure Damage at the start it.",
+                                 "until the end of its next action and receives 3 Pure Damage at the start of it.",
                     modificationFlags: null,
                     initialModifications: new List<Modification>
                     {

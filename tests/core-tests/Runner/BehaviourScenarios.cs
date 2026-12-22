@@ -366,6 +366,38 @@ public class BehaviourScenarios
     }
 
     [Fact]
+    public void I8_PassingOverADoodad_ShouldDebuffAtOnce_OnlyForThatAction()
+    {
+        // Faction B starts in a corridor: going right, a unit passes over every tile on the way
+        var session = Scenario([Archer, Builder]).WithMap("""
+            00.......
+            00.......
+            ^^^^^^^^.
+            11.......
+            """).Start();
+        var builder = Play.EntityOf<Unit>(session.Peer(B), B, Builder);
+        var puddle = new Vector2Int(3, 3);
+        Spill(session, A, puddle);
+        Play.UntilInAction(session, builder);
+        IsMuddied(builder).Should().BeFalse();
+
+        MoveTo(session, builder, point => point.Equals(new Vector2Int(4, 3)));
+
+        foreach (var seen in OnEveryPeer(session, builder))
+        {
+            seen.PrimaryPosition.Should().Be(new Vector2Int(4, 3), "it went past the puddle");
+            IsMuddied(seen).Should().BeTrue("it walked over the puddle");
+        }
+
+        Play.EndTurnOf(session, builder);
+        foreach (var seen in OnEveryPeer(session, builder))
+        {
+            IsMuddied(seen).Should().BeFalse("its action ended outside");
+            seen.Stats.Health!.CurrentAmount.Should().Be(6, "no action of its started muddied");
+        }
+    }
+
+    [Fact]
     public void I9_AGrowingDoodad_ShouldDebuffWhomItReaches_AndStayOnTheMap()
     {
         var session = Scenario([Archer, Builder]).WithMap("""

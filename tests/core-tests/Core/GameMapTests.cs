@@ -107,7 +107,12 @@ public class GameMapTests
         _game.Entities.Add(unit);
         _sut.AddOccupation(unit);
         var moved = new List<float>();
-        _game.Entities.UnitMoved += (_, spent) => moved.Add(spent);
+        var passed = new List<Vector2Int>();
+        _game.Entities.UnitMoved += (_, spent, tiles) =>
+        {
+            moved.Add(spent);
+            passed.AddRange(tiles.Select(tile => tile.Position));
+        };
         var view = new FakeMapView();
         var path = new[] { new Vector2Int(0, 0), new Vector2Int(1, 0), new Vector2Int(2, 0) }
             .Select(position => _sut.Grid.GetTile(position, false)!.Point.Id);
@@ -117,6 +122,7 @@ public class GameMapTests
         view.Log.Should().Equal("vision", "left 1", "moved 3", "occupied 1");
         spent.Should().Be(2f);
         moved.Should().Equal(2f);
+        passed.Should().BeEquivalentTo([new Vector2Int(0, 0), new Vector2Int(1, 0), new Vector2Int(2, 0)]);
         unit.PrimaryPosition.Should().Be(new Vector2Int(2, 0));
         _sut.Grid.GetTile(new Vector2Int(2, 0), false)!.GetOccupants().Should().Equal(unit);
         _sut.Grid.GetTile(new Vector2Int(0, 0), false)!.IsOccupied().Should().BeFalse();

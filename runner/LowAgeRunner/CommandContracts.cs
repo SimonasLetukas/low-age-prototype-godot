@@ -72,7 +72,7 @@ public sealed class CommandContracts
             controller.Bot.Issued += (command, result) => Issued(peer, command, result);
             peer.Game.Entities.RawDamageDone += (target, source, _, _) =>
                 _damage[peer].Add((target.InstanceId, source.InstanceId));
-            peer.Game.Entities.UnitMoved += (unit, spent) => _moves[peer].Add((unit.InstanceId, spent));
+            peer.Game.Entities.UnitMoved += (unit, spent, _) => _moves[peer].Add((unit.InstanceId, spent));
             peer.EventApplied += (applying, gameEvent, _) =>
             {
                 if (gameEvent is PlanningPhaseEndedResponseEvent ended)

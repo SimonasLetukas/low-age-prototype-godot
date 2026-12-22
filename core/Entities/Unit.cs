@@ -66,10 +66,13 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
         PrimaryPosition = tile.Position;
     }
 
-    /// <summary>The unit moved (spending the given movement) and occupies its new tiles.</summary>
-    public event Action<Unit, float> Moved = delegate { };
+    /// <summary>
+    /// The unit moved (spending the given movement) and occupies its new tiles. The tiles are those it covered along
+    /// the way, at every step of its path (the first and last included; after a teleport only where it landed).
+    /// </summary>
+    public event Action<Unit, float, IReadOnlyList<Tile>> Moved = delegate { };
 
-    internal void CompleteMove(float movementSpent) => Moved(this, movementSpent);
+    internal void CompleteMove(float movementSpent, IReadOnlyList<Tile> passed) => Moved(this, movementSpent, passed);
 
     /// <summary>
     /// The high ground below the unit is gone: it is on low ground and takes fall damage (half its maximum vitals,

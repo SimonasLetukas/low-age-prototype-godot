@@ -178,7 +178,7 @@ public sealed class Metrics
         }
     }
 
-    private void OnUnitMoved(Unit unit, float movementSpent)
+    private void OnUnitMoved(Unit unit, float movementSpent, IReadOnlyList<Tile> passed)
     {
         if (RowOf(unit.Player) is { } row)
             row.MovedAmount += movementSpent;
