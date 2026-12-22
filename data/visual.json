@@ -652,6 +652,21 @@
           "centres": 1,
           "image": "res://assets/sprites/tiles/default-patch.png"
         },
+        "appear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "Out"
+        },
+        "resize": {
+          "kind": "RadialReveal",
+          "steps": 3.0,
+          "easing": "InOut"
+        },
+        "disappear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "In"
+        },
         "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
@@ -663,6 +678,21 @@
           "layout": "layout-edges",
           "centres": 1,
           "image": "res://assets/sprites/tiles/default-patch.png"
+        },
+        "appear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "Out"
+        },
+        "resize": {
+          "kind": "RadialReveal",
+          "steps": 3.0,
+          "easing": "InOut"
+        },
+        "disappear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "In"
         },
         "image": "res://assets/sprites/tiles/default-patch.png"
       }
@@ -676,6 +706,21 @@
           "centres": 1,
           "image": "res://assets/sprites/tiles/default-patch.png"
         },
+        "appear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "Out"
+        },
+        "resize": {
+          "kind": "RadialReveal",
+          "steps": 3.0,
+          "easing": "InOut"
+        },
+        "disappear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "In"
+        },
         "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
@@ -687,6 +732,21 @@
           "layout": "layout-edges",
           "centres": 1,
           "image": "res://assets/sprites/tiles/default-patch.png"
+        },
+        "appear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "Out"
+        },
+        "resize": {
+          "kind": "RadialReveal",
+          "steps": 3.0,
+          "easing": "InOut"
+        },
+        "disappear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "In"
         },
         "image": "res://assets/sprites/tiles/default-patch.png"
       }
@@ -700,6 +760,21 @@
           "centres": 1,
           "image": "res://assets/sprites/tiles/default-patch.png"
         },
+        "appear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "Out"
+        },
+        "resize": {
+          "kind": "RadialReveal",
+          "steps": 3.0,
+          "easing": "InOut"
+        },
+        "disappear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "In"
+        },
         "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
@@ -711,6 +786,21 @@
           "layout": "layout-edges",
           "centres": 1,
           "image": "res://assets/sprites/tiles/default-patch.png"
+        },
+        "appear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "Out"
+        },
+        "resize": {
+          "kind": "RadialReveal",
+          "steps": 3.0,
+          "easing": "InOut"
+        },
+        "disappear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "In"
         },
         "image": "res://assets/sprites/tiles/default-patch.png"
       }
@@ -724,6 +814,21 @@
           "centres": 1,
           "image": "res://assets/sprites/tiles/default-patch.png"
         },
+        "appear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "Out"
+        },
+        "resize": {
+          "kind": "RadialReveal",
+          "steps": 3.0,
+          "easing": "InOut"
+        },
+        "disappear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "In"
+        },
         "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
@@ -735,6 +840,21 @@
           "layout": "layout-edges",
           "centres": 1,
           "image": "res://assets/sprites/tiles/default-patch.png"
+        },
+        "appear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "Out"
+        },
+        "resize": {
+          "kind": "RadialReveal",
+          "steps": 3.0,
+          "easing": "InOut"
+        },
+        "disappear": {
+          "kind": "RadialReveal",
+          "steps": 2.0,
+          "easing": "In"
         },
         "image": "res://assets/sprites/tiles/default-patch.png"
       }

@@ -1,7 +1,7 @@
 # Plan: Data-driven visuals (a visual data set, tile looks built at runtime, previews, transitions, marks)
 
-Status: **steps 1 and 2 done (2026-12-18), steps 3 (previews) and 4 (patches) done (2026-12-22); next is step 5
-(transitions).** Decisions taken with the user (2026-12-17 and
+Status: **steps 1 and 2 done (2026-12-18), steps 3 (previews), 4 (patches) and 5 (transitions) done (2026-12-22);
+next is step 6 (marks).** Decisions taken with the user (2026-12-17 and
 2026-12-18). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The Wondrous Goo plan
 (`docs/claude/wondrous-goo-plan.md`) is its first consumer: its step 5 (the goo's look) waits for steps 3–6 here.
 
@@ -28,7 +28,8 @@ transitions, marks and previews exist, so the Wondrous Goo can be drawn by data 
 - **Previews of abilities are visual data** since step 3 (data-pipeline.md, "Previews"): the goo shows its tile and
   coming 3×3 while aimed and until it lands. The preview look is a placeholder outline.
 - **Doodads are patches** since step 4 (data-pipeline.md, "Visual data"): every doodad is drawn as the placeholder
-  patch on the tiles it covers.
+  patch on the tiles it covers. Since step 5 the placeholder reveals itself radially when it appears and grows, and
+  drains to its centre when it goes.
 - **Animations and shaders:** a unit's movement tween and the focused tile (an `AnimatedSprite2D` in its scene);
   shaders are resources in `app/shared/shaders` (the entities' one has the outline and a tint).
   `StructureFoundation` (a terrain-connected `TileMapLayer` per structure) is the closest thing to a patch.
@@ -146,6 +147,21 @@ Done in step 4, learned on the way:
   once when a newer change comes (fast replays); doesn't run while a save loads; and a disappearing look plays on a
   detached copy, since the entity's node goes with the entity.
 
+Done in step 5, learned on the way:
+
+- **Only patches have transitions for now** (`Patch.Appear`, `Resize`, `Disappear`): no sprite needs one (decision 10),
+  so `Sprite` gets the same fields once an entity does, with its own engine code (`EntityRenderer`).
+- **What a change shows** is `PatchChange`: a growing patch draws its next area and brings in what is new (from where
+  the previous area reaches), a shrinking one draws its previous area and takes away what goes; what both share stays.
+  `RadialReveal` grows or shrinks a radius around the next area's centre (the larger of the two distances in tiles, so
+  a diamond on the screen), `Fade` fades what comes or goes, `Scale` scales the drawn area around that centre.
+- **The shader** (`PatchTransition.gdshader`) works in world coordinates (`MODEL_MATRIX`), since a tile layer draws
+  its cells in quadrants of their own; it turns them into tile coordinates from the world position of tile (0, 0).
+- **One animation step** is `Config.AnimationStepSeconds`, the time a unit takes to move one tile (0.1, 0.25 or 0.5
+  seconds by the setting).
+- `EntityPatch` draws in map coordinates: it is placed so that its cells line up with the map, whatever its entity's
+  node does, which keeps the previous and the next area in one coordinate system.
+
 ### 5. Marks
 
 - **Mark** (keyed by `BehaviourId`): while the behaviour lasts, its entity shows a tint (colour and strength, through
@@ -248,7 +264,7 @@ A preview is a list of layers, each an **area**, drawn in the one preview look, 
 4. **Done. Patches.** Design 3: the patch kind, a layer per entity, reveal, redrawing on resize, the default patch for
    doodads. *Verify in game:* the goo drawn as the default patch, growing to 3×3, seen through the fog like a unit, two
    goos overlapping.
-5. **Transitions.** Design 4: the kinds, the radial reveal shader, the rules for every transition. The Godot smoke
+5. **Done. Transitions.** Design 4: the kinds, the radial reveal shader, the rules for every transition. The Godot smoke
    test stays clean, also through live delivery. *Verify in game:* a patch given transitions (the goo's placeholder)
    appearing, growing and draining at each animation speed setting; a loaded save shows the final states without
    animating; units and structures appear and go as before.

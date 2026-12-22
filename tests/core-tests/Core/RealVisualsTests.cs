@@ -156,6 +156,19 @@ public class RealVisualsTests
         }
     }
 
+    [Fact]
+    public void EveryTransition_ShouldTakeSomeTime_UnlessItIsNone()
+    {
+        var transitions = Visuals.Entities.Select(visual => visual.Look).OfType<Patch>()
+            .SelectMany(patch => new[] { patch.Appear, patch.Resize, patch.Disappear })
+            .OfType<Transition>()
+            .ToList();
+        transitions.Should().NotBeEmpty();
+
+        transitions.Where(transition => transition.Kind is not TransitionKind.None).Should()
+            .OnlyContain(transition => transition.Steps > 0);
+    }
+
     private static IEnumerable<TileLook> TileLooks => Visuals.Tiles.Select(visual => visual.Look)
         .Concat(Visuals.Map.Select(visual => visual.Look))
         .Concat(Visuals.Entities.Select(visual => visual.Look).OfType<Patch>().Select(patch => patch.Tiles));

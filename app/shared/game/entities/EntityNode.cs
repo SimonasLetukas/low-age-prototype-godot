@@ -105,7 +105,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Renderer = GetNode<EntityRenderer>($"{nameof(EntityRenderer)}");
         Behaviours = GetNode<Behaviours>(nameof(Behaviours));
         
-        _movementDuration = GetDurationFromAnimationSpeed();
+        _movementDuration = Config.Instance.AnimationStepSeconds;
         
         ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
         _gameMap = Context.Map.GameMap;
@@ -190,7 +190,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         GlobalPosition = globalPosition;
         if (_patch is not null)
         {
-            _patch.Draw(EntitySize);
+            _patch.Show(new Area(Entity.PrimaryPosition, EntitySize));
             return;
         }
 
@@ -285,6 +285,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     private void OnEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours)
     {
         Destroyed(this, source?.ToNode(), triggersOnDeathBehaviours);
+        _patch?.Disappear(GetParent());
         QueueFree();
     }
 
@@ -320,8 +321,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         {
             case Patch patch:
                 Renderer.Visible = false;
-                _patch ??= EntityPatch.InstantiateAsChild(patch, this);
-                _patch.Draw(EntitySize);
+                _patch ??= EntityPatch.InstantiateAsChild(patch, this, () => Context.Session.LoadingSavedGame);
                 break;
             case Sprite sprite:
                 Renderer.SetSpriteTexture(sprite.Image);
@@ -375,21 +375,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
             .SetEase(Tween.EaseType.InOut);
         
         tween.TweenCallback(Callable.From(OnMovementTweenAllCompleted));
-    }
-    
-    private static float GetDurationFromAnimationSpeed()
-    {
-        switch (Config.Instance.AnimationSpeed)
-        {
-            case Config.AnimationSpeeds.Fast:
-                return 0.1f;
-            case Config.AnimationSpeeds.Medium:
-                return 0.25f;
-            case Config.AnimationSpeeds.Slow:
-                return 0.5f;
-            default:
-                return 0.25f;
-        }
     }
     
     private void OnWhenFlattenedChanged(bool to) => UpdateVisuals();

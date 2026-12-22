@@ -1,36 +1,171 @@
+using System;
 using System.Linq;
 using Godot;
 using LowAgeCommon;
 using LowAgeVisualData;
+using Area = LowAgeCommon.Area;
 
 /// <summary>
 /// An entity drawn as its <see cref="Patch"/>: the patch's tile look on the tiles the entity covers, connected within
-/// itself. A layer of its own, as a child of the entity's node, so it is shown and goes with the entity, and two
-/// patches overlap.
+/// itself. A layer of its own, as a child of the entity's node, so it is shown with the entity, and two patches
+/// overlap. It plays the patch's transitions when it appears, resizes and disappears (see <see cref="PatchChange"/>):
+/// never while a saved game loads, and a running one finishes at once when the next change comes.
 /// </summary>
 public partial class EntityPatch : TileMapLayer
 {
-    private MapTiles _tiles = null!;
+    private const string ShaderPath = @"res://app/shared/shaders/PatchTransition.gdshader";
 
-    public static EntityPatch InstantiateAsChild(Patch patch, Node2D entityNode)
+    private MapTiles _tiles = null!;
+    private Patch _look = null!;
+    private Func<bool> _loadingSavedGame = null!;
+    private Area? _shown;
+    private Vector2 _position;
+    private Tween? _tween;
+    private Action? _finish;
+
+    /// <param name="loadingSavedGame">Whether a saved game is loading (its states are shown at once).</param>
+    public static EntityPatch InstantiateAsChild(Patch patch, Node2D entityNode, Func<bool> loadingSavedGame)
     {
         var instance = new EntityPatch
         {
             CollisionEnabled = false,
             NavigationEnabled = false,
             TileSet = MapTileSet.Instance.TileSet,
-            _tiles = MapTileSet.Instance.Of(patch)
+            _tiles = MapTileSet.Instance.Of(patch),
+            _look = patch,
+            _loadingSavedGame = loadingSavedGame
         };
         entityNode.AddChild(instance);
-        instance.Position = -instance.MapToLocal(Vector2I.Zero);
         return instance;
     }
 
-    /// <summary>Draws the tiles of an area of the size, starting at the entity's primary position.</summary>
-    public void Draw(Vector2Int size)
+    /// <summary>
+    /// Shows the entity's area (map positions; the entity's node stands at the area's start): it appears the first
+    /// time, and resizes when the area is another one.
+    /// </summary>
+    public void Show(Area area)
+    {
+        _position = -MapToLocal(area.Start.ToGodotVector2I());
+        if (_shown is { } shown && shown.Equals(area))
+        {
+            Position = _position;
+            return;
+        }
+
+        FinishTransition();
+        var change = new PatchChange(_shown, area);
+        var transition = _shown is null ? _look.Appear : _look.Resize;
+        _shown = area;
+        Play(transition, change, () => Draw(area));
+    }
+
+    /// <summary>
+    /// The entity is gone: the patch moves to the keeper (where it is) to disappear, then goes. At once when it isn't
+    /// shown.
+    /// </summary>
+    public void Disappear(Node keeper)
+    {
+        FinishTransition();
+        if (_shown is not { } shown || IsVisibleInTree() is false)
+        {
+            QueueFree();
+            return;
+        }
+
+        Reparent(keeper);
+        _position = Position;
+        Play(_look.Disappear, new PatchChange(shown, null), QueueFree);
+    }
+
+    private void Play(Transition? transition, PatchChange change, Action end)
+    {
+        Draw(change.Drawn);
+        Position = _position;
+
+        var kind = transition?.Kind ?? TransitionKind.None;
+        var seconds = (transition?.Steps ?? 0) * Config.Instance.AnimationStepSeconds;
+        if (kind is TransitionKind.None || seconds <= 0 || _loadingSavedGame())
+        {
+            end();
+            return;
+        }
+
+        if (kind is TransitionKind.Fade or TransitionKind.RadialReveal)
+            Material = MaterialFor(change);
+        Apply(kind, change, 0);
+
+        _finish = () =>
+        {
+            Material = null;
+            Scale = Vector2.One;
+            Position = _position;
+            end();
+        };
+        _tween = CreateTween();
+        _tween.TweenMethod(Callable.From<float>(progress => Apply(kind, change, progress)), 0f, 1f, seconds)
+            .SetTrans(transition!.Easing is TransitionEasing.Linear ? Tween.TransitionType.Linear
+                : Tween.TransitionType.Quad)
+            .SetEase(transition.Easing switch
+            {
+                TransitionEasing.In => Tween.EaseType.In,
+                TransitionEasing.Out => Tween.EaseType.Out,
+                _ => Tween.EaseType.InOut
+            });
+        _tween.TweenCallback(Callable.From(FinishTransition));
+    }
+
+    private void FinishTransition()
+    {
+        if (_finish is not { } finish)
+            return;
+
+        _finish = null;
+        _tween?.Kill();
+        _tween = null;
+        finish();
+    }
+
+    private void Apply(TransitionKind kind, PatchChange change, float progress)
+    {
+        switch (kind)
+        {
+            case TransitionKind.RadialReveal:
+                ((ShaderMaterial)Material).SetShaderParameter("radius",
+                    Mathf.Lerp(change.Radius.Start, change.Radius.End, progress));
+                break;
+            case TransitionKind.Fade:
+                ((ShaderMaterial)Material).SetShaderParameter("opacity",
+                    Mathf.Lerp(change.Opacity.Start, change.Opacity.End, progress));
+                break;
+            case TransitionKind.Scale:
+                var scale = Mathf.Lerp(change.Scale.Start, change.Scale.End, progress);
+                Scale = Vector2.One * scale;
+                Position = _position + LocalPositionOf(change.Centre) * (1 - scale);
+                break;
+        }
+    }
+
+    private ShaderMaterial MaterialFor(PatchChange change)
+    {
+        var material = new ShaderMaterial { Shader = CachedResources.Load<Shader>(ShaderPath) };
+        material.SetShaderParameter("origin", GlobalTransform * MapToLocal(Vector2I.Zero));
+        material.SetShaderParameter("half_tile", new Vector2(Constants.TileWidth, Constants.TileHeight) / 2);
+        if (change.Kept is { } kept)
+        {
+            material.SetShaderParameter("keep_from", kept.From);
+            material.SetShaderParameter("keep_to", kept.To);
+        }
+        material.SetShaderParameter("centre", change.Centre);
+        return material;
+    }
+
+    /// <summary>Where a point in tile coordinates lies in this layer (tile (x, y) spans to (x + 1, y + 1)).</summary>
+    private Vector2 LocalPositionOf(Vector2 tile) => MapToLocal(Vector2I.Zero)
+        + new Vector2((tile.X - tile.Y) * Constants.TileWidth / 2f, (tile.X + tile.Y - 1) * Constants.TileHeight / 2f);
+
+    private void Draw(Area area)
     {
         Clear();
-        _tiles.DrawConnected(this, new Area(Vector2Int.Zero, size).ToList().Select(position => 
-            position.ToGodotVector2I()));
+        _tiles.DrawConnected(this, area.ToList().Select(position => position.ToGodotVector2I()));
     }
 }
