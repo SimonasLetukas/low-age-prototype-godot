@@ -58,11 +58,25 @@ public partial class ClientLobby : Lobby
         Log.Info(nameof(ClientLobby), nameof(OnPlayerAdded), $"Added {playerId}.");
 
         UpdateButtons();
-        
+
         if (Client.Instance.QuickStartEnabled) // TODO also check for player count when quick launching multiple clients
+            QuickStart(playerId);
+    }
+
+    /// <summary>
+    /// A quick start plays against an AI seat (a random bot by default): once the local player is in the lobby, it
+    /// asks the server for an AI seat, and once that seat is there, it starts the game.
+    /// </summary>
+    private void QuickStart(int addedPlayerId)
+    {
+        if (Players.Instance.GetById(addedPlayerId).IsAi)
         {
             Client.Instance.StartGame();
+            return;
         }
+
+        if (addedPlayerId == Multiplayer.GetUniqueId() && Players.Instance.HasAiSeats is false)
+            Server.Instance.RequestAddAiSeat();
     }
 
     protected override void OnPlayerRemoved(long playerId)
