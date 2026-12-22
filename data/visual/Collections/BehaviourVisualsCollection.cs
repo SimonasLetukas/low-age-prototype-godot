@@ -1,3 +1,5 @@
+using LowAgeCommon;
+
 namespace LowAgeVisualData.Collections;
 
 /// <summary>The visuals of the behaviours.</summary>
@@ -114,7 +116,9 @@ public static class BehaviourVisualsCollection
                 new Icon("res://assets/icons/icon_ability_wondrous_goo.png")),
             new BehaviourVisual(BehaviourId.Shaman.WondrousGooBuff,
                 new Icon("res://assets/icons/icon_ability_wondrous_goo.png"),
-                Mark: new Mark(Tint: new MarkTint("#a5e4bb", Strength: 0.8f))),
+                Mark: new Mark(Tint: new MarkTint("#a5e4bb", Strength: 0.8f), Overlay: new MarkOverlay(
+                    new Sprite("res://assets/sprites/doodads/goo drips indexed 1x1.png",
+                        Anchor: new Vector2Int(6, 15))))),
             new BehaviourVisual(BehaviourId.Pyre.CargoTether,
                 new Icon("res://assets/icons/icon_ability_wall_of_flames.png")),
             new BehaviourVisual(BehaviourId.Pyre.CargoWallOfFlamesBuff,
