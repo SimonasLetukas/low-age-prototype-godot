@@ -264,7 +264,7 @@ public class GameMap
             .ToList();
 
         var passed = Grid.GetDilated(path, unit.Size.X).ToList();
-        AddVision(unit, passed.Select(tile => tile.Position), view);
+        AddVision(unit, passed.Select(tile => new VisionSource(tile.Position, tile.IsHighGroundTile)), view);
 
         view.HideOccupation(unit, RemoveOccupation(unit));
 
@@ -297,7 +297,7 @@ public class GameMap
     /// The actor reveals what it sees to its player (also along the path it moves on, if given); see
     /// <see cref="Actor.GetVision"/>.
     /// </summary>
-    public void AddVision(Actor actor, IEnumerable<Vector2Int>? alongPath, IMapView view)
+    public void AddVision(Actor actor, IEnumerable<VisionSource>? alongPath, IMapView view)
     {
         if (actor.GetVision(alongPath) is not { } vision)
             return;

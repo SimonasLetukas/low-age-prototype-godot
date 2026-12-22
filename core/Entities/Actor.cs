@@ -262,17 +262,18 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// <returns>The amount that could actually be healed, or null when the actor cannot be healed or has no such
     /// stat.</returns>
     /// <summary>
-    /// Where the actor sees from and how far: its occupied positions (plus the positions along a path it moves
-    /// along); null when it has no vision.
+    /// Where the actor sees from and how far: its occupied positions, on high ground for a unit standing on it (plus
+    /// the sources along a path it moves along); null when it has no vision.
     /// </summary>
-    public (ISet<Vector2Int> From, int Range)? GetVision(IEnumerable<Vector2Int>? alongPath = null)
+    public (ISet<VisionSource> From, int Range)? GetVision(IEnumerable<VisionSource>? alongPath = null)
     {
         if (Stats.HasVision is false)
             return null;
 
-        var from = OccupyingPositions.ToHashSet();
-        foreach (var position in alongPath ?? [])
-            from.Add(position);
+        var onHighGround = this is Unit { IsOnHighGround: true };
+        var from = OccupyingPositions.Select(position => new VisionSource(position, onHighGround)).ToHashSet();
+        foreach (var source in alongPath ?? [])
+            from.Add(source);
 
         return (from, (int)Stats.Vision!.CurrentAmount);
     }

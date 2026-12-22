@@ -395,6 +395,56 @@ public class MovementAndVisionScenarios
     }
 
     [Fact]
+    public void F11_AUnitOnHighGround_ShouldSeeOverHighGround_WithLineOfSight()
+    {
+        var session = Scenario([Mound, Fighter])
+            .WithOptions(new GameOptions(UseLineOfSight: true))
+            .WithMap("""
+                ..............
+                ..............
+                ..0000........
+                ..0000........
+                ..0000.1111...
+                .......1111...
+                .......1111...
+                ..............
+                ..............
+                ..............
+                """).Start();
+        var peerA = session.Peer(A);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var mound = Play.EntityOf<Structure>(peerA, B, Mound);
+        var moundTiles = mound.OccupyingPositions.ToHashSet();
+        for (var turn = 0; turn < 6 && (fighter.IsOnHighGround && moundTiles.Contains(fighter.PrimaryPosition)) is false;
+             turn++)
+        {
+            Play.UntilInAction(session, fighter);
+            var targets = peerA.Game.Movement.GetMoveTargets(fighter).ToList();
+            var onMound = targets.Where(point => point.IsHighGround && moundTiles.Contains(point.Position)).ToList();
+            var target = onMound.FirstOrDefault()
+                         ?? targets.MinBy(point => Distance(point.Position, mound.PrimaryPosition + Vector2Int.One))!;
+            peerA.LocalPlayer.RequestMove(fighter, target).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, fighter);
+        }
+
+        foreach (var peer in session.Peers)
+        {
+            var grid = peer.Game.Map!.Grid;
+            var onMound = Play.EntityOf<Unit>(peer, A, Fighter);
+            onMound.IsOnHighGround.Should().BeTrue("it climbed the enemy's mound");
+            var range = (int)onMound.Stats.Vision!.CurrentAmount;
+            var structures = peer.Game.Entities.All.OfType<Structure>()
+                .SelectMany(structure => structure.OccupyingPositions).ToHashSet();
+            IterateVector2Int.Positions(grid.Size.X, grid.Size.Y)
+                .Where(position => Distance(position, onMound.PrimaryPosition) <= range - 1
+                                   && structures.Contains(position) is false
+                                   && grid.GetTile(position, false)!.IsVisibleTo(A) is false)
+                .Should().BeEmpty("from high ground, the mound's other high ground doesn't block the view");
+        }
+    }
+
+    [Fact]
     public void F9_EveryTeam_ShouldMove_AlsoWithMoreThanTwoTeams()
     {
         var third = CoreTestData.CreatePlayer(stableId: 2, FactionId.Revelators);

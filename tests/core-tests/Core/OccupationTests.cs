@@ -67,10 +67,12 @@ public class OccupationTests
     {
         var unit = Unit(new Vector2Int(1, 1));
 
-        var vision = unit.GetVision([new Vector2Int(1, 2), new Vector2Int(1, 1)]);
+        var vision = unit.GetVision([new VisionSource(new Vector2Int(1, 2), true),
+            new VisionSource(new Vector2Int(1, 1), false)]);
 
         vision.Should().NotBeNull();
-        vision!.Value.From.Should().BeEquivalentTo([new Vector2Int(1, 1), new Vector2Int(1, 2)]);
+        vision!.Value.From.Should().BeEquivalentTo([new VisionSource(new Vector2Int(1, 1), false),
+            new VisionSource(new Vector2Int(1, 2), true)]);
         vision.Value.Range.Should().Be((int)unit.Stats.Vision!.CurrentAmount);
     }
 }

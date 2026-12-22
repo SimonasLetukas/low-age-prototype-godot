@@ -58,6 +58,7 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
     public static readonly StructureId Tower = new("test-tower");
+    public static readonly StructureId Mound = new("test-mound");
     public static readonly StructureId Mine = new("test-mine");
     public static readonly StructureId Shrine = new("test-shrine");
     public static readonly StructureId Marker = new("test-marker");
@@ -87,6 +88,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
     public static readonly AbilityId Heights = new("test-heights");
+    public static readonly AbilityId Rise = new("test-rise");
     public static readonly AbilityId Yield = new("test-yield");
     public static readonly AbilityId Devotion = new("test-devotion");
     public static readonly AbilityId Grapple = new("test-grapple");
@@ -121,6 +123,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId ShrineIncome = new("test-shrine-income");
     public static readonly BehaviourId TowerHighGround = new("test-tower-high-ground");
     public static readonly BehaviourId TowerAscendable = new("test-tower-ascendable");
+    public static readonly BehaviourId MoundHighGround = new("test-mound-high-ground");
+    public static readonly BehaviourId MoundAscendable = new("test-mound-ascendable");
     public static readonly BehaviourId Grappling = new("test-grappling");
     public static readonly BehaviourId Vaulting = new("test-vaulting");
     public static readonly BehaviourId Muddied = new("test-muddied");
@@ -186,6 +190,9 @@ public static class GameplayTestBlueprint
         // High ground with an ascendable path that can close for enemies
         new(Tower, "Tower", "", StructureStats(30, 6), FactionId.Uee, [ActorAttribute.Structure],
             [TowerBuilding, Heights], size: new Vector2Int(2, 3)),
+        // High ground anyone can step onto from its walkable side (like a Citadel), with almost no vision of its own
+        new(Mound, "Mound", "", StructureStats(30, 1), FactionId.Uee, [ActorAttribute.Structure], [Rise],
+            size: new Vector2Int(3, 3), walkableAreas: [new Area(new Vector2Int(2, 0), new Vector2Int(1, 3))]),
         // Income on a material tile, with a helper limit
         new(Mine, "Mine", "", StructureStats(20, 2), FactionId.Revelators,
             [ActorAttribute.Structure], [MineBuilding, Yield], size: new Vector2Int(1, 1)),
@@ -264,6 +271,8 @@ public static class GameplayTestBlueprint
         new Data.Passive(Bastion, "Bastion", "", onBirthEffects: [new EffectId("test-core-apply")]),
         new Data.Passive(Heights, "Heights", "",
             onBirthEffects: [new EffectId("test-heights-apply"), new EffectId("test-path-apply")]),
+        new Data.Passive(Rise, "Rise", "",
+            onBirthEffects: [new EffectId("test-mound-heights-apply"), new EffectId("test-mound-path-apply")]),
         new Data.Passive(Yield, "Yield", "", onBirthEffects: [new EffectId("test-mine-income-apply")]),
         new Data.Passive(Devotion, "Devotion", "", onBirthEffects: [new EffectId("test-shrine-income-apply")]),
         // A targeted teleport onto adjacent unoccupied high ground, waiting until the end of the action phase
@@ -345,6 +354,8 @@ public static class GameplayTestBlueprint
         new Data.ApplyBehaviour(new EffectId("test-core-apply"), [CoreBuff, CoreIncome], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-heights-apply"), [TowerHighGround], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-path-apply"), [TowerAscendable], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-mound-heights-apply"), [MoundHighGround], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-mound-path-apply"), [MoundAscendable], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-mine-income-apply"), [MineIncome], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-shrine-income-apply"), [ShrineIncome], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-bound-apply"), [Bound], target: Location.Entity),
@@ -462,6 +473,12 @@ public static class GameplayTestBlueprint
         new Data.Ascendable(TowerAscendable, "Path", "",
             [new Area(new Vector2Int(0, 2), new Vector2Int(1, 1))],
             closingEnabled: true),
+        // High ground, with an ascendable path from the walkable side that never closes
+        new Data.HighGround(MoundHighGround, "Mound", "",
+            [new Area(new Vector2Int(0, 0), new Vector2Int(2, 3))]),
+        new Data.Ascendable(MoundAscendable, "Slope", "",
+            [new Area(new Vector2Int(1, 1), new Vector2Int(1, 1))],
+            closingEnabled: false),
         // Climbing down from high ground where no path leads, at 1 extra movement per tile (√2 diagonally)
         new Data.Buff(Grappling, "Grappling", "", initialModifications: [new ClimbingModification(null, 1)],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
