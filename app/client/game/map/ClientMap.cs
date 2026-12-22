@@ -21,6 +21,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	private Vector2Int _mapSize = Vector2Int.Max;
 	private Tiles _tileMap = null!;
 	private FocusedTile _focusedTile = null!;
+	private MapPreviews _previews = null!;
 	private ActorNode? _hoveredInitiativePanelActor;
 	private SelectionOverlay _selectionOverlay = SelectionOverlay.None;
 
@@ -92,6 +93,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_tileMap.Initialize(_gameMap, @event.Tiles);
 
 		_focusedTile = _tileMap.Elevatable.Focused;
+		_previews = new MapPreviews(Game, _tileMap);
 
 		_lines.Visible = Log.DebugEnabled && DebugLinesEnabled;
 		
@@ -139,6 +141,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (_gameMap?.IsInitialized is not true)
 			return;
 
+		_previews.Update();
 		if (_paused)
 			return;
 		
@@ -296,6 +299,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	public void HandleDeselecting()
 	{
+		_previews.ClearAim();
 		_tileMap.Elevatable.ClearAvailableTiles(false);
 		_tileMap.Elevatable.ClearTargetTiles(false);
 		_tileMap.Elevatable.ClearPath();
@@ -574,6 +578,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	
 	private void ExecuteCancellation()
 	{
+		_previews.ClearAim();
 		Pathfinding.ClearCache();
 		_tileMap.Elevatable.ClearCache();
 		_tileMap.Elevatable.ClearTargetTiles(false);
@@ -810,6 +815,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? occupants)
 	{
+		UpdateAimedPreview();
 		if (_focusedTile.IsWithinTheMap is false && _hoveredInitiativePanelActor is null)
 			return;
 
@@ -989,7 +995,18 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		}
 
 		_selectedAbility = ability;
+		UpdateAimedPreview();
 	}
 
 	internal void OnInterfaceAbilityDeselected() => ExecuteCancellation();
+
+	/// <summary>The preview of the target ability being aimed, around the focused tile.</summary>
+	private void UpdateAimedPreview()
+	{
+		if (_selectionOverlay is SelectionOverlay.Target && _selectedAbility is TargetNode target
+		    && _focusedTile.IsWithinTheMap && _focusedTile.CurrentTile is { } tile)
+			_previews.Aim((Core.Target)target.Ability, tile.Tile);
+		else
+			_previews.ClearAim();
+	}
 }

@@ -120,6 +120,9 @@ public class Game : IGameSession
     public Combat Combat { get; }
     public Destruction Destruction { get; }
     public Collisions Collisions { get; }
+
+    /// <summary>What entities, shapes and searches would cover (for showing what abilities and behaviours do).</summary>
+    public Areas Areas { get; }
     public Vision Vision { get; }
     public PhaseIncome PhaseIncome { get; }
     public AbilityExecution AbilityExecution { get; }
@@ -195,6 +198,7 @@ public class Game : IGameSession
         Combat = new Combat(world);
         AbilityExecution = new AbilityExecution(world);
         Defeat = new Defeat(world);
+        Areas = new Areas(world);
         Metrics = new Metrics(world); // last: it only observes, after the rules
         LocalPlayer = perspective is null ? null : new LocalPlayer(perspective, world, Placement,
             Movement, Combat, Defeat, Vision);

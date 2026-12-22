@@ -173,8 +173,9 @@ How it is drawn is the data-driven visuals plan's (decision 8); the goo is its f
 On the goo plan's side:
 - Seen like a unit (decision 6): the whole patch for its owner and, for others, while one of its tiles is visible
   (drawn over the fog then, like structure foundations).
-- What a doodad will grow to is a preview of its waiting behaviour (the visuals plan's design 7, its step 3). Until
-  then a fresh goo only shows its own tile.
+- What a doodad will grow to is a preview of its waiting behaviour (the visuals plan's design 7, done in its step 3,
+  2026-12-22): a placeholder outline while aiming the goo, until it lands, and around a fresh goo until it grows. Step 5
+  gives them their final looks.
 - Until a doodad has a look, the engine draws any doodad generically (its tiles tinted, repainted at once when it grows
   or goes): nothing specific to the goo.
 

@@ -8,6 +8,10 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
 {
     public new Data.Buff Blueprint { get; }
 
+    /// <summary>The size changes a buff applies to its entity while it lasts.</summary>
+    public static IEnumerable<SizeModification> SizeChangesOf(Data.Buff blueprint)
+        => blueprint.InitialModifications.OfType<SizeModification>();
+
     private bool _isEnding;
 
     public Buff(Data.Buff blueprint) : base(blueprint)

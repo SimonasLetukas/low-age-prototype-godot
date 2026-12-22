@@ -45,6 +45,10 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public Vector2Int PrimaryPosition { get; set; }
     public Vector2Int Size { get; protected set; } = Vector2Int.One;
     public IList<Vector2Int> OccupyingPositions => new Area(PrimaryPosition, Size).ToList();
+
+    /// <summary>The position it was placed at: its primary position, unless its type places it otherwise.</summary>
+    public virtual Vector2Int PlacedAt => PrimaryPosition;
+
     public EntityLifecycle Lifecycle { get; } = new();
     public IReadOnlyList<EntityModificationFlag> ModificationFlags => _modificationFlags;
     public ISet<Ability> TargetedBy { get; } = new HashSet<Ability>();

@@ -109,7 +109,11 @@ public static class BehaviourVisualsCollection
             new BehaviourVisual(BehaviourId.Camou.InfiltrationBuff,
                 new Icon("res://assets/icons/icon_ability_climb.png")),
             new BehaviourVisual(BehaviourId.Shaman.WondrousGooFeatureWait,
-                new Icon("res://assets/icons/icon_ability_wondrous_goo.png")),
+                new Icon("res://assets/icons/icon_ability_wondrous_goo.png"),
+                Preview:
+                [
+                    new EntityArea(DoodadId.ShamanWondrousGoo, With: BehaviourId.Shaman.WondrousGooFeatureBuff)
+                ]),
             new BehaviourVisual(BehaviourId.Shaman.WondrousGooFeatureBuff,
                 new Icon("res://assets/icons/icon_ability_wondrous_goo.png")),
             new BehaviourVisual(BehaviourId.Shaman.WondrousGooBuff,

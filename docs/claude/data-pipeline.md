@@ -56,6 +56,23 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   type, registered in `LookTypesBinder`, and its engine code (`EntityNode.Show` for entities).
 - `RealVisualsTests` checks all of this against the real content, and that `visual.json` was regenerated.
 
+### Previews
+
+What an ability or a behaviour will do is shown by its visual's `Preview`: a list of areas, each a layer drawn in the
+one `LookId.Preview` look. The first layer is the strongest; each next one keeps half the opacity of the one before
+(`ElevatableTiles.PreviewOpacityPerLayer`) and is drawn below it, so a preview can have any number of layers.
+
+- **Where:** an ability's around the hovered tile while its player aims it, then around its target until it executes or
+  is cancelled, only for that player; a behaviour's around its entity (`Entity.PlacedAt`) while it lasts, for everyone
+  who sees the entity. `MapPreviews` (engine) draws them; the ones that last are checked every frame, since aiming and
+  cancelling are no game events.
+- **Areas**, each kind its type (`PreviewArea`, registered in `LookTypesBinder`), computed by the core's `Game.Areas`
+  with the rules' own code: `ShapeArea` (a shape of the rules data's kinds, drawn freely), `EntityArea` (what an entity
+  covers placed there, optionally with the size changes of a named buff, e.g. a doodad's growth), `SearchArea` (where a
+  search effect looks there, or with `OnlyFound` the tiles of whom it would find).
+- **Name the rules object, never copy its numbers:** another radius or growth size in `data/` changes the preview with
+  it. What is shown stays a choice: a new stage of growth shows once a layer names it.
+
 ### Tile images
 
 A tile looks different depending on which neighbours it connects to; the layout says which picture of the image is for
