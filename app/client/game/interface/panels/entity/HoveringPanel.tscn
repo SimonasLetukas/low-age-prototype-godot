@@ -87,7 +87,6 @@ patch_margin_right = 32
 patch_margin_bottom = 18
 
 [node name="InfoDisplay" parent="." instance=ExtResource("2")]
-visible = false
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
