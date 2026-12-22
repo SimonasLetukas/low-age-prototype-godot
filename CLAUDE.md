@@ -24,6 +24,14 @@ cleanup that deletes the plan and trims these docs).
 ## Commands
 
 ```powershell
+./tools/verify/Invoke-Verify.ps1 [-Fast] [-Godot] [-Smoke] [-All] [-Data]   # verify a change: build once, every test stage, a short summary
+```
+
+`-All`: everything (Godot-hosted tests and smoke test too), `-Fast`: no bot games, `-Data`: regenerate `data.json`
+and `visual.json` first; `-BotMinutes <n>`, `-BotSeeds "<seed>:<weights seed>,…"` (the `/verify` skill, testing.md).
+The stages one by one:
+
+```powershell
 dotnet build LowAge.csproj                       # the game (what Godot runs): 0 errors; ~200 warnings are normal
 dotnet run --project data/generator/LowAgeDataGenerator.csproj      # regenerate data/data.json and data/visual.json — ALWAYS after editing data/
 dotnet test tests/core-tests/LowAgeCoreTests.csproj                          # pure .NET: core, runner scenarios, bot games
@@ -33,8 +41,8 @@ dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj       
 ./tools/save-replay/Invoke-SaveReplay.ps1 [-NoLiveDelivery]   # Godot smoke test: the smoke saves replayed in the game
 ```
 
-Godot-hosted tests (for tests that create nodes or call `GD.*`; the engine test project builds to `C:\Repos\.mono`,
-outside the repo), see testing.md (on macOS, see its "On macOS" for the paths):
+Godot-hosted tests (for tests that create nodes or call `GD.*`; the engine test project builds to `.mono` next to the
+repository folder, e.g. `C:\Repos\.mono`), see testing.md (on macOS, see its "On macOS" for the paths):
 
 ```powershell
 dotnet build tests/LowAgeTests.csproj

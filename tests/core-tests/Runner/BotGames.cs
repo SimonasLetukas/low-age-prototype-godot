@@ -14,9 +14,9 @@ namespace LowAgeTests.Runner;
 /// rule invariants are checked; problems go into one report (its path is printed; read it) and the test fails when
 /// there are new ones (known issues are listed apart). The report ends with statistical signals
 /// (<see cref="BotStatistics"/>) and each problem's reproduction line (<c>LOWAGE_BOT_SEEDS</c>).
-/// By default every run draws new seeds and weights at random (never the same games twice) and starts games, in a
-/// random order of its <see cref="Groups"/> × <see cref="GamesPerGroup"/>, within <see cref="DefaultMinutes"/>, so the
-/// run takes about 3 minutes. Settings (environment variables): <c>LOWAGE_BOT_GROUPS</c>,
+/// By default every run draws new seeds and weights at random (never the same games twice) and plays games, in a
+/// random order of its <see cref="Groups"/> × <see cref="GamesPerGroup"/>, within <see cref="DefaultMinutes"/> (see
+/// <see cref="TimeBudget"/>), one per processor at a time. Settings (environment variables): <c>LOWAGE_BOT_GROUPS</c>,
 /// <c>LOWAGE_BOT_GAMES_PER_GROUP</c>, <c>LOWAGE_BOT_MINUTES</c> (0: every game), <c>LOWAGE_BOT_SEEDS</c> (only those
 /// games), <c>LOWAGE_BOT_FIXED</c> (the same games every run). tools/bot-soak/Invoke-BotSoak.ps1 runs longer ones. See
 /// docs/claude/testing.md, bot games.
@@ -28,8 +28,8 @@ public class BotGames(ITestOutputHelper output)
     private static int Groups => Setting("LOWAGE_BOT_GROUPS", 10);
     private static int GamesPerGroup => Setting("LOWAGE_BOT_GAMES_PER_GROUP", 50);
 
-    /// <summary>The default time for starting games (those started by then finish): runs of about 3 minutes.</summary>
-    private const double DefaultMinutes = 2.5;
+    /// <summary>The default time for playing the games.</summary>
+    private const double DefaultMinutes = 3.5;
 
     /// <summary>
     /// Only these games, comma separated, each <c>seed:weightsSeed</c> (from a report's reproduction line) or just a
@@ -63,8 +63,9 @@ public class BotGames(ITestOutputHelper output)
         { Length: > 0 } kind ? kind : null;
 
     /// <summary>
-    /// The time for starting games, in minutes (<c>LOWAGE_BOT_MINUTES</c>, 0: no limit): games not started by then are
-    /// skipped. By default <see cref="DefaultMinutes"/>, except for fixed or given games (all of them are played).
+    /// The time for playing the games, in minutes (<c>LOWAGE_BOT_MINUTES</c>, 0: no limit): games that would not end
+    /// within it are skipped (see <see cref="TimeBudget"/>). By default <see cref="DefaultMinutes"/>, except for fixed or
+    /// given games (all of them are played).
     /// </summary>
     private static double Minutes
         => double.TryParse(Environment.GetEnvironmentVariable("LOWAGE_BOT_MINUTES"), NumberStyles.Float,
@@ -96,21 +97,25 @@ public class BotGames(ITestOutputHelper output)
             report.Notes.Add($"Seeds drawn at random for this run: {games.Count} games in " +
                              $"{games.Select(game => game.WeightsSeed).Distinct().Count()} groups of bot weights " +
                              "(also drawn at random; the first group plays the default weights)" +
-                             (Minutes > 0 ? $", started within {Minutes:0.##} minutes in a random order." : "."));
-        var deadline = Minutes > 0 ? DateTime.UtcNow.AddMinutes(Minutes) : DateTime.MaxValue;
+                             (Minutes > 0 ? $", played within {Minutes:0.##} minutes in a random order." : "."));
+        var budget = new TimeBudget(Minutes);
         var ended = 0;
         var skipped = 0;
         var done = 0;
         var progress = new Progress(games.Count);
 
-        Parallel.ForEach(games, game =>
+        // One game per processor: more at a time only make each game slower and the last ones end later
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+        Parallel.ForEach(games, options, game =>
         {
-            if (DateTime.UtcNow > deadline)
+            var plays = game.Seed % DeterminismSample is 1 or 2 ? 2 : 1;
+            if (budget.Fits(plays) is false)
             {
                 Interlocked.Increment(ref skipped);
                 return;
             }
 
+            using var timing = budget.Time(plays);
             ScenarioBuilder Builder() => Scenario(game.Seed);
             var weights = Weights(game.WeightsSeed);
             var delivery = game.Seed % 2 == 0 ? "shuffled" : "in order";
@@ -122,7 +127,7 @@ public class BotGames(ITestOutputHelper output)
             progress.Played(Interlocked.Increment(ref done), report.NewProblems.Count);
 
             // Determinism: some games (in order and shuffled) are played again and must give the same events
-            if (game.Seed % DeterminismSample is not (1 or 2))
+            if (plays == 1)
                 return;
 
             var again = new BotGame(Builder().Start(), game.Seed, weights);
@@ -233,6 +238,54 @@ public class BotGames(ITestOutputHelper output)
     {
         var builder = new ScenarioBuilder(RealContent.Blueprint).WithPlayers(Revelators, Uee).WithSeed(seed);
         return seed % 2 == 0 ? builder.WithShuffledDelivery(seed) : builder;
+    }
+
+    /// <summary>
+    /// The time for playing the games (none: no limit): a game is only started while it is expected to end within it
+    /// (see <see cref="Expected"/>, for each time it is played), so the run as a whole keeps to the time and every game
+    /// started is played and checked to its end.
+    /// </summary>
+    private sealed class TimeBudget(double minutes)
+    {
+        private readonly System.Diagnostics.Stopwatch _elapsed = System.Diagnostics.Stopwatch.StartNew();
+        private readonly List<double> _secondsPerPlay = [];
+        private readonly object _lock = new();
+
+        /// <summary>
+        /// How long a game is expected to take: the median of the last games played, one per processor (the first ones
+        /// take longer, before the runtime has optimised the code they run; the last ones end sooner, as the games
+        /// around them end).
+        /// </summary>
+        private double Expected()
+        {
+            var last = _secondsPerPlay.TakeLast(Environment.ProcessorCount).Order().ToList();
+            return last.Count == 0 ? 0 : last[last.Count / 2];
+        }
+
+        /// <summary>Whether a game played this many times is expected to end within the time.</summary>
+        public bool Fits(int plays)
+        {
+            if (minutes <= 0)
+                return true;
+
+            double expected;
+            lock (_lock)
+                expected = Expected();
+            return _elapsed.Elapsed.TotalSeconds + expected * plays <= minutes * 60;
+        }
+
+        /// <summary>Times a game played this many times until it is disposed.</summary>
+        public IDisposable Time(int plays) => new Timing(this, plays, _elapsed.Elapsed.TotalSeconds);
+
+        private sealed class Timing(TimeBudget budget, int plays, double started) : IDisposable
+        {
+            public void Dispose()
+            {
+                var seconds = (budget._elapsed.Elapsed.TotalSeconds - started) / plays;
+                lock (budget._lock)
+                    budget._secondsPerPlay.Add(seconds);
+            }
+        }
     }
 
     /// <summary>
