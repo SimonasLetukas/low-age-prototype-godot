@@ -1,6 +1,7 @@
 # Plan: Data-driven visuals (a visual data set, tile looks built at runtime, previews, transitions, marks)
 
-Status: **steps 1 and 2 done (2026-12-18), step 3 (previews) done (2026-12-22); next is step 4 (patches).** Decisions taken with the user (2026-12-17 and
+Status: **steps 1 and 2 done (2026-12-18), steps 3 (previews) and 4 (patches) done (2026-12-22); next is step 5
+(transitions).** Decisions taken with the user (2026-12-17 and
 2026-12-18). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The Wondrous Goo plan
 (`docs/claude/wondrous-goo-plan.md`) is its first consumer: its step 5 (the goo's look) waits for steps 3–6 here.
 
@@ -26,6 +27,8 @@ transitions, marks and previews exist, so the Wondrous Goo can be drawn by data 
   sprite per tile, since a tile map can't give its cells different z-indices.
 - **Previews of abilities are visual data** since step 3 (data-pipeline.md, "Previews"): the goo shows its tile and
   coming 3×3 while aimed and until it lands. The preview look is a placeholder outline.
+- **Doodads are patches** since step 4 (data-pipeline.md, "Visual data"): every doodad is drawn as the placeholder
+  patch on the tiles it covers.
 - **Animations and shaders:** a unit's movement tween and the focused tile (an `AnimatedSprite2D` in its scene);
   shaders are resources in `app/shared/shaders` (the entities' one has the outline and a tint).
   `StructureFoundation` (a terrain-connected `TileMapLayer` per structure) is the closest thing to a patch.
@@ -122,6 +125,16 @@ Done as designed, described in data-pipeline.md "Tile images". Learned on the wa
   when the entity resizes (through its resize transition, design 4).
 - A doodad without a look of its own uses the visual set's default patch, a placeholder in data (replacing the goo
   plan's generic tint).
+
+Done in step 4, learned on the way:
+
+- The patch is a tile layer (`EntityPatch`) that is a child of the entity's node, so it is shown, hidden and freed with
+  the entity as the tinted tiles were, and drawn where the entity is (above the fog, below units and structures). It
+  draws the entity's current area at once when the entity resizes; the resize transition comes with step 5.
+- A layer below the fog (the "look's layer" above) isn't built: no look needs it yet. It would be a field of `Patch`
+  and a second parent below the fog.
+- "Without a look of its own" is `Patch.Placeholder`, the same convention as `Icon.Placeholder`: every doodad's visual
+  names it until its look is drawn. The tile set builds each patch image once, shared by the patches using it.
 
 ### 4. Transitions
 
@@ -232,7 +245,7 @@ A preview is a list of layers, each an **area**, drawn in the one preview look, 
    play). *Verify in game:* aiming the goo shows its tile on the focused tile and the 3×3 around it, following the
    mouse, cut at the map's edge; once thrown, both stay on the target for its player only, also gone when the throw is
    cancelled or the goo lands; changing only the growth's size or a layer in data changes what is shown.
-4. **Patches.** Design 3: the patch kind, a layer per entity, reveal, redrawing on resize, the default patch for
+4. **Done. Patches.** Design 3: the patch kind, a layer per entity, reveal, redrawing on resize, the default patch for
    doodads. *Verify in game:* the goo drawn as the default patch, growing to 3×3, seen through the fog like a unit, two
    goos overlapping.
 5. **Transitions.** Design 4: the kinds, the radial reveal shader, the rules for every transition. The Godot smoke

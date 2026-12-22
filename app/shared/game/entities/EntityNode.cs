@@ -96,6 +96,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     private float _movementDuration;
     
     private GameMap? _gameMap;
+    private EntityPatch? _patch;
+
     public override void _Ready()
     {
         base._Ready();
@@ -182,9 +184,16 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     public virtual void SetOutline(bool to) => Renderer.SetOutline(to);
 
+    /// <summary>Puts it where it is now, drawn in its current size.</summary>
     public virtual void SnapTo(Vector2 globalPosition)
     {
         GlobalPosition = globalPosition;
+        if (_patch is not null)
+        {
+            _patch.Draw(EntitySize);
+            return;
+        }
+
         Renderer.AdjustElevationOffset();
         Renderer.AdjustToRelativeSize(RelativeSize);
         Renderer.UpdateSpriteBounds();
@@ -309,6 +318,11 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     {
         switch (look)
         {
+            case Patch patch:
+                Renderer.Visible = false;
+                _patch ??= EntityPatch.InstantiateAsChild(patch, this);
+                _patch.Draw(EntitySize);
+                break;
             case Sprite sprite:
                 Renderer.SetSpriteTexture(sprite.Image);
                 var anchor = sprite.Anchor.ToGodotVector2();
