@@ -11,7 +11,7 @@ the `--server` user argument (it wins over the tag):
 - `client` → `ClientStartup` → `MainMenu` → `ClientLobby` → `ClientGame`
 - `server` → `ServerStartup` → `ServerLobby` → `ServerGame` (runs headless; deployed to a GCP VM, see README)
 - neither (running from editor/Rider) → `DebugQuickStart` (starts a local server via `Server.RunLocalServerInstance()`
-  and joins it)
+  and joins it; a quick start, also the main menu's Quick Start box, adds an AI seat and starts the game against it)
 
 The local server (also the main menu's Play Locally) is, on Windows, `server.exe`, exported to the project root with
 feature tag `server` (next to the client in an export). On macOS it is the same game started a second time with
