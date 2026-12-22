@@ -6,15 +6,23 @@ namespace LowAgeCore;
 public sealed class AbilityExecution(GameWorld world)
 {
     /// <summary>
-    /// Executes the focus of the source actor's ability, then acknowledges the execution. An unknown actor (e.g.
-    /// destroyed by an execution just before) or ability is skipped, but still acknowledged: every peer skips it alike,
-    /// and the server waits for every peer's acknowledgement.
+    /// Executes the focus of the source actor's ability, then acknowledges the execution. A planned action
+    /// (<see cref="Ability.IsPlannedAction"/>) starts its actor's action of the turn first; an actor that doesn't survive
+    /// that start doesn't execute it. An unknown actor (e.g. destroyed by an execution just before) or ability is
+    /// skipped, but still acknowledged: every peer skips it alike, and the server waits for every peer's
+    /// acknowledgement.
     /// </summary>
     public void Apply(AbilityExecutionRequestedEvent @event)
     {
         if (world.Entities.GetById(@event.SourceActorId) is Actor source
             && source.GetAbility(@event.AbilityId) is { } ability)
-            ability.Execute(@event.Focus);
+        {
+            if (ability.IsPlannedAction)
+                world.Turns.StartPlannedAction(source);
+
+            if (source.Lifecycle.IsBeingDestroyed is false && world.Entities.GetById(source.InstanceId) is not null)
+                ability.Execute(@event.Focus);
+        }
 
         world.Request(new AbilityExecutionCompletedEvent
         {

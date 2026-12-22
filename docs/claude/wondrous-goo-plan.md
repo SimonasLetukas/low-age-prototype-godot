@@ -1,9 +1,9 @@
 # Plan: Shaman's Wondrous Goo (`AbilityId.Shaman.WondrousGoo`), the first doodad
 
-Status: **steps 1 to 4 done (2026-12-18); next are "Planned abilities" (its own PR) and step 5.** Decisions taken with
+Status: **steps 1 to 4 done (2026-12-18), "Planned abilities" done (2026-12-22); next is step 5.** Decisions taken with
 the user (2026-12-17). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The goo's look
-is data on the visual data set of a separate plan, data-driven visuals (`docs/claude/data-driven-visuals-plan.md`, its
-own PR): step 5 waits for its parts the goo needs.
+is data on the visual data set (data-pipeline.md, "Visual data"), which has every kind the goo needs: patches,
+transitions, marks and previews.
 
 ## Goal
 
@@ -20,7 +20,7 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
 
 ## Where things stand
 
-**Playable since step 4, drawn as the placeholder patch (the visuals plan's step 4); its look is step 5.**
+**Playable since step 4, drawn as the placeholder patch (`Patch.Placeholder`); its look is step 5.**
 
 | Piece (data) | State |
 |---|---|
@@ -55,14 +55,13 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
 6. **Fog of war:** the goo is seen like a unit: by its owner always, by other players while one of its tiles is
    visible to them.
 7. **Scope:** what the goo needs, built generic; the other doodads' needs are listed under "Later".
-8. **Visuals are data, not code for the goo:** a separate plan makes visuals data-driven (looks of tile patches from
-   tileable textures, transitions, marks on units, previews; the existing sprites and the terrain moved into a visual
-   data set), and the goo's look is data on it. Nothing in the engine is specific to the goo.
+8. **Visuals are data, not code for the goo:** the goo's look is data on the visual data set (patches from tileable
+   images, transitions, marks on units, previews). Nothing in the engine is specific to the goo.
 9. **A planned ability is its actor's action of the turn** (2026-12-18): it is executed just before the action phase
    starts, and that is where the actor's action starts and ends. So a slave that keeps building is hurt and gets clean
    like any other unit. Passives that trigger on actions trigger on planned ones too. See "Planned abilities".
-10. **What the goo will cover is a preview in data** (2026-12-18; the visuals plan's decision 11), while aiming the goo
-   and around a fresh one, not worked out by code that knows the goo's definitions.
+10. **What the goo will cover is a preview in data** (2026-12-18; data-pipeline.md, "Previews"), while aiming the goo
+   and until it lands, not worked out by code that knows the goo's definitions.
 
 ## Design
 
@@ -145,8 +144,8 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
   at its action start through a trigger (`Event.EntityStartedAction` with `WondrousGooDamage` as conditional effect)
   instead of a final effect; still not stackable, no duration reset.
 - `WondrousGooCreateEntity`: validator `TargetIsLowGround`.
-- Until "Planned abilities" is done, a unit without an action in the action phase (a slave that keeps building) stays
-  contaminated until it has one, and is hurt only then.
+- A unit without an action in the action phase (a slave that keeps building) has its planned action instead (design
+  7): it is hurt when that starts and clean after it, unless it still stands in goo.
 - The descriptions of the ability, the buff and the doodad state the same rule (damage at the start of its action,
   contaminated until the end of its next action).
 - `WondrousGoo` on the Shaman.
@@ -163,7 +162,7 @@ Three moments, each showing what the goo does next:
   (shrinking back to its centre, or fading). Contaminated units keep their mark (a tint or an overlay on the unit)
   until their contamination ends (decision 1).
 
-How it is drawn is the data-driven visuals plan's (decision 8); the goo is its first consumer and needs from it:
+How it is drawn is visual data (decision 8; data-pipeline.md, "Visual data"), which has what the goo needs:
 - the look of a patch of tiles from a tileable texture (the concept art made into one), drawn on the tiles a doodad
   covers, above the fog and below the overlays and entities, overlapping like two puddles where goos overlap;
 - transitions for appearing, growing (spilling outward from the centre) and disappearing (draining away);
@@ -173,17 +172,34 @@ How it is drawn is the data-driven visuals plan's (decision 8); the goo is its f
 On the goo plan's side:
 - Seen like a unit (decision 6): the whole patch for its owner and, for others, while one of its tiles is visible
   (drawn over the fog then, like structure foundations).
-- Where a goo will spread is the goo ability's preview (the visuals plan's design 7, done in its step 3, 2026-12-22):
-  a placeholder outline while aiming the goo and until it lands. A landed goo shows none (too much clutter); once
+- Where a goo will spread is the goo ability's preview (data-pipeline.md, "Previews"): a placeholder outline while
+  aiming the goo and until it lands. A landed goo shows none (too much clutter); once
   doodads are clickable, its waiting behaviour may show it while the goo is selected. Step 5 gives it its final look.
-- Until a doodad has a look of its own, it is drawn as the visual set's placeholder patch (`Patch.Placeholder`, the
-  visuals plan's step 4, 2026-12-22), drawn again at once when it grows: nothing specific to the goo.
+- Until a doodad has a look of its own, it is drawn as the visual set's placeholder patch (`Patch.Placeholder`), which
+  reveals itself when it appears and grows and drains when it goes: nothing specific to the goo.
 
-### 7. Planned abilities (decision 9; its own PR, not a step here)
+### 7. Planned abilities (decision 9; its own PR, done 2026-12-22)
 
 A general turn rule the goo brought up, so it isn't part of the goo's steps; nothing here waits for it. It also fixes
 the other effects counted in actions, which get stuck on an actor that plans every turn (Quickdraw's Cripple, the
 Leader's Menacing Presence).
+
+Done as designed (gameplay-systems.md "Decided", architecture.md "Turn and phase flow"); learned on the way:
+
+- Whether an execution starts its actor's action is decided from the ability (`Ability.IsPlannedAction`: a
+  planning-phase ability whose type takes its caster's action), not from what the actor works on: on the other
+  players' peers that is only recorded inside the execution, so it would decide differently there.
+- The end resolves with the existing `ActionEndResolvedEvent`; the only new event is the server's
+  `PlannedActionsEndedEvent`. `TurnCoordinator` follows its own decisions when they come back, which is what lets a
+  save from before the new event continue (its saved `ActionPhaseStartedEvent` ends the wait).
+- The action notifications stay the rules' (raised for both kinds); played actions have their own
+  (`WhenInitiativeActionStarted`/`Ended`, and their `After...`) for the camera, the turn panel, the map and the AI. Planned actions overlap, so
+  none of them is `ActorInAction`, and no player command works during them.
+- `RecordedSavesTests` replays the smoke test's saves (all from before the new event) headlessly with today's rules.
+- Planned actions happen between the end of the planning phase and the start of the action phase, where a behaviour
+  that ends with the planning phase and is renewed when the action phase starts is missing. The population deficit's
+  double damage had that gap (a contaminated Slave took normal damage at its planned action's start): it now lasts
+  until the population is back. The Barricade's shield has the same gap (not changed yet).
 
 - **Where things stand:** planned abilities are executed after every player ended the planning phase and before the
   action phase starts, which is the moment decided. But no action starts or ends there: an actor whose planned ability
@@ -245,9 +261,9 @@ Leader's Menacing Presence).
    health and stays contaminated through that action even after walking out; afterwards it is clean. At the end of
    the action phase the goo grows to 3×3; at the end of the next action phase it is gone. A throw at a high ground
    tile or onto goo is refused with a message. Save, load: the same.
-5. **The goo's look** (data and assets; after the visuals plan's previews, tile patches, transitions and marks; the
-   user brings the concept art). Design 6 as data: the concept art made into a tileable texture in the visuals plan's
-   tile layout, the goo's look, transitions and previews, the contamination's mark. Generic doodad UI (engine):
+5. **The goo's look** (data and assets; the user brings the concept art). Design 6 as data
+   (visual-identity.md, "From an image to what the game draws"): the concept art made into a tileable texture in the
+   standard tile layout, the goo's look, transitions and previews, the contamination's mark. Generic doodad UI (engine):
    inspecting a doodad (hover info, selecting a doodad's tile without a unit on it, the `EntityPanel`'s doodad TODO:
    description and timers). The Godot smoke test stays clean (step 4's goo save replays a spreading goo, also through
    live delivery).
@@ -258,20 +274,20 @@ Leader's Menacing Presence).
    doodads, `CreateEntity`, collision effects, `SizeModification`, `EntityStartedAction`, stat minimums and the goo's
    decided rules; architecture.md: doodads on the map, ids from the shared random, synchronous collisions and the
    after-durations notification; testing.md: the blueprint's puddle; game-design.md's glossary if needed), delete
-   this plan and its references, trim the context files. How visuals are drawn is the visuals plan's to document.
+   this plan and its references, trim the context files. How visuals are drawn is documented in data-pipeline.md.
 
-Steps 1 and 2 don't depend on each other; 3 needs 2; 4 needs 1 and 3; 5 needs 4 and the visuals plan's steps for
-previews, tile patches, transitions and marks. "Planned abilities" (design 7) can be done at any time; it is next.
+Steps 1 and 2 don't depend on each other; 3 needs 2; 4 needs 1 and 3; 5 needs 4. "Planned abilities" (design 7) is
+done.
 
 ## Open questions (for the visuals step)
 
-1. Making the concept art into a tileable texture in the visuals plan's tile layout: by the user, or derived
-   together from the art?
+1. Making the concept art into a tileable texture in the standard tile layout: by the user, or derived together from
+   the art?
 2. How players inspect a goo: hover info only, or also selecting a goo tile without a unit on it (the entity panel
    showing its description and its timers)?
 3. The contamination mark on units: a tint, an overlay on the unit (e.g. dripping goo), or only the behaviour in the
-   entity panel? Until then it has a placeholder tint (the visuals plan's step 6); the shader's tint multiplies, so it
-   shows little on dark sprites.
+   entity panel? Until then it has a placeholder tint; the shader's tint multiplies, so it shows little on dark
+   sprites.
 
 ## Later (not in this plan)
 

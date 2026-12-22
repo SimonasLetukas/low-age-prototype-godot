@@ -19,7 +19,7 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     public bool IsActivated => FocusQueue.Any();
 
     /// <summary>Whether activating takes the owner's ability action.</summary>
-    public virtual bool CasterConsumesAction => true;
+    public override bool CasterConsumesAction => true;
 
     private ActiveAbilityLifecycle<TRequest, TFocus> Lifecycle => _lifecycle ??= CreateLifecycle();
     private ActiveAbilityLifecycle<TRequest, TFocus>? _lifecycle;

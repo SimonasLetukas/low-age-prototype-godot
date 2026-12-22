@@ -127,7 +127,12 @@ Turn 0 is initialization only. Then per turn:
    `EntityPlacedResponseEvent`s + `PlanningPhaseEndedResponseEvent`.
 3. Each client raises `WhenPhaseEnded`, executes planning abilities (each execution: `AbilityExecutionRequestedEvent` →
    every client executes → each replies `AbilityExecutionCompletedEvent`), then sends `PlanningPhaseEndResolvedEvent`.
-4. When all resolutions + ability acks are in, server emits `ActionPhaseStartedEvent`.
+   An execution of a planned action (gameplay-systems.md, "Decided") first starts its actor's action.
+4. When all resolutions + ability acks are in, server emits `PlannedActionsEndedEvent`: each client ends the planned
+   actions (passives may request executions) and replies `ActionEndResolvedEvent`. When all of those + ability acks
+   are in, server emits `ActionPhaseStartedEvent`. A save from before `PlannedActionsEndedEvent` existed has none:
+   the clients end the planned actions when the action phase starts, and the server's `TurnCoordinator` follows the
+   saved `ActionPhaseStartedEvent` (it follows its own decisions when they come back).
 5. **Action phase** (sequential): clients compute the initiative queue identically; the actor in action's owner moves
    (`UnitMovedAlongPathEvent`), attacks (`EntityAttackedEvent`), uses abilities. *Next* → `ActionEndedRequestEvent` →
    each client resolves action end (`ActionEndResolvedEvent`) → server, once all resolved and ability acks complete,
@@ -136,6 +141,10 @@ Turn 0 is initialization only. Then per turn:
 The core turn flow (`Context.TurnFlow`) raises two events at each start and end of a phase and an action: `When...`
 (`WhenPhaseStarted`, `WhenPhaseEnded`, `WhenActionStarted`, `WhenActionEnded`), the hooks most rules (cooldowns,
 durations, requeues, passives) react to, then `After...` (e.g. `AfterActionEnded`) once every `When...` handler ran.
+The action ones are raised for played actions (the initiative queue's, one at a time) and planned ones (several
+between the planning and the action phase, none of them `ActorInAction`); what follows only the actions somebody plays
+(the camera, the turn panel, the map's selection, the AI's steps) listens to `WhenInitiativeActionStarted` /
+`WhenInitiativeActionEnded` (and their `After...`) instead.
 All are **synchronous**: they run when the core `TurnFlow` raises them, inside the game event that changes the phase or
 action. When the action phase starts, its `WhenPhaseStarted` handlers (durations ending, income, requeues) run before
 the initiative queue is built; with an empty queue (or turn 0) the action phase's `WhenPhaseStarted` runs before its
@@ -149,6 +158,25 @@ on them, then vision is seen anew.
 `Mouse` (Godot signals — engine boundary), `Interface` (`interface/`: entity panel, ability buttons, initiative,
 resources, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
 through the core domain events (UI looks them up with `GetGameContext()`) and `ClientState`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
+
+What the map draws beside the entities: `MapPreviews` (ability previews, data-pipeline.md "Previews") and `MapArrows`
+(arrows to targets and reservations), both driven by `ClientMap` from the same selection and core state; an entity whose
+look is a patch draws it with `EntityPatch` (its transitions included). The previews are updated before `ClientMap`
+checks its pause, since the map stays paused while a client waits for the other peers.
+
+### Looks made in the Godot editor (considered, not built)
+
+A look animated in the editor (bones, particles, several sprites) would be one more kind of look, a scene by path:
+`{ "$type": "Scene", "scene": "res://assets/visuals/goo/Goo.tscn", "icon": "res://…/goo.png" }`.
+- The engine instantiates it (`CachedResources.Instantiate`) in place of the sprite, the patch or a mark's overlay, and
+  drives it by names: its `AnimationPlayer` has animations named after the moments (`appear`, `idle`, `resize`,
+  `disappear`; later `move`, `attack`, `hit`, `die`), missing ones skipped. The transition rules carry over: finishing
+  at once is seeking to the end, nothing plays while a save loads, a disappearing scene is detached and freed after.
+- A scene must say what a sprite gives for free: its bounds (health bars, sorting, the cursor tests the sprite's
+  pixels), what the outline and tint apply to, and an image for the buttons showing the entity.
+- What keeps it possible: typed looks, moments that belong to the look apart from how they are shown, one engine
+  factory from a look to its node (`EntityNode.Show`), and `EntityRenderer` staying the only class touching an entity's
+  `Sprite2D`. Scene paths only ever come from the game's own `visual.json`, never from a player or a save.
 
 The host's client also plays the AI seats (`ClientGame.HostAiSeats`): see "AI player" below.
 

@@ -43,7 +43,9 @@ and structures with neutral defaults (a test states the values it relies on), an
 players; see `ResourceLedgerTests` or `GameApplyTests` for the style. Only `RealContentTests` reads `data/data.json`
 (located via the test's source path because the test output is outside the repository), to check that the real
 content loads, its references exist and every definition creates its core object, and `RealVisualsTests`, to check that
-the real visuals (`data/visual.json`) fit it and their images exist. Server-side rules are only
+the real visuals (`data/visual.json`) fit it and their images exist. `RecordedSavesTests` replays the smoke test's
+saves headlessly with the real content (from the first player's view): a save from before an event type existed must
+still replay to its end. Server-side rules are only
 covered here (the save replay runs the client path): e.g. `TurnCoordinatorTests` for the server's phase coordination.
 
 ```powershell
@@ -229,3 +231,14 @@ Run it before opening a PR that touches the engine layer, the event pipeline or 
 - **Replays must never write to the saves folder**: `SaveReplayRunner` sets `ClientGame.SavingEnabled = false`
   (a replay continues into the next planning phase, which would otherwise auto-save over `<GameId>.save`), and the
   script fails loudly if the folder's files change during a run.
+
+### Looking at the game (screenshots)
+
+For what only shows on the screen (a look, a transition, where an overlay sits), replay a save in a throwaway worktree
+(`git stash create` after `git add -A`, then `git reset`; copy `.godot/` from the checkout so imports exist) with a
+probe in `SaveReplayMonitor`'s finishing step: it finds nodes (`ClientMap`, `DoodadNode`, …), moves the camera, drives
+what it needs (private members by reflection) and saves `GetViewport().GetTexture().GetImage()` as PNGs. Run the
+runner windowed but off screen (`--position 6000,6000 --resolution 1280x720`), one save at a time. The finishing step
+can run more than once: guard it. Mouse input doesn't reach an off-screen window, so set the focused tile directly.
+Never change settings from a probe (`Config` writes to `user://`); lengthen a look in memory instead (`with`).
+Remove the worktree afterwards (`git worktree remove --force <path>`).
