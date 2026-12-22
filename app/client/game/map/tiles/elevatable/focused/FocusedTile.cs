@@ -72,7 +72,7 @@ public partial class FocusedTile : AnimatedSprite2D
         CurrentTile = tile;
 
         var hoveredTerrain = _tiles.GetTerrain(tile);
-        ClientState.Instance.RaiseNewTileFocused(mapPosition, hoveredTerrain, tile?.GetOccupants().ToList());
+        ClientState.Instance.RaiseNewTileFocused(mapPosition, hoveredTerrain, tile?.GetEntities().ToList());
     }
 
     public void SetPaused(bool to) => _paused = to;

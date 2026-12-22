@@ -33,49 +33,46 @@ public partial class HoveringPanel : Control
         _mapSize = mapSize;
     }
     
-    private void OnNewTileFocused(Vector2Int tileHovered, Terrain terrain, IList<EntityNode>? occupants)
+    /// <summary>
+    /// Names the tile and what is on it (its doodads, then its actors, those the local player sees) and shows the top
+    /// actor's stats, or else the doodad's behaviours.
+    /// </summary>
+    private void OnNewTileFocused(Vector2Int tileHovered, Terrain terrain, IList<EntityNode>? entities)
     {
         string coordinatesText;
         string terrainText;
-        var occupantsText = string.Empty;
+        var onTileText = string.Empty;
         
         RemoveAllBehaviours();
+        _infoDisplay.Reset();
+        _availableActions.Reset();
 
         if (tileHovered.IsInBoundsOf(_mapSize.ToVector2()) is false)
         {
             coordinatesText = "-, -";
             terrainText = "Mountains";
-            _infoDisplay.Reset();
         }
         else
         {
             coordinatesText = $"{tileHovered.X}, {tileHovered.Y}";
             terrainText = terrain.ToDisplayValue().Capitalize();
-            
-            if (occupants is null || occupants.IsEmpty() || occupants.Last().IsRevealed() is false)
+            var seen = entities?.Where(entity => entity.IsRevealed()).ToList() ?? [];
+            onTileText = string.Join(", ", seen.Select(entity => entity.DisplayName));
+
+            if (seen.OfType<ActorNode>().LastOrDefault() is { } actor)
             {
-                _infoDisplay.Reset();
-                _availableActions.Reset();
+                _infoDisplay.SetEntityStats(actor);
+                _infoDisplay.ShowView(actor is StructureNode ? View.StructureStats : View.UnitStats, true);
+                _availableActions.Populate(actor.ActionEconomy);
+                AddBehaviours(actor);
             }
-            else
-            {
-                occupantsText = occupants.Aggregate(string.Empty, (current, occupant) => 
-                    current + $", {occupant.DisplayName}")[2..];
-                var entity = occupants.Last();
-                _infoDisplay.SetEntityStats(entity);
-                _infoDisplay.ShowView(entity is StructureNode ? View.StructureStats : View.UnitStats, true);
-                
-                _availableActions.Reset();
-                if (entity is ActorNode actor)
-                    _availableActions.Populate(actor.ActionEconomy);
-                
-                AddBehaviours(entity);
-            }
+            else if (seen.LastOrDefault() is { } doodad)
+                AddBehaviours(doodad);
         }
 
         GetNode<Label>("DebugPanel/Coordinates").Text = coordinatesText;
         GetNode<Label>("DebugPanel/TerrainType").Text = terrainText;
-        GetNode<Label>("DebugPanel/EntityName").Text = occupantsText;
+        GetNode<Label>("DebugPanel/EntityName").Text = onTileText;
     }
     
     private void RemoveAllBehaviours()

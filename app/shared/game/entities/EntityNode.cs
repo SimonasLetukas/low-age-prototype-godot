@@ -59,6 +59,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         _providingHighGroundHeightByLocalEntityPosition.ToDictionary(pair => pair.Key + EntityPrimaryPosition, 
             pair => pair.Value);
     public string DisplayName { get; private set; } = null!;
+    public string Description { get; private set; } = string.Empty;
     public string? SpriteLocation => Visual.Look.Image;
     public bool CanBePlaced => Lifecycle.CanBePlaced;
     public bool HasCost => Lifecycle.HasCost;
@@ -142,6 +143,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Behaviours.Initialize(Entity);
         BlueprintId = Blueprint.Id;
         DisplayName = blueprint.DisplayName;
+        Description = blueprint.Description;
     }
 
     public Vector2 GetTopCenterOffset()
@@ -183,7 +185,21 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         RevealedUpdated(this, to);
     }
 
-    public virtual void SetOutline(bool to) => Renderer.SetOutline(to);
+    /// <summary>
+    /// Pulses its outline while hovered or selected; an entity drawn as a patch shows one around the patch only then.
+    /// </summary>
+    public virtual void SetOutline(bool to)
+    {
+        if (_patch is null)
+        {
+            Renderer.SetOutline(to);
+            return;
+        }
+
+        _patch.SetOutline(to ? new Color(Players.Instance.IsCurrentPlayerAllyTo(Player)
+            ? Constants.Palette.Highlight.Green
+            : Constants.Palette.Highlight.Red) : null);
+    }
 
     /// <summary>Puts it where it is now, drawn in its current size.</summary>
     public virtual void SnapTo(Vector2 globalPosition)

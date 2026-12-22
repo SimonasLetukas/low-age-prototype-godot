@@ -639,7 +639,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			return Entities.HoveredEntity;
 		}
 
-		var entityWasHovered = Entities.TryHoveringEntityOn(_focusedTile.CurrentTile!);
+		// Players never target a doodad: while aiming, only what can be targeted is hovered
+		var entityWasHovered = Entities.TryHoveringEntityOn(_focusedTile.CurrentTile!, 
+			_selectionOverlay is SelectionOverlay.None or SelectionOverlay.Movement);
 		_focusedTile.StopEntityFocus(); // TODO remove flashing when focusing from one entity to another
 
 		return entityWasHovered ? Entities.HoveredEntity : null;
@@ -731,13 +733,13 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		ExecuteEntitySelection(actor);
 	}
 
-	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? occupants)
+	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? entities)
 	{
 		UpdateAimedPreview();
 		if (_focusedTile.IsWithinTheMap is false && _hoveredInitiativePanelActor is null)
 			return;
 
-		var occupant = _hoveredInitiativePanelActor ?? occupants?.LastOrDefault();
+		var occupant = _hoveredInitiativePanelActor ?? entities?.LastOrDefault();
 
 		if (occupant is null || occupant.IsRevealed() is false)
 		{

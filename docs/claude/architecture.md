@@ -161,7 +161,11 @@ through the core domain events (UI looks them up with `GetGameContext()`) and `C
 
 What the map draws beside the entities: `MapPreviews` (ability previews, data-pipeline.md "Previews") and `MapArrows`
 (arrows to targets and reservations), both driven by `ClientMap` from the same selection and core state; an entity whose
-look is a patch draws it with `EntityPatch` (its transitions included). The previews are updated before `ClientMap`
+look is a patch draws it with `EntityPatch` (its transitions included), in a `CanvasGroup` so that, hovered or
+selected, it is outlined around its own shape like a sprite (`PatchOutline.gdshader`). Hovering prefers actors: the
+top actor by its sprite, else the tile's last occupant, else the tile's last doodad (none while aiming an attack or an
+ability); the views' list of what is on a tile (`Tiles.TileInstance.GetEntities`) has its doodads, then its
+occupants. The previews are updated before `ClientMap`
 checks its pause, since the map stays paused while a client waits for the other peers.
 
 ### Looks made in the Godot editor (considered, not built)

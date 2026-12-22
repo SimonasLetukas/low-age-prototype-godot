@@ -6,9 +6,9 @@ using LowAgeVisualData;
 /// <summary>
 /// Draws the previews of the visual data: an ability's at the hovered tile while the local player aims it, then at its
 /// target until it executes or is cancelled, and while its owner is selected as long as the target is queued (like the
-/// arrows to its targets). Only that player sees them, each sitting on its tile as
-/// <see cref="PreviewAnchoring"/> says. The core computes each layer's area (<see cref="Core.Areas"/>) from the rules
-/// objects the visual data names.
+/// arrows to its targets), only for that player; and a behaviour's on its entity while the entity is selected. Each
+/// sits on its tile as <see cref="PreviewAnchoring"/> says. The core computes each layer's area
+/// (<see cref="Core.Areas"/>) from the rules objects the visual data names.
 /// </summary>
 public class MapPreviews
 {
@@ -44,10 +44,12 @@ public class MapPreviews
     /// Shows the previews at the local player's targets anew when they could have changed: another game event was
     /// applied, or the targets or the selection changed (abilities are aimed and cancelled without a game event).
     /// </summary>
-    /// <param name="selected">The selected entity, whose queued targets show their previews.</param>
+    /// <param name="selected">
+    /// The selected entity, whose queued targets and behaviours show their previews.
+    /// </param>
     public void Update(Core.Entity? selected)
     {
-        var lasting = PreviewsAtTargets(selected).ToList();
+        var lasting = PreviewsAtTargets(selected).Concat(PreviewsOfBehaviours(selected)).ToList();
         var shown = lasting.Select(preview => (preview.Source, preview.Anchor)).ToList();
         var events = _game.Events.Events.Count;
         if (events == _eventsWhenShown && shown.SequenceEqual(_lastingShown))
@@ -62,9 +64,21 @@ public class MapPreviews
     /// <param name="Source">What shows it: an ability being aimed, or an ability's target.</param>
     /// <param name="Anchor">The tile its first layer's top-most tile is on.</param>
     /// <param name="Size">The size of what is aimed at (for searches around it).</param>
-    /// <param name="Initiator">The actor using the ability (whose searches they would be).</param>
+    /// <param name="Initiator">The actor using the ability or the behaviour's entity (whose searches they would be).</param>
     private sealed record PreviewAt(object Source, IList<PreviewArea> Preview, Core.Tile Anchor, Vector2Int Size,
-        Core.Actor Initiator);
+        Core.Entity Initiator);
+
+    private IEnumerable<PreviewAt> PreviewsOfBehaviours(Core.Entity? selected)
+    {
+        if (selected is null || _game.Areas.PrimaryTileOf(selected) is not { } primary)
+            yield break;
+
+        foreach (var behaviour in selected.Behaviours)
+        {
+            if (VisualData.Instance.Of(behaviour.Blueprint.Id)?.Preview is { } preview)
+                yield return new PreviewAt(behaviour, preview, primary, selected.Size, selected);
+        }
+    }
 
     /// <summary>By instance id, so the layers are drawn in the same order every time.</summary>
     private IEnumerable<PreviewAt> PreviewsAtTargets(Core.Entity? selected)

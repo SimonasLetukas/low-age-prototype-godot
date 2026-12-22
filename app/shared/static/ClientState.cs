@@ -21,9 +21,10 @@ public partial class ClientState : Node
     public event Action<string> ValidationError = delegate { };
     public void RaiseValidationError(string message) => ValidationError(message);
 
+    /// <summary>A tile was focused: its position, terrain and what is on it (<see cref="Tiles.TileInstance.GetEntities"/>).</summary>
     public event Action<Vector2Int, Terrain, IList<EntityNode>?> NewTileFocused = delegate { };
-    public void RaiseNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? occupants)
-        => NewTileFocused(mapPosition, terrain, occupants);
+    public void RaiseNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? entities)
+        => NewTileFocused(mapPosition, terrain, entities);
 
     public event Action<EntityNode, EntityNode, AttackType> EntityTargeted = delegate { };
     public void RaiseEntityTargeted(EntityNode target, EntityNode source, AttackType attackType) 

@@ -66,8 +66,7 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   a save loads, and a disappearing patch plays on after its entity is gone.
 - `RealVisualsTests` checks all of this against the real content, and that `visual.json` was regenerated.
 - **Not built yet** (each a kind or field when content needs it): transitions for sprites (no unit or structure has
-  one), combining several marks on one entity, a patch layer below the fog, previews of behaviours (shown while their
-  entity is selected, once doodads can be selected), more preview layers (a line from the caster to the target, a look
+  one), combining several marks on one entity, a patch layer below the fog, more preview layers (a line from the caster to the target, a look
   for a refused tile), sprite-sheet animations per state, looks shown by Godot scenes (architecture.md, "Looks made in
   the Godot editor"), visuals of effects (projectiles, impacts) and sounds.
 
@@ -82,7 +81,9 @@ drawn in the one `LookId.Preview` look. The first layer is the strongest; each n
   cancelled (`Target.AwaitsExecution`: an executed focus stays queued until the action phase ends), and while its owner
   is selected as long as the target is queued (like the arrows to its targets, `MapArrows`); only for that player.
   `MapPreviews` (engine) draws them; the ones at targets are checked every frame, since aiming and cancelling are no
-  game events.
+  game events. A behaviour's visual may have a preview too, shown on its entity while the entity is selected (by
+  any player), its first layer's top-most tile on the entity's primary tile (the goo's wait shows where it will
+  spread).
 - **How it sits on its tile** (`PreviewAnchoring`): like every selection bigger than one tile, with the first layer's
   top-most tile on it; the other layers keep their place to the first. So the first layer is usually what the ability
   lands on (the goo's tile), and the rest is around it (where it will spread).

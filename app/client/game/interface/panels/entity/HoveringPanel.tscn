@@ -54,6 +54,7 @@ offset_right = 232.0
 offset_bottom = 92.0
 text = "Big Bad Bull"
 vertical_alignment = 2
+text_overrun_behavior = 3
 
 [node name="Behaviours" type="GridContainer" parent="."]
 layout_mode = 1
