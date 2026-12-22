@@ -97,6 +97,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     
     private GameMap? _gameMap;
     private EntityPatch? _patch;
+    private Mark? _mark;
 
     public override void _Ready()
     {
@@ -300,10 +301,11 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
                 SetPlacementValidityColor(CanBePlaced);
                 break;
             case EntityLifecycleState.Placed:
-                SetTint(false);
+                ShowMarkTint();
                 SetTransparency(true);
                 break;
             case EntityLifecycleState.Completed:
+                ShowMarkTint();
                 SetTransparency(false);
                 break;
             default:
@@ -333,6 +335,37 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
             default:
                 throw new ArgumentOutOfRangeException(nameof(look), look, "An entity can't be drawn with this look.");
         }
+    }
+
+    /// <summary>
+    /// Shows the mark of a behaviour on it (none: no mark): its overlay at once, its tint whenever the entity isn't
+    /// being placed (placement shows its own colours).
+    /// </summary>
+    public void ShowMark(Mark? mark)
+    {
+        if (Equals(_mark, mark))
+            return;
+
+        _mark = mark;
+        if (mark?.Overlay is { } overlay)
+            Renderer.ShowOverlay(overlay.Sprite.Image, overlay.Sprite.Anchor.ToGodotVector2(), overlay.Below);
+        else
+            Renderer.HideOverlay();
+
+        if (EntityState is EntityLifecycleState.Placed or EntityLifecycleState.Completed)
+            ShowMarkTint();
+    }
+
+    private void ShowMarkTint()
+    {
+        if (_mark?.Tint is not { } tint)
+        {
+            SetTint(false);
+            return;
+        }
+
+        Renderer.SetTintColor(Color.FromHtml(tint.Colour));
+        Renderer.SetTintAmount(tint.Strength);
     }
 
     protected void SetPlacementValidityColor(bool to) 

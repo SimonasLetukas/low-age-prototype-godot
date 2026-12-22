@@ -118,6 +118,7 @@ public class RealVisualsTests
             .Concat(Visuals.Behaviours.Select(visual => visual.Look))
             .Concat(Visuals.Researches.Select(visual => visual.Look))
             .Concat(Visuals.Resources.Select(visual => visual.Look))
+            .Concat(Visuals.Behaviours.Select(visual => visual.Mark?.Overlay?.Sprite).OfType<Look>())
             .Concat(TileLooks);
 
         var images = entityLooks.OfType<Look>().Concat(icons).Select(look => look.Image).Distinct().ToList();
@@ -153,6 +154,19 @@ public class RealVisualsTests
                 default:
                     throw new InvalidOperationException($"{previewArea.GetType().Name} has no check.");
             }
+        }
+    }
+
+    [Fact]
+    public void EveryMark_ShouldHaveAColour_AndAStrengthUpToFull()
+    {
+        var marks = Visuals.Behaviours.Select(visual => visual.Mark).OfType<Mark>().ToList();
+        marks.Should().NotBeEmpty();
+
+        foreach (var tint in marks.Select(mark => mark.Tint).OfType<MarkTint>())
+        {
+            tint.Colour.Should().MatchRegex("^#[0-9a-fA-F]{6}$");
+            tint.Strength.Should().BeInRange(0, 1);
         }
     }
 

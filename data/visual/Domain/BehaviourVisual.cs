@@ -7,4 +7,6 @@ namespace LowAgeVisualData;
 /// For a behaviour providing high ground: how many pixels up its levels are drawn, with everything standing on them.
 /// One height per area of <see cref="HighGround.HighGroundAreas"/> or <see cref="Ascendable.Path"/>, in their order.
 /// </param>
-public sealed record BehaviourVisual(BehaviourId Id, Look Look, IList<int>? HighGroundHeights = null);
+/// <param name="Mark">What the behaviour shows on its entity while it lasts.</param>
+public sealed record BehaviourVisual(BehaviourId Id, Look Look, IList<int>? HighGroundHeights = null,
+    Mark? Mark = null);

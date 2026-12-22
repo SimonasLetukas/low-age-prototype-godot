@@ -270,7 +270,8 @@ previews, tile patches, transitions and marks. "Planned abilities" (design 7) ca
 2. How players inspect a goo: hover info only, or also selecting a goo tile without a unit on it (the entity panel
    showing its description and its timers)?
 3. The contamination mark on units: a tint, an overlay on the unit (e.g. dripping goo), or only the behaviour in the
-   entity panel?
+   entity panel? Until then it has a placeholder tint (the visuals plan's step 6); the shader's tint multiplies, so it
+   shows little on dark sprites.
 
 ## Later (not in this plan)
 
