@@ -52,8 +52,11 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   terrain by `TileId`, in drawing order (later ones on top; a new terrain gets its own layer by itself), and
   `MapVisualsCollection` everything else on the map by `LookId` (fog, foundations, overlays). On high ground an overlay
   shows the look's tile without neighbours.
-- A **look** is a typed object (`Sprite`, `Icon`, `TileLook`), so a new kind never reshapes existing data: a new `Look`
-  type, registered in `LookTypesBinder`, and its engine code (`EntityNode.Show` for entities).
+- A **look** is a typed object (`Sprite`, `Icon`, `TileLook`, `Patch`), so a new kind never reshapes existing data: a
+  new `Look` type, registered in `LookTypesBinder`, and its engine code (`EntityNode.Show` for entities).
+- A **patch** draws an entity as a tile look on the tiles it covers, connected within itself, drawn again when the
+  entity resizes (`EntityPatch`, a layer of its own, so two patches overlap). A doodad whose look isn't drawn yet uses
+  `Patch.Placeholder`.
 - `RealVisualsTests` checks all of this against the real content, and that `visual.json` was regenerated.
 
 ### Previews

@@ -10,7 +10,7 @@ public class LookTypesBinder : ISerializationBinder
 {
     private static readonly Type[] KnownTypes =
     [
-        typeof(Icon), typeof(Sprite), typeof(TileLook),
+        typeof(Icon), typeof(Sprite), typeof(TileLook), typeof(Patch),
         typeof(ShapeArea), typeof(EntityArea), typeof(SearchArea)
     ];
 

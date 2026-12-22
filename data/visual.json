@@ -646,89 +646,97 @@
     {
       "id": "doodad-shaman-wondrous-goo",
       "look": {
-        "$type": "Sprite",
-        "anchor": {
-          "x": 0,
-          "y": 0
+        "$type": "Patch",
+        "tiles": {
+          "layout": "layout-edges",
+          "centres": 1,
+          "image": "res://assets/sprites/tiles/default-patch.png"
         },
-        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+        "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
     {
       "id": "doodad-pyre-cargo",
       "look": {
-        "$type": "Sprite",
-        "anchor": {
-          "x": 0,
-          "y": 0
+        "$type": "Patch",
+        "tiles": {
+          "layout": "layout-edges",
+          "centres": 1,
+          "image": "res://assets/sprites/tiles/default-patch.png"
         },
-        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+        "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
     {
       "id": "doodad-pyre-flames",
       "look": {
-        "$type": "Sprite",
-        "anchor": {
-          "x": 0,
-          "y": 0
+        "$type": "Patch",
+        "tiles": {
+          "layout": "layout-edges",
+          "centres": 1,
+          "image": "res://assets/sprites/tiles/default-patch.png"
         },
-        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+        "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
     {
       "id": "doodad-cannon-heat-up-danger-zone",
       "look": {
-        "$type": "Sprite",
-        "anchor": {
-          "x": 0,
-          "y": 0
+        "$type": "Patch",
+        "tiles": {
+          "layout": "layout-edges",
+          "centres": 1,
+          "image": "res://assets/sprites/tiles/default-patch.png"
         },
-        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+        "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
     {
       "id": "doodad-radar-resonating-sweep",
       "look": {
-        "$type": "Sprite",
-        "anchor": {
-          "x": 0,
-          "y": 0
+        "$type": "Patch",
+        "tiles": {
+          "layout": "layout-edges",
+          "centres": 1,
+          "image": "res://assets/sprites/tiles/default-patch.png"
         },
-        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+        "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
     {
       "id": "doodad-radar-red-dot",
       "look": {
-        "$type": "Sprite",
-        "anchor": {
-          "x": 0,
-          "y": 0
+        "$type": "Patch",
+        "tiles": {
+          "layout": "layout-edges",
+          "centres": 1,
+          "image": "res://assets/sprites/tiles/default-patch.png"
         },
-        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+        "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
     {
       "id": "doodad-vessel-fortification",
       "look": {
-        "$type": "Sprite",
-        "anchor": {
-          "x": 0,
-          "y": 0
+        "$type": "Patch",
+        "tiles": {
+          "layout": "layout-edges",
+          "centres": 1,
+          "image": "res://assets/sprites/tiles/default-patch.png"
         },
-        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+        "image": "res://assets/sprites/tiles/default-patch.png"
       }
     },
     {
       "id": "doodad-omen-rendition",
       "look": {
-        "$type": "Sprite",
-        "anchor": {
-          "x": 0,
-          "y": 0
+        "$type": "Patch",
+        "tiles": {
+          "layout": "layout-edges",
+          "centres": 1,
+          "image": "res://assets/sprites/tiles/default-patch.png"
         },
-        "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
+        "image": "res://assets/sprites/tiles/default-patch.png"
       }
     }
   ],

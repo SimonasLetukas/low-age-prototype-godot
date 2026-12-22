@@ -20,7 +20,7 @@ the bots, covered by runner scenarios and drawn after the user's concept art.
 
 ## Where things stand
 
-**Playable since step 4, drawn as tinted tiles; its look is step 5.**
+**Playable since step 4, drawn as the placeholder patch (the visuals plan's step 4); its look is step 5.**
 
 | Piece (data) | State |
 |---|---|
@@ -176,8 +176,8 @@ On the goo plan's side:
 - Where a goo will spread is the goo ability's preview (the visuals plan's design 7, done in its step 3, 2026-12-22):
   a placeholder outline while aiming the goo and until it lands. A landed goo shows none (too much clutter); once
   doodads are clickable, its waiting behaviour may show it while the goo is selected. Step 5 gives it its final look.
-- Until a doodad has a look, the engine draws any doodad generically (its tiles tinted, repainted at once when it grows
-  or goes): nothing specific to the goo.
+- Until a doodad has a look of its own, it is drawn as the visual set's placeholder patch (`Patch.Placeholder`, the
+  visuals plan's step 4, 2026-12-22), drawn again at once when it grows: nothing specific to the goo.
 
 ### 7. Planned abilities (decision 9; its own PR, not a step here)
 

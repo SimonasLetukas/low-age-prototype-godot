@@ -5,8 +5,9 @@ using Godot;
 using LowAgeVisualData;
 
 /// <summary>
-/// The tile set of the map's layers, built from every tile look of the visual data: an atlas source for each look's
-/// image and a terrain for each look, whose connections come from the look's layout.
+/// The tile set of the map's layers, built from every tile look of the visual data (terrain, map looks and entities'
+/// patches): an atlas source for each look's image and a terrain for each look, whose connections come from the look's
+/// layout.
 /// </summary>
 public class MapTileSet
 {
@@ -26,6 +27,7 @@ public class MapTileSet
 
     private readonly Dictionary<TileId, MapTiles> _tilesByTileId = new();
     private readonly Dictionary<LookId, MapTiles> _tilesByLookId = new();
+    private readonly Dictionary<(string Image, TileLayoutId Layout), MapTiles> _tilesOfPatches = new();
 
     public MapTileSet(VisualBlueprint visuals)
     {
@@ -40,11 +42,21 @@ public class MapTileSet
             _tilesByTileId[visual.Id] = Add(visual.Id.ToString(), visual.Look, layouts[visual.Look.Layout]);
         foreach (var visual in visuals.Map)
             _tilesByLookId[visual.Id] = Add(visual.Id.ToString(), visual.Look, layouts[visual.Look.Layout]);
+        foreach (var patch in visuals.Entities.Select(visual => visual.Look).OfType<Patch>())
+        {
+            if (_tilesOfPatches.ContainsKey(KeyOf(patch.Tiles)) is false)
+                _tilesOfPatches[KeyOf(patch.Tiles)] = Add(patch.Tiles.Image, patch.Tiles, layouts[patch.Tiles.Layout]);
+        }
     }
 
     public MapTiles Of(TileId id) => _tilesByTileId[id];
 
     public MapTiles Of(LookId id) => _tilesByLookId[id];
+
+    /// <summary>The tiles of a patch's look (patches sharing an image share their tiles).</summary>
+    public MapTiles Of(Patch patch) => _tilesOfPatches[KeyOf(patch.Tiles)];
+
+    private static (string, TileLayoutId) KeyOf(TileLook look) => (look.Image, look.Layout);
 
     private MapTiles Add(string name, TileLook look, TileLayout layout)
     {

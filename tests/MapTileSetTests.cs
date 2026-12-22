@@ -14,6 +14,10 @@ public class MapTileSetTests
 
     private static TileMapLayer Layer(MapTileSet set) => new() { TileSet = set.TileSet };
 
+    /// <summary>The patches of the entities, each once (those sharing an image share their tiles).</summary>
+    private static IEnumerable<Patch> Patches => VisualBlueprint.FromCollections().Entities
+        .Select(visual => visual.Look).OfType<Patch>().Distinct();
+
     [GodotFact]
     public void EveryLook_ShouldHaveItsOwnTerrainAndImage()
     {
@@ -21,6 +25,7 @@ public class MapTileSetTests
 
         var all = TileVisualsCollection.Get().Select(visual => sut.Of(visual.Id))
             .Concat(MapVisualsCollection.Get().Select(visual => sut.Of(visual.Id)))
+            .Concat(Patches.Select(sut.Of))
             .ToList();
 
         all.Select(tiles => (tiles.TerrainSet, tiles.Terrain)).Should().OnlyHaveUniqueItems();
@@ -33,7 +38,8 @@ public class MapTileSetTests
     {
         var sut = Build();
         var looks = TileVisualsCollection.Get().Select(visual => (Name: visual.Id.ToString(), Tiles: sut.Of(visual.Id)))
-            .Concat(MapVisualsCollection.Get().Select(visual => (visual.Id.ToString(), sut.Of(visual.Id))));
+            .Concat(MapVisualsCollection.Get().Select(visual => (visual.Id.ToString(), sut.Of(visual.Id))))
+            .Concat(Patches.Select(patch => (patch.Image, sut.Of(patch))));
 
         foreach (var (name, tiles) in looks)
         {
