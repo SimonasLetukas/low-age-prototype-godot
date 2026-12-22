@@ -14,8 +14,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/data-pipeline.md](docs/claude/data-pipeline.md) | Adding or changing content or its visuals in `data/`, regenerating `data.json` and `visual.json` |
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, bot games (checks, known issues), the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
-| [docs/claude/data-driven-visuals-plan.md](docs/claude/data-driven-visuals-plan.md) | Implementation plan (in progress): data-driven visuals (a visual data set, tile looks built at runtime, transitions, marks) |
-| [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets |
+| [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
 | [docs/claude/wondrous-goo-plan.md](docs/claude/wondrous-goo-plan.md) | Implementation plan (in progress): Shaman's Wondrous Goo, the first doodads (`CreateEntity`, collision effects, growth), stat minimums |
 
 Skills: `/add-content` (new ability/behaviour/effect end-to-end), `/add-game-event`, `/verify`, `/godot-editing`

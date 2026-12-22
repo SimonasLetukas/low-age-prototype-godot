@@ -150,6 +150,25 @@ on them, then vision is seen anew.
 resources, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
 through the core domain events (UI looks them up with `GetGameContext()`) and `ClientState`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
 
+What the map draws beside the entities: `MapPreviews` (ability previews, data-pipeline.md "Previews") and `MapArrows`
+(arrows to targets and reservations), both driven by `ClientMap` from the same selection and core state; an entity whose
+look is a patch draws it with `EntityPatch` (its transitions included). The previews are updated before `ClientMap`
+checks its pause, since the map stays paused while a client waits for the other peers.
+
+### Looks made in the Godot editor (considered, not built)
+
+A look animated in the editor (bones, particles, several sprites) would be one more kind of look, a scene by path:
+`{ "$type": "Scene", "scene": "res://assets/visuals/goo/Goo.tscn", "icon": "res://…/goo.png" }`.
+- The engine instantiates it (`CachedResources.Instantiate`) in place of the sprite, the patch or a mark's overlay, and
+  drives it by names: its `AnimationPlayer` has animations named after the moments (`appear`, `idle`, `resize`,
+  `disappear`; later `move`, `attack`, `hit`, `die`), missing ones skipped. The transition rules carry over: finishing
+  at once is seeking to the end, nothing plays while a save loads, a disappearing scene is detached and freed after.
+- A scene must say what a sprite gives for free: its bounds (health bars, sorting, the cursor tests the sprite's
+  pixels), what the outline and tint apply to, and an image for the buttons showing the entity.
+- What keeps it possible: typed looks, moments that belong to the look apart from how they are shown, one engine
+  factory from a look to its node (`EntityNode.Show`), and `EntityRenderer` staying the only class touching an entity's
+  `Sprite2D`. Scene paths only ever come from the game's own `visual.json`, never from a player or a save.
+
 The host's client also plays the AI seats (`ClientGame.HostAiSeats`): see "AI player" below.
 
 ## Movement and occupation (`pathfinding/multipurpose` first)
