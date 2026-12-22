@@ -299,7 +299,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     public (int Damage, bool IsLethal) ReceiveAttack(Actor attacker, AttackType attackType, bool isSimulation)
     {
         if (isSimulation is false)
-            return AbsorbDamage(attacker, GetAttackDamage(attacker, attackType, false).Amount, false, false);
+            return AbsorbDamage(attacker, GetAttackDamage(attacker, attackType, false, true).Amount, false, false);
 
         var interceptionsLeft = Behaviours.OfType<InterceptDamage>()
             .Select(interceptor => (Interceptor: interceptor, interceptor.InterceptionsLeft))
@@ -307,7 +307,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         try
         {
             var simulatedOnHitDamage = attacker.SimulateOnHitDamage(attackType, this);
-            var (attackDamage, _) = GetAttackDamage(attacker, attackType, true);
+            var (attackDamage, _) = GetAttackDamage(attacker, attackType, true, false);
             return AbsorbDamage(attacker, attackDamage + simulatedOnHitDamage, false, true);
         }
         finally
@@ -336,7 +336,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         if (isSimulation is false)
         {
             var currentVitals = Stats.GetCurrentVitals(ignoreShields);
-            var finalDamageAmount = amount > currentVitals ? currentVitals : amount;
+            var finalDamageAmount = finalAmount > currentVitals ? currentVitals : finalAmount;
             FinalDamageDone(this, source, (int)finalDamageAmount, finalType);
         }
 
@@ -366,14 +366,19 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// Damage after type resolution, interception by the actor's behaviours (a second resolution) and armour.
     /// </summary>
     public (int Amount, DamageType Type) GetDamage(Actor from, int damage, DamageType type, bool ignoreArmour,
-        bool isSimulation)
+        bool isSimulation) => GetDamage(from, damage, type, ignoreArmour, isSimulation, isSimulation is false);
+
+    /// <param name="notifies">Whether the damage is dealt (<see cref="RawDamageDone"/>); not when it only sizes
+    /// another damage (a special damage type's attack damage) or in a preview.</param>
+    private (int Amount, DamageType Type) GetDamage(Actor from, int damage, DamageType type, bool ignoreArmour,
+        bool isSimulation, bool notifies)
     {
         var (initialAmount, initialType) = ResolveDamageType(damage, type, from, isSimulation);
         var (interceptedAmount, interceptedType) = InterceptDamage(initialAmount, initialType, from, isSimulation);
         var (adjustedAmount, adjustedType) = ResolveDamageType(interceptedAmount, interceptedType, from,
             isSimulation);
 
-        if (isSimulation is false)
+        if (notifies)
             RawDamageDone(this, from, adjustedAmount, adjustedType);
 
         var amountAfterArmour = Stats.ResolveArmour(adjustedAmount, adjustedType, ignoreArmour);
@@ -382,14 +387,17 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
 
     /// <summary>
     /// Resolves special damage types (current/override/target melee or ranged) with the attack damage of the source
-    /// or of this actor.
+    /// or of this actor. That attack damage is not dealt itself, so it raises no damage notifications.
     /// </summary>
     public (int Amount, DamageType Type) ResolveDamageType(int damage, DamageType type, Actor from,
         bool isSimulation) => DamageTypeResolver.Resolve(damage, type,
-        attackType => GetAttackDamage(from, attackType, isSimulation).Amount,
-        attackType => GetAttackDamage(this, attackType, isSimulation).Amount);
+        attackType => GetAttackDamage(from, attackType, isSimulation, false).Amount,
+        attackType => GetAttackDamage(this, attackType, isSimulation, false).Amount);
 
-    private (int Amount, DamageType Type) GetAttackDamage(Actor from, AttackType attackType, bool isSimulation)
+    /// <param name="notifies">Whether the attack damage is dealt (<see cref="RawDamageDone"/> and
+    /// <see cref="FinalDamageDone"/>).</param>
+    private (int Amount, DamageType Type) GetAttackDamage(Actor from, AttackType attackType, bool isSimulation,
+        bool notifies)
     {
         var attack = attackType.Equals(AttackType.Melee) ? from.Stats.MeleeAttack : from.Stats.RangedAttack;
         if (attack is null)
@@ -398,11 +406,11 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         var damage = ActorStats.GetAttackDamage(attack, Attributes);
         var damageType = attackType.Equals(AttackType.Melee) ? DamageType.Melee : DamageType.Ranged;
 
-        var finalDamage = GetDamage(from, damage, damageType, false, isSimulation);
+        var finalDamage = GetDamage(from, damage, damageType, false, isSimulation, notifies);
 
         var currentVitals = (Stats.Shields?.CurrentAmount ?? 0) + (Stats.Health?.CurrentAmount ?? 0);
         var finalDamageAmount = finalDamage.Amount > currentVitals ? currentVitals : finalDamage.Amount;
-        if (isSimulation is false)
+        if (notifies)
             FinalDamageDone(this, from, (int)finalDamageAmount, finalDamage.Type);
         return finalDamage;
     }
