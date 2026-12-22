@@ -64,6 +64,8 @@ transitions, marks and previews exist, so the Wondrous Goo can be drawn by data 
     on the focused tile.
 14. **No previews of behaviours for now** (2026-12-22): a landed goo showing where it will spread is too much clutter.
     They come back with clickable doodads (Pyre's cargo, the next ability), shown only while the doodad is selected.
+    An ability's preview at its target goes once the ability executes, but shows while its owner is selected as long
+    as the target is queued, like the arrows to its targets.
 
 ## Design
 
@@ -167,6 +169,8 @@ Done as designed, described in data-pipeline.md "Previews". Learned on the way, 
 - The map stays paused while a client waits for the other peers (and in the smoke test's replays), so what shows the
   game's state (the previews at targets) is updated before `ClientMap` checks the pause; input stays paused.
 - Decision 12 replaced a look per layer: the layers keep their order, which now also says how strong each is.
+- An executed focus stays in its ability's queue until the action phase ends, so "until it executes" is
+  `Target.AwaitsExecution` (its targets are marked from activation until execution), not the queue.
 - `FocusedTile` announced a new tile before it took it as its current one, so whatever read the focused tile then got
   the previous one (the preview trailed the mouse by a tile). It takes the tile first now.
 - Decision 13: the core computes areas around a centre position (which may be off the map; what is covered is cut at

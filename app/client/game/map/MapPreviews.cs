@@ -5,7 +5,8 @@ using LowAgeVisualData;
 
 /// <summary>
 /// Draws the previews of the visual data: an ability's at the hovered tile while the local player aims it, then at its
-/// target until it executes or is cancelled (only for that player), sitting on that tile as
+/// target until it executes or is cancelled, and while its owner is selected as long as the target is queued (like the
+/// arrows to its targets). Only that player sees them, each sitting on its tile as
 /// <see cref="PreviewAnchoring"/> says. The core computes each layer's area (<see cref="Core.Areas"/>) from the rules
 /// objects the visual data names.
 /// </summary>
@@ -41,11 +42,12 @@ public class MapPreviews
 
     /// <summary>
     /// Shows the previews at the local player's targets anew when they could have changed: another game event was
-    /// applied, or the targets changed (abilities are aimed and cancelled without a game event).
+    /// applied, or the targets or the selection changed (abilities are aimed and cancelled without a game event).
     /// </summary>
-    public void Update()
+    /// <param name="selected">The selected entity, whose queued targets show their previews.</param>
+    public void Update(Core.Entity? selected)
     {
-        var lasting = PreviewsAtTargets().ToList();
+        var lasting = PreviewsAtTargets(selected).ToList();
         var shown = lasting.Select(preview => (preview.Source, preview.Anchor)).ToList();
         var events = _game.Events.Events.Count;
         if (events == _eventsWhenShown && shown.SequenceEqual(_lastingShown))
@@ -65,7 +67,7 @@ public class MapPreviews
         Core.Actor Initiator);
 
     /// <summary>By instance id, so the layers are drawn in the same order every time.</summary>
-    private IEnumerable<PreviewAt> PreviewsAtTargets()
+    private IEnumerable<PreviewAt> PreviewsAtTargets(Core.Entity? selected)
     {
         if (_game.Perspective is not { } perspective)
             yield break;
@@ -80,7 +82,8 @@ public class MapPreviews
                     continue;
 
                 foreach (var focus in target.FocusQueue
-                             .Where(focus => focus.Reservation.PlayerStableId == perspective.StableId))
+                             .Where(focus => focus.Reservation.PlayerStableId == perspective.StableId 
+                                             && (target.AwaitsExecution(focus) || actor.Equals(selected))))
                 {
                     if (TargetOf(focus) is { } aimedAt)
                         yield return new PreviewAt(focus, preview, aimedAt.Tile, aimedAt.Size, actor);
