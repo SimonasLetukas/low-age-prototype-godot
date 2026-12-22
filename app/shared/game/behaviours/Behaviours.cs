@@ -70,6 +70,7 @@ public partial class Behaviours : Node2D
         };
         _nodes[behaviour] = node;
         behaviour.Ended += OnBehaviourEnded;
+        ShowLatestMark();
     }
 
     private void OnBehaviourStarted(Core.Behaviour behaviour) => _nodes[behaviour].OnStarted();
@@ -78,6 +79,7 @@ public partial class Behaviours : Node2D
     {
         behaviour.Ended -= OnBehaviourEnded;
         _nodes.Remove(behaviour);
+        ShowLatestMark();
     }
 
     /// <summary>The behaviour was taken off without ending: its view goes.</summary>
@@ -86,5 +88,14 @@ public partial class Behaviours : Node2D
         behaviour.Ended -= OnBehaviourEnded;
         if (_nodes.Remove(behaviour, out var node))
             node.QueueFree();
+        ShowLatestMark();
     }
+
+    /// <summary>
+    /// The entity shows the mark of the latest of its behaviours that has one (see
+    /// <see cref="LowAgeVisualData.Mark"/>).
+    /// </summary>
+    private void ShowLatestMark() => Parent.ShowMark(GetAll()
+        .Select(node => VisualData.Instance.Of(node.BlueprintId)?.Mark)
+        .LastOrDefault(mark => mark is not null));
 }

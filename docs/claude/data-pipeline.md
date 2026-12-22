@@ -57,16 +57,25 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
 - A **patch** draws an entity as a tile look on the tiles it covers, connected within itself, drawn again when the
   entity resizes (`EntityPatch`, a layer of its own, so two patches overlap). A doodad whose look isn't drawn yet uses
   `Patch.Placeholder`.
+- A behaviour's visual can have a **mark**: what its entity shows while the behaviour lasts, a tint (an HTML colour and
+  a strength; the entity shader multiplies it in) and/or an overlay sprite above or below the entity's sprite. Of
+  several marks on one entity the latest shows.
 - A patch names a **transition** for when it appears, resizes and disappears (at once when not given): a kind (`Fade`,
   `Scale`, `RadialReveal`), a length in animation steps (one step: a unit moving one tile at the animation speed
   setting) and an easing. Transitions never hold the game, finish at once when the next change comes, don't play while
   a save loads, and a disappearing patch plays on after its entity is gone.
 - `RealVisualsTests` checks all of this against the real content, and that `visual.json` was regenerated.
+- **Not built yet** (each a kind or field when content needs it): transitions for sprites (no unit or structure has
+  one), combining several marks on one entity, a patch layer below the fog, previews of behaviours (shown while their
+  entity is selected, once doodads can be selected), more preview layers (a line from the caster to the target, a look
+  for a refused tile), sprite-sheet animations per state, looks shown by Godot scenes (architecture.md, "Looks made in
+  the Godot editor"), visuals of effects (projectiles, impacts) and sounds.
 
 ### Previews
 
-What an ability will do is shown by its visual's `Preview`: a list of areas, each a layer drawn in the one
-`LookId.Preview` look. The first layer is the strongest; each next one keeps half the opacity of the one before
+What an ability will do is shown by its visual's `Preview`, like the ability previews of StarCraft 2: chosen in data
+rather than derived from the rules, so what is shown stays under control. A preview is a list of areas, each a layer
+drawn in the one `LookId.Preview` look. The first layer is the strongest; each next one keeps half the opacity of the one before
 (`ElevatableTiles.PreviewOpacityPerLayer`) and is drawn below it, so a preview can have any number of layers.
 
 - **Where:** at the hovered tile while its player aims the ability, then at its target until it executes or is
