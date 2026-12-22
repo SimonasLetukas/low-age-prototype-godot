@@ -1,8 +1,20 @@
 Prerequisites for running the project locally:
 
-- Godot v4.3
-- .NET 8 SDK
-- `server.exe` exported to the project folder with a custom feature tag: "server"
+- Godot v4.5.1 (.NET edition)
+- .NET 10 SDK
+- PowerShell 7 (`pwsh`) on macOS, for the scripts in `tools/`
+- On Windows: `server.exe` exported to the project folder with a custom feature tag: "server" (macOS needs no server
+  export: the game starts itself as the local server)
+
+Exporting for macOS (on a Mac, with the 4.5.1 .NET export templates installed):
+
+- `macOS - Client`: `export/macos/LowAge.app`, to play on this Mac
+- `Export: macOS - Client`: `export/macos/client.zip`, to share. The app is signed ad hoc, not notarized: on another Mac
+  macOS blocks it until it is allowed in System Settings → Privacy & Security
+- Both sign with Apple's `codesign`: macOS 27 doesn't start an app signed by Godot's built-in signer, the only one
+  available on Windows
+- From a terminal: `mkdir -p export/macos`, then
+  `godot --headless --path . --export-release "macOS - Client" export/macos/LowAge.app`
 
 Uploading server to GCP:
 

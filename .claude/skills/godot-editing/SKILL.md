@@ -8,7 +8,8 @@ description: Godot 4.5 + C# mechanics for this repo — hand-editing .tscn/.tres
 Only engine mechanics live here. Architecture rules (C# events instead of signals, core vs. engine) are in CLAUDE.md and win
 over generic Godot advice (component-node/signal-driven patterns from tutorials do **not** apply to core code).
 
-Godot executable: `C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe` (below: `godot`).
+Godot executable: `C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe`, on macOS
+`~/Applications/Godot_mono.app/Contents/MacOS/Godot` (below: `godot`).
 
 ## New scripts and .uid files
 
@@ -73,6 +74,7 @@ script = ExtResource("1_x")
 
 - `godot --headless --path . <scene.tscn>` runs a scene without a window; `-- <args>` passes user args
   (`OS.GetCmdlineUserArgs()`); `GetTree().Quit(code)` sets the exit code.
-- Godot needs write access to `user://` (`%APPDATA%\Godot\app_userdata\LowAge`, logs + settings); a sandboxed shell
+- Godot needs write access to `user://` (`%APPDATA%\Godot\app_userdata\LowAge`, on macOS
+  `~/Library/Application Support/Godot/app_userdata/LowAge`; logs + settings); a sandboxed shell
   without it can crash or hang in ways that look like code bugs.
 - "RID/ObjectDB leaked at exit" messages on shutdown are noise.

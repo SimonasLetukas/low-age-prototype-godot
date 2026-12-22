@@ -35,7 +35,7 @@ dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj       
 ```
 
 Godot-hosted tests (for tests that create nodes or call `GD.*`; the engine test project builds to `C:\Repos\.mono`,
-outside the repo), see testing.md:
+outside the repo), see testing.md (on macOS, see its "On macOS" for the paths):
 
 ```powershell
 dotnet build tests/LowAgeTests.csproj

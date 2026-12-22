@@ -10,6 +10,15 @@ Two test projects (xUnit 2, FluentAssertions 7, Moq, AutoFixture):
   `CoreTestData` from the pure project. Output goes to `C:\Repos\.mono\xUnitTests\bin\Debug` (outside the repo); it can
   also run inside Godot ("Godot-hosted tests").
 
+**On macOS** the same commands work in zsh, with these differences:
+- The `.ps1` scripts need PowerShell: `pwsh ./tools/bot-soak/Invoke-BotSoak.ps1` (and the same for
+  `Invoke-SaveReplay.ps1`).
+- Godot (.NET edition) is expected at `~/Applications/Godot_mono.app`; its executable is `Contents/MacOS/Godot` inside it.
+- The engine test project's output is `.mono/xUnitTests/bin/Debug` next to the repository folder.
+- `%TEMP%` is `$TMPDIR` (`/var/folders/…/T/`), where the reports and logs are written.
+- The bot report's reproduction lines are PowerShell: run them in `pwsh`, or in zsh write
+  `LOWAGE_BOT_SEEDS="…" dotnet test …`.
+
 Pathfinding libraries have their own test projects under `pathfinding/` (not part of the two above; run them whenever
 `pathfinding/` changes, and add or update their tests with the change; see architecture.md "Movement and
 occupation"):

@@ -5,13 +5,19 @@ handshake) and `docs/abilities.excalidraw` (ability lifecycle per type).
 
 ## Process model: one Godot project, three entry modes
 
-`app/startup/Startup.tscn` (main scene) checks OS feature tags:
+`app/startup/Startup.tscn` (main scene) asks `LaunchMode`, which reads the export's feature tag (`client`, `server`) or
+the `--server` user argument (it wins over the tag):
 
 - `client` → `ClientStartup` → `MainMenu` → `ClientLobby` → `ClientGame`
 - `server` → `ServerStartup` → `ServerLobby` → `ServerGame` (runs headless; deployed to a GCP VM, see README)
-- neither (running from editor/Rider) → `DebugQuickStart` (starts a local `server.exe` from the project root via
-  `Server.RunLocalServerInstance()` and joins it). `server.exe` must be exported to the project root with feature tag
-  `server`.
+- neither (running from editor/Rider) → `DebugQuickStart` (starts a local server via `Server.RunLocalServerInstance()`
+  and joins it)
+
+The local server (also the main menu's Play Locally) is, on Windows, `server.exe`, exported to the project root with
+feature tag `server` (next to the client in an export). On macOS it is the same game started a second time with
+`--headless -- --server --owner-pid=<pid>`, from the project or from the exported app: it needs no export of its own.
+The game stops its server when it closes; a server with an owner also stops on its own within about a second once that
+process is gone (stopped from the editor, crashed).
 
 Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, server peer id 1, max 2 players).
 `Constants.ENet.SetLocalServer()/SetRemoteServer()` picks 127.0.0.1 or the GCP IP.

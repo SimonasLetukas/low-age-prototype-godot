@@ -162,7 +162,7 @@ public partial class Config : Node, IGameOptions
     {
         base._Ready();
 
-        if (OS.HasFeature(nameof(Server).ToLower()))
+        if (LaunchMode.IsServer)
             return;
         
         Log.Info(nameof(Config), nameof(_Ready), $"User data dir: {OS.GetUserDataDir()}");

@@ -41,7 +41,7 @@ public partial class FactionSelection : OptionButton
             optionButtonIndex++;
         }
 
-        if (OS.HasFeature(nameof(Server).ToLower()))
+        if (LaunchMode.IsServer)
             Selected = optionButtonIndex;
         else
             Selected = _optionButtonIndexesByFactionId.GetValueOrDefault(
