@@ -190,6 +190,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         WhenActionEnded(actor);
         WhenInitiativeActionEnded(actor);
         AfterActionEnded(actor);
+        AfterInitiativeActionEnded(actor);
         
         _initiativeQueue.RemoveAt(0);
         InitiativeQueueUpdated(_initiativeQueue);
@@ -249,6 +250,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
         WhenActionStarted(ActorInAction);
         WhenInitiativeActionStarted(ActorInAction);
         AfterActionStarted(ActorInAction);
+        AfterInitiativeActionStarted(ActorInAction);
     }
 
     private void EndPlannedActions()
