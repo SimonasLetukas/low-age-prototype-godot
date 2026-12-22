@@ -34,4 +34,9 @@ public class LookId : Id
     /// <summary>What a melee attack can target.</summary>
     public static LookId TargetMelee => new(nameof(TargetMelee).ToKebabCase(), true);
     public static LookId TargetMeleeHovering => new(nameof(TargetMeleeHovering).ToKebabCase(), true);
+
+    /// <summary>
+    /// What an ability will do: each area of its preview, drawn fainter the later it comes in the preview.
+    /// </summary>
+    public static LookId Preview => new(nameof(Preview).ToKebabCase(), true);
 }

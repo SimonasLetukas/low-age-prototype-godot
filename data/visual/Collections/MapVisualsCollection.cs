@@ -1,6 +1,6 @@
 namespace LowAgeVisualData.Collections;
 
-/// <summary>The visuals of what is drawn on the map besides its content: fog, foundations and overlays.</summary>
+/// <summary>The visuals of what is drawn on the map besides its content: fog, foundations, overlays and previews.</summary>
 public static class MapVisualsCollection
 {
     public static List<MapVisual> Get()
@@ -23,6 +23,7 @@ public static class MapVisualsCollection
                 new TileLook("res://assets/sprites/tiles/target-melee.png", TileLayoutId.Single)),
             new MapVisual(LookId.TargetMeleeHovering,
                 new TileLook("res://assets/sprites/tiles/target-melee-hovering.png", TileLayoutId.Single)),
+            new MapVisual(LookId.Preview, new TileLook("res://assets/sprites/tiles/preview.png", TileLayoutId.Edges)),
         ];
     }
 }

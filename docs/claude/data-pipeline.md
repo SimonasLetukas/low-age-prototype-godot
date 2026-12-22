@@ -56,6 +56,27 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   type, registered in `LookTypesBinder`, and its engine code (`EntityNode.Show` for entities).
 - `RealVisualsTests` checks all of this against the real content, and that `visual.json` was regenerated.
 
+### Previews
+
+What an ability will do is shown by its visual's `Preview`: a list of areas, each a layer drawn in the one
+`LookId.Preview` look. The first layer is the strongest; each next one keeps half the opacity of the one before
+(`ElevatableTiles.PreviewOpacityPerLayer`) and is drawn below it, so a preview can have any number of layers.
+
+- **Where:** at the hovered tile while its player aims the ability, then at its target until it executes or is
+  cancelled (`Target.AwaitsExecution`: an executed focus stays queued until the action phase ends), and while its owner
+  is selected as long as the target is queued (like the arrows to its targets, `MapArrows`); only for that player.
+  `MapPreviews` (engine) draws them; the ones at targets are checked every frame, since aiming and cancelling are no
+  game events.
+- **How it sits on its tile** (`PreviewAnchoring`): like every selection bigger than one tile, with the first layer's
+  top-most tile on it; the other layers keep their place to the first. So the first layer is usually what the ability
+  lands on (the goo's tile), and the rest is around it (where it will spread).
+- **Areas**, each kind its type (`PreviewArea`, registered in `LookTypesBinder`), computed by the core's `Game.Areas`
+  with the rules' own code: `ShapeArea` (a shape of the rules data's kinds, drawn freely), `EntityArea` (what an entity
+  covers placed there, optionally with the size changes of a named buff, e.g. a doodad's growth), `SearchArea` (where a
+  search effect looks there, or with `OnlyFound` the tiles of whom it would find).
+- **Name the rules object, never copy its numbers:** another radius or growth size in `data/` changes the preview with
+  it. What is shown stays a choice: a new stage of growth shows once a layer names it.
+
 ### Tile images
 
 A tile looks different depending on which neighbours it connects to; the layout says which picture of the image is for

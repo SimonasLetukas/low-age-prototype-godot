@@ -126,7 +126,37 @@ public class RealVisualsTests
         images.Where(image => ExistsWithTheSameLetterCase(image["res://".Length..]) is false).Should().BeEmpty();
     }
 
-    private static IEnumerable<TileLook> TileLooks => Visuals.Tiles.Select(visual => visual.Look)
+    [Fact]
+    public void EveryPreview_ShouldNameExistingRules_ThatFitItsArea()
+    {
+        var areas = Visuals.Abilities.SelectMany(visual => visual.Preview ?? []).ToList();
+        areas.Should().NotBeEmpty();
+
+        foreach (var previewArea in areas)
+        {
+            switch (previewArea)
+            {
+                case EntityArea area:
+                    EntityIds.Should().Contain(area.Entity);
+                    if (area.With is not null)
+                        Content.Behaviours.Should().ContainSingle(behaviour => behaviour.Id.Equals(area.With))
+                            .Which.Should().BeOfType<Data.Buff>().Which.InitialModifications.OfType<Data.SizeModification>()
+                            .Should().NotBeEmpty($"{area.With} names the size changes of {area.Entity}");
+                    break;
+                case SearchArea area:
+                    Content.Effects.Should().ContainSingle(effect => effect.Id.Equals(area.Search))
+                        .Which.Should().BeOfType<Data.Search>();
+                    break;
+                case ShapeArea area:
+                    area.Shape.Should().NotBeNull();
+                    break;
+                default:
+                    throw new InvalidOperationException($"{previewArea.GetType().Name} has no check.");
+            }
+        }
+    }
+
+    private static IEnumerable<TileLook> TileLooks =>Visuals.Tiles.Select(visual => visual.Look)
         .Concat(Visuals.Map.Select(visual => visual.Look));
 
     /// <summary>The size written in the image's header.</summary>

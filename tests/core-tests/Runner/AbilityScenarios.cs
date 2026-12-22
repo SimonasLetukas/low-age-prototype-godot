@@ -209,6 +209,26 @@ public class AbilityScenarios
     }
 
     [Fact]
+    public void H17_AnActionPhaseTarget_ShouldAwaitExecution_UntilTheActionEnds()
+    {
+        var session = Scenario([Archer, Builder]).WithMap(OpenField).Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var spill = (Target)archer.GetAbility(Spill)!;
+        Play.UntilInAction(session, archer);
+
+        peerA.LocalPlayer.UseTarget(spill, Ground(peerA, Middle), null).Message.Should().BeNullOrEmpty();
+        session.Run();
+        spill.FocusQueue.Should().ContainSingle().Which.Should()
+            .Match<TargetFocus>(focus => spill.AwaitsExecution(focus), "it executes when the archer's action ends");
+
+        Play.EndTurnOf(session, archer);
+        Play.EntityOf<Doodad>(peerA, A, Puddle).PrimaryPosition.Should().Be(Middle);
+        spill.FocusQueue.Should().ContainSingle("it stays queued until the action phase ends").Which.Should()
+            .Match<TargetFocus>(focus => spill.AwaitsExecution(focus) == false, "it executed");
+    }
+
+    [Fact]
     public void H17_ADoodad_ShouldNotBeCreatedOnHighGround_WhenItsEffectNeedsLowGround()
     {
         var session = Scenario([Tower, Archer, GameplayTestBlueprint.Core]).WithMap(TowerField).Start();

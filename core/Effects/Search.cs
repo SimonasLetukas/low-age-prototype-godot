@@ -48,6 +48,16 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
     }
 
     /// <summary>
+    /// The tiles it looks on around a centre of the size (none for a search of the whole map) and the entities its
+    /// filters accept there, as if it searched from there.
+    /// </summary>
+    public (IReadOnlyCollection<Tile> Tiles, IList<Entity> Found) LookAround(Vector2Int centre, Vector2Int size)
+    {
+        var targets = GetTargetsAround(centre, size, IsometricRotation.BottomRight);
+        return (_searchedTiles ?? [], Filter(targets).OfType<Entity>().ToList());
+    }
+
+    /// <summary>
     /// Whether it would have found the entity standing on any of the tiles: they are among the tiles it looked on
     /// (none when it took its targets from another effect) and its filters accept the entity.
     /// </summary>

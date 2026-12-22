@@ -226,6 +226,16 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         };
     }
 
+    /// <summary>
+    /// Whether the focus still waits to execute: its targets are marked as targeted by this ability from its activation
+    /// until it executes or is cancelled (an executed focus stays queued until the end of the action phase).
+    /// </summary>
+    public bool AwaitsExecution(TargetFocus focus)
+    {
+        var (tile, entity) = TargetsOf(focus);
+        return tile?.TargetedBy.Contains(this) is true || entity?.TargetedBy.Contains(this) is true;
+    }
+
     public (Tile? Tile, Entity? Entity) TargetsOf(TargetFocus focus)
     {
         var context = Services.Effects();

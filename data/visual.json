@@ -1165,7 +1165,18 @@
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_ability_wondrous_goo.png"
-      }
+      },
+      "preview": [
+        {
+          "$type": "EntityArea",
+          "entity": "doodad-shaman-wondrous-goo"
+        },
+        {
+          "$type": "EntityArea",
+          "entity": "doodad-shaman-wondrous-goo",
+          "with": "behaviour-shaman-wondrous-goo-feature-buff"
+        }
+      ]
     },
     {
       "id": "ability-pyre-wall-of-flames",
@@ -2604,6 +2615,14 @@
         "layout": "layout-single",
         "centres": 1,
         "image": "res://assets/sprites/tiles/target-melee-hovering.png"
+      }
+    },
+    {
+      "id": "look-preview",
+      "look": {
+        "layout": "layout-edges",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/preview.png"
       }
     }
   ],

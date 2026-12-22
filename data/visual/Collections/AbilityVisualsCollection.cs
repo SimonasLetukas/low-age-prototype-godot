@@ -86,7 +86,12 @@ public static class AbilityVisualsCollection
                 new Icon("res://assets/icons/icon_ability_silent_assassin.png")),
             new AbilityVisual(AbilityId.Camou.Infiltration, new Icon("res://assets/icons/icon_ability_climb.png")),
             new AbilityVisual(AbilityId.Shaman.WondrousGoo,
-                new Icon("res://assets/icons/icon_ability_wondrous_goo.png")),
+                new Icon("res://assets/icons/icon_ability_wondrous_goo.png"),
+                Preview:
+                [
+                    new EntityArea(DoodadId.ShamanWondrousGoo),
+                    new EntityArea(DoodadId.ShamanWondrousGoo, With: BehaviourId.Shaman.WondrousGooFeatureBuff)
+                ]),
             new AbilityVisual(AbilityId.Pyre.WallOfFlames,
                 new Icon("res://assets/icons/icon_ability_wall_of_flames.png")),
             new AbilityVisual(AbilityId.Pyre.PhantomMenace,

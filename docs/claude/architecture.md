@@ -208,7 +208,7 @@ an entity of their own there that no unit can stand on and every team can pass t
 everyone otherwise). They are rules state, made and released while events apply, so the same on every peer (and in
 `GameSnapshot`). Views: `IMapView.ShowReservation`/`HideReservation`; the client draws an arrow from the entity coming
 to the tile and, while the cursor is on a reserved tile, hovers the reservation's hover target, both only while the
-local player sees the entity or the tile (`ClientMap`).
+local player sees the entity or the tile (`MapArrows`, the hovering in `ClientMap`).
 
 **For any change or bug about movement, occupation, unit size or high ground, look at the pathfinding first**: fix it
 there, with a test in `MultipurposePathfindingTests` (`PathfindingPipelineTests`), and only then see what the core

@@ -1,6 +1,6 @@
 # Plan: Data-driven visuals (a visual data set, tile looks built at runtime, previews, transitions, marks)
 
-Status: **steps 1 and 2 done (2026-12-18); next is step 3 (previews).** Decisions taken with the user (2026-12-17 and
+Status: **steps 1 and 2 done (2026-12-18), step 3 (previews) done (2026-12-22); next is step 4 (patches).** Decisions taken with the user (2026-12-17 and
 2026-12-18). Steps are one PR each; the last step deletes this plan (`/implementation-plan`). The Wondrous Goo plan
 (`docs/claude/wondrous-goo-plan.md`) is its first consumer: its step 5 (the goo's look) waits for steps 3–6 here.
 
@@ -24,11 +24,13 @@ transitions, marks and previews exist, so the Wondrous Goo can be drawn by data 
 - **Everything drawn on the map's tiles is visual data** since step 2 (data-pipeline.md, "Tile images"): `MapTileSet`
   builds the tile set from the looks, and the layers ask it for a look by id. Overlays on high ground are still a
   sprite per tile, since a tile map can't give its cells different z-indices.
+- **Previews of abilities are visual data** since step 3 (data-pipeline.md, "Previews"): the goo shows its tile and
+  coming 3×3 while aimed and until it lands. The preview look is a placeholder outline.
 - **Animations and shaders:** a unit's movement tween and the focused tile (an `AnimatedSprite2D` in its scene);
   shaders are resources in `app/shared/shaders` (the entities' one has the outline and a tint).
   `StructureFoundation` (a terrain-connected `TileMapLayer` per structure) is the closest thing to a patch.
 
-## Decisions (the user, 2026-12-17; 7–11: 2026-12-18)
+## Decisions (the user, 2026-12-17; 7–11: 2026-12-18; 12–14: 2026-12-22)
 
 1. **A separate plan** from the Wondrous Goo's; the goo's look waits for this plan's previews, patches,
    transitions and marks (steps 3–6) and is data on them.
@@ -54,6 +56,16 @@ transitions, marks and previews exist, so the Wondrous Goo can be drawn by data 
     while aiming it, in as many layers as wanted (e.g. one outline for the tile, another for the 3×3 around it). They
     are visual data (decision 9's test: without them the rules are the same). Not derived from the rules, which would
     give no control over what is shown. They replace the outlines planned before.
+12. **One preview look, fainter per layer** (2026-12-22): a preview lists only its areas, drawn in one look; the first
+    is strongest and each next one fainter, with the opacity computed in code, so more stacked layers need no new
+    looks.
+13. **A preview sits on its tile like every selection** (2026-12-22): its first layer's top-most tile is on the
+    focused tile (or the target), and the other layers keep their place to the first; for the goo the centre tile is
+    on the focused tile.
+14. **No previews of behaviours for now** (2026-12-22): a landed goo showing where it will spread is too much clutter.
+    They come back with clickable doodads (Pyre's cargo, the next ability), shown only while the doodad is selected.
+    An ability's preview at its target goes once the ability executes, but shows while its owner is selected as long
+    as the target is queued, like the arrows to its targets.
 
 ## Design
 
@@ -152,26 +164,36 @@ A look whose animation is made in the Godot editor (bones, particles, several sp
 
 ### 7. Previews
 
-A preview is a list of layers, each an **area** and the **tile look** drawn on it. For the goo (names not final):
+Done as designed, described in data-pipeline.md "Previews". Learned on the way, for the next steps:
+
+- The map stays paused while a client waits for the other peers (and in the smoke test's replays), so what shows the
+  game's state (the previews at targets) is updated before `ClientMap` checks the pause; input stays paused.
+- Decision 12 replaced a look per layer: the layers keep their order, which now also says how strong each is.
+- An executed focus stays in its ability's queue until the action phase ends, so "until it executes" is
+  `Target.AwaitsExecution` (its targets are marked from activation until execution), not the queue.
+- `FocusedTile` announced a new tile before it took it as its current one, so whatever read the focused tile then got
+  the previous one (the preview trailed the mouse by a tile). It takes the tile first now.
+- Decision 13: the core computes areas around a centre position (which may be off the map; what is covered is cut at
+  the edges). The engine finds the centre from the first layer computed around the map's centre, where no edge cuts it.
+- A search's own location (e.g. "self" for a doodad's) doesn't matter for its preview: the preview looks around its
+  own centre. A search of the whole map shows no tiles (only what it finds, with `OnlyFound`).
+
+A preview is a list of layers, each an **area**, drawn in the one preview look, fainter with each layer. For the goo:
 
 ```json
 { "id": "ability-shaman-wondrous-goo",
   "preview": [
-    { "area": { "$type": "EntityArea", "entity": "doodad-shaman-wondrous-goo" }, "look": "preview-strong" },
-    { "area": { "$type": "EntityArea", "entity": "doodad-shaman-wondrous-goo",
-                "with": "behaviour-shaman-wondrous-goo-feature-buff" }, "look": "preview-faint" } ] },
-{ "id": "behaviour-shaman-wondrous-goo-feature-wait",
-  "preview": [
-    { "area": { "$type": "EntityArea", "entity": "doodad-shaman-wondrous-goo",
-                "with": "behaviour-shaman-wondrous-goo-feature-buff" }, "look": "preview-faint" } ] }
+    { "$type": "EntityArea", "entity": "doodad-shaman-wondrous-goo" },
+    { "$type": "EntityArea", "entity": "doodad-shaman-wondrous-goo",
+      "with": "behaviour-shaman-wondrous-goo-feature-buff" } ] }
 ```
 
 - **Where it is shown:**
   - **Ability** (keyed by `AbilityId`): around the hovered tile while the local player aims the ability, then around
     the target until the ability executes or is cancelled (a thrown goo lands only when the Shaman's action ends). Only
     that player sees it (the user, 2026-12-18).
-  - **Behaviour** (keyed by `BehaviourId`): around its entity while the behaviour lasts, to everyone who sees the
-    entity. The goo's growth is the preview of its waiting behaviour, so it goes when the waiting ends.
+  - **Behaviour** (keyed by `BehaviourId`): not for now (decision 14); later around its entity while the behaviour
+    lasts and the entity is selected.
 - **Areas, each kind its code once:**
   - **Fixed shape:** drawn freely, with no connection to the rules.
   - **Entity area:** the size of an entity in the rules data, optionally with the size changes of a named behaviour.
@@ -205,12 +227,11 @@ A preview is a list of layers, each an **area** and the **tile look** drawn on i
    every terrain (grass, celestium, marsh, mountains, scraps) shows its edges and its variety as before, the rare grass
    tiles still rare; the fog's edges; foundations in the flattened view (walkable ones too); the movement, path and
    attack overlays (normal and melee, hovering), also on high ground.
-3. **Previews.** Design 7: the preview object on abilities and behaviours, the three area kinds, two plain outline
-   looks as placeholders (images in the standard layout), the goo's preview as data. Needs the goo plan's step 4 (the
-   goo in play). *Verify in game:* aiming the goo shows its tile and the 3×3 around it following the mouse, cut at the
-   map's edge; once thrown, both stay on the target for its player only, also gone when the throw is cancelled; once it
-   landed, its coming 3×3 shows on both clients until it grows; changing only the growth's size or a layer in data
-   changes what is shown.
+3. **Done. Previews.** Design 7: the preview object on abilities, the three area kinds, one plain outline look as a
+   placeholder (images in the standard layout), the goo's preview as data. Needs the goo plan's step 4 (the goo in
+   play). *Verify in game:* aiming the goo shows its tile on the focused tile and the 3×3 around it, following the
+   mouse, cut at the map's edge; once thrown, both stay on the target for its player only, also gone when the throw is
+   cancelled or the goo lands; changing only the growth's size or a layer in data changes what is shown.
 4. **Patches.** Design 3: the patch kind, a layer per entity, reveal, redrawing on resize, the default patch for
    doodads. *Verify in game:* the goo drawn as the default patch, growing to 3×3, seen through the fog like a unit, two
    goos overlapping.
@@ -235,6 +256,7 @@ plan's step 5 needs steps 3–6.
 ## Later (not in this plan)
 
 - More preview layers: a line from the caster to the target, another look for a tile the ability refuses.
+- Previews of behaviours, shown while their entity is selected (decision 14), with clickable doodads (Pyre's cargo).
 - Looks shown by Godot scenes (design 6).
 - Sprite-sheet animations per state (idle, moving, attacking, hit, dying, being built), and the focused tile's.
 - Transitions for today's entities; combining several marks on one entity.
