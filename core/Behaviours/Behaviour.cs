@@ -29,6 +29,12 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// </summary>
     public EffectChain? History { get; set; }
 
+    /// <summary>
+    /// The chain that applied the behaviour as the behaviour sees it: its source is who applied it, its origin who
+    /// started the chain (none for behaviours added on build).
+    /// </summary>
+    public AppliedEffectChain? Applied => History is null ? null : new AppliedEffectChain(History);
+
     /// <summary>The entity the behaviour is on; set when it is applied.</summary>
     public Entity Owner { get; private set; } = null!;
 
@@ -53,6 +59,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         Data.Income income => new Income(income),
         Data.InterceptDamage interceptDamage => new InterceptDamage(interceptDamage),
         Data.Wait wait => new Wait(wait),
+        Data.Tether tether => new Tether(tether),
         _ => null
     };
 
@@ -144,7 +151,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
             triggerHandler
                 .With(Owner.Player)
                 .With(highestTiles)
-                .With(History!, validator => History!.SearchResult(validator, highestTiles));
+                .With(Applied!, validator => History!.SearchResult(validator, highestTiles));
 
             triggerHandler.Triggered += OnTriggered;
             _triggerHandlers.Add(triggerHandler);

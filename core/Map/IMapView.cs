@@ -17,6 +17,11 @@ public interface IMapView
     /// <summary>The unit moved along the path (its first tile is where it started).</summary>
     void ShowMove(Unit unit, IList<Tile> path);
 
+    /// <summary>
+    /// The doodad was dragged along the path (one tile for each step of what drags it, the first where it started).
+    /// </summary>
+    void ShowDragged(Doodad doodad, IList<Tile> path);
+
     /// <summary>The unit went from one tile to the other at once (no path between them).</summary>
     void ShowTeleport(Unit unit, Tile from, Tile to);
 

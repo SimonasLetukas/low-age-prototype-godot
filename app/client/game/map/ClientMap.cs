@@ -162,9 +162,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			{
 				var to = _hoveredInitiativePanelActor?.EntityPrimaryTile.Point 
 				         ?? _focusedTile.CurrentTile!.Point;
-				var team = Entities.SelectedEntity!.Player.Team;
 				var size = Entities.SelectedEntity!.EntitySize.X;
-				var path = Pathfinding.FindPath(to, selectedUnit.Unit.Climbing, team, size);
+				var path = Game.Movement.FindPath(selectedUnit.Unit, to);
 				_tileMap.Elevatable.SetPathTiles(path, size);
 			}
 		}
@@ -227,6 +226,13 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		var tiles = path.Select(tile => tile.ToNode()).ToList();
 		var globalPath = _tileMap.GetGlobalPositionsFromTiles(tiles).ToList();
 		Entities.MoveEntity(unit.ToNode(), globalPath, tiles);
+	}
+
+	void IMapView.ShowDragged(Core.Doodad doodad, IList<Core.Tile> path)
+	{
+		var node = doodad.ToNode();
+		var globalPosition = _tileMap.GetGlobalPositionFromMapPosition(node.EntityPrimaryPosition);
+		Entities.AdjustGlobalPosition(node, globalPosition);
 	}
 
 	void IMapView.ShowTeleport(Core.Unit unit, Core.Tile from, Core.Tile to)

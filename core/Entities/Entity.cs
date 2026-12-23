@@ -46,6 +46,18 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public Vector2Int Size { get; protected set; } = Vector2Int.One;
     public IList<Vector2Int> OccupyingPositions => new Area(PrimaryPosition, Size).ToList();
 
+    /// <summary>
+    /// Whether the entity is on high ground (on top of a structure providing it): a unit standing there, a doodad
+    /// covering it. Structures are always on the ground.
+    /// </summary>
+    public bool IsOnHighGround { get; set; }
+
+    /// <summary>
+    /// Whether the entity occupies its tiles: units and structures do, a doodad only if its blueprint says so
+    /// (otherwise it covers them without occupying them, see <see cref="Tile.GetDoodads"/>).
+    /// </summary>
+    public virtual bool OccupiesSpace => true;
+
     public EntityLifecycle Lifecycle { get; } = new();
     public IReadOnlyList<EntityModificationFlag> ModificationFlags => _modificationFlags;
     public ISet<Ability> TargetedBy { get; } = new HashSet<Ability>();

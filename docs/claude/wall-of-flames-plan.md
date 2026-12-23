@@ -1,6 +1,6 @@
 # Plan: Pyre's Wall of Flames (`AbilityId.Pyre.WallOfFlames`): the cargo and its flames
 
-Status: **decided (the user, 2026-12-22); step 1 in review (pathfinding followers), next is step 2.**
+Status: **decided (the user, 2026-12-22); step 1 done (#162), step 2 in review; next are steps 3 and 4.**
 
 ## Goal
 
@@ -270,6 +270,18 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    (`ScenarioBuilder.Continuing`). `BotChecks` and `CommandContracts` as in designs 2 and 3 (a tethered doodad ends
    where the follow rule puts it). Engine: the doodad's move shown, so nothing throws (the cart's view snaps to its
    tile). *Verify:* pure .NET tests, bot report.
+   *Done:* doodads on a level (`Entity.IsOnHighGround`, moved up from `Unit`; created on the target tile's level,
+   stacking checked there, dropped with the high ground), `Entity.OccupiesSpace` (an occupying doodad is an occupant and
+   a pathfinding entity: allies pass), core `Tether` (source from the chain, ends with it; `AsFollower`),
+   `Movement.FollowerOf`/`FindPath` (the client's path preview uses it), `GameMap.MoveUnit` dragging a doodad
+   (`Doodad.MoveAlong`, `Doodad.Moved`, `IMapView.ShowDragged`: the view snaps), `AppliedEffectChain` (a behaviour's and
+   a created doodad's view: source = who applied or created it), point effects given an entity. Scenarios F12 to F16
+   (born with its cart on every peer, tile a behind, slack, several moves, passing but never stopping, allies pass and
+   enemies don't, up the tower's path and dropping with it, a continued save); `BotChecks` (occupying doodads,
+   sharing only with their tether's source, levels), `CommandContracts` (a dragged doodad ends where the follow puts
+   it). Not covered by a scenario: the two cut-off jumps (the pathfinding's `FollowerTests`; a runner game can't stage
+   them yet), building or teleporting onto the cart (both go by the tile's occupation, which F12 checks). Follow-ups: a
+   teleported source doesn't drag its follower; the bots meet the cart only from step 5 (Pyre's data).
 3. **The cart stands for the hauler** (core, runner, bot). Design 4; the blueprint's cart extends selection, shares
    damage and gets a buff destroying it when its source is destroyed. Scenarios (G and H, new numbers): an enemy
    attacks the cart in melee and at range, the hauler takes it with its armour and bonus damage, the preview agrees;

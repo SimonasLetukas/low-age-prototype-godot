@@ -159,7 +159,12 @@ public sealed class BotChecks(Game game)
                 continue;
             }
 
-            if (entity is Doodad doodad)
+            if (entity.IsOnHighGround && map.Grid.GetTile(entity.PrimaryPosition, true) is not { Point.IsHighGround: true })
+                yield return new BotFinding("Position: on high ground where there is none", Describe(entity),
+                    entity.InstanceId.ToString(),
+                    $"it is marked as on high ground at {entity.PrimaryPosition}, which has none");
+
+            if (entity is Doodad { OccupiesSpace: false } doodad)
             {
                 foreach (var tile in map.Grid.GetOccupiedTiles(doodad)
                              .Where(tile => tile.Doodads.Contains(doodad) is false))
@@ -172,12 +177,24 @@ public sealed class BotChecks(Game game)
                 yield return new BotFinding("Occupation: a tile doesn't list its occupant", Describe(entity),
                     $"{entity.InstanceId}/{tile.Position}", $"tile {tile.Position} doesn't list it as an occupant");
 
+            if (entity is Doodad occupying)
+            {
+                // Created on its source's tile, a tethered doodad shares it until the source moves off
+                var tetheredTo = occupying.Behaviours.OfType<Tether>().Select(tether => tether.Source).ToHashSet();
+                foreach (var tile in map.Grid.GetOccupiedTiles(occupying))
+                {
+                    foreach (var other in tile.GetOccupants().OfType<Unit>()
+                                 .Where(other => tetheredTo.Contains(other) is false))
+                        yield return new BotFinding("Occupation: a unit on an occupying doodad", Describe(occupying),
+                            $"{occupying.InstanceId}/{other.InstanceId}",
+                            $"it shares {tile.Position} with {Describe(other)}, which it isn't tethered to");
+                }
+
+                continue;
+            }
+
             if (entity is not Unit unit)
                 continue;
-
-            if (unit.IsOnHighGround && map.Grid.GetTile(unit.PrimaryPosition, true) is not { Point.IsHighGround: true })
-                yield return new BotFinding("Position: on high ground where there is none", Describe(unit),
-                    unit.InstanceId.ToString(), $"it is marked as on high ground at {unit.PrimaryPosition}, which has none");
 
             foreach (var tile in map.Grid.GetOccupiedTiles(unit))
             {
@@ -200,12 +217,16 @@ public sealed class BotChecks(Game game)
             }
         }
 
-        // Every occupant a tile lists occupies it, every doodad covers it
+        // Every occupant a tile lists occupies it, every doodad covers it (one that occupies space occupies it)
         foreach (var tile in AllTiles(map))
         {
-            foreach (var doodad in tile.Occupants.OfType<Doodad>())
+            foreach (var doodad in tile.Occupants.OfType<Doodad>().Where(doodad => doodad.OccupiesSpace is false))
                 yield return new BotFinding("Occupation: a doodad occupies a tile", Describe(doodad),
                     $"{doodad.InstanceId}/{tile.Position}", $"tile {tile.Position} lists it as an occupant");
+
+            foreach (var doodad in tile.Doodads.Where(doodad => doodad.OccupiesSpace))
+                yield return new BotFinding("Occupation: an occupying doodad covers a tile", Describe(doodad),
+                    $"{doodad.InstanceId}/{tile.Position}", $"tile {tile.Position} lists it as a doodad");
 
             foreach (var doodad in tile.Doodads.Where(doodad => game.Entities.GetById(doodad.InstanceId) is null
                          || map.Grid.GetOccupiedTiles(doodad).Contains(tile) is false))

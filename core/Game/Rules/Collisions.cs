@@ -74,7 +74,7 @@ public sealed class Collisions
 
         var context = new FilterContext
         {
-            Initiator = doodad, InitiatorPlayer = doodad.Player, Chain = doodad.CreatedBy!
+            Initiator = doodad, InitiatorPlayer = doodad.Player, Chain = new AppliedEffectChain(doodad.CreatedBy!)
         };
         var colliding = FilterEvaluator.Apply(search.FoundTargets, doodad.Blueprint.CollisionFilters, context)
             .OfType<Entity>().ToList();

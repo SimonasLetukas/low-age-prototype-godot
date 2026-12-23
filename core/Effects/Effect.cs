@@ -85,6 +85,12 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
             _ when location.Equals(Location.Point) && initialTargets.Any(t => t is Tile)
                 => GetPointTargets((Tile)initialTargets.First(t => t is Tile)),
 
+            // Given only an entity (e.g. an on-birth effect gets its owner), a point is the entity's tile
+            _ when location.Equals(Location.Point) 
+                   && initialTargets.OfType<Entity>().FirstOrDefault() is { } entity
+                   && Context.Tiles.GetTileOf(entity) is { } entityTile
+                => GetPointTargets(entityTile),
+
             _ when location.Equals(Location.Source)
                    && History.SourceEntityOrNull is not null => GetSourceTargets(History.SourceEntityOrNull),
 

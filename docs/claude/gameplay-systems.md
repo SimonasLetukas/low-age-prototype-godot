@@ -19,15 +19,23 @@ health bars and views). Structures can be multi-tile and rotatable. The core `En
 `Entities` (client map) creates their views and handles selection; the player's commands go through
 `Game.LocalPlayer`.
 
-**Doodads** (core `Doodad`) are created by effects only (`CreateEntity`), complete at once, for the effect's player. A
-doodad covers the low ground tiles at its positions without occupying them (`Tile.GetDoodads`, apart from the
-occupants; the pathfinding doesn't know it), so it blocks no moving, standing, placing or targeting, and no attack or
-ability can target it. Searches find doodads (their filters decide). It is seen like a unit: by its player always, by
-others while one of its tiles is visible to them. `DoodadNode` draws it with its look, a patch on its tiles
-(data-pipeline.md, "Visual data"); it is hovered and selected like other entities, after the actors over it
-(architecture.md, "Client composition"), and selected it shows its description and behaviours. Doodads are named without the
-actor they come from ("Wondrous Goo"). Of the data's fields these work:
-- **Stacking** (`OnlyOneCanExist`, `AlliesCanStack`), checked when one is created. Growing over another is fine.
+**Doodads** (core `Doodad`) are created by effects only (`CreateEntity`), complete at once, for the effect's player, on
+the level of the tile they are created on (`Entity.IsOnHighGround`; the goo stays on low ground by its validator). A
+doodad covers its level's tiles at its positions without occupying them (`Tile.GetDoodads`, apart from the occupants;
+the pathfinding doesn't know it), so it blocks no moving, standing, placing or targeting, and no attack or ability can
+target it. When the high ground under it goes, it drops to the low ground with the units there. Searches find doodads
+(their filters decide). It is seen like a unit: by its player always, by others while one of its tiles is visible to
+them. `DoodadNode` draws it with its look, a patch on its tiles (data-pipeline.md, "Visual data"); it is hovered and
+selected like other entities, after the actors over it (architecture.md, "Client composition"), and selected it shows
+its description and behaviours. Doodads are named without the actor they come from ("Wondrous Goo"). Of the data's
+fields these work:
+- **Stacking** (`OnlyOneCanExist`, `AlliesCanStack`), checked on its level when one is created. Growing over another
+  is fine.
+- **Occupying space** (`OccupiesSpace`, `Entity.OccupiesSpace`): the doodad stands on its tile like a 1×1 unit, an
+  occupant there (no ground cover) and a pathfinding entity of its player's team: allies pass, enemies don't, nobody
+  stops there. So moving, placing, teleporting and `TargetIsUnoccupied` treat its tile as occupied.
+- **Being dragged** by a `Tether` (see "Behaviours"): the only way a doodad moves (`Doodad.MoveAlong`, reported by
+  `Doodad.Moved` after the move of what drags it, shown by `IMapView.ShowDragged`).
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
 - **Collision effect** (`OnCollisionEffect`, a search around the doodad; `CollisionFilters` decide whom it affects), run
   by the core `Collisions` as the search's flags say: `AppliedOnEnter` on those that came onto it (moved, teleported,
@@ -100,9 +108,9 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 |---|---|
 | `ApplyBehaviour`, `CreateEntity` (doodads only), `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
 
-`CreateEntity` puts a doodad around the target tile and gives it its initial behaviours, which continue the chain (a
-`Wait` with a next behaviour times what happens to it). Invalid where a doodad is that doesn't share its tile, and for
-units and structures (not implemented). Its `BehaviourOwner` isn't used.
+`CreateEntity` puts a doodad around the target tile, on its level, and gives it its initial behaviours, which continue
+the chain (a `Wait` with a next behaviour times what happens to it). Invalid where a doodad is that doesn't share its
+tile, and for units and structures (not implemented). Its `BehaviourOwner` isn't used.
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.
@@ -117,7 +125,16 @@ Camou's action until the end of the action phase.
 
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
-`Validate()` (blueprint `Validators` via `ValidationHandler`) → `Execute()`.
+`Validate()` (blueprint `Validators` via `ValidationHandler`) → `Execute()`. A `Point` effect given only an entity (an
+on-birth effect gets its owner) aims at the entity's tile, on its level.
+
+**The chain carries on through what it applies and creates** (the user, 2026-12-22): a behaviour keeps the chain that
+applied it (`Behaviour.History`), a created doodad the chain that created it (`Doodad.CreatedBy`), and the effects they
+initiate continue it. From their own point of view (`AppliedEffectChain`: `Behaviour.Applied`, a doodad's collisions)
+the source is the initiator of the effect that applied or created them and the origin the chain's first initiator; the
+chain's own view is that of its latest effect (its source: the initiator of the effect before). So the triggers
+(`SourceIsDestroyed`, `OriginIsDestroyed`), conditions and amounts of a cargo's behaviours see Pyre, whose passive
+created it, as source and origin; a flame the cargo created sees the cargo as its source and Pyre as its origin.
 
 ## Behaviours (`app/shared/game/behaviours`)
 
@@ -127,7 +144,14 @@ Status effects / traits attached to entities. The core creates them (`Behaviour.
 
 | Implemented | Not implemented yet |
 |---|---|
-| `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Wait` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock`, `Tether` |
+| `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Tether` (following only), `Wait` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock` |
+
+`Tether` ties its owner to a source found from the chain that applied it when it starts (`Source`: `Origin`, or
+`Source`/`Inherited` for who applied it), and ends when the source is destroyed. With `CalculatedForSourcePathfinding`
+(false isn't implemented), the source's moves take the owner as their follower (`Movement.FollowerOf`; architecture.md,
+"Movement and occupation", followers): the source is offered only the moves that leave it where it can be, and a
+confirmed move drags it by the same follow on every peer (`GameMap.MoveUnit`, no game event of its own; only doodads are
+dragged so far). `ExtendsSelection` and `SharedDamage` aren't implemented yet, nor a tethered unit (Parasite).
 
 Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
 the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).
@@ -204,10 +228,9 @@ Not implemented yet (content or rules to add when needed):
 - **Collision effects** (`HighGround.OnCollisionEffects`, by default the shared high ground search) are never run, so
   units on high ground don't get the High Ground Buff (+1 ranged distance and vision); the doodads' `Collisions` could
   run them.
-- **Doodads beyond the goo's needs**: occupying space (a pathfinding entity like a unit: Pyre's cargo, the Omen's
-  rendition), being attacked, stats copied from their source (the Cannon), periodic effects (the Vessel), tethers
-  (Pyre), revealing tiles (the Radar), `CreateEntity` of units and structures, and `SizeModification` on units and
-  structures (their size is a pathfinding matter).
+- **Doodads beyond the goo's and the cargo's needs**: being attacked, stats copied from their source (the Cannon),
+  periodic effects (the Vessel), revealing tiles (the Radar), `CreateEntity` of units and structures, and
+  `SizeModification` on units and structures (their size is a pathfinding matter).
 - **Entity conditions** aren't evaluated (see "Logic" above).
 - **A selection without any cost can't be built**: an entity without a cost has no build progress, and the build
   ability refuses it ("This entity cannot be built!"). No real selection is free; an entity with only a consumable

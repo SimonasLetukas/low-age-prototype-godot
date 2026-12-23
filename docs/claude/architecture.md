@@ -216,7 +216,9 @@ where it ends and where it stood before the move; one that doesn't ends anywhere
 nobody passes (a structure's footprint): units there don't keep it off. The source passes an allied follower, not
 another team's (the user, 2026-12-23). `FindPath` returns the cheapest
 such path, not necessarily the shortest. `GetFollowerPoints` gives the follower's point along a path, the one place the
-follow is computed.
+follow is computed. In the core a unit's follower is what is tethered to it (`Movement.FollowerOf`, see
+gameplay-systems.md, `Tether`): its moves, reach and path (`Movement.FindPath`, also the path the client shows) take it,
+and `GameMap.MoveUnit` drags it. An occupying doodad (`OccupiesSpace`) is a pathfinding entity like a 1×1 unit.
 
 Climbing: the graphs are also per `LowHighGroundConnector` (`Configuration.SupportedConnectors`, every up × down
 combination in the content: `MovementRules.ClimbingConnectors`; an extra cost for climbing straight up to high ground

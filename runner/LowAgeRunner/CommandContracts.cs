@@ -50,7 +50,7 @@ public sealed class CommandContracts
 
     private sealed record Before(int LogIndex, Dictionary<Peer, int> DamageIndex, Dictionary<Peer, int> MoveIndex,
         IList<Payment> Stockpile,
-        float Movement, int AttackActions, IList<Guid> Building);
+        float Movement, int AttackActions, IList<Guid> Building, (Guid Id, int PointId)? Dragged);
 
     private sealed record Pending(Peer Peer, AiCommand Command, Before Before);
 
@@ -115,7 +115,22 @@ public sealed class CommandContracts
             peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player).ToList(),
             actor is Unit unit ? unit.Movement.CurrentAmount : 0,
             actor is not null && command.AttackType is { } type ? AttackActions(actor, type) : 0,
-            command.Ability is Build build ? build.FocusQueue.Select(focus => focus.EntityToBuildId).ToList() : []);
+            command.Ability is Build build ? build.FocusQueue.Select(focus => focus.EntityToBuildId).ToList() : [],
+            Dragged(peer, command));
+    }
+
+    /// <summary>What a move command's unit drags along and where the follow puts it, by the path it will take.</summary>
+    private static (Guid Id, int PointId)? Dragged(Peer peer, AiCommand command)
+    {
+        if (command is not { Kind: "move", Actor: Unit mover, Destination: { } destination }
+            || peer.Game.Movement.FollowerOf(mover) is not { } follower)
+            return null;
+
+        var path = peer.Game.Movement.FindPath(mover, destination);
+        return peer.Game.Map!.Pathfinding.GetFollowerPoints(path, mover.Size.X, follower, mover.Climbing)
+            .LastOrDefault() is { } end
+            ? (follower.Id, end.Id)
+            : null;
     }
 
     /// <summary>The peer's bot gave the command (called by the bots; tests may call it).</summary>
@@ -166,6 +181,20 @@ public sealed class CommandContracts
         }
 
         Count("moves end on their target with the path's cost spent");
+        if (before.Dragged is var (draggedId, draggedTo))
+        {
+            Count("dragged doodads end where the follow puts them");
+            foreach (var peer in _session.Peers)
+            {
+                if (peer.Game.Entities.GetById(draggedId) is not { } dragged || dragged.Lifecycle.IsBeingDestroyed)
+                    continue;
+
+                if (peer.Game.Map!.Grid.GetTileOf(dragged)?.Point.Id != draggedTo)
+                    Found(peer, new BotFinding("Command: a dragged entity didn't end where the follow puts it",
+                        BotChecks.Describe(dragged), $"{draggedId}/dragged",
+                        $"{BotChecks.Describe(command.Actor)} moved to {destination.Position}, dragging it"));
+            }
+        }
 
         // What the move cost, as the commanding peer's game spent it when it moved the unit along the path
         var spentHere = _moves[pending.Peer].Skip(before.MoveIndex[pending.Peer])

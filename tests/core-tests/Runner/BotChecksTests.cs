@@ -74,7 +74,7 @@ public class BotChecksTests
         var blueprint = game.Content.Entities.Doodads.Single(doodad => doodad.Id.Equals(Puddle));
         var free = game.Map!.Grid.GetTile(new LowAgeCommon.Vector2Int(7, 0), false)!;
         var other = game.Map.Grid.GetTile(new LowAgeCommon.Vector2Int(7, 1), false)!;
-        var puddle = game.Effects.Host.CreateDoodad(blueprint, A, free.Position,
+        var puddle = game.Effects.Host.CreateDoodad(blueprint, A, free.Position, false,
             new EffectChain(game.Effects, new EffectId("test-spill"), [free], A, null));
         BotChecks.Check(game).Should().BeEmpty("a doodad on its tile is fine");
 
@@ -86,6 +86,35 @@ public class BotChecksTests
             "Occupation: a tile doesn't list its doodad",
             "Occupation: a tile lists a doodad that isn't on it",
             "Occupation: a doodad occupies a tile"
+        ]);
+    }
+
+    [Fact]
+    public void AnOccupyingDoodad_ShouldShareATileOnlyWithWhatItIsTetheredTo()
+    {
+        var session = Scenario([Leader, Hauler, Fighter]).WithMap("""
+            000.....
+            000.....
+            ........
+            ........
+            .....111
+            .....111
+            """).Start();
+        var game = session.Peer(A).Game;
+        var cart = game.Entities.All.OfType<LowAgeCore.Doodad>().Single(doodad => doodad.Player.Equals(A));
+        var fighter = Play.EntityOf<Unit>(session.Peer(A), A, Fighter);
+        BotChecks.Check(game).Select(finding => $"{finding.Kind}: {finding.Detail}").Should()
+            .BeEmpty("the cart is created on its hauler's tile");
+
+        var tile = game.Map!.Grid.GetTileOf(cart)!;
+        game.Map.Grid.GetTileOf(fighter)!.RemoveOccupant(fighter);
+        fighter.PrimaryPosition = cart.PrimaryPosition;
+        tile.AddOccupant(fighter);
+        tile.AddDoodad(cart);
+
+        BotChecks.Check(game).Select(finding => finding.Kind).Should().Contain([
+            "Occupation: a unit on an occupying doodad",
+            "Occupation: an occupying doodad covers a tile"
         ]);
     }
 
