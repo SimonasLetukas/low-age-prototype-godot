@@ -82,22 +82,37 @@ public class CombatScenarios
     }
 
     [Fact]
-    public void G8_AnAreaHittingTheCartAndItsHauler_ShouldHurtTheHaulerOnce()
+    public void G8_AnAreaAbilityHittingTheCartAndItsHauler_ShouldHurtTheHaulerOnce()
     {
-        var session = Scenario([Hauler, Fighter, Archer]).WithMap(HaulerMap).Start();
-        var quake = new EffectId("test-quake-search");
+        var session = Scenario([Hauler, Brute]).WithMap("""
+            00..11
+            00..11
+            00..11
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        var cartTile = peerA.Game.Map!.Grid.GetTileOf(CartOf(peerA, A))!;
+        var awayFromTheCart = peerA.Game.Movement.GetMoveTargets(hauler)
+            .First(point => IsNextTo(point.Position, cartTile.Position));
+        peerA.LocalPlayer.RequestMove(hauler, awayFromTheCart).IsValid.Should().BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, hauler);
+
+        var brute = Play.EntityOf<Unit>(peerB, B, Brute);
+        Play.UntilInAction(session, brute);
+        var quake = (Target)brute.GetAbility(Quake)!;
+        var cart = CartOf(peerB, A);
+        var tile = peerB.Game.Map!.Grid.GetTileOf(cart)!;
+        quake.GetEffects(tile, null).Single().Last.FoundTargets.Should()
+            .Contain([Play.EntityOf<Unit>(peerB, A, Hauler), cart], "the hauler stands next to its cart");
+        peerB.LocalPlayer.UseTarget(quake, tile, null).Message.Should().BeNullOrEmpty();
+        Play.EndTurnOf(session, brute);
 
         foreach (var peer in session.Peers)
-        {
-            var hauler = Play.EntityOf<Unit>(peer, A, Hauler);
-            var chain = new EffectChain(peer.Game.Effects, quake, [], A, hauler);
-            chain.Last.FoundTargets.Should().Contain([hauler, CartOf(peer, A)], "it finds both");
-            chain.ValidateLast().IsValid.Should().BeTrue();
-            chain.ExecuteLast();
-        }
-
-        foreach (var peer in session.Peers)
-            Play.EntityOf<Unit>(peer, A, Hauler).Stats.Health!.CurrentAmount.Should().Be(8 - 3, "3 pure, once");
+            Play.EntityOf<Unit>(peer, A, Hauler).Stats.Health!.CurrentAmount.Should()
+                .Be(8 - 3, "3 pure, once, though the quake hit the hauler and its cart");
     }
 
     private static LowAgeCore.Doodad CartOf(Peer peer, Player owner) => peer.Game.Entities.All

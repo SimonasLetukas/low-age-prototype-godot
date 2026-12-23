@@ -79,6 +79,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Drain = new("test-drain");
     public static readonly AbilityId Pierce = new("test-pierce");
     public static readonly AbilityId Brace = new("test-brace");
+    public static readonly AbilityId Quake = new("test-quake");
     public static readonly AbilityId Dread = new("test-dread");
     public static readonly AbilityId Mend = new("test-mend");
     public static readonly AbilityId Hex = new("test-hex");
@@ -157,14 +158,14 @@ public static class GameplayTestBlueprint
         // Ranged unit with targeted damage (flat with a bonus, health-scaled, a special damage type), spills puddles
         TestBlueprints.Unit(Archer.ToString(), health: 6, movement: 3, initiative: 4, vision: 7, rangedAttack: 2,
             rangedDistance: 4, abilities: [InProduction, Strike, Drain, Pierce, Spill]),
-        // Size 2, armoured and shielded
+        // Size 2, armoured and shielded; shakes the ground around a tile it targets
         new Data.Unit(Brute, "Brute", "",
         [
             new CombatStat(12, true, StatType.Health), new CombatStat(4, true, StatType.Shields),
             new CombatStat(2, false, StatType.MeleeArmour), new CombatStat(1, false, StatType.RangedArmour),
             new CombatStat(2, true, StatType.Movement), new CombatStat(3, true, StatType.Initiative),
             new CombatStat(4, false, StatType.Vision, minAmount: 1), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
-        ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace], 2),
+        ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace, Quake], 2),
         // Its action ends with a blast hurting every unit next to it, its own player's too
         TestBlueprints.Unit(Bomber.ToString(), health: 4, movement: 2, initiative: 3, vision: 4, meleeAttack: 1,
             abilities: [InProduction, Blast]),
@@ -274,6 +275,7 @@ public static class GameplayTestBlueprint
         new Data.Target(Pierce, TurnPhase.Action, "Pierce", "", new Circle(4),
             [new EffectId("test-pierce"), new EffectId("test-bound-apply")]),
         new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", [new EffectId("test-ward-apply")]),
+        new Data.Target(Quake, TurnPhase.Action, "Quake", "", new Circle(4), [new EffectId("test-quake-search")]),
         new Data.Instant(Blast, TurnPhase.Action, "Blast", "", [new EffectId("test-blast-search")]),
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
@@ -365,9 +367,9 @@ public static class GameplayTestBlueprint
         new Data.Search(new EffectId("test-blast-search"), new Circle(1, 0), SearchHeight.All, AnyoneButSelf,
             effects: [new EffectId("test-blast-damage")], target: Location.Self),
         new Data.Damage(new EffectId("test-blast-damage"), DamageType.Pure, new Data.Amount(3)),
-        // An area hurting everything around its initiator, doodads too (no ability uses it: scenarios run it)
+        // An area hurting everything around the targeted tile, doodads too
         new Data.Search(new EffectId("test-quake-search"), new Circle(1), SearchHeight.All, [],
-            effects: [new EffectId("test-blast-damage")], target: Location.Self),
+            effects: [new EffectId("test-blast-damage")], target: Location.Point),
         new Data.ApplyBehaviour(new EffectId("test-champion-apply"), [ChampionBuff], target: Location.Self),
         new Data.ModifyPlayer(new EffectId("test-lose"), Location.Self,
             modifyFlags: [PlayerModificationFlag.GameLost]),

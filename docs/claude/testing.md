@@ -111,20 +111,19 @@ the gameplay concepts the real content uses, so they prove mechanics without dep
 - Faction B (the UEE's id): a core whose destruction loses the game (research), builder, fighter, material and a
   faith-like morale (+1 initiative).
 - Further entities: an archer (targeted damage: flat with a bonus against armoured, health-scaled, a special damage
-  type, a crippling debuff), a brute (size 2, armoured and shielded, interception), a hall (multi-tile, walkable area,
-  production without an action or helpers: a fighter at once, an archer over turns, a brute that never fits on its
-  one-column walkable area), a tower (high ground with a closing ascendable path), a mound (high ground anyone can
-  climb from its walkable side, like a Citadel), a mine (on a material tile, 3 turns, helper limit, income with a cost
-  and diminishing return), a shrine (morale income, one per player), a marker (no build
-  time, carries the dread aura), a bomber (its action ends with a blast hurting every unit next to it, its own player's
-  too), a puddle (a doodad, one per tile, which the archer spills on low ground; it grows at the end of the action
-  phase, is gone at the end of the next one, and muddies units in it: less vision and distance until the end of their
-  next action, hurt when that starts) and a scout (with rope, from the core's study: a research-gated passive whose buff
-  lets it climb down from any high ground at 1 extra movement per tile, and a vault: a targeted teleport onto adjacent
-  high ground that waits until the end of the action phase) and an armoured hauler (its passive creates a cart on its
-  tile at birth: an occupying doodad tethered to it on a leash of 1, which it drags and which stands for it when aimed
-  at or damaged, gone with it, like Pyre and its cargo; an unused area, `test-quake-search`, hurts everything around
-  its initiator, doodads too).
+  type, a crippling debuff), a brute (size 2, armoured and shielded, interception, a quake hurting everything around a
+  targeted tile, doodads too), a hall (multi-tile, walkable area, production without an action or helpers: a fighter at
+  once, an archer over turns, a brute that never fits on its one-column walkable area), a tower (high ground with a
+  closing ascendable path), a mound (high ground anyone can climb from its walkable side, like a Citadel), a mine (on a
+  material tile, 3 turns, helper limit, income with a cost and diminishing return), a shrine (morale income, one per
+  player), a marker (no build time, carries the dread aura), a bomber (its action ends with a blast hurting every unit
+  next to it, its own player's too), a puddle (a doodad, one per tile, which the archer spills on low ground; it grows
+  at the end of the action phase, is gone at the end of the next one, and muddies units in it: less vision and distance
+  until the end of their next action, hurt when that starts) and a scout (with rope, from the core's study: a
+  research-gated passive whose buff lets it climb down from any high ground at 1 extra movement per tile, and a vault: a
+  targeted teleport onto adjacent high ground that waits until the end of the action phase) and an armoured hauler (its
+  passive creates a cart on its tile at birth: an occupying doodad tethered to it on a leash of 1, which it drags and
+  which stands for it when aimed at or damaged, gone with it, like Pyre and its cargo).
 - `Scenario(startingEntities)` starts both factions with other entities; `GameplayTestBlueprintTests` checks that
   every referenced id exists and every definition creates its core object. When a feature brings a concept the
   blueprint lacks, add a generalized version of it (not a copy of the real numbers).

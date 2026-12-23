@@ -298,12 +298,12 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    too). The blueprint's cart extends selection and shares damage, and a buff triggered by `SourceIsDestroyed` destroys
    it (the chain's applied view of step 2: its source is the hauler); the hauler is armoured. Scenarios G8 (melee and
    ranged on the cart land on the hauler as previewed, with its armour and the attacker's on-hit effects; an ally only
-   with same-team combat; an area finding both hurts the hauler once), H19 (Strike's bonus against the armoured hauler
-   through the cart; Smite aimed at the cart destroys the hauler, the cart goes with it), F15 (the hauler hurt once
-   when both fall). Bot: `RandomBot` attacks what stands for an enemy; `CommandContracts` accepts aiming at it and
-   expects the result on the actor. Not covered: the cart falling alone (it follows within a tile of its hauler, so
-   high ground going under the cart only is rare), the puddle's debuff (its filter takes units only, so it never
-   reaches the cart).
+   with same-team combat; the brute's quake aimed at the cart's tile, hitting both, hurts the hauler once), H19
+   (Strike's bonus against the armoured hauler through the cart; Smite aimed at the cart destroys the hauler, the cart
+   goes with it), F15 (the hauler hurt once when both fall). Bot: `RandomBot` attacks what stands for an enemy;
+   `CommandContracts` accepts aiming at it and expects the result on the actor. Not covered: the cart falling alone (it
+   follows within a tile of its hauler, so high ground going under the cart only is rare), the puddle's debuff (its
+   filter takes units only, so it never reaches the cart).
 
 4. **The flame trail and flames** (core, runner, data types, the goo's data). Design 5 but Pyre's data: the rename to
    `EntityLeftTile`, `AppliedOnActionStart`, `AppliedOnLanding` (added to the goo's search: `data.json` regenerated, its
