@@ -9,18 +9,22 @@ Deeper reference (read the relevant one before working in that area):
 
 | Doc | When |
 |---|---|
-| [docs/claude/architecture.md](docs/claude/architecture.md) | Networking, game events, turns, autoloads, movement and occupation, the AI player, layering (core vs. engine) |
-| [docs/claude/gameplay-systems.md](docs/claude/gameplay-systems.md) | Abilities / behaviours / effects / validators / filters, implementation status, decided rules |
+| [docs/claude/architecture.md](docs/claude/architecture.md) | Networking, game events, turns, autoloads, the client's views, movement and occupation, the AI player, layering |
+| [docs/claude/gameplay-systems.md](docs/claude/gameplay-systems.md) | Entities, abilities, effects, behaviours, logic: what is implemented, cross-cutting and decided rules |
 | [docs/claude/data-pipeline.md](docs/claude/data-pipeline.md) | Adding or changing content or its visuals in `data/`, regenerating `data.json` and `visual.json` |
-| [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, bot games (checks, known issues), the Godot smoke test |
+| [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
-| [docs/claude/wall-of-flames-plan.md](docs/claude/wall-of-flames-plan.md) | Implementation plan (decided, not started): Pyre's Wall of Flames, with doodads on high ground, occupying and moving doodads, the tether (a doodad standing for its source), followers in the pathfinding |
 | [docs/claude/phantom-menace-plan.md](docs/claude/phantom-menace-plan.md) | Implementation plan (decided, not started): Pyre's Phantom Menace, a unit moving through units, with a mover's passage in the pathfinding |
 
-Skills: `/add-content` (new ability/behaviour/effect end-to-end), `/add-game-event`, `/verify`, `/godot-editing`
-(.tscn/.uid mechanics, lifecycle gotchas, headless runs), `/implementation-plan` (multi-PR plans, ending with the
-cleanup that deletes the plan and trims these docs).
+Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
+(screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle
+gotchas, headless runs), `/implementation-plan` (multi-PR plans, ending with the clean-up of these docs).
+
+**Where knowledge goes.** A type's own rules are in its class's XML summary (`data/Domain`: what the data means; the
+core class: how it plays); the docs map how things fit together, what is implemented, cross-cutting rules, decisions and
+open points, without repeating the summaries; procedures are skills. "Decided" in the docs marks the user's decisions:
+change them only with the user.
 
 ## Commands
 
@@ -29,8 +33,8 @@ cleanup that deletes the plan and trims these docs).
 ```
 
 `-All`: everything (Godot-hosted tests and smoke test too), `-Fast`: no bot games, `-Data`: regenerate `data.json`
-and `visual.json` first; `-BotMinutes <n>`, `-BotSeeds "<seed>:<weights seed>,…"` (the `/verify` skill, testing.md).
-The stages one by one:
+and `visual.json` first; `-BotMinutes <n>`, `-BotSeeds "<seed>:<weights seed>,…"` (the `/verify` skill). The stages
+one by one (Godot-hosted tests, for tests that create nodes or call `GD.*`: testing.md):
 
 ```powershell
 dotnet build LowAge.csproj                       # the game (what Godot runs): 0 errors; ~200 warnings are normal
@@ -40,14 +44,6 @@ dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # e
 dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj   # pathfinding
 dotnet test pathfinding/dijkstra/DijkstraMapTests/DijkstraMapTests.csproj                               # its graph search
 ./tools/save-replay/Invoke-SaveReplay.ps1 [-NoLiveDelivery]   # Godot smoke test: the smoke saves replayed in the game
-```
-
-Godot-hosted tests (for tests that create nodes or call `GD.*`; the engine test project builds to `.mono` next to the
-repository folder, e.g. `C:\Repos\.mono`), see testing.md (on macOS, see its "On macOS" for the paths):
-
-```powershell
-dotnet build tests/LowAgeTests.csproj
-& "C:\Program Files\Godot_v4.5.1 Mono\Godot_v4.5.1-stable_mono_win64_console.exe" --headless --path . res://RiderTestRunner/NetCoreRunner.tscn -- "C:/Repos/.mono/xUnitTests/bin/Debug/LowAgeTests.dll" [name-filter...]
 ```
 
 ## Repository layout
@@ -66,6 +62,7 @@ common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area,
 pathfinding/     Pure .NET pathfinding (+ its test projects): where units can move and stand (rule 8)
 tests/           core-tests/ (pure .NET), LowAgeTests.csproj (engine layer; RiderTestRunner/ hosts it in Godot),
                  save-replay/ (the smoke test's saves)
+tools/           verify/, save-replay/ (the smoke test's runner), bot-soak/
 docs/            *.excalidraw diagrams (abilities, turns) + docs/claude/ (these AI-facing docs)
 assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 ```
@@ -74,7 +71,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 
 1. **Core rules, engine views.** Game rules and state live in `core/` (plain .NET, no Godot); the engine layer (`app/`)
    is input, rendering, scenes and network transport, with nodes as views over core objects. New rule logic goes
-   into the core; a rule found in a node moves there (definition of done, step 5), behaviour-preserving (runner
+   into the core; a rule found in a node moves there (definition of done, step 6), behaviour-preserving (runner
    scenarios and bot games pass, the Godot smoke test stays clean). Details: architecture.md "Layering".
 2. **C# events, not Godot signals.** `public event Action<...> Name = delegate { };`, raised directly. Godot signals
    only at the engine boundary where Godot exposes them (e.g. `Mouse` input, `Multiplayer.PeerDisconnected`,
@@ -101,21 +98,20 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    New content of an existing type is usually data-only. What content looks like is data too, but never rules data: it
    lives in `data/visual/`, which the core doesn't reference. See data-pipeline.md.
    **No hard-coded solutions.** Code knows what a *type* means, never how particular content combines types: no content
-   ids or numbers, and no looking for one particular chain of definitions (e.g. "a wait whose next buff changes the
-   size"). Test: if someone changes only `data/` (another timing, a longer chain, another entity), does the feature
-   still work? If not, let each type contribute its part (a method on its core class, as with `Execute`), so every
-   combination works. If that is too big for the task, **ask the user before building the shortcut**, with both options;
-   never present a shortcut as generic.
+   ids or numbers, no looking for one particular chain of definitions (e.g. "a wait whose next buff changes the size"),
+   no silent assumptions about the content's shape (e.g. an entity's size of 1×1, a doodad being the only thing
+   dragged). Test: if someone changes only `data/` (another timing, a longer chain, another entity, another size), does
+   the feature still work? If not, let each type contribute its part (a method on its core class, as with `Execute`), so
+   every combination works. If that is too big for the task, **ask the user before building the shortcut**, with both
+   options; never present a shortcut as generic.
 7. **Text docs are the source of truth; diagrams are for humans.** When you change a process shown in
    `docs/abilities.excalidraw` or `docs/turns.excalidraw`, update the diagram too (text elements in the JSON), and
    keep `docs/claude/*` in sync with architectural changes.
 8. **Movement and occupation: the pathfinding project first.** Where a unit can move, pass or stand and what blocks it
-   (terrain, occupation per team and size, larger footprints, high ground, ascendables, gates) is decided in
-   `pathfinding/multipurpose`. For any change or bug about movement, occupation, unit size or high ground, look
-   there first, fix it there with a test in its test project, then see what the core still needs (`GameMap`,
-   `TileGrid`, `Movement`). Its complex test scenarios are drawn in a Google Sheet the user keeps (link in
-   `PathfindingPipelineTests`): read it, don't edit it; for a new or changed scenario, give the user its grids as a CSV
-   block to paste. Details: architecture.md "Movement and occupation".
+   is decided in `pathfinding/multipurpose`: for any change or bug about movement, occupation, unit size or high
+   ground, fix it there with a test in its test project, then see what the core still needs (`GameMap`, `TileGrid`,
+   `Movement`). Its complex scenarios are drawn in the user's Google Sheet: read it, never edit it, give the user a new
+   scenario's grids as a CSV block (architecture.md "Movement and occupation").
 9. **No leftovers.** Don't commit `*.orig`, `*.old`, backup or temp files, dead projects or commented-out experiments;
    delete them when found (mention it). `SteamEmu/` folders (Aseprite leaves them next to the images it opens) are
    always deleted.
@@ -135,8 +131,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   `if (Log.DebugEnabled)` / `Log.VerboseDebugEnabled`; don't spread `GD.Print`.
 - Validation returns `ValidationResult` (`Valid` / `Invalid(message)`), not exceptions; UI shows messages through
   `ClientState.RaiseValidationError`.
-- Player identity: `Player.StableId` in the game domain (rules, state, events, saves, collections); the peer
-  `Player.Id` only for network and session concerns (menu, lobby, RPC targeting, connections, the local player).
+- Player identity: `Player.StableId` in the game domain (rules, state, events, saves, collections; `Player` equality
+  uses it); the peer `Player.Id` only for network and session concerns (menu, lobby, RPC targeting, connections, the
+  local player). The core never depends on peer ids.
 - A class configured by a data blueprint implements `IClassFromBlueprint<TBlueprint>` (core; blueprint first in the
   constructor, exposed as `Blueprint`) or `INodeFromBlueprint<TBlueprint>` (nodes), named `Data X → core X → Godot
   XNode`; name clashes: architecture.md "Layering". Core code never refers to the engine layer, not even in comments.
@@ -162,22 +159,22 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 - **Definition of done** for a feature:
   1. `dotnet build LowAge.csproj` has 0 errors; `data.json` and `visual.json` regenerated if `data/` changed
      (commit them with it).
-  2. Relevant tests pass: pure .NET (runner scenarios and bot games included), the pathfinding test projects whenever
-     `pathfinding/` changed (with new or updated tests there), Godot-hosted if touched; new pure logic gets tests.
-     **Read the bot games' `report.md`** (path in the test output): new problems fail the run; also look at the known
-     issues and the groups for anything the change made worse. Every run plays new random games, so a new problem may
-     be an old bug: replay it with its reproduction line, then fix it or register it as a known issue (testing.md);
-     compare signals on equal games with `LOWAGE_BOT_FIXED=1` before and after. The Godot smoke test is clean.
-  3. Diagrams and docs updated if a process changed.
-  4. Tell the user **step-by-step manual verification** in-game (faction/unit, what to click, what to expect, incl.
-     multiplayer/second client and save/load when relevant). The user tests in-game and can share logs.
-  5. **Scenario coverage check** (when opening the PR): for each manual verification step, find the runner scenario
+  2. Relevant tests pass (`/verify`): pure .NET (runner scenarios and bot games included), the pathfinding test
+     projects whenever `pathfinding/` changed (with new or updated tests there), Godot-hosted if touched; new pure
+     logic gets tests. **Read the bot games' `report.md`**: new problems fail the run, and a new problem may be an old
+     bug (replay it, then fix it or register it as a known issue). The Godot smoke test is clean.
+  3. **What the game shows, you look at** (`/look-at-the-game`) before saying it works: anything the change draws or
+     changes on screen.
+  4. Diagrams and docs updated if a process changed.
+  5. Tell the user **step-by-step manual verification** in-game (faction/unit, what to click, what to expect, incl.
+     multiplayer/second client and save/load when relevant). The user tests in-game and can share logs and saves.
+  6. **Scenario coverage check** (when opening the PR): for each manual verification step, find the runner scenario
      that covers it (`tests/core-tests/Runner`, testing.md "Scenario sections and names") or write one on the gameplay
      test blueprint (adding a generalized version of a concept it lacks). For a step the runner can't play yet, move
      the game logic behind it from the engine layer into the core in the same PR whenever possible, then write its
      scenario; if that is too big, say so in the PR and note the follow-up in the relevant doc. Only what is truly UI
      stays manual. List in the PR which scenarios cover which steps.
-  6. **Bot upkeep:** a new ability type or player command (`LocalPlayer`) needs a case in `RandomBot.Use` /
+  7. **Bot upkeep:** a new ability type or player command (`LocalPlayer`) needs a case in `RandomBot.Use` /
      `RandomBot.Act` (and a `BotWeights` probability) and its contract in `CommandContracts`; a new kind of state that
      must stay consistent may need an invariant in `BotChecks`; a fixed known issue loses its `BotGames.KnownIssues`
      entry.

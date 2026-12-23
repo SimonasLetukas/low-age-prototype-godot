@@ -10,7 +10,8 @@ using FileAccess = Godot.FileAccess;
 /// <see cref="ClientGame"/> save-loading path, or the live receive path, and reports whether the replay finished. Used
 /// by <c>tools/save-replay/Invoke-SaveReplay.ps1</c>; see <c>docs/claude/testing.md</c>.
 /// User args (after <c>--</c>): <c>--save &lt;path&gt; [--player &lt;stableId&gt;] [--timeout &lt;seconds&gt;]
-/// [--live-delivery all|one|random:&lt;seed&gt;]</c>.
+/// [--live-delivery all|one|random:&lt;seed&gt;] [--settle-frames &lt;n&gt;]</c> (frames to run on after the last
+/// event, 5 by default; more to see the last animations end).
 /// Prints one <c>SAVE REPLAY RESULT: {json}</c> line and exits with 0 (finished), 2 (timed out) or 3 (setup failed).
 /// </summary>
 public partial class SaveReplayRunner : Node
@@ -36,6 +37,7 @@ public partial class SaveReplayRunner : Node
         var playerArg = GetArg(args, "--player");
         var timeoutSeconds = double.TryParse(GetArg(args, "--timeout"), out var t) ? t : 120;
         var liveDelivery = GetArg(args, "--live-delivery");
+        var settleFrames = int.TryParse(GetArg(args, "--settle-frames"), out var s) ? s : 5;
 
         if (savePath is null)
         {
@@ -85,7 +87,8 @@ public partial class SaveReplayRunner : Node
             Save = save,
             PerspectiveStableId = perspectiveStableId,
             TimeoutSeconds = timeoutSeconds,
-            LiveDelivery = liveDelivery
+            LiveDelivery = liveDelivery,
+            SettleFrames = settleFrames
         });
 
         Log.Info(nameof(SaveReplayRunner), nameof(Setup),
