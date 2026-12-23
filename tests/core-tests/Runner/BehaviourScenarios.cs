@@ -625,6 +625,33 @@ public class BehaviourScenarios
     }
 
     [Fact]
+    public void I12_AUnitWalkingAlongTheTrail_ShouldBeHurtByEveryEmberItGoesOntoOrOver()
+    {
+        var session = Scenario([Hauler, Fighter]).WithMap(TrailMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var start = hauler.PrimaryPosition;
+        start.X.Should().BeGreaterThan(0, "the fighter waits on the hauler's left");
+        Play.UntilInAction(session, fighter);
+        Move(session, fighter, start + new Vector2Int(-1, 0));
+        Play.EndTurnOf(session, fighter);
+        Play.UntilInAction(session, hauler);
+        Move(session, hauler, start + new Vector2Int(4, 0));
+        EmberPositions(peerA).Should().BeEquivalentTo(
+            [start, start + new Vector2Int(1, 0), start + new Vector2Int(2, 0)]);
+        Play.EndTurnOf(session, hauler);
+
+        Play.UntilInAction(session, fighter);
+        var before = fighter.Stats.Health!.CurrentAmount;
+        Move(session, fighter, start + new Vector2Int(2, 0));
+
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Fighter).Stats.Health!.CurrentAmount.Should().Be(before - 3 * 2,
+                "it passed over two embers and stopped on a third: each hurts it");
+    }
+
+    [Fact]
     public void I14_TheCart_ShouldLeaveEmbersOnHighGround()
     {
         var session = Scenario([Tower, Hauler]).WithMap("""

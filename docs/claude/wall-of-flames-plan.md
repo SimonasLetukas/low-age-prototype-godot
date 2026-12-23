@@ -316,20 +316,20 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    hauler's next action, not of anyone else's, and with the hauler. The step landing after the other of 3 and 4 adds
    the scenarios needing both (the hauler hurt once through itself and its cart; the cart dragged onto embers).
    *Verify:* pure .NET tests, bot report.
-   *Done:* `EntityLeftTile` (renamed; `Entity.LeftTile`, reported by `GameMap.MoveUnit` for the unit and what it
-   dragged once the move and its collisions are done; `TriggerHandler` gives the behaviour the tile, `HandleEffects`
-   aims its point effects there), `AppliedOnActionStart` (`Collisions` on `AfterActionStarted`), `AppliedOnLanding` (the
-   goo's search and the puddle's have it; `data.json` regenerated), a unit's move and its dragged doodad's are one
-   collision pass (`Unit.Dragging`), durations in actions on a doodad count its closest source actor's
+   *Done:* `EntityLeftTile` (renamed; `Entity.LeftTile`, reported by `GameMap.MoveUnit` for the unit and what it dragged
+   once the move and its collisions are done; `TriggerHandler` gives the behaviour the tile, `HandleEffects` aims its
+   point effects there), `AppliedOnActionStart` (`Collisions` on `AfterActionStarted`), `AppliedOnLanding` (the goo's
+   search and the puddle's have it; `data.json` regenerated), a unit's move and its dragged doodad's are one collision
+   pass (`Unit.Dragging`), durations in actions on a doodad count its closest source actor's
    (`Entity.ActionsCountedFor`). Fixed on the way: a dragged doodad was reported as resized, which put an occupying one
    on its tiles' ground cover and kept anything that can't share a tile with it off them (F13 now checks the cart's
    occupation). Gameplay test blueprint: the cart leaves embers (2 pure, no type filter, so the cart's entry hurts the
    hauler); the hauler moves 6. Scenarios I11 (an ember on every tile the cart moves off, none while it stays, the
    hauler not burnt by its own trail), I12 (onto and over, credited to the hauler; the hauler passing over an ember
-   while its cart is dragged onto it: hurt once), I13 (an ember appearing under an ally the cart was dragged over: not
-   hurt then, hurt at its action start; gone at the hauler's next action, not the ally's), I14 (embers on high
-   ground), I15 (gone with the hauler). For step 5: the flames' collision must let the cargo in (no unit-only filter),
-   or Pyre isn't hurt through its cargo.
+   while its cart is dragged onto it: hurt once; a unit walking along the trail: hurt by every ember), I13 (an ember
+   appearing under an ally the cart was dragged over: not hurt then, hurt at its action start; gone at the hauler's next
+   action, not the ally's), I14 (embers on high ground), I15 (gone with the hauler). For step 5: the flames' collision
+   must let the cargo in (no unit-only filter), or Pyre isn't hurt through its cargo.
 
 5. **Wall of Flames on Pyre, playable** (data, engine, bot, smoke save). Pyre's data: `WallOfFlamesSearch`,
    `WallOfFlamesCreateEntity` applying `WallOfFlamesBuff`, the cargo's destroying buff and its `Destroy` effect, the

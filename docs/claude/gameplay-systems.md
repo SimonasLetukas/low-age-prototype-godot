@@ -46,7 +46,8 @@ the actor they come from ("Wondrous Goo"). Of the data's fields these work:
   ending with that start, `AfterActionStarted`) and `AppliedOnEveryAction` on everyone there after each action. Other
   flags aren't implemented for doodads. A unit's move and the move of what it dragged (`Unit.Dragging`) are one move:
   each doodad runs its search once on all they brought onto or over it, so the hauler entering an ember through itself
-  and its cart is hurt once. Unlike a passive's search it runs on every peer at once, without a game event. What it
+  and its cart is hurt once by it; every doodad entered hurts on its own (crossing three flames: three times; the user,
+  2026-12-23). Unlike a passive's search it runs on every peer at once, without a game event. What it
   applied stays when the doodad goes.
 - **Durations counted in actions** on a doodad count the actions of the closest actor in the chain that created it
   (`Entity.ActionsCountedFor`; the user, 2026-12-22): a flame the cargo created ends at the start of Pyre's next
