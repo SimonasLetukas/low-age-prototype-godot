@@ -1,7 +1,7 @@
 # Plan: Pyre's Wall of Flames (`AbilityId.Pyre.WallOfFlames`): the cargo and its flames
 
-Status: **decided (the user, 2026-12-22); step 1 done (#162), steps 2 (#163), 3 (#164), 4 (#165) and 5 in review;
-next is step 6.**
+Status: **decided (the user, 2026-12-22); step 1 done (#162), steps 2 (#163), 3 (#164), 4 (#165), 5 (#166) and 6 in
+review; next is step 7.**
 
 ## Goal
 
@@ -365,6 +365,18 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    *Verify in game:* on both clients, flames fading in behind the cargo, burning in their loop, and fading out at
    Pyre's next action, on low and high ground; the tether following Pyre and its cargo as they mirror and turn; once at
    each animation speed setting.
+   *Done:* the flames' look, `pyre flames indexed 1x1.png`: three 16×16 frames cut along `fire 1` #3, straightened onto
+   the tile, shrunk to 11×11 and reduced to the 130% palette's fire colours. They are drawn smaller and see-through at
+   the user's request (2026-12-23; `Opacity` 0.45), fading in over 1 step and out over 2. Sprites gained frames
+   (`SpriteSheet`, `FrameLoop`), `Opacity` and `Fade` transitions (a disappearing one plays on after its entity). An
+   entity appearing where moving views have yet to pass appears once the last leaves its tile, so flames show behind
+   the cargo, not under it or ahead of it with Pyre. Doodads that don't occupy space lie on the ground: static (drawn
+   below whoever stands there) and outlined only when highlighted, since a column of outlined flames read as a mess.
+   The tether is a generated line (`Link` on the tether's visual, `TetherNode`), #909aa5 from the cargo's hook (8, 6)
+   to the hauler's hand (8, 10), sagging 1; Pyre turns away from its cargo and the cargo towards Pyre while neither
+   moves. Seen in the game by screenshots: next to each other the two sprites overlap, so the line is only 3–6 pixels
+   long and mostly hidden. Whether to keep it, draw it otherwise (the `tether_part` sprite) or drop it is the user's
+   call after trying it. The buffs and the tether keep the ability's icon (the user, 2026-12-23).
 7. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (doodads on high ground,
    occupying and moving doodads, the tether, the chain through created entities, `EntityLeftTile`, the new collision
    flags, durations on doodads, the decided rules), architecture.md ("Movement and occupation": followers, occupying

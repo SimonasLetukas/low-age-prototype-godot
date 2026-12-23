@@ -22,9 +22,13 @@ public static class DoodadVisualsCollection
                 Look: new Sprite("res://assets/sprites/units/revs/pyre cargo_part indexed 1x1.png",
                     Anchor: new LowAgeCommon.Vector2Int(5, 8))),
 
+            // Three frames of 16x16 side by side, the flames rising from the front half of the tile's diamond
             new EntityVisual(
                 Id: DoodadId.PyreFlames,
-                Look: Patch.Placeholder),
+                Look: new Sprite("res://assets/sprites/doodads/pyre flames indexed 1x1.png",
+                    Anchor: new LowAgeCommon.Vector2Int(8, 13), Frames: 3, FrameSeconds: 0.15f, Opacity: 0.45f,
+                    Appear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.Out),
+                    Disappear: new Transition(TransitionKind.Fade, Steps: 2, TransitionEasing.In))),
 
             new EntityVisual(
                 Id: DoodadId.CannonHeatUpDangerZone,

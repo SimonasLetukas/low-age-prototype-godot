@@ -177,6 +177,7 @@ public class RealVisualsTests
     {
         var transitions = Visuals.Entities.Select(visual => visual.Look).OfType<Patch>()
             .SelectMany(patch => new[] { patch.Appear, patch.Resize, patch.Disappear })
+            .Concat(Sprites.SelectMany(sprite => new[] { sprite.Appear, sprite.Disappear }))
             .OfType<Transition>()
             .ToList();
         transitions.Should().NotBeEmpty();
@@ -184,6 +185,56 @@ public class RealVisualsTests
         transitions.Where(transition => transition.Kind is not TransitionKind.None).Should()
             .OnlyContain(transition => transition.Steps > 0);
     }
+
+    [Fact]
+    public void EverySpriteTransition_ShouldBeAFade()
+    {
+        var transitions = Sprites.SelectMany(sprite => new[] { sprite.Appear, sprite.Disappear })
+            .OfType<Transition>()
+            .ToList();
+        transitions.Should().NotBeEmpty();
+
+        transitions.Should().OnlyContain(transition => transition.Kind == TransitionKind.Fade 
+                                                       || transition.Kind == TransitionKind.None);
+    }
+
+    [Fact]
+    public void EverySprite_ShouldBeMadeOfWholeFrames_AnchoredInAFrame_AndBeSeen()
+    {
+        Sprites.Should().Contain(sprite => sprite.Frames > 1);
+
+        foreach (var sprite in Sprites)
+        {
+            sprite.Frames.Should().BeGreaterThan(0, sprite.Image);
+            var (width, height) = PngSize(sprite.Image);
+            width.Should().Match(x => x % sprite.Frames == 0, $"{sprite.Image} is made of {sprite.Frames} frames");
+            if (sprite.Frames > 1)
+                sprite.FrameSeconds.Should().BeGreaterThan(0, sprite.Image);
+            sprite.Opacity.Should().BeInRange(0.01f, 1, sprite.Image);
+            sprite.Anchor.X.Should().BeInRange(0, width / sprite.Frames, sprite.Image);
+            sprite.Anchor.Y.Should().BeInRange(0, height, sprite.Image);
+        }
+    }
+
+    [Fact]
+    public void EveryLink_ShouldBelongToATether_AndHaveAColour()
+    {
+        var linked = Visuals.Behaviours.Where(visual => visual.Link is not null).ToList();
+        linked.Should().NotBeEmpty();
+
+        foreach (var visual in linked)
+        {
+            Content.Behaviours.Single(behaviour => behaviour.Id.Equals(visual.Id)).Should()
+                .BeOfType<Data.Tether>("only a tether ties its entity to another");
+            visual.Link!.Colour.Should().MatchRegex("^#[0-9a-fA-F]{6}$");
+            visual.Link.Sag.Should().BeGreaterThanOrEqualTo(0);
+        }
+    }
+
+    private static IEnumerable<Sprite> Sprites => Visuals.Entities
+        .SelectMany(visual => new[] { visual.Look, visual.BackSide, visual.Flattened })
+        .Concat(Visuals.Behaviours.Select(visual => visual.Mark?.Overlay?.Sprite))
+        .OfType<Sprite>();
 
     private static IEnumerable<TileLook> TileLooks => Visuals.Tiles.Select(visual => visual.Look)
         .Concat(Visuals.Map.Select(visual => visual.Look))

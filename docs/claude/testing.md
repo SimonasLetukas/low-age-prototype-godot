@@ -281,4 +281,11 @@ what it needs (private members by reflection) and saves `GetViewport().GetTextur
 runner windowed but off screen (`--position 6000,6000 --resolution 1280x720`), one save at a time. The finishing step
 can run more than once: guard it. Mouse input doesn't reach an off-screen window, so set the focused tile directly.
 Never change settings from a probe (`Config` writes to `user://`); lengthen a look in memory instead (`with`).
+To see what moves (animations, transitions), deliver live (`--live-delivery one`) and probe every few frames, not only
+at the end: create the worktree with an absolute path under the main checkout's `.claude/worktrees/`, and send the
+output to a file (cutting the output short stops the game). A replay counts as loading a save to the end, which
+skips transitions and appearance holds: to see them, set `GameEventQueue.LoadingSavedGame` (private setter) to false
+before each delivered event past the game's setup. Frames there are irregular (one is long while an action starts), so
+judge a transition's length by the step length (`Config.AnimationStepSeconds`), not by the frames it spans. Nodes moved
+under a parent that already has a child of that name are renamed: find them by type or parent, not by name.
 Remove the worktree afterwards (`git worktree remove --force <path>`).

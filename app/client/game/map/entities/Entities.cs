@@ -107,7 +107,60 @@ public partial class Entities : Node2D, IEntityQueries
         .Where(e => e.IsCandidate())
         .ToList();
 
-    public void AdjustGlobalPosition(EntityNode entity, Vector2 globalPosition) => entity.SnapTo(globalPosition);
+    /// <summary>
+    /// Puts the entity where it is now. One appearing on a tile entities shown moving are still to leave (e.g. a flame
+    /// left on a tile its cargo moved off) appears once the last of them leaves it, so what is left behind shows behind
+    /// them.
+    /// </summary>
+    public void AdjustGlobalPosition(EntityNode entity, Vector2 globalPosition)
+    {
+        if (entity.HasAppeared is false && _context.Session.LoadingSavedGame is false)
+            HoldWhileLeaving(entity);
+        entity.SnapTo(globalPosition);
+    }
+
+    private void HoldWhileLeaving(EntityNode entity)
+    {
+        var position = entity.EntityPrimaryPosition;
+        var isOnHighGround = entity.Entity.IsOnHighGround;
+        var waiting = _moving
+            .Where(other => other.Equals(entity) is false && other.IsStillToLeave(position, isOnHighGround))
+            .ToHashSet();
+        if (waiting.Count == 0)
+            return;
+
+        entity.HoldAppearance();
+        foreach (var leaving in waiting.ToList())
+            WaitFor(leaving);
+        return;
+
+        void WaitFor(EntityNode leaving)
+        {
+            leaving.LeavingTile += OnLeavingTile;
+            leaving.FinishedMoving += OnFinishedMoving;
+            leaving.Destroyed += OnDestroyed;
+
+            void OnLeavingTile(EntityNode _, Tiles.TileInstance tile)
+            {
+                if (tile.Position.Equals(position) && tile.Tile.IsHighGroundTile == isOnHighGround)
+                    Left();
+            }
+
+            void OnFinishedMoving(EntityNode _) => Left();
+
+            void OnDestroyed(EntityNode _, EntityNode? __, bool ___) => Left();
+
+            void Left()
+            {
+                leaving.LeavingTile -= OnLeavingTile;
+                leaving.FinishedMoving -= OnFinishedMoving;
+                leaving.Destroyed -= OnDestroyed;
+                waiting.Remove(leaving);
+                if (waiting.Count == 0 && IsInstanceValid(entity) && entity.IsQueuedForDeletion() is false)
+                    entity.ReleaseAppearance();
+            }
+        }
+    }
 
     /// <summary>
     /// What selecting or hovering the entity is about: the actor it stands for when aimed at (see

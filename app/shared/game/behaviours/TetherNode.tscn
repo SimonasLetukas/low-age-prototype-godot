@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3 uid="uid://cgitnoj002new"]
+
+[ext_resource type="PackedScene" uid="uid://c27u5adjari35" path="res://app/shared/game/behaviours/BehaviourNode.tscn" id="1_behaviour"]
+[ext_resource type="Script" uid="uid://dqahcmvp2e8l5" path="res://app/shared/game/behaviours/TetherNode.cs" id="2_tether"]
+
+[node name="TetherNode" instance=ExtResource("1_behaviour")]
+script = ExtResource("2_tether")

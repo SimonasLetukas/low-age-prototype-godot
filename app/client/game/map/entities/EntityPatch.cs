@@ -112,8 +112,8 @@ public partial class EntityPatch : TileMapLayer
         Position = _position;
 
         var kind = transition?.Kind ?? TransitionKind.None;
-        var seconds = (transition?.Steps ?? 0) * Config.Instance.AnimationStepSeconds;
-        if (kind is TransitionKind.None || seconds <= 0 || _loadingSavedGame())
+        var seconds = TransitionTweens.Seconds(transition);
+        if (seconds <= 0 || _loadingSavedGame())
         {
             end();
             return;
@@ -131,15 +131,9 @@ public partial class EntityPatch : TileMapLayer
             end();
         };
         _tween = CreateTween();
-        _tween.TweenMethod(Callable.From<float>(progress => Apply(kind, change, progress)), 0f, 1f, seconds)
-            .SetTrans(transition!.Easing is TransitionEasing.Linear ? Tween.TransitionType.Linear
-                : Tween.TransitionType.Quad)
-            .SetEase(transition.Easing switch
-            {
-                TransitionEasing.In => Tween.EaseType.In,
-                TransitionEasing.Out => Tween.EaseType.Out,
-                _ => Tween.EaseType.InOut
-            });
+        TransitionTweens.Ease(
+            _tween.TweenMethod(Callable.From<float>(progress => Apply(kind, change, progress)), 0f, 1f, seconds),
+            transition!);
         _tween.TweenCallback(Callable.From(FinishTransition));
     }
 

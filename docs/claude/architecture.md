@@ -169,7 +169,9 @@ else the tile's last doodad (none while aiming an attack or an ability); the vie
 (`Core.Entity.AimedAt`, `Entities.StandsFor`) stays the hovered entity (so an attack on it is in range where it is),
 outlined with the actor; clicking it selects the actor, outlined with what stands for it. A doodad drawn as a sprite
 is a unit-like view (`DoodadNode.IsSprite`: sorted with the units, raised to its tile's height, its drag animated
-step by step with what drags it; `Entities.EntityMoving` lasts until every moving view finished). The previews are
+step by step with what drags it; `Entities.EntityMoving` lasts until every moving view finished). One that doesn't
+occupy space lies on the ground like a patch (Pyre's flames): a static renderer, so whoever stands on its tile is drawn
+above it, and outlined only while hovered or selected. The previews are
 updated before `ClientMap`
 checks its pause, since the map stays paused while a client waits for the other peers.
 

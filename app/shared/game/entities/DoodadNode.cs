@@ -47,8 +47,19 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
     {
         base.SetBlueprint(blueprint);
         if (IsSprite)
-            Renderer.Initialize(this, true);
+            InitializeRenderer();
         Show(Visual.Look);
+    }
+
+    /// <summary>
+    /// A sprite that doesn't occupy space lies on the ground, like a patch: drawn below whoever stands on its tile
+    /// (static, see <see cref="EntityRenderer.CompareRenderers"/>) and outlined only while hovered or selected.
+    /// </summary>
+    private void InitializeRenderer()
+    {
+        Renderer.Initialize(this, isDynamic: Entity.OccupiesSpace);
+        if (Entity.OccupiesSpace is false)
+            Renderer.OutlineOnlyWhenHighlighted();
     }
 
     /// <summary>Its player always sees it; other players while they see one of its tiles.</summary>
