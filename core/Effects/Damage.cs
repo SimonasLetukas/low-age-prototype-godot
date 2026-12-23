@@ -37,6 +37,9 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
         return appliedDamage;
     }
 
+    /// <summary>In a dry run, it records the damage it would do.</summary>
+    public override bool ActsInDryRun => true;
+
     public override bool Execute() => Execute(new HashSet<Actor>());
 
     /// <summary>

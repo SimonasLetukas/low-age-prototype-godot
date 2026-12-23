@@ -353,13 +353,25 @@ public class PushTests
         var enemy = Unit(At(4, 4), Enemies);
 
         var pastIt = Push(pushed, At(3, 4), Right, length: 3,
-            moved: [new MovedEntity(enemy, At(4, 6), 1, false)]);
+            moved: [new MovedEntity(enemy, At(4, 6), 1, false, true)]);
         var intoIt = Push(pushed, At(3, 4), Right, length: 3,
-            moved: [new MovedEntity(enemy, At(5, 4), 1, false)]);
+            moved: [new MovedEntity(enemy, At(5, 4), 1, false, true)]);
 
         Positions(pastIt.Points).Should().Equal(At(3, 4), At(4, 4), At(5, 4), At(6, 4));
         Positions(intoIt.Points).Should().Equal(At(3, 4), At(4, 4));
         intoIt.Stopped.Should().BeTrue();
+    }
+
+    //   0123456
+    // 4 ___P*__    > an entity a preview moved onto * that doesn't occupy space (e.g. a doodad lying there)
+    [Fact]
+    public void Push_ShouldNotBeStopped_WhereAPreviewMovedAnEntityWhichDoesNotOccupySpace()
+    {
+        var pushed = Unit(At(3, 4));
+
+        var push = Push(pushed, At(3, 4), Right, moved: [new MovedEntity(Guid.NewGuid(), At(4, 4), 1, false, false)]);
+
+        Positions(push.Points).Should().Equal(At(3, 4), At(4, 4));
     }
 
     //   0123456
@@ -372,7 +384,7 @@ public class PushTests
         var followerMoved = follower with { Point = _pathfinding.GetPointAt(At(4, 5), false, 1)! };
 
         var push = Push(pushed, At(3, 4), Right, follower: followerMoved,
-            moved: [new MovedEntity(follower.Id, At(4, 5), 1, false), new MovedEntity(pushed, At(3, 4), 1, false)]);
+            moved: [new MovedEntity(follower.Id, At(4, 5), 1, false, true), new MovedEntity(pushed, At(3, 4), 1, false, true)]);
 
         Positions(push.Points).Should().Equal(At(3, 4), At(4, 4));
         Positions(push.FollowerPoints).Should().Equal(At(4, 5), At(4, 5));

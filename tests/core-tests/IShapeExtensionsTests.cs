@@ -1297,5 +1297,44 @@ namespace LowAgeTests
             new Line(length: 1).ToPositionsTowards(new Vector2Int(1, 1), new Vector2Int(2, 2), new Vector2Int(3, 1),
                 new Vector2Int(10, 10)).Should().Contain(new Vector2Int(1, 1));
         }
+
+        //   01234
+        // 0 _ooo_    a 3x3 at (1, 1): the tiles next to each of its sides, no corners
+        // 1 oxxxo
+        // 2 oxxxo
+        // 3 oxxxo
+        // 4 _ooo_
+        [Fact]
+        public void SideLines_ShouldCoverTheTilesAlongEachSide_AsWideAsTheEntity_WithoutTheCorners()
+        {
+            var positions = new SideLines(length: 1, ignoreLength: 0).ToPositions(new Vector2Int(1, 1),
+                new Vector2Int(10, 10), new Vector2Int(3, 3));
+
+            positions.Should().BeEquivalentTo(new[]
+            {
+                new Vector2Int(1, 0), new Vector2Int(2, 0), new Vector2Int(3, 0),
+                new Vector2Int(4, 1), new Vector2Int(4, 2), new Vector2Int(4, 3),
+                new Vector2Int(1, 4), new Vector2Int(2, 4), new Vector2Int(3, 4),
+                new Vector2Int(0, 1), new Vector2Int(0, 2), new Vector2Int(0, 3)
+            });
+        }
+
+        [Fact]
+        public void SideLines_ShouldFollowTheEntitysSize()
+        {
+            new SideLines(length: 1, ignoreLength: 0).ToPositions(new Vector2Int(1, 1), new Vector2Int(10, 10),
+                new Vector2Int(2, 2)).Should().HaveCount(8, "two tiles along each of a 2x2's sides");
+            new SideLines(length: 2, ignoreLength: 0).ToPositions(new Vector2Int(3, 3), new Vector2Int(10, 10))
+                .Should().HaveCount(8, "two tiles out of each side of a 1x1");
+        }
+
+        [Fact]
+        public void SideLines_ShouldIncludeTheEntitysOwnTiles_UnlessIgnored_AndBeCutAtTheMapsEdge()
+        {
+            new SideLines(length: 1).ToPositions(new Vector2Int(1, 1), new Vector2Int(10, 10), new Vector2Int(2, 2))
+                .Should().Contain(new Vector2Int(1, 1)).And.HaveCount(12);
+            new SideLines(length: 1, ignoreLength: 0).ToPositions(new Vector2Int(0, 0), new Vector2Int(10, 10),
+                new Vector2Int(3, 3)).Should().HaveCount(6, "the sides beyond the map's edges are cut");
+        }
     }
 }

@@ -1000,13 +1000,12 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	private List<(EntityNode Entity, int Damage, bool IsLethal)> DamagePreviewOf(Core.Target ability, Core.Tile tile,
 		Core.Entity? hovered)
 	{
+		var aimedTile = ability.TargetsTiles ? tile : null;
 		var entity = ability.TargetsTiles ? null : hovered;
-		var aimedAt = ability.TargetsTiles ? [tile.Position] : entity?.OccupyingPositions ?? [];
-		var area = ability.WholeMapIsTargeted ? null : ability.GetTargetPositions().ToHashSet();
-		if (aimedAt.Count == 0 || (area is not null && aimedAt.Any(area.Contains) is false))
+		if (ability.IsWithinTargetArea(aimedTile, entity) is false)
 			return [];
 
-		return ability.PreviewDamage(ability.TargetsTiles ? tile : null, entity)
+		return ability.PreviewDamage(aimedTile, entity)
 			.Select(pair => (Entity: pair.Key.ToNode(), pair.Value.Damage, pair.Value.IsLethal))
 			.Where(preview => preview.Entity.IsRevealed())
 			.ToList();

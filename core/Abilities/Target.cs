@@ -58,11 +58,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             {
                 Cooldown = Cooldown
             },
-            new AbilityValidator.TargetWithinArea
-            {
-                AvailablePositions = GetTargetPositions(),
-                TargetPositions = GetTargetedPositions(request.Tile, request.Entity)
-            },
+            TargetWithinArea(request.Tile, request.Entity),
             new AbilityValidator.HasEnoughConsumableResources
             {
                 Resources = Services.Resources,
@@ -76,6 +72,18 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             }
         ])
         .Validate();
+
+    /// <summary>
+    /// Whether what is aimed at (a tile, an entity) is within its target area from where its owner stands, as activating
+    /// it requires.
+    /// </summary>
+    public bool IsWithinTargetArea(Tile? tile, Entity? entity) => TargetWithinArea(tile, entity).Validate().IsValid;
+
+    private AbilityValidator.TargetWithinArea TargetWithinArea(Tile? tile, Entity? entity) => new()
+    {
+        AvailablePositions = GetTargetPositions(),
+        TargetPositions = GetTargetedPositions(tile, entity)
+    };
 
     /// <summary>The targets are targeted by this ability (while its focus is queued).</summary>
     public void MarkTargeted(Tile? tile, Entity? entity)

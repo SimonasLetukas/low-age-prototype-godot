@@ -197,8 +197,8 @@ stopped when it would leave it; an entity a dry run moved: its old point free, i
 
 ### What still works when only the data changes (rule 6)
 
-The side follows the initiator's size (the line), so a pusher of another size needs only its target area, a list of
-tiles in the data. Also: another push distance (tile by tile, stopping where blocked), another source of the direction
+The side and the target area follow the user's size (the line and `SideLines`), so a pusher of another size needs no
+other data. Also: another push distance (tile by tile, stopping where blocked), another source of the direction
 (`From`: any location, the push going away from it, diagonally from a corner), other collision effects, filters,
 heights and damage, a push in another ability or a passive, pushed units of any size, what they drag, what is tethered
 on any leash, the doodads they enter, and the damage preview of any target ability. No code names content or uses its
@@ -208,9 +208,6 @@ push with a passage, falling off a ledge (decision 3), previewing anything but d
 Considered and not chosen:
 - **Turning the Bull to the chosen side** (its `Rotation`) and laying the line along its facing: a unit's facing would
   become a rule (today only placement turns an actor), for one ability; a line at a point needs no new state.
-- **A shape for an entity's sides** (the tiles along each side, no corners, as wide as the entity), so the target area
-  never needs redrawing for another size: no other content needs it, and the `Custom` keeps the area the designer's.
-  Worth it if a second side-aimed ability comes.
 - **A damage preview of its own** (adding up the damage effects' amounts without running the chains): it would have to
   repeat the targets, the pushes and their order, the leash, the once-per-actor rule and the doodads entered, and drift
   from them; the dry run uses them as they are.
@@ -318,6 +315,14 @@ Considered and not chosen:
    aimed side), the Leader shown sliding on the push. Found while looking, not this plan's and not investigated: in a
    save replayed live, selecting most actors at its 60th event threw in `AbilityButton.SetAbility`; at its 100th it
    worked.
+   *Audited for hard-coded content* at the user's request (2026-12-23), in a PR of its own: no code names content or
+   uses its numbers; made generic: the target area is the `SideLines` shape (the four lines out of the user's sides,
+   following its size; the ram and the brute share one Shove), a push from a point inside a search goes away from the
+   tile the chain was aimed at (`EffectChain.AimedTile`; scenario H25, the ram's Shockwave), each effect type says
+   whether it acts in a dry run (`Effect.ActsInDryRun`, no list in the chain), the search alone decides whether it is
+   laid from its user (`Search.IsLaidFromInitiator`, which the preview's placement asks), the client asks the core
+   whether it is aimed within the target area (`Target.IsWithinTargetArea`), and an entity a preview moved blocks only
+   if it occupies space (`MovedEntity.OccupiesSpace`).
 5. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (`Force`, a line at a point,
    the dry run and the damage preview, the decided push rules), architecture.md ("Movement and occupation": pushes),
    testing.md (the ram, `PushTests`); delete this plan and its references; trim the context files.
@@ -329,5 +334,4 @@ steps change (`MultipurposePathfinding.cs`, `Movement`): they start once those P
 
 - A push preview: where each unit would go, and a look for one that would be stopped.
 - Pushing structures and other doodads, and falling off a ledge, if content wants them.
-- A shape for an entity's sides, when a second side-aimed ability comes.
 - Previewing more than damage (healing, buffs), if wanted.

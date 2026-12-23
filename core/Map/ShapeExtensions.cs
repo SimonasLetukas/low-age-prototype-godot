@@ -6,7 +6,7 @@ using LowAgeCommon;
 namespace LowAgeCore;
 
 /// <summary>
-/// Map positions covered by a shape (circle, custom areas, line, whole map) around a point of a given size and
+/// Map positions covered by a shape (circle, custom areas, line, sides, whole map) around a point of a given size and
 /// rotation, clipped to the map.
 /// </summary>
 public static class ShapeExtensions
@@ -29,6 +29,9 @@ public static class ShapeExtensions
                 break;
             case Line line:
                 positions = GetPositionsForLine(line, centerPoint, pointSize, pointRotation);
+                break;
+            case SideLines sides:
+                positions = GetPositionsForSides(sides, centerPoint, pointSize);
                 break;
             case Data.Map _:
                 return GetPositionsForMap(mapSize);
@@ -197,6 +200,16 @@ public static class ShapeExtensions
         return positions;
     }
     
+    /// <summary>The four lines out of the sides (each laid as <see cref="GetPositionsForLine"/> in its direction).</summary>
+    private static List<Vector2Int> GetPositionsForSides(SideLines sides, Vector2Int centerPoint, Vector2Int? size)
+    {
+        var line = new Line(sides.Length, sides.IgnoreLength);
+        return Enum.GetValues<IsometricRotation>()
+            .SelectMany(rotation => GetPositionsForLine(line, centerPoint, size, rotation))
+            .Distinct()
+            .ToList();
+    }
+
     private static IEnumerable<Vector2Int> GetPositionsForMap(Vector2Int mapSize)
     {
         var positions = new List<Vector2Int>();

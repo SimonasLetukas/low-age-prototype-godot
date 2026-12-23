@@ -1274,18 +1274,7 @@ namespace LowAgeData.Collections
                     description: "Select one of Big Bad Bull's four sides. Every unit next to that side suffers Bull's " +
                                  "Melee Damage and is pushed one tile farther. A unit that can't be pushed there, because " +
                                  "the tile is occupied or impassable, receives 5 more Melee Damage instead.",
-                    targetArea: new Custom(areas: new List<Area>
-                    {
-                        //  ooo
-                        // oxxxo
-                        // oxxxo
-                        // oxxxo
-                        //  ooo
-                        new Area(start: new Vector2Int(x: 0, y: -1), size: new Vector2Int(x: 3, y: 1)),
-                        new Area(start: new Vector2Int(x: 3, y: 0), size: new Vector2Int(x: 1, y: 3)),
-                        new Area(start: new Vector2Int(x: 0, y: 3), size: new Vector2Int(x: 3, y: 1)),
-                        new Area(start: new Vector2Int(x: -1, y: 0), size: new Vector2Int(x: 1, y: 3)),
-                    }),
+                    targetArea: new SideLines(length: 1, ignoreLength: 0),
                     effects: new List<EffectId>
                     {
                         EffectId.BigBadBull.UnleashTheRageSearch

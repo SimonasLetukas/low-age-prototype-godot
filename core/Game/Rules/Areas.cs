@@ -57,12 +57,15 @@ public sealed class Areas
     }
 
     /// <summary>
-    /// Whether the search is laid from whoever searches towards where it is aimed (a line, see
-    /// <see cref="ShapeExtensions.ToPositionsTowards"/>): its area depends on where they stand, so it sits where it
-    /// looks rather than anchored on its tile.
+    /// Whether the search, made by the player and entity, is laid from them towards where it is aimed (see
+    /// <see cref="Search.IsLaidFromInitiator"/>): its area depends on where they stand, so it sits where it looks rather
+    /// than anchored on its tile.
     /// </summary>
-    public bool IsLaidFromInitiator(EffectId search)
-        => _world.Content.Effects.FirstOrDefault(effect => effect.Id.Equals(search)) is Data.Search { Shape: Line };
+    public bool IsLaidFromInitiator(EffectId search, Player player, Entity? initiator)
+        => new EffectChain(_world.GetEffects(), search, [], player, initiator).Last is Search
+        {
+            IsLaidFromInitiator: true
+        };
 
     /// <summary>The tiles an entity covers.</summary>
     public IList<Tile> Of(Entity entity) => Grid.GetOccupiedTiles(entity);

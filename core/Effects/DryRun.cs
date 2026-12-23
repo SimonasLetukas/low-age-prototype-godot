@@ -2,9 +2,9 @@ namespace LowAgeCore;
 
 /// <summary>
 /// What effect chains would do, run without changing anything (see <see cref="EffectChain.DryRun"/>): the damage each
-/// actor would take and where pushed entities would end, so later effects of the same run see them there. Only
-/// searches, damage and pushes act in a dry run (the doodads a push would enter run their collision searches); other
-/// effects do nothing.
+/// actor would take and where pushed entities would end, so later effects of the same run see them there. Each effect
+/// type says whether it acts in a dry run (<see cref="Effect.ActsInDryRun"/>: searches, damage and pushes, the doodads a
+/// push would enter running their collision searches); the others do nothing in one.
 /// </summary>
 public sealed class DryRun
 {
@@ -51,5 +51,5 @@ public sealed class DryRun
 
     /// <summary>The entity would stand on the tile.</summary>
     public void Move(Entity entity, Tile to) => _moved[entity.InstanceId] = new MultipurposePathfinding.MovedEntity(
-        entity.InstanceId, to.Position, entity.Size.X, to.IsHighGroundTile);
+        entity.InstanceId, to.Position, entity.Size.X, to.IsHighGroundTile, entity.OccupiesSpace);
 }

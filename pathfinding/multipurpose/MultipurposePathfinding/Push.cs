@@ -30,15 +30,18 @@ public sealed record Leash(Guid SourceId, Point SourcePoint, PathfindingSize Sou
 
 /// <summary>
 /// An entity standing elsewhere than the pathfinding has it (e.g. one an earlier push of a preview moved): where it
-/// stood doesn't keep anything off, and nothing stands where it stands now.
+/// stood doesn't keep anything off, and if it occupies space nothing stands where it stands now.
 /// </summary>
 /// <param name="Id">The entity.</param>
 /// <param name="Position">The corner of its footprint where it stands now.</param>
 /// <param name="Size">What is the MxM size of the entity.</param>
 /// <param name="IsOnHighGround">Whether it stands on high ground there.</param>
-public sealed record MovedEntity(Guid Id, Vector2Int Position, PathfindingSize Size, bool IsOnHighGround)
+/// <param name="OccupiesSpace">Whether it occupies the points it stands on like a unit (one that doesn't keeps nothing
+/// off).</param>
+public sealed record MovedEntity(Guid Id, Vector2Int Position, PathfindingSize Size, bool IsOnHighGround,
+    bool OccupiesSpace)
 {
     internal bool Covers(Point point)
-        => point.IsHighGround == IsOnHighGround
-           && point.Position.IsInBoundsOf(Position, Position + Vector2Int.One * Size.Value);
+        => OccupiesSpace && point.IsHighGround == IsOnHighGround
+                         && point.Position.IsInBoundsOf(Position, Position + Vector2Int.One * Size.Value);
 }

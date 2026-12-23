@@ -826,7 +826,7 @@ public class AbilityScenarios
     }
 
     [Fact]
-    public void H20_TheBrutesSide_ShouldBeTwoTiles_AsWideAsTheBrute()
+    public void H20_TheSameShove_ShouldAimAlongTheSidesOfAUserOfAnotherSize_TheBrutesTwoTiles()
     {
         var session = Scenario([Brute], [Fighter, Fighter]).WithMap("""
             001....
@@ -838,9 +838,16 @@ public class AbilityScenarios
         var brute = Play.EntityOf<Unit>(peerA, A, Brute);
         var before = FightersOf(peerA, B).Select(fighter => fighter.PrimaryPosition).ToList();
         before.Should().BeEquivalentTo([new Vector2Int(2, 0), new Vector2Int(2, 1)]);
+        var shove = (Target)brute.GetAbility(Shove)!;
+        shove.GetTargetPositions().Should().BeEquivalentTo([new Vector2Int(2, 0),
+            new Vector2Int(2, 1), new Vector2Int(0, 2), new Vector2Int(1, 2)], "the 2x2's sides within the map");
+        var grid = peerA.Game.Map!.Grid;
+        shove.IsWithinTargetArea(grid.GetHighestTile(new Vector2Int(2, 1)), null).Should().BeTrue();
+        shove.IsWithinTargetArea(grid.GetHighestTile(new Vector2Int(1, 1)), null).Should().BeFalse("its own tile");
+        shove.IsWithinTargetArea(grid.GetHighestTile(new Vector2Int(2, 2)), null).Should().BeFalse("a corner");
         Play.UntilInAction(session, brute);
 
-        UseAt(session, brute, Barge, new Vector2Int(2, 1));
+        UseAt(session, brute, Shove, new Vector2Int(2, 1));
 
         foreach (var peer in session.Peers)
         {
@@ -971,6 +978,32 @@ public class AbilityScenarios
         }
     }
 
+    //   01234
+    // 0 xxxe_    the ram's shockwave aimed at its own tile (2, 1): each enemy goes away from it, straight or diagonally,
+    // 1 xx*e_    unless something stops it (the map's edge, above)
+    // 2 xxxe_
+    [Fact]
+    public void H25_APushFromTheAimedTile_ShouldGoAwayFromIt_StraightOrDiagonally()
+    {
+        var session = Scenario([Ram], [Fighter, Fighter, Fighter]).WithMap(RamOnTheLeft).Start();
+        var peerA = session.Peer(A);
+        var ram = Play.EntityOf<Unit>(peerA, A, Ram);
+        var fighters = FightersOf(peerA, B).ToDictionary(fighter => fighter.PrimaryPosition, fighter => fighter.InstanceId);
+        Play.UntilInAction(session, ram);
+
+        UseAt(session, ram, Shockwave, new Vector2Int(2, 1));
+
+        foreach (var peer in session.Peers)
+        {
+            Unit Fighter(int y) => (Unit)peer.Game.Entities.GetById(fighters[new Vector2Int(3, y)])!;
+            Fighter(0).PrimaryPosition.Should().Be(new Vector2Int(3, 0), "up and right is off the map");
+            Health(Fighter(0)).Should().Be(10 - 2, "stopped: 2 melee");
+            Fighter(1).PrimaryPosition.Should().Be(new Vector2Int(4, 1));
+            Fighter(2).PrimaryPosition.Should().Be(new Vector2Int(4, 3), "diagonally away from the tile's corner");
+            Health(Fighter(2)).Should().Be(10);
+        }
+    }
+
     /// <summary>Faction B's ram in the corner, faction A's hauler and its cart starting at the ram's corner.</summary>
     private const string HaulerAtTheRam = """
         111.....
@@ -1092,7 +1125,9 @@ public class AbilityScenarios
             Play.EntityOf<Unit>(peer, B, Archer).Stats.Health!.Apply(Change.SetCurrent, targetHealth);
 
         Play.UntilInAction(session, archer);
+        var behavioursBefore = target.Behaviours.Count;
         ((Target)archer.GetAbility(Pierce)!).PreviewDamage(null, target)[target].IsLethal.Should().Be(targetHealth == 1);
+        target.Behaviours.Should().HaveCount(behavioursBefore, "a dry run applies no behaviour (Pierce binds too)");
         UseAsPreviewed(session, archer, Pierce, null, target);
         if (targetHealth == 1)
             return;
@@ -1139,16 +1174,16 @@ public class AbilityScenarios
         var peerB = session.Peer(B);
         peerA.LocalPlayer.UseInstant((Instant)Play.Own(peerA, Brute).GetAbility(Brace)!).IsValid.Should().BeTrue();
         Play.EndPlanningPhase(session);
-        var barger = Play.EntityOf<Unit>(peerB, B, Brute);
-        Play.UntilInAction(session, barger);
+        var shover = Play.EntityOf<Unit>(peerB, B, Brute);
+        Play.UntilInAction(session, shover);
         var target = Play.EntityOf<Unit>(peerB, A, Brute);
         var ward = target.Behaviours.OfType<LowAgeCore.InterceptDamage>().Single();
         var tile = peerB.Game.Map!.Grid.GetHighestTile(new Vector2Int(1, 0))!;
 
-        ((Target)barger.GetAbility(Barge)!).PreviewDamage(tile, null)[target].Damage.Should()
-            .Be(2, "each hit intercepted down to 1: the barge's, then the crash's at the map's edge");
+        ((Target)shover.GetAbility(Shove)!).PreviewDamage(tile, null)[target].Damage.Should()
+            .Be(2, "each hit intercepted down to 1: the shove's, then the crash's at the map's edge");
         ward.InterceptionsLeft.Should().Be(2, "the preview gave them back");
-        UseAsPreviewed(session, barger, Barge, tile, null);
+        UseAsPreviewed(session, shover, Shove, tile, null);
     }
 
     /// <summary>The hauler (faction A) steps from tile to tile, in its action; it returns the hauler.</summary>

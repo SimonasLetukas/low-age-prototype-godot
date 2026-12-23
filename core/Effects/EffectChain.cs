@@ -19,6 +19,12 @@ public class EffectChain : IEffectHistory
     public Entity? SourceEntityOrNull => PreviousOrNull?.InitiatorEntity;
     public Entity? OriginEntityOrNull => First.InitiatorEntity;
 
+    /// <summary>
+    /// The tile the chain was aimed at (among its first effect's initial targets), if any: e.g. the tile a targeted
+    /// ability was aimed at, also for the effects its search runs on what it found there.
+    /// </summary>
+    public Tile? AimedTile => First.InitialTile;
+
     /// <summary>The initiator closest to the latest effect (itself included) that is an actor.</summary>
     public Actor? ClosestActorOrNull => Chain.Reverse().Select(effect => effect.InitiatorEntity)
         .OfType<Actor>().FirstOrDefault();
@@ -68,10 +74,10 @@ public class EffectChain : IEffectHistory
     public ValidationResult ValidateLast() => Chain.LastOrDefault()?.Validate()
                                               ?? ValidationResult.Invalid("Validation failed.");
 
-    /// <summary>Executes the latest effect; in a dry run, only searches, damage and pushes.</summary>
+    /// <summary>Executes the latest effect; in a dry run, only if it acts in one (<see cref="Effect.ActsInDryRun"/>).</summary>
     public void ExecuteLast()
     {
-        if (DryRun is not null && Last is not (Search or Damage or Force))
+        if (DryRun is not null && Last.ActsInDryRun is false)
             return;
 
         Chain.LastOrDefault()?.Execute();

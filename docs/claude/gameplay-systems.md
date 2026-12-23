@@ -122,13 +122,17 @@ tile until the end of the action phase).
 
 `Force` (its summary) pushes units, and what stands for a unit (Pyre's cargo), away from where it comes from, as a
 move spending nothing (`Movement.Push`; the pathfinding's `GetPushPath` decides each step); what stopped it gets the
-collision effects, each damage effect hurting each actor once within the search running it. A `Line` searched at a
-tile is laid from the initiator towards it, along the side the tile is beyond (`ShapeExtensions.ToPositionsTowards`).
+collision effects, each damage effect hurting each actor once within the search running it; from a point inside a
+search, it pushes away from the tile the chain was aimed at (`EffectChain.AimedTile`). A `Line` searched at a tile is
+laid from the initiator towards it, along the side the tile is beyond (`Search.IsLaidFromInitiator`,
+`ShapeExtensions.ToPositionsTowards`). The `SideLines` shape is the four lines out of an entity's sides, so a target
+area along the sides follows its user's size (the Bull's).
 
 **Damage preview of an aimed ability** (`Target.PreviewDamage`, decided): its effect chains run as a dry run
 (`DryRun`, `EffectChain.DryRun`) on the same targets in the same order as the execution, changing nothing: damage is
 simulated through the damage pipeline (interceptions used in turn and given back after), pushes are planned with what the
-run moved so far, the doodads a push enters run their collision searches, and other effect types do nothing. So the
+run moved so far, the doodads a push enters run their collision searches, and other effect types do nothing (each type
+says whether it acts in a dry run: `Effect.ActsInDryRun`). So the
 preview is the execution's own code; the client shows it over each actor while aiming (`EntityOverlay`), and the bots
 check it against every executed target ability (`CommandContracts`). Not previewed: what other effects would change
 (a buff before a hit), what a death during it sets off (an explosion, a population deficit ending, an aura

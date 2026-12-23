@@ -132,7 +132,8 @@ public class MapPreviews
     /// </summary>
     private Vector2Int CentreOf(PreviewAt preview)
     {
-        if (preview.Preview.FirstOrDefault() is SearchArea search && _game.Areas.IsLaidFromInitiator(search.Search))
+        if (preview.Preview.FirstOrDefault() is SearchArea search
+            && _game.Areas.IsLaidFromInitiator(search.Search, preview.Initiator.Player, preview.Initiator))
             return preview.Anchor.Position;
 
         var probe = _game.Map!.Grid.Size / 2;

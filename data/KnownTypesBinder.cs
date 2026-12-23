@@ -24,7 +24,7 @@ namespace LowAgeData
             typeof(SizeModification), typeof(StatCopyModification), typeof(StatModification), 
             
             // Shapes:
-            typeof(Circle), typeof(Custom), typeof(Line), typeof(Map), 
+            typeof(Circle), typeof(Custom), typeof(Line), typeof(Map), typeof(SideLines), 
 
             // Stats:
             typeof(AttackStat), typeof(CombatStat),

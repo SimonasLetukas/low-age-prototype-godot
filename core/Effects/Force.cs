@@ -22,6 +22,9 @@ public class Force : Effect, IClassFromBlueprint<Data.Force>
         Blueprint = blueprint;
     }
 
+    /// <summary>In a dry run, it plans the push and records where it would end.</summary>
+    public override bool ActsInDryRun => true;
+
     public override bool Execute()
     {
         if (IsValidated is false)
@@ -115,12 +118,17 @@ public class Force : Effect, IClassFromBlueprint<Data.Force>
             : start + length - 1 < fromStart ? -1 : 0;
     }
 
-    /// <summary>The footprint the force comes from, by its location in the chain.</summary>
+    /// <summary>
+    /// The footprint the force comes from, by its location in the chain: a point is its own tile, otherwise the tile
+    /// the chain was aimed at (<see cref="EffectChain.AimedTile"/>, e.g. away from where a search was aimed).
+    /// </summary>
     private (Vector2Int Position, Vector2Int Size)? FromFootprint()
     {
         var from = Blueprint.From;
         if (from.Equals(Location.Point))
-            return InitialTarget.OfType<Tile>().FirstOrDefault() is { } tile ? (tile.Position, Vector2Int.One) : null;
+            return (InitialTarget.OfType<Tile>().FirstOrDefault() ?? History.AimedTile) is { } tile
+                ? (tile.Position, Vector2Int.One)
+                : null;
 
         var entity = from switch
         {

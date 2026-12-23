@@ -26,6 +26,9 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
         Blueprint = blueprint;
     }
 
+    /// <summary>In a dry run, it runs its effects as it would (they decide what they do in one).</summary>
+    public override bool ActsInDryRun => true;
+
     public override bool Execute() => ExecuteOn(FoundTargets);
 
     /// <summary>
@@ -75,7 +78,7 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
     /// </summary>
     public (IReadOnlyCollection<Tile> Tiles, IList<Entity> Found) LookAround(Vector2Int centre, Vector2Int size)
     {
-        var targets = size.Equals(Vector2Int.One) && LineFromInitiator(centre) is { } line
+        var targets = LineFromInitiator(centre) is { } line
             ? GetTargetsAt(line)
             : GetTargetsAround(centre, size, IsometricRotation.BottomRight);
         return (_searchedTiles ?? [], Filter(targets).OfType<Entity>().ToList());
@@ -114,10 +117,18 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
             ? GetTargetsAt(line)
             : GetTargetsAround(initialTarget.Position, Vector2Int.One, IsometricRotation.BottomRight)).ToList();
 
-    /// <summary>The positions of its line laid from its initiator towards the point; none for other shapes.</summary>
+    /// <summary>
+    /// Whether it is laid from its initiator towards where it is aimed: a line searched at a tile (see
+    /// <see cref="ShapeExtensions.ToPositionsTowards"/>), so where it looks depends on where its initiator stands.
+    /// </summary>
+    public bool IsLaidFromInitiator => Blueprint.Shape is Line && Blueprint.Target.Equals(Location.Point)
+                                                              && InitiatorEntity is not null;
+
+    /// <summary>The positions of its line laid from its initiator towards the point; none when it isn't laid so.</summary>
     private List<Vector2Int>? LineFromInitiator(Vector2Int point)
-        => Blueprint.Shape is Line line && InitiatorEntity is { } initiator
-            ? line.ToPositionsTowards(initiator.PrimaryPosition, initiator.Size, point, Context.MapSize).ToList()
+        => IsLaidFromInitiator && Blueprint.Shape is Line line
+            ? line.ToPositionsTowards(InitiatorEntity!.PrimaryPosition, InitiatorEntity.Size, point, Context.MapSize)
+                .ToList()
             : null;
 
     protected override IList<ITarget> GetSourceTargets(Entity sourceEntity) => GetTargetsAround(sourceEntity).ToList();
