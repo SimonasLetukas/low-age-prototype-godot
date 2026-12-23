@@ -102,7 +102,8 @@ destination when the path drags the cargo off it first.
   cargo, a few thousand pairs for Pyre's movement. Without a follower nothing changes.
 - **The rule in one place:** the library also gives the follower's moves along a path (at each step: stays, or from
   which point to which), which the core uses when it applies a move, so the search and the game agree.
-- **Tests** (`PathfindingPipelineTests`, region "Followers", drawn as grids, with CSV blocks for the user's sheet):
+- **Tests** (a class of their own, `FollowerTests`, each test with its scenario drawn above it; not in the sheet, the
+  user, 2026-12-23):
   slack (the mover circles the follower, which stays); taut (a straight line, the follower a tile behind); a detour
   taken so the follower doesn't end on an ally (where the shortest path would leave it); not available when every path
   leaves it on an ally or a reservation; passing (the mover passes the follower but never stops on it); up an
@@ -247,7 +248,7 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    where its follower stood before being dragged off). A move never ends with the source on its follower
    (`Follower.MayEndAt`, decision 3), unless the leash is 0. The steps' costs come from the Dijkstra
    (`Dijkstra.GetStepsFrom`, which `Recalculate` uses too), so both searches cost the same. Tests:
-   `PathfindingPipelineTests`, region "11. Followers" (grids for the user's sheet); `GettersTests.GetStepsFrom_…`.
+   `FollowerTests`; `GettersTests.GetStepsFrom_…`.
 2. **Doodad levels, occupying doodads and the tether's following** (core, runner, engine plumbing). Designs 2 and 3 (the
    chain through created entities included), design 1's core part, point effects given an entity (design 5). Gameplay
    test blueprint: a hauler, a unit whose passive creates a cart on its tile at birth (an occupying doodad tethered to
