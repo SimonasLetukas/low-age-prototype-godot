@@ -42,4 +42,17 @@ public interface IEffectHost
     /// something stopped it.
     /// </summary>
     bool Push(Entity entity, LowAgeCommon.Vector2Int direction, int length);
+
+    /// <summary>
+    /// Where a push would take the entity, with the entities given as moved where they were moved to, and what it
+    /// would drag (see <see cref="Movement.PlanPush"/>); none when it stands on no tile.
+    /// </summary>
+    PushPlan? PlanPush(Entity entity, LowAgeCommon.Vector2Int direction, int length,
+        IReadOnlyCollection<MultipurposePathfinding.MovedEntity> moved);
+
+    /// <summary>
+    /// The collision searches of the doodads acting on the entity entering the tiles (see
+    /// <see cref="Collisions.ActingOnEntering"/>), each ready to run on it.
+    /// </summary>
+    IList<Search> CollisionsOnEntering(Entity entity, IReadOnlyCollection<Tile> tiles);
 }

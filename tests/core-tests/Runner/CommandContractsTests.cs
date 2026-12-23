@@ -169,6 +169,33 @@ public class CommandContractsTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void DamageUnlikeItsPreview_ShouldBeFound(bool isUnlike)
+    {
+        var session = Scenario([Archer]).WithMap("0...1").Start();
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var peer = session.Peer(A);
+        var archer = (Unit)Play.Own(peer, Archer);
+        var enemy = Play.EntityOf<Unit>(peer, B, Archer);
+        Play.UntilInAction(session, archer);
+        foreach (var each in session.Peers)
+            each.Game.AbilityExecution.Executing += (_, _) =>
+            {
+                if (isUnlike)
+                    Play.EntityOf<Unit>(each, B, Archer).Stats.Health!.Apply(Change.SubtractCurrent, 1);
+            };
+
+        peer.LocalPlayer.UseTarget((Target)archer.GetAbility(Pierce)!, null, enemy).IsValid.Should().BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, archer);
+
+        contracts.Checked.Should().ContainKey(CommandContracts.DamageAsPreviewed);
+        _found.Contains("Command: an ability's damage isn't what its preview said").Should().Be(isUnlike);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void ACreatedDoodadMissingOnAPeer_ShouldBeFound(bool isMissing)
     {
         var session = Scenario([Leader, Archer]).Start();

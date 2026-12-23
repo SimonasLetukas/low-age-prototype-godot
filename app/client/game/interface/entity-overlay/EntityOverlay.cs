@@ -17,29 +17,58 @@ public partial class EntityOverlay : Control
 		
 		_damageCalculationDisplay = GetNode<Text>("DamageCalculationDisplay");
 		_damageCalculationDisplay.SetFontSize(16);
+		_damageCalculationDisplay.Visible = false;
 
 		ClientState.Instance.EntityTargeted += OnEntityTargeted;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
+		ClientState.Instance.AbilityDamagePreviewed += OnAbilityDamagePreviewed;
 	}
 
 	public override void _ExitTree()
 	{
 		ClientState.Instance.EntityTargeted -= OnEntityTargeted;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
+		ClientState.Instance.AbilityDamagePreviewed -= OnAbilityDamagePreviewed;
 		
 		base._ExitTree();
 	}
 
-	private void SetDamage(int amount, bool isLethal)
+	private void SetDamage(int amount, bool isLethal) => SetDamage(_damageCalculationDisplay, amount, isLethal);
+
+	private static void SetDamage(Text display, int amount, bool isLethal)
 	{
-		_damageCalculationDisplay.Text = $"[center]-{amount}";
-		_damageCalculationDisplay.Modulate = isLethal ? Colors.Red : Colors.White;
+		display.Text = $"[center]-{amount}";
+		display.Modulate = isLethal ? Colors.Red : Colors.White;
 	}
 
-	private void SetPosition(EntityNode target)
+	private void SetPosition(EntityNode target) => GlobalPosition = AboveOf(target);
+
+	private Vector2 AboveOf(EntityNode target)
 	{
 		var targetPosition = target.GlobalPosition + target.GetTopCenterOffset();
-		GlobalPosition = GetCanvasTransform().AffineInverse() * target.GetCanvasTransform() * targetPosition;
+		return GetCanvasTransform().AffineInverse() * target.GetCanvasTransform() * targetPosition;
+	}
+
+	/// <summary>The labels of the damage the ability being aimed would do, one above each actor it would damage.</summary>
+	private readonly List<Control> _abilityDamage = [];
+
+	private void OnAbilityDamagePreviewed(IReadOnlyList<(EntityNode Entity, int Damage, bool IsLethal)> previews)
+	{
+		foreach (var label in _abilityDamage)
+			label.QueueFree();
+		_abilityDamage.Clear();
+
+		foreach (var (entity, damage, isLethal) in previews)
+		{
+			var holder = new Control { TopLevel = true, MouseFilter = MouseFilterEnum.Ignore };
+			AddChild(holder);
+			var display = (Text)_damageCalculationDisplay.Duplicate();
+			holder.AddChild(display);
+			SetDamage(display, damage, isLethal);
+			display.Visible = true;
+			holder.GlobalPosition = AboveOf(entity);
+			_abilityDamage.Add(holder);
+		}
 	}
 
 	private void OnEntityTargeted(EntityNode target, EntityNode source, AttackType attackType)
@@ -57,7 +86,7 @@ public partial class EntityOverlay : Control
 		var (damage, isLethal) = target.ReceiveAttack(source, attackType, true);
 		SetDamage(damage, isLethal);
 		SetPosition(target);
-		Visible = true;
+		_damageCalculationDisplay.Visible = true;
 	}
 	
 	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? entities)
@@ -65,7 +94,7 @@ public partial class EntityOverlay : Control
 		if (entities is not null && entities.Any(x => x.InstanceId.Equals(_targetInstanceId))) 
 			return;
 		
-		Visible = false;
+		_damageCalculationDisplay.Visible = false;
 		_targetInstanceId = Guid.Empty;
 		_sourceInstanceId = Guid.Empty;
 	}

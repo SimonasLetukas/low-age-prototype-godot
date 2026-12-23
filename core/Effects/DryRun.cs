@@ -1,0 +1,55 @@
+namespace LowAgeCore;
+
+/// <summary>
+/// What effect chains would do, run without changing anything (see <see cref="EffectChain.DryRun"/>): the damage each
+/// actor would take and where pushed entities would end, so later effects of the same run see them there. Only
+/// searches, damage and pushes act in a dry run (the doodads a push would enter run their collision searches); other
+/// effects do nothing.
+/// </summary>
+public sealed class DryRun
+{
+    private readonly Dictionary<Actor, int> _damage = new();
+    private readonly Dictionary<Guid, MultipurposePathfinding.MovedEntity> _moved = new();
+    private readonly Dictionary<InterceptDamage, int> _interceptionsLeft = new();
+
+    /// <summary>The damage each actor would take, and whether it would destroy it.</summary>
+    public IReadOnlyDictionary<Actor, (int Damage, bool IsLethal)> Damage => _damage
+        .ToDictionary(pair => pair.Key, pair => (pair.Value, IsDestroyed(pair.Key)));
+
+    /// <summary>The entities pushed so far, where they would stand.</summary>
+    public IReadOnlyCollection<MultipurposePathfinding.MovedEntity> Moved => _moved.Values;
+
+    /// <summary>Whether the damage so far would destroy the actor (it then takes nothing more and isn't pushed).</summary>
+    public bool IsDestroyed(Actor? actor) => actor is not null && _damage.TryGetValue(actor, out var damage)
+                                             && damage >= actor.Stats.GetCurrentVitals(false);
+
+    /// <summary>
+    /// The actor is about to be hit in the dry run: the interceptions of its behaviours are remembered (the simulated hits
+    /// use them up, so a later hit sees them used, as it would), to be given back when the dry run ends
+    /// (<see cref="Restore"/>).
+    /// </summary>
+    public void Hitting(Actor actor)
+    {
+        foreach (var interceptor in actor.Behaviours.OfType<InterceptDamage>())
+            _interceptionsLeft.TryAdd(interceptor, interceptor.InterceptionsLeft);
+    }
+
+    /// <summary>Gives back what the dry run used up: the actors' interceptions.</summary>
+    public void Restore()
+    {
+        foreach (var (interceptor, left) in _interceptionsLeft)
+            interceptor.RestoreInterceptionsLeft(left);
+        _interceptionsLeft.Clear();
+    }
+
+    /// <summary>The actor would take the damage (at most what it has left).</summary>
+    public void Damaged(Actor actor, int damage)
+    {
+        var total = _damage.GetValueOrDefault(actor) + damage;
+        _damage[actor] = (int)Math.Min(total, Math.Ceiling(actor.Stats.GetCurrentVitals(false)));
+    }
+
+    /// <summary>The entity would stand on the tile.</summary>
+    public void Move(Entity entity, Tile to) => _moved[entity.InstanceId] = new MultipurposePathfinding.MovedEntity(
+        entity.InstanceId, to.Position, entity.Size.X, to.IsHighGroundTile);
+}

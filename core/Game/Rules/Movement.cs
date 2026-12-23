@@ -226,6 +226,9 @@ public sealed class Movement
     private static MultipurposePathfinding.LowHighGroundConnector ConnectorOf(Entity entity) 
         => entity is Unit unit ? unit.Climbing : MultipurposePathfinding.LowHighGroundConnector.Default;
 
+    /// <summary>What the unit drags along when it moves (see <see cref="FollowerOf"/>), if anything.</summary>
+    public Entity? DraggedBy(Unit unit) => Dragged(unit) is var (entity, _) ? entity : null;
+
     private (Entity, MultipurposePathfinding.Follower)? Dragged(Unit unit) 
         => TetherTo(unit) is { } tether && tether.AsFollower(_world.RequiredMap.Grid) is { } follower
             ? (tether.Owner, follower)

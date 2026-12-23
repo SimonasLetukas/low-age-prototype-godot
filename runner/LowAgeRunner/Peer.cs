@@ -12,6 +12,9 @@ public sealed class Peer
     public RecordingHost Host { get; } = new();
     public int PendingCount => Game.Events.PendingCount;
 
+    /// <summary>Raised right before the peer applies an event.</summary>
+    public event Action<Peer, IGameEvent> EventApplying = delegate { };
+
     /// <summary>Raised right after the peer applied an event (with the number of events it applied so far).</summary>
     public event Action<Peer, IGameEvent, int> EventApplied = delegate { };
 
@@ -39,6 +42,7 @@ public sealed class Peer
         void Apply(IGameEvent gameEvent)
         {
             applied++;
+            EventApplying(this, gameEvent);
             Game.Apply(gameEvent, Host);
 
             if (gameEvent is MapCreatedEvent)

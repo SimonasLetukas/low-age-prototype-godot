@@ -38,6 +38,11 @@ public class EffectChain : IEffectHistory
     /// </summary>
     public IDictionary<EffectId, HashSet<Actor>>? DamagedByEffect { get; internal set; }
 
+    /// <summary>
+    /// The dry run this chain is part of, if any (see <see cref="LowAgeCore.DryRun"/>): chains continuing it are too.
+    /// </summary>
+    public DryRun? DryRun { get; set; }
+
     public EffectChain(EffectContext context, EffectId effectId, IList<ITarget> initialTargets,
         Player initiatorPlayer, Entity? initiatorEntity)
     {
@@ -55,6 +60,7 @@ public class EffectChain : IEffectHistory
         var effect = CreateEffect(effectId, initialTargets, initiatorPlayer, initiatorEntity);
 
         Chain = previousEffects.Chain.ToList();
+        DryRun = previousEffects.DryRun;
         Chain.Add(effect);
         effect.UpdateFoundTargets();
     }
@@ -62,7 +68,14 @@ public class EffectChain : IEffectHistory
     public ValidationResult ValidateLast() => Chain.LastOrDefault()?.Validate()
                                               ?? ValidationResult.Invalid("Validation failed.");
 
-    public void ExecuteLast() => Chain.LastOrDefault()?.Execute();
+    /// <summary>Executes the latest effect; in a dry run, only searches, damage and pushes.</summary>
+    public void ExecuteLast()
+    {
+        if (DryRun is not null && Last is not (Search or Damage or Force))
+            return;
+
+        Chain.LastOrDefault()?.Execute();
+    }
 
     Player IEffectHistory.LastInitiatorPlayer => Last.InitiatorPlayer;
     IList<ITarget> IEffectHistory.LastFoundTargets => Last.FoundTargets;

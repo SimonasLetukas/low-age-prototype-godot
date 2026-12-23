@@ -1,7 +1,7 @@
 # Plan: Big Bad Bull's Unleash the Rage (`AbilityId.BigBadBull.UnleashTheRage`): pushing units
 
-Status: **decided (the user, 2026-12-23: decisions 3, 4, 7, 8 and 9; the others as proposed); steps 1 (#174) and 2 in
-review, built on the Phantom Menace PRs (#171, #172); next is step 3.**
+Status: **decided (the user, 2026-12-23: decisions 3, 4, 7, 8 and 9; the others as proposed); steps 1 (#174), 2 (#175)
+and 3 in review, built on the Phantom Menace PRs (#171, #172); next is step 4.**
 
 ## Goal
 
@@ -269,6 +269,24 @@ Considered and not chosen:
    does, actor by actor, lethal included; an existing damaging target ability (the gameplay test blueprint's) the same.
    `CommandContracts`: previewed equals done, in every bot game. The labels seen in the game (`/look-at-the-game`).
    *Verify:* pure .NET tests, bot report.
+   *Done:* `Target.PreviewDamage(tile, entity)` runs the effect chains as a `DryRun` (`EffectChain.DryRun`, inherited
+   by the chains it continues; `EffectChain.ExecuteLast` runs only searches, damage and pushes in one): `Damage` records
+   the simulated damage (`DryRun.Damaged`, capped at what is left; a destroyed actor takes nothing more and isn't pushed),
+   `Force` plans the push (`IEffectHost.PlanPush`, with `DryRun.Moved`) and runs the collision searches of the doodads
+   it would enter (`IEffectHost.CollisionsOnEntering`, one damage record per doodad over the push, the dragged entity's
+   too) and its collision effects. Found on the way: a simulated hit uses up damage interceptions (only attack previews
+   gave them back), so the dry run remembers and restores them (`DryRun.Hitting`, `Restore`): a preview never changes
+   the game, and a second hit is previewed with the interception used. Every push scenario (H20 to H23) now checks that
+   each actor loses what the preview said, on every peer; H24: Pierce and Drain (lethal or not), the quake on the hauler
+   and its cart (once), interceptions used in turn and given back. `CommandContracts`: an executed target ability does
+   the damage its preview said, previewed right before its effects (`AbilityExecution.Executing`, after a planned
+   action's start: the first bot run found the start of a planned action destroying its actor inside the same event,
+   which the preview rightly leaves out), on every peer; 942 executions checked in the first run. Engine: while aiming a
+   target ability at a tile within its area (or at the hovered entity), each actor the local player sees shows "-N"
+   above it, red when lethal (`ClientState.AbilityDamagePreviewed`, raised by `ClientMap.UpdateAimedDamage` each time
+   the tile, the hovered entity or the game changes, drawn by `EntityOverlay`, which now hides only its attack label);
+   while aiming an ability the attack preview no longer shows over the hovered entity. Seen in the game
+   (`/look-at-the-game`, with throwaway data giving a Roach its spit at any range).
 4. **Unleash the Rage on the Bull, playable** (data, visual data, smoke save). Design 5: the target area, the search,
    the description, the ability on the Bull, the Bull among the starting units, the area preview; `data.json` and
    `visual.json` regenerated. The push and its previews seen in the game (`/look-at-the-game`). Smoke save

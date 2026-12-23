@@ -9,6 +9,7 @@ namespace LowAgeCore;
 /// overlap), <see cref="Data.Force.Amount"/> steps, as a move spending nothing (see <see cref="Movement.Push"/>). An
 /// entity something stopped (anything it couldn't stand on, its follower or its leash) gets the collision effects
 /// once, after the steps it took, each damage effect hurting each actor once within the search that runs this effect.
+/// In a dry run (<see cref="EffectChain.DryRun"/>) it plans the push instead and records where it would end.
 /// </summary>
 public class Force : Effect, IClassFromBlueprint<Data.Force>
 {
@@ -26,16 +27,72 @@ public class Force : Effect, IClassFromBlueprint<Data.Force>
         if (IsValidated is false)
             return false;
 
+        var dryRun = History.DryRun;
         foreach (var entity in FoundTargets.OfType<Entity>().ToList())
         {
-            if (CanBePushed(entity) is false || DirectionOf(entity) is not { } direction)
+            if (CanBePushed(entity) is false || dryRun?.IsDestroyed(entity.TakesDamageAs) is true
+                || DirectionOf(entity) is not { } direction)
                 continue;
 
-            if (Context.Host.Push(entity, direction, Blueprint.Amount) && entity.Lifecycle.IsBeingDestroyed is false)
+            var stopped = dryRun is null
+                ? Context.Host.Push(entity, direction, Blueprint.Amount) && entity.Lifecycle.IsBeingDestroyed is false
+                : PushInDryRun(entity, direction, dryRun);
+            if (stopped)
                 RunCollisionEffects(entity);
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// The push as it would go (<see cref="IEffectHost.PlanPush"/>), with what the dry run moved so far: the entity and
+    /// what it drags are recorded where they would end, and the doodads they would enter run on them; whether something
+    /// would stop it (not when the dry run destroyed it on its way).
+    /// </summary>
+    private bool PushInDryRun(Entity entity, Vector2Int direction, DryRun dryRun)
+    {
+        if (Context.Host.PlanPush(entity, direction, Blueprint.Amount, dryRun.Moved) is not { } plan)
+            return false;
+
+        var path = plan.Path;
+        var damagedByDoodad = new Dictionary<Guid, Dictionary<EffectId, HashSet<Actor>>>();
+        if (path.Moved)
+        {
+            var tiles = path.Points.Select(Context.Tiles.GetTile).OfType<Tile>().ToList();
+            dryRun.Move(entity, tiles[^1]);
+            Enter(entity, tiles.Skip(1), dryRun, damagedByDoodad);
+            if (plan.Dragged is { } dragged && path.FollowerPoints.Count == path.Points.Count)
+            {
+                var draggedTiles = path.FollowerPoints.Select(Context.Tiles.GetTile).OfType<Tile>().ToList();
+                if (draggedTiles[^1].Equals(draggedTiles[0]) is false)
+                {
+                    dryRun.Move(dragged, draggedTiles[^1]);
+                    Enter(dragged, draggedTiles.Skip(1), dryRun, damagedByDoodad);
+                }
+            }
+        }
+
+        return path.Stopped && dryRun.IsDestroyed(entity.TakesDamageAs) is false;
+    }
+
+    /// <summary>
+    /// The doodads acting on the entity entering the tiles (by its footprint) run on it in the dry run, each of their
+    /// damage effects hurting each actor once over the push (as in a move, see <see cref="Collisions"/>).
+    /// </summary>
+    private void Enter(Entity entity, IEnumerable<Tile> steps, DryRun dryRun,
+        Dictionary<Guid, Dictionary<EffectId, HashSet<Actor>>> damagedByDoodad)
+    {
+        var footprints = steps.SelectMany(tile => Context.Tiles.GetFootprint(tile, entity.Size)).Distinct().ToList();
+        foreach (var search in Context.Host.CollisionsOnEntering(entity, footprints))
+        {
+            search.Chain.DryRun = dryRun;
+            if (search.Validate().IsValid is false || search.InitiatorEntity is not { } doodad)
+                continue;
+
+            if (damagedByDoodad.TryGetValue(doodad.InstanceId, out var damaged) is false)
+                damagedByDoodad[doodad.InstanceId] = damaged = new Dictionary<EffectId, HashSet<Actor>>();
+            search.ExecuteOn([entity], damaged);
+        }
     }
 
     /// <summary>Units are pushed, and what stands for a unit; nothing being destroyed.</summary>

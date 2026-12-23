@@ -30,6 +30,14 @@ public partial class ClientState : Node
     public void RaiseEntityTargeted(EntityNode target, EntityNode source, AttackType attackType) 
         => EntityTargeted(target, source, attackType);
 
+    /// <summary>
+    /// The damage the target ability being aimed would do to each actor the local player sees (none: no preview).
+    /// </summary>
+    public event Action<IReadOnlyList<(EntityNode Entity, int Damage, bool IsLethal)>> AbilityDamagePreviewed 
+        = delegate { };
+    public void RaiseAbilityDamagePreviewed(IReadOnlyList<(EntityNode Entity, int Damage, bool IsLethal)> previews) 
+        => AbilityDamagePreviewed(previews);
+
     public event Action<EntityNode, int> EntityZIndexUpdated = delegate { };
     public void RaiseEntityZIndexUpdated(EntityNode entity, int zIndex) => EntityZIndexUpdated(entity, zIndex);
 

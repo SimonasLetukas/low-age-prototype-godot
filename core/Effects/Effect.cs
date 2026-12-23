@@ -18,6 +18,9 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
 
     protected IList<ITarget> InitialTarget { get; }
     protected EffectChain History { get; }
+
+    /// <summary>The chain this effect is the latest of.</summary>
+    internal EffectChain Chain => History;
     protected bool IsValidated { get; private set; }
     protected EffectContext Context => History.Context;
 

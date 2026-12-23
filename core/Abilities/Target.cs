@@ -181,6 +181,35 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
     private TargetFocus? _executing;
 
     /// <summary>
+    /// The damage the ability would do aimed at the targets, as it is now: its effects run as a dry run (see
+    /// <see cref="DryRun"/>), on the same targets and in the same order as when it executes, changing nothing. For each
+    /// actor it would damage: how much, and whether that would destroy it.
+    /// </summary>
+    public IReadOnlyDictionary<Actor, (int Damage, bool IsLethal)> PreviewDamage(Tile? tile, Entity? entity)
+    {
+        var dryRun = new DryRun();
+        var effects = GetEffects(tile, entity).ToList();
+        foreach (var effect in effects)
+            effect.DryRun = dryRun;
+
+        if (AbilityValidator.With([new AbilityValidator.EffectsValidatorsPass { Effects = effects }]).Validate()
+                .IsValid is false)
+            return new Dictionary<Actor, (int, bool)>();
+
+        try
+        {
+            foreach (var effect in effects)
+                effect.ExecuteLast();
+        }
+        finally
+        {
+            dryRun.Restore();
+        }
+
+        return dryRun.Damage;
+    }
+
+    /// <summary>
     /// The effect chains of the ability on its targets (the tile first, then the entity).
     /// </summary>
     public IEnumerable<EffectChain> GetEffects(Tile? tile, Entity? entity)

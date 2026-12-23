@@ -125,6 +125,14 @@ move spending nothing (`Movement.Push`; the pathfinding's `GetPushPath` decides 
 collision effects, each damage effect hurting each actor once within the search running it. A `Line` searched at a
 tile is laid from the initiator towards it, along the side the tile is beyond (`ShapeExtensions.ToPositionsTowards`).
 
+**Damage preview of an aimed ability** (`Target.PreviewDamage`, decided): its effect chains run as a dry run
+(`DryRun`, `EffectChain.DryRun`) on the same targets in the same order as the execution, changing nothing: damage is
+simulated through the damage pipeline (interceptions used in turn and given back after), pushes are planned with what the
+run moved so far, the doodads a push enters run their collision searches, and other effect types do nothing. So the
+preview is the execution's own code; the client shows it over each actor while aiming (`EntityOverlay`), and the bots
+check it against every executed target ability (`CommandContracts`). Not previewed: what other effects would change
+(a buff before a hit), effects of deaths during it.
+
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
 `Validate()` (blueprint `Validators` via `ValidationHandler`) → `Execute()`.

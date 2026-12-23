@@ -168,11 +168,11 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			}
 		}
 
-		if (_selectionOverlay is SelectionOverlay.Attack or SelectionOverlay.Target)
-		{
-			var hoveredEntity = UpdateHoveredEntity(mousePosition);
-			UpdateTargetedEntity(hoveredEntity, Entities.SelectedEntity);
-		}
+		if (_selectionOverlay is SelectionOverlay.Attack)
+			UpdateTargetedEntity(UpdateHoveredEntity(mousePosition), Entities.SelectedEntity);
+
+		if (_selectionOverlay is SelectionOverlay.Target)
+			UpdateAimedDamage(UpdateHoveredEntity(mousePosition));
 
 		if (_selectionOverlay is SelectionOverlay.Placement)
 		{
@@ -309,6 +309,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	public void HandleDeselecting()
 	{
 		_previews.ClearAim();
+		ClearAimedDamage();
 		_tileMap.Elevatable.ClearAvailableTiles(false);
 		_tileMap.Elevatable.ClearTargetTiles(false);
 		_tileMap.Elevatable.ClearPath();
@@ -519,6 +520,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	private void ExecuteCancellation()
 	{
 		_previews.ClearAim();
+		ClearAimedDamage();
 		Pathfinding.ClearCache();
 		_tileMap.Elevatable.ClearCache();
 		_tileMap.Elevatable.ClearTargetTiles(false);
@@ -944,13 +946,69 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	internal void OnInterfaceAbilityDeselected() => ExecuteCancellation();
 
-	/// <summary>The preview of the target ability being aimed, around the focused tile.</summary>
+	/// <summary>
+	/// The previews of the target ability being aimed, around the focused tile: its areas, and the damage it would do
+	/// there (to the hovered entity for an ability aimed at entities), within its target area.
+	/// </summary>
 	private void UpdateAimedPreview()
 	{
 		if (_selectionOverlay is SelectionOverlay.Target && _selectedAbility is TargetNode target
 		    && _focusedTile.IsWithinTheMap && _focusedTile.CurrentTile is { } tile)
 			_previews.Aim((Core.Target)target.Ability, tile.Tile);
 		else
+		{
 			_previews.ClearAim();
+			UpdateAimedDamage(null);
+		}
+	}
+
+	private void ClearAimedDamage()
+	{
+		if (_aimedDamageFor is null)
+			return;
+
+		_aimedDamageFor = null;
+		ClientState.Instance.RaiseAbilityDamagePreviewed([]);
+	}
+
+	/// <summary>What the damage preview was last shown for (none: nothing is shown).</summary>
+	private (object Ability, Core.Tile? Tile, EntityNode? Entity, int Events)? _aimedDamageFor;
+
+	/// <summary>
+	/// The damage the target ability being aimed would do, at the focused tile or to the hovered entity (within its target
+	/// area), shown anew when one of them or the game changed.
+	/// </summary>
+	private void UpdateAimedDamage(EntityNode? hovered)
+	{
+		if (_selectionOverlay is not SelectionOverlay.Target || _selectedAbility is not TargetNode target
+		    || _focusedTile.IsWithinTheMap is false || _focusedTile.CurrentTile is not { } tile)
+		{
+			ClearAimedDamage();
+			return;
+		}
+
+		var ability = (Core.Target)target.Ability;
+		var key = ((object)ability, ability.TargetsTiles ? tile.Tile : null, ability.TargetsTiles ? null : hovered,
+			Game.Events.Events.Count);
+		if (_aimedDamageFor.Equals(key))
+			return;
+
+		_aimedDamageFor = key;
+		ClientState.Instance.RaiseAbilityDamagePreviewed(DamagePreviewOf(ability, tile.Tile, hovered?.Entity));
+	}
+
+	private List<(EntityNode Entity, int Damage, bool IsLethal)> DamagePreviewOf(Core.Target ability, Core.Tile tile,
+		Core.Entity? hovered)
+	{
+		var entity = ability.TargetsTiles ? null : hovered;
+		var aimedAt = ability.TargetsTiles ? [tile.Position] : entity?.OccupyingPositions ?? [];
+		var area = ability.WholeMapIsTargeted ? null : ability.GetTargetPositions().ToHashSet();
+		if (aimedAt.Count == 0 || (area is not null && aimedAt.Any(area.Contains) is false))
+			return [];
+
+		return ability.PreviewDamage(ability.TargetsTiles ? tile : null, entity)
+			.Select(pair => (Entity: pair.Key.ToNode(), pair.Value.Damage, pair.Value.IsLethal))
+			.Where(preview => preview.Entity.IsRevealed())
+			.ToList();
 	}
 }

@@ -1079,6 +1079,78 @@ public class AbilityScenarios
         }
     }
 
+    [Theory]
+    [InlineData(10)]
+    [InlineData(1)]
+    public void H24_TheDamagePreviewOfAnAimedAbility_ShouldBeWhatItDoes(int targetHealth)
+    {
+        var session = Scenario([Archer]).WithMap("0...1").Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var target = Play.EntityOf<Unit>(peerA, B, Archer);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, B, Archer).Stats.Health!.Apply(Change.SetCurrent, targetHealth);
+
+        Play.UntilInAction(session, archer);
+        ((Target)archer.GetAbility(Pierce)!).PreviewDamage(null, target)[target].IsLethal.Should().Be(targetHealth == 1);
+        UseAsPreviewed(session, archer, Pierce, null, target);
+        if (targetHealth == 1)
+            return;
+
+        Play.UntilInAction(session, archer);
+        UseAsPreviewed(session, archer, Drain, null, target);
+    }
+
+    [Fact]
+    public void H24_TheQuakesDamagePreview_ShouldCountTheHaulerOnce_ThroughItAndItsCart()
+    {
+        var session = Scenario([Hauler], [Brute]).WithMap("""
+            00..11
+            00..11
+            00..11
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        var cartTile = peerA.Game.Map!.Grid.GetTileOf(CartOf(peerA))!;
+        var awayFromTheCart = peerA.Game.Movement.GetMoveTargets(hauler).First(point =>
+            Math.Max(Math.Abs(point.Position.X - cartTile.Position.X), Math.Abs(point.Position.Y - cartTile.Position.Y)) == 1);
+        peerA.LocalPlayer.RequestMove(hauler, awayFromTheCart).IsValid.Should().BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, hauler);
+
+        var brute = Play.EntityOf<Unit>(peerB, B, Brute);
+        Play.UntilInAction(session, brute);
+        var tile = peerB.Game.Map!.Grid.GetTileOf(CartOf(peerB))!;
+        ((Target)brute.GetAbility(Quake)!).PreviewDamage(tile, null)[Play.EntityOf<Unit>(peerB, A, Hauler)].Damage
+            .Should().Be(3, "3 pure, once");
+        UseAsPreviewed(session, brute, Quake, tile, null);
+    }
+
+    [Fact]
+    public void H24_TheDamagePreview_ShouldUseInterceptionsInTurn_AndGiveThemBack()
+    {
+        var session = Scenario([Brute]).WithMap("""
+            0011
+            0011
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        peerA.LocalPlayer.UseInstant((Instant)Play.Own(peerA, Brute).GetAbility(Brace)!).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+        var barger = Play.EntityOf<Unit>(peerB, B, Brute);
+        Play.UntilInAction(session, barger);
+        var target = Play.EntityOf<Unit>(peerB, A, Brute);
+        var ward = target.Behaviours.OfType<LowAgeCore.InterceptDamage>().Single();
+        var tile = peerB.Game.Map!.Grid.GetHighestTile(new Vector2Int(1, 0))!;
+
+        ((Target)barger.GetAbility(Barge)!).PreviewDamage(tile, null)[target].Damage.Should()
+            .Be(2, "each hit intercepted down to 1: the barge's, then the crash's at the map's edge");
+        ward.InterceptionsLeft.Should().Be(2, "the preview gave them back");
+        UseAsPreviewed(session, barger, Barge, tile, null);
+    }
+
     /// <summary>The hauler (faction A) steps from tile to tile, in its action; it returns the hauler.</summary>
     private static Unit Steps(Session session, params (int X, int Y)[] tiles)
     {
@@ -1108,14 +1180,39 @@ public class AbilityScenarios
         UseAt(session, ram, Shove, at);
     }
 
-    /// <summary>The user aims the ability at the tile and ends its action (the ability executes then).</summary>
+    /// <summary>
+    /// The user aims the ability at the tile and ends its action (the ability executes then); every actor loses what the
+    /// damage preview said before (decision 9 of the Unleash the Rage plan), on every peer.
+    /// </summary>
     private static void UseAt(Session session, Unit user, AbilityId ability, Vector2Int at)
+        => UseAsPreviewed(session, user, ability, session.Peer(user.Player).Game.Map!.Grid.GetHighestTile(at)!, null);
+
+    /// <summary>As <see cref="UseAt"/>, aimed at a tile or an entity.</summary>
+    private static void UseAsPreviewed(Session session, Unit user, AbilityId ability, LowAgeCore.Tile? tile,
+        LowAgeCore.Entity? entity)
     {
         var peer = session.Peer(user.Player);
-        peer.LocalPlayer.UseTarget((Target)user.GetAbility(ability)!, peer.Game.Map!.Grid.GetHighestTile(at)!, null)
-            .Message.Should().BeNullOrEmpty();
+        var target = (Target)user.GetAbility(ability)!;
+        var preview = target.PreviewDamage(tile, entity)
+            .ToDictionary(pair => pair.Key.InstanceId, pair => pair.Value);
+        var vitalsBefore = peer.Game.Entities.All.OfType<Actor>()
+            .ToDictionary(actor => actor.InstanceId, actor => (int)actor.Stats.GetCurrentVitals(false));
+
+        peer.LocalPlayer.UseTarget(target, tile, entity).Message.Should().BeNullOrEmpty();
         session.Run();
         Play.EndTurnOf(session, user);
+
+        foreach (var each in session.Peers)
+        {
+            foreach (var (id, before) in vitalsBefore)
+            {
+                var actor = each.Game.Entities.GetById(id) as Actor;
+                var lost = before - (actor is null ? 0 : (int)actor.Stats.GetCurrentVitals(false));
+                var (damage, isLethal) = preview.GetValueOrDefault(id);
+                lost.Should().Be(damage, $"the preview said {damage} for {id}");
+                (actor is null).Should().Be(isLethal, $"the preview said {(isLethal ? "" : "not ")}lethal for {id}");
+            }
+        }
     }
 
     private static IEnumerable<Unit> FightersOf(Peer peer, Player player) => peer.Game.Entities.All.OfType<Unit>()

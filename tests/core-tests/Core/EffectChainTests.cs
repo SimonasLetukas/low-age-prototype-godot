@@ -48,6 +48,12 @@ public class EffectChainTests
             Log.Add($"push {direction} {length}");
             return false;
         }
+
+        public LowAgeCore.PushPlan? PlanPush(LowAgeCore.Entity entity, LowAgeCommon.Vector2Int direction, int length,
+            IReadOnlyCollection<MultipurposePathfinding.MovedEntity> moved) => null;
+
+        public IList<LowAgeCore.Search> CollisionsOnEntering(LowAgeCore.Entity entity,
+            IReadOnlyCollection<LowAgeCore.Tile> tiles) => [];
     }
 
     private static readonly EffectId Hit = new("test-hit");
