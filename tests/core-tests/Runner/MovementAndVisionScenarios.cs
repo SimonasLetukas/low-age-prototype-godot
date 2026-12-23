@@ -668,6 +668,43 @@ public class MovementAndVisionScenarios
     private static Doodad CartOf(Peer peer, Player owner) => peer.Game.Entities.All.OfType<Doodad>()
         .Single(doodad => doodad.Blueprint.Id.Equals(Cart) && doodad.Player.Equals(owner));
 
+    [Fact]
+    public void F17_AUnitHitchedToAnother_ShouldBeDraggedAlong_SpendingNothing()
+    {
+        var session = Scenario([Drover, Fighter]).WithMap(HaulerMap).Start();
+        var peerA = session.Peer(A);
+        var drover = Play.EntityOf<Unit>(peerA, A, Drover);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var start = drover.PrimaryPosition;
+        if (fighter.PrimaryPosition.Equals(start + new Vector2Int(-1, 0)) is false)
+        {
+            Play.UntilInAction(session, fighter);
+            Move(session, fighter, start + new Vector2Int(-1, 0)).IsValid.Should().BeTrue("the fighter waits beside it");
+            Play.PlayActionPhase(session);
+        }
+
+        peerA.LocalPlayer.UseTarget((LowAgeCore.Target)drover.GetAbility(Hitch)!, null, fighter).IsValid.Should()
+            .BeTrue();
+        Play.UntilInAction(session, drover);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Fighter).Behaviours.OfType<Tether>().Single().Source.Should()
+                .Be(Play.EntityOf<Unit>(peer, A, Drover), "the drover started the chain that hitched it");
+        var movement = fighter.Movement.CurrentAmount;
+
+        Move(session, drover, start + new Vector2Int(3, 0)).IsValid.Should().BeTrue();
+
+        foreach (var peer in session.Peers)
+        {
+            var dragged = Play.EntityOf<Unit>(peer, A, Fighter);
+            dragged.PrimaryPosition.Should().Be(start + new Vector2Int(2, 0), "dragged after the drover, a tile behind");
+            dragged.Movement.CurrentAmount.Should().Be(movement, "being dragged spends none of its own movement");
+            peer.Game.Map!.Grid.GetTile(dragged.PrimaryPosition, false)!.GetOccupants().Should().Equal(dragged);
+            LowAgeRunner.BotChecks.Check(peer.Game).Where(finding => finding.Kind.StartsWith("Occupation")
+                                                                     || finding.Kind.StartsWith("Position"))
+                .Should().BeEmpty("it occupies only the tile it was dragged to");
+        }
+    }
+
     private static LowAgeCore.ValidationResult Move(Session session, Unit unit, Vector2Int to)
     {
         var peer = session.Peer(unit.Player);

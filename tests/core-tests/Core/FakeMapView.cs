@@ -10,7 +10,7 @@ public class FakeMapView : IMapView
     public void ShowVision(Player player, IList<LowAgeCore.Tile> revealed) => Log.Add("vision");
     public void HideOccupation(LowAgeCore.Entity entity, IList<LowAgeCore.Tile> left) => Log.Add($"left {left.Count}");
     public void ShowMove(LowAgeCore.Unit unit, IList<LowAgeCore.Tile> path) => Log.Add($"moved {path.Count}");
-    public void ShowDragged(LowAgeCore.Doodad doodad, IList<LowAgeCore.Tile> path) => Log.Add($"dragged {path.Count}");
+    public void ShowDragged(LowAgeCore.Entity entity, IList<LowAgeCore.Tile> path) => Log.Add($"dragged {path.Count}");
     public void ShowTeleport(LowAgeCore.Unit unit, LowAgeCore.Tile from, LowAgeCore.Tile to) => Log.Add("teleported");
     public void ShowReservation(LowAgeCore.Reservation reservation) => Log.Add("reserved");
     public void HideReservation(LowAgeCore.Reservation reservation) => Log.Add("released");

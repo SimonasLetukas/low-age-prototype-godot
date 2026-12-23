@@ -56,6 +56,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Scout = new("test-scout");
     public static readonly UnitId Hauler = new("test-hauler");
     public static readonly UnitId Ox = new("test-ox");
+    public static readonly UnitId Drover = new("test-drover");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -102,6 +103,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Spill = new("test-spill");
     public static readonly AbilityId Haul = new("test-haul");
     public static readonly AbilityId Yoke = new("test-yoke");
+    public static readonly AbilityId Hitch = new("test-hitch");
     public static readonly AbilityId HallBuilding = new("test-hall-building");
     public static readonly AbilityId TowerBuilding = new("test-tower-building");
     public static readonly AbilityId MineBuilding = new("test-mine-building");
@@ -139,6 +141,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId PuddleSettling = new("test-puddle-settling");
     public static readonly BehaviourId PuddleSettled = new("test-puddle-settled");
     public static readonly BehaviourId CartTether = new("test-cart-tether");
+    public static readonly BehaviourId Hitched = new("test-hitched");
     public static readonly BehaviourId CartFate = new("test-cart-fate");
     public static readonly BehaviourId CartTrail = new("test-cart-trail");
     public static readonly BehaviourId EmberFading = new("test-ember-fading");
@@ -188,6 +191,9 @@ public static class GameplayTestBlueprint
             new CombatStat(3, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Shove", 1, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Haul]),
+        // Hitches an adjacent unit of its own to itself, which it then drags along (a tethered unit, like Parasite's grasp)
+        TestBlueprints.Unit(Drover.ToString(), health: 10, movement: 5, initiative: 5, vision: 5, meleeAttack: 1,
+            abilities: [InProduction, Hitch]),
         // The hauler's 2×2 kind: born under a wagon of its size, which it drags along (a larger follower)
         new Data.Unit(Ox, "Ox", "",
         [
@@ -308,6 +314,7 @@ public static class GameplayTestBlueprint
         new Data.Passive(Stash, "Stash", "", onBirthEffects: [new EffectId("test-stash-apply")]),
         new Data.Passive(Haul, "Haul", "", onBirthEffects: [new EffectId("test-cart-create")]),
         new Data.Passive(Yoke, "Yoke", "", onBirthEffects: [new EffectId("test-wagon-create")]),
+        new Data.Target(Hitch, TurnPhase.Planning, "Hitch", "", new Circle(1, 0), [new EffectId("test-hitch-apply")]),
         new Data.Passive(Bastion, "Bastion", "", onBirthEffects: [new EffectId("test-core-apply")]),
         new Data.Passive(Heights, "Heights", "",
             onBirthEffects: [new EffectId("test-heights-apply"), new EffectId("test-path-apply")]),
@@ -414,6 +421,8 @@ public static class GameplayTestBlueprint
         new Data.Destroy(new EffectId("test-puddle-dry"), target: Location.Self),
         // On the initiator by default: the cart is created on the hauler's tile
         new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether, CartFate, CartTrail]),
+        new Data.ApplyBehaviour(new EffectId("test-hitch-apply"), [Hitched], target: Location.Entity,
+            filters: [new SpecificFlag(FilterFlag.Player), new SpecificFlag(FilterFlag.Unit)]),
         // Around the ox's centre: the wagon covers the ox
         new Data.CreateEntity(new EffectId("test-wagon-create"), Wagon, [CartTether, CartFate, CartTrail]),
         new Data.CreateEntity(new EffectId("test-ember-create"), Ember, [EmberFading], target: Location.Point),
@@ -540,6 +549,8 @@ public static class GameplayTestBlueprint
         // The cart follows the one whose passive created it (the chain's origin), on a leash of 1
         new Data.Tether(CartTether, "Hitched", "", source: Location.Origin, extendsSelection: true, sharedDamage: true,
             maximumLeashRange: 1),
+        // The hitched unit follows the drover who hitched it (the chain's origin), on a leash of 1, still its own actor
+        new Data.Tether(Hitched, "Hitched to a drover", "", source: Location.Origin, maximumLeashRange: 1),
         // The cart goes with the hauler: from the cart's point of view, the hauler (who created it) is its source
         new Data.Buff(CartFate, "Hitched for good", "", endsAt: EndsAt.Death, canStack: false,
             triggers: [new Trigger(Event.SourceIsDestroyed)], conditionalEffects: [new EffectId("test-cart-destroy")]),
