@@ -1,7 +1,7 @@
 # Plan: Pyre's Wall of Flames (`AbilityId.Pyre.WallOfFlames`): the cargo and its flames
 
-Status: **decided (the user, 2026-12-22); step 1 done (#162), steps 2 (#163), 3 (#164), 4 (#165) and 5 in review;
-next is step 6.**
+Status: **decided (the user, 2026-12-22); step 1 done (#162), steps 2 (#163), 3 (#164), 4 (#165), 5 (#166) and 6 in
+review; next is step 7.**
 
 ## Goal
 
@@ -242,9 +242,16 @@ Pyre goes, and where the cargo stops follows from it).
 
 Another leash length (0 included), another source location, another tether extending selection or sharing damage,
 another trail effect on `EntityLeftTile` (a unit's too), other flame damage, durations, filters, height or collision
-flags, another doodad occupying space (the Omen's rendition gets it for free), the passive on another unit, and every
-look (visual data). Not implemented, with no content in play needing it: tethered units,
-`CalculatedForSourcePathfinding: false`, attackable doodads with health of their own (buffs, `StatsCopiedFromSource`).
+flags, another doodad occupying space (the Omen's rendition gets it for free), the passive on another unit, a larger
+cargo or source (it is created over its source, follows by its footprint, collides and leaves its trail by every tile
+of it: scenario I17), and every look (visual data). Audited for hard-coded content at the user's request (2026-12-23):
+no code names content or uses its numbers; the audit found and fixed size assumptions (what is dragged collided and
+left its trail by its primary tile only, a doodad created on an entity went on its corner, the view waited for the
+mover's primary tile) and a move in parts skipping a doodad's non-damage effects on an entity whose actor was already
+hit. Not implemented, with no content in play needing it: tethered units (Parasite's grasp is commented out),
+`CalculatedForSourcePathfinding: false` (nothing is dragged then), more than one follower per source (the first by
+instance id), damage shared between two healths, attackable doodads with health of their own (buffs,
+`StatsCopiedFromSource`).
 
 ## Steps (one PR each)
 
@@ -365,6 +372,27 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    *Verify in game:* on both clients, flames fading in behind the cargo, burning in their loop, and fading out at
    Pyre's next action, on low and high ground; the tether following Pyre and its cargo as they mirror and turn; once at
    each animation speed setting.
+   *Done:* the flames' look, `pyre flames indexed 1x1.png`: three 16×16 frames cut along `fire 1` #3, straightened onto
+   the tile, shrunk to 11×11 and reduced to the 130% palette's fire colours. They are drawn smaller and see-through at
+   the user's request (2026-12-23; `Opacity` 0.45), fading in over 1 step and out over 2. Sprites gained frames
+   (`SpriteSheet`, `FrameLoop`), `Opacity` and `Fade` transitions (a disappearing one plays on after its entity). An
+   entity appearing where moving views have yet to pass appears once the last leaves its tile, so flames show behind
+   the cargo, not under it or ahead of it with Pyre. Doodads that don't occupy space lie on the ground: static (drawn
+   below whoever stands there) and outlined only when highlighted, since a column of outlined flames read as a mess.
+   The tether is a generated line (`Link` on the tether's visual, `TetherNode`), #909aa5 from the cargo's hook (8, 6)
+   to the hauler's hand (8, 10), sagging 1; Pyre turns away from its cargo and the cargo towards Pyre while neither
+   moves. Seen in the game by screenshots, also with Pyre taking its cargo up onto the Citadel and back down (a save
+   scripted on the real content): the flame left on the Citadel's top stands raised there, and in the flattened view
+   drops with the high ground onto its tile. Next to each other the two sprites overlap, so the line is only 3–6 pixels
+   long and mostly hidden. Whether to keep it, draw it otherwise (the `tether_part` sprite) or drop it is the user's
+   call after trying it. The buffs and the tether keep the ability's icon (the user, 2026-12-23).
+   Fixed after the user's check in game (2026-12-23): hovering Pyre at its start (its cargo on its tile) or its cargo
+   showed no reach (the tile's last entity was the cargo); flames on low ground inside the Citadel's footprint were
+   drawn over it (a point compared with a structure's line is a toss-up inside the footprint: now what lies on the
+   ground is below whatever stands over its tile, and a doodad on high ground above what provides it); the hovering
+   panel named the flames first while showing an actor's stats; and a unit killed by flames on its move died at the
+   move's end (the Gorger in the user's save blew up beside its target): moves are now made in parts, stopping where a
+   doodad destroys the unit (scenario I16 checks where).
 7. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (doodads on high ground,
    occupying and moving doodads, the tether, the chain through created entities, `EntityLeftTile`, the new collision
    flags, durations on doodads, the decided rules), architecture.md ("Movement and occupation": followers, occupying

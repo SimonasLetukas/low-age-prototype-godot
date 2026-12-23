@@ -47,8 +47,14 @@ the actor they come from ("Wondrous Goo"). Of the data's fields these work:
   flags aren't implemented for doodads. A unit's move and the move of what it dragged (`Unit.Dragging`) are one move:
   each doodad runs its search once on all they brought onto or over it, so the hauler entering an ember through itself
   and its cart is hurt once by it; every doodad entered hurts on its own (crossing three flames: three times; the user,
-  2026-12-23). Unlike a passive's search it runs on every peer at once, without a game event. What it
-  applied stays when the doodad goes.
+  2026-12-23). A move is made in parts (`Movement.Apply`), each ending where the unit or what it drags enters a doodad
+  acting on entering (`Collisions.ActingOnEntering`), whose collisions run before the next part: a unit a doodad
+  destroys dies where it entered it and goes no further (its on-death effects there too; the user, 2026-12-23), and
+  over the parts each doodad still acts once on each entity and each of its damage effects hurts each actor once, as in
+  a move made at once (what is dragged collides by its whole footprint). What the move leaves behind (the
+  flames, `Entity.LeftTile`) appears once the whole move is over, so it never acts on the move itself. The view shows
+  the parts as one move, and a unit destroyed on it is seen reaching where it died before it goes. Unlike a passive's
+  search it runs on every peer at once, without a game event. What it applied stays when the doodad goes.
 - **Durations counted in actions** on a doodad count the actions of the closest actor in the chain that created it
   (`Entity.ActionsCountedFor`; the user, 2026-12-22): a flame the cargo created ends at the start of Pyre's next
   action.
@@ -117,9 +123,10 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 |---|---|
 | `ApplyBehaviour`, `CreateEntity` (doodads only), `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
 
-`CreateEntity` puts a doodad where its target is, on its level: by default on the initiator's tile (`Self`, e.g. Pyre's
-cargo at Pyre's birth), with `Point` on a chosen tile (the targeted abilities' doodads), with `Entity` on the tile of an
-entity it was given (the Radar's dots on what its search found; the user, 2026-12-23). It gives the doodad its initial
+`CreateEntity` puts a doodad where its target is, on its level: by default on the initiator (`Self`, e.g. Pyre's cargo at
+Pyre's birth), with `Point` on a chosen tile (the targeted abilities' doodads), with `Entity` on an entity it was given
+(the Radar's dots on what its search found; the user, 2026-12-23). On an entity it is centred where a doodad of the
+entity's size would be (`Doodad.AreaAround`), so a doodad of that size covers it (scenario I17). It gives the doodad its initial
 behaviours, which continue the chain (a `Wait` with a next behaviour times what happens to it). Invalid where a doodad
 is that doesn't share its tile, and for units and structures (not implemented). Its `BehaviourOwner` isn't used.
 
@@ -205,9 +212,9 @@ placement validation, the description text and the `Updated`/`Completed` events.
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
   `OriginIsDestroyed`, `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`,
-  `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile the entity left on a move, its own or dragged, in
-  order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that tile, so a
-  `Point` effect lands there), ... (see `data/Domain/Logic/Event.cs`).
+  `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
+  or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
+  tile, so a `Point` effect lands there), ... (see `data/Domain/Logic/Event.cs`).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
   core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`). An entity standing for an
   actor (`Entity.AimedAt`, e.g. Pyre's cargo) is judged as that actor: a unit-only search finds the cargo (the user,

@@ -124,8 +124,11 @@ public static class BehaviourVisualsCollection
                 Mark: new Mark(Tint: new MarkTint("#a5e4bb", Strength: 0.8f), Overlay: new MarkOverlay(
                     new Sprite("res://assets/sprites/doodads/goo drips indexed 1x1.png",
                         Anchor: new Vector2Int(6, 15))))),
+            // A chain from the cargo's hook to the hauler's hand, the hauler pulling away from its cargo
             new BehaviourVisual(BehaviourId.Pyre.CargoTether,
-                new Icon("res://assets/icons/icon_ability_wall_of_flames.png")),
+                new Icon("res://assets/icons/icon_ability_wall_of_flames.png"),
+                Link: new Link("#909aa5", OwnerPixel: new Vector2Int(8, 6), OtherPixel: new Vector2Int(8, 10), Sag: 1,
+                    OwnerFacing: LinkFacing.Towards, OtherFacing: LinkFacing.Away)),
             new BehaviourVisual(BehaviourId.Pyre.CargoWallOfFlamesBuff,
                 new Icon("res://assets/icons/icon_ability_wall_of_flames.png")),
             new BehaviourVisual(BehaviourId.Pyre.CargoDestroyBuff,

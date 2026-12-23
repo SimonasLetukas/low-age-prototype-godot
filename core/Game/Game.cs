@@ -188,7 +188,7 @@ public class Game : IGameSession
         // unit's movement is restored before it is attached, then its cancellation is tracked; a placed entity is on
         // its tiles before doodads collide with it; vision is seen anew after collisions and before the phase's income)
         Initiative = new Initiative(world);
-        Movement = new Movement(world);
+        Movement = new Movement(world, () => Collisions);
         Entities.Added += OnEntityAdded;
         Destruction = new Destruction(world);
         Placement = new Placement(world);

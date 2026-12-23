@@ -54,19 +54,28 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   shows the look's tile without neighbours.
 - A **look** is a typed object (`Sprite`, `Icon`, `TileLook`, `Patch`), so a new kind never reshapes existing data: a
   new `Look` type, registered in `LookTypesBinder`, and its engine code (`EntityNode.Show` for entities).
+- A **sprite** is an image standing on the entity's tile, anchored by a pixel. It may be animated: several frames side
+  by side in one image (`Frames`), looping at `FrameSeconds` whatever the animation speed (each entity starts at its own
+  point of the loop; the loop stops while a save loads). It may be see-through (`Opacity`).
 - A **patch** draws an entity as a tile look on the tiles it covers, connected within itself, drawn again when the
   entity resizes (`EntityPatch`, a layer of its own, so two patches overlap). A doodad whose look isn't drawn yet uses
   `Patch.Placeholder`.
 - A behaviour's visual can have a **mark**: what its entity shows while the behaviour lasts, a tint (an HTML colour and
   a strength; the entity shader multiplies it in) and/or an overlay sprite above or below the entity's sprite. Of
   several marks on one entity the latest shows.
+- A tether's visual can have a **link**: a line drawn from a pixel of its entity's sprite to a pixel of its source's,
+  each mirrored with its sprite, in front of whichever of the two is further back, following both while they move
+  (`TetherNode`). While neither moves, each end can turn towards or away from the other (`LinkFacing`).
 - A patch names a **transition** for when it appears, resizes and disappears (at once when not given): a kind (`Fade`,
   `Scale`, `RadialReveal`), a length in animation steps (one step: a unit moving one tile at the animation speed
-  setting) and an easing. Transitions never hold the game, finish at once when the next change comes, don't play while
-  a save loads, and a disappearing patch plays on after its entity is gone.
+  setting) and an easing. A sprite names one for when it appears and disappears, a `Fade` (to and from its opacity).
+  Transitions never hold the game, finish at once when the next change comes, don't play while a save loads, and a
+  disappearing patch or sprite plays on after its entity is gone. An entity appearing on a tile that entities shown
+  moving have yet to leave appears once the last of them leaves it (`Entities.AdjustGlobalPosition`), so a trail
+  (Pyre's flames) shows behind what leaves it.
 - `RealVisualsTests` checks all of this against the real content, and that `visual.json` was regenerated.
-- **Not built yet** (each a kind or field when content needs it): transitions for sprites (no unit or structure has
-  one), combining several marks on one entity, a patch layer below the fog, more preview layers (a line from the caster to the target, a look
+- **Not built yet** (each a kind or field when content needs it): `Scale` and `RadialReveal` for sprites, combining
+  several marks on one entity, a patch layer below the fog, more preview layers (a line from the caster to the target, a look
   for a refused tile), sprite-sheet animations per state, looks shown by Godot scenes (architecture.md, "Looks made in
   the Godot editor"), visuals of effects (projectiles, impacts) and sounds.
 

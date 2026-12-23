@@ -723,7 +723,7 @@ public class BehaviourScenarios
     }
 
     [Fact]
-    public void I16_AUnitKilledByEmbersOnItsMove_ShouldEndItsAction_AndTheNextActionStart()
+    public void I16_AUnitKilledByEmbersOnItsMove_ShouldDieOnTheFirst_EndItsAction_AndTheNextActionStart()
     {
         var session = Scenario([Hauler, Fighter]).WithMap(TrailMap).Start();
         var peerA = session.Peer(A);
@@ -738,14 +738,25 @@ public class BehaviourScenarios
         Move(session, hauler, start + new Vector2Int(4, 0));
         Play.EndTurnOf(session, hauler);
         Play.UntilInAction(session, fighter);
+        var diedAt = new Dictionary<LowAgeRunner.Peer, Vector2Int>();
         foreach (var peer in session.Peers)
+        {
             Play.EntityOf<Unit>(peer, A, Fighter).Stats.Health!.Apply(Change.SetCurrent, 2);
+            peer.Game.Entities.EntityDestroyed += (entity, _, _) =>
+            {
+                if (entity.InstanceId == fighter.InstanceId)
+                    diedAt[peer] = entity.PrimaryPosition;
+            };
+        }
 
         Move(session, fighter, start + new Vector2Int(2, 0));
 
         foreach (var peer in session.Peers)
         {
             peer.Game.Entities.GetById(fighter.InstanceId).Should().BeNull("the first ember it went over killed it");
+            diedAt[peer].Should().Be(start, "it died on the first ember, where the cart started, going no further");
+            peer.Game.Map!.Grid.GetTile(start + new Vector2Int(2, 0), false)!.GetOccupants().Should()
+                .NotContain(fighter, "it never got to its move's end");
             peer.Game.Turns.ActorInAction.Should().NotBeNull().And.NotBe(fighter,
                 "its action ended at once and the next actor's started, without anyone ending it");
             peer.Game.Turns.CurrentInitiativeQueue.Should().NotContain(fighter);
@@ -755,6 +766,44 @@ public class BehaviourScenarios
         foreach (var peer in session.Peers)
             EmberPositions(peer).Should().BeEmpty("the game went on: gone at the start of the hauler's next action");
     }
+
+    [Fact]
+    public void I17_ALargerCart_ShouldBeCreatedOverItsHauler_AndLeaveEmbersOnEveryTileOfItsFootprintItMovesOff()
+    {
+        var session = Scenario([Ox]).WithMap("""
+            ............
+            .00.........
+            .00.........
+            ............
+            ..........11
+            ..........11
+            """).Start();
+        var peerA = session.Peer(A);
+        var ox = Play.EntityOf<Unit>(peerA, A, Ox);
+        var start = ox.PrimaryPosition;
+        foreach (var peer in session.Peers)
+            WagonOf(peer).OccupyingPositions.Should().BeEquivalentTo(Play.EntityOf<Unit>(peer, A, Ox)
+                .OccupyingPositions, "created around the ox's centre, a wagon of its size covers it");
+
+        Play.UntilInAction(session, ox);
+        Move(session, ox, start + new Vector2Int(5, 0));
+
+        foreach (var peer in session.Peers)
+        {
+            var wagon = WagonOf(peer).OccupyingPositions;
+            wagon.Should().OnlyContain(position => position.Y == start.Y || position.Y == start.Y + 1,
+                "it followed the ox along its rows");
+            var swept = Enumerable.Range(start.X, wagon.Max(position => position.X) - start.X + 1)
+                .SelectMany(x => new[] { new Vector2Int(x, start.Y), new Vector2Int(x, start.Y + 1) });
+            EmberPositions(peer).Should().BeEquivalentTo(swept.Except(wagon),
+                "an ember on every tile of its footprint it moved off, on both of its rows");
+            EmberPositions(peer).Should().Contain(position => position.Y == start.Y + 1,
+                "its second row leaves embers too, not only the row of its primary position");
+        }
+    }
+
+    private static Doodad WagonOf(LowAgeRunner.Peer peer) => peer.Game.Entities.All.OfType<Doodad>()
+        .Single(doodad => doodad.Blueprint.Id.Equals(Wagon) && doodad.Player.Equals(A));
 
     private static int Distance(Vector2Int a, Vector2Int b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 

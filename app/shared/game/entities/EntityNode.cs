@@ -20,6 +20,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     public event Action<EntityNode, EntityNode?, bool> Destroyed = delegate { };
     public event Action<EntityNode> FinishedMoving = delegate { };
+    /// <summary>Shown moving, it starts a step off a tile of its path.</summary>
+    public event Action<EntityNode> StepStarted = delegate { };
     public event Action<EntityNode, bool> RevealedUpdated = delegate { };
     
     public EntityId BlueprintId { get; private set; } = null!;
@@ -99,6 +101,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     private GameMap? _gameMap;
     private EntityPatch? _patch;
     private Mark? _mark;
+    private bool _snapped;
+    private bool _goesOnceMoved;
+    private bool _appearanceHeld;
 
     public override void _Ready()
     {
@@ -201,20 +206,82 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
             : Constants.Palette.Highlight.Red) : null);
     }
 
-    /// <summary>Puts it where it is now, drawn in its current size.</summary>
+    /// <summary>Whether a move of it is being animated (<see cref="MoveUntilFinished"/>).</summary>
+    public bool IsShownMoving { get; private set; }
+
+    /// <summary>Whether it has appeared on the map (see <see cref="SnapTo"/>).</summary>
+    public bool HasAppeared { get; private set; }
+
+    /// <summary>
+    /// Puts it where it is now, drawn in its current size; the first time, it appears (by its look's transition), unless
+    /// its appearance is held (<see cref="HoldAppearance"/>).
+    /// </summary>
     public virtual void SnapTo(Vector2 globalPosition)
     {
         GlobalPosition = globalPosition;
+        _snapped = true;
         if (_patch is not null)
         {
-            _patch.Show(new Area(Entity.PrimaryPosition, EntitySize));
+            if (HasAppeared)
+                _patch.Show(new Area(Entity.PrimaryPosition, EntitySize));
+            else if (_appearanceHeld is false)
+                Appear();
             return;
         }
 
         Renderer.AdjustElevationOffset();
         Renderer.AdjustToRelativeSize(RelativeSize);
         Renderer.UpdateSpriteBounds();
+        if (HasAppeared is false && _appearanceHeld is false)
+            Appear();
     }
+
+    /// <summary>It doesn't appear until released (<see cref="ReleaseAppearance"/>); it isn't shown meanwhile.</summary>
+    public void HoldAppearance()
+    {
+        if (HasAppeared)
+            return;
+
+        _appearanceHeld = true;
+        if (_patch is null)
+            Renderer.HideUntilAppearing();
+    }
+
+    /// <summary>It appears, if it was held and has been put on the map already.</summary>
+    public void ReleaseAppearance()
+    {
+        if (_appearanceHeld is false)
+            return;
+
+        _appearanceHeld = false;
+        if (_snapped)
+            Appear();
+    }
+
+    private void Appear()
+    {
+        HasAppeared = true;
+        if (_patch is not null)
+        {
+            _patch.Show(new Area(Entity.PrimaryPosition, EntitySize));
+            return;
+        }
+
+        Renderer.Appear((Visual.Look as Sprite)?.Appear, Context.Session.LoadingSavedGame);
+    }
+
+    /// <summary>
+    /// Whether it is shown moving and has yet to leave the position on its way: its footprint covers it at a step after
+    /// the one it is making (the end of its path excluded).
+    /// </summary>
+    public bool IsStillToLeave(Vector2Int position, bool isOnHighGround) 
+        => IsShownMoving && CurrentTileDuringMovement.Skip(1).SkipLast(1)
+            .Any(tile => Covers(tile, position, isOnHighGround));
+
+    private bool Covers(Tiles.TileInstance at, Vector2Int position, bool isOnHighGround)
+        => at.Tile.IsHighGroundTile == isOnHighGround
+           && position.X >= at.Position.X && position.X < at.Position.X + EntitySize.X
+           && position.Y >= at.Position.Y && position.Y < at.Position.Y + EntitySize.Y;
 
     /// <summary>The core entity is being placed (it follows the cursor).</summary>
     public void ShowInPlacement()
@@ -257,10 +324,19 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     }
     
     /// <summary>
-    /// Animates a move along the path (the core entity already moved).
+    /// Animates a move along the path (the core entity already moved). A move shown while one is still shown continues
+    /// it (a move made in parts, see <see cref="Core.Movement.Apply"/>): the path starts where the one before ends.
     /// </summary>
     public virtual void MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
+        if (IsShownMoving)
+        {
+            _moveGlobalPositionPath = _moveGlobalPositionPath.Concat(globalPositionPath.Skip(1)).ToList();
+            CurrentTileDuringMovement = CurrentTileDuringMovement.Concat(path.Skip(1)).ToList();
+            return;
+        }
+
+        IsShownMoving = true;
         Renderer.ResetElevationOffset();
         
         globalPositionPath.Remove(globalPositionPath.First());
@@ -299,10 +375,27 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true) 
         => Entity.Destroy(source?.Entity, triggersOnDeathBehaviours);
 
+    /// <summary>
+    /// The core entity is gone: its view goes too, once shown where it went (a unit destroyed on its move, e.g. by the
+    /// doodads it entered, finishes the move it is shown making first: the core stopped it where it was destroyed).
+    /// </summary>
     private void OnEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours)
     {
         Destroyed(this, source?.ToNode(), triggersOnDeathBehaviours);
         _patch?.Disappear(GetParent());
+        if (IsShownMoving && Context.Session.LoadingSavedGame is false)
+        {
+            _goesOnceMoved = true;
+            return;
+        }
+
+        Go();
+    }
+
+    private void Go()
+    {
+        if (_patch is null && HasAppeared && IsVisibleInTree() && Context.Session.LoadingSavedGame is false)
+            Renderer.Disappear((Visual.Look as Sprite)?.Disappear, GetParent());
         QueueFree();
     }
 
@@ -342,7 +435,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
                 _patch ??= EntityPatch.InstantiateAsChild(patch, this, () => Context.Session.LoadingSavedGame);
                 break;
             case Sprite sprite:
-                Renderer.SetSpriteTexture(sprite.Image);
+                Renderer.SetSprite(sprite, InstanceId.GetHashCode());
                 var anchor = sprite.Anchor.ToGodotVector2();
                 Renderer.UpdateSpriteOffset(EntitySize, isAnchorFlipped 
                     ? new Vector2(Renderer.SpriteSize.X - anchor.X, anchor.Y) 
@@ -364,7 +457,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
         _mark = mark;
         if (mark?.Overlay is { } overlay)
-            Renderer.ShowOverlay(overlay.Sprite.Image, overlay.Sprite.Anchor.ToGodotVector2(), overlay.Below);
+            Renderer.ShowOverlay(overlay.Sprite, overlay.Below, InstanceId.GetHashCode());
         else
             Renderer.HideOverlay();
 
@@ -403,7 +496,10 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         
         if (_moveGlobalPositionPath.IsEmpty())
         {
+            IsShownMoving = false;
             FinishedMoving(this);
+            if (_goesOnceMoved)
+                Go();
             return;
         }
 
@@ -414,6 +510,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     {
         var nextMoveTarget = _moveGlobalPositionPath.First();
         _moveGlobalPositionPath.Remove(nextMoveTarget);
+        if (CurrentTileDuringMovement.Count > 1 
+            && CurrentTileDuringMovement[0].Equals(CurrentTileDuringMovement[1]) is false)
+            StepStarted(this);
 
         Renderer.AimSprite(nextMoveTarget);
 

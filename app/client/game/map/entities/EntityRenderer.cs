@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using LowAgeCommon;
+using LowAgeVisualData;
 using Area = LowAgeCommon.Area;
 
 public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
@@ -43,6 +44,13 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     private Sprite2D _sprite = null!;
     private Sprite2D? _overlay;
     private Vector2 _overlayAnchor;
+    private bool _spriteShown;
+    private bool _highlighted;
+    private bool _liesOnGround;
+    private FrameLoop? _frames;
+    private float _opacity = 1;
+    private FrameLoop? _overlayFrames;
+    private Tween? _transition;
     private Vector2Int _entitySize = Vector2Int.One;
     private TextureRect _icon = null!;
     private readonly Vector2 _iconOffset = new(-4, -5);
@@ -74,6 +82,7 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
 
         _icon.Texture = null;
         _debugVisuals.Visible = Log.VerboseDebugEnabled;
+        SetProcess(false);
 
         ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
     }
@@ -101,10 +110,11 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     public void SetSpriteVisibility(bool to)
     {
         _spriteContainer.Visible = to;
+        _spriteShown = to;
         
         if (_sprite.Material is not ShaderMaterial spriteShaderMaterial) 
             return;
-        spriteShaderMaterial.SetShaderParameter("draw_outline", to);
+        UpdateOutlineDrawn();
 
         if (_parentEntity is null)
             return;
@@ -122,11 +132,27 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
 
     public void SetOutline(bool to)
     {
+        _highlighted = to;
         if (_sprite.Material is not ShaderMaterial spriteShaderMaterial) 
             return;
         
         spriteShaderMaterial.SetShaderParameter("change_outline_color", to);
+        UpdateOutlineDrawn();
     }
+
+    /// <summary>
+    /// It lies on the ground, like a patch: outlined only while highlighted (hovered or selected,
+    /// <see cref="SetOutline"/>), and on low ground drawn below an entity standing over its tile (e.g. a structure
+    /// around it, see <see cref="CompareRenderers"/>).
+    /// </summary>
+    public void LieOnGround()
+    {
+        _liesOnGround = true;
+        UpdateOutlineDrawn();
+    }
+
+    private void UpdateOutlineDrawn() => (_sprite.Material as ShaderMaterial)?.SetShaderParameter("draw_outline",
+        _spriteShown && (_liesOnGround is false || _highlighted));
 
     public void SetTintColor(Color color)
     {
@@ -142,14 +168,121 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
 
     public void SetAlphaAmount(float amount) => _sprite.Modulate = new Color(Colors.White, amount);
 
-    public void SetSpriteTexture(string location)
+    /// <summary>
+    /// Draws the sprite's image; an animated one loops its frames from the phase (see <see cref="FrameLoop"/>), except
+    /// while a saved game loads.
+    /// </summary>
+    public void SetSprite(Sprite sprite, int phase)
     {
-        _sprite.Texture = CachedResources.Load<Texture2D>(location);
-        _icon.Texture = CachedResources.Load<Texture2D>(location);
+        _frames = new FrameLoop(SpriteSheet.FramesOf(sprite.Image, sprite.Frames), sprite.FrameSeconds, phase);
+        _opacity = sprite.Opacity;
+        if (_spriteContainer.Modulate.A > 0)
+            _spriteContainer.Modulate = new Color(Colors.White, _opacity);
+        _sprite.Texture = _frames.Current;
+        _icon.Texture = _frames.Current;
 
         _sprite.RegionRect = new Rect2(_padding * -1, SpriteSize + (_padding * 2));
         
         UpdateSpriteBounds();
+        UpdateProcessing();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_parentEntity?.Context.Session.LoadingSavedGame is true)
+            return;
+
+        if (_frames?.Advance(delta) is { } frame)
+            _sprite.Texture = frame;
+        if (_overlay is not null && _overlayFrames?.Advance(delta) is { } overlayFrame)
+            _overlay.Texture = overlayFrame;
+    }
+
+    private void UpdateProcessing() => SetProcess(_frames?.IsAnimated is true || _overlayFrames?.IsAnimated is true);
+
+    /// <summary>Not shown until it appears (<see cref="Appear"/>).</summary>
+    public void HideUntilAppearing() => _spriteContainer.Modulate = Colors.Transparent;
+
+    /// <summary>Shows it at its sprite's opacity, fading in by the transition (at once without one, or when asked).</summary>
+    public void Appear(Transition? transition, bool atOnce)
+    {
+        _transition?.Kill();
+        var seconds = TransitionTweens.Seconds(transition);
+        if (atOnce || seconds <= 0)
+        {
+            _spriteContainer.Modulate = new Color(Colors.White, _opacity);
+            return;
+        }
+
+        _spriteContainer.Modulate = Colors.Transparent;
+        _transition = CreateTween();
+        TransitionTweens.Ease(_transition.TweenMethod(Callable.From<float>(opacity => 
+            _spriteContainer.Modulate = new Color(Colors.White, opacity)), 0f, _opacity, seconds), transition!);
+    }
+
+    /// <summary>
+    /// Its entity is gone: the sprite moves to the keeper, keeping where it is drawn and its place in the drawing order,
+    /// fades out by the transition, its frames looping on, and goes. Nothing to do without a transition (the sprite goes
+    /// with its entity).
+    /// </summary>
+    public void Disappear(Transition? transition, Node keeper)
+    {
+        _transition?.Kill();
+        var seconds = TransitionTweens.Seconds(transition);
+        if (seconds <= 0)
+            return;
+
+        var container = _spriteContainer;
+        var sprite = _sprite;
+        var frames = _frames;
+        var zIndex = AbsoluteZIndex(container);
+        var opacity = container.Modulate.A;
+        container.Reparent(keeper);
+        container.ZAsRelative = false;
+        container.ZIndex = zIndex;
+
+        var played = 0.0;
+        var tween = container.CreateTween();
+        TransitionTweens.Ease(tween.TweenMethod(Callable.From<float>(progress =>
+        {
+            container.Modulate = new Color(Colors.White, opacity * (1 - progress));
+            var now = progress * seconds;
+            if (frames?.Advance(now - played) is { } frame)
+                sprite.Texture = frame;
+            played = now;
+        }), 0f, 1f, seconds), transition!);
+        tween.TweenCallback(Callable.From(container.QueueFree));
+    }
+
+    private static int AbsoluteZIndex(CanvasItem item)
+    {
+        var zIndex = 0;
+        for (var current = item; current is not null; current = current.GetParent() as CanvasItem)
+        {
+            zIndex += current.ZIndex;
+            if (current.ZAsRelative is false)
+                break;
+        }
+
+        return zIndex;
+    }
+
+    /// <summary>Where a pixel of the sprite's image (counted from its top-left) is drawn, mirrored with the sprite.</summary>
+    public Vector2 GlobalPositionOfPixel(Vector2Int pixel) 
+        => _sprite.ToGlobal(_sprite.Offset + _padding + pixel.ToGodotVector2() + new Vector2(0.5f, 0.5f));
+
+    /// <summary>Whether its sprite is mirrored (as drawn, a sprite faces right).</summary>
+    public bool FacesLeft => _spriteContainer.Scale.X < 0;
+
+    /// <summary>Turns its sprite towards the point, or away from it; as it is when the point is straight above or below.</summary>
+    public void Face(Vector2 point, bool away)
+    {
+        if (Mathf.IsEqualApprox(point.X, GlobalPosition.X))
+            return;
+
+        var left = point.X < GlobalPosition.X != away;
+        if (left != FacesLeft)
+            AimSprite(GlobalPosition + (left ? Vector2.Left : Vector2.Right));
     }
     
     public void UpdateSpriteOffset(Vector2Int entitySize, Vector2 centerOffset)
@@ -173,7 +306,7 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     /// A mark's sprite, drawn with the entity's sprite (below or above it) and anchored like it: the anchor pixel stands
     /// in the centre of the entity's area, mirrored with the entity's sprite.
     /// </summary>
-    public void ShowOverlay(string image, Vector2 anchor, bool below)
+    public void ShowOverlay(Sprite sprite, bool below, int phase)
     {
         if (_overlay is null)
         {
@@ -181,16 +314,20 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
             _spriteContainer.AddChild(_overlay);
         }
 
-        _overlay.Texture = CachedResources.Load<Texture2D>(image);
-        _overlayAnchor = anchor;
+        _overlayFrames = new FrameLoop(SpriteSheet.FramesOf(sprite.Image, sprite.Frames), sprite.FrameSeconds, phase);
+        _overlay.Texture = _overlayFrames.Current;
+        _overlayAnchor = sprite.Anchor.ToGodotVector2();
         _spriteContainer.MoveChild(_overlay, below ? 0 : -1);
         UpdateOverlayOffset();
+        UpdateProcessing();
     }
 
     public void HideOverlay()
     {
         _overlay?.QueueFree();
         _overlay = null;
+        _overlayFrames = null;
+        UpdateProcessing();
     }
 
     private void UpdateOverlayOffset()
@@ -336,6 +473,11 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     public int CompareRenderers(EntityRenderer renderer2)
     {
         var renderer1 = this;
+        if (LiesUnder(renderer1, renderer2))
+            return 1;
+        if (LiesUnder(renderer2, renderer1))
+            return -1;
+
         int result;
         switch (renderer1.SortType)
         {
@@ -384,6 +526,12 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
         
         return result;
     }
+
+    /// <summary>Whether it lies on the ground (on low ground) on a tile the other stands over.</summary>
+    private static bool LiesUnder(EntityRenderer lying, EntityRenderer standing)
+        => lying is { _liesOnGround: true, _isOnHighGround: false, _parentEntity: { } entity }
+           && standing is { _liesOnGround: false, _parentEntity: { } other }
+           && other.EntityOccupyingPositions.Contains(entity.EntityPrimaryPosition);
 
     private static int CompareLineAndLine(EntityRenderer line1, EntityRenderer line2)
     {

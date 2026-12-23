@@ -8,6 +8,9 @@
           "x": 3,
           "y": 14
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/slave indexed 1x1.png"
       }
     },
@@ -19,6 +22,9 @@
           "x": 10,
           "y": 19
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/leader indexed 1x1.png"
       }
     },
@@ -30,6 +36,9 @@
           "x": 4,
           "y": 17
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/quickdraw indexed 1x1.png"
       }
     },
@@ -41,6 +50,9 @@
           "x": 8,
           "y": 15
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/gorger indexed 1x1.png"
       }
     },
@@ -52,6 +64,9 @@
           "x": 3,
           "y": 17
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/camou indexed 1x1.png"
       }
     },
@@ -63,6 +78,9 @@
           "x": 5,
           "y": 17
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/shaman indexed 1x1.png"
       }
     },
@@ -74,6 +92,9 @@
           "x": 10,
           "y": 14
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/pyre hauler_part indexed 1x1.png"
       }
     },
@@ -85,6 +106,9 @@
           "x": 13,
           "y": 23
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/big bad bull indexed 2x2.png"
       }
     },
@@ -96,6 +120,9 @@
           "x": 6,
           "y": 17
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/mummy indexed 1x1.png"
       }
     },
@@ -107,6 +134,9 @@
           "x": 9,
           "y": 8
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/roach indexed 1x1.png"
       }
     },
@@ -118,6 +148,9 @@
           "x": 5,
           "y": 18
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/parasite indexed 1x1.png"
       }
     },
@@ -129,6 +162,9 @@
           "x": 4,
           "y": 16
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/horrior indexed 1x1.png"
       }
     },
@@ -140,6 +176,9 @@
           "x": 4,
           "y": 15
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/marksman indexed 1x1.png"
       }
     },
@@ -151,6 +190,9 @@
           "x": 5,
           "y": 12
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/surfer indexed 1x1.png"
       }
     },
@@ -162,6 +204,9 @@
           "x": 4,
           "y": 21
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/mortar 0 indexed 1x1.png"
       }
     },
@@ -173,6 +218,9 @@
           "x": 3,
           "y": 17
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/hawk indexed 1x1.png"
       }
     },
@@ -184,6 +232,9 @@
           "x": 3,
           "y": 15
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/engineer indexed 1x1.png"
       }
     },
@@ -195,6 +246,9 @@
           "x": 14,
           "y": 26
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/cannon indexed 2x2.png"
       }
     },
@@ -206,6 +260,9 @@
           "x": 12,
           "y": 8
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/ballista indexed 2x2.png"
       }
     },
@@ -217,6 +274,9 @@
           "x": 6,
           "y": 18
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/radar indexed 1x1.png"
       }
     },
@@ -228,6 +288,9 @@
           "x": 12,
           "y": 20
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/vessel indexed 2x2.png"
       }
     },
@@ -239,6 +302,9 @@
           "x": 8,
           "y": 22
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/uee/omen indexed 1x1.png"
       }
     },
@@ -250,6 +316,9 @@
           "x": 30,
           "y": 22
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/boss post front indexed 2x3.png"
       },
       "backSide": {
@@ -258,6 +327,9 @@
           "x": 14,
           "y": 14
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/boss post back indexed 2x3.png"
       },
       "flattened": {
@@ -266,6 +338,9 @@
           "x": 28,
           "y": 15
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/boss post bottom indexed 2x3.png"
       }
     },
@@ -277,6 +352,9 @@
           "x": 15,
           "y": 14
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/collectors hut indexed 2x2.png"
       }
     },
@@ -288,6 +366,9 @@
           "x": 8,
           "y": 29
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/obelisk indexed 2x2 or 1x1.png"
       }
     },
@@ -299,6 +380,9 @@
           "x": 7,
           "y": 11
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/shack indexed 1x1.png"
       }
     },
@@ -310,6 +394,9 @@
           "x": 12,
           "y": 10
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/smith indexed 1x2.png"
       }
     },
@@ -321,6 +408,9 @@
           "x": 15,
           "y": 14
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/fletchery indexed 2x2.png"
       }
     },
@@ -332,6 +422,9 @@
           "x": 16,
           "y": 17
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/alchemy indexed 2x3.png"
       }
     },
@@ -343,6 +436,9 @@
           "x": 14,
           "y": 20
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/depot indexed 2x2.png"
       }
     },
@@ -354,6 +450,9 @@
           "x": 11,
           "y": 18
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/workshop indexed 2x2.png"
       }
     },
@@ -365,6 +464,9 @@
           "x": 8,
           "y": 17
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/outpost indexed 1x1.png"
       },
       "flattened": {
@@ -373,6 +475,9 @@
           "x": 6,
           "y": 6
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/outpost bottom indexed 1x1.png"
       }
     },
@@ -384,6 +489,9 @@
           "x": 12,
           "y": 16
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/barricade front indexed 2x1.png"
       },
       "backSide": {
@@ -392,6 +500,9 @@
           "x": 15,
           "y": 11
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/revs/barricade back indexed 2x1.png"
       }
     },
@@ -403,6 +514,9 @@
           "x": 19,
           "y": 10
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/core low 3 indexed 3x3.png"
       }
     },
@@ -414,6 +528,9 @@
           "x": 17,
           "y": 13
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/core mid 3 indexed 3x3.png"
       }
     },
@@ -425,6 +542,9 @@
           "x": 15,
           "y": 19
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/core top 3 indexed 3x3.png"
       }
     },
@@ -436,6 +556,9 @@
           "x": 9,
           "y": 15
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/collector1 indexed 2x2.png"
       }
     },
@@ -447,6 +570,9 @@
           "x": 11,
           "y": 17
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/extractor3 indexed 2x2.png"
       }
     },
@@ -458,6 +584,9 @@
           "x": 4,
           "y": 17
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/pole3 indexed 1x1.png"
       }
     },
@@ -469,6 +598,9 @@
           "x": 9,
           "y": 19
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/faith indexed 2x2 or 1x2.png"
       }
     },
@@ -480,6 +612,9 @@
           "x": 12,
           "y": 11
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/military base indexed 1x2.png"
       },
       "backSide": {
@@ -488,6 +623,9 @@
           "x": 5,
           "y": 7
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/military base indexed 1x2.png"
       }
     },
@@ -499,6 +637,9 @@
           "x": 25,
           "y": 26
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/factory front indexed 3x2.png"
       },
       "backSide": {
@@ -507,6 +648,9 @@
           "x": 8,
           "y": 14
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/factory back indexed 3x2.png"
       }
     },
@@ -518,6 +662,9 @@
           "x": 22,
           "y": 25
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/lab front indexed 3x3.png"
       },
       "backSide": {
@@ -526,6 +673,9 @@
           "x": 22,
           "y": 25
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/lab back indexed 3x3.png"
       }
     },
@@ -537,6 +687,9 @@
           "x": 11,
           "y": 8
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/armoury1 indexed 1x2.png"
       }
     },
@@ -548,6 +701,9 @@
           "x": 8,
           "y": 20
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/wall indexed 1x1.png"
       },
       "flattened": {
@@ -556,6 +712,9 @@
           "x": 8,
           "y": 6
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
       }
     },
@@ -567,6 +726,9 @@
           "x": 10,
           "y": 21
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/stairs front indexed 2x1.png"
       },
       "backSide": {
@@ -575,6 +737,9 @@
           "x": 9,
           "y": 15
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/stairs back indexed 2x1.png"
       },
       "flattened": {
@@ -583,6 +748,9 @@
           "x": 10,
           "y": 5
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/stairs bottom indexed 2x1.png"
       }
     },
@@ -594,6 +762,9 @@
           "x": 20,
           "y": 26
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/gate 0 indexed 1x4.png"
       },
       "flattened": {
@@ -602,6 +773,9 @@
           "x": 20,
           "y": 12
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/gate bottom indexed 1x4.png"
       }
     },
@@ -613,6 +787,9 @@
           "x": 8,
           "y": 27
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/watchtower indexed 1x1.png"
       },
       "flattened": {
@@ -621,6 +798,9 @@
           "x": 8,
           "y": 8
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/watchtower bottom indexed 1x1.png"
       }
     },
@@ -632,6 +812,9 @@
           "x": 16,
           "y": 23
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/tower indexed 2x2.png"
       },
       "flattened": {
@@ -640,6 +823,9 @@
           "x": 12,
           "y": 10
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/structures/uee/tower bottom indexed 2x2.png"
       }
     },
@@ -684,34 +870,34 @@
           "x": 5,
           "y": 8
         },
+        "frames": 1,
+        "frameSeconds": 0.15,
+        "opacity": 1.0,
         "image": "res://assets/sprites/units/revs/pyre cargo_part indexed 1x1.png"
       }
     },
     {
       "id": "doodad-pyre-flames",
       "look": {
-        "$type": "Patch",
-        "tiles": {
-          "layout": "layout-edges",
-          "centres": 1,
-          "image": "res://assets/sprites/tiles/default-patch.png"
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 13
         },
+        "frames": 3,
+        "frameSeconds": 0.15,
+        "opacity": 0.45,
         "appear": {
-          "kind": "RadialReveal",
-          "steps": 2.0,
+          "kind": "Fade",
+          "steps": 1.0,
           "easing": "Out"
         },
-        "resize": {
-          "kind": "RadialReveal",
-          "steps": 3.0,
-          "easing": "InOut"
-        },
         "disappear": {
-          "kind": "RadialReveal",
+          "kind": "Fade",
           "steps": 2.0,
           "easing": "In"
         },
-        "image": "res://assets/sprites/tiles/default-patch.png"
+        "image": "res://assets/sprites/doodads/pyre flames indexed 1x1.png"
       }
     },
     {
@@ -2106,6 +2292,9 @@
               "x": 6,
               "y": 15
             },
+            "frames": 1,
+            "frameSeconds": 0.15,
+            "opacity": 1.0,
             "image": "res://assets/sprites/doodads/goo drips indexed 1x1.png"
           },
           "below": false
@@ -2117,6 +2306,20 @@
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_ability_wall_of_flames.png"
+      },
+      "link": {
+        "colour": "#909aa5",
+        "ownerPixel": {
+          "x": 8,
+          "y": 6
+        },
+        "otherPixel": {
+          "x": 8,
+          "y": 10
+        },
+        "sag": 1,
+        "ownerFacing": "Towards",
+        "otherFacing": "Away"
       }
     },
     {

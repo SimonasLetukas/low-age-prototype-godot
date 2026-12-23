@@ -183,6 +183,17 @@ public class TileGrid
         : Terrain.Mountains) ?? Terrain.Mountains;
 
     /// <summary>
+    /// The tiles an entity of the size covers with its primary position on the tile (on the tile's level, or the highest
+    /// tile when that level has no tile there), in a fixed order.
+    /// </summary>
+    public IReadOnlyList<Tile> GetFootprint(Tile tile, Vector2Int size) => IterateVector2Int.Positions(size)
+        .Select(offset => tile.Position + offset)
+        .Where(position => position.IsInBoundsOf(Size))
+        .Select(position => GetTile(position, tile.IsHighGroundTile) ?? GetHighestTile(position))
+        .WhereNotNull()
+        .ToList();
+
+    /// <summary>
     /// Tiles covered by squares of the given size starting at the points (on the points' level, or the highest tile
     /// when that level has no tile there).
     /// </summary>

@@ -55,6 +55,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Bomber = new("test-bomber");
     public static readonly UnitId Scout = new("test-scout");
     public static readonly UnitId Hauler = new("test-hauler");
+    public static readonly UnitId Ox = new("test-ox");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -66,6 +67,7 @@ public static class GameplayTestBlueprint
 
     public static readonly DoodadId Puddle = new("test-puddle");
     public static readonly DoodadId Cart = new("test-cart");
+    public static readonly DoodadId Wagon = new("test-wagon");
     public static readonly DoodadId Ember = new("test-ember");
 
     public static readonly AbilityId Construct = new("test-construct");
@@ -99,6 +101,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Vault = new("test-vault");
     public static readonly AbilityId Spill = new("test-spill");
     public static readonly AbilityId Haul = new("test-haul");
+    public static readonly AbilityId Yoke = new("test-yoke");
     public static readonly AbilityId HallBuilding = new("test-hall-building");
     public static readonly AbilityId TowerBuilding = new("test-tower-building");
     public static readonly AbilityId MineBuilding = new("test-mine-building");
@@ -185,6 +188,13 @@ public static class GameplayTestBlueprint
             new CombatStat(3, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Shove", 1, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Haul]),
+        // The hauler's 2×2 kind: born under a wagon of its size, which it drags along (a larger follower)
+        new Data.Unit(Ox, "Ox", "",
+        [
+            new CombatStat(12, true, StatType.Health), new CombatStat(6, true, StatType.Movement),
+            new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
+            new AttackStat("Butt", 1, AttackType.Melee, 1, 1)
+        ], FactionId.Revelators, [], [InProduction, Yoke], size: 2),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
@@ -231,6 +241,8 @@ public static class GameplayTestBlueprint
         // Stands on its tile like a unit (allies pass, nobody stops on it); the hauler drags it, and it stands for the
         // hauler when aimed at or damaged
         new(Cart, "Cart", "", canBeAttacked: true, occupiesSpace: true, onlyOneCanExist: true),
+        // The cart's 2×2 kind, hitched to the ox and leaving embers like the cart
+        new(Wagon, "Wagon", "", size: 2, canBeAttacked: true, occupiesSpace: true, onlyOneCanExist: true),
         // Left by the cart on every tile it moves off (like Pyre's flames): hurts the units that come onto or over it or
         // start an action on it (the cart too, judged as its hauler), never when it appears; one per tile
         new(Ember, "Ember", "", onCollisionEffect: new EffectId("test-ember-search"),
@@ -295,6 +307,7 @@ public static class GameplayTestBlueprint
         new Data.Passive(Champion, "Champion", "", onBirthEffects: [new EffectId("test-champion-apply")]),
         new Data.Passive(Stash, "Stash", "", onBirthEffects: [new EffectId("test-stash-apply")]),
         new Data.Passive(Haul, "Haul", "", onBirthEffects: [new EffectId("test-cart-create")]),
+        new Data.Passive(Yoke, "Yoke", "", onBirthEffects: [new EffectId("test-wagon-create")]),
         new Data.Passive(Bastion, "Bastion", "", onBirthEffects: [new EffectId("test-core-apply")]),
         new Data.Passive(Heights, "Heights", "",
             onBirthEffects: [new EffectId("test-heights-apply"), new EffectId("test-path-apply")]),
@@ -401,6 +414,8 @@ public static class GameplayTestBlueprint
         new Data.Destroy(new EffectId("test-puddle-dry"), target: Location.Self),
         // On the initiator by default: the cart is created on the hauler's tile
         new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether, CartFate, CartTrail]),
+        // Around the ox's centre: the wagon covers the ox
+        new Data.CreateEntity(new EffectId("test-wagon-create"), Wagon, [CartTether, CartFate, CartTrail]),
         new Data.CreateEntity(new EffectId("test-ember-create"), Ember, [EmberFading], target: Location.Point),
         new Data.Search(new EffectId("test-ember-search"), new Circle(0), SearchHeight.All,
             [new SpecificFlag(FilterFlag.Unit)],

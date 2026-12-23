@@ -196,9 +196,11 @@ public sealed class CommandContracts
             }
         }
 
-        // What the move cost, as the commanding peer's game spent it when it moved the unit along the path
-        var spentHere = _moves[pending.Peer].Skip(before.MoveIndex[pending.Peer])
-            .Where(move => move.Unit == unitId).Select(move => (float?)move.Spent).FirstOrDefault();
+        // What the move cost, as the commanding peer's game spent it when it moved the unit along the path (a move is
+        // made in parts where doodads act on it on the way, see Movement.Apply)
+        var partsHere = _moves[pending.Peer].Skip(before.MoveIndex[pending.Peer]).Where(move => move.Unit == unitId)
+            .Select(move => move.Spent).ToList();
+        var spentHere = partsHere.Count > 0 ? partsHere.Sum() : (float?)null;
         foreach (var peer in _session.Peers)
         {
             if (peer.Game.Entities.GetById(unitId) is not Unit unit || unit.Lifecycle.IsBeingDestroyed)
@@ -213,13 +215,14 @@ public sealed class CommandContracts
             var moves = _moves[peer].Skip(before.MoveIndex[peer]).Where(move => move.Unit == unitId).ToList();
             // Stopping in costly terrain can cost a little more than the movement left (the pathfinding counts half of
             // a tile's cost when entering it): nothing is left then
-            if (moves.Count != 1 || moves[0].Spent <= 0 || float.IsFinite(moves[0].Spent) is false
-                || moves[0].Spent != spentHere
-                || Math.Abs(Math.Max(before.Movement - moves[0].Spent, 0) - unit.Movement.CurrentAmount) > 0.001f)
+            var spent = moves.Sum(move => move.Spent);
+            if (moves.Count == 0 || moves.Any(move => move.Spent <= 0 || float.IsFinite(move.Spent) is false)
+                || spent != spentHere
+                || Math.Abs(Math.Max(before.Movement - spent, 0) - unit.Movement.CurrentAmount) > 0.001f)
                 Found(peer, new BotFinding("Command: a move didn't spend the path's cost", BotChecks.Describe(unit),
                     $"{unitId}/move cost",
                     $"its movement went from {before.Movement} to {unit.Movement.CurrentAmount}; it moved " +
-                    $"{moves.Count} times, spending {string.Join(", ", moves.Select(move => move.Spent))} " +
+                    $"in {moves.Count} parts, spending {string.Join(", ", moves.Select(move => move.Spent))} " +
                     $"(the commanding peer spent {spentHere?.ToString() ?? "nothing"})"));
         }
     }

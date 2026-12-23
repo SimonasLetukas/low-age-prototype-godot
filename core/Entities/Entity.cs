@@ -52,6 +52,20 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// </summary>
     public bool IsOnHighGround { get; set; }
 
+    /// <summary>The entities on the ground tiles right below the entity (each once).</summary>
+    public List<Entity> GetEntitiesBelow(TileGrid grid)
+    {
+        var entities = new List<Entity>();
+        foreach (var position in OccupyingPositions)
+        {
+            var entity = grid.GetTile(position, false)?.GetFirstOccupantOrNull();
+            if (entity is not null && entities.Any(x => x.InstanceId.Equals(entity.InstanceId)) is false)
+                entities.Add(entity);
+        }
+
+        return entities;
+    }
+
     /// <summary>
     /// Whether the entity occupies its tiles: units and structures do, a doodad only if its blueprint says so
     /// (otherwise it covers them without occupying them, see <see cref="Tile.GetDoodads"/>).
@@ -221,15 +235,15 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public event Action<Entity, Tile> LeftTile = delegate { };
 
     /// <summary>
-    /// Reports the tiles the entity left on a move: each tile of its path (one for each step, the first where it
-    /// started) that the next step is off.
+    /// Reports the tiles the entity left on a move, given the tiles it covered at each step (the first where it
+    /// started): at each step, those of its footprint the next step no longer covers.
     /// </summary>
-    internal void ReportLeftTiles(IReadOnlyList<Tile> path)
+    internal void ReportLeftTiles(IReadOnlyList<IReadOnlyList<Tile>> footprints)
     {
-        for (var step = 0; step < path.Count - 1; step++)
+        for (var step = 0; step < footprints.Count - 1; step++)
         {
-            if (path[step].Equals(path[step + 1]) is false)
-                LeftTile(this, path[step]);
+            foreach (var tile in footprints[step].Except(footprints[step + 1]))
+                LeftTile(this, tile);
         }
     }
 

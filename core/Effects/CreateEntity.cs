@@ -4,16 +4,21 @@ namespace LowAgeCore;
 
 /// <summary>
 /// Creates a doodad of the initiator's player where its target is (in its centre, on its level): a target tile, or the
-/// tile of a target entity (by default the initiator itself, see <see cref="Data.CreateEntity"/>). It is complete at
-/// once, with its initial behaviours applied by this chain, and can't be created where another doodad on that level
-/// doesn't share its tile (<see cref="Doodad.CanShareTile"/>). Creating units and structures is not implemented.
+/// centre of a target entity, as a doodad of the entity's size would have it (so one of that size covers the entity, see
+/// <see cref="Doodad.AreaAround"/>; by default the initiator itself, see <see cref="Data.CreateEntity"/>). It is
+/// complete at once, with its initial behaviours applied by this chain, and can't be created where another doodad on
+/// that level doesn't share its tile (<see cref="Doodad.CanShareTile"/>). Creating units and structures is not
+/// implemented.
 /// </summary>
 public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 {
     public new Data.CreateEntity Blueprint { get; }
 
     private Tile? TargetTile => FoundTargets.OfType<Tile>().FirstOrDefault()
-                                ?? FoundTargets.OfType<Entity>().Select(Context.Tiles.GetTileOf).FirstOrDefault();
+                                ?? FoundTargets.OfType<Entity>().Select(CentreTileOf).FirstOrDefault();
+
+    private Tile? CentreTileOf(Entity entity) => Context.Tiles.GetTile(entity.PrimaryPosition 
+        + new Vector2Int(entity.Size.X / 2, entity.Size.Y / 2), entity.IsOnHighGround);
 
     private Data.Doodad? DoodadToCreate => Context.Content.Entities.Doodads
         .FirstOrDefault(doodad => doodad.Id.Equals(Blueprint.EntityToCreate));

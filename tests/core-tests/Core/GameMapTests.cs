@@ -117,7 +117,7 @@ public class GameMapTests
         var path = new[] { new Vector2Int(0, 0), new Vector2Int(1, 0), new Vector2Int(2, 0) }
             .Select(position => _sut.Grid.GetTile(position, false)!.Point.Id);
 
-        var spent = _sut.MoveUnit(unit, path, view);
+        var spent = _sut.MoveUnit(unit, path, view).MovementSpent;
 
         view.Log.Should().Equal("vision", "left 1", "moved 3", "occupied 1");
         spent.Should().Be(2f);

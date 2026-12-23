@@ -125,7 +125,8 @@ the gameplay concepts the real content uses, so they prove mechanics without dep
   passive creates a cart on its tile at birth: an occupying doodad tethered to it on a leash of 1, which it drags and
   which stands for it when aimed at or damaged, gone with it, leaving an ember on every tile it moves off: embers hurt
   whoever comes onto or over them or starts an action on them, never when they appear, and go at the start of the
-  hauler's next action or with the hauler, like Pyre's flames).
+  hauler's next action or with the hauler, like Pyre's flames), and its 2×2 kind, the ox, born under a 2×2 wagon
+  hitched and trailing embers the same way (a larger follower: created over its hauler, embers on its whole footprint).
 - `Scenario(startingEntities)` starts both factions with other entities; `GameplayTestBlueprintTests` checks that
   every referenced id exists and every definition creates its core object. When a feature brings a concept the
   blueprint lacks, add a generalized version of it (not a copy of the real numbers).
@@ -281,4 +282,11 @@ what it needs (private members by reflection) and saves `GetViewport().GetTextur
 runner windowed but off screen (`--position 6000,6000 --resolution 1280x720`), one save at a time. The finishing step
 can run more than once: guard it. Mouse input doesn't reach an off-screen window, so set the focused tile directly.
 Never change settings from a probe (`Config` writes to `user://`); lengthen a look in memory instead (`with`).
+To see what moves (animations, transitions), deliver live (`--live-delivery one`) and probe every few frames, not only
+at the end: create the worktree with an absolute path under the main checkout's `.claude/worktrees/`, and send the
+output to a file (cutting the output short stops the game). A replay counts as loading a save to the end, which
+skips transitions and appearance holds: to see them, set `GameEventQueue.LoadingSavedGame` (private setter) to false
+before each delivered event past the game's setup. Frames there are irregular (one is long while an action starts), so
+judge a transition's length by the step length (`Config.AnimationStepSeconds`), not by the frames it spans. Nodes moved
+under a parent that already has a child of that name are renamed: find them by type or parent, not by name.
 Remove the worktree afterwards (`git worktree remove --force <path>`).

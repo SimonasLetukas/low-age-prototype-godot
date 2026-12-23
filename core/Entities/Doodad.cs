@@ -5,7 +5,7 @@ namespace LowAgeCore;
 /// <summary>
 /// Scenery an effect created on the map (e.g. a puddle), on the level of the tile it was created on (low or high
 /// ground). Usually it covers that level's tiles without occupying them (<see cref="Tile.GetDoodads"/>), so it blocks no
-/// moving, standing, placing or targeting; one whose blueprint occupies space stands on its tile like a 1×1 unit: an
+/// moving, standing, placing or targeting; one whose blueprint occupies space stands on its tiles like a unit: an
 /// occupant there, which allies pass through and nobody stops on. It moves only when a tether drags it. No actor: it
 /// has no stats and doesn't act; it can be targeted only as the actor a tether of its extends selection to
 /// (<see cref="Entity.AimedAt"/>), and takes damage only as the actor it shares damage with

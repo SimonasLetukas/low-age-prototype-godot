@@ -47,24 +47,41 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
     {
         base.SetBlueprint(blueprint);
         if (IsSprite)
-            Renderer.Initialize(this, true);
+            InitializeRenderer();
         Show(Visual.Look);
+    }
+
+    /// <summary>
+    /// A sprite that doesn't occupy space lies on the ground, like a patch (<see cref="EntityRenderer.LieOnGround"/>).
+    /// </summary>
+    private void InitializeRenderer()
+    {
+        Renderer.Initialize(this, isDynamic: Entity.OccupiesSpace);
+        if (Entity.OccupiesSpace is false)
+            Renderer.LieOnGround();
     }
 
     /// <summary>Its player always sees it; other players while they see one of its tiles.</summary>
     public override void SetRevealed(bool to) => base.SetRevealed(to || Player.Equals(Players.Instance.Current));
 
-    /// <summary>A sprite stands at the height of its tile (on high ground: raised to it).</summary>
+    /// <summary>
+    /// A sprite stands at the height of its tile (on high ground: raised to it, drawn above what provides it).
+    /// </summary>
     public void UpdateElevation() => Renderer.UpdateElevation(Entity.IsOnHighGround, 
-        GetTile(EntityPrimaryPosition, Entity.IsOnHighGround)?.YSpriteOffset, null);
+        GetTile(EntityPrimaryPosition, Entity.IsOnHighGround)?.YSpriteOffset, EntityBelow());
 
     protected override void MoveToNextTarget()
     {
         if (CurrentTileDuringMovement.Count > 1 && CurrentTileDuringMovement.ElementAt(1) is var nextTile)
-            Renderer.UpdateElevation(nextTile.Point.IsHighGround, nextTile.YSpriteOffset, null);
+            Renderer.UpdateElevation(nextTile.Point.IsHighGround, nextTile.YSpriteOffset, EntityBelow());
 
         base.MoveToNextTarget();
     }
+
+    private EntityNode? EntityBelow() => Entity.IsOnHighGround
+        ? Entity.GetEntitiesBelow(Context.Map.Grid).Select(entity => entity.ToNode())
+            .OrderByDescending(node => node.Renderer.ZIndex).FirstOrDefault()
+        : null;
 
     private void OnFinishedMoving(EntityNode entity) => UpdateElevation();
 }
