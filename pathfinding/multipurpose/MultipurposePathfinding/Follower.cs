@@ -25,8 +25,8 @@ namespace MultipurposePathfinding;
 /// <param name="OccupiesSpace">Whether it occupies the points it stands on like a unit: then it ends only where a unit
 /// of its team and size could stand (<see cref="IPathfinding.CanStandOn(Point, LowHighGroundConnector, Team,
 /// PathfindingSize, Guid?)"/>, it and its source aside), and its source never ends a move on it, neither where it ends
-/// nor where it stood before the move. Otherwise nothing on the map keeps it off a point, only impassable terrain, and
-/// it may end under its source.</param>
+/// nor where it stood before the move. Otherwise it ends anywhere but on impassable terrain or where nobody passes (a
+/// structure's footprint): others standing there (e.g. its source) don't keep it off.</param>
 public sealed record Follower(Guid Id, Guid SourceId, Point Point, PathfindingSize Size, Team Team, int Leash,
     bool OccupiesSpace)
 {

@@ -275,12 +275,13 @@ public class FollowerTests
 
     //   0123456789
     // 4 ___xxxxxx_
-    // 5 FFM___*___    a corridor a 1x1 follower fits in, a 2x2 one only if it doesn't occupy space
+    // 5 FFM___*___    a corridor a 1x1 follower fits in, a 2x2 one doesn't, whether it occupies space or not
     // 6 FF_xxxxxx_
     [Theory]
     [InlineData(1, true, true)]
+    [InlineData(1, false, true)]
     [InlineData(2, true, false)]
-    [InlineData(2, false, true)]
+    [InlineData(2, false, false)]
     public void Pathfinding_ShouldOfferAPoint_OnlyWhereTheFollowerFits(int followerSize, bool occupiesSpace,
         bool expectedOffered)
     {

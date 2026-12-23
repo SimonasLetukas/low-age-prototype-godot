@@ -560,7 +560,7 @@ namespace MultipurposePathfinding
             var search = FollowerSearch.Run(Graph, fromPoint, range, connector, team, pathfindingSize, follower,
                 point => follower.OccupiesSpace
                     ? CanStandOn(point, connector, follower.Team, follower.Size, [follower.Id, follower.SourceId])
-                    : IsOnPassableTerrain(point));
+                    : CanLieOn(point, connector, follower.Team, follower.Size));
             if (temporary is false)
                 _followerSearch = search;
 
@@ -568,12 +568,24 @@ namespace MultipurposePathfinding
         }
 
         /// <summary>
-        /// Whether the terrain under the point's footprint lets anything stand there: a point of a larger size's graph
-        /// carries the heaviest terrain of its footprint (impassable past the map's edge).
+        /// Whether something that doesn't occupy space can end on the point: the terrain under its footprint isn't
+        /// impassable (a point of a larger size's graph carries the heaviest terrain of its footprint, impassable past
+        /// the map's edge), and no entity on its footprint (see <see cref="CanStandOn(Point, LowHighGroundConnector,
+        /// Team, PathfindingSize, Guid?)"/>) keeps every team from passing there, as a structure does and a unit
+        /// doesn't.
         /// </summary>
-        private bool IsOnPassableTerrain(Point point)
-            => float.IsPositiveInfinity(Config.TerrainWeights.GetValueOrDefault(point.OriginalTerrainIndex,
-                float.PositiveInfinity)) is false;
+        private bool CanLieOn(Point point, LowHighGroundConnector connector, Team team, PathfindingSize size)
+        {
+            if (float.IsPositiveInfinity(Config.TerrainWeights.GetValueOrDefault(point.OriginalTerrainIndex, 
+                    float.PositiveInfinity)))
+                return false;
+
+            var (footprint, upperBounds) = GetFootprint(point, connector, team, size);
+            return GetEntitiesIntersectingWith(point.Position, upperBounds)
+                .All(entity => FootprintOn(entity, footprint)
+                    .All(footprintPoint => Graph.SupportedTeams
+                        .Any(anyTeam => entity.CanBeMovedThroughAt(footprintPoint, anyTeam))));
+        }
 
         public IEnumerable<Point> FindPath(Point to, 
             LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, Follower? follower = null)
@@ -614,21 +626,30 @@ namespace MultipurposePathfinding
             if (Graph.IsSupported(connector, team, pathfindingSize) is false)
                 return false;
 
-            var upperBounds = point.Position + Vector2Int.One * pathfindingSize.Value;
+            var (footprint, upperBounds) = GetFootprint(point, connector, team, pathfindingSize);
+            return GetEntitiesIntersectingWith(point.Position, upperBounds)
+                .Where(entity => ignoredEntityIds.Contains(entity.Id) is false)
+                .All(entity => FootprintOn(entity, footprint)
+                    .All(footprintPoint => entity.CanBeMovedOnAt(footprintPoint, team)));
+        }
+
+        private (List<Point> Footprint, Vector2Int UpperBounds) GetFootprint(Point point, 
+            LowHighGroundConnector connector, Team team, PathfindingSize size)
+        {
+            var upperBounds = point.Position + Vector2Int.One * size.Value;
             var footprint = IterateVector2Int.Positions(point.Position, upperBounds)
                 .Where(position => position.IsInBoundsOf(Config.MapSize))
                 .Select(position => position.Equals(point.Position)
                     ? point
-                    : Graph.GetHighestPoint(position, connector, team, pathfindingSize))
+                    : Graph.GetHighestPoint(position, connector, team, size))
                 .ToList();
-
-            return GetEntitiesIntersectingWith(point.Position, upperBounds)
-                .Where(entity => ignoredEntityIds.Contains(entity.Id) is false)
-                .All(entity => footprint
-                    .Where(footprintPoint => footprintPoint.Position.IsInBoundsOf(entity.Position, entity.UpperBounds))
-                    .Where(footprintPoint => entity.IsOnHighGround is false || footprintPoint.IsHighGround)
-                    .All(footprintPoint => entity.CanBeMovedOnAt(footprintPoint, team)));
+            return (footprint, upperBounds);
         }
+
+        private static IEnumerable<Point> FootprintOn(PathfindingEntity entity, IEnumerable<Point> footprint) 
+            => footprint
+                .Where(footprintPoint => footprintPoint.Position.IsInBoundsOf(entity.Position, entity.UpperBounds))
+                .Where(footprintPoint => entity.IsOnHighGround is false || footprintPoint.IsHighGround);
 
         public IEnumerable<Point> GetPointsInReach(Point point, LowHighGroundConnector connector, Team team, 
             PathfindingSize pathfindingSize, int distance)

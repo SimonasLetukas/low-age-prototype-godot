@@ -61,8 +61,9 @@ and drawn:
    **Nothing ends a move on the cargo, Pyre included** (the user, 2026-12-23): it occupies space, so Pyre passes through
    it like an ally (not a follower of another team) but never stops on it, neither where the cargo ends nor where it
    stood before the move; once Pyre moves off their shared tile at birth they never share one again. Whether a
-   follower occupies space is its own property (the doodad's `OccupiesSpace`): one that doesn't may end anywhere the
-   terrain allows, under its source (e.g. on a leash of 0) or where others stand.
+   follower occupies space is its own property (the doodad's `OccupiesSpace`): one that doesn't may end under its
+   source (e.g. on a leash of 0) or where other units stand, but never on impassable terrain, a structure's footprint
+   included.
 4. **The tether always forces the cargo's moves:** it follows Pyre whatever connects them, jumping up or down high
    ground, also when either of them dropped to the low ground or the cargo is cut off.
 5. **The follow, tile by tile:** for each tile Pyre moves, the cargo stays while it is within its leash of Pyre (the
@@ -114,7 +115,7 @@ under Pyre, nor Pyre on the cargo's tile before the move (decision 3), but high 
   leaves an occupying follower on an ally or a reservation, available when it doesn't occupy space; passing (an allied
   follower, not another team's); never stopping on an occupying follower, stopping on one that doesn't occupy space; up
   an ascendable (the follower ends on a step); leash 2 (trailing two behind) and leash 0; a 2×2 follower and a 2×2
-  mover; a corridor an occupying 2×2 follower doesn't fit; the same costs as without a follower. And two cut off
+  mover; a corridor a 2×2 follower doesn't fit, occupying or not; the same costs as without a follower. And two cut off
   (decision 4):
   - the mover on high ground, free to move to the high ground point on its right, the follower on the low ground on its
     left, isolated: the mover moves right and the follower jumps up onto the mover's first point (both one point to
@@ -253,8 +254,8 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    last one is kept like the plain search, a temporary one isn't); `GetFollowerPoints(path, sourceSize, follower,
    connector)` gives the follower's point at each point of a path; `CanStandOn` also takes several entities to ignore.
    An occupying follower ends only where it can stand and keeps the source off where it ends and where it stood
-   (`Follower.MayEndAt`); one that doesn't ends on any passable terrain; the source steps onto its follower only if
-   they are allies (`Follower.LetsPass`). The steps' costs come from the Dijkstra
+   (`Follower.MayEndAt`); one that doesn't ends anywhere but on impassable terrain or a structure's footprint; the
+   source steps onto its follower only if they are allies (`Follower.LetsPass`). The steps' costs come from the Dijkstra
    (`Dijkstra.GetStepsFrom`, which `Recalculate` uses too), so both searches cost the same. Tests: `FollowerTests`;
    `GettersTests.GetStepsFrom_…`.
 2. **Doodad levels, occupying doodads and the tether's following** (core, runner, engine plumbing). Designs 2 and 3 (the
