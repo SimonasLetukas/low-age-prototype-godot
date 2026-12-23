@@ -189,7 +189,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         if (tile is not null)
             initialTargets.Add(tile);
         if (entity is not null)
-            initialTargets.Add(entity);
+            initialTargets.Add(entity.AimedAt);
 
         foreach (var effectId in Blueprint.Effects)
             yield return new EffectChain(Services.Effects(), effectId, initialTargets, Owner.Player, Owner);

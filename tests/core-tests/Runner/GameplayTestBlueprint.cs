@@ -79,6 +79,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Drain = new("test-drain");
     public static readonly AbilityId Pierce = new("test-pierce");
     public static readonly AbilityId Brace = new("test-brace");
+    public static readonly AbilityId Quake = new("test-quake");
     public static readonly AbilityId Dread = new("test-dread");
     public static readonly AbilityId Mend = new("test-mend");
     public static readonly AbilityId Hex = new("test-hex");
@@ -134,6 +135,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId PuddleSettling = new("test-puddle-settling");
     public static readonly BehaviourId PuddleSettled = new("test-puddle-settled");
     public static readonly BehaviourId CartTether = new("test-cart-tether");
+    public static readonly BehaviourId CartFate = new("test-cart-fate");
     public static readonly BehaviourId HallBuildable = new("test-hall-buildable");
     public static readonly BehaviourId TowerBuildable = new("test-tower-buildable");
     public static readonly BehaviourId MineBuildable = new("test-mine-buildable");
@@ -156,14 +158,14 @@ public static class GameplayTestBlueprint
         // Ranged unit with targeted damage (flat with a bonus, health-scaled, a special damage type), spills puddles
         TestBlueprints.Unit(Archer.ToString(), health: 6, movement: 3, initiative: 4, vision: 7, rangedAttack: 2,
             rangedDistance: 4, abilities: [InProduction, Strike, Drain, Pierce, Spill]),
-        // Size 2, armoured and shielded
+        // Size 2, armoured and shielded; shakes the ground around a tile it targets
         new Data.Unit(Brute, "Brute", "",
         [
             new CombatStat(12, true, StatType.Health), new CombatStat(4, true, StatType.Shields),
             new CombatStat(2, false, StatType.MeleeArmour), new CombatStat(1, false, StatType.RangedArmour),
             new CombatStat(2, true, StatType.Movement), new CombatStat(3, true, StatType.Initiative),
             new CombatStat(4, false, StatType.Vision, minAmount: 1), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
-        ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace], 2),
+        ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace, Quake], 2),
         // Its action ends with a blast hurting every unit next to it, its own player's too
         TestBlueprints.Unit(Bomber.ToString(), health: 4, movement: 2, initiative: 3, vision: 4, meleeAttack: 1,
             abilities: [InProduction, Blast]),
@@ -171,9 +173,15 @@ public static class GameplayTestBlueprint
         // the action phase), once its player has the research (like Camou)
         TestBlueprints.Unit(Scout.ToString(), health: 6, movement: 4, initiative: 4, vision: 5, meleeAttack: 1,
             abilities: [InProduction, Grapple, Vault]),
-        // Born with a cart on its tile, tethered to it, which it drags along (like Pyre and its cargo)
-        TestBlueprints.Unit(Hauler.ToString(), health: 8, movement: 4, initiative: 3, vision: 5, meleeAttack: 1,
-            abilities: [InProduction, Haul]),
+        // Born with a cart on its tile, tethered to it, which it drags along and which stands for it when aimed at or
+        // damaged (like Pyre and its cargo); armoured
+        new Data.Unit(Hauler, "Hauler", "",
+        [
+            new CombatStat(8, true, StatType.Health), new CombatStat(1, false, StatType.MeleeArmour),
+            new CombatStat(1, false, StatType.RangedArmour), new CombatStat(4, true, StatType.Movement),
+            new CombatStat(3, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
+            new AttackStat("Shove", 1, AttackType.Melee, 1, 1)
+        ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Haul]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
@@ -217,8 +225,9 @@ public static class GameplayTestBlueprint
         // One per tile; muddies every unit in it
         new(Puddle, "Puddle", "", onCollisionEffect: new EffectId("test-puddle-search"),
             collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true),
-        // Stands on its tile like a unit (allies pass, nobody stops on it); the hauler drags it
-        new(Cart, "Cart", "", occupiesSpace: true, onlyOneCanExist: true)
+        // Stands on its tile like a unit (allies pass, nobody stops on it); the hauler drags it, and it stands for the
+        // hauler when aimed at or damaged
+        new(Cart, "Cart", "", canBeAttacked: true, occupiesSpace: true, onlyOneCanExist: true)
     ];
 
     #endregion
@@ -266,6 +275,7 @@ public static class GameplayTestBlueprint
         new Data.Target(Pierce, TurnPhase.Action, "Pierce", "", new Circle(4),
             [new EffectId("test-pierce"), new EffectId("test-bound-apply")]),
         new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", [new EffectId("test-ward-apply")]),
+        new Data.Target(Quake, TurnPhase.Action, "Quake", "", new Circle(4), [new EffectId("test-quake-search")]),
         new Data.Instant(Blast, TurnPhase.Action, "Blast", "", [new EffectId("test-blast-search")]),
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
@@ -357,6 +367,9 @@ public static class GameplayTestBlueprint
         new Data.Search(new EffectId("test-blast-search"), new Circle(1, 0), SearchHeight.All, AnyoneButSelf,
             effects: [new EffectId("test-blast-damage")], target: Location.Self),
         new Data.Damage(new EffectId("test-blast-damage"), DamageType.Pure, new Data.Amount(3)),
+        // An area hurting everything around the targeted tile, doodads too
+        new Data.Search(new EffectId("test-quake-search"), new Circle(1), SearchHeight.All, [],
+            effects: [new EffectId("test-blast-damage")], target: Location.Point),
         new Data.ApplyBehaviour(new EffectId("test-champion-apply"), [ChampionBuff], target: Location.Self),
         new Data.ModifyPlayer(new EffectId("test-lose"), Location.Self,
             modifyFlags: [PlayerModificationFlag.GameLost]),
@@ -380,7 +393,8 @@ public static class GameplayTestBlueprint
             validators: [new Data.Validator([new Condition(ConditionFlag.TargetIsLowGround)])], target: Location.Point),
         new Data.Destroy(new EffectId("test-puddle-dry"), target: Location.Self),
         // On the initiator by default: the cart is created on the hauler's tile
-        new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether]),
+        new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether, CartFate]),
+        new Data.Destroy(new EffectId("test-cart-destroy"), target: Location.Self),
         new Data.Search(new EffectId("test-puddle-search"), new Circle(0), SearchHeight.OnlyLowGround, [],
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnEveryAction],
             [new EffectId("test-muddy")], Location.Self),
@@ -495,7 +509,11 @@ public static class GameplayTestBlueprint
         new Data.Buff(Grappling, "Grappling", "", initialModifications: [new ClimbingModification(null, 1)],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
         // The cart follows the one whose passive created it (the chain's origin), on a leash of 1
-        new Data.Tether(CartTether, "Hitched", "", source: Location.Origin, maximumLeashRange: 1),
+        new Data.Tether(CartTether, "Hitched", "", source: Location.Origin, extendsSelection: true, sharedDamage: true,
+            maximumLeashRange: 1),
+        // The cart goes with the hauler: from the cart's point of view, the hauler (who created it) is its source
+        new Data.Buff(CartFate, "Hitched for good", "", endsAt: EndsAt.Death, canStack: false,
+            triggers: [new Trigger(Event.SourceIsDestroyed)], conditionalEffects: [new EffectId("test-cart-destroy")]),
         // The vault's wait: the scout arrives when it completes
         new Data.Wait(Vaulting, "Vaulting", "", EndsAt.EndOf.This.ActionPhase),
         // The puddle grows at the end of the action phase it was spilled in and dries up at the end of the next one

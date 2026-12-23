@@ -34,7 +34,8 @@ public sealed class Destruction
     /// <summary>
     /// The entities on the high ground at these positions leave their tiles and occupy (or cover) the tiles below,
     /// unless the fall destroyed them: units on high ground drop to low ground (taking fall damage), doodads there drop
-    /// with them; a larger unit on the low ground standing partly on it doesn't fall.
+    /// with them (one sharing damage with an actor hurts that actor by its fall, unless the actor fell too); a larger
+    /// unit on the low ground standing partly on it doesn't fall.
     /// </summary>
     private static void DropToLowGround(IList<Vector2Int> positions, GameMap map, IMapView view)
     {
@@ -53,6 +54,7 @@ public sealed class Destruction
         foreach (var entity in dropped)
             view.HideOccupation(entity, map.RemoveOccupation(entity));
 
+        var fell = dropped.OfType<Unit>().Where(unit => unit.IsOnHighGround).ToHashSet<Entity>();
         foreach (var entity in dropped)
         {
             if (entity is Unit { IsOnHighGround: true } unit)
@@ -63,7 +65,11 @@ public sealed class Destruction
 
             if (entity is Doodad { IsOnHighGround: true } doodad)
             {
+                var takesDamageAs = doodad.TakesDamageAs;
                 doodad.DropToLowGround();
+                if (takesDamageAs is not null && fell.Contains(takesDamageAs) is false
+                                              && takesDamageAs.Lifecycle.IsBeingDestroyed is false)
+                    takesDamageAs.TakeFallDamage();
                 view.ShowDroppedToLowGround(entity);
             }
 

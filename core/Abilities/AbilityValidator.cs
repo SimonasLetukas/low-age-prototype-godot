@@ -56,12 +56,15 @@ public sealed class AbilityValidator
         }
     }
 
-    /// <summary>The entity aimed at, if any, is no doodad.</summary>
+    /// <summary>The entity aimed at, if any, is no doodad, or one that stands for an actor (see
+    /// <see cref="LowAgeCore.Entity.AimedAt"/>).</summary>
     public sealed class EntityCanBeTargeted : IAbilityValidatorItem
     {
         public required Entity? Entity { get; init; }
 
-        public ValidationResult Validate() => Entity is Doodad ? Doodad.CannotBeTargeted : ValidationResult.Valid;
+        public ValidationResult Validate() => Entity is Doodad { AimedAt: not Actor }
+            ? Doodad.CannotBeTargeted
+            : ValidationResult.Valid;
     }
 
     /// <summary>

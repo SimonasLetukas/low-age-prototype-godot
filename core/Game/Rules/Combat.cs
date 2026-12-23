@@ -32,7 +32,8 @@ public sealed class Combat(GameWorld world)
 
     /// <summary>
     /// The actor attacks the target: if valid, its passives react to the attack (e.g. on-hit effects) and the attack
-    /// is requested from all peers.
+    /// is requested from all peers, on what the target stands for (<see cref="Entity.AimedAt"/>: in range where the
+    /// target is, resolved against the actor it stands for).
     /// </summary>
     public ValidationResult RequestAttack(Actor source, Entity target, AttackType attackType)
     {
@@ -40,13 +41,14 @@ public sealed class Combat(GameWorld world)
         if (validation.IsValid is false)
             return validation;
 
+        var aimedAt = target.AimedAt;
         foreach (var passive in source.Abilities.OfType<Passive>())
-            passive.OnAttackExecuted(attackType, target);
+            passive.OnAttackExecuted(attackType, aimedAt);
 
         world.Request(new EntityAttackedEvent
         {
             SourceId = source.InstanceId,
-            TargetId = target.InstanceId,
+            TargetId = aimedAt.InstanceId,
             AttackType = attackType
         });
         return ValidationResult.Valid;

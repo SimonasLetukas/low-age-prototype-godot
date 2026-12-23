@@ -582,7 +582,7 @@ public class MovementAndVisionScenarios
     }
 
     [Fact]
-    public void F15_TheCart_ShouldFollowUpThePathOntoTheHighGround_AndDropWhenTheHighGroundGoes()
+    public void F15_TheCart_ShouldFollowUpThePathOntoTheHighGround_AndDropWhenTheHighGroundGoes_HurtingItsHaulerOnce()
     {
         var session = Scenario([Tower, Hauler, Fighter]).WithMap("""
             .........
@@ -616,6 +616,7 @@ public class MovementAndVisionScenarios
             var cart = CartOf(peer, A);
             cart.IsOnHighGround.Should().BeTrue("it followed the hauler up the path");
             peer.Game.Map!.Grid.GetTile(cart.PrimaryPosition, true)!.GetOccupants().Should().Contain(cart);
+            Play.EntityOf<Unit>(peer, A, Hauler).IsOnHighGround.Should().BeTrue();
         }
 
         var peerB = session.Peer(B);
@@ -631,6 +632,8 @@ public class MovementAndVisionScenarios
             var cart = CartOf(peer, A);
             cart.IsOnHighGround.Should().BeFalse("it dropped with the high ground");
             peer.Game.Map!.Grid.GetTile(cart.PrimaryPosition, false)!.GetOccupants().Should().Contain(cart);
+            Play.EntityOf<Unit>(peer, A, Hauler).Stats.Health!.CurrentAmount.Should().Be(8 - 4,
+                "half its maximum health for its fall, once: its cart shares damage with it and fell too");
         }
     }
 
