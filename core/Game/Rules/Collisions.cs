@@ -4,15 +4,20 @@ namespace LowAgeCore;
 /// <para>
 /// What doodads do to the entities on them: the search effect of a doodad (<see cref="Data.Doodad.OnCollisionEffect"/>)
 /// runs around it, on the entities its collision filters accept, as its trigger flags say:
-/// <see cref="SearchTriggerFlag.AppliedOnEnter"/> on those that came onto it (moved, teleported or placed there, or the
-/// doodad landed or grew on them) and on units whose move passed over it without stopping there,
+/// <see cref="SearchTriggerFlag.AppliedOnEnter"/> on those that came onto it (moved, dragged, teleported or placed
+/// there) and on those whose move passed over it without stopping there, <see cref="SearchTriggerFlag.AppliedOnLanding"/>
+/// on those the doodad landed or grew on, <see cref="SearchTriggerFlag.AppliedOnActionStart"/> on an actor starting an
+/// action on it (once the durations ending with that start are over) and
 /// <see cref="SearchTriggerFlag.AppliedOnEveryAction"/> on everyone there after each action. Other flags aren't
-/// implemented (no doodad has them).
+/// implemented for doodads.
 /// </para>
 /// <para>
-/// Unlike a passive's, these effects run on every peer right away, while the event causing them applies. They continue
-/// the chain that created the doodad. After an action they run once every duration that ended with it is over, so what
-/// ended with a unit's action is applied anew when it still stands there, and before vision is seen anew.
+/// A unit's move and the move of what it dragged along (<see cref="Unit.Dragging"/>) are one move: each doodad runs its
+/// search once on all they brought onto or over it (so an actor is damaged once, also through a doodad sharing damage
+/// with it). Unlike a passive's, these effects run on every peer right away, while the event causing them applies.
+/// They continue the chain that created the doodad. After an action they run once every duration that ended with it
+/// is over, so what ended with a unit's action is applied anew when it still stands there, and before vision is seen
+/// anew.
 /// </para>
 /// </summary>
 public sealed class Collisions
@@ -29,17 +34,38 @@ public sealed class Collisions
         world.Entities.UnitMoved += OnUnitMoved;
         world.Entities.DoodadResized += OnDoodadResized;
         world.Entities.EntityDestroyed += OnEntityDestroyed;
+        world.Turns.AfterActionStarted += OnAfterActionStarted;
         world.Turns.AfterActionEnded += OnAfterActionEnded;
     }
 
-    private void OnEntityPlaced(Entity entity) => CollideAll(afterAction: false);
+    /// <summary>A move: an entity that moved, over these tiles.</summary>
+    private readonly record struct Move(Entity Entity, IReadOnlyList<Tile> Passed);
+
+    private void OnEntityPlaced(Entity entity) => CollideAll(afterAction: false, [], entity as Doodad);
 
     private void OnUnitMoved(Unit unit, float movementSpent, IReadOnlyList<Tile> passed)
-        => CollideAll(afterAction: false, (unit, passed));
+        => CollideAll(afterAction: false, unit.Dragging is var (dragged, draggedOver)
+            ? [new Move(unit, passed), new Move(dragged, draggedOver)]
+            : [new Move(unit, passed)]);
 
-    private void OnAfterActionEnded(Actor actor) => CollideAll(afterAction: true);
+    private void OnAfterActionEnded(Actor actor) => CollideAll(afterAction: true, []);
 
-    /// <summary>The doodad covers its new tiles, then collides with who is on them.</summary>
+    /// <summary>The actor starting an action: the doodads it stands on that apply on an action start run on it.</summary>
+    private void OnAfterActionStarted(Actor actor)
+    {
+        foreach (var doodad in ByInstanceId())
+        {
+            if (IsInPlay(doodad) is false || SearchOf(doodad) is not { } search
+                || search.TriggerFlags.Contains(SearchTriggerFlag.AppliedOnActionStart) is false
+                || Colliding(doodad, search).Contains(actor) is false)
+                continue;
+
+            if (search.Validate().IsValid)
+                search.ExecuteOn([actor]);
+        }
+    }
+
+    /// <summary>The doodad covers its new tiles, then collides with who is on them (it grew on them).</summary>
     private void OnDoodadResized(Doodad doodad, LowAgeCommon.Area previous)
     {
         var map = _world.RequiredMap;
@@ -49,7 +75,7 @@ public sealed class Collisions
             view.HideOccupation(doodad, left);
         view.ShowOccupation(doodad, map.Grid.GetOccupiedTiles(doodad));
 
-        Collide(doodad, afterAction: false);
+        Collide(doodad, afterAction: false, [], landed: true);
     }
 
     private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
@@ -58,43 +84,60 @@ public sealed class Collisions
             _onDoodads.Remove(doodad);
     }
 
-    /// <summary>By instance id: an order every peer shares (the registry's isn't, it holds a peer's own plans).</summary>
-    private void CollideAll(bool afterAction, (Unit Unit, IReadOnlyList<Tile> Passed)? move = null)
+    /// <param name="landed">A doodad just placed: who it is on, it landed on.</param>
+    private void CollideAll(bool afterAction, IReadOnlyList<Move> moves, Doodad? landed = null)
     {
-        foreach (var doodad in _world.Entities.All.OfType<Doodad>().OrderBy(doodad => doodad.InstanceId).ToList())
-            Collide(doodad, afterAction, move);
+        foreach (var doodad in ByInstanceId())
+            Collide(doodad, afterAction, moves, doodad.Equals(landed));
     }
 
-    /// <param name="move">A unit that just moved, over these tiles: it entered the doodad if it passed over it.</param>
-    private void Collide(Doodad doodad, bool afterAction, (Unit Unit, IReadOnlyList<Tile> Passed)? move = null)
+    /// <summary>By instance id: an order every peer shares (the registry's isn't, it holds a peer's own plans).</summary>
+    private List<Doodad> ByInstanceId() 
+        => _world.Entities.All.OfType<Doodad>().OrderBy(doodad => doodad.InstanceId).ToList();
+
+    private static bool IsInPlay(Doodad doodad) 
+        => doodad.Lifecycle.State is EntityLifecycleState.Placed or EntityLifecycleState.Completed
+           && doodad.Lifecycle.IsBeingDestroyed is false;
+
+    /// <param name="moves">Entities that just moved, over these tiles: they entered the doodad if they passed over
+    /// it.</param>
+    /// <param name="landed">Whether the doodad itself just landed or grew where it is.</param>
+    private void Collide(Doodad doodad, bool afterAction, IReadOnlyList<Move> moves, bool landed)
     {
-        if (doodad.Lifecycle.State is not (EntityLifecycleState.Placed or EntityLifecycleState.Completed)
-            || doodad.Lifecycle.IsBeingDestroyed || SearchOf(doodad) is not { } search)
+        if (IsInPlay(doodad) is false || SearchOf(doodad) is not { } search)
             return;
 
-        var context = new FilterContext
-        {
-            Initiator = doodad, InitiatorPlayer = doodad.Player, Chain = new AppliedEffectChain(doodad.CreatedBy!)
-        };
-        var colliding = FilterEvaluator.Apply(search.FoundTargets, doodad.Blueprint.CollisionFilters, context)
-            .OfType<Entity>().ToList();
-        var passedOver = move is var (unit, passed) && colliding.Contains(unit) is false
-                                                    && search.WouldFind(unit, passed)
-            ? FilterEvaluator.Apply([unit], doodad.Blueprint.CollisionFilters, context).OfType<Entity>()
-            : [];
-        var entered = colliding.Concat(passedOver)
+        var colliding = Colliding(doodad, search);
+        var context = FilterContextOf(doodad);
+        var passedOver = moves
+            .Where(move => colliding.Contains(move.Entity) is false && search.WouldFind(move.Entity, move.Passed))
+            .SelectMany(move => FilterEvaluator.Apply([move.Entity], doodad.Blueprint.CollisionFilters, context)
+                .OfType<Entity>());
+        var newlyOn = colliding.Concat(passedOver)
             .Where(entity => _onDoodads.GetValueOrDefault(doodad)?.Contains(entity) is not true)
+            .Distinct()
             .ToList();
         _onDoodads[doodad] = colliding.ToHashSet();
 
-        var affected = afterAction && search.TriggerFlags.Contains(SearchTriggerFlag.AppliedOnEveryAction)
+        var flags = search.TriggerFlags;
+        var affected = afterAction && flags.Contains(SearchTriggerFlag.AppliedOnEveryAction)
             ? colliding
-            : search.TriggerFlags.Contains(SearchTriggerFlag.AppliedOnEnter)
-                ? entered
+            : flags.Contains(landed ? SearchTriggerFlag.AppliedOnLanding : SearchTriggerFlag.AppliedOnEnter)
+                ? newlyOn
                 : [];
         if (affected.Count > 0 && search.Validate().IsValid)
             search.ExecuteOn(affected);
     }
+
+    /// <summary>The entities on the doodad its collision filters accept.</summary>
+    private static List<Entity> Colliding(Doodad doodad, Search search) => FilterEvaluator
+        .Apply(search.FoundTargets, doodad.Blueprint.CollisionFilters, FilterContextOf(doodad))
+        .OfType<Entity>().ToList();
+
+    private static FilterContext FilterContextOf(Doodad doodad) => new()
+    {
+        Initiator = doodad, InitiatorPlayer = doodad.Player, Chain = new AppliedEffectChain(doodad.CreatedBy!)
+    };
 
     private static Search? SearchOf(Doodad doodad)
         => doodad is { Blueprint.OnCollisionEffect: { } effectId, CreatedBy: { } createdBy }

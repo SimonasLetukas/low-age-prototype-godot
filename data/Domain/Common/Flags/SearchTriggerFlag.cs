@@ -64,6 +64,18 @@ public class SearchTriggerFlag : EnumValueObject<SearchTriggerFlag, SearchTrigge
     /// </summary>
     public static SearchTriggerFlag AppliedOnPlanningPhaseEnd => new SearchTriggerFlag(SearchFlags.AppliedOnPlanningPhaseEnd);
 
+    /// <summary>
+    /// For a <see cref="Doodad.OnCollisionEffect"/>: <see cref="Effects.Search"/> is applied to whoever starts an
+    /// action on the <see cref="Doodad"/>, once the durations ending with that start are over.
+    /// </summary>
+    public static SearchTriggerFlag AppliedOnActionStart => new SearchTriggerFlag(SearchFlags.AppliedOnActionStart);
+
+    /// <summary>
+    /// For a <see cref="Doodad.OnCollisionEffect"/>: <see cref="Effects.Search"/> is applied to whoever the
+    /// <see cref="Doodad"/> lands or grows on (whoever comes onto it is <see cref="AppliedOnEnter"/>).
+    /// </summary>
+    public static SearchTriggerFlag AppliedOnLanding => new SearchTriggerFlag(SearchFlags.AppliedOnLanding);
+
     private SearchTriggerFlag(SearchFlags @enum) : base(@enum) { }
         
     private SearchTriggerFlag(string? from) : base(from) { }
@@ -78,6 +90,8 @@ public class SearchTriggerFlag : EnumValueObject<SearchTriggerFlag, SearchTrigge
         AppliedOnActionPhaseEnd,
         AppliedOnPlanningPhaseStart,
         AppliedOnPlanningPhaseEnd,
+        AppliedOnActionStart,
+        AppliedOnLanding,
     }
         
     private class SearchFlagJsonConverter : JsonConverter

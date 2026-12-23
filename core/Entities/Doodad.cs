@@ -51,6 +51,12 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     /// <inheritdoc/>
     public override bool OccupiesSpace => Blueprint.OccupiesSpace;
 
+    /// <summary>
+    /// A doodad doesn't act: durations counted in actions on it count those of the closest actor in the chain that
+    /// created it, from its creator backwards (e.g. a flame its cargo created: the cargo's Pyre).
+    /// </summary>
+    public override Entity ActionsCountedFor => (Entity?)CreatedBy?.ClosestActorOrNull ?? this;
+
     /// <summary>Only allies pass through a doodad that occupies space; any other one blocks nobody.</summary>
     public override bool CanBeMovedThroughAt(MultipurposePathfinding.Point point, MultipurposePathfinding.Team forTeam)
         => OccupiesSpace is false || Player.Team.IsAllyTo(forTeam);
@@ -68,7 +74,7 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         var last = tiles[^1];
         _centre = last.Position + (_centre - PrimaryPosition);
         IsOnHighGround = last.IsHighGroundTile;
-        UpdateArea();
+        UpdateArea(isMoving: true);
     }
 
     internal void CompleteMove(IReadOnlyList<Tile> tiles) => Moved(this, tiles);
@@ -106,7 +112,9 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         UpdateArea();
     }
 
-    private void UpdateArea()
+    /// <param name="isMoving">The doodad moves (no resizing to report: the caller moves it off and onto its tiles).
+    /// </param>
+    private void UpdateArea(bool isMoving = false)
     {
         if (Lifecycle.IsBeingDestroyed)
             return;
@@ -116,7 +124,7 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         PrimaryPosition = area.Start;
         Size = area.Size;
 
-        if (Lifecycle.IsCompleted && area.Equals(previous) is false)
+        if (isMoving is false && Lifecycle.IsCompleted && area.Equals(previous) is false)
             Resized(this, previous);
     }
 

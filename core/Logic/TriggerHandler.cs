@@ -5,12 +5,14 @@ namespace LowAgeCore;
 
 /// <summary>
 /// Raises <see cref="Triggered"/> when its <see cref="Event"/> happens (and, for some events, its validators pass): the
-/// start of an action or planning phase or of the listening entity's action, the destruction of the chain's origin or
-/// source entity, or an update of the listened player's stockpile. The caller forwards those notifications.
+/// start of an action or planning phase or of the listening entity's action, a tile the listening entity left on a move
+/// (with that tile), the destruction of the chain's origin or source entity, or an update of the listened player's
+/// stockpile. The caller forwards those notifications.
 /// </summary>
 public sealed class TriggerHandler
 {
-    public event Action Triggered = delegate { };
+    /// <summary>The event happened, at the tile given for events that happen at one (none for the others).</summary>
+    public event Action<Tile?> Triggered = delegate { };
 
     public static TriggerHandler Setup(Trigger trigger, ValidationHandler validationHandler)
         => new(trigger, validationHandler);
@@ -61,6 +63,7 @@ public sealed class TriggerHandler
         notifications.Turns.WhenPhaseStarted += OnTurnWhenPhaseStarted;
         notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
         notifications.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
+        entity.LeftTile += OnEntityLeftTile;
     }
 
     public void StopListening()
@@ -72,6 +75,8 @@ public sealed class TriggerHandler
         _notifications.Turns.WhenPhaseStarted -= OnTurnWhenPhaseStarted;
         _notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
         _notifications.Resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
+        if (_entity is not null)
+            _entity.LeftTile -= OnEntityLeftTile;
         _notifications = null;
     }
 
@@ -86,10 +91,10 @@ public sealed class TriggerHandler
     public void OnPhaseStarted(TurnPhase phase)
     {
         if (_event.Equals(Event.EntityStartedActionPhase) && phase.Equals(TurnPhase.Action))
-            Triggered();
+            Triggered(null);
 
         if (_event.Equals(Event.EntityStartedPlanningPhase) && phase.Equals(TurnPhase.Planning))
-            Triggered();
+            Triggered(null);
     }
 
     public void OnWhenActionStarted(Actor actor)
@@ -100,7 +105,18 @@ public sealed class TriggerHandler
         if (_validationHandler.Handle().IsValid is false)
             return;
 
-        Triggered();
+        Triggered(null);
+    }
+
+    public void OnEntityLeftTile(Entity entity, Tile tile)
+    {
+        if (_event.Equals(Event.EntityLeftTile) is false || entity.Equals(_entity) is false)
+            return;
+
+        if (_validationHandler.Handle().IsValid is false)
+            return;
+
+        Triggered(tile);
     }
 
     public void OnEntityDestroyed(Entity entity)
@@ -116,7 +132,7 @@ public sealed class TriggerHandler
         if (_validationHandler.Handle().IsValid is false)
             return;
 
-        Triggered();
+        Triggered(null);
     }
 
     public void OnPlayerResourcesUpdated(Player player)
@@ -130,6 +146,6 @@ public sealed class TriggerHandler
         if (_validationHandler.Handle().IsValid is false)
             return;
 
-        Triggered();
+        Triggered(null);
     }
 }

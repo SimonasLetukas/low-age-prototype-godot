@@ -19,6 +19,10 @@ public class EffectChain : IEffectHistory
     public Entity? SourceEntityOrNull => PreviousOrNull?.InitiatorEntity;
     public Entity? OriginEntityOrNull => First.InitiatorEntity;
 
+    /// <summary>The initiator closest to the latest effect (itself included) that is an actor.</summary>
+    public Actor? ClosestActorOrNull => Chain.Reverse().Select(effect => effect.InitiatorEntity)
+        .OfType<Actor>().FirstOrDefault();
+
     /// <summary>The initiator closest before the latest effect that is an actor.</summary>
     public Actor? ClosestActorBeforeOrNull => Chain.SkipLast(1).Reverse().Select(effect => effect.InitiatorEntity)
         .OfType<Actor>().FirstOrDefault();

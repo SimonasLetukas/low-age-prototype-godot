@@ -150,14 +150,17 @@ public class EndsAt : IClassFromBlueprint<Data.EndsAt>, IComparable<EndsAt>
 
     private GameNotifications? _notifications;
     private Entity? _owner;
+    private Entity? _actionsOf;
 
     /// <summary>
-    /// Counts down with the game's phases and its owner's actions, and ends on its owner's destruction.
+    /// Counts down with the game's phases and the actions of its owner (or of whom its owner's actions are counted
+    /// for, see <see cref="Entity.ActionsCountedFor"/>), and ends on its owner's destruction.
     /// </summary>
     public void Attach(GameNotifications notifications, Entity owner)
     {
         _notifications = notifications;
         _owner = owner;
+        _actionsOf = owner.ActionsCountedFor;
         notifications.Turns.WhenPhaseStarted += OnTurnWhenPhaseStarted;
         notifications.Turns.WhenPhaseEnded += OnTurnWhenPhaseEnded;
         notifications.Turns.WhenActionStarted += OnTurnWhenActionStarted;
@@ -185,13 +188,13 @@ public class EndsAt : IClassFromBlueprint<Data.EndsAt>, IComparable<EndsAt>
 
     private void OnTurnWhenActionStarted(Actor actor)
     {
-        if (actor.Equals(_owner))
+        if (actor.Equals(_actionsOf))
             OnOwnerActionStarted();
     }
 
     private void OnTurnWhenActionEnded(Actor actor)
     {
-        if (actor.Equals(_owner))
+        if (actor.Equals(_actionsOf))
             OnOwnerActionEnded();
     }
 

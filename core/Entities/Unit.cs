@@ -67,7 +67,25 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     /// </summary>
     public event Action<Unit, float, IReadOnlyList<Tile>> Moved = delegate { };
 
-    internal void CompleteMove(float movementSpent, IReadOnlyList<Tile> passed) => Moved(this, movementSpent, passed);
+    /// <summary>
+    /// What the unit dragged along on the move being reported (<see cref="Moved"/>), with the tiles it was dragged over
+    /// (one for each step, the first where it started); none outside that report or when it dragged nothing.
+    /// </summary>
+    public (Doodad Doodad, IReadOnlyList<Tile> Tiles)? Dragging { get; private set; }
+
+    internal void CompleteMove(float movementSpent, IReadOnlyList<Tile> passed,
+        (Doodad Doodad, IReadOnlyList<Tile> Tiles)? dragging = null)
+    {
+        Dragging = dragging;
+        try
+        {
+            Moved(this, movementSpent, passed);
+        }
+        finally
+        {
+            Dragging = null;
+        }
+    }
 
     /// <summary>
     /// The high ground below the unit is gone: it is on low ground and takes fall damage (half its maximum vitals,
