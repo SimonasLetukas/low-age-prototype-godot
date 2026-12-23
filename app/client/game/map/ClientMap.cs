@@ -230,9 +230,16 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	void IMapView.ShowDragged(Core.Doodad doodad, IList<Core.Tile> path)
 	{
-		var node = doodad.ToNode();
-		var globalPosition = _tileMap.GetGlobalPositionFromMapPosition(node.EntityPrimaryPosition);
-		Entities.AdjustGlobalPosition(node, globalPosition);
+		var node = (DoodadNode)doodad.ToNode();
+		if (node.IsSprite is false)
+		{
+			Entities.AdjustGlobalPosition(node, _tileMap.GetGlobalPositionFromMapPosition(node.EntityPrimaryPosition));
+			return;
+		}
+
+		// One tile for each step of what drags it: it waits where it stays, in step with it
+		var tiles = path.Select(tile => tile.ToNode()).ToList();
+		Entities.MoveEntity(node, _tileMap.GetGlobalPositionsFromTiles(tiles).ToList(), tiles);
 	}
 
 	void IMapView.ShowTeleport(Core.Unit unit, Core.Tile from, Core.Tile to)
@@ -272,9 +279,14 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	void IMapView.ShowOccupation(Core.Entity entity, IList<Core.Tile> occupied)
 	{
-		if (entity is Core.Doodad)
-			Entities.AdjustGlobalPosition(entity.ToNode(), 
-				_tileMap.GetGlobalPositionFromMapPosition(entity.PrimaryPosition));
+		if (entity is Core.Doodad && entity.ToNode() is DoodadNode doodad && Entities.IsMoving(doodad) is false)
+		{
+			if (doodad.IsSprite)
+				doodad.UpdateElevation();
+			Entities.AdjustGlobalPosition(doodad, _tileMap.GetGlobalPositionFromMapPosition(entity.PrimaryPosition));
+			if (doodad.IsSprite)
+				Entities.RegisterRenderer(doodad);
+		}
 		
 		_tileMap.Elevatable.ClearCache();
 		_tileMap.ShowOccupation(entity.ToNode(), occupied);
@@ -414,6 +426,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 		if (entity is null)
 			return;
+
+		entity = Entities.StandsFor(entity);
 
 		if (entity.IsRevealed() is false)
 			return;

@@ -1,7 +1,7 @@
 # Plan: Pyre's Wall of Flames (`AbilityId.Pyre.WallOfFlames`): the cargo and its flames
 
-Status: **decided (the user, 2026-12-22); step 1 done (#162), steps 2 (#163), 3 (#164) and 4 in review; next is
-step 5.**
+Status: **decided (the user, 2026-12-22); step 1 done (#162), steps 2 (#163), 3 (#164), 4 (#165) and 5 in review;
+next is step 6.**
 
 ## Goal
 
@@ -348,6 +348,17 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    Pyre's next action the flames vanish. The second client attacks the cargo in melee and at range and aims an ability
    at it: Pyre takes them, with its armour, as the preview said. Killing Pyre removes its cargo and its flames. Save,
    load: the same.
+   *Done:* Pyre's data (`WallOfFlamesSearch`: units only, on entering and on action start; `WallOfFlamesCreateEntity`
+   applying `WallOfFlamesBuff`; `CargoDestroyBuff` with `CargoDestroy`; the descriptions), `WallOfFlames` on Pyre and
+   Pyre among the Revelators' starting units; the cargo's sprite (`pyre cargo_part`, anchored at its box's foot, 5, 8);
+   filters judge an entity standing for an actor as that actor (`FilterEvaluator`), so the unit-only flames reach the
+   cargo (the bots found structures placed onto flames destroyed by them when the search had no filter); engine:
+   `DoodadNode` draws a sprite look like a unit's (renderer, elevation, the drag animated step by step with Pyre's
+   move, `Entities.EntityMoving` until every moving view finished), occupying sprite doodads hovered by their sprite,
+   hovering the cargo outlines Pyre too and clicking it selects Pyre (`Entities.StandsFor`), the attack preview through
+   the core. Smoke save `wall-of-flames.save` (a bot game's first 5 turns). Placeholder flames (a patch) stay flat on
+   high ground until step 6 makes them sprites.
+
 6. **The flames' look and the tether** (assets, visual data, engine; experimenting with the user). Design 7, items 2 to
    4, and design 6's raised doodads (visual-identity.md, "From an image to what the game draws"). The smoke test stays
    clean (step 5's save replays the flames).

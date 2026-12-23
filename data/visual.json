@@ -679,28 +679,12 @@
     {
       "id": "doodad-pyre-cargo",
       "look": {
-        "$type": "Patch",
-        "tiles": {
-          "layout": "layout-edges",
-          "centres": 1,
-          "image": "res://assets/sprites/tiles/default-patch.png"
+        "$type": "Sprite",
+        "anchor": {
+          "x": 5,
+          "y": 8
         },
-        "appear": {
-          "kind": "RadialReveal",
-          "steps": 2.0,
-          "easing": "Out"
-        },
-        "resize": {
-          "kind": "RadialReveal",
-          "steps": 3.0,
-          "easing": "InOut"
-        },
-        "disappear": {
-          "kind": "RadialReveal",
-          "steps": 2.0,
-          "easing": "In"
-        },
-        "image": "res://assets/sprites/tiles/default-patch.png"
+        "image": "res://assets/sprites/units/revs/pyre cargo_part indexed 1x1.png"
       }
     },
     {
@@ -2137,6 +2121,13 @@
     },
     {
       "id": "behaviour-pyre-cargo-wall-of-flames-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_wall_of_flames.png"
+      }
+    },
+    {
+      "id": "behaviour-pyre-cargo-destroy-buff",
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_ability_wall_of_flames.png"

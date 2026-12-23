@@ -265,7 +265,9 @@ namespace LowAgeData
         public static class Pyre
         {
             public static EffectId CargoCreateEntity => new EffectId($"{nameof(Pyre)}{nameof(CargoCreateEntity)}".ToKebabCase(), true);
+            public static EffectId CargoDestroy => new EffectId($"{nameof(Pyre)}{nameof(CargoDestroy)}".ToKebabCase(), true);
             public static EffectId WallOfFlamesCreateEntity => new EffectId($"{nameof(Pyre)}{nameof(WallOfFlamesCreateEntity)}".ToKebabCase(), true);
+            public static EffectId WallOfFlamesSearch => new EffectId($"{nameof(Pyre)}{nameof(WallOfFlamesSearch)}".ToKebabCase(), true);
             public static EffectId WallOfFlamesDestroy => new EffectId($"{nameof(Pyre)}{nameof(WallOfFlamesDestroy)}".ToKebabCase(), true);
             public static EffectId WallOfFlamesDamage => new EffectId($"{nameof(Pyre)}{nameof(WallOfFlamesDamage)}".ToKebabCase(), true);
             public static EffectId PhantomMenaceApplyBehaviour => new EffectId($"{nameof(Pyre)}{nameof(PhantomMenaceApplyBehaviour)}".ToKebabCase(), true);

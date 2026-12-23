@@ -231,9 +231,10 @@ public static class GameplayTestBlueprint
         // Stands on its tile like a unit (allies pass, nobody stops on it); the hauler drags it, and it stands for the
         // hauler when aimed at or damaged
         new(Cart, "Cart", "", canBeAttacked: true, occupiesSpace: true, onlyOneCanExist: true),
-        // Left by the cart on every tile it moves off (like Pyre's flames): hurts whoever comes onto or over it or
-        // starts an action on it (the cart too, so its hauler), never when it appears; one per tile
-        new(Ember, "Ember", "", onCollisionEffect: new EffectId("test-ember-search"), onlyOneCanExist: true)
+        // Left by the cart on every tile it moves off (like Pyre's flames): hurts the units that come onto or over it or
+        // start an action on it (the cart too, judged as its hauler), never when it appears; one per tile
+        new(Ember, "Ember", "", onCollisionEffect: new EffectId("test-ember-search"),
+            collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true)
     ];
 
     #endregion
@@ -401,7 +402,8 @@ public static class GameplayTestBlueprint
         // On the initiator by default: the cart is created on the hauler's tile
         new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether, CartFate, CartTrail]),
         new Data.CreateEntity(new EffectId("test-ember-create"), Ember, [EmberFading], target: Location.Point),
-        new Data.Search(new EffectId("test-ember-search"), new Circle(0), SearchHeight.All, [],
+        new Data.Search(new EffectId("test-ember-search"), new Circle(0), SearchHeight.All,
+            [new SpecificFlag(FilterFlag.Unit)],
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnActionStart],
             [new EffectId("test-ember-damage")], Location.Self),
         new Data.Damage(new EffectId("test-ember-damage"), DamageType.Pure, new Data.Amount(2)),

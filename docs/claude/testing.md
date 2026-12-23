@@ -240,8 +240,9 @@ doesn't act on its own, and the save's commands of that player aren't taken for 
 Input: `tests/save-replay/saves/*.save` (`.gitattributes` keeps them byte for byte): 5 recorded games covering every
 event type, ability and entity id (except Camou's Infiltration and climbing down, which no recorded game uses yet),
 `bot-game-68.save` (a whole bot game, Revelators against UEE), `human-vs-ai-uee-game-end.save` (a human against an AI
-seat until the AI's battery core fell) and `wondrous-goo.save` (the first turns of a bot game: a goo growing onto a
-unit and one cut at the map's edge).
+seat until the AI's battery core fell), `wondrous-goo.save` (the first turns of a bot game: a goo growing onto a
+unit and one cut at the map's edge) and `wall-of-flames.save` (the first 5 turns of a bot game: Pyre dragging its
+cargo, leaving flames).
 
 ```powershell
 dotnet build LowAge.csproj

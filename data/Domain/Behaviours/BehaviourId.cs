@@ -216,6 +216,7 @@ namespace LowAgeData
         {
             public static BehaviourId CargoTether => new BehaviourId($"{nameof(Pyre)}{nameof(CargoTether)}".ToKebabCase(), true);
             public static BehaviourId CargoWallOfFlamesBuff => new BehaviourId($"{nameof(Pyre)}{nameof(CargoWallOfFlamesBuff)}".ToKebabCase(), true);
+            public static BehaviourId CargoDestroyBuff => new BehaviourId($"{nameof(Pyre)}{nameof(CargoDestroyBuff)}".ToKebabCase(), true);
             public static BehaviourId WallOfFlamesBuff => new BehaviourId($"{nameof(Pyre)}{nameof(WallOfFlamesBuff)}".ToKebabCase(), true);
             public static BehaviourId PhantomMenaceBuff => new BehaviourId($"{nameof(Pyre)}{nameof(PhantomMenaceBuff)}".ToKebabCase(), true);
         }

@@ -1,4 +1,4 @@
-namespace LowAgeVisualData.Collections;
+﻿namespace LowAgeVisualData.Collections;
 
 /// <summary>The visuals of the doodads.</summary>
 public static class DoodadVisualsCollection
@@ -16,9 +16,11 @@ public static class DoodadVisualsCollection
                     Resize: new Transition(TransitionKind.RadialReveal, Steps: 3),
                     Disappear: new Transition(TransitionKind.RadialReveal, Steps: 2, TransitionEasing.In))),
 
+            // The cargo's layer of Pyre's sprite (a 20x16 canvas, the box in its top left), anchored at the box's foot
             new EntityVisual(
                 Id: DoodadId.PyreCargo,
-                Look: Patch.Placeholder),
+                Look: new Sprite("res://assets/sprites/units/revs/pyre cargo_part indexed 1x1.png",
+                    Anchor: new LowAgeCommon.Vector2Int(5, 8))),
 
             new EntityVisual(
                 Id: DoodadId.PyreFlames,
