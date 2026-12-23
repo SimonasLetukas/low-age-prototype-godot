@@ -108,7 +108,9 @@ internal sealed class FollowerSearch
         return points;
     }
 
-    private static bool TryFollow(Graph graph, Follower follower, Point followerPoint, Point sourceFrom,
+    /// <summary>Where the follower goes when its source steps (see <see cref="Follower.Follow"/>), as a point of its
+    /// graph; false where the position has no point of it.</summary>
+    internal static bool TryFollow(Graph graph, Follower follower, Point followerPoint, Point sourceFrom,
         Point sourceTo, PathfindingSize sourceSize, LowHighGroundConnector connector, out Point next)
     {
         var (position, isHighGround) = follower.Follow(followerPoint, sourceFrom, sourceTo, sourceSize,

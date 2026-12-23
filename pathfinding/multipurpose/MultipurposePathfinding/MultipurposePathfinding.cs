@@ -139,6 +139,31 @@ namespace MultipurposePathfinding
         /// <param name="connector">The connector of the follower's points.</param>
         IList<Point> GetFollowerPoints(IList<Point> path, PathfindingSize sourceSize, Follower follower,
             LowHighGroundConnector connector);
+        /// <summary>
+        /// Returns where a push takes an entity of the team and size: one step at a time towards the direction (to the
+        /// neighbouring position, diagonally too), stopping before the first step it can't take. A step is taken when
+        /// it connects the points for the connector (on the entity's level, along an ascendable, up or down high ground
+        /// only where the connector climbs, the corner rule for diagonals; where both levels are at the position, its
+        /// own level first), the entity can stand on the point it enters (see <see cref="CanStandOn(Point,
+        /// LowHighGroundConnector, Team, PathfindingSize, Guid?)"/>), its follower, following, can end where the
+        /// follow puts it (see <see cref="Follower.OccupiesSpace"/>, <see cref="Follower"/>), and, tethered to a
+        /// source, it stays within its leash of the source.
+        /// </summary>
+        /// <param name="from">The point the entity stands on.</param>
+        /// <param name="direction">Where it is pushed: each axis by its sign (none when both are 0).</param>
+        /// <param name="length">How many steps it is pushed.</param>
+        /// <param name="connector">Costs for non-ascendable (direct) navigation of up to high-ground and down
+        /// to low-ground: where it doesn't climb, high ground stops the push.</param>
+        /// <param name="team">Which team the entity is in.</param>
+        /// <param name="pathfindingSize">What is the MxM size of the entity.</param>
+        /// <param name="entityId">The entity itself, if it is on the map: it doesn't block itself.</param>
+        /// <param name="follower">What the entity drags along, if anything.</param>
+        /// <param name="leash">The source the entity is tethered to, if any.</param>
+        /// <param name="moved">Entities standing elsewhere than the pathfinding has them (see
+        /// <see cref="MovedEntity"/>).</param>
+        PushPath GetPushPath(Point from, Vector2Int direction, int length, LowHighGroundConnector connector, Team team,
+            PathfindingSize pathfindingSize, Guid? entityId = null, Follower? follower = null, Leash? leash = null,
+            IReadOnlyCollection<MovedEntity>? moved = null);
 
         /// <summary>
         /// Returns true if an entity of the team and size can stand on the point (e.g. one of
@@ -606,9 +631,7 @@ namespace MultipurposePathfinding
                 : StepsFor(connector, team, pathfindingSize, passage).GetSteps;
             var search = FollowerSearch.Run(Graph, fromPoint, range, connector, team, pathfindingSize, follower,
                 passage,
-                point => follower.OccupiesSpace
-                    ? CanStandOn(point, connector, follower.Team, follower.Size, [follower.Id, follower.SourceId])
-                    : CanLieOn(point, connector, follower.Team, follower.Size),
+                point => FollowerCanEndOn(follower, point, connector),
                 getSteps);
             if (temporary is false)
                 _followerSearch = search;
@@ -670,7 +693,103 @@ namespace MultipurposePathfinding
                 ? FollowerSearch.GetFollowerPoints(Graph, path, sourceSize, follower, connector) ?? []
                 : [];
 
-        public bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, 
+        public PushPath GetPushPath(Point from, Vector2Int direction, int length, LowHighGroundConnector connector,
+            Team team, PathfindingSize pathfindingSize, Guid? entityId = null, Follower? follower = null,
+            Leash? leash = null, IReadOnlyCollection<MovedEntity>? moved = null)
+        {
+            moved ??= [];
+            if (Graph.IsSupported(connector, team, pathfindingSize) is false
+                || Graph.TryGetPoint(from.Id, connector, team, pathfindingSize, out var current) is false)
+                return new PushPath([from], length > 0, []);
+
+            Point? followerPoint = null;
+            if (follower is not null
+                && (Graph.IsSupported(connector, follower.Team, follower.Size) is false
+                    || Graph.TryGetPoint(follower.Point.Id, connector, follower.Team, follower.Size,
+                        out followerPoint) is false))
+                return new PushPath([current], length > 0, []);
+
+            var path = new List<Point> { current };
+            var followerPoints = followerPoint is null ? new List<Point>() : [followerPoint];
+            var step = new Vector2Int(Math.Sign(direction.X), Math.Sign(direction.Y));
+            if (step.Equals(Vector2Int.Zero) || length <= 0)
+                return new PushPath(path, false, followerPoints);
+
+            var movedIds = moved.Select(entity => entity.Id).ToHashSet();
+            var steps = new MoverSteps(Graph, Config, connector, team, pathfindingSize,
+                point => IsImpassableFor(point, connector, team, pathfindingSize, Passage.None, movedIds));
+            var ignored = movedIds.ToHashSet();
+            if (entityId is { } id)
+                ignored.Add(id);
+            if (follower is not null)
+                ignored.Add(follower.Id);
+
+            for (var taken = 0; taken < length; taken++)
+            {
+                var position = current.Position + step;
+                if (position.IsInBoundsOf(Config.MapSize) is false)
+                    return new PushPath(path, true, followerPoints);
+
+                var next = Levels(current)
+                    .Where(isHighGround => Graph.ContainsPoint(position, connector, team, pathfindingSize,
+                        isHighGround))
+                    .Select(isHighGround => Graph.GetPoint(position, connector, team, pathfindingSize, isHighGround))
+                    .Select(to => (To: to, Follower: CanBePushedOnto(current, to, followerPoint)))
+                    .FirstOrDefault(candidate => candidate.Follower.CanBe);
+                if (next.To is null)
+                    return new PushPath(path, true, followerPoints);
+
+                path.Add(next.To);
+                if (next.Follower.Point is { } nextFollowerPoint)
+                    followerPoints.Add(nextFollowerPoint);
+                current = next.To;
+                followerPoint = next.Follower.Point;
+            }
+
+            return new PushPath(path, false, followerPoints);
+
+            IEnumerable<bool> Levels(Point point) => [point.IsHighGround, point.IsHighGround is false];
+
+            (bool CanBe, Point? Point) CanBePushedOnto(Point stepFrom, Point to, Point? followerAt)
+            {
+                if (float.IsPositiveInfinity(steps.GetConnectionWeight(stepFrom, to))
+                    || steps.IsImpassable(to)
+                    || CanStandOn(to, connector, team, pathfindingSize, ignored) is false
+                    || CoversMoved(to, pathfindingSize)
+                    || (leash is not null && Follower.FootprintDistance(to.Position, pathfindingSize,
+                        leash.SourcePoint.Position, leash.SourceSize) > leash.Length))
+                    return (false, null);
+
+                if (follower is null || followerAt is null)
+                    return (true, null);
+
+                if (FollowerSearch.TryFollow(Graph, follower, followerAt, stepFrom, to, pathfindingSize, connector,
+                        out var nextFollowerPoint) is false
+                    || follower.MayEndAt(nextFollowerPoint, to, pathfindingSize) is false
+                    || FollowerCanEndOn(follower, nextFollowerPoint, connector, movedIds) is false
+                    || CoversMoved(nextFollowerPoint, follower.Size))
+                    return (false, null);
+
+                return (true, nextFollowerPoint);
+            }
+
+            bool CoversMoved(Point point, PathfindingSize size)
+                => moved.Count > 0 && GetFootprint(point, connector, team, size).Footprint
+                    .Any(footprintPoint => moved.Any(entity => entity.Covers(footprintPoint)));
+        }
+
+        /// <summary>
+        /// Whether the follower can end on the point: where it can stand if it occupies space (it and its source
+        /// aside), otherwise where it can lie (see <see cref="CanLieOn"/>).
+        /// </summary>
+        private bool FollowerCanEndOn(Follower follower, Point point, LowHighGroundConnector connector,
+            IReadOnlyCollection<Guid>? alsoIgnored = null)
+            => follower.OccupiesSpace
+                ? CanStandOn(point, connector, follower.Team, follower.Size,
+                    [follower.Id, follower.SourceId, ..alsoIgnored ?? []])
+                : CanLieOn(point, connector, follower.Team, follower.Size);
+
+        public bool CanStandOn(Point point, LowHighGroundConnector connector, Team team,
             PathfindingSize pathfindingSize, Guid? standingEntityId = null)
             => CanStandOn(point, connector, team, pathfindingSize, 
                 standingEntityId is { } id ? [id] : Array.Empty<Guid>());
@@ -1196,8 +1315,10 @@ namespace MultipurposePathfinding
         /// terrain is impassable, or an entity whose occupation reaches it blocks it for the mover
         /// (<see cref="EntityBlocksPoint"/>), as the graph would have it if the mover's passage were its team's.
         /// </summary>
+        /// <param name="ignored">Entities not considered (e.g. standing elsewhere, see <see cref="MovedEntity"/>).
+        /// </param>
         private bool IsImpassableFor(Point point, LowHighGroundConnector connector, Team team, PathfindingSize size,
-            Passage passage)
+            Passage passage, IReadOnlySet<Guid>? ignored = null)
         {
             if (float.IsPositiveInfinity(Config.TerrainWeights.GetValueOrDefault(point.UnoccupiedTerrainIndex, 
                     float.PositiveInfinity))
@@ -1206,6 +1327,7 @@ namespace MultipurposePathfinding
 
             var mainPoint = Graph.GetMainPoint(mainPointId);
             return GetEntitiesReaching(point.Position)
+                .Where(entity => ignored?.Contains(entity.Id) is not true)
                 .Any(entity => EntityBlocksPoint(mainPoint, entity, connector, team, size, passage));
         }
 

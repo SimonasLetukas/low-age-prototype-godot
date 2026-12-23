@@ -1,6 +1,7 @@
 # Plan: Big Bad Bull's Unleash the Rage (`AbilityId.BigBadBull.UnleashTheRage`): pushing units
 
-Status: **decided (the user, 2026-12-23: decisions 3, 4, 7, 8 and 9; the others as proposed); nothing started.**
+Status: **decided (the user, 2026-12-23: decisions 3, 4, 7, 8 and 9; the others as proposed); step 1 in review, built
+on the Phantom Menace PRs (#171, #172); next is step 2.**
 
 ## Goal
 
@@ -220,6 +221,14 @@ Considered and not chosen:
 
 1. **Pathfinding: pushes** (`pathfinding/` only). Design 1 and its tests. *Verify:* both pathfinding test projects;
    nothing in the game pushes yet.
+   *Done:* `GetPushPath(from, direction, length, connector, team, size, entityId, follower, leash, moved)` returns a
+   `PushPath` (the points, whether it was stopped, the follower's points). Its steps are a passage-less mover's
+   (`MoverSteps`), so a point the graph has impassable only because of an entity in `moved` (a `MovedEntity`) is decided
+   again without it, and the new footprints of the moved entities keep the pushed entity and its follower off. The
+   follower follows by `FollowerSearch.TryFollow` and must end where it can (`FollowerCanEndOn`, which the follower
+   search now shares) and as `Follower.MayEndAt` allows; a tethered entity is given its source as a `Leash`
+   (`Follower.FootprintDistance`, shared with the follow). Tests: `PushTests` (33, every case of design 1, each
+   checked to fail without the rule it covers).
 2. **A line at a point and `Force`** (core, runner, bot, engine plumbing). Designs 2 and 3 (but the Bull's data and the
    preview contract). Gameplay test blueprint: the ram, a 3×3 unit whose target ability shoves the units along the
    side of it the targeted tile is on (its melee damage, one tile, more damage when one can't be moved; numbers of its
