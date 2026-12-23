@@ -24,8 +24,9 @@ namespace LowAgeData.Collections
                 new Doodad(
                     id: DoodadId.PyreCargo,
                     displayName: "Cargo",
-                    description: "The cargo which is attached to Pyre leaves a path of flames when moved, which " +
-                                 "stay until the start of the next Pyre's action or until death.",
+                    description: "Follows Pyre and stands for it: attacking or targeting the cargo targets Pyre, and " +
+                                 "damage done to it is done to Pyre. Leaves a path of flames when moved, which stay " +
+                                 "until the start of the next Pyre's action or until Pyre's death.",
                     canBeAttacked: true,
                     occupiesSpace: true,
                     onlyOneCanExist: true),
@@ -33,8 +34,9 @@ namespace LowAgeData.Collections
                 new Doodad(
                     id: DoodadId.PyreFlames,
                     displayName: "Flames",
-                    description: "Any unit which starts its turn or moves onto the flames receives 5 Melee Damage.",
-                    onCollisionEffect: EffectId.Pyre.WallOfFlamesDamage,
+                    description: "Any unit, Pyre included, which moves onto or over the flames or starts its action on " +
+                                 "them receives 5 Melee Damage. Flames never hurt as they appear.",
+                    onCollisionEffect: EffectId.Pyre.WallOfFlamesSearch,
                     collisionFilters: new List<IFilterItem>
                     {
                         new SpecificFlag(value: FilterFlag.Unit)

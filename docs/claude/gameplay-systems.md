@@ -209,7 +209,9 @@ placement validation, the description text and the `Updated`/`Completed` events.
   order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that tile, so a
   `Point` effect lands there), ... (see `data/Domain/Logic/Event.cs`).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
-  core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`).
+  core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`). An entity standing for an
+  actor (`Entity.AimedAt`, e.g. Pyre's cargo) is judged as that actor: a unit-only search finds the cargo (the user,
+  2026-12-23: the cargo is treated as Pyre for all purposes).
 - **When data uses a flag/event/condition not handled by the handlers, it silently does nothing** — check the handler
   `switch`es when implementing content.
 
@@ -276,6 +278,13 @@ Decided (by the user):
   walking out mid-action doesn't help that action. Every unit, own and allied included. Low ground only: a throw at a
   high ground tile is refused, units on high ground are never contaminated. No throw onto a doodad
   (`OnlyOneCanExist`), but growth may overlap; a unit in two goos is contaminated once (the debuff doesn't stack).
+- Wall of Flames (Pyre, the user, 2026-12-22 and 2026-12-23): Pyre is born with its cargo on its tile, tethered on a
+  leash of 1 (`Tether`): it drags the cargo a tile behind, may circle it, passes it but never stops on it, and is
+  offered only moves that leave the cargo where it can stand (onto high ground too, also when cut off). The cargo
+  stands for Pyre (attacks, abilities, damage, its fall) and goes with it. Each tile the cargo moves off gets a flame
+  (`EntityLeftTile`): every unit, Pyre included, moving onto or over it or starting its action on it takes 5 melee
+  damage from Pyre, Pyre once also through its cargo; a flame never hurts as it appears; flames go at the start of
+  Pyre's next action or with Pyre.
 - Melee needs a path to its target, also for a distance over 1 (through what its team can pass); only ranged attacks
   ignore paths. A unit on high ground without a path down can't melee the low ground next to it
   (architecture.md, "Movement and occupation").

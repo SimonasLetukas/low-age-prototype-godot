@@ -1243,9 +1243,10 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Pyre.WallOfFlames,
                     displayName: nameof(AbilityId.Pyre.WallOfFlames).CamelCaseToWords(),
-                    description: "The cargo leaves a path of flames when moved, which stay until the start of the " +
-                                 "next Pyre's action or until death. Any unit which starts its turn or moves onto the " +
-                                 "flames receives 5 Melee Damage.",
+                    description: "Pyre drags its cargo, which follows a tile behind. The cargo leaves a path of " +
+                                 "flames when moved, which stay until the start of the next Pyre's action or until " +
+                                 "Pyre's death. Any unit, Pyre included, which moves onto or over the flames or starts " +
+                                 "its action on them receives 5 Melee Damage.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {

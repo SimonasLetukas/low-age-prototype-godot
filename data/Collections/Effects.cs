@@ -1353,16 +1353,45 @@ namespace LowAgeData.Collections
                     initialEntityBehaviours: new List<BehaviourId>
                     {
                         BehaviourId.Pyre.CargoTether,
-                        BehaviourId.Pyre.CargoWallOfFlamesBuff
+                        BehaviourId.Pyre.CargoWallOfFlamesBuff,
+                        BehaviourId.Pyre.CargoDestroyBuff
                     }),
+
+                new Destroy(
+                    id: EffectId.Pyre.CargoDestroy,
+                    target: Location.Self),
 
                 new CreateEntity(
                     id: EffectId.Pyre.WallOfFlamesCreateEntity,
                     entityToCreate: DoodadId.PyreFlames,
+                    initialEntityBehaviours: new List<BehaviourId>
+                    {
+                        BehaviourId.Pyre.WallOfFlamesBuff
+                    },
                     target: Location.Point),
 
                 new Destroy(
                     id: EffectId.Pyre.WallOfFlamesDestroy),
+
+                // Units only: Pyre's cargo is judged as Pyre, so its damage is done to Pyre
+                new Search(
+                    id: EffectId.Pyre.WallOfFlamesSearch,
+                    shape: new Circle(radius: 0),
+                    height: SearchHeight.All,
+                    filters: new List<IFilterItem>
+                    {
+                        new SpecificFlag(value: FilterFlag.Unit)
+                    },
+                    triggerFlags: new List<SearchTriggerFlag>
+                    {
+                        SearchTriggerFlag.AppliedOnEnter,
+                        SearchTriggerFlag.AppliedOnActionStart
+                    },
+                    effects: new List<EffectId>
+                    {
+                        EffectId.Pyre.WallOfFlamesDamage
+                    },
+                    target: Location.Self),
 
                 new Damage(
                     id: EffectId.Pyre.WallOfFlamesDamage,

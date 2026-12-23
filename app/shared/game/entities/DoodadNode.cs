@@ -1,8 +1,10 @@
+using System.Linq;
 using Godot;
+using LowAgeVisualData;
 
 /// <summary>
-/// The view of a core <see cref="Core.Doodad"/>, drawn with its look (e.g. a <see cref="LowAgeVisualData.Patch"/> on the
-/// tiles it covers).
+/// The view of a core <see cref="Core.Doodad"/>, drawn with its look: a <see cref="Patch"/> on the tiles it covers, or a
+/// <see cref="Sprite"/> on its tile like a unit (sorted with the units, raised on high ground, animated when dragged).
 /// </summary>
 public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doodad>
 {
@@ -24,12 +26,45 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
         return node;
     }
 
+    public override void _Ready()
+    {
+        base._Ready();
+
+        FinishedMoving += OnFinishedMoving;
+    }
+
+    public override void _ExitTree()
+    {
+        FinishedMoving -= OnFinishedMoving;
+
+        base._ExitTree();
+    }
+
+    /// <summary>Whether it is drawn as a sprite on its tile (rather than a patch on the tiles it covers).</summary>
+    public bool IsSprite => Visual.Look is Sprite;
+
     public void SetBlueprint(Data.Doodad blueprint)
     {
         base.SetBlueprint(blueprint);
+        if (IsSprite)
+            Renderer.Initialize(this, true);
         Show(Visual.Look);
     }
 
     /// <summary>Its player always sees it; other players while they see one of its tiles.</summary>
     public override void SetRevealed(bool to) => base.SetRevealed(to || Player.Equals(Players.Instance.Current));
+
+    /// <summary>A sprite stands at the height of its tile (on high ground: raised to it).</summary>
+    public void UpdateElevation() => Renderer.UpdateElevation(Entity.IsOnHighGround, 
+        GetTile(EntityPrimaryPosition, Entity.IsOnHighGround)?.YSpriteOffset, null);
+
+    protected override void MoveToNextTarget()
+    {
+        if (CurrentTileDuringMovement.Count > 1 && CurrentTileDuringMovement.ElementAt(1) is var nextTile)
+            Renderer.UpdateElevation(nextTile.Point.IsHighGround, nextTile.YSpriteOffset, null);
+
+        base.MoveToNextTarget();
+    }
+
+    private void OnFinishedMoving(EntityNode entity) => UpdateElevation();
 }

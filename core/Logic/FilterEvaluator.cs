@@ -6,7 +6,8 @@ namespace LowAgeCore;
 
 /// <summary>
 /// Applies data filters (groups with include/exclude and all/any, attributes, entity types, factions, flags) to
-/// targets.
+/// targets. An entity standing for an actor when aimed at (<see cref="Entity.AimedAt"/>, e.g. Pyre's cargo) is judged as
+/// that actor, so it passes where the actor would (the target found stays the entity itself).
 /// </summary>
 public static class FilterEvaluator
 {
@@ -20,14 +21,16 @@ public static class FilterEvaluator
             Quantifier.All,
             filters.ToList());
 
-        return items.Where(e => Evaluate(root, e, context));
+        return items.Where(e => Evaluate(root, JudgedAs(e), context));
     }
 
     /// <summary>
     /// Whether a single target passes all the filters.
     /// </summary>
     public static bool Matches(ITarget item, IEnumerable<IFilterItem> filters, FilterContext context)
-        => Evaluate(new FilterGroup(Policy.Include, Quantifier.All, filters.ToList()), item, context);
+        => Evaluate(new FilterGroup(Policy.Include, Quantifier.All, filters.ToList()), JudgedAs(item), context);
+
+    private static ITarget JudgedAs(ITarget item) => item is Entity entity ? entity.AimedAt : item;
 
     private static bool Evaluate(
         IFilterItem filter,

@@ -139,7 +139,8 @@
         "unit-quickdraw",
         "unit-gorger",
         "unit-camou",
-        "unit-shaman"
+        "unit-shaman",
+        "unit-pyre"
       ],
       "bonusStartingResources": [
         {
@@ -849,7 +850,8 @@
         ],
         "abilities": [
           "ability-shared-unit-in-production",
-          "ability-shared-revelators-population-cost"
+          "ability-shared-revelators-population-cost",
+          "ability-pyre-wall-of-flames"
         ],
         "displayName": "Pyre",
         "description": ""
@@ -4099,11 +4101,11 @@
         "alliesCanStack": false,
         "onlyOneCanExist": true,
         "displayName": "Cargo",
-        "description": "The cargo which is attached to Pyre leaves a path of flames when moved, which stay until the start of the next Pyre's action or until death."
+        "description": "Follows Pyre and stands for it: attacking or targeting the cargo targets Pyre, and damage done to it is done to Pyre. Leaves a path of flames when moved, which stay until the start of the next Pyre's action or until Pyre's death."
       },
       {
         "id": "doodad-pyre-flames",
-        "onCollisionEffect": "effect-pyre-wall-of-flames-damage",
+        "onCollisionEffect": "effect-pyre-wall-of-flames-search",
         "collisionFilters": [
           {
             "$type": "SpecificFlag",
@@ -4118,7 +4120,7 @@
         "alliesCanStack": false,
         "onlyOneCanExist": true,
         "displayName": "Flames",
-        "description": "Any unit which starts its turn or moves onto the flames receives 5 Melee Damage."
+        "description": "Any unit, Pyre included, which moves onto or over the flames or starts its action on them receives 5 Melee Damage. Flames never hurt as they appear."
       },
       {
         "id": "doodad-cannon-heat-up-danger-zone",
@@ -6632,7 +6634,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Wall Of Flames",
-      "description": "The cargo leaves a path of flames when moved, which stay until the start of the next Pyre's action or until death. Any unit which starts its turn or moves onto the flames receives 5 Melee Damage."
+      "description": "Pyre drags its cargo, which follows a tile behind. The cargo leaves a path of flames when moved, which stay until the start of the next Pyre's action or until Pyre's death. Any unit, Pyre included, which moves onto or over the flames or starts its action on them receives 5 Melee Damage."
     },
     {
       "$type": "Passive",
@@ -9769,9 +9771,17 @@
       "entityToCreate": "doodad-pyre-cargo",
       "initialEntityBehaviours": [
         "behaviour-pyre-cargo-tether",
-        "behaviour-pyre-cargo-wall-of-flames-buff"
+        "behaviour-pyre-cargo-wall-of-flames-buff",
+        "behaviour-pyre-cargo-destroy-buff"
       ],
       "behaviourOwner": null,
+      "target": "Location.Self",
+      "validators": []
+    },
+    {
+      "$type": "Destroy",
+      "id": "effect-pyre-cargo-destroy",
+      "blocksBehaviours": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -9779,7 +9789,9 @@
       "$type": "CreateEntity",
       "id": "effect-pyre-wall-of-flames-create-entity",
       "entityToCreate": "doodad-pyre-flames",
-      "initialEntityBehaviours": [],
+      "initialEntityBehaviours": [
+        "behaviour-pyre-wall-of-flames-buff"
+      ],
       "behaviourOwner": null,
       "target": "Location.Point",
       "validators": []
@@ -9788,6 +9800,33 @@
       "$type": "Destroy",
       "id": "effect-pyre-wall-of-flames-destroy",
       "blocksBehaviours": false,
+      "target": "Location.Self",
+      "validators": []
+    },
+    {
+      "$type": "Search",
+      "id": "effect-pyre-wall-of-flames-search",
+      "shape": {
+        "$type": "Circle",
+        "radius": 0,
+        "ignoreRadius": -1
+      },
+      "height": "SearchHeight.All",
+      "filters": [
+        {
+          "$type": "SpecificFlag",
+          "value": "FilterFlag.Unit"
+        }
+      ],
+      "triggerFlags": [
+        "SearchTriggerFlag.AppliedOnEnter",
+        "SearchTriggerFlag.AppliedOnActionStart"
+      ],
+      "effects": [
+        "effect-pyre-wall-of-flames-damage"
+      ],
+      "location": "Location.Self",
+      "usedForValidator": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -14006,7 +14045,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": false,
       "displayName": "Cargo Wall Of Flames Buff",
-      "description": "The cargo leaves a path of flames when moved, which stay until the start of the next Pyre's action or until death. Any unit which starts its turn or moves onto the flames receives 5 Melee Damage.",
+      "description": "The cargo leaves a path of flames when moved, which stay until the start of the next Pyre's action or until Pyre's death. Any unit, Pyre included, which moves onto or over the flames or starts its action on them receives 5 Melee Damage.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Neutral",
       "canStack": false,
@@ -14026,6 +14065,34 @@
     },
     {
       "$type": "Buff",
+      "id": "behaviour-pyre-cargo-destroy-buff",
+      "modificationFlags": [],
+      "initialModifications": [],
+      "initialEffects": [],
+      "finalModifications": [],
+      "finalEffects": [],
+      "restoreChangesOnEnd": false,
+      "displayName": "Cargo Destroy Buff",
+      "description": "The cargo is destroyed together with Pyre.",
+      "endsAt": "EndsAt.Death",
+      "alignment": "Alignment.Neutral",
+      "canStack": false,
+      "canResetDuration": false,
+      "triggers": [
+        {
+          "event": "Event.SourceIsDestroyed",
+          "validators": []
+        }
+      ],
+      "removeOnConditionsMet": false,
+      "conditionalEffects": [
+        "effect-pyre-cargo-destroy"
+      ],
+      "ownerAllowed": false,
+      "hasSameInstanceForAllOwners": false
+    },
+    {
+      "$type": "Buff",
       "id": "behaviour-pyre-wall-of-flames-buff",
       "modificationFlags": [],
       "initialModifications": [],
@@ -14036,7 +14103,7 @@
       ],
       "restoreChangesOnEnd": false,
       "displayName": "Wall Of Flames Buff",
-      "description": "Any unit which starts its turn or moves onto the flames receives 5 Melee Damage.",
+      "description": "Burns until the start of the next Pyre's action or until Pyre's death.",
       "endsAt": "EndsAt.StartOfNextAction",
       "alignment": "Alignment.Negative",
       "canStack": false,

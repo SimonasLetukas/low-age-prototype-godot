@@ -1353,8 +1353,8 @@ namespace LowAgeData.Collections
                     displayName: nameof(BehaviourId.Pyre.CargoWallOfFlamesBuff).CamelCaseToWords(),
                     description:
                     "The cargo leaves a path of flames when moved, which stay until the start of the next " +
-                    "Pyre's action or until death. Any unit which starts its turn or moves onto the flames receives " +
-                    "5 Melee Damage.",
+                    "Pyre's action or until Pyre's death. Any unit, Pyre included, which moves onto or over the " +
+                    "flames or starts its action on them receives 5 Melee Damage.",
                     canStack: false,
                     canResetDuration: false,
                     triggers: new List<Trigger>
@@ -1368,9 +1368,26 @@ namespace LowAgeData.Collections
                     }),
 
                 new Buff(
+                    id: BehaviourId.Pyre.CargoDestroyBuff,
+                    displayName: nameof(BehaviourId.Pyre.CargoDestroyBuff).CamelCaseToWords(),
+                    description: "The cargo is destroyed together with Pyre.",
+                    endsAt: EndsAt.Death,
+                    canStack: false,
+                    canResetDuration: false,
+                    alignment: Alignment.Neutral,
+                    triggers: new List<Trigger>
+                    {
+                        new Trigger(@event: Event.SourceIsDestroyed)
+                    },
+                    conditionalEffects: new List<EffectId>
+                    {
+                        EffectId.Pyre.CargoDestroy
+                    }),
+
+                new Buff(
                     id: BehaviourId.Pyre.WallOfFlamesBuff,
                     displayName: nameof(BehaviourId.Pyre.WallOfFlamesBuff).CamelCaseToWords(),
-                    description: "Any unit which starts its turn or moves onto the flames receives 5 Melee Damage.",
+                    description: "Burns until the start of the next Pyre's action or until Pyre's death.",
                     finalEffects: new List<EffectId>
                     {
                         EffectId.Pyre.WallOfFlamesDestroy

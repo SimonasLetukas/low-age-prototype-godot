@@ -163,9 +163,14 @@ What the map draws beside the entities: `MapPreviews` (ability previews, data-pi
 (arrows to targets and reservations), both driven by `ClientMap` from the same selection and core state; an entity whose
 look is a patch draws it with `EntityPatch` (its transitions included), in a `CanvasGroup` so that, hovered or
 selected, it is outlined around its own shape like a sprite (`PatchOutline.gdshader`). Hovering prefers actors: the
-top actor by its sprite, else the tile's last occupant, else the tile's last doodad (none while aiming an attack or an
-ability); the views' list of what is on a tile (`Tiles.TileInstance.GetEntities`) has its doodads, then its
-occupants. The previews are updated before `ClientMap`
+top actor (or occupying doodad drawn as a sprite, like Pyre's cargo) by its sprite, else the tile's last occupant,
+else the tile's last doodad (none while aiming an attack or an ability); the views' list of what is on a tile
+(`Tiles.TileInstance.GetEntities`) has its doodads, then its occupants. An entity standing for an actor when aimed at
+(`Core.Entity.AimedAt`, `Entities.StandsFor`) stays the hovered entity (so an attack on it is in range where it is),
+outlined with the actor; clicking it selects the actor, outlined with what stands for it. A doodad drawn as a sprite
+is a unit-like view (`DoodadNode.IsSprite`: sorted with the units, raised to its tile's height, its drag animated
+step by step with what drags it; `Entities.EntityMoving` lasts until every moving view finished). The previews are
+updated before `ClientMap`
 checks its pause, since the map stays paused while a client waits for the other peers.
 
 ### Looks made in the Godot editor (considered, not built)

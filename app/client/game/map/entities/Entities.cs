@@ -16,7 +16,13 @@ public partial class Entities : Node2D, IEntityQueries
     public event Action<EntityNode> EntityDeselected = delegate { };
 
     public bool EntitiesBeingDestroyed => _entitiesBeingDestroyed.Count != 0;
-    public bool EntityMoving { get; private set; } = false;
+    /// <summary>Whether an entity is being shown moving (a unit, or a doodad it drags along).</summary>
+    public bool EntityMoving => _moving.Count > 0;
+
+    private readonly HashSet<EntityNode> _moving = [];
+
+    /// <summary>Whether the entity is being shown moving.</summary>
+    public bool IsMoving(EntityNode entity) => _moving.Contains(entity);
     public EntityNode? SelectedEntity { get; private set; } = null;
     public EntityNode? EntityInPlacement { get; private set; } = null;
     private Core.PlacementPreview? _placement;
@@ -70,6 +76,7 @@ public partial class Entities : Node2D, IEntityQueries
         }
         foreach (var doodad in _doodads.GetChildren().OfType<DoodadNode>())
         {
+            doodad.FinishedMoving -= OnEntityFinishedMoving;
             doodad.Destroyed -= OnEntityDestroyed;
         }
         
@@ -102,13 +109,29 @@ public partial class Entities : Node2D, IEntityQueries
 
     public void AdjustGlobalPosition(EntityNode entity, Vector2 globalPosition) => entity.SnapTo(globalPosition);
 
+    /// <summary>
+    /// What selecting or hovering the entity is about: the actor it stands for when aimed at (see
+    /// <see cref="Core.Entity.AimedAt"/>, e.g. Pyre for its cargo), otherwise the entity itself.
+    /// </summary>
+    public EntityNode StandsFor(EntityNode entity) 
+        => entity.Entity.AimedAt is { } aimedAt && aimedAt.Equals(entity.Entity) is false 
+                                                && GetEntityById(aimedAt.InstanceId) is { } node
+            ? node
+            : entity;
+
+    /// <summary>The entities standing for this one when aimed at (e.g. Pyre's cargo), drawn with it.</summary>
+    private IEnumerable<EntityNode> StandingFor(EntityNode entity) => _entitiesByIds.Values
+        .Where(other => other.Equals(entity) is false && other.Entity.AimedAt.Equals(entity.Entity));
+
+    /// <summary>Selects the entity, or the actor it stands for; what stands for it is outlined with it.</summary>
     public void SelectEntity(EntityNode entity)
     {
+        entity = StandsFor(entity);
         if (IsEntitySelected())
-            SelectedEntity!.SetSelected(false);
+            SetSelected(SelectedEntity!, false);
 
         SelectedEntity = entity;
-        SelectedEntity.SetSelected(true);
+        SetSelected(entity, true);
         EntitySelected(entity);
     }
 
@@ -118,10 +141,29 @@ public partial class Entities : Node2D, IEntityQueries
             return;
 
         var unselectedEntity = SelectedEntity;
-        unselectedEntity!.SetSelected(false);
+        SetSelected(unselectedEntity!, false);
         SelectedEntity = null;
         
-        EntityDeselected(unselectedEntity);
+        EntityDeselected(unselectedEntity!);
+    }
+
+    private void SetSelected(EntityNode entity, bool to)
+    {
+        entity.SetSelected(to);
+        foreach (var standing in StandingFor(entity).Where(CanBeHovered))
+            standing.SetSelected(to);
+    }
+
+    /// <summary>The entity is outlined as hovered, and so is what it stands for (or what stands for it).</summary>
+    private void SetHovered(EntityNode entity, bool to)
+    {
+        entity.SetTileHovered(to);
+        var actor = StandsFor(entity);
+        if (actor.Equals(entity) is false && CanBeHovered(actor))
+            actor.SetTileHovered(to);
+        foreach (var standing in StandingFor(actor).Where(standing => standing.Equals(entity) is false)
+                     .Where(CanBeHovered))
+            standing.SetTileHovered(to);
     }
 
     public bool IsEntitySelected() => SelectedEntity != null;
@@ -150,7 +192,7 @@ public partial class Entities : Node2D, IEntityQueries
             return false;
 
         Unhover();
-        entity.SetTileHovered(true);
+        SetHovered(entity, true);
         HoveredEntity = entity;
         return true;
     }
@@ -174,7 +216,7 @@ public partial class Entities : Node2D, IEntityQueries
 
         if (entity is not null && CanBeHovered(entity))
         {
-            entity.SetTileHovered(true);
+            SetHovered(entity, true);
             HoveredEntity = entity;
             return true;
         }
@@ -187,7 +229,7 @@ public partial class Entities : Node2D, IEntityQueries
     private void Unhover()
     {
         if (IsEntityHovered())
-            HoveredEntity!.SetTileHovered(false);
+            SetHovered(HoveredEntity!, false);
         HoveredEntity = null;
     }
 
@@ -200,8 +242,8 @@ public partial class Entities : Node2D, IEntityQueries
                                                            && entity.IsBeingDestroyed is false;
 
     /// <summary>
-    /// The top actor whose sprite is under the cursor. Doodads are left to their tiles
-    /// (<see cref="TryHoveringEntityOn"/>), so an actor drawn over a doodad comes first.
+    /// The top actor (or doodad occupying space, drawn as a sprite like one) whose sprite is under the cursor. Other
+    /// doodads are left to their tiles (<see cref="TryHoveringEntityOn"/>), so an actor drawn over a doodad comes first.
     /// </summary>
     public EntityNode? GetTopEntity(Vector2 globalPosition)
     {
@@ -212,7 +254,8 @@ public partial class Entities : Node2D, IEntityQueries
         
         foreach (var collider in colliders)
         {
-            if ((collider.GetParent().GetParent() is EntityNode entity) is false || entity is DoodadNode 
+            if ((collider.GetParent().GetParent() is EntityNode entity) is false 
+                || entity is DoodadNode doodad && (doodad.IsSprite is false || doodad.Entity.OccupiesSpace is false)
                 || CanBeHovered(entity) is false)
                 continue;
 
@@ -236,7 +279,7 @@ public partial class Entities : Node2D, IEntityQueries
     
     public void MoveEntity(EntityNode entity, IList<Vector2> globalPath, IList<Tiles.TileInstance> path)
     {
-        EntityMoving = true;
+        _moving.Add(entity);
         entity.MoveUntilFinished(globalPath, path);
     }
     
@@ -356,7 +399,7 @@ public partial class Entities : Node2D, IEntityQueries
         {
             Core.Structure structure => InstantiateStructure(structure),
             Core.Unit unit => InstantiateUnit(unit),
-            Core.Doodad doodad => DoodadNode.InstantiateAsChild(doodad, _doodads, _context),
+            Core.Doodad doodad => InstantiateDoodad(doodad),
             _ => throw new ArgumentOutOfRangeException(nameof(core), core.Blueprint.Id.ToString(), 
                 "No view for this entity.")
         };
@@ -374,6 +417,15 @@ public partial class Entities : Node2D, IEntityQueries
         return structure;
     }
 
+    private DoodadNode InstantiateDoodad(Core.Doodad core)
+    {
+        var doodad = DoodadNode.InstantiateAsChild(core, _doodads, _context);
+
+        doodad.FinishedMoving += OnEntityFinishedMoving;
+
+        return doodad;
+    }
+
     private UnitNode InstantiateUnit(Core.Unit core)
     {
         var unit = UnitNode.InstantiateAsChild(core, _units, _context);
@@ -385,7 +437,7 @@ public partial class Entities : Node2D, IEntityQueries
     
     private void OnEntityFinishedMoving(EntityNode entity)
     {
-        EntityMoving = false;
+        _moving.Remove(entity);
         MovementFinished(entity);
     }
     
@@ -399,6 +451,7 @@ public partial class Entities : Node2D, IEntityQueries
         
 
         _renderers.UnregisterRenderer(entity.Renderer);
+        _moving.Remove(entity);
 
         entity.RevealedUpdated -= OnEntityRevealedUpdated;
         entity.FinishedMoving -= OnEntityFinishedMoving;

@@ -281,7 +281,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Shared.Revelators.PopulationCost,
-                        //AbilityId.Pyre.WallOfFlames,
+                        AbilityId.Pyre.WallOfFlames,
                         //AbilityId.Pyre.PhantomMenace
                     }),
 

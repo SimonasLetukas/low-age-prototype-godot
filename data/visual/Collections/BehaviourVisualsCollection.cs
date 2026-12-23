@@ -1,4 +1,4 @@
-using LowAgeCommon;
+﻿using LowAgeCommon;
 
 namespace LowAgeVisualData.Collections;
 
@@ -127,6 +127,8 @@ public static class BehaviourVisualsCollection
             new BehaviourVisual(BehaviourId.Pyre.CargoTether,
                 new Icon("res://assets/icons/icon_ability_wall_of_flames.png")),
             new BehaviourVisual(BehaviourId.Pyre.CargoWallOfFlamesBuff,
+                new Icon("res://assets/icons/icon_ability_wall_of_flames.png")),
+            new BehaviourVisual(BehaviourId.Pyre.CargoDestroyBuff,
                 new Icon("res://assets/icons/icon_ability_wall_of_flames.png")),
             new BehaviourVisual(BehaviourId.Pyre.WallOfFlamesBuff,
                 new Icon("res://assets/icons/icon_ability_wall_of_flames.png")),
