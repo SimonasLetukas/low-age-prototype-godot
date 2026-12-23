@@ -4,11 +4,13 @@ using Godot;
 /// <summary>
 /// Created by <see cref="SaveReplayRunner"/>; lives at the scene tree root so it survives the scene change to
 /// <see cref="ClientGame"/>, and watches the save-loading progress until it finishes or times out. When finished it
-/// lets deferred work settle for a few frames, then quits.
+/// lets deferred work settle for a few frames, then quits. A probe looking at the game (the look-at-the-game skill,
+/// never committed) implements <see cref="Probe"/> and <see cref="BeforeDelivering"/>.
 /// </summary>
 public partial class SaveReplayMonitor : Node
 {
-    private const int SettleFrames = 5;
+    /// <summary>The frames it runs on once the replay finished.</summary>
+    public int SettleFrames { get; init; } = 5;
 
     public Save Save { get; init; } = null!;
     public int PerspectiveStableId { get; init; }
@@ -34,6 +36,12 @@ public partial class SaveReplayMonitor : Node
     private int _delivered;
     private Random? _random;
 
+    /// <summary>Runs every frame the replay is watched.</summary>
+    partial void Probe();
+
+    /// <summary>Runs before an event is delivered live, with the count of those delivered before it.</summary>
+    partial void BeforeDelivering(ClientGame game, int delivered);
+
     public override void _Process(double delta)
     {
         base._Process(delta);
@@ -41,6 +49,7 @@ public partial class SaveReplayMonitor : Node
             return;
 
         _elapsedSeconds += delta;
+        Probe();
 
         if (_framesSinceFinished >= 0)
         {
@@ -95,7 +104,10 @@ public partial class SaveReplayMonitor : Node
             };
 
             for (var i = 0; i < Math.Min(batch, remaining); i++)
+            {
+                BeforeDelivering(game, _delivered);
                 game.Call("OnNewGameEventRegistered", Save.Events[_delivered++]);
+            }
             return;
         }
 

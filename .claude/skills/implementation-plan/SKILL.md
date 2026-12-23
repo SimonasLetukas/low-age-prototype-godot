@@ -33,7 +33,10 @@ When every step is done, the final PR deletes the plan and leaves the context fi
    (`wc -c`):
    - drop history: completed-step lists, "formerly/was/until/now" asides, dated notes that no longer guide anything;
    - drop duplication: CLAUDE.md states rules and commands briefly and points to the doc that has the details; a doc
-     doesn't repeat another (link instead);
+     doesn't repeat another (link instead), nor a class summary (a type's own rules live there: say where);
+   - generalize: state a mechanism once, by what it does for any content, with the feature's content as an example at
+     most; drop catalogues the code already holds (e.g. the test blueprint's comments); a procedure becomes a skill
+     (with a template when it needs code), so it is found by its description;
    - fix stale statements (check them against the code: "not implemented yet", "still in nodes", old names);
    - keep: rules, how-tos, commands, decisions with their reason, open questions, gotchas.
 4. **Verify**: builds and the fast tests pass (code summaries changed), no dangling links to deleted docs, then the

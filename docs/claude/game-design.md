@@ -42,22 +42,13 @@ or base mode.
 Revelator units: Slave, Leader, Quickdraw, Gorger, Camou, Shaman, Pyre, Big Bad Bull, Mummy, Roach, Parasite.
 UEE units: Horrior, Surfer, Marksman, Mortar, Hawk, Engineer, Cannon, Ballista, Radar, Vessel, Omen.
 
-## Roadmap (Trello snapshot, 2026-12-06)
+## Roadmap
 
-Board lists: Ability Ideas → To Do → Doing → Testing → Done. Re-check the board for current state; this is a summary.
-
-- **Doing**: Content — Camou abilities (Silent Assassin and Infiltration implemented since).
-- **Testing** (implemented, awaiting playtesting): Gorger, Quickdraw, Leader, Slave abilities; disease ability; save/load;
-  vision & fog of war; resources (Scraps, Celestium, special effects); turns & phases; combat; performance metrics.
-- **Next milestones**: *All content for Revelators*, then *All content for UEE*. Also "exchange one resource to another".
-- **To Do (polish/bugs)**: rendering overlap & high-ground draw priority, map generation from non-square files, accurate
-  actor "reach", icons in UI text, multiple server game instances + client auto-reconnect, server not resetting after a
-  player leaves, smart melee attack movement, path selection across the whole map, focused-tile colour/size by target,
-  outline shader coverage, log size (drop `Point.Configuration` from JSON), simulated damage overlay fixes, use Godot's
-  `Vector2I` (note: conflicts with the core-decoupling goal — prefer `Vector2Int` in core code).
-- **Ability ideas** (future data/mechanics): Collector, Overwatch, Backstab, Taunt, Attack of opportunity, units with
-  shared health, line-of-sight blockers, stasis, PvE side objectives, consumable buffs, shared cooldowns, farms,
-  maintenance hub, quick travel, per-faction mobility, teleport-around-target unit, orders, bloodthirst, 3rd faction.
+The Trello board (lists: Ability Ideas → To Do → Doing → Testing → Done) holds the current state; read it rather than
+guess. Next milestones: *all content for the Revelators*, then *all content for the UEE*. Ability ideas there (future
+data and mechanics): Collector, Overwatch, Backstab, Taunt, attack of opportunity, units with shared health,
+line-of-sight blockers, stasis, PvE side objectives, consumable buffs, shared cooldowns, farms, a maintenance hub,
+quick travel, per-faction mobility, orders, bloodthirst, a 3rd faction.
 
 ## Glossary
 

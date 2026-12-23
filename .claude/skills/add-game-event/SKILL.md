@@ -44,5 +44,5 @@ simulates. Saves are lists of serialized events, so events must replay determini
    `Save.CurrentGameVersion`** (tell the user old saves may no longer replay) and the bumping commit gets a pushed
    lightweight tag `vX.Y.Z` (CLAUDE.md, rule 4).
 7. **Test it**: a runner scenario that plays the event between peers (`tests/core-tests/Runner`), and the bot games
-   (a new player command also needs bot upkeep, CLAUDE.md definition of done, step 6). Update `docs/turns.excalidraw`
+   (a new player command also needs bot upkeep, CLAUDE.md definition of done, step 7). Update `docs/turns.excalidraw`
    and architecture.md if the turn handshake changed. Run `/verify`.
