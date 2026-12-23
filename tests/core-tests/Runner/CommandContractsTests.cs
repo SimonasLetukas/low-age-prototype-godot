@@ -132,6 +132,41 @@ public class CommandContractsTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AMoveThroughAnEnemyUnit_ShouldBeFound_UnlessItsUnitPassesUnits(bool passesUnits)
+    {
+        var session = Scenario([GameplayTestBlueprint.Core, Hauler], [Fighter, Fighter]).WithMap("""
+            ^^^^^^^^^^^^
+            0011........
+            00^^^^^^^^^^
+            00^^^^^^^^^^
+            ^^^^^^^^^^^^
+            """).Start();
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var peer = session.Peer(A);
+        var hauler = (Unit)Play.Own(peer, Hauler);
+        Play.UntilInAction(session, hauler);
+        hauler.AddModificationFlag(EntityModificationFlag.MovesThroughEnemyUnits);
+        var destination = peer.LocalPlayer.GetMoveTargets(hauler)
+            .First(point => point.Position.Equals(new LowAgeCommon.Vector2Int(5, 1)));
+
+        Give(contracts, peer, new AiCommand("move") { Actor = hauler, Destination = destination }, () =>
+        {
+            var result = peer.LocalPlayer.RequestMove(hauler, destination);
+            if (passesUnits is false)
+                hauler.RemoveModificationFlag(EntityModificationFlag.MovesThroughEnemyUnits);
+            return result;
+        }).IsValid.Should().BeTrue();
+        session.Run();
+        contracts.Verify();
+
+        contracts.Checked.Should().ContainKey(CommandContracts.MovesThroughEnemyUnits);
+        _found.Contains("Command: a move went through an enemy unit").Should().Be(passesUnits is false);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void ACreatedDoodadMissingOnAPeer_ShouldBeFound(bool isMissing)

@@ -24,6 +24,19 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     public override bool CanBeMovedThroughAt(Point point, Team forTeam)
         => Player.Team.IsAllyTo(forTeam) && base.CanBeMovedThroughAt(point, forTeam);
 
+    /// <summary>A unit passing units passes it, whatever its team.</summary>
+    public override bool CanBeMovedThroughAt(Point point, Team forTeam, Passage passage)
+        => passage.ThroughUnits || CanBeMovedThroughAt(point, forTeam);
+
+    /// <summary>
+    /// What the unit passes beyond what lets its team through: units (whatever their team, see
+    /// <see cref="Entity.CanBeMovedThroughAt(Point, Team, Passage)"/>) while it has
+    /// <see cref="EntityModificationFlag.MovesThroughEnemyUnits"/>. It moves, reaches and attacks in melee with it.
+    /// </summary>
+    public Passage Passage => HasModificationFlag(EntityModificationFlag.MovesThroughEnemyUnits)
+        ? Passage.Units
+        : Passage.None;
+
     public CombatStat Movement => Stats.Combat.Single(x => x.StatType == StatType.Movement);
 
     public Unit(Data.Unit blueprint, Player player, Guid instanceId) : base(blueprint, player, instanceId)
@@ -103,7 +116,7 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     /// <summary>
     /// Melee: the tiles its footprint reaches within its melee distance (see
     /// <see cref="MultipurposePathfinding.IPathfinding.GetPointsInReach"/>): connected to its tiles, e.g. both levels
-    /// from an ascendable step, and, further than next to it, only through tiles its team can pass. Ranged: any tile
+    /// from an ascendable step, and, further than next to it, only through tiles it can pass (see <see cref="Passage"/>). Ranged: any tile
     /// within its distance, except the tiles of the entities right below it when it stands on high ground.
     /// </summary>
     public override IList<Tile> GetAttackTargetTiles(AttackType attackType, GameMap map)
@@ -115,7 +128,8 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
                 return [];
 
             var inReach = map.Pathfinding
-                .GetPointsInReach(point, Climbing, Player.Team, Size.X, Stats.GetAttack(AttackType.Melee)?.MaximumDistance ?? 0)
+                .GetPointsInReach(point, Climbing, Player.Team, Size.X, 
+                    Stats.GetAttack(AttackType.Melee)?.MaximumDistance ?? 0, Passage)
                 .Select(reached => (reached.Position, reached.IsHighGround))
                 .ToHashSet();
 

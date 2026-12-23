@@ -296,7 +296,7 @@ internal class Graph
                 diagonalNeighbour,
                 rightNeighbour, 
                 bottomNeighbour,
-            connector, team, size), connector, team, size);
+            connector, team, size, IsImpassable), connector, team, size);
 
         // x.
         // .x
@@ -308,12 +308,32 @@ internal class Graph
                 bottomNeighbour, 
                 point, 
                 diagonalNeighbour,
-            connector, team, size), connector, team, size);
+            connector, team, size, IsImpassable), connector, team, size);
+    }
+
+    private static bool IsImpassable(Point point) => point.IsImpassable;
+
+    /// <summary>
+    /// The weight the diagonal connection from <paramref name="from"/> to <paramref name="to"/> (the highest points
+    /// at their positions) would have if each point were impassable as <paramref name="isImpassable"/> says: the
+    /// corner rule (<see cref="PointsShouldBeDiagonallyConnected"/>) read with it, at the diagonal's cost (infinite
+    /// where it isn't allowed).
+    /// </summary>
+    public float GetDiagonalConnectionWeight(Point from, Point to, LowHighGroundConnector connector, Team team,
+        PathfindingSize size, Func<Point, bool> isImpassable)
+    {
+        var crossA = GetHighestPoint(new Vector2Int(from.Position.X, to.Position.Y), connector, team, size);
+        var crossB = GetHighestPoint(new Vector2Int(to.Position.X, from.Position.Y), connector, team, size);
+        var allowed = PointsShouldBeDiagonallyConnected(from, to, crossA, crossB, connector, team, size,
+            isImpassable);
+        var cost = GetOneDirectionalCostBetweenPoints(from, to, allowed, connector);
+        return cost == int.MaxValue ? float.PositiveInfinity : cost * Config.DiagonalCost;
     }
 
     /// <summary>
     /// Returns true if <see cref="pointA"/> and <see cref="pointB"/> should be diagonally connected, when checked
-    /// against the cross points, in a pattern like so (. - point, x - cross point):
+    /// against the cross points (each impassable as <paramref name="isImpassable"/> says), in a pattern like so
+    /// (. - point, x - cross point):
     /// <code>
     /// .x
     /// x.
@@ -322,10 +342,10 @@ internal class Graph
     /// ground, if possible). 
     /// </summary>
     private bool PointsShouldBeDiagonallyConnected(Point pointA, Point pointB, Point crossPointA, Point crossPointB, 
-        LowHighGroundConnector connector, Team team, PathfindingSize size)
+        LowHighGroundConnector connector, Team team, PathfindingSize size, Func<Point, bool> isImpassable)
     {
-        if (crossPointA.IsImpassable && crossPointB.IsImpassable
-            && pointA.IsImpassable is false && pointB.IsImpassable is false)
+        if (isImpassable(crossPointA) && isImpassable(crossPointB)
+            && isImpassable(pointA) is false && isImpassable(pointB) is false)
             return false;
 
         if (pointA.IsHighGround && pointB.IsHighGround)
@@ -336,8 +356,8 @@ internal class Graph
                 && HighGroundPointHasLowGroundConnections(pointB, connector, team, size) is false)
                 return false;
 
-            if ((crossPointA.IsLowGround && crossPointB is { IsHighGround: true, IsImpassable: true })
-                || (crossPointB.IsLowGround && crossPointA is { IsHighGround: true, IsImpassable: true }))
+            if ((crossPointA.IsLowGround && crossPointB.IsHighGround && isImpassable(crossPointB))
+                || (crossPointB.IsLowGround && crossPointA.IsHighGround && isImpassable(crossPointA)))
                 return false;
         }
 

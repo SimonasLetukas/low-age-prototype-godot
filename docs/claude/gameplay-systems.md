@@ -252,7 +252,12 @@ Decided (by the user):
   circle it, passes it but never stops on it. A flame hurts whoever moves onto or over it or starts an action on it
   (Pyre too, once per flame also through its cargo), never as it appears, and goes at the start of Pyre's next action
   or with Pyre. The tether is drawn as a line between them (the cargo's hook to Pyre's hand).
-- Melee needs a path to its target, also for a distance over 1 (through what its team can pass); only ranged attacks
+- Phantom Menace (Pyre, once its player has Questionable Cargo): a unit with `MovesThroughEnemyUnits` passes every unit
+  of every team, occupying doodads unless they stand for a structure, and reservations held for a unit (also blocking
+  ones), never stopping on any of them; structures and closing gates judge it by its team. Passing costs only the
+  terrain's movement, its melee reaches past units, and what it drags is dragged through them and lands only where it
+  can stand (so not right past a line of units). Its passage: architecture.md, "Movement and occupation".
+- Melee needs a path to its target, also for a distance over 1 (through what it can pass); only ranged attacks
   ignore paths. A unit on high ground without a path down can't melee the low ground next to it
   (architecture.md, "Movement and occupation").
 - Line of sight (the `UseLineOfSight` option): mountains, missing tiles and high ground block the view of what

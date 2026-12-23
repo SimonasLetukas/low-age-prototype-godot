@@ -264,6 +264,13 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// <summary>Whether a unit of the team can pass through the point (on its way elsewhere).</summary>
     public virtual bool CanBeMovedThroughAt(Point point, Team forTeam) => true;
 
+    /// <summary>
+    /// Whether a unit of the team moving with the passage (see <see cref="Unit.Passage"/>) can pass through the point:
+    /// as one of its team, unless the entity lets such a unit through (e.g. a unit lets through a unit passing units).
+    /// </summary>
+    public virtual bool CanBeMovedThroughAt(Point point, Team forTeam, Passage passage) 
+        => CanBeMovedThroughAt(point, forTeam);
+
     public bool HasHighGroundAt(Point point, Team forTeam)
     {
         if (point.IsHighGround is false)

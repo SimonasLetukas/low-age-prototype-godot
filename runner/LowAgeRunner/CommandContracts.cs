@@ -11,7 +11,8 @@ namespace LowAgeRunner;
 /// applied:
 /// </para>
 /// <list type="bullet">
-/// <item>a move ends on its target on every peer, with the path's cost spent;</item>
+/// <item>a move ends on its target on every peer, with the path's cost spent, and goes through an enemy unit only when
+/// its unit passes units (<see cref="Unit.Passage"/>);</item>
 /// <item>an attack lands on every peer (its target takes damage from it, possibly intercepted) and uses the attacker's
 /// attack action;</item>
 /// <item>an ability is queued, then executed or requeued, never dropped without a reason (its owner, the entity it
@@ -50,7 +51,11 @@ public sealed class CommandContracts
 
     private sealed record Before(int LogIndex, Dictionary<Peer, int> DamageIndex, Dictionary<Peer, int> MoveIndex,
         IList<Payment> Stockpile,
-        float Movement, int AttackActions, IList<Guid> Building, (Guid Id, int PointId)? Dragged, Entity? AimedAt);
+        float Movement, int AttackActions, IList<Guid> Building, (Guid Id, int PointId)? Dragged, Entity? AimedAt,
+        Unit? EnemyPassed);
+
+    /// <summary>The contract counted for each accepted move going through an enemy unit.</summary>
+    public const string MovesThroughEnemyUnits = "moves through enemy units are by units passing units";
 
     private sealed record Pending(Peer Peer, AiCommand Command, Before Before);
 
@@ -116,7 +121,19 @@ public sealed class CommandContracts
             actor is Unit unit ? unit.Movement.CurrentAmount : 0,
             actor is not null && command.AttackType is { } type ? AttackActions(actor, type) : 0,
             command.Ability is Build build ? build.FocusQueue.Select(focus => focus.EntityToBuildId).ToList() : [],
-            Dragged(peer, command), command.Target?.AimedAt);
+            Dragged(peer, command), command.Target?.AimedAt, EnemyPassed(peer, command));
+    }
+
+    /// <summary>An enemy unit on a tile the move command's path goes through (not where it starts or ends), if any.</summary>
+    private static Unit? EnemyPassed(Peer peer, AiCommand command)
+    {
+        if (command is not { Kind: "move", Actor: Unit mover, Destination: { } destination })
+            return null;
+
+        var path = peer.Game.Movement.FindPath(mover, destination);
+        return peer.Game.Map!.Grid.GetDilated(path.Skip(1).SkipLast(1), mover.Size.X)
+            .SelectMany(tile => tile.GetOccupants().OfType<Unit>())
+            .FirstOrDefault(unit => unit.Player.Team.IsAllyTo(mover.Player.Team) is false);
     }
 
     /// <summary>What a move command's unit drags along and where the follow puts it, by the path it will take.</summary>
@@ -150,6 +167,15 @@ public sealed class CommandContracts
         if (command is { Target: Doodad { AimedAt: not Actor }, Kind: "attack" or "attack ally" or "target" })
             Found(peer, new BotFinding("Command: a doodad was targeted", BotChecks.Describe(command.Target!),
                 $"{command.Target!.InstanceId}/targeted", $"the {command.Kind} command on it was accepted"));
+
+        if (command is { Kind: "move", Actor: Unit mover } && before.EnemyPassed is { } passed)
+        {
+            Count(MovesThroughEnemyUnits);
+            if (mover.Passage.IsNone)
+                Found(peer, new BotFinding("Command: a move went through an enemy unit", BotChecks.Describe(mover),
+                    $"{mover.InstanceId}/through", $"its path to {command.Destination!.Position} goes through " +
+                                                   $"{BotChecks.Describe(passed)}, but it doesn't pass units"));
+        }
 
         _pending.Add(new Pending(peer, command, before));
         switch (command.Kind)

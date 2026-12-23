@@ -99,6 +99,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Yield = new("test-yield");
     public static readonly AbilityId Devotion = new("test-devotion");
     public static readonly AbilityId Grapple = new("test-grapple");
+    public static readonly AbilityId Phase = new("test-phase");
     public static readonly AbilityId Vault = new("test-vault");
     public static readonly AbilityId Spill = new("test-spill");
     public static readonly AbilityId Haul = new("test-haul");
@@ -114,6 +115,7 @@ public static class GameplayTestBlueprint
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
     public static readonly ResearchId Rope = new("test-rope");
+    public static readonly ResearchId Smoke = new("test-smoke");
 
     public static readonly BehaviourId RallyBuff = new("test-rally-buff");
     public static readonly BehaviourId FrenzyAttack = new("test-frenzy-attack");
@@ -136,6 +138,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId MoundHighGround = new("test-mound-high-ground");
     public static readonly BehaviourId MoundAscendable = new("test-mound-ascendable");
     public static readonly BehaviourId Grappling = new("test-grappling");
+    public static readonly BehaviourId Phasing = new("test-phasing");
     public static readonly BehaviourId Vaulting = new("test-vaulting");
     public static readonly BehaviourId Muddied = new("test-muddied");
     public static readonly BehaviourId PuddleSettling = new("test-puddle-settling");
@@ -183,14 +186,15 @@ public static class GameplayTestBlueprint
         TestBlueprints.Unit(Scout.ToString(), health: 6, movement: 4, initiative: 4, vision: 5, meleeAttack: 1,
             abilities: [InProduction, Grapple, Vault]),
         // Born with a cart on its tile, tethered to it, which it drags along and which stands for it when aimed at or
-        // damaged (like Pyre and its cargo); armoured
+        // damaged (like Pyre and its cargo); armoured; once its player has the research, it moves through units (like
+        // Pyre's Phantom Menace)
         new Data.Unit(Hauler, "Hauler", "",
         [
             new CombatStat(8, true, StatType.Health), new CombatStat(1, false, StatType.MeleeArmour),
             new CombatStat(1, false, StatType.RangedArmour), new CombatStat(6, true, StatType.Movement),
             new CombatStat(3, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Shove", 1, AttackType.Melee, 1, 1)
-        ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Haul]),
+        ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Haul, Phase]),
         // Hitches an adjacent unit of its own to itself, which it then drags along (a tethered unit, like Parasite's grasp)
         TestBlueprints.Unit(Drover.ToString(), health: 10, movement: 5, initiative: 5, vision: 5, meleeAttack: 1,
             abilities: [InProduction, Hitch]),
@@ -200,7 +204,7 @@ public static class GameplayTestBlueprint
             new CombatStat(12, true, StatType.Health), new CombatStat(6, true, StatType.Movement),
             new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Butt", 1, AttackType.Melee, 1, 1)
-        ], FactionId.Revelators, [], [InProduction, Yoke], size: 2),
+        ], FactionId.Revelators, [], [InProduction, Yoke, Phase], size: 2),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
@@ -282,7 +286,8 @@ public static class GameplayTestBlueprint
         [
             new Selection<ResearchId>(Sharpening, cost: [new Payment(Material, 5)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Masonry, cost: [new Payment(Essence, 30)], grayOutIfAlreadyExists: true),
-            new Selection<ResearchId>(Rope, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
+            new Selection<ResearchId>(Rope, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
+            new Selection<ResearchId>(Smoke, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
         ]),
         new Data.Instant(Rally, TurnPhase.Planning, "Rally", "", [new EffectId("test-rally-apply")],
             cooldown: EndsAt.EndOf.Second.ActionPhase),
@@ -330,6 +335,8 @@ public static class GameplayTestBlueprint
         // A research-gated passive: on birth with the research, or when the research comes after the birth
         new Data.Passive(Grapple, "Grapple", "", researchNeeded: [Rope],
             onBirthEffects: [new EffectId("test-grapple-apply")]),
+        // Moving through units, research-gated like Grapple
+        new Data.Passive(Phase, "Phase", "", researchNeeded: [Smoke], onBirthEffects: [new EffectId("test-phase-apply")]),
         new Data.Passive(HallBuilding, "", "", onBuildBehaviour: HallBuildable),
         new Data.Passive(TowerBuilding, "", "", onBuildBehaviour: TowerBuildable),
         new Data.Passive(MineBuilding, "", "", onBuildBehaviour: MineBuildable),
@@ -411,6 +418,7 @@ public static class GameplayTestBlueprint
         new Data.ApplyBehaviour(new EffectId("test-bound-apply"), [Bound], target: Location.Entity),
         new Data.ApplyBehaviour(new EffectId("test-greedy-apply"), [Greedy], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-grapple-apply"), [Grappling], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-phase-apply"), [Phasing], target: Location.Self),
         new Data.Teleport(new EffectId("test-vault"), Vaulting,
         [
             new Data.Validator([new Condition(ConditionFlag.TargetIsHighGround)]),
@@ -546,6 +554,8 @@ public static class GameplayTestBlueprint
         // Climbing down from high ground where no path leads, at 1 extra movement per tile (√2 diagonally)
         new Data.Buff(Grappling, "Grappling", "", initialModifications: [new ClimbingModification(null, 1)],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
+        new Data.Buff(Phasing, "Phasing", "", modificationFlags: [EntityModificationFlag.MovesThroughEnemyUnits],
+            endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
         // The cart follows the one whose passive created it (the chain's origin), on a leash of 1
         new Data.Tether(CartTether, "Hitched", "", source: Location.Origin, extendsSelection: true, sharedDamage: true,
             maximumLeashRange: 1),
@@ -614,7 +624,9 @@ public static class GameplayTestBlueprint
 
     /// <summary>The whole blueprint; factions start as described above unless other starting entities are given.</summary>
     /// <param name="startingEntities">Both factions' starting entities instead of the default ones.</param>
-    public static Blueprint Content(IList<EntityId>? startingEntities = null) => new TestContent()
+    /// <param name="factionBStartingEntities">Faction B's own, if they differ from faction A's.</param>
+    public static Blueprint Content(IList<EntityId>? startingEntities = null,
+        IList<EntityId>? factionBStartingEntities = null) => new TestContent()
         .With(Resources().ToArray())
         .With(new Data.Tile(TileId.Scraps, nameof(TileId.Scraps), "", Terrain.Scraps, 1f),
             new Data.Tile(TileId.Celestium, nameof(TileId.Celestium), "", Terrain.Celestium, 1f))
@@ -626,10 +638,12 @@ public static class GameplayTestBlueprint
         .With(Behaviours().ToArray())
         .With(new ResearchDefinition(Sharpening, "Sharpening", "", FactionId.Uee),
             new ResearchDefinition(Masonry, "Masonry", "", FactionId.Uee),
-            new ResearchDefinition(Rope, "Rope", "", FactionId.Uee))
+            new ResearchDefinition(Rope, "Rope", "", FactionId.Uee),
+            new ResearchDefinition(Smoke, "Smoke", "", FactionId.Uee))
         .With(startingEntities is null
             ? [FactionA, FactionB]
-            : [Starting(FactionA, startingEntities), Starting(FactionB, startingEntities)])
+            : [Starting(FactionA, startingEntities), 
+                Starting(FactionB, factionBStartingEntities ?? startingEntities)])
         .Build();
 
     private static Faction Starting(Faction faction, IList<EntityId> startingEntities) => new(faction.Id,
@@ -637,8 +651,11 @@ public static class GameplayTestBlueprint
         faction.BonusStartingResources);
 
     /// <summary>A session of the two test players (faction A, faction B) on the standard map.</summary>
-    public static LowAgeRunner.ScenarioBuilder Scenario(IList<EntityId>? startingEntities = null)
-        => new LowAgeRunner.ScenarioBuilder(Content(startingEntities))
+    /// <param name="startingEntities">Both factions' starting entities instead of the default ones.</param>
+    /// <param name="factionBStartingEntities">Faction B's own, if they differ from faction A's.</param>
+    public static LowAgeRunner.ScenarioBuilder Scenario(IList<EntityId>? startingEntities = null,
+        IList<EntityId>? factionBStartingEntities = null)
+        => new LowAgeRunner.ScenarioBuilder(Content(startingEntities, factionBStartingEntities))
             .WithPlayers(CoreTestData.Revelators, CoreTestData.Uee)
             .WithOptions(new GameOptions(UseLineOfSight: false));
 
