@@ -52,6 +52,8 @@ enclosed base, diagonals, complex stairs, changes over time, entities on high gr
 footprints partly on high ground), each drawn as 10×10 grids in a Google Sheet (link and legend at the top of the
 complex scenarios). The user keeps the sheet: Claude reads it (CSV export of the values) and, for a new or changed
 scenario, draws the grids in the test's comments and hands the user a CSV block in the sheet's layout.
+`FollowerTests` (a mover dragging a `Follower`) is a class of its own, not in the sheet: each test has its scenario
+drawn above it (legend in the class summary).
 
 ## Pure .NET tests (default, fast)
 
