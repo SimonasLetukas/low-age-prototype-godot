@@ -773,9 +773,11 @@ namespace MultipurposePathfinding
                 return (true, nextFollowerPoint);
             }
 
+            // Where the entity itself and its follower were moved to is theirs to take, not something blocking them
             bool CoversMoved(Point point, PathfindingSize size)
                 => moved.Count > 0 && GetFootprint(point, connector, team, size).Footprint
-                    .Any(footprintPoint => moved.Any(entity => entity.Covers(footprintPoint)));
+                    .Any(footprintPoint => moved.Any(entity => entity.Id != entityId && entity.Id != follower?.Id
+                                                               && entity.Covers(footprintPoint)));
         }
 
         /// <summary>

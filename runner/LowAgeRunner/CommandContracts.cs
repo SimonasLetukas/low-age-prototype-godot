@@ -19,9 +19,11 @@ namespace LowAgeRunner;
 /// builds or targets gone, or its player cancelling it);</item>
 /// <item>an executed ability that creates a doodad puts it on its tile on every peer;</item>
 /// <item>an executed target ability does to each actor, on every peer, the damage its preview said right before
-/// (<see cref="Target.PreviewDamage"/>), destroying those it said it would;</item>
+/// (<see cref="Target.PreviewDamage"/>), destroying those it said it would; when something dies during it, only that
+/// those it said would die did (the preview doesn't show what a death sets off);</item>
 /// <item>a placement becomes a candidate where it stood, then is placed there on every peer when the planning phase
-/// ends, or cancelled for a conflict;</item>
+/// ends (it may be destroyed right there, e.g. by a doodad hurting what is placed onto it), or cancelled for a
+/// conflict;</item>
 /// <item>cancelling a candidate refunds what placing it paid and the builder's action; stopping a build empties the
 /// ability's queue and gives the action back.</item>
 /// </list>
@@ -43,9 +45,23 @@ public sealed class CommandContracts
     private readonly HashSet<Guid> _cancelledCandidates = [];
     private readonly Dictionary<Peer, Dictionary<IActiveAbilityFocus, TrackedFocus>> _foci = [];
 
-    /// <summary>Each peer's damage preview of the execution it is applying, and every actor's vitals before it.</summary>
-    private readonly Dictionary<Peer, (Guid Execution, Dictionary<Guid, (int Damage, bool IsLethal)> Preview,
-        Dictionary<Guid, int> Vitals)> _previews = [];
+    /// <summary>
+    /// Each peer's damage preview of the execution it is applying, every actor's vitals before it, and the entities
+    /// destroyed during it.
+    /// </summary>
+    private readonly Dictionary<Peer, Previewed> _previews = [];
+
+    private sealed record Previewed(Guid Execution, Dictionary<Guid, (int Damage, bool IsLethal)> Preview,
+        Dictionary<Guid, int> Vitals, HashSet<Guid> Destroyed);
+
+    /// <summary>The contract counted for each target ability's execution during which something was destroyed.</summary>
+    public const string LethalAsPreviewed = "executed target abilities kill what their preview said would die";
+
+    /// <summary>
+    /// Entities each peer placed and then saw destroyed, with where they were placed (e.g. placed onto a doodad that
+    /// hurts what comes onto it).
+    /// </summary>
+    private readonly Dictionary<Peer, Dictionary<Guid, LowAgeCommon.Vector2Int>> _placedThenDestroyed = [];
 
     /// <summary>The event each peer is applying.</summary>
     private readonly Dictionary<Peer, IGameEvent> _applying = [];
@@ -91,6 +107,14 @@ public sealed class CommandContracts
                 _damage[peer].Add((target.InstanceId, source.InstanceId));
             peer.Game.Entities.UnitMoved += (unit, spent, _) => _moves[peer].Add((unit.InstanceId, spent));
             peer.EventApplying += (applying, gameEvent) => _applying[applying] = gameEvent;
+            _placedThenDestroyed[peer] = [];
+            peer.Game.Entities.EntityDestroyed += (entity, _, _) =>
+            {
+                if (entity.Lifecycle.State is EntityLifecycleState.Placed or EntityLifecycleState.Completed)
+                    _placedThenDestroyed[peer][entity.InstanceId] = entity.PrimaryPosition;
+            };
+            peer.Game.Entities.EntityDestroyed += (entity, _, _) =>
+                _previews.GetValueOrDefault(peer)?.Destroyed.Add(entity.InstanceId);
             peer.Game.AbilityExecution.Executing += (ability, focus) => PreviewDamage(peer, ability, focus);
             peer.EventApplied += (applying, gameEvent, _) =>
             {
@@ -478,6 +502,13 @@ public sealed class CommandContracts
                 continue;
             }
 
+            if (entity is null && _placedThenDestroyed[peer].TryGetValue(candidate.Id, out var placedAt)
+                               && placedAt.Equals(candidate.Position))
+            {
+                Count("placements destroyed where they were placed");
+                continue;
+            }
+
             Count("placements are placed where they stood");
             if (entity is null
                 || entity.Lifecycle.State is not (EntityLifecycleState.Placed or EntityLifecycleState.Completed)
@@ -566,19 +597,24 @@ public sealed class CommandContracts
             return;
 
         var (tile, entity) = target.TargetsOf(focus);
-        _previews[peer] = (execution.Id,
+        _previews[peer] = new Previewed(execution.Id,
             target.PreviewDamage(tile, entity).ToDictionary(pair => pair.Key.InstanceId, pair => pair.Value),
             peer.Game.Entities.All.OfType<Actor>()
-                .ToDictionary(actor => actor.InstanceId, actor => (int)actor.Stats.GetCurrentVitals(false)));
+                .ToDictionary(actor => actor.InstanceId, actor => (int)actor.Stats.GetCurrentVitals(false)), []);
     }
 
-    /// <summary>Right after: every actor lost what the preview said, and those it said would die are gone.</summary>
+    /// <summary>
+    /// Right after: every actor lost what the preview said, and those it said would die are gone. The preview leaves out
+    /// what a death during the execution sets off (an explosion, a population deficit ending, an aura leaving), so when
+    /// something was destroyed only the lethal hits are checked: what the preview said would die did.
+    /// </summary>
     private void CheckDamageAsPreviewed(Peer peer, AbilityExecutionRequestedEvent execution)
     {
         if (_previews.Remove(peer, out var previewed) is false || previewed.Execution != execution.Id)
             return;
 
-        Count(DamageAsPreviewed);
+        var withDeaths = previewed.Destroyed.Count > 0;
+        Count(withDeaths ? LethalAsPreviewed : DamageAsPreviewed);
         foreach (var (id, before) in previewed.Vitals)
         {
             var actor = peer.Game.Entities.GetById(id) as Actor;
@@ -587,7 +623,7 @@ public sealed class CommandContracts
                 : (int)actor.Stats.GetCurrentVitals(false));
             var (damage, isLethal) = previewed.Preview.GetValueOrDefault(id);
             var destroyed = actor is null || actor.Lifecycle.IsBeingDestroyed;
-            if (lost == damage && destroyed == isLethal)
+            if (withDeaths ? isLethal is false || destroyed : lost == damage && destroyed == isLethal)
                 continue;
 
             Found(peer, new BotFinding("Command: an ability's damage isn't what its preview said",

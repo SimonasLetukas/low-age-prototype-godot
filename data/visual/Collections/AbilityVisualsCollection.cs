@@ -96,7 +96,12 @@ public static class AbilityVisualsCollection
                 new Icon("res://assets/icons/icon_ability_wall_of_flames.png")),
             new AbilityVisual(AbilityId.Pyre.PhantomMenace,
                 new Icon("res://assets/icons/icon_ability_phantom_menace.png")),
-            new AbilityVisual(AbilityId.BigBadBull.UnleashTheRage, Icon.Placeholder),
+            new AbilityVisual(AbilityId.BigBadBull.UnleashTheRage, Icon.Placeholder,
+                Preview:
+                [
+                    new SearchArea(EffectId.BigBadBull.UnleashTheRageSearch),
+                    new SearchArea(EffectId.BigBadBull.UnleashTheRageSearch, OnlyFound: true)
+                ]),
             new AbilityVisual(AbilityId.Mummy.SpawnRoach, Icon.Placeholder),
             new AbilityVisual(AbilityId.Mummy.LeapOfHunger, Icon.Placeholder),
             new AbilityVisual(AbilityId.Mummy.SpawnRoachModified, Icon.Placeholder),

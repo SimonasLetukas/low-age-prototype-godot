@@ -362,6 +362,22 @@ public class PushTests
         intoIt.Stopped.Should().BeTrue();
     }
 
+    //   0123456
+    // 4 ___P*__
+    // 5 ____F__    > F, moved to (4, 5) earlier in a preview, stays within its leash: nothing it left blocks P
+    [Fact]
+    public void Push_ShouldNotBeStopped_ByItsOwnFollowerWhereAPreviewMovedIt()
+    {
+        var (pushed, follower) = PushedAndFollower(At(3, 4), At(3, 5));
+        var followerMoved = follower with { Point = _pathfinding.GetPointAt(At(4, 5), false, 1)! };
+
+        var push = Push(pushed, At(3, 4), Right, follower: followerMoved,
+            moved: [new MovedEntity(follower.Id, At(4, 5), 1, false), new MovedEntity(pushed, At(3, 4), 1, false)]);
+
+        Positions(push.Points).Should().Equal(At(3, 4), At(4, 4));
+        Positions(push.FollowerPoints).Should().Equal(At(4, 5), At(4, 5));
+    }
+
     #region Helpers
 
     private static Vector2Int At(int x, int y) => new(x, y);

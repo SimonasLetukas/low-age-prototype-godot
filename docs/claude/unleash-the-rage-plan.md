@@ -1,7 +1,7 @@
 # Plan: Big Bad Bull's Unleash the Rage (`AbilityId.BigBadBull.UnleashTheRage`): pushing units
 
-Status: **decided (the user, 2026-12-23: decisions 3, 4, 7, 8 and 9; the others as proposed); steps 1 (#174), 2 (#175)
-and 3 in review, built on the Phantom Menace PRs (#171, #172); next is step 4.**
+Status: **decided (the user, 2026-12-23: decisions 3, 4, 7, 8 and 9; the others as proposed); steps 1 (#174), 2 (#175),
+3 (#176) and 4 in review, built on the Phantom Menace PRs (#171, #172); next is step 5, the clean-up.**
 
 ## Goal
 
@@ -301,6 +301,23 @@ Considered and not chosen:
    pushed and leaves a flame, Pyre losing the damage once (also with Pyre on the side too); with Pyre where the push
    would take the cargo out of its leash, the cargo stays and Pyre loses 5 more, as previewed. The ability is ready
    again after the next action phase. The second client sees the same; save and load: the same.
+   *Done:* the data (target area for 3×3, `Line(length: 1, ignoreLength: 0)`, the description, the ability on the
+   Bull, the Bull among the Revelators' starting units); the area preview (`SearchArea` of the search, then of what it
+   finds), drawn where it looks: `Areas.IsLaidFromInitiator`, so `MapPreviews` doesn't anchor a line laid from its
+   user (`AreasTests`). The bot games with the Bull found:
+   - a bug of step 1: previewing the Bull shoving Pyre and its cargo with the cargo first, the cargo's recorded new
+     tile stopped Pyre's push (its own follower), so the preview showed a collision that didn't happen
+     (`GetPushPath` no longer lets the pushed entity's or its follower's moved records block it; `PushTests`);
+   - what a death during the execution sets off isn't previewed (a killed Gorger exploding; a killed Revelators unit
+     ending the population deficit, so the Leader hit next took half): documented, and when something dies during an
+     execution the contract checks only that what the preview said would die did;
+   - a Gorger placed onto Pyre's flame died there: the game doing what its rules say (a placement destroyed where it
+     was placed is no finding). Smoke save
+   `unleash-the-rage.save`: scripted on the real content (seed 2), the Bull shoving its Leader a tile in turn 1, then
+   another turn. Seen in the game: the aimed preview's labels ("-18", "-13", red, over two of its own units on the
+   aimed side), the Leader shown sliding on the push. Found while looking, not this plan's and not investigated: in a
+   save replayed live, selecting most actors at its 60th event threw in `AbilityButton.SetAbility`; at its 100th it
+   worked.
 5. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (`Force`, a line at a point,
    the dry run and the damage preview, the decided push rules), architecture.md ("Movement and occupation": pushes),
    testing.md (the ram, `PushTests`); delete this plan and its references; trim the context files.

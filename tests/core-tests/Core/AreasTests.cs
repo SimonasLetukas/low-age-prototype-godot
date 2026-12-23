@@ -17,6 +17,8 @@ public class AreasTests
         initialModifications: [new StatModification(Change.AddMax, 1, StatType.Movement)]);
     private static readonly Data.Search EnemyUnitsNear = new(new EffectId("test-enemy-units-near"), new Circle(1),
         SearchHeight.OnlyLowGround, [new SpecificFlag(FilterFlag.Enemy), new SpecificFlag(FilterFlag.Unit)]);
+    private static readonly Data.Search UnitsAlongTheSide = new(new EffectId("test-units-along-the-side"),
+        new Line(1, 0), SearchHeight.OnlyLowGround, [new SpecificFlag(FilterFlag.Unit)]);
     private static readonly Data.Damage NoSearch = new(new EffectId("test-no-search"), DamageType.Pure,
         new Data.Amount(flat: 1));
 
@@ -24,7 +26,7 @@ public class AreasTests
         .With(Soldier)
         .With(Puddle)
         .With(Growth, Haste)
-        .With(EnemyUnitsNear, NoSearch)
+        .With(EnemyUnitsNear, NoSearch, UnitsAlongTheSide)
         .Build(), [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
 
     public AreasTests()
@@ -65,6 +67,21 @@ public class AreasTests
         PositionsOf(searched).Should().BeEquivalentTo(
             new Circle(1).ToPositions(new Vector2Int(4, 4), new Vector2Int(MapSize, MapSize)));
         found.Should().Equal(enemy);
+    }
+
+    [Fact]
+    public void ALineSearch_ShouldBeLaidFromWhoAimsItTowardsTheTile_AlongTheirSide()
+    {
+        var soldier = Placed(CoreTestData.Uee, 2, 2);
+        var enemy = Placed(CoreTestData.Revelators, 3, 2);
+
+        var (searched, found) = _game.Areas.OfSearch(UnitsAlongTheSide.Id, new Vector2Int(3, 2), Vector2Int.One,
+            CoreTestData.Uee, soldier);
+
+        PositionsOf(searched).Should().Equal(new Vector2Int(3, 2));
+        found.Should().Equal(enemy);
+        _game.Areas.IsLaidFromInitiator(UnitsAlongTheSide.Id).Should().BeTrue("its place is where it looks");
+        _game.Areas.IsLaidFromInitiator(EnemyUnitsNear.Id).Should().BeFalse();
     }
 
     [Fact]

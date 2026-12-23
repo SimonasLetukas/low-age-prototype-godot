@@ -140,7 +140,8 @@
         "unit-gorger",
         "unit-camou",
         "unit-shaman",
-        "unit-pyre"
+        "unit-pyre",
+        "unit-big-bad-bull"
       ],
       "bonusStartingResources": [
         {
@@ -929,7 +930,8 @@
         ],
         "abilities": [
           "ability-shared-unit-in-production",
-          "ability-shared-revelators-population-cost"
+          "ability-shared-revelators-population-cost",
+          "ability-big-bad-bull-unleash-the-rage"
         ],
         "displayName": "Big Bad Bull",
         "description": ""
@@ -6672,27 +6674,27 @@
               "y": -1
             },
             "size": {
-              "x": 2,
+              "x": 3,
               "y": 1
             }
           },
           {
             "start": {
-              "x": 2,
+              "x": 3,
               "y": 0
             },
             "size": {
               "x": 1,
-              "y": 2
+              "y": 3
             }
           },
           {
             "start": {
               "x": 0,
-              "y": 2
+              "y": 3
             },
             "size": {
-              "x": 2,
+              "x": 3,
               "y": 1
             }
           },
@@ -6703,7 +6705,7 @@
             },
             "size": {
               "x": 1,
-              "y": 2
+              "y": 3
             }
           }
         ]
@@ -6721,7 +6723,7 @@
       "cooldown": "EndsAt.EndOfNextActionPhase",
       "cost": [],
       "displayName": "Unleash The Rage",
-      "description": "Select a direction (1 out of 4) originating from Big Bad Bull. Any two adjacent units towards the selected direction suffer Bull's Melee Damage and are pushed one tile farther. If the destination tile is occupied or impassable, the target receives additional 5 Melee Damage."
+      "description": "Select one of Big Bad Bull's four sides. Every unit next to that side suffers Bull's Melee Damage and is pushed one tile farther. A unit that can't be pushed there, because the tile is occupied or impassable, receives 5 more Melee Damage instead."
     },
     {
       "$type": "Target",
@@ -9872,7 +9874,7 @@
       "shape": {
         "$type": "Line",
         "length": 1,
-        "ignoreLength": -1
+        "ignoreLength": 0
       },
       "height": "SearchHeight.OnlyLowGround",
       "filters": [

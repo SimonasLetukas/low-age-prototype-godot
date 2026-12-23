@@ -131,7 +131,8 @@ simulated through the damage pipeline (interceptions used in turn and given back
 run moved so far, the doodads a push enters run their collision searches, and other effect types do nothing. So the
 preview is the execution's own code; the client shows it over each actor while aiming (`EntityOverlay`), and the bots
 check it against every executed target ability (`CommandContracts`). Not previewed: what other effects would change
-(a buff before a hit), effects of deaths during it.
+(a buff before a hit), what a death during it sets off (an explosion, a population deficit ending, an aura
+leaving), so a preview whose hits kill may be off for the others.
 
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
@@ -265,6 +266,11 @@ Decided (by the user):
   circle it, passes it but never stops on it. A flame hurts whoever moves onto or over it or starts an action on it
   (Pyre too, once per flame also through its cargo), never as it appears, and goes at the start of Pyre's next action
   or with Pyre. The tether is drawn as a line between them (the cargo's hook to Pyre's hand).
+- Unleash the Rage (Big Bad Bull, 3×3; the user, 2026-12-23): the player picks one of the Bull's sides (any of its
+  three tiles); every unit with a tile on that side (low ground only), of any player, takes the Bull's melee damage once
+  and is pushed a tile straight away, spending nothing; one that can't be (anything it couldn't stand on, a ledge it
+  can't climb down, its leash) takes 5 more melee once. Pyre's cargo is pushed like a unit (Pyre hurt once through
+  both) and only within its leash. While aiming, the side and the units on it are previewed, each with its damage.
 - Phantom Menace (Pyre, once its player has Questionable Cargo): a unit with `MovesThroughEnemyUnits` passes every unit
   of every team, occupying doodads unless they stand for a structure, and reservations held for a unit (also blocking
   ones), never stopping on any of them; structures and closing gates judge it by its team. Passing costs only the

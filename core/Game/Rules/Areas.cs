@@ -56,6 +56,14 @@ public sealed class Areas
         return (tiles.ToList(), found);
     }
 
+    /// <summary>
+    /// Whether the search is laid from whoever searches towards where it is aimed (a line, see
+    /// <see cref="ShapeExtensions.ToPositionsTowards"/>): its area depends on where they stand, so it sits where it
+    /// looks rather than anchored on its tile.
+    /// </summary>
+    public bool IsLaidFromInitiator(EffectId search)
+        => _world.Content.Effects.FirstOrDefault(effect => effect.Id.Equals(search)) is Data.Search { Shape: Line };
+
     /// <summary>The tiles an entity covers.</summary>
     public IList<Tile> Of(Entity entity) => Grid.GetOccupiedTiles(entity);
 

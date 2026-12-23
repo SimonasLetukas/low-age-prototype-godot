@@ -1271,19 +1271,20 @@ namespace LowAgeData.Collections
                     id: AbilityId.BigBadBull.UnleashTheRage,
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.BigBadBull.UnleashTheRage).CamelCaseToWords(),
-                    description: "Select a direction (1 out of 4) originating from Big Bad Bull. Any two adjacent " +
-                                 "units towards the selected direction suffer Bull's Melee Damage and are pushed one tile farther. " +
-                                 "If the destination tile is occupied or impassable, the target receives additional 5 Melee Damage.",
+                    description: "Select one of Big Bad Bull's four sides. Every unit next to that side suffers Bull's " +
+                                 "Melee Damage and is pushed one tile farther. A unit that can't be pushed there, because " +
+                                 "the tile is occupied or impassable, receives 5 more Melee Damage instead.",
                     targetArea: new Custom(areas: new List<Area>
                     {
-                        //  oo
-                        // oxxo
-                        // oxxo
-                        //  oo
-                        new Area(start: new Vector2Int(x: 0, y: -1), size: new Vector2Int(x: 2, y: 1)),
-                        new Area(start: new Vector2Int(x: 2, y: 0), size: new Vector2Int(x: 1, y: 2)),
-                        new Area(start: new Vector2Int(x: 0, y: 2), size: new Vector2Int(x: 2, y: 1)),
-                        new Area(start: new Vector2Int(x: -1, y: 0), size: new Vector2Int(x: 1, y: 2)),
+                        //  ooo
+                        // oxxxo
+                        // oxxxo
+                        // oxxxo
+                        //  ooo
+                        new Area(start: new Vector2Int(x: 0, y: -1), size: new Vector2Int(x: 3, y: 1)),
+                        new Area(start: new Vector2Int(x: 3, y: 0), size: new Vector2Int(x: 1, y: 3)),
+                        new Area(start: new Vector2Int(x: 0, y: 3), size: new Vector2Int(x: 3, y: 1)),
+                        new Area(start: new Vector2Int(x: -1, y: 0), size: new Vector2Int(x: 1, y: 3)),
                     }),
                     effects: new List<EffectId>
                     {

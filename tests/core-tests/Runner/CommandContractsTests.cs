@@ -333,6 +333,25 @@ public class CommandContractsTests
     }
 
     [Fact]
+    public void APlacementDestroyedWhereItWasPlaced_ShouldNotBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var builder = Play.Own(peer, Builder);
+        var construct = (Build)builder.GetAbility(Construct)!;
+        foreach (var each in session.Peers)
+            each.Game.Entities.EntityPlaced += entity => entity.Destroy(null, false);
+
+        Place(contracts, peer, construct, builder);
+        session.Run();
+        contracts.Verify();
+        Play.EndPlanningPhase(session);
+
+        _found.Should().NotContain("Command: a placement wasn't placed where it stood");
+        contracts.Checked.Should().ContainKey("placements destroyed where they were placed");
+    }
+
+    [Fact]
     public void ACancelWithoutRefund_ShouldBeFound()
     {
         var (session, contracts) = Start();

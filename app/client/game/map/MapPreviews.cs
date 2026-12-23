@@ -127,10 +127,14 @@ public class MapPreviews
 
     /// <summary>
     /// Where the areas are computed around so that the first one's top-most tile is on the anchor (see
-    /// <see cref="PreviewAnchoring"/>), with the first area computed around the map's centre to place it.
+    /// <see cref="PreviewAnchoring"/>), with the first area computed around the map's centre to place it; the anchor
+    /// itself when the first area is a search laid from whoever aims it (its place is where it looks).
     /// </summary>
     private Vector2Int CentreOf(PreviewAt preview)
     {
+        if (preview.Preview.FirstOrDefault() is SearchArea search && _game.Areas.IsLaidFromInitiator(search.Search))
+            return preview.Anchor.Position;
+
         var probe = _game.Map!.Grid.Size / 2;
         var first = preview.Preview.Count > 0
             ? TilesOf(preview.Preview[0], preview, probe, anchoring: true).Select(tile => tile.Position).ToList()
