@@ -210,9 +210,10 @@ the point left; on a leash of 2 it trails two behind; on 0 it moves onto the sou
 or down high ground, also when cut off (the user, 2026-12-22 and 2026-12-23). Where the follower ends depends on the
 whole path, so `GetAvailablePoints` and `FindPath` given a follower search pairs (the source's point, the follower's
 point) at the source's own costs (`Dijkstra.GetStepsFrom`, the costs `Recalculate` adds up): a point is offered when
-some path within range leaves the follower where it can stand (`CanStandOn` for its team and size, ignoring both, as
-both leave where they stood). An occupying follower keeps the source off where it ends and where it stood before the
-move; the source passes an allied follower, not another team's (the user, 2026-12-23). `FindPath` returns the cheapest
+some path within range leaves the follower where it can end. A follower that occupies space ends only where it can
+stand (`CanStandOn` for its team and size, ignoring both, as both leave where they stood) and keeps the source off
+where it ends and where it stood before the move; one that doesn't ends on any point whose terrain isn't impassable,
+others there or not. The source passes an allied follower, not another team's (the user, 2026-12-23). `FindPath` returns the cheapest
 such path, not necessarily the shortest. `GetFollowerPoints` gives the follower's point along a path, the one place the
 follow is computed.
 

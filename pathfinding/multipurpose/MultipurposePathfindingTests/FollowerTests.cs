@@ -116,7 +116,7 @@ public class FollowerTests
     // 8 ________aa
     // 9 ________a*
     [Fact]
-    public void Pathfinding_ShouldNotOfferAPoint_WhereEveryPathLeavesTheFollowerWhereItCantStand()
+    public void Pathfinding_ShouldNotOfferAPoint_WhereEveryPathLeavesAnOccupyingFollowerWhereItCantStand()
     {
         var follower = MoverAndFollower(At(0, 0), At(0, 1));
         Unit(At(8, 8));
@@ -129,6 +129,25 @@ public class FollowerTests
             .BeFalse("the follower would end on one of the allies");
         _pathfinding.FindPath(LowGroundPoint(corner), LowHighGroundConnector.Default, Team.Default, 1, follower)
             .Should().BeEmpty();
+    }
+
+    //   0123456789
+    // 0 M_________
+    // 1 F_________    F doesn't occupy space
+    // 8 ________aa
+    // 9 ________a*
+    [Fact]
+    public void Pathfinding_ShouldLetAFollowerWhichDoesNotOccupySpaceEndWhereOthersStand()
+    {
+        var follower = MoverAndFollower(At(0, 0), At(0, 1), occupiesSpace: false);
+        Unit(At(8, 8));
+        Unit(At(9, 8));
+        Unit(At(8, 9));
+
+        var (path, followerPoints) = Move(follower, At(0, 0), At(9, 9));
+
+        path.Last().Position.Should().Be(At(9, 9));
+        Positions(followerPoints).Last().Should().BeOneOf(At(8, 8), At(9, 8), At(8, 9));
     }
 
     //   0123456
@@ -256,17 +275,19 @@ public class FollowerTests
 
     //   0123456789
     // 4 ___xxxxxx_
-    // 5 FFM___*___    a corridor a 1x1 follower fits in, a 2x2 one doesn't
+    // 5 FFM___*___    a corridor a 1x1 follower fits in, a 2x2 one only if it doesn't occupy space
     // 6 FF_xxxxxx_
     [Theory]
-    [InlineData(1, true)]
-    [InlineData(2, false)]
-    public void Pathfinding_ShouldOfferAPoint_OnlyWhereTheFollowerFits(int followerSize, bool expectedOffered)
+    [InlineData(1, true, true)]
+    [InlineData(2, true, false)]
+    [InlineData(2, false, true)]
+    public void Pathfinding_ShouldOfferAPoint_OnlyWhereTheFollowerFits(int followerSize, bool occupiesSpace,
+        bool expectedOffered)
     {
         Structure(At(3, 4), new Vector2Int(6, 1), []);
         Structure(At(3, 6), new Vector2Int(6, 1), []);
         var follower = MoverAndFollower(At(2, 5), followerSize == 1 ? At(1, 5) : At(0, 5),
-            followerSize: followerSize);
+            followerSize: followerSize, occupiesSpace: occupiesSpace);
 
         Contains(Available(follower, At(2, 5)), At(6, 5)).Should().Be(expectedOffered);
     }

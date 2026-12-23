@@ -5,7 +5,7 @@ namespace MultipurposePathfinding;
 /// searches pairs of points (the source's, the follower's) instead of the source's point alone. Each step of the
 /// source, along its connections and at its costs, moves the follower by the follow; the cheapest way to each pair
 /// within the range is found, and a point is available to the source when one of its pairs leaves the follower where
-/// it can stand and may end (<see cref="Follower.MayEndAt"/>); the source steps onto the follower only where it lets
+/// it can end and lets the source end there (<see cref="Follower.MayEndAt"/>); the source steps onto the follower only where it lets
 /// it pass (<see cref="Follower.LetsPass"/>). A point has at most (2 × leash + source size + follower size - 1)²
 /// positions of the follower per level once the source has stepped (the follower is then within its leash).
 /// </summary>

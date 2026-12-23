@@ -96,8 +96,8 @@ namespace MultipurposePathfinding
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <param name="temporary">If true, the calculation will not be cached. False by default.</param>
         /// <param name="follower">What the entity drags along, if anything: then only the points where some path
-        /// within range leaves the follower where it can stand and lets it end there (see <see cref="Follower"/>).
-        /// </param>
+        /// within range leaves the follower where it can end (see <see cref="Follower.OccupiesSpace"/>) and lets the
+        /// entity end there (see <see cref="Follower"/>).</param>
         /// <returns>All points available for pathfinding.</returns>
         IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
             LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false, 
@@ -117,8 +117,8 @@ namespace MultipurposePathfinding
         /// <param name="team">Which team is pathfinding.</param>
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <param name="follower">What the entity drags along, as given to <see cref="GetAvailablePoints"/>: then the
-        /// cheapest path that leaves the follower where it can stand and lets it end there (not necessarily the
-        /// shortest path to the point), or none.</param>
+        /// cheapest path that leaves the follower where it can end and lets the entity end there (not necessarily
+        /// the shortest path to the point), or none.</param>
         /// <returns>Points along the shortest path.</returns>
         IEnumerable<Point> FindPath(Point to, LowHighGroundConnector connector, Team team, 
             PathfindingSize pathfindingSize, Follower? follower = null);
@@ -558,13 +558,22 @@ namespace MultipurposePathfinding
                 return _followerSearch.Available.ToList();
 
             var search = FollowerSearch.Run(Graph, fromPoint, range, connector, team, pathfindingSize, follower,
-                point => CanStandOn(point, connector, follower.Team, follower.Size, 
-                    [follower.Id, follower.SourceId]));
+                point => follower.OccupiesSpace
+                    ? CanStandOn(point, connector, follower.Team, follower.Size, [follower.Id, follower.SourceId])
+                    : IsOnPassableTerrain(point));
             if (temporary is false)
                 _followerSearch = search;
 
             return search.Available.ToList();
         }
+
+        /// <summary>
+        /// Whether the terrain under the point's footprint lets anything stand there: a point of a larger size's graph
+        /// carries the heaviest terrain of its footprint (impassable past the map's edge).
+        /// </summary>
+        private bool IsOnPassableTerrain(Point point)
+            => float.IsPositiveInfinity(Config.TerrainWeights.GetValueOrDefault(point.OriginalTerrainIndex,
+                float.PositiveInfinity)) is false;
 
         public IEnumerable<Point> FindPath(Point to, 
             LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, Follower? follower = null)

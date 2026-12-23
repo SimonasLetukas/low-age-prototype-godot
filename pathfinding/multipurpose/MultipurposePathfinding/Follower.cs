@@ -8,8 +8,8 @@ namespace MultipurposePathfinding;
 /// onto the neighbouring position within its leash closest to that point (preferring one off the source, then the
 /// smallest step). So a 1×1 follower on a leash of 1 moves onto the point the source left, on a leash of 2 it trails two
 /// points behind, and on a leash of 0 it moves onto the source. It follows whatever connects the points (up or down
-/// high ground, past what blocks it): only where it ends must it be able to stand, and the source ends a move only
-/// where it can.
+/// high ground, past what blocks it): only where it ends matters, and the source ends a move only where the follower
+/// can end (see <paramref name="OccupiesSpace"/>).
 /// </summary>
 /// <param name="Id">The follower, if it is a <see cref="PathfindingEntity"/>: it doesn't keep itself from standing.
 /// </param>
@@ -18,12 +18,15 @@ namespace MultipurposePathfinding;
 /// <param name="Point">The point the follower stands on (the corner of its footprint, like an entity's position).
 /// </param>
 /// <param name="Size">What is the MxM size of the follower.</param>
-/// <param name="Team">Which team the follower is in: where it can stand, and whether its source passes it (an ally's
-/// follower it does, another team's it doesn't).</param>
+/// <param name="Team">Which team the follower is in: where it can stand if it occupies space, and whether its source
+/// passes it (an ally's follower it does, another team's it doesn't).</param>
 /// <param name="Leash">How far its footprint may be from the source's, counting a diagonal step as one (1: on the 8
 /// positions around a 1x1 source or its own, 0: only on its own).</param>
-/// <param name="OccupiesSpace">Whether it occupies the points it stands on like a unit: then the source never ends a
-/// move on it, neither where it ends nor where it stood before the move.</param>
+/// <param name="OccupiesSpace">Whether it occupies the points it stands on like a unit: then it ends only where a unit
+/// of its team and size could stand (<see cref="IPathfinding.CanStandOn(Point, LowHighGroundConnector, Team,
+/// PathfindingSize, Guid?)"/>, it and its source aside), and its source never ends a move on it, neither where it ends
+/// nor where it stood before the move. Otherwise nothing on the map keeps it off a point, only impassable terrain, and
+/// it may end under its source.</param>
 public sealed record Follower(Guid Id, Guid SourceId, Point Point, PathfindingSize Size, Team Team, int Leash,
     bool OccupiesSpace)
 {
