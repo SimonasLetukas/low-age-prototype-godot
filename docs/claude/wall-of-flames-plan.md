@@ -248,8 +248,10 @@ of it: scenario I17), and every look (visual data). Audited for hard-coded conte
 no code names content or uses its numbers; the audit found and fixed size assumptions (what is dragged collided and
 left its trail by its primary tile only, a doodad created on an entity went on its corner, the view waited for the
 mover's primary tile) and a move in parts skipping a doodad's non-damage effects on an entity whose actor was already
-hit. Not implemented, with no content in play needing it: tethered units (Parasite's grasp is commented out),
-`CalculatedForSourcePathfinding: false` (nothing is dragged then), more than one follower per source (the first by
+hit. Afterwards (2026-12-23, the user) dragging was generalized from doodads to any entity but a structure
+(`Entity.MoveAlong`, `IMapView.ShowDragged(Entity)`, scenario F17). Not implemented, with no content in play needing
+it: what a tethered unit needs beyond being dragged (Parasite's grasp is commented out), `CalculatedForSourcePathfinding:
+false` (nothing is dragged then), more than one follower per source (the first by
 instance id), damage shared between two healths, attackable doodads with health of their own (buffs,
 `StatsCopiedFromSource`).
 
@@ -404,6 +406,7 @@ Step 1 comes first, then 2; steps 3 and 4 both need 2 but not each other; 5 need
 ## Later (not in this plan)
 
 - Pyre's Phantom Menace (through enemy units; the cargo dragged after it, its stop still a free tile).
-- Parasite's tether: a unit tethered on its source's tile, damage shared between two healths.
+- Parasite's tether: a unit tethered on its source's tile (dragged already), damage shared between two healths, whether
+  being dragged counts as a move of its own (for its passives, the metrics) and what it may do on its own.
 - The other doodads' needs (gameplay-systems.md, "Known gaps"): stats copied from their source (the Cannon, the Omen's
   rendition with its own health), periodic effects (the Vessel), revealing tiles (the Radar).

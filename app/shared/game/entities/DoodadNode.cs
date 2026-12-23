@@ -40,9 +40,6 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
         base._ExitTree();
     }
 
-    /// <summary>Whether it is drawn as a sprite on its tile (rather than a patch on the tiles it covers).</summary>
-    public bool IsSprite => Visual.Look is Sprite;
-
     public void SetBlueprint(Data.Doodad blueprint)
     {
         base.SetBlueprint(blueprint);

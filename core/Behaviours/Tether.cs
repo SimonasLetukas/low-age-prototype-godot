@@ -67,12 +67,13 @@ public class Tether : Behaviour, IClassFromBlueprint<Data.Tether>
 
     /// <summary>
     /// Its owner as the follower of the source's moves (see <see cref="Follower"/>), where it stands now; none when it
-    /// has no source, isn't calculated for the source's pathfinding or stands on no tile.
+    /// has no source, isn't calculated for the source's pathfinding, stands on no tile or is a structure (structures
+    /// never move).
     /// </summary>
     public Follower? AsFollower(TileGrid grid)
     {
         if (Source is null || Blueprint.CalculatedForSourcePathfinding is false || IsBeingDestroyed
-            || grid.GetTileOf(Owner)?.Point is not { } point)
+            || Owner is Structure || grid.GetTileOf(Owner)?.Point is not { } point)
             return null;
 
         return new Follower(Owner.InstanceId, Source.InstanceId, point, Owner.Size.X, Owner.Player.Team,

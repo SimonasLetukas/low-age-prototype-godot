@@ -16,12 +16,6 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     /// <summary>It covers another area than the given one it covered before.</summary>
     public event Action<Doodad, Area> Resized = delegate { };
 
-    /// <summary>
-    /// It moved (dragged along), occupying or covering its new tiles: the tiles it stood on, from where it was to where
-    /// it is, one for each of its steps.
-    /// </summary>
-    public event Action<Doodad, IReadOnlyList<Tile>> Moved = delegate { };
-
     public new Data.Doodad Blueprint { get; }
 
     /// <summary>The effect chain that created it; its own effects continue it.</summary>
@@ -61,12 +55,9 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     public override bool CanBeMovedThroughAt(MultipurposePathfinding.Point point, MultipurposePathfinding.Team forTeam)
         => OccupiesSpace is false || Player.Team.IsAllyTo(forTeam);
 
-    /// <summary>
-    /// The doodad moves along the tiles (one for each step, the first where it stands) to the last one: the corner of
-    /// its area there, on that tile's level. The caller takes it off its tiles before, puts it on them after and then
-    /// reports the move (<see cref="CompleteMove"/>).
-    /// </summary>
-    public void MoveAlong(IReadOnlyList<Tile> tiles)
+    /// <inheritdoc/>
+    /// <remarks>Its area moves with it, around its centre.</remarks>
+    public override void MoveAlong(IReadOnlyList<Tile> tiles)
     {
         if (tiles.Count == 0)
             return;
@@ -76,8 +67,6 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         IsOnHighGround = last.IsHighGroundTile;
         UpdateArea(isMoving: true);
     }
-
-    internal void CompleteMove(IReadOnlyList<Tile> tiles) => Moved(this, tiles);
 
     /// <summary>The high ground below the doodad is gone: it is on the low ground.</summary>
     public void DropToLowGround() => IsOnHighGround = false;

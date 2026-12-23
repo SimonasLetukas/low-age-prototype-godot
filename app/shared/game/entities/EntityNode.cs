@@ -206,6 +206,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
             : Constants.Palette.Highlight.Red) : null);
     }
 
+    /// <summary>Whether it is drawn as a sprite (rather than a patch on the tiles it covers, see <see cref="Patch"/>).</summary>
+    public bool IsSprite => Visual.Look is Sprite;
+
     /// <summary>Whether a move of it is being animated (<see cref="MoveUntilFinished"/>).</summary>
     public bool IsShownMoving { get; private set; }
 

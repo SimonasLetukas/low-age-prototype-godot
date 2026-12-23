@@ -228,9 +228,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		Entities.MoveEntity(unit.ToNode(), globalPath, tiles);
 	}
 
-	void IMapView.ShowDragged(Core.Doodad doodad, IList<Core.Tile> path)
+	void IMapView.ShowDragged(Core.Entity entity, IList<Core.Tile> path)
 	{
-		var node = (DoodadNode)doodad.ToNode();
+		var node = entity.ToNode();
 		if (node.IsSprite is false)
 		{
 			Entities.AdjustGlobalPosition(node, _tileMap.GetGlobalPositionFromMapPosition(node.EntityPrimaryPosition));

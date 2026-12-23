@@ -126,7 +126,8 @@ the gameplay concepts the real content uses, so they prove mechanics without dep
   which stands for it when aimed at or damaged, gone with it, leaving an ember on every tile it moves off: embers hurt
   whoever comes onto or over them or starts an action on them, never when they appear, and go at the start of the
   hauler's next action or with the hauler, like Pyre's flames), and its 2×2 kind, the ox, born under a 2×2 wagon
-  hitched and trailing embers the same way (a larger follower: created over its hauler, embers on its whole footprint).
+  hitched and trailing embers the same way (a larger follower: created over its hauler, embers on its whole footprint),
+  and a drover, whose hitch tethers an adjacent unit of its own to it, which it then drags (a tethered unit).
 - `Scenario(startingEntities)` starts both factions with other entities; `GameplayTestBlueprintTests` checks that
   every referenced id exists and every definition creates its core object. When a feature brings a concept the
   blueprint lacks, add a generalized version of it (not a copy of the real numbers).
