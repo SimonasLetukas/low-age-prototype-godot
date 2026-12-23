@@ -4,44 +4,81 @@ namespace MultipurposePathfinding;
 
 /// <summary>
 /// An entity its source drags along when the source moves. For each step of the source, the follower stays while it
-/// is within its leash of the source's new point; otherwise it moves onto the point the source left, or onto the
-/// source's new point when even the point it left is out of the leash (e.g. a leash of 0). It follows whatever
-/// connects the points (up or down high ground, past what blocks it). The source ends a move only where the follower
-/// can then stand, and not on it (they may pass each other), unless the leash is 0.
+/// is within its leash of the source's new footprint; otherwise it takes one step towards the point the source left:
+/// onto the neighbouring position within its leash closest to that point (preferring one off the source, then the
+/// smallest step). So a 1×1 follower on a leash of 1 moves onto the point the source left, on a leash of 2 it trails two
+/// points behind, and on a leash of 0 it moves onto the source. It follows whatever connects the points (up or down
+/// high ground, past what blocks it): only where it ends must it be able to stand, and the source ends a move only
+/// where it can.
 /// </summary>
 /// <param name="Id">The follower, if it is a <see cref="PathfindingEntity"/>: it doesn't keep itself from standing.
 /// </param>
 /// <param name="SourceId">The entity it follows: where it stood doesn't keep the follower from standing (the follower
 /// moves onto the points it left).</param>
-/// <param name="Point">The point the follower stands on.</param>
+/// <param name="Point">The point the follower stands on (the corner of its footprint, like an entity's position).
+/// </param>
 /// <param name="Size">What is the MxM size of the follower.</param>
+/// <param name="Team">Which team the follower is in: where it can stand, and whether its source passes it (an ally's
+/// follower it does, another team's it doesn't).</param>
 /// <param name="Leash">How far its footprint may be from the source's, counting a diagonal step as one (1: on the 8
 /// positions around a 1x1 source or its own, 0: only on its own).</param>
-public sealed record Follower(Guid Id, Guid SourceId, Point Point, PathfindingSize Size, int Leash)
+/// <param name="OccupiesSpace">Whether it occupies the points it stands on like a unit: then the source never ends a
+/// move on it, neither where it ends nor where it stood before the move.</param>
+public sealed record Follower(Guid Id, Guid SourceId, Point Point, PathfindingSize Size, Team Team, int Leash,
+    bool OccupiesSpace)
 {
-    /// <summary>
-    /// Where the follower is after its source stepped from one point to the next, by the follow (see
-    /// <see cref="Follower"/>): one of the three points given.
-    /// </summary>
-    internal Point Follow(Point followerPoint, Point sourceFrom, Point sourceTo, PathfindingSize sourceSize)
-    {
-        if (IsWithinLeash(followerPoint.Position, sourceTo.Position, sourceSize))
-            return followerPoint;
+    private static readonly Vector2Int[] Steps = IterateVector2Int
+        .Positions(new Vector2Int(-1, -1), new Vector2Int(2, 2))
+        .Where(step => step.Equals(Vector2Int.Zero) is false)
+        .OrderBy(step => Math.Abs(step.X) + Math.Abs(step.Y))
+        .ToArray();
 
-        return IsWithinLeash(sourceFrom.Position, sourceTo.Position, sourceSize)
-            ? sourceFrom
-            : sourceTo;
+    /// <summary>
+    /// Where the follower goes when its source steps from one point to the next (see <see cref="Follower"/>): its
+    /// position, and the level it takes there (the level of the source's point at that position, otherwise its own),
+    /// if the level exists there. Positions <paramref name="isOnMap"/> rejects are never taken. When no step brings it
+    /// within its leash (it started too far), it moves by the source's step.
+    /// </summary>
+    internal (Vector2Int Position, bool IsHighGround) Follow(Point followerPoint, Point sourceFrom, Point sourceTo,
+        PathfindingSize sourceSize, Func<Vector2Int, bool> isOnMap)
+    {
+        var position = followerPoint.Position;
+        if (Distance(position, sourceTo.Position, sourceSize) <= Leash)
+            return (position, followerPoint.IsHighGround);
+
+        var next = Steps
+            .Select(step => position + step)
+            .Where(candidate => isOnMap(candidate)
+                                && Distance(candidate, sourceTo.Position, sourceSize) <= Leash)
+            .OrderBy(candidate => Overlaps(candidate, sourceTo.Position, sourceSize))
+            .ThenBy(candidate => Distance(candidate, sourceFrom.Position, sourceSize))
+            .Select(candidate => (Vector2Int?)candidate)
+            .FirstOrDefault() ?? position + (sourceTo.Position - sourceFrom.Position);
+
+        var isHighGround = next.Equals(sourceFrom.Position) ? sourceFrom.IsHighGround
+            : next.Equals(sourceTo.Position) ? sourceTo.IsHighGround
+            : followerPoint.IsHighGround;
+        return (next, isHighGround);
     }
 
     /// <summary>
-    /// Whether a move may end with the follower and its source where they are: not on each other, as the follower
-    /// occupies its point like any entity, unless the leash keeps it on its source (a leash of 0).
+    /// Whether a move may end with the source and its follower on these points, as far as the follower is concerned:
+    /// an occupying follower keeps the source off where it ends and where it stood before the move.
     /// </summary>
     internal bool MayEndAt(Point followerPoint, Point sourcePoint, PathfindingSize sourceSize)
-        => Leash == 0 || Distance(followerPoint.Position, sourcePoint.Position, sourceSize) > 0;
+        => OccupiesSpace is false
+           || (Overlaps(followerPoint.Position, sourcePoint.Position, sourceSize) is false
+               && Overlaps(Point.Position, sourcePoint.Position, sourceSize) is false);
 
-    private bool IsWithinLeash(Vector2Int followerPosition, Vector2Int sourcePosition, PathfindingSize sourceSize)
-        => Distance(followerPosition, sourcePosition, sourceSize) <= Leash;
+    /// <summary>
+    /// Whether the source, of the given team, may step onto the point while the follower stands on the other: it
+    /// passes an allied follower, not another team's.
+    /// </summary>
+    internal bool LetsPass(Point followerPoint, Point sourcePoint, PathfindingSize sourceSize, Team sourceTeam)
+        => Team.IsAllyTo(sourceTeam) || Overlaps(followerPoint.Position, sourcePoint.Position, sourceSize) is false;
+
+    private bool Overlaps(Vector2Int followerPosition, Vector2Int sourcePosition, PathfindingSize sourceSize)
+        => Distance(followerPosition, sourcePosition, sourceSize) == 0;
 
     private int Distance(Vector2Int followerPosition, Vector2Int sourcePosition, PathfindingSize sourceSize)
     {

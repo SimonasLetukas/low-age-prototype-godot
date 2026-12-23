@@ -5,8 +5,9 @@ namespace MultipurposePathfinding;
 /// searches pairs of points (the source's, the follower's) instead of the source's point alone. Each step of the
 /// source, along its connections and at its costs, moves the follower by the follow; the cheapest way to each pair
 /// within the range is found, and a point is available to the source when one of its pairs leaves the follower where
-/// it can stand and may end (<see cref="Follower.MayEndAt"/>). A point has at most (2 × leash + source size + follower
-/// size - 1)² positions of the follower per level once the source has stepped (the follower is then within its leash).
+/// it can stand and may end (<see cref="Follower.MayEndAt"/>); the source steps onto the follower only where it lets
+/// it pass (<see cref="Follower.LetsPass"/>). A point has at most (2 × leash + source size + follower size - 1)²
+/// positions of the follower per level once the source has stepped (the follower is then within its leash).
 /// </summary>
 internal sealed class FollowerSearch
 {
@@ -82,16 +83,17 @@ internal sealed class FollowerSearch
     /// follow; null where a point is missing from its size's graph.
     /// </summary>
     public static IList<Point>? GetFollowerPoints(Graph graph, IList<Point> path, PathfindingSize sourceSize,
-        Follower follower, LowHighGroundConnector connector, Team team)
+        Follower follower, LowHighGroundConnector connector)
     {
-        if (graph.TryGetPoint(follower.Point.Id, connector, team, follower.Size, out var followerPoint) is false)
+        if (graph.TryGetPoint(follower.Point.Id, connector, follower.Team, follower.Size, out var followerPoint)
+            is false)
             return null;
 
         var points = new List<Point> { followerPoint };
         for (var step = 1; step < path.Count; step++)
         {
-            var next = follower.Follow(followerPoint, path[step - 1], path[step], sourceSize);
-            if (graph.TryGetPoint(next.Id, connector, team, follower.Size, out followerPoint) is false)
+            if (TryFollow(graph, follower, followerPoint, path[step - 1], path[step], sourceSize, connector,
+                    out followerPoint) is false)
                 return null;
 
             points.Add(followerPoint);
@@ -100,9 +102,27 @@ internal sealed class FollowerSearch
         return points;
     }
 
+    private static bool TryFollow(Graph graph, Follower follower, Point followerPoint, Point sourceFrom,
+        Point sourceTo, PathfindingSize sourceSize, LowHighGroundConnector connector, out Point next)
+    {
+        var (position, isHighGround) = follower.Follow(followerPoint, sourceFrom, sourceTo, sourceSize,
+            candidate => graph.ContainsPoint(candidate, connector, follower.Team, follower.Size, false));
+
+        if (graph.TryGetPointId(position, connector, follower.Team, follower.Size, out var id, isHighGround)
+            || graph.TryGetPointId(position, connector, follower.Team, follower.Size, out id, isHighGround is false))
+        {
+            next = graph.GetPoint(id, connector, follower.Team, follower.Size);
+            return true;
+        }
+
+        next = null!;
+        return false;
+    }
+
     private void Run(Func<Point, bool> followerCanStandOn)
     {
-        if (_graph.TryGetPoint(Follower.Point.Id, Connector, Team, Follower.Size, out var followerStart) is false)
+        if (_graph.TryGetPoint(Follower.Point.Id, Connector, Follower.Team, Follower.Size, out var followerStart)
+            is false)
             return;
 
         var canStandOnByFollowerPoint = new Dictionary<int, bool>();
@@ -118,7 +138,7 @@ internal sealed class FollowerSearch
                 continue;
 
             var sourcePoint = _graph.GetPoint(pair.Source, Connector, Team, Size);
-            var followerPoint = _graph.GetPoint(pair.Follower, Connector, Team, Follower.Size);
+            var followerPoint = _graph.GetPoint(pair.Follower, Connector, Follower.Team, Follower.Size);
 
             if (_bestPairBySourcePoint.ContainsKey(pair.Source) is false
                 && Follower.MayEndAt(followerPoint, sourcePoint, Size))
@@ -139,12 +159,10 @@ internal sealed class FollowerSearch
             foreach (var (to, stepCost) in _graph.GetSteps(sourcePoint, Connector, Team, Size))
             {
                 var nextCost = cost + stepCost;
-                if (nextCost > Range)
-                    continue;
-
-                var followed = Follower.Follow(followerPoint, sourcePoint, to, Size);
-                if (_graph.TryGetPoint(followed.Id, Connector, Team, Follower.Size, out var nextFollowerPoint)
-                    is false)
+                if (nextCost > Range
+                    || Follower.LetsPass(followerPoint, to, Size, Team) is false
+                    || TryFollow(_graph, Follower, followerPoint, sourcePoint, to, Size, Connector,
+                        out var nextFollowerPoint) is false)
                     continue;
 
                 var next = new Pair(to.Id, nextFollowerPoint.Id);

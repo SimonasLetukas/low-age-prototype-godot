@@ -6,17 +6,20 @@ using MultipurposePathfinding;
 namespace MultipurposePathfindingTests;
 
 /// <summary>
-/// A mover dragging its <see cref="Follower"/> (leash 1 unless a test says otherwise). Each test draws its scenario:
+/// A mover dragging its <see cref="Follower"/>: an ally of the mover that occupies space, on a leash of 1, unless a
+/// test says otherwise. Each test draws its scenario:
 /// <code>
-///   _ empty tile       M the mover          F its follower       a an ally of theirs
-///   o high ground      / a one-step ascendable (connects the high ground next to it to the low ground)
+///   _ empty tile       M the mover          F its follower       a an ally of theirs     e an enemy of theirs
+///   x a structure      o high ground        / a one-step ascendable (connects the high ground next to it)
 ///   1, 2, … the mover's path, step by step   * where the mover goes (along the path the search picks)
+///   MM, FF … a larger mover or follower, drawn on each tile it covers
 /// </code>
 /// </summary>
 public class FollowerTests
 {
     private readonly Pathfinding _pathfinding = new();
     private const float AnyRange = 1000f;
+    private static readonly Team Enemies = new(2);
 
     public FollowerTests()
     {
@@ -41,13 +44,12 @@ public class FollowerTests
     [Fact]
     public void Follower_ShouldStay_WhileTheMoverCirclesIt()
     {
-        var follower = MoverAndFollower(new Vector2Int(4, 4), new Vector2Int(3, 4));
+        var follower = MoverAndFollower(At(4, 4), At(3, 4));
         var path = Path((4, 4), (4, 5), (3, 5), (2, 5), (2, 4));
 
-        var followerPoints = _pathfinding.GetFollowerPoints(path, 1, follower, LowHighGroundConnector.Default,
-            Team.Default);
+        var followerPoints = _pathfinding.GetFollowerPoints(path, 1, follower, LowHighGroundConnector.Default);
 
-        Positions(followerPoints).Should().Equal(Enumerable.Repeat(new Vector2Int(3, 4), 5));
+        Positions(followerPoints).Should().Equal(Enumerable.Repeat(At(3, 4), 5));
     }
 
     //   0123456
@@ -55,55 +57,57 @@ public class FollowerTests
     [Fact]
     public void Follower_ShouldMoveOntoThePointTheMoverLeft_WhenOutOfItsLeash()
     {
-        var follower = MoverAndFollower(new Vector2Int(2, 2), new Vector2Int(1, 2));
+        var follower = MoverAndFollower(At(2, 2), At(1, 2));
 
-        var (path, followerPoints) = Move(follower, new Vector2Int(2, 2), new Vector2Int(5, 2));
+        var (path, followerPoints) = Move(follower, At(2, 2), At(5, 2));
 
         Positions(path).Should().Equal(At(2, 2), At(3, 2), At(4, 2), At(5, 2));
         Positions(followerPoints).Should().Equal(At(1, 2), At(2, 2), At(3, 2), At(4, 2));
     }
 
     //   0123456
-    // 2 _FM___*    leash 2
+    // 2 _FM___*    leash 2: F stays two points behind M
     [Fact]
-    public void Follower_ShouldMoveEverySecondStep_WithALeashOf2()
+    public void Follower_ShouldTrailAtTheLengthOfItsLeash()
     {
-        var follower = MoverAndFollower(new Vector2Int(2, 2), new Vector2Int(1, 2), leash: 2);
+        var follower = MoverAndFollower(At(2, 2), At(1, 2), leash: 2);
 
-        var (_, followerPoints) = Move(follower, new Vector2Int(2, 2), new Vector2Int(6, 2));
+        var (_, followerPoints) = Move(follower, At(2, 2), At(6, 2));
 
-        Positions(followerPoints).Should().Equal(At(1, 2), At(1, 2), At(3, 2), At(3, 2), At(5, 2));
+        Positions(followerPoints).Should().Equal(At(1, 2), At(1, 2), At(2, 2), At(3, 2), At(4, 2));
     }
 
     //   0123456
-    // 2 __M___*    leash 0, F on M
+    // 2 __M___*    leash 0, F on M (it doesn't occupy space)
     [Fact]
     public void Follower_ShouldMoveOntoTheMover_WithALeashOf0()
     {
-        var follower = MoverAndFollower(new Vector2Int(2, 2), new Vector2Int(2, 2), leash: 0);
+        var follower = MoverAndFollower(At(2, 2), At(2, 2), leash: 0, occupiesSpace: false);
 
-        var (path, followerPoints) = Move(follower, new Vector2Int(2, 2), new Vector2Int(6, 2));
+        var (path, followerPoints) = Move(follower, At(2, 2), At(6, 2));
 
+        path.Should().HaveCount(5);
         Positions(followerPoints).Should().Equal(Positions(path), "it ends on the mover too");
     }
 
     //   0123456
     // 5 _FM_a*_
+    // 6 ____a__
     [Fact]
     public void Pathfinding_ShouldTakeAPathLeavingTheFollowerWhereItCanStand_WhereTheShortestDoesNot()
     {
-        var follower = MoverAndFollower(new Vector2Int(2, 5), new Vector2Int(1, 5));
-        Unit(new Vector2Int(4, 5));
-        var target = LowGroundPoint(new Vector2Int(5, 5));
+        var follower = MoverAndFollower(At(2, 5), At(1, 5));
+        Unit(At(4, 5));
+        Unit(At(4, 6));
+        var target = LowGroundPoint(At(5, 5));
 
-        Available(null, new Vector2Int(2, 5));
+        Available(null, At(2, 5));
         var shortest = _pathfinding.FindPath(target, LowHighGroundConnector.Default, Team.Default, 1).ToList();
-        var (path, followerPoints) = Move(follower, new Vector2Int(2, 5), new Vector2Int(5, 5));
+        var (path, followerPoints) = Move(follower, At(2, 5), At(5, 5));
 
-        Positions(shortest)[^2].Should().Be(At(4, 5), "the shortest path passes the ally");
-        path.Last().Should().Be(target);
-        followerPoints.Last().Position.Should().NotBe(At(4, 5), "the follower can't stand on the ally");
-        CanStandOnIgnoring(followerPoints.Last(), follower.Id, follower.SourceId).Should().BeTrue();
+        Positions(shortest)[^2].Should().Be(At(4, 5), "the shortest path passes the ally, where the follower would end");
+        Positions(path)[^2].Should().Be(At(4, 4), "the only neighbour of (5, 5) it reaches as cheaply and can stand on");
+        followerPoints.Last().Position.Should().Be(At(4, 4));
     }
 
     //   0123456789
@@ -114,14 +118,14 @@ public class FollowerTests
     [Fact]
     public void Pathfinding_ShouldNotOfferAPoint_WhereEveryPathLeavesTheFollowerWhereItCantStand()
     {
-        var follower = MoverAndFollower(new Vector2Int(0, 0), new Vector2Int(0, 1));
-        Unit(new Vector2Int(8, 8));
-        Unit(new Vector2Int(9, 8));
-        Unit(new Vector2Int(8, 9));
-        var corner = new Vector2Int(9, 9);
+        var follower = MoverAndFollower(At(0, 0), At(0, 1));
+        Unit(At(8, 8));
+        Unit(At(9, 8));
+        Unit(At(8, 9));
+        var corner = At(9, 9);
 
-        Contains(Available(null, new Vector2Int(0, 0)), corner).Should().BeTrue("the mover passes its allies");
-        Contains(Available(follower, new Vector2Int(0, 0)), corner).Should()
+        Contains(Available(null, At(0, 0)), corner).Should().BeTrue("the mover passes its allies");
+        Contains(Available(follower, At(0, 0)), corner).Should()
             .BeFalse("the follower would end on one of the allies");
         _pathfinding.FindPath(LowGroundPoint(corner), LowHighGroundConnector.Default, Team.Default, 1, follower)
             .Should().BeEmpty();
@@ -130,43 +134,52 @@ public class FollowerTests
     //   0123456
     // 4 __*FM__
     [Fact]
-    public void Pathfinding_ShouldLetTheMoverPassItsFollower()
+    public void Pathfinding_ShouldLetTheMoverPassItsFollower_OfItsTeam()
     {
-        var follower = MoverAndFollower(new Vector2Int(4, 4), new Vector2Int(3, 4));
+        var follower = MoverAndFollower(At(4, 4), At(3, 4));
 
-        var (path, _) = Move(follower, new Vector2Int(4, 4), new Vector2Int(2, 4));
+        var (path, _) = Move(follower, At(4, 4), At(2, 4));
 
         Positions(path).Should().Equal(At(4, 4), At(3, 4), At(2, 4));
     }
 
     //   0123456
-    // 4 ___*M__    * on F
+    // 4 __*FM__    F of another team
     [Fact]
-    public void Pathfinding_ShouldNotLetTheMoverStopOnItsFollower()
+    public void Pathfinding_ShouldNotLetTheMoverPassItsFollower_OfAnotherTeam()
     {
-        var follower = MoverAndFollower(new Vector2Int(4, 4), new Vector2Int(3, 4));
+        var follower = MoverAndFollower(At(4, 4), At(3, 4), followerTeam: Enemies);
 
-        var withinAStep = Available(follower, new Vector2Int(4, 4), range: 1.5f);
+        var (path, _) = Move(follower, At(4, 4), At(2, 4));
 
-        Contains(withinAStep, At(3, 4)).Should().BeFalse("the follower would stay there");
-        Contains(withinAStep, At(5, 4)).Should().BeTrue();
+        path.Should().NotBeEmpty();
+        Positions(path).Should().NotContain(At(3, 4));
     }
 
     //   0123456
-    // 4 ___*M__    * on F, dragged off it first, e.g. M to (5, 4) (F to (4, 4)), (4, 3), (3, 4)
+    // 4 ___*M__    * on F, which occupies space
     [Fact]
-    public void Pathfinding_ShouldLetTheMoverStopWhereItsFollowerStood_OnceItDraggedItOff()
+    public void Pathfinding_ShouldNotOfferTheFollowersPoint_WhenItOccupiesSpace()
     {
-        var follower = MoverAndFollower(new Vector2Int(4, 4), new Vector2Int(3, 4));
+        var follower = MoverAndFollower(At(4, 4), At(3, 4));
 
-        var (path, followerPoints) = Move(follower, new Vector2Int(4, 4), new Vector2Int(3, 4));
+        var available = Available(follower, At(4, 4));
 
-        path.Last().Position.Should().Be(At(3, 4));
-        followerPoints.Last().Position.Should().NotBe(At(3, 4));
-        CanStandOnIgnoring(LowGroundPoint(At(3, 4)), follower.SourceId).Should()
-            .BeFalse("the follower stands there before the move");
-        CanStandOnIgnoring(LowGroundPoint(At(3, 4)), follower.SourceId, follower.Id).Should()
-            .BeTrue("not once it is dragged off");
+        Contains(available, At(3, 4)).Should().BeFalse("not even by dragging the follower off it first");
+        Contains(available, At(2, 4)).Should().BeTrue();
+    }
+
+    //   0123456
+    // 4 ___*M__    * on F, which doesn't occupy space
+    [Fact]
+    public void Pathfinding_ShouldLetTheMoverStopOnItsFollower_WhenItDoesNotOccupySpace()
+    {
+        var follower = MoverAndFollower(At(4, 4), At(3, 4), occupiesSpace: false);
+
+        var (path, followerPoints) = Move(follower, At(4, 4), At(3, 4));
+
+        Positions(path).Should().Equal(At(4, 4), At(3, 4));
+        Positions(followerPoints).Should().Equal(new[] { At(3, 4), At(3, 4) }, "within its leash, it stays");
     }
 
     //   0123456
@@ -174,15 +187,14 @@ public class FollowerTests
     [Fact]
     public void Follower_ShouldFollowUpAStep()
     {
-        Structure(new Vector2Int(1, 3), new Vector2Int(2, 1), [new Vector2Int(1, 3), new Vector2Int(2, 3)]);
-        Structure(new Vector2Int(3, 3), Vector2Int.One, [new Vector2Int(3, 3)], ascendable: true);
-        var follower = MoverAndFollower(new Vector2Int(5, 3), new Vector2Int(6, 3));
+        Structure(At(1, 3), new Vector2Int(2, 1), [At(1, 3), At(2, 3)]);
+        Structure(At(3, 3), Vector2Int.One, [At(3, 3)], ascendable: true);
+        var follower = MoverAndFollower(At(5, 3), At(6, 3));
 
-        var (path, followerPoints) = Move(follower, new Vector2Int(5, 3), new Vector2Int(2, 3), toHighGround: true);
+        var (path, followerPoints) = Move(follower, At(5, 3), At(2, 3), toHighGround: true);
 
         Positions(path).Should().Equal(At(5, 3), At(4, 3), At(3, 3), At(2, 3));
-        followerPoints.Last().Position.Should().Be(At(3, 3));
-        followerPoints.Last().IsHighGround.Should().BeTrue("it ends on the step");
+        Levels(followerPoints).Last().Should().Be((At(3, 3), true), "it ends on the step");
     }
 
     //   0123456
@@ -190,11 +202,10 @@ public class FollowerTests
     [Fact]
     public void Follower_ShouldJumpUp_WhenCutOffOnTheLowGround()
     {
-        Structure(new Vector2Int(4, 4), new Vector2Int(2, 1), [new Vector2Int(4, 4), new Vector2Int(5, 4)]);
-        var follower = MoverAndFollower(new Vector2Int(4, 4), new Vector2Int(3, 4), moverOnHighGround: true);
+        Structure(At(4, 4), new Vector2Int(2, 1), [At(4, 4), At(5, 4)]);
+        var follower = MoverAndFollower(At(4, 4), At(3, 4), moverOnHighGround: true);
 
-        var (path, followerPoints) = Move(follower, new Vector2Int(4, 4), new Vector2Int(5, 4),
-            fromHighGround: true, toHighGround: true);
+        var (path, followerPoints) = Move(follower, At(4, 4), At(5, 4), fromHighGround: true, toHighGround: true);
 
         Levels(path).Should().Equal((At(4, 4), true), (At(5, 4), true));
         Levels(followerPoints).Should().Equal((At(3, 4), false), (At(4, 4), true));
@@ -205,13 +216,59 @@ public class FollowerTests
     [Fact]
     public void Follower_ShouldJumpDown_WhenCutOffOnTheHighGround()
     {
-        Structure(new Vector2Int(4, 4), Vector2Int.One, [new Vector2Int(4, 4)]);
-        var follower = MoverAndFollower(new Vector2Int(5, 4), new Vector2Int(4, 4), followerOnHighGround: true);
+        Structure(At(4, 4), Vector2Int.One, [At(4, 4)]);
+        var follower = MoverAndFollower(At(5, 4), At(4, 4), followerOnHighGround: true);
 
-        var (path, followerPoints) = Move(follower, new Vector2Int(5, 4), new Vector2Int(6, 4));
+        var (path, followerPoints) = Move(follower, At(5, 4), At(6, 4));
 
         Levels(path).Should().Equal((At(5, 4), false), (At(6, 4), false));
         Levels(followerPoints).Should().Equal((At(4, 4), true), (At(5, 4), false));
+    }
+
+    //   0123456
+    // 2 _FFM__*
+    // 3 _FF____    a 2x2 follower
+    [Fact]
+    public void Follower_ShouldTrail_WhenLargerThanTheMover()
+    {
+        var follower = MoverAndFollower(At(3, 2), At(1, 2), followerSize: 2);
+
+        var (path, followerPoints) = Move(follower, At(3, 2), At(6, 2));
+
+        Positions(path).Should().Equal(At(3, 2), At(4, 2), At(5, 2), At(6, 2));
+        Positions(followerPoints).Should().Equal(new[] { At(1, 2), At(2, 2), At(3, 2), At(4, 2) },
+            "its footprint ends next to the mover, never on it");
+    }
+
+    //   0123456
+    // 2 _FMM__*
+    // 3 __MM___    a 2x2 mover
+    [Fact]
+    public void Follower_ShouldTrail_WhenSmallerThanTheMover()
+    {
+        var follower = MoverAndFollower(At(2, 2), At(1, 2), moverSize: 2);
+
+        var (path, followerPoints) = Move(follower, At(2, 2), At(5, 2), moverSize: 2);
+
+        Positions(path).Should().Equal(At(2, 2), At(3, 2), At(4, 2), At(5, 2));
+        Positions(followerPoints).Should().Equal(At(1, 2), At(2, 2), At(3, 2), At(4, 2));
+    }
+
+    //   0123456789
+    // 4 ___xxxxxx_
+    // 5 FFM___*___    a corridor a 1x1 follower fits in, a 2x2 one doesn't
+    // 6 FF_xxxxxx_
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void Pathfinding_ShouldOfferAPoint_OnlyWhereTheFollowerFits(int followerSize, bool expectedOffered)
+    {
+        Structure(At(3, 4), new Vector2Int(6, 1), []);
+        Structure(At(3, 6), new Vector2Int(6, 1), []);
+        var follower = MoverAndFollower(At(2, 5), followerSize == 1 ? At(1, 5) : At(0, 5),
+            followerSize: followerSize);
+
+        Contains(Available(follower, At(2, 5)), At(6, 5)).Should().Be(expectedOffered);
     }
 
     //   0123456
@@ -222,14 +279,14 @@ public class FollowerTests
     [InlineData(4f)]
     public void Pathfinding_ShouldOfferTheSamePointsWithAFollower_WhereItCanAlwaysStand(float range)
     {
-        var follower = MoverAndFollower(new Vector2Int(4, 4), new Vector2Int(3, 4));
+        var follower = MoverAndFollower(At(4, 4), At(3, 4));
 
-        var withoutFollower = Available(null, new Vector2Int(4, 4), range);
-        var withFollower = Available(follower, new Vector2Int(4, 4), range);
+        var withoutFollower = Available(null, At(4, 4), range: range);
+        var withFollower = Available(follower, At(4, 4), range: range);
 
-        withFollower.Where(point => point.Position != At(3, 4)).Select(point => point.Id).Should()
+        withFollower.Select(point => point.Id).Should()
             .BeEquivalentTo(withoutFollower.Where(point => point.Position != At(3, 4)).Select(point => point.Id),
-                "only the follower's own point depends on where it ends");
+                "the follower occupies its own point");
     }
 
     //   0123456
@@ -237,11 +294,11 @@ public class FollowerTests
     [Fact]
     public void FindPath_ShouldFindNothing_ForAFollowerTheLastSearchWasNotFor()
     {
-        var follower = MoverAndFollower(new Vector2Int(2, 2), new Vector2Int(1, 2));
-        var target = LowGroundPoint(new Vector2Int(5, 2));
-        Available(follower, new Vector2Int(2, 2));
+        var follower = MoverAndFollower(At(2, 2), At(1, 2));
+        var target = LowGroundPoint(At(5, 2));
+        Available(follower, At(2, 2));
 
-        _pathfinding.GetAvailablePoints(new Vector2Int(2, 2), AnyRange, false, LowHighGroundConnector.Default,
+        _pathfinding.GetAvailablePoints(At(2, 2), AnyRange, false, LowHighGroundConnector.Default,
             Team.Default, 1, true, follower with { Leash = 2 });
 
         _pathfinding.FindPath(target, LowHighGroundConnector.Default, Team.Default, 1, follower).Should()
@@ -255,19 +312,23 @@ public class FollowerTests
     private static Vector2Int At(int x, int y) => new(x, y);
 
     private Follower MoverAndFollower(Vector2Int moverAt, Vector2Int followerAt, int leash = 1,
+        bool occupiesSpace = true, Team? followerTeam = null, int moverSize = 1, int followerSize = 1,
         bool moverOnHighGround = false, bool followerOnHighGround = false)
     {
-        var mover = Unit(moverAt, moverOnHighGround);
-        var follower = Unit(followerAt, followerOnHighGround);
-        return new Follower(follower, mover, _pathfinding.GetPointAt(followerAt, followerOnHighGround, 1)!, 1, leash);
+        var team = followerTeam ?? Team.Default;
+        var mover = Unit(moverAt, Team.Default, moverSize, moverOnHighGround);
+        var follower = Unit(followerAt, team, followerSize, followerOnHighGround);
+        var point = _pathfinding.GetPointAt(followerAt, followerOnHighGround, followerSize, team: team)!;
+        return new Follower(follower, mover, point, followerSize, team, leash, occupiesSpace);
     }
 
-    /// <summary>A 1x1 unit of the first team: its allies pass it, nobody stops on it.</summary>
-    private Guid Unit(Vector2Int at, bool isOnHighGround = false)
+    /// <summary>A unit: its allies pass it, nobody stops on it.</summary>
+    private Guid Unit(Vector2Int at, Team? team = null, int size = 1, bool isOnHighGround = false)
     {
         var id = Guid.NewGuid();
-        _pathfinding.AddOrUpdateEntity(new PathfindingEntity(id, at, Vector2Int.One, Team.Default, isOnHighGround,
-            (_, team) => Team.Default.IsAllyTo(team), (_, _, _) => false, (_, _) => false));
+        var unitTeam = team ?? Team.Default;
+        _pathfinding.AddOrUpdateEntity(new PathfindingEntity(id, at, Vector2Int.One * size, unitTeam, isOnHighGround,
+            (_, forTeam) => unitTeam.IsAllyTo(forTeam), (_, _, _) => false, (_, _) => false));
         _pathfinding.UpdateAround(id);
         return id;
     }
@@ -287,40 +348,35 @@ public class FollowerTests
             (point, _) => OnHighGround(point) || point.Position.IsInBoundsOf(at, upperBounds) is false));
         if (ascendable)
             _pathfinding.AddAscendableHighGround(id, [highGround]);
-        _pathfinding.AddHighGround(id, highGround);
+        if (highGround.Length > 0)
+            _pathfinding.AddHighGround(id, highGround);
         _pathfinding.UpdateAround(id);
         return;
 
         bool OnHighGround(Point point) => point.IsHighGround && highGround.Contains(point.Position);
     }
 
-    private List<Point> Available(Follower? follower, Vector2Int from, float range = AnyRange)
-        => Available(follower, from, false, range);
-
-    private List<Point> Available(Follower? follower, Vector2Int from, bool fromHighGround, float range = AnyRange)
+    private List<Point> Available(Follower? follower, Vector2Int from, bool fromHighGround = false,
+        float range = AnyRange, int moverSize = 1)
     {
         _pathfinding.ClearCache();
         return _pathfinding.GetAvailablePoints(from, range, fromHighGround, LowHighGroundConnector.Default,
-            Team.Default, 1, follower: follower).ToList();
+            Team.Default, moverSize, follower: follower).ToList();
     }
 
     private (List<Point> Path, IList<Point> FollowerPoints) Move(Follower follower, Vector2Int from, Vector2Int to,
-        bool fromHighGround = false, bool toHighGround = false)
+        bool fromHighGround = false, bool toHighGround = false, int moverSize = 1)
     {
-        Available(follower, from, fromHighGround);
-        var path = _pathfinding.FindPath(_pathfinding.GetPointAt(to, toHighGround, 1)!,
-            LowHighGroundConnector.Default, Team.Default, 1, follower).ToList();
-        return (path, _pathfinding.GetFollowerPoints(path, 1, follower, LowHighGroundConnector.Default,
-            Team.Default));
+        Available(follower, from, fromHighGround, moverSize: moverSize);
+        var path = _pathfinding.FindPath(_pathfinding.GetPointAt(to, toHighGround, moverSize)!,
+            LowHighGroundConnector.Default, Team.Default, moverSize, follower).ToList();
+        return (path, _pathfinding.GetFollowerPoints(path, moverSize, follower, LowHighGroundConnector.Default));
     }
 
     private List<Point> Path(params (int X, int Y)[] positions)
         => positions.Select(position => LowGroundPoint(At(position.X, position.Y))).ToList();
 
     private Point LowGroundPoint(Vector2Int at) => _pathfinding.GetPointAt(at, false, 1)!;
-
-    private bool CanStandOnIgnoring(Point point, params Guid[] ignored)
-        => _pathfinding.CanStandOn(point, LowHighGroundConnector.Default, Team.Default, 1, ignored);
 
     private static Vector2Int[] Positions(IEnumerable<Point> points) => points.Select(x => x.Position).ToArray();
 

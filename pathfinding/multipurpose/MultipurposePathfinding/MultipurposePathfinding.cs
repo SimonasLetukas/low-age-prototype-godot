@@ -96,7 +96,7 @@ namespace MultipurposePathfinding
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <param name="temporary">If true, the calculation will not be cached. False by default.</param>
         /// <param name="follower">What the entity drags along, if anything: then only the points where some path
-        /// within range leaves the follower where it can stand, and not on the point (see <see cref="Follower"/>).
+        /// within range leaves the follower where it can stand and lets it end there (see <see cref="Follower"/>).
         /// </param>
         /// <returns>All points available for pathfinding.</returns>
         IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
@@ -117,7 +117,7 @@ namespace MultipurposePathfinding
         /// <param name="team">Which team is pathfinding.</param>
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <param name="follower">What the entity drags along, as given to <see cref="GetAvailablePoints"/>: then the
-        /// cheapest path that leaves the follower where it can stand and not on the point (not necessarily the
+        /// cheapest path that leaves the follower where it can stand and lets it end there (not necessarily the
         /// shortest path to the point), or none.</param>
         /// <returns>Points along the shortest path.</returns>
         IEnumerable<Point> FindPath(Point to, LowHighGroundConnector connector, Team team, 
@@ -133,9 +133,8 @@ namespace MultipurposePathfinding
         /// <param name="sourceSize">What is the MxM size of the entity it follows.</param>
         /// <param name="follower">The follower, where it stands before the move.</param>
         /// <param name="connector">The connector of the follower's points.</param>
-        /// <param name="team">Which team the follower is in.</param>
-        IList<Point> GetFollowerPoints(IList<Point> path, PathfindingSize sourceSize, Follower follower, 
-            LowHighGroundConnector connector, Team team);
+        IList<Point> GetFollowerPoints(IList<Point> path, PathfindingSize sourceSize, Follower follower,
+            LowHighGroundConnector connector);
 
         /// <summary>
         /// Returns true if an entity of the team and size can stand on the point (e.g. one of
@@ -548,7 +547,7 @@ namespace MultipurposePathfinding
             bool lookingFromHighGround, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, 
             bool temporary, Follower follower)
         {
-            if (Graph.IsSupported(connector, team, follower.Size) is false
+            if (Graph.IsSupported(connector, follower.Team, follower.Size) is false
                 || Graph.TryGetPointId(from, connector, team, pathfindingSize, out var fromId, 
                     lookingFromHighGround) is false)
                 return [];
@@ -559,7 +558,8 @@ namespace MultipurposePathfinding
                 return _followerSearch.Available.ToList();
 
             var search = FollowerSearch.Run(Graph, fromPoint, range, connector, team, pathfindingSize, follower,
-                point => CanStandOn(point, connector, team, follower.Size, [follower.Id, follower.SourceId]));
+                point => CanStandOn(point, connector, follower.Team, follower.Size, 
+                    [follower.Id, follower.SourceId]));
             if (temporary is false)
                 _followerSearch = search;
 
@@ -588,10 +588,10 @@ namespace MultipurposePathfinding
             return path;
         }
 
-        public IList<Point> GetFollowerPoints(IList<Point> path, PathfindingSize sourceSize, Follower follower, 
-            LowHighGroundConnector connector, Team team)
-            => Graph.IsSupported(connector, team, follower.Size)
-                ? FollowerSearch.GetFollowerPoints(Graph, path, sourceSize, follower, connector, team) ?? []
+        public IList<Point> GetFollowerPoints(IList<Point> path, PathfindingSize sourceSize, Follower follower,
+            LowHighGroundConnector connector)
+            => Graph.IsSupported(connector, follower.Team, follower.Size)
+                ? FollowerSearch.GetFollowerPoints(Graph, path, sourceSize, follower, connector) ?? []
                 : [];
 
         public bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, 

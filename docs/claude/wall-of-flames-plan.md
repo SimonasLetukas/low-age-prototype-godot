@@ -59,13 +59,18 @@ and drawn:
    its origin. Abilities to come will use the same logic.
 3. **The cargo starts on Pyre's tile**, and is no ground cover (doodad stacking stays between the other doodads).
    **Nothing ends a move on the cargo, Pyre included** (the user, 2026-12-23): it occupies space, so Pyre passes through
-   it like an ally but never stops on it; once Pyre moves off their shared tile at birth they never share one again (a
-   leash of 0, Parasite's, is the exception: such a follower is always on its source).
+   it like an ally (not a follower of another team) but never stops on it, neither where the cargo ends nor where it
+   stood before the move; once Pyre moves off their shared tile at birth they never share one again. Whether a
+   follower occupies space is its own property (the doodad's `OccupiesSpace`): one that doesn't may end under its
+   source (e.g. on a leash of 0).
 4. **The tether always forces the cargo's moves:** it follows Pyre whatever connects them, jumping up or down high
    ground, also when either of them dropped to the low ground or the cargo is cut off.
 5. **The follow, tile by tile:** for each tile Pyre moves, the cargo stays while it is within its leash of Pyre (the
    positions a `Circle` of `MaximumLeashRange` covers around Pyre: radius 1 is the 8 neighbours), otherwise it moves to
    the tile Pyre just left (with a leash of 0, onto Pyre's tile). So Pyre may circle its cargo without dragging it.
+   Generalised (the user, 2026-12-23): a follower out of its leash takes one step towards the tile its source left,
+   onto the neighbouring position within its leash closest to that tile, so on a longer leash it trails at the leash's
+   length (leash 2: two tiles behind), and a follower or source larger than 1×1 follows by its footprint.
 6. **High ground:** the cargo follows Pyre onto high ground, and flames are left on the level of the tile the cargo
    left; their search (data: its height and trigger flags) decides whom they hurt and when. So doodads get a level.
 7. **Flames:** each time the cargo moves, a flame appears on the tile it left. They hurt every unit, Pyre included,
@@ -89,26 +94,27 @@ and drawn:
 With the follow of decision 5, where the cargo ends depends on the whole path, not only its last step: it may stay put
 while Pyre circles it and ends on the tile it last moved to. A destination is open to Pyre when some path there leaves
 the cargo, at the end, on a point it can stand on: not where Pyre may only pass (an ally, a reservation) and not
-under Pyre (decision 3), but high ground is fine (decision 6). The tile the cargo starts on may still be Pyre's
-destination when the path drags the cargo off it first.
+under Pyre, nor Pyre on the cargo's tile before the move (decision 3), but high ground is fine (decision 6).
 
-- **Library: a search over pairs.** With a `Follower(Guid Id, PathfindingSize Size, int Leash)`, `GetAvailablePoints`
-  and `FindPath` search pairs (the mover's point, the follower's point) instead of the mover's point alone. Each step of
-  the mover, along its own connections and at its own costs, moves the follower by the rule of decision 5, whatever
-  connects their points (decision 4). A Dijkstra over the pairs gives the cheapest way to each pair within range; a
-  point is available when one of its pairs ends with the follower on a point it can stand on (`CanStandOn` ignoring
-  both), and `FindPath` returns that pair's path, which may not be the shortest path to the point. After the first step
-  the follower is always within the leash of the mover, so a point has at most (2 × leash + 1)² pairs: 9 for the
-  cargo, a few thousand pairs for Pyre's movement. Without a follower nothing changes.
+- **Library: a search over pairs.** With a `Follower` (id, source, point, size, team, leash, occupies space),
+  `GetAvailablePoints` and `FindPath` search pairs (the mover's point, the follower's point) instead of the mover's
+  point alone. Each step of the mover, along its own connections and at its own costs, moves the follower by the rule
+  of decision 5, whatever connects their points (decision 4). A Dijkstra over the pairs gives the cheapest way to each
+  pair within range; a point is available when one of its pairs ends with the follower on a point it can stand on
+  (`CanStandOn` ignoring both) and lets the mover end there (decision 3), and `FindPath` returns that pair's path,
+  which may not be the shortest path to the point. After the first step the follower is always within the leash of
+  the mover, so a 1×1 pair has at most (2 × leash + 1)² follower positions per level: 9 for the cargo, a few thousand
+  pairs for Pyre's movement. Without a follower nothing changes.
 - **The rule in one place:** the library also gives the follower's moves along a path (at each step: stays, or from
   which point to which), which the core uses when it applies a move, so the search and the game agree.
 - **Tests** (a class of their own, `FollowerTests`, each test with its scenario drawn above it; not in the sheet, the
   user, 2026-12-23):
   slack (the mover circles the follower, which stays); taut (a straight line, the follower a tile behind); a detour
   taken so the follower doesn't end on an ally (where the shortest path would leave it); not available when every path
-  leaves it on an ally or a reservation; passing (the mover passes the follower but never stops on it); up an
-  ascendable (the follower ends on a step); leash 2 and leash 0; the same costs as without a follower. And two cut off
-  (decision 4):
+  leaves it on an ally or a reservation; passing (an allied follower, not another team's); never stopping on an
+  occupying follower, stopping on one that doesn't occupy space; up an ascendable (the follower ends on a step); leash
+  2 (trailing two behind) and leash 0; a 2×2 follower and a 2×2 mover; a corridor a 2×2 follower doesn't fit; the same
+  costs as without a follower. And two cut off (decision 4):
   - the mover on high ground, free to move to the high ground point on its right, the follower on the low ground on its
     left, isolated: the mover moves right and the follower jumps up onto the mover's first point (both one point to
     the right);
@@ -240,15 +246,15 @@ look (visual data). Not implemented, with no content in play needing it: tethere
 
 1. **Pathfinding: followers** (`pathfinding/` only). Design 1's library part (the search over pairs, the follower's
    moves along a path) and its tests. *Verify:* both pathfinding test projects; the game doesn't use followers yet.
-   *Done:* `Follower(Id, SourceId, Point, Size, Leash)` with its follow (`Follower.Follow`: with a leash of 0, or
-   wherever even the point the source left is out of the leash, the follower moves onto the source's new point);
-   `GetAvailablePoints` and `FindPath` take an optional follower and search the pairs (`FollowerSearch`; the last one is
-   kept like the plain search, a temporary one isn't); `GetFollowerPoints(path, sourceSize, follower, …)` gives the
-   follower's point at each point of a path; `CanStandOn` also takes several entities to ignore (the source standing
-   where its follower stood before being dragged off). A move never ends with the source on its follower
-   (`Follower.MayEndAt`, decision 3), unless the leash is 0. The steps' costs come from the Dijkstra
-   (`Dijkstra.GetStepsFrom`, which `Recalculate` uses too), so both searches cost the same. Tests:
-   `FollowerTests`; `GettersTests.GetStepsFrom_…`.
+   *Done:* `Follower(Id, SourceId, Point, Size, Team, Leash, OccupiesSpace)` with its follow (`Follower.Follow`, the
+   generalised rule of decision 5, by footprints; the level it takes: the source's at that position, otherwise its
+   own); `GetAvailablePoints` and `FindPath` take an optional follower and search the pairs (`FollowerSearch`; the
+   last one is kept like the plain search, a temporary one isn't); `GetFollowerPoints(path, sourceSize, follower,
+   connector)` gives the follower's point at each point of a path; `CanStandOn` also takes several entities to ignore.
+   An occupying follower keeps the source off where it ends and where it stood (`Follower.MayEndAt`); the source steps
+   onto its follower only if they are allies (`Follower.LetsPass`). The steps' costs come from the Dijkstra
+   (`Dijkstra.GetStepsFrom`, which `Recalculate` uses too), so both searches cost the same. Tests: `FollowerTests`;
+   `GettersTests.GetStepsFrom_…`.
 2. **Doodad levels, occupying doodads and the tether's following** (core, runner, engine plumbing). Designs 2 and 3 (the
    chain through created entities included), design 1's core part, point effects given an entity (design 5). Gameplay
    test blueprint: a hauler, a unit whose passive creates a cart on its tile at birth (an occupying doodad tethered to
