@@ -251,7 +251,7 @@ Decided (by the user):
 - Wall of Flames (Pyre): the cargo, on a leash of 1, stands for Pyre for all purposes and goes with it; Pyre may
   circle it, passes it but never stops on it. A flame hurts whoever moves onto or over it or starts an action on it
   (Pyre too, once per flame also through its cargo), never as it appears, and goes at the start of Pyre's next action
-  or with Pyre. Open: whether the tether's line (drawn between them) stays.
+  or with Pyre. The tether is drawn as a line between them (the cargo's hook to Pyre's hand).
 - Melee needs a path to its target, also for a distance over 1 (through what its team can pass); only ranged attacks
   ignore paths. A unit on high ground without a path down can't melee the low ground next to it
   (architecture.md, "Movement and occupation").
