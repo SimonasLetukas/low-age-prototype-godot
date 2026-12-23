@@ -131,20 +131,6 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
         return tiles.Except(tilesBelow).ToList();
     }
 
-    /// <summary>The entities on the ground tiles right below the unit (each once).</summary>
-    public List<Entity> GetEntitiesBelow(TileGrid grid)
-    {
-        var entities = new List<Entity>();
-        foreach (var position in OccupyingPositions)
-        {
-            var entity = grid.GetTile(position, false)?.GetFirstOccupantOrNull();
-            if (entity is not null && entities.Any(x => x.InstanceId.Equals(entity.InstanceId)) is false)
-                entities.Add(entity);
-        }
-
-        return entities;
-    }
-
     /// <summary>Its movement is restored, then its action economy.</summary>
     protected override void OnPhaseStarted(TurnPhase phase)
     {

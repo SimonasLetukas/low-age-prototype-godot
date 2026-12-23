@@ -14,7 +14,10 @@ namespace LowAgeCore;
 /// <para>
 /// A unit's move and the move of what it dragged along (<see cref="Unit.Dragging"/>) are one move: each doodad runs its
 /// search once on all they brought onto or over it (so an actor is damaged once, also through a doodad sharing damage
-/// with it). Unlike a passive's, these effects run on every peer right away, while the event causing them applies.
+/// with it). A move is made in parts, each ending where the unit or what it drags enters a doodad acting on whoever
+/// enters it (<see cref="ActingOnEntering"/>, see <see cref="Movement.Apply"/>), so a unit such a doodad destroys is
+/// destroyed where it entered it; over the parts of one move (<see cref="BeginMove"/>) each doodad still acts once on
+/// each entity (or what it stands for, <see cref="Entity.AimedAt"/>). Unlike a passive's, these effects run on every peer right away, while the event causing them applies.
 /// They continue the chain that created the doodad. After an action they run once every duration that ended with it
 /// is over, so what ended with a unit's action is applied anew when it still stands there, and before vision is seen
 /// anew.
@@ -27,6 +30,11 @@ public sealed class Collisions
     /// <summary>The entities on each doodad when it was last looked at.</summary>
     private readonly Dictionary<Doodad, HashSet<Entity>> _onDoodads = [];
 
+    /// <summary>
+    /// While a move is made in parts: what each doodad acted on during it (by what they stand for); none otherwise.
+    /// </summary>
+    private Dictionary<Doodad, HashSet<Entity>>? _actedOnInMove;
+
     public Collisions(GameWorld world)
     {
         _world = world;
@@ -36,6 +44,32 @@ public sealed class Collisions
         world.Entities.EntityDestroyed += OnEntityDestroyed;
         world.Turns.AfterActionStarted += OnAfterActionStarted;
         world.Turns.AfterActionEnded += OnAfterActionEnded;
+    }
+
+    /// <summary>A move in parts starts: until it ends, each doodad acts once on each entity entering it.</summary>
+    public void BeginMove() => _actedOnInMove = [];
+
+    public void EndMove() => _actedOnInMove = null;
+
+    /// <summary>
+    /// The doodads that would act on the entity entering these tiles (their search applies on entering and would find it
+    /// there, their collision filters accept it).
+    /// </summary>
+    public IReadOnlySet<Doodad> ActingOnEntering(Entity entity, IReadOnlyCollection<Tile> tiles)
+    {
+        var acting = new HashSet<Doodad>();
+        foreach (var doodad in ByInstanceId())
+        {
+            if (IsInPlay(doodad) is false || SearchOf(doodad) is not { } search
+                || search.TriggerFlags.Contains(SearchTriggerFlag.AppliedOnEnter) is false
+                || search.WouldFind(entity, tiles) is false
+                || FilterEvaluator.Apply([entity], doodad.Blueprint.CollisionFilters, FilterContextOf(doodad)).Any() is false)
+                continue;
+
+            acting.Add(doodad);
+        }
+
+        return acting;
     }
 
     /// <summary>A move: an entity that moved, over these tiles.</summary>
@@ -125,6 +159,13 @@ public sealed class Collisions
             : flags.Contains(landed ? SearchTriggerFlag.AppliedOnLanding : SearchTriggerFlag.AppliedOnEnter)
                 ? newlyOn
                 : [];
+        if (afterAction is false && landed is false && moves.Count > 0 && _actedOnInMove is { } actedOnInMove)
+        {
+            var actedOn = actedOnInMove.TryGetValue(doodad, out var before) ? before : actedOnInMove[doodad] = [];
+            affected = affected.Where(entity => actedOn.Contains(entity.AimedAt) is false).ToList();
+            actedOn.UnionWith(affected.Select(entity => entity.AimedAt));
+        }
+
         if (affected.Count > 0 && search.Validate().IsValid)
             search.ExecuteOn(affected);
     }

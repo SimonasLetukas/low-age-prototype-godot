@@ -379,6 +379,13 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    drops with the high ground onto its tile. Next to each other the two sprites overlap, so the line is only 3–6 pixels
    long and mostly hidden. Whether to keep it, draw it otherwise (the `tether_part` sprite) or drop it is the user's
    call after trying it. The buffs and the tether keep the ability's icon (the user, 2026-12-23).
+   Fixed after the user's check in game (2026-12-23): hovering Pyre at its start (its cargo on its tile) or its cargo
+   showed no reach (the tile's last entity was the cargo); flames on low ground inside the Citadel's footprint were
+   drawn over it (a point compared with a structure's line is a toss-up inside the footprint: now what lies on the
+   ground is below whatever stands over its tile, and a doodad on high ground above what provides it); the hovering
+   panel named the flames first while showing an actor's stats; and a unit killed by flames on its move died at the
+   move's end (the Gorger in the user's save blew up beside its target): moves are now made in parts, stopping where a
+   doodad destroys the unit (scenario I16 checks where).
 7. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (doodads on high ground,
    occupying and moving doodads, the tether, the chain through created entities, `EntityLeftTile`, the new collision
    flags, durations on doodads, the decided rules), architecture.md ("Movement and occupation": followers, occupying

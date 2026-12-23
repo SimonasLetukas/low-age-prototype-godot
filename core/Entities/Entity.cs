@@ -52,6 +52,20 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// </summary>
     public bool IsOnHighGround { get; set; }
 
+    /// <summary>The entities on the ground tiles right below the entity (each once).</summary>
+    public List<Entity> GetEntitiesBelow(TileGrid grid)
+    {
+        var entities = new List<Entity>();
+        foreach (var position in OccupyingPositions)
+        {
+            var entity = grid.GetTile(position, false)?.GetFirstOccupantOrNull();
+            if (entity is not null && entities.Any(x => x.InstanceId.Equals(entity.InstanceId)) is false)
+                entities.Add(entity);
+        }
+
+        return entities;
+    }
+
     /// <summary>
     /// Whether the entity occupies its tiles: units and structures do, a doodad only if its blueprint says so
     /// (otherwise it covers them without occupying them, see <see cref="Tile.GetDoodads"/>).

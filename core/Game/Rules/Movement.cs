@@ -10,10 +10,13 @@ namespace LowAgeCore;
 public sealed class Movement
 {
     private readonly GameWorld _world;
+    private readonly Func<Collisions> _collisions;
 
-    public Movement(GameWorld world)
+    /// <param name="collisions">The game's collisions (created after the movement, see <see cref="Game"/>).</param>
+    public Movement(GameWorld world, Func<Collisions> collisions)
     {
         _world = world;
+        _collisions = collisions;
         world.Entities.Added += OnEntityAdded;
     }
 
@@ -98,7 +101,10 @@ public sealed class Movement
 
     /// <summary>
     /// A confirmed move: the host stops showing the unit as selected, then the map moves it, dragging what is tethered
-    /// to it (by the same follow on every peer).
+    /// to it (by the same follow on every peer). It moves in parts (<see cref="Parts"/>), each ending where it or what it
+    /// drags enters a doodad acting on whoever enters it, whose collisions run before the next part: a unit destroyed
+    /// there goes no further. The tiles they left are reported once the move is over (<see cref="UnitMove"/>), so what
+    /// the move leaves behind never acts on the move itself.
     /// </summary>
     public void Apply(UnitMovedAlongPathEvent @event, IGameHost host)
     {
@@ -106,10 +112,73 @@ public sealed class Movement
             return;
 
         host.OnUnitMoving(unit);
-        var dragged = TetherTo(unit) is { } tether && tether.AsFollower(_world.RequiredMap.Grid) is { } follower
+        var collisions = _collisions();
+        var moves = new List<UnitMove>();
+        collisions.BeginMove();
+        try
+        {
+            foreach (var part in Parts(unit, @event.Path.ToList(), collisions))
+            {
+                moves.Add(_world.RequiredMap.MoveUnit(unit, part, _world.RequiredMapView, Dragged(unit)));
+                if (unit.Lifecycle.IsBeingDestroyed)
+                    break;
+            }
+        }
+        finally
+        {
+            collisions.EndMove();
+        }
+
+        UnitMove.ReportLeftTiles(moves);
+    }
+
+    private (Entity, MultipurposePathfinding.Follower)? Dragged(Unit unit) 
+        => TetherTo(unit) is { } tether && tether.AsFollower(_world.RequiredMap.Grid) is { } follower
             ? (tether.Owner, follower)
-            : ((Entity, MultipurposePathfinding.Follower)?)null;
-        _world.RequiredMap.MoveUnit(unit, @event.Path, _world.RequiredMapView, dragged);
+            : null;
+
+    /// <summary>
+    /// The path in parts (each starting where the one before ended): a part ends at each step where the unit or what it
+    /// drags enters a doodad acting on whoever enters it (<see cref="Collisions.ActingOnEntering"/>), and at the path's
+    /// end.
+    /// </summary>
+    private List<List<int>> Parts(Unit unit, IReadOnlyList<int> path, Collisions collisions)
+    {
+        var map = _world.RequiredMap;
+        var points = path
+            .Select(id => map.Pathfinding.GetPointById(id, unit.Climbing, unit.Player.Team, unit.Size.X))
+            .ToList();
+        var dragged = Dragged(unit);
+        var followerPoints = dragged is var (_, follower)
+            ? map.Pathfinding.GetFollowerPoints(points, unit.Size.X, follower, unit.Climbing)
+            : [];
+
+        IReadOnlySet<Doodad> ActingAt(int step)
+        {
+            var acting = collisions.ActingOnEntering(unit, map.Grid.GetDilated([points[step]], unit.Size.X).ToList())
+                .ToHashSet();
+            if (dragged is var (entity, _) && followerPoints.Count == points.Count
+                                           && map.Grid.GetTile(followerPoints[step]) is { } tile)
+                acting.UnionWith(collisions.ActingOnEntering(entity, [tile]));
+            return acting;
+        }
+
+        var parts = new List<List<int>>();
+        var start = 0;
+        var before = ActingAt(0);
+        for (var step = 1; step < path.Count; step++)
+        {
+            var now = ActingAt(step);
+            if (step == path.Count - 1 || now.Except(before).Any())
+            {
+                parts.Add(path.Skip(start).Take(step - start + 1).ToList());
+                start = step;
+            }
+
+            before = now;
+        }
+
+        return parts.Count > 0 ? parts : [path.ToList()];
     }
 
     private static void OnEntityAdded(Entity entity)

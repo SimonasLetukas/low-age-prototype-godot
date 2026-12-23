@@ -46,7 +46,7 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     private Vector2 _overlayAnchor;
     private bool _spriteShown;
     private bool _highlighted;
-    private bool _outlinedOnlyWhenHighlighted;
+    private bool _liesOnGround;
     private FrameLoop? _frames;
     private float _opacity = 1;
     private FrameLoop? _overlayFrames;
@@ -140,15 +140,19 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
         UpdateOutlineDrawn();
     }
 
-    /// <summary>Its sprite is outlined only while highlighted (hovered or selected, <see cref="SetOutline"/>).</summary>
-    public void OutlineOnlyWhenHighlighted()
+    /// <summary>
+    /// It lies on the ground, like a patch: outlined only while highlighted (hovered or selected,
+    /// <see cref="SetOutline"/>), and on low ground drawn below an entity standing over its tile (e.g. a structure
+    /// around it, see <see cref="CompareRenderers"/>).
+    /// </summary>
+    public void LieOnGround()
     {
-        _outlinedOnlyWhenHighlighted = true;
+        _liesOnGround = true;
         UpdateOutlineDrawn();
     }
 
     private void UpdateOutlineDrawn() => (_sprite.Material as ShaderMaterial)?.SetShaderParameter("draw_outline",
-        _spriteShown && (_outlinedOnlyWhenHighlighted is false || _highlighted));
+        _spriteShown && (_liesOnGround is false || _highlighted));
 
     public void SetTintColor(Color color)
     {
@@ -469,6 +473,11 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     public int CompareRenderers(EntityRenderer renderer2)
     {
         var renderer1 = this;
+        if (LiesUnder(renderer1, renderer2))
+            return 1;
+        if (LiesUnder(renderer2, renderer1))
+            return -1;
+
         int result;
         switch (renderer1.SortType)
         {
@@ -517,6 +526,12 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
         
         return result;
     }
+
+    /// <summary>Whether it lies on the ground (on low ground) on a tile the other stands over.</summary>
+    private static bool LiesUnder(EntityRenderer lying, EntityRenderer standing)
+        => lying is { _liesOnGround: true, _isOnHighGround: false, _parentEntity: { } entity }
+           && standing is { _liesOnGround: false, _parentEntity: { } other }
+           && other.EntityOccupyingPositions.Contains(entity.EntityPrimaryPosition);
 
     private static int CompareLineAndLine(EntityRenderer line1, EntityRenderer line2)
     {

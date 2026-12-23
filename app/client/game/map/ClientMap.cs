@@ -760,6 +760,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			return;
 
 		var occupant = _hoveredInitiativePanelActor ?? entities?.LastOrDefault();
+		if (occupant is not null)
+			occupant = Entities.StandsFor(occupant);
 
 		if (occupant is null || occupant.IsRevealed() is false)
 		{

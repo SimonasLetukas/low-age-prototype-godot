@@ -723,7 +723,7 @@ public class BehaviourScenarios
     }
 
     [Fact]
-    public void I16_AUnitKilledByEmbersOnItsMove_ShouldEndItsAction_AndTheNextActionStart()
+    public void I16_AUnitKilledByEmbersOnItsMove_ShouldDieOnTheFirst_EndItsAction_AndTheNextActionStart()
     {
         var session = Scenario([Hauler, Fighter]).WithMap(TrailMap).Start();
         var peerA = session.Peer(A);
@@ -738,14 +738,25 @@ public class BehaviourScenarios
         Move(session, hauler, start + new Vector2Int(4, 0));
         Play.EndTurnOf(session, hauler);
         Play.UntilInAction(session, fighter);
+        var diedAt = new Dictionary<LowAgeRunner.Peer, Vector2Int>();
         foreach (var peer in session.Peers)
+        {
             Play.EntityOf<Unit>(peer, A, Fighter).Stats.Health!.Apply(Change.SetCurrent, 2);
+            peer.Game.Entities.EntityDestroyed += (entity, _, _) =>
+            {
+                if (entity.InstanceId == fighter.InstanceId)
+                    diedAt[peer] = entity.PrimaryPosition;
+            };
+        }
 
         Move(session, fighter, start + new Vector2Int(2, 0));
 
         foreach (var peer in session.Peers)
         {
             peer.Game.Entities.GetById(fighter.InstanceId).Should().BeNull("the first ember it went over killed it");
+            diedAt[peer].Should().Be(start, "it died on the first ember, where the cart started, going no further");
+            peer.Game.Map!.Grid.GetTile(start + new Vector2Int(2, 0), false)!.GetOccupants().Should()
+                .NotContain(fighter, "it never got to its move's end");
             peer.Game.Turns.ActorInAction.Should().NotBeNull().And.NotBe(fighter,
                 "its action ended at once and the next actor's started, without anyone ending it");
             peer.Game.Turns.CurrentInitiativeQueue.Should().NotContain(fighter);

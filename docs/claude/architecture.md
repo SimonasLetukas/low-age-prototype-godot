@@ -170,8 +170,11 @@ else the tile's last doodad (none while aiming an attack or an ability); the vie
 outlined with the actor; clicking it selects the actor, outlined with what stands for it. A doodad drawn as a sprite
 is a unit-like view (`DoodadNode.IsSprite`: sorted with the units, raised to its tile's height, its drag animated
 step by step with what drags it; `Entities.EntityMoving` lasts until every moving view finished). One that doesn't
-occupy space lies on the ground like a patch (Pyre's flames): a static renderer, so whoever stands on its tile is drawn
-above it, and outlined only while hovered or selected. The previews are
+occupy space lies on the ground like a patch (Pyre's flames, `EntityRenderer.LieOnGround`): a static renderer, so
+whoever stands on its tile is drawn above it, on low ground below an entity standing over its tile (a structure around
+it), and outlined only while hovered or selected; on high ground it is drawn above what provides it, like a unit. The
+reach shown when hovering a tile and the hovering panel take an entity standing for an actor as that actor (Pyre for
+its cargo); the panel names first the one whose stats it shows. The previews are
 updated before `ClientMap`
 checks its pause, since the map stays paused while a client waits for the other peers.
 

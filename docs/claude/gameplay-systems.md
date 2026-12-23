@@ -47,8 +47,13 @@ the actor they come from ("Wondrous Goo"). Of the data's fields these work:
   flags aren't implemented for doodads. A unit's move and the move of what it dragged (`Unit.Dragging`) are one move:
   each doodad runs its search once on all they brought onto or over it, so the hauler entering an ember through itself
   and its cart is hurt once by it; every doodad entered hurts on its own (crossing three flames: three times; the user,
-  2026-12-23). Unlike a passive's search it runs on every peer at once, without a game event. What it
-  applied stays when the doodad goes.
+  2026-12-23). A move is made in parts (`Movement.Apply`), each ending where the unit or what it drags enters a doodad
+  acting on entering (`Collisions.ActingOnEntering`), whose collisions run before the next part: a unit a doodad
+  destroys dies where it entered it and goes no further (its on-death effects there too; the user, 2026-12-23), and
+  over the parts each doodad still acts once on each entity (or what it stands for). What the move leaves behind (the
+  flames, `Entity.LeftTile`) appears once the whole move is over, so it never acts on the move itself. The view shows
+  the parts as one move, and a unit destroyed on it is seen reaching where it died before it goes. Unlike a passive's
+  search it runs on every peer at once, without a game event. What it applied stays when the doodad goes.
 - **Durations counted in actions** on a doodad count the actions of the closest actor in the chain that created it
   (`Entity.ActionsCountedFor`; the user, 2026-12-22): a flame the cargo created ends at the start of Pyre's next
   action.

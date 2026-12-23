@@ -102,6 +102,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     private EntityPatch? _patch;
     private Mark? _mark;
     private bool _snapped;
+    private bool _goesOnceMoved;
     private bool _appearanceHeld;
 
     public override void _Ready()
@@ -325,10 +326,18 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     }
     
     /// <summary>
-    /// Animates a move along the path (the core entity already moved).
+    /// Animates a move along the path (the core entity already moved). A move shown while one is still shown continues
+    /// it (a move made in parts, see <see cref="Core.Movement.Apply"/>): the path starts where the one before ends.
     /// </summary>
     public virtual void MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
+        if (IsShownMoving)
+        {
+            _moveGlobalPositionPath = _moveGlobalPositionPath.Concat(globalPositionPath.Skip(1)).ToList();
+            CurrentTileDuringMovement = CurrentTileDuringMovement.Concat(path.Skip(1)).ToList();
+            return;
+        }
+
         IsShownMoving = true;
         Renderer.ResetElevationOffset();
         
@@ -368,10 +377,25 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true) 
         => Entity.Destroy(source?.Entity, triggersOnDeathBehaviours);
 
+    /// <summary>
+    /// The core entity is gone: its view goes too, once shown where it went (a unit destroyed on its move, e.g. by the
+    /// doodads it entered, finishes the move it is shown making first: the core stopped it where it was destroyed).
+    /// </summary>
     private void OnEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours)
     {
         Destroyed(this, source?.ToNode(), triggersOnDeathBehaviours);
         _patch?.Disappear(GetParent());
+        if (IsShownMoving && Context.Session.LoadingSavedGame is false)
+        {
+            _goesOnceMoved = true;
+            return;
+        }
+
+        Go();
+    }
+
+    private void Go()
+    {
         if (_patch is null && HasAppeared && IsVisibleInTree() && Context.Session.LoadingSavedGame is false)
             Renderer.Disappear((Visual.Look as Sprite)?.Disappear, GetParent());
         QueueFree();
@@ -476,6 +500,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         {
             IsShownMoving = false;
             FinishedMoving(this);
+            if (_goesOnceMoved)
+                Go();
             return;
         }
 

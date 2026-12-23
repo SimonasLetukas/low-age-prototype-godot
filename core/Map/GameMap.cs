@@ -258,10 +258,10 @@ public class GameMap
     /// Moves a unit along a path of pathfinding points (as its owner chose them): it sees along the path, leaves its
     /// tiles, moves (<see cref="Unit.Move"/>) and occupies its new tiles; what it drags along, if anything, follows it
     /// (<see cref="IPathfinding.GetFollowerPoints"/>; only doodads are dragged so far). Then the unit is reported as
-    /// moved (with what it dragged, <see cref="Unit.Dragging"/>), the dragged doodad after it, and last the tiles each of
-    /// them left (<see cref="Entity.LeftTile"/>).
+    /// moved (with what it dragged, <see cref="Unit.Dragging"/>), and the dragged doodad after it. The tiles each of them
+    /// left are the caller's to report (<see cref="UnitMove.ReportLeftTiles"/>), once the whole move is over.
     /// </summary>
-    public float MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view, 
+    public UnitMove MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view, 
         (Entity Entity, Follower Follower)? dragged = null)
     {
         var path = pathPointIds
@@ -287,15 +287,13 @@ public class GameMap
         if (draggedAlong is var (doodad, tilesDraggedOver))
             doodad.CompleteMove(tilesDraggedOver);
 
-        unit.ReportLeftTiles(tiles);
-        if (draggedAlong is var (leaving, tilesLeft))
-            leaving.ReportLeftTiles(tilesLeft);
-        return movementSpent;
+        return new UnitMove(unit, movementSpent, tiles, draggedAlong);
     }
 
     /// <summary>
     /// The doodad follows the unit's path by the follow: it leaves its tiles, moves along its points and occupies (or
-    /// covers) its new tiles; nothing when it stays where it is or isn't a doodad.
+    /// covers) its new tiles; nothing when it stays where it is (it is only shown waiting, in step with the unit, whose
+    /// move may go on in another part) or isn't a doodad.
     /// </summary>
     private (Doodad Doodad, IReadOnlyList<Tile> Tiles)? Drag(Entity entity, Follower follower, IList<Point> path, 
         Unit unit, IMapView view)
@@ -307,8 +305,14 @@ public class GameMap
             .Select(Grid.GetTile)
             .OfType<Tile>()
             .ToList();
-        if (tiles.Count < 2 || tiles.All(tile => tile.Equals(tiles[0])))
+        if (tiles.Count < 2)
             return null;
+
+        if (tiles.All(tile => tile.Equals(tiles[0])))
+        {
+            view.ShowDragged(doodad, tiles);
+            return null;
+        }
 
         view.HideOccupation(doodad, RemoveOccupation(doodad));
         doodad.MoveAlong(tiles);
