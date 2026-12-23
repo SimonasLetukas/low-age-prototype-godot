@@ -159,6 +159,36 @@ public class DamagePipelineTests
     }
 
     [Fact]
+    public void ReceiveDamage_OfASpecialType_ShouldUseOneInterception()
+    {
+        var source = Actor(CoreTestData.Uee, 10, meleeAttack: 4);
+        var target = Actor(CoreTestData.Revelators, 10);
+        var ward = new LowAgeCore.InterceptDamage(new Data.InterceptDamage(InterceptorId, "", "",
+            Data.EndsAt.Death, numberOfInterceptions: 2, interceptedDamageTypes: [DamageType.Melee],
+            amountDealtInstead: new Data.Amount(1)));
+        target.ApplyBehaviour(ward, null, true);
+
+        target.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
+
+        target.Stats.Health!.CurrentAmount.Should().Be(9, "the ward dealt 1 instead of 1 + 4");
+        ward.InterceptionsLeft.Should().Be(1, "sizing the special type with the source's attack intercepts nothing");
+    }
+
+    [Fact]
+    public void ReceiveDamage_OfASpecialType_ShouldBeInterceptedAndArmouredOnce()
+    {
+        var source = Actor(CoreTestData.Uee, 10, meleeAttack: 4);
+        var target = Actor(CoreTestData.Revelators, 20, meleeArmour: 1);
+        target.ApplyBehaviour(DoubleDamage(), null, true);
+        var log = NotificationsOf(target);
+
+        target.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
+
+        target.Stats.Health!.CurrentAmount.Should().Be(11, "1 + 4 doubled is 10, less 1 armour");
+        log.Should().Equal("raw 10 DamageType.Melee", "final 9");
+    }
+
+    [Fact]
     public void ReceiveDamage_ShouldNotifyAtMostTheVitalsLeft()
     {
         var source = Actor(CoreTestData.Uee, 10);
