@@ -53,9 +53,15 @@ public class Ability : IClassFromBlueprint<Data.Ability>
 
     public virtual void SetDisabled(bool disabled) => Disabled = disabled;
 
-    /// <summary>The research the ability needs that its owner's player does not have yet.</summary>
+    /// <summary>
+    /// The research the ability needs that its owner's player does not have yet, while research is played (without
+    /// research every ability is available).
+    /// </summary>
     public IList<ResearchId> MissingResearch()
     {
+        if (Services.Options.ResearchEnabled is false)
+            return [];
+
         var acquired = Services.Research.GetResearchByPlayer(Owner.Player);
         return Blueprint.ResearchNeeded.Where(research => acquired.Contains(research) is false).ToList();
     }

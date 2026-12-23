@@ -640,7 +640,7 @@ public static class GameplayTestBlueprint
     public static LowAgeRunner.ScenarioBuilder Scenario(IList<EntityId>? startingEntities = null)
         => new LowAgeRunner.ScenarioBuilder(Content(startingEntities))
             .WithPlayers(CoreTestData.Revelators, CoreTestData.Uee)
-            .WithOptions(new GameOptions(UseLineOfSight: false));
+            .WithOptions(new GameOptions(UseLineOfSight: false, ResearchEnabled: true));
 
     #endregion
 }
