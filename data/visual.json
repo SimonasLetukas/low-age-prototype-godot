@@ -1500,7 +1500,7 @@
       "id": "ability-big-bad-bull-unleash-the-rage",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_unleash_the_rage.png"
       },
       "preview": [
         {
