@@ -55,6 +55,14 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     public override bool CanBeMovedThroughAt(MultipurposePathfinding.Point point, MultipurposePathfinding.Team forTeam)
         => OccupiesSpace is false || Player.Team.IsAllyTo(forTeam);
 
+    /// <summary>
+    /// A unit passing units passes a doodad that occupies space like a unit, whatever its team, unless the doodad acts
+    /// as a structure (it stands for one, <see cref="Entity.AimedAt"/>).
+    /// </summary>
+    public override bool CanBeMovedThroughAt(MultipurposePathfinding.Point point, MultipurposePathfinding.Team forTeam,
+        MultipurposePathfinding.Passage passage)
+        => (passage.ThroughUnits && AimedAt is not Structure) || CanBeMovedThroughAt(point, forTeam);
+
     /// <inheritdoc/>
     /// <remarks>Its area moves with it, around its centre.</remarks>
     public override void MoveAlong(IReadOnlyList<Tile> tiles)

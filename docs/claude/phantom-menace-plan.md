@@ -1,6 +1,6 @@
 # Plan: Pyre's Phantom Menace (`AbilityId.Pyre.PhantomMenace`): moving through units
 
-Status: **decided (the user, 2026-12-23); step 1 in review, step 2 next.** The Wall of Flames PRs it builds on (#163
+Status: **decided (the user, 2026-12-23); steps 1 and 2 in review, the clean-up next.** The Wall of Flames PRs it builds on (#163
 to #167, and #169, dragging any entity) are merged.
 
 ## Goal
@@ -224,6 +224,18 @@ flags (`MovementDisabled`, `FullyDisabled`).
      smoke saves cover every ability id.
 
    *Verify:* pure .NET tests, the bot report (the signal, the new contract), the smoke test.
+   *Done:* `Unit.Passage` (`Passage.Units` while it has the flag) used by `Movement`, `GameMap.MoveUnit`'s step weights
+   and melee reach; `Entity.CanBeMovedThroughAt(point, team, passage)` (units pass, occupying doodads unless they stand
+   for a structure, reservations held for a unit in `GameMap.Reserve`; structures and ascendables by team). Blueprint:
+   research Smoke (the Core's Study), passive Phase and buff Phasing on the hauler and the ox; `Scenario(a, b)` gives
+   each faction its own starting entities. Scenarios F18 (blocked before the research, through two enemies after it,
+   never stopping on them, the cart landing right past them, the cost, a continued save), F19 (the ox and its 2×2
+   wagon), F20 (a structure still blocks); `PassageRulesTests` (the flag, units of every team, structures, blocking
+   reservations by whom they're held for, occupying doodads unless they stand for a structure, melee reach). Bots:
+   `CommandContracts.MovesThroughEnemyUnits` (a move through an enemy unit by a unit without the passage is a finding),
+   its count per game in `games.md`; 2 such moves in 59 games, no findings. Smoke save `phantom-menace.save` (bot game
+   1303533749, 7 turns). The scenarios' maps put the starting core below the corridor's mouth (starting placement put
+   it there), and no scenario plays a closed enemy gate (`PassageTests` does).
    *Verify in game:* Revelators (Pyre is among their starting units) against a second client (UEE), whose units stand
    in a line in front of Pyre: Pyre's move targets stop at them. Build a Workshop and research Questionable Cargo.
    Once it completes, Pyre shows the Phantom Menace buff and its targets reach past the line, never onto a unit. The

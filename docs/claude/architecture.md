@@ -212,7 +212,9 @@ gates): a mover with a passage is searched on its team's graphs with steps of it
 has impassable is decided again for it by the decision the graphs are built with (`EntityBlocksPoint`), a diagonal next
 to a point decided otherwise by the corner rule (`Graph.GetDiagonalConnectionWeight`), and a step costs what the graph
 would charge with the points' terrain as the mover sees it. `GetAvailablePoints`, `FindPath`, `GetStepWeight` and
-`GetPointsInReach` take the passage; standing doesn't depend on it.
+`GetPointsInReach` take the passage; standing doesn't depend on it. In the core a unit moves, reaches and attacks in
+melee with `Unit.Passage` (through units while it has `MovesThroughEnemyUnits`), and each entity's rule is
+`Entity.CanBeMovedThroughAt(point, team, passage)`.
 
 Climbing: the graphs are also per `LowHighGroundConnector` (every up × down climbing cost in the content,
 `MovementRules.ClimbingConnectors`; `Default` allows neither): a high ground point connects to the low ground points
