@@ -197,6 +197,20 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         return true;
     }
 
+    /// <summary>
+    /// What an attack or ability aimed at the entity is aimed at: the actor a tether of the entity extends selection to
+    /// (<see cref="Tether.ExtendsSelectionTo"/>), otherwise the entity itself.
+    /// </summary>
+    public Entity AimedAt => Behaviours.OfType<Tether>().Select(tether => tether.ExtendsSelectionTo)
+        .OfType<Actor>().FirstOrDefault() ?? (Entity)this;
+
+    /// <summary>
+    /// The actor damage done to the entity is done to: itself if it is an actor, otherwise the actor a tether of the
+    /// entity shares damage with (<see cref="Tether.SharesDamageWith"/>); none if nothing takes it.
+    /// </summary>
+    public Actor? TakesDamageAs => this as Actor ?? Behaviours.OfType<Tether>().Select(tether => tether.SharesDamageWith)
+        .OfType<Actor>().FirstOrDefault();
+
     /// <summary>Whether a unit of the team can pass through the point (on its way elsewhere).</summary>
     public virtual bool CanBeMovedThroughAt(Point point, Team forTeam) => true;
 

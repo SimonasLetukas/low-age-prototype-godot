@@ -76,12 +76,7 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     public void DropToLowGround()
     {
         IsOnHighGround = false;
-
-        var vitalsAmount = Stats.HasShields
-            ? Stats.Shields!.MaxAmount + Stats.Health!.MaxAmount
-            : Stats.Health?.MaxAmount ?? 0;
-        var (damage, _) = GetDamage(this, vitalsAmount / 2, DamageType.Pure, true, false);
-        AbsorbDamage(this, damage, false, false);
+        TakeFallDamage();
     }
 
     /// <summary>How far the unit can reach (its movement and the search increment).</summary>

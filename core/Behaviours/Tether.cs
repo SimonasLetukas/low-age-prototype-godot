@@ -6,8 +6,10 @@ namespace LowAgeCore;
 /// Ties its owner to a source entity, found from the chain that applied it when it starts (its source location: the
 /// chain's origin, or the source, who applied it; see <see cref="AppliedEffectChain"/>). When the source moves, it
 /// drags its owner along by the leash (<see cref="Follower"/>), and when the tether is calculated for the source's
-/// pathfinding, the source only moves where its owner can then be. It ends when its source is destroyed.
-/// Extending selection and sharing damage are not implemented yet, nor a tether its source's pathfinding ignores.
+/// pathfinding, the source only moves where its owner can then be. Extending selection, an attack or ability aimed at
+/// its owner is aimed at its source (<see cref="Entity.AimedAt"/>); sharing damage, damage done to its owner is done to
+/// its source (<see cref="Entity.TakesDamageAs"/>). It ends when its source is destroyed. A tether its source's
+/// pathfinding ignores is not implemented.
 /// </summary>
 public class Tether : Behaviour, IClassFromBlueprint<Data.Tether>
 {
@@ -22,6 +24,17 @@ public class Tether : Behaviour, IClassFromBlueprint<Data.Tether>
     {
         Blueprint = blueprint;
     }
+
+    /// <summary>The actor its owner stands for when aimed at, if it extends selection to one still in the game.</summary>
+    public Actor? ExtendsSelectionTo => Blueprint.ExtendsSelection ? LivingSourceActor : null;
+
+    /// <summary>The actor damage done to its owner is done to, if it shares damage with one still in the game.</summary>
+    public Actor? SharesDamageWith => Blueprint.SharedDamage ? LivingSourceActor : null;
+
+    private Actor? LivingSourceActor => IsBeingDestroyed is false
+                                        && Source is Actor { Lifecycle.IsBeingDestroyed: false } actor
+        ? actor
+        : null;
 
     /// <summary>Finds its source from the chain that applied it.</summary>
     public override void Start()

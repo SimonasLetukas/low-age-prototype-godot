@@ -288,11 +288,11 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         => Entity.AllowsConnectionBetweenPoints(fromPoint, toPoint, forTeam);
 
     /// <summary>
-    /// An attack from the source on this entity (only actors attack and receive attacks), see
-    /// <see cref="Core.Actor.ReceiveAttack"/>.
+    /// An attack from the source on this entity, received by what it stands for (<see cref="Core.Entity.AimedAt"/>;
+    /// only actors attack and receive attacks), see <see cref="Core.Actor.ReceiveAttack"/>.
     /// </summary>
     public (int Damage, bool IsLethal) ReceiveAttack(EntityNode source, AttackType attackType, bool isSimulation) 
-        => Entity is Core.Actor target && source.Entity is Core.Actor attacker
+        => Entity.AimedAt is Core.Actor target && source.Entity is Core.Actor attacker
             ? target.ReceiveAttack(attacker, attackType, isSimulation)
             : (0, false);
     

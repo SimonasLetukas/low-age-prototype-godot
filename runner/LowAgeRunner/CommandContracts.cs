@@ -50,7 +50,7 @@ public sealed class CommandContracts
 
     private sealed record Before(int LogIndex, Dictionary<Peer, int> DamageIndex, Dictionary<Peer, int> MoveIndex,
         IList<Payment> Stockpile,
-        float Movement, int AttackActions, IList<Guid> Building, (Guid Id, int PointId)? Dragged);
+        float Movement, int AttackActions, IList<Guid> Building, (Guid Id, int PointId)? Dragged, Entity? AimedAt);
 
     private sealed record Pending(Peer Peer, AiCommand Command, Before Before);
 
@@ -116,7 +116,7 @@ public sealed class CommandContracts
             actor is Unit unit ? unit.Movement.CurrentAmount : 0,
             actor is not null && command.AttackType is { } type ? AttackActions(actor, type) : 0,
             command.Ability is Build build ? build.FocusQueue.Select(focus => focus.EntityToBuildId).ToList() : [],
-            Dragged(peer, command));
+            Dragged(peer, command), command.Target?.AimedAt);
     }
 
     /// <summary>What a move command's unit drags along and where the follow puts it, by the path it will take.</summary>
@@ -147,7 +147,7 @@ public sealed class CommandContracts
             return;
         }
 
-        if (command is { Target: Doodad, Kind: "attack" or "attack ally" or "target" })
+        if (command is { Target: Doodad { AimedAt: not Actor }, Kind: "attack" or "attack ally" or "target" })
             Found(peer, new BotFinding("Command: a doodad was targeted", BotChecks.Describe(command.Target!),
                 $"{command.Target!.InstanceId}/targeted", $"the {command.Kind} command on it was accepted"));
 
@@ -228,7 +228,9 @@ public sealed class CommandContracts
     {
         var (_, command, before) = pending;
         var sourceId = command.Actor!.InstanceId;
-        var targetId = command.Target!.InstanceId;
+        // An attack aimed at what stands for an actor (a cart tethered to its hauler) lands on the actor
+        var aimedAt = before.AimedAt ?? command.Target!;
+        var targetId = aimedAt.InstanceId;
         if (_session.Log.Skip(before.LogIndex).OfType<EntityAttackedEvent>()
             .Any(attack => attack.SourceId == sourceId && attack.TargetId == targetId) is false)
         {
@@ -241,7 +243,7 @@ public sealed class CommandContracts
         Count("attacks land and use the attacker's action");
         foreach (var peer in _session.Peers)
         {
-            if (command.Target is Actor && _damage[peer].Skip(before.DamageIndex[peer])
+            if (aimedAt is Actor && _damage[peer].Skip(before.DamageIndex[peer])
                     .Contains((targetId, sourceId)) is false)
                 Found(peer, new BotFinding("Command: an attack didn't land", BotChecks.Describe(command.Actor),
                     $"{sourceId}/{targetId}/landed",

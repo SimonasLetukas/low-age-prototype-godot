@@ -321,12 +321,16 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
                                            && actor.Lifecycle.IsBeingDestroyed is false)
         .ToList();
 
-    private IList<Actor> Enemies() => game.Entities.All.OfType<Actor>()
-        .Where(entity => Player.Owns(entity) is false && Player.Sees(entity)
+    /// <summary>
+    /// What the player can attack as its enemies: their actors, and what stands for one when aimed at (see
+    /// <see cref="Entity.AimedAt"/>, e.g. a cart tethered to its hauler).
+    /// </summary>
+    private IList<Entity> Enemies() => game.Entities.All
+        .Where(entity => entity.AimedAt is Actor actor && Player.Owns(actor) is false && Player.Sees(entity)
                          && entity.Lifecycle.IsCandidate is false && entity.Lifecycle.IsBeingDestroyed is false)
         .ToList();
 
-    private Actor? NearestEnemy(Unit unit) => Enemies().MinBy(enemy => Distance(enemy.PrimaryPosition,
+    private Entity? NearestEnemy(Unit unit) => Enemies().MinBy(enemy => Distance(enemy.PrimaryPosition,
         unit.PrimaryPosition));
 
     private bool Exists(Actor actor) => actor.Lifecycle.IsBeingDestroyed is false

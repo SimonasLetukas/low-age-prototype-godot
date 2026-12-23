@@ -23,6 +23,104 @@ public class CombatScenarios
     private static Player A => CoreTestData.Revelators;
     private static Player B => CoreTestData.Uee;
 
+    private const string HaulerMap = """
+        0011
+        0011
+        """;
+
+    [Fact]
+    public void G8_AttacksOnTheCart_ShouldLandOnItsHauler_WithItsArmour_AsThePreviewSays()
+    {
+        var session = Scenario([Hauler, Fighter, Archer]).WithMap(HaulerMap).Start();
+        var peerB = session.Peer(B);
+        var cart = CartOf(peerB, A);
+        var hauler = Play.EntityOf<Unit>(peerB, A, Hauler);
+        var fighter = Play.EntityOf<Unit>(peerB, B, Fighter);
+        var archer = Play.EntityOf<Unit>(peerB, B, Archer);
+        cart.AimedAt.Should().Be(hauler, "its tether extends selection to the hauler");
+
+        Play.UntilInAction(session, fighter);
+        NextTo(session, fighter, cart);
+        var meleePreview = ((Actor)cart.AimedAt).ReceiveAttack(fighter, AttackType.Melee, true).Damage;
+        meleePreview.Should().Be(3, "3 melee against the hauler's 1 melee armour, and 1 from its venom on hit");
+        peerB.LocalPlayer.RequestAttack(fighter, cart, AttackType.Melee).IsValid.Should().BeTrue();
+        session.Run();
+        foreach (var peer in session.Peers)
+        {
+            var hit = Play.EntityOf<Unit>(peer, A, Hauler);
+            hit.Stats.Health!.CurrentAmount.Should().Be(8 - meleePreview, "the attack landed on the hauler");
+            hit.Behaviours.Should().Contain(behaviour => behaviour.Blueprint.Id.Equals(Poison),
+                "the on-hit effects too");
+        }
+
+        Play.EndTurnOf(session, fighter);
+        Play.UntilInAction(session, archer);
+        var before = hauler.Stats.Health!.CurrentAmount;
+        var rangedPreview = ((Actor)cart.AimedAt).ReceiveAttack(archer, AttackType.Ranged, true).Damage;
+        rangedPreview.Should().Be(1, "2 ranged against the hauler's 1 ranged armour");
+        peerB.LocalPlayer.RequestAttack(archer, cart, AttackType.Ranged).IsValid.Should().BeTrue();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Hauler).Stats.Health!.CurrentAmount.Should().Be(before - rangedPreview);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void G8_AnAlly_ShouldAttackTheCart_OnlyWhenSameTeamCombatIsAllowed(bool allowSameTeamCombat)
+    {
+        var session = Scenario([Hauler, Fighter, Archer]).WithMap(HaulerMap)
+            .WithOptions(new GameOptions(AllowSameTeamCombat: allowSameTeamCombat, UseLineOfSight: false)).Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        Play.UntilInAction(session, archer);
+
+        var result = peerA.Game.Combat.ValidateAttack(archer, CartOf(peerA, A), AttackType.Ranged);
+
+        result.IsValid.Should().Be(allowSameTeamCombat, "it is judged as its hauler, an ally");
+    }
+
+    [Fact]
+    public void G8_AnAreaHittingTheCartAndItsHauler_ShouldHurtTheHaulerOnce()
+    {
+        var session = Scenario([Hauler, Fighter, Archer]).WithMap(HaulerMap).Start();
+        var quake = new EffectId("test-quake-search");
+
+        foreach (var peer in session.Peers)
+        {
+            var hauler = Play.EntityOf<Unit>(peer, A, Hauler);
+            var chain = new EffectChain(peer.Game.Effects, quake, [], A, hauler);
+            chain.Last.FoundTargets.Should().Contain([hauler, CartOf(peer, A)], "it finds both");
+            chain.ValidateLast().IsValid.Should().BeTrue();
+            chain.ExecuteLast();
+        }
+
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Hauler).Stats.Health!.CurrentAmount.Should().Be(8 - 3, "3 pure, once");
+    }
+
+    private static LowAgeCore.Doodad CartOf(Peer peer, Player owner) => peer.Game.Entities.All
+        .OfType<LowAgeCore.Doodad>().Single(doodad => doodad.Blueprint.Id.Equals(Cart) && doodad.Player.Equals(owner));
+
+    /// <summary>The unit moves next to the entity, unless it is there already.</summary>
+    private static void NextTo(Session session, Unit unit, LowAgeCore.Entity entity)
+    {
+        if (IsNextTo(unit.PrimaryPosition, entity.PrimaryPosition))
+            return;
+
+        var peer = session.Peer(unit.Player);
+        var target = peer.Game.Movement.GetMoveTargets(unit)
+            .Where(point => IsNextTo(point.Position, entity.PrimaryPosition))
+            .MinBy(point => Math.Abs(point.Position.X - unit.PrimaryPosition.X) + Math.Abs(point.Position.Y - unit.PrimaryPosition.Y));
+        target.Should().NotBeNull($"{unit} can get next to {entity}");
+        peer.LocalPlayer.RequestMove(unit, target!).IsValid.Should().BeTrue();
+        session.Run();
+    }
+
+    private static bool IsNextTo(LowAgeCommon.Vector2Int a, LowAgeCommon.Vector2Int b)
+        => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y)) == 1;
+
     [Fact]
     public void G1_AMeleeAttack_ShouldDealItsPreview_ShieldsFirst_ArmourDownToAtLeast1_OnEveryPeer()
     {

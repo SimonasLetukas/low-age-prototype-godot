@@ -738,4 +738,43 @@ public class AbilityScenarios
 
     private static bool Dreaded(Actor actor) => actor.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(
         GameplayTestBlueprint.Dreaded));
+
+    [Fact]
+    public void H19_AbilitiesAimedAtTheCart_ShouldLandOnItsHauler_AndTheCartShouldGoWithIt()
+    {
+        var session = Scenario([GameplayTestBlueprint.Core, Hauler, Fighter, Archer]).WithMap("""
+            000.111
+            000.111
+            000.111
+            000.111
+            """).Start();
+        var peerB = session.Peer(B);
+        peerB.LocalPlayer.Research((Research)Play.Own(peerB, GameplayTestBlueprint.Core).GetAbility(Study)!,
+            Sharpening).IsValid.Should().BeTrue();
+        for (var turn = 0; turn < 3 && peerB.Game.Research.GetResearchByPlayer(B).Count == 0; turn++)
+            Play.Turn(session);
+        var archer = Play.EntityOf<Unit>(peerB, B, Archer);
+        var cart = peerB.Game.Entities.All.OfType<Doodad>().Single(doodad => doodad.Player.Equals(A));
+
+        Play.UntilInAction(session, archer);
+        var before = Play.EntityOf<Unit>(peerB, A, Hauler).Stats.Health!.CurrentAmount;
+        peerB.LocalPlayer.UseTarget((Target)archer.GetAbility(Strike)!, null, cart).Message.Should().BeNullOrEmpty();
+        Play.EndTurnOf(session, archer);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Hauler).Stats.Health!.CurrentAmount.Should()
+                .Be(before - 4, "3 ranged + 2 against the armoured hauler, 1 ranged armour");
+
+        var smite = (Target)Play.Own(peerB, Fighter).GetAbility(Smite)!;
+        Play.PlayActionPhase(session);
+        peerB.LocalPlayer.UseTarget(smite, null, cart).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.Should().NotContain(entity => entity.Player.Equals(A)
+                                                                 && entity.Blueprint.Id.Equals(Hauler),
+                "the smite aimed at the cart destroyed the hauler");
+            peer.Game.Entities.GetById(cart.InstanceId).Should().BeNull("the cart goes with its hauler");
+        }
+    }
 }

@@ -28,18 +28,27 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
 
     public override bool Execute() => ExecuteOn(FoundTargets);
 
-    /// <summary>Runs its effects on some of the targets it found.</summary>
+    /// <summary>
+    /// Runs its effects on some of the targets it found; each of its damage effects damages an actor once, also when it
+    /// found the actor and a doodad sharing damage with it.
+    /// </summary>
     public bool ExecuteOn(IEnumerable<ITarget> targets)
     {
         if (IsValidated is false)
             return false;
 
+        var damagedByEffect = Blueprint.Effects.Distinct().ToDictionary(effectId => effectId, _ => new HashSet<Actor>());
         foreach (var target in targets)
         {
             foreach (var effectId in Blueprint.Effects)
             {
                 var chain = new EffectChain(History, effectId, [target], InitiatorPlayer, InitiatorEntity);
-                if (chain.ValidateLast().IsValid)
+                if (chain.ValidateLast().IsValid is false)
+                    continue;
+
+                if (chain.Last is Damage damage)
+                    damage.Execute(damagedByEffect[effectId]);
+                else
                     chain.ExecuteLast();
             }
         }

@@ -23,12 +23,12 @@ health bars and views). Structures can be multi-tile and rotatable. The core `En
 the level of the tile they are created on (`Entity.IsOnHighGround`; the goo stays on low ground by its validator). A
 doodad covers its level's tiles at its positions without occupying them (`Tile.GetDoodads`, apart from the occupants;
 the pathfinding doesn't know it), so it blocks no moving, standing, placing or targeting, and no attack or ability can
-target it. When the high ground under it goes, it drops to the low ground with the units there. Searches find doodads
-(their filters decide). It is seen like a unit: by its player always, by others while one of its tiles is visible to
-them. `DoodadNode` draws it with its look, a patch on its tiles (data-pipeline.md, "Visual data"); it is hovered and
-selected like other entities, after the actors over it (architecture.md, "Client composition"), and selected it shows
-its description and behaviours. Doodads are named without the actor they come from ("Wondrous Goo"). Of the data's
-fields these work:
+target it but as the actor it stands for (`Tether`, below). When the high ground under it goes, it drops to the low
+ground with the units there. Searches find doodads (their filters decide). It is seen like a unit: by its player always,
+by others while one of its tiles is visible to them. `DoodadNode` draws it with its look, a patch on its tiles
+(data-pipeline.md, "Visual data"); it is hovered and selected like other entities, after the actors over it
+(architecture.md, "Client composition"), and selected it shows its description and behaviours. Doodads are named without
+the actor they come from ("Wondrous Goo"). Of the data's fields these work:
 - **Stacking** (`OnlyOneCanExist`, `AlliesCanStack`), checked on its level when one is created. Growing over another
   is fine.
 - **Occupying space** (`OccupiesSpace`, `Entity.OccupiesSpace`): the doodad stands on its tile like a 1×1 unit, an
@@ -145,14 +145,20 @@ Status effects / traits attached to entities. The core creates them (`Behaviour.
 
 | Implemented | Not implemented yet |
 |---|---|
-| `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Tether` (following only), `Wait` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock` |
+| `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Tether`, `Wait` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock` |
 
 `Tether` ties its owner to a source found from the chain that applied it when it starts (`Source`: `Origin`, or
 `Source`/`Inherited` for who applied it), and ends when the source is destroyed. With `CalculatedForSourcePathfinding`
 (false isn't implemented), the source's moves take the owner as their follower (`Movement.FollowerOf`; architecture.md,
 "Movement and occupation", followers): the source is offered only the moves that leave it where it can be, and a
 confirmed move drags it by the same follow on every peer (`GameMap.MoveUnit`, no game event of its own; only doodads are
-dragged so far). `ExtendsSelection` and `SharedDamage` aren't implemented yet, nor a tethered unit (Parasite).
+dragged so far). Its owner stands for its source (decision of 2026-12-22): with `ExtendsSelection`, an attack or
+ability aimed at the owner is aimed at the source (`Entity.AimedAt`: judged as it by `CanBeTargetedBy` and
+`AbilityValidator.EntityCanBeTargeted`, in range where the owner is, resolved against the source with its armour,
+attributes, on-hit effects and preview; a target ability's effects get the source); with `SharedDamage`, damage done
+to the owner is done to the source instead (`Entity.TakesDamageAs`: `Damage` effects, each actor once also when a
+search found both; its fall, unless the source fell too). Other effects reaching the owner without aiming at it stay on
+it. A tethered unit (Parasite, two healths) isn't implemented.
 
 Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
 the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).

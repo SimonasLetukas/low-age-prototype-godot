@@ -319,6 +319,18 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     }
 
     /// <summary>
+    /// The actor (or something sharing damage with it) fell from high ground: half its maximum vitals as pure damage.
+    /// </summary>
+    public void TakeFallDamage()
+    {
+        var vitalsAmount = Stats.HasShields
+            ? Stats.Shields!.MaxAmount + Stats.Health!.MaxAmount
+            : Stats.Health?.MaxAmount ?? 0;
+        var (damage, _) = GetDamage(this, vitalsAmount / 2, DamageType.Pure, true, false);
+        AbsorbDamage(this, damage, false, false);
+    }
+
+    /// <summary>
     /// Extra damage this actor's passive on-hit effects would deal to the target with an attack of the type (for
     /// attack previews).
     /// </summary>
