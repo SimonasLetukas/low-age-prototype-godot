@@ -4,7 +4,8 @@ namespace MultipurposePathfinding;
 /// The search of a source dragging its <see cref="Follower"/>: where the follower ends depends on the whole path, so it
 /// searches pairs of points (the source's, the follower's) instead of the source's point alone. Each step of the
 /// source, along its connections and at its costs, moves the follower by the follow; the cheapest way to each pair
-/// within the range is found, and a point is available to the source when one of its pairs leaves the follower where
+/// within the range is found (the source's steps given by its caller: its graph's, or its own for a
+/// <see cref="Passage"/>, see <see cref="MoverSteps"/>), and a point is available to the source when one of its pairs leaves the follower where
 /// it can end and lets the source end there (<see cref="Follower.MayEndAt"/>); the source steps onto the follower only where it lets
 /// it pass (<see cref="Follower.LetsPass"/>). A point has at most (2 × leash + source size + follower size - 1)²
 /// positions of the follower per level once the source has stepped (the follower is then within its leash).
@@ -24,6 +25,7 @@ internal sealed class FollowerSearch
     public Team Team { get; }
     public PathfindingSize Size { get; }
     public Follower Follower { get; }
+    public Passage Passage { get; }
 
     /// <summary>
     /// The points available to the source in the order found (cheapest first): those with a pair leaving the follower
@@ -32,7 +34,7 @@ internal sealed class FollowerSearch
     public IReadOnlyList<Point> Available => _available;
 
     private FollowerSearch(Graph graph, Point from, float range, LowHighGroundConnector connector, Team team,
-        PathfindingSize size, Follower follower)
+        PathfindingSize size, Follower follower, Passage passage)
     {
         _graph = graph;
         From = from;
@@ -41,23 +43,27 @@ internal sealed class FollowerSearch
         Team = team;
         Size = size;
         Follower = follower;
+        Passage = passage;
     }
 
+    /// <param name="getSteps">The source's steps from a point and what each costs.</param>
     public static FollowerSearch Run(Graph graph, Point from, float range, LowHighGroundConnector connector,
-        Team team, PathfindingSize size, Follower follower, Func<Point, bool> followerCanStandOn)
+        Team team, PathfindingSize size, Follower follower, Passage passage, Func<Point, bool> followerCanStandOn,
+        Func<Point, IEnumerable<(Point To, float Cost)>> getSteps)
     {
-        var search = new FollowerSearch(graph, from, range, connector, team, size, follower);
-        search.Run(followerCanStandOn);
+        var search = new FollowerSearch(graph, from, range, connector, team, size, follower, passage);
+        search.Run(followerCanStandOn, getSteps);
         return search;
     }
 
     public bool IsFor(Point from, float range, LowHighGroundConnector connector, Team team, PathfindingSize size,
-        Follower follower)
-        => From.Equals(from) && Range.Equals(range) && Connector.Equals(connector) && Team.Equals(team)
-           && Size.Equals(size) && Follower.Equals(follower);
+        Follower follower, Passage passage)
+        => From.Equals(from) && Range.Equals(range) && IsFor(connector, team, size, follower, passage);
 
-    public bool IsFor(LowHighGroundConnector connector, Team team, PathfindingSize size, Follower follower)
-        => Connector.Equals(connector) && Team.Equals(team) && Size.Equals(size) && Follower.Equals(follower);
+    public bool IsFor(LowHighGroundConnector connector, Team team, PathfindingSize size, Follower follower,
+        Passage passage)
+        => Connector.Equals(connector) && Team.Equals(team) && Size.Equals(size) && Follower.Equals(follower)
+           && Passage.Equals(passage);
 
     /// <summary>
     /// The source's path to the point which leaves the follower where it can stand and may end, the cheapest such path
@@ -119,7 +125,7 @@ internal sealed class FollowerSearch
         return false;
     }
 
-    private void Run(Func<Point, bool> followerCanStandOn)
+    private void Run(Func<Point, bool> followerCanStandOn, Func<Point, IEnumerable<(Point To, float Cost)>> getSteps)
     {
         if (_graph.TryGetPoint(Follower.Point.Id, Connector, Follower.Team, Follower.Size, out var followerStart)
             is false)
@@ -156,7 +162,7 @@ internal sealed class FollowerSearch
                 }
             }
 
-            foreach (var (to, stepCost) in _graph.GetSteps(sourcePoint, Connector, Team, Size))
+            foreach (var (to, stepCost) in getSteps(sourcePoint))
             {
                 var nextCost = cost + stepCost;
                 if (nextCost > Range

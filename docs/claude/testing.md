@@ -53,7 +53,9 @@ footprints partly on high ground), each drawn as 10×10 grids in a Google Sheet 
 complex scenarios). The user keeps the sheet: Claude reads it (CSV export of the values) and, for a new or changed
 scenario, draws the grids in the test's comments and hands the user a CSV block in the sheet's layout.
 `FollowerTests` (a mover dragging a `Follower`) is a class of its own, not in the sheet: each test has its scenario
-drawn above it (legend in the class summary).
+drawn above it (legend in the class summary). So is `PassageTests` (a mover with a `Passage`), whose parity test
+checks on generated maps that a mover passing units reaches what a mover without the passage reaches on the same map
+without those units, at the same costs.
 
 ## Pure .NET tests (default, fast)
 

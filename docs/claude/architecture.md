@@ -230,6 +230,18 @@ follow is computed. In the core a unit's follower is what is tethered to it (`Mo
 gameplay-systems.md, `Tether`): its moves, reach and path (`Movement.FindPath`, also the path the client shows) take it,
 and `GameMap.MoveUnit` drags it. An occupying doodad (`OccupiesSpace`) is a pathfinding entity like a 1×1 unit.
 
+Passages: a mover may pass more than its team does (a `Passage`, e.g. `ThroughUnits`). Each entity's pass rule is given
+the mover's passage and decides (`PathfindingEntity.CanBeMovedThroughAt(point, team, passage)`; an entity made with a
+rule that ignores it lets such a mover through only as its team), and an entity never blocks a mover for having one.
+There are no graphs per passage (decided 2026-12-23: they would double the graphs' memory, and a shared "neutral" team
+couldn't judge team-dependent rules such as closing gates): a mover with a passage is searched on its team's graphs with
+steps of its own (`MoverSteps`). A point its team's graph has passable is passable for it; one the graph has impassable
+is decided again for the passage by the same decision the graphs are built with (`EntityBlocksPoint`, over the entities
+whose occupation reaches the point), and a diagonal step next to a point decided otherwise is decided again by the
+graphs' corner rule (`Graph.GetDiagonalConnectionWeight`); steps cost what the graph would charge with the points'
+terrain as the mover sees it. `GetAvailablePoints` (a `PointSearch`, or the follower search with these steps),
+`FindPath`, `GetStepWeight` and `GetPointsInReach` take the passage; standing (`CanStandOn`) doesn't depend on it.
+
 Climbing: the graphs are also per `LowHighGroundConnector` (`Configuration.SupportedConnectors`, every up × down
 combination in the content: `MovementRules.ClimbingConnectors`; an extra cost for climbing straight up to high ground
 and one for climbing down, `int.MaxValue` = not allowed; `Default` allows neither). In every connector's graphs a high

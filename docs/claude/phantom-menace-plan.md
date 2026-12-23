@@ -1,7 +1,7 @@
 # Plan: Pyre's Phantom Menace (`AbilityId.Pyre.PhantomMenace`): moving through units
 
-Status: **decided (the user, 2026-12-23); step 1 is next.** The Wall of Flames PRs it builds on (#163 to #167, and
-#169, dragging any entity) are merged.
+Status: **decided (the user, 2026-12-23); step 1 in review, step 2 next.** The Wall of Flames PRs it builds on (#163
+to #167, and #169, dragging any entity) are merged.
 
 ## Goal
 
@@ -188,6 +188,16 @@ flags (`MovementDisabled`, `FullyDisabled`).
 1. **Pathfinding: passages** (`pathfinding/` only). Design 1, with its tests. The game builds and plays as before (no
    entity has a passage rule yet). *Verify:* both pathfinding test projects; the game builds and the fast tests pass
    unchanged.
+   *Done:* `Passage` (`None`, `Units`); `PathfindingEntity`'s pass rule takes it (a constructor keeps the rule without
+   it); the graphs' decision split into `EntityBlocksPoint` (no accumulation, given the passage), which
+   `IsImpassableFor` runs again over the entities whose occupation reaches a point; the corner rule takes a
+   passability function (`Graph.GetDiagonalConnectionWeight`); `MoverSteps` (the mover's steps over its team's graph,
+   the Dijkstra's step formula copied, an impassable point's terrain weighing 1 when left); `PointSearch` for a mover
+   with a passage and no follower; the follower search given its source's steps and passage; `GetAvailablePoints`,
+   `FindPath`, `GetStepWeight` and `GetPointsInReach` take an optional passage, the searches cached by it.
+   `PassageTests`: 13 scenarios and the parity property over 15 generated 12×12 maps × mover sizes 1 to 3. Found on
+   the way: the plain search (the Dijkstra's sorted points) can list a point twice; harmless for its callers, left as
+   is. Also added the missing uid sidecar of `UnitMove.cs` (from #167).
 2. **Phantom Menace on Pyre, playable** (core, runner, bots, data, smoke save). Designs 2 to 5.
    - Gameplay test blueprint: a research-gated passive whose buff has `MovesThroughEnemyUnits` (like the scout's
      Grapple, with the research studied at the Core), on the hauler and on the ox.

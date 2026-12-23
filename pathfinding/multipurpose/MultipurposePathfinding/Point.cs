@@ -42,9 +42,12 @@ public class Point : IEquatable<Point>
         
     public int CalculatedTerrainIndex => _isImpassable
         ? Configuration.ImpassableIndex
-        : IsHighGround
-            ? Configuration.HighGroundIndex
-            : OriginalTerrainIndex;
+        : UnoccupiedTerrainIndex;
+
+    /// <summary>The terrain index the point has when nothing set it impassable.</summary>
+    internal int UnoccupiedTerrainIndex => IsHighGround
+        ? Configuration.HighGroundIndex
+        : OriginalTerrainIndex;
 
     [JsonProperty] // TODO not serializing this would reduce the amount of text logged by ~50%, perhaps static class could be used instead?
     internal Configuration Configuration { get; init; } = null!;
