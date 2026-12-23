@@ -32,12 +32,16 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
     /// Runs its effects on some of the targets it found; each of its damage effects damages an actor once, also when it
     /// found the actor and a doodad sharing damage with it.
     /// </summary>
-    public bool ExecuteOn(IEnumerable<ITarget> targets)
+    /// <param name="damagedByEffect">The actors each of its effects damaged already (e.g. earlier on the same move, see
+    /// <see cref="Collisions"/>), which it adds to; none by default.</param>
+    public bool ExecuteOn(IEnumerable<ITarget> targets, IDictionary<EffectId, HashSet<Actor>>? damagedByEffect = null)
     {
         if (IsValidated is false)
             return false;
 
-        var damagedByEffect = Blueprint.Effects.Distinct().ToDictionary(effectId => effectId, _ => new HashSet<Actor>());
+        damagedByEffect ??= new Dictionary<EffectId, HashSet<Actor>>();
+        foreach (var effectId in Blueprint.Effects)
+            damagedByEffect.TryAdd(effectId, []);
         foreach (var target in targets)
         {
             foreach (var effectId in Blueprint.Effects)

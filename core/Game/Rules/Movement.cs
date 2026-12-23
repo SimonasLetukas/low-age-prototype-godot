@@ -129,7 +129,7 @@ public sealed class Movement
             collisions.EndMove();
         }
 
-        UnitMove.ReportLeftTiles(moves);
+        UnitMove.ReportLeftTiles(moves, _world.RequiredMap.Grid);
     }
 
     private (Entity, MultipurposePathfinding.Follower)? Dragged(Unit unit) 
@@ -159,7 +159,7 @@ public sealed class Movement
                 .ToHashSet();
             if (dragged is var (entity, _) && followerPoints.Count == points.Count
                                            && map.Grid.GetTile(followerPoints[step]) is { } tile)
-                acting.UnionWith(collisions.ActingOnEntering(entity, [tile]));
+                acting.UnionWith(collisions.ActingOnEntering(entity, map.Grid.GetFootprint(tile, entity.Size)));
             return acting;
         }
 

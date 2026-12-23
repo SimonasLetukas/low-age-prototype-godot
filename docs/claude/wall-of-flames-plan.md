@@ -242,9 +242,16 @@ Pyre goes, and where the cargo stops follows from it).
 
 Another leash length (0 included), another source location, another tether extending selection or sharing damage,
 another trail effect on `EntityLeftTile` (a unit's too), other flame damage, durations, filters, height or collision
-flags, another doodad occupying space (the Omen's rendition gets it for free), the passive on another unit, and every
-look (visual data). Not implemented, with no content in play needing it: tethered units,
-`CalculatedForSourcePathfinding: false`, attackable doodads with health of their own (buffs, `StatsCopiedFromSource`).
+flags, another doodad occupying space (the Omen's rendition gets it for free), the passive on another unit, a larger
+cargo or source (it is created over its source, follows by its footprint, collides and leaves its trail by every tile
+of it: scenario I17), and every look (visual data). Audited for hard-coded content at the user's request (2026-12-23):
+no code names content or uses its numbers; the audit found and fixed size assumptions (what is dragged collided and
+left its trail by its primary tile only, a doodad created on an entity went on its corner, the view waited for the
+mover's primary tile) and a move in parts skipping a doodad's non-damage effects on an entity whose actor was already
+hit. Not implemented, with no content in play needing it: tethered units (Parasite's grasp is commented out),
+`CalculatedForSourcePathfinding: false` (nothing is dragged then), more than one follower per source (the first by
+instance id), damage shared between two healths, attackable doodads with health of their own (buffs,
+`StatsCopiedFromSource`).
 
 ## Steps (one PR each)
 

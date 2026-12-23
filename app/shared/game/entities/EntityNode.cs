@@ -20,8 +20,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     public event Action<EntityNode, EntityNode?, bool> Destroyed = delegate { };
     public event Action<EntityNode> FinishedMoving = delegate { };
-    /// <summary>Shown moving, it starts the step off a tile of its path.</summary>
-    public event Action<EntityNode, Tiles.TileInstance> LeavingTile = delegate { };
+    /// <summary>Shown moving, it starts a step off a tile of its path.</summary>
+    public event Action<EntityNode> StepStarted = delegate { };
     public event Action<EntityNode, bool> RevealedUpdated = delegate { };
     
     public EntityId BlueprintId { get; private set; } = null!;
@@ -271,19 +271,17 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     }
 
     /// <summary>
-    /// Whether it is shown moving and has yet to leave the tile on its way: the end of its path excluded, and the tile it
-    /// is stepping off (already left) unless it waits on it for this step.
+    /// Whether it is shown moving and has yet to leave the position on its way: its footprint covers it at a step after
+    /// the one it is making (the end of its path excluded).
     /// </summary>
-    public bool IsStillToLeave(Vector2Int position, bool isOnHighGround)
-    {
-        var path = CurrentTileDuringMovement;
-        if (IsShownMoving is false || path.Count < 2)
-            return false;
+    public bool IsStillToLeave(Vector2Int position, bool isOnHighGround) 
+        => IsShownMoving && CurrentTileDuringMovement.Skip(1).SkipLast(1)
+            .Any(tile => Covers(tile, position, isOnHighGround));
 
-        var ahead = path[0].Equals(path[1]) ? path : path.Skip(1);
-        return ahead.SkipLast(1)
-            .Any(tile => tile.Position.Equals(position) && tile.Tile.IsHighGroundTile == isOnHighGround);
-    }
+    private bool Covers(Tiles.TileInstance at, Vector2Int position, bool isOnHighGround)
+        => at.Tile.IsHighGroundTile == isOnHighGround
+           && position.X >= at.Position.X && position.X < at.Position.X + EntitySize.X
+           && position.Y >= at.Position.Y && position.Y < at.Position.Y + EntitySize.Y;
 
     /// <summary>The core entity is being placed (it follows the cursor).</summary>
     public void ShowInPlacement()
@@ -512,9 +510,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     {
         var nextMoveTarget = _moveGlobalPositionPath.First();
         _moveGlobalPositionPath.Remove(nextMoveTarget);
-        if (CurrentTileDuringMovement.Count > 1 && CurrentTileDuringMovement[0] is var leaving
-                                                && leaving.Equals(CurrentTileDuringMovement[1]) is false)
-            LeavingTile(this, leaving);
+        if (CurrentTileDuringMovement.Count > 1 
+            && CurrentTileDuringMovement[0].Equals(CurrentTileDuringMovement[1]) is false)
+            StepStarted(this);
 
         Renderer.AimSprite(nextMoveTarget);
 

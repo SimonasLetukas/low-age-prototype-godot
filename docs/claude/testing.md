@@ -125,7 +125,8 @@ the gameplay concepts the real content uses, so they prove mechanics without dep
   passive creates a cart on its tile at birth: an occupying doodad tethered to it on a leash of 1, which it drags and
   which stands for it when aimed at or damaged, gone with it, leaving an ember on every tile it moves off: embers hurt
   whoever comes onto or over them or starts an action on them, never when they appear, and go at the start of the
-  hauler's next action or with the hauler, like Pyre's flames).
+  hauler's next action or with the hauler, like Pyre's flames), and its 2×2 kind, the ox, born under a 2×2 wagon
+  hitched and trailing embers the same way (a larger follower: created over its hauler, embers on its whole footprint).
 - `Scenario(startingEntities)` starts both factions with other entities; `GameplayTestBlueprintTests` checks that
   every referenced id exists and every definition creates its core object. When a feature brings a concept the
   blueprint lacks, add a generalized version of it (not a copy of the real numbers).

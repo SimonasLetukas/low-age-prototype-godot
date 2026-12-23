@@ -121,11 +121,9 @@ public partial class Entities : Node2D, IEntityQueries
 
     private void HoldWhileLeaving(EntityNode entity)
     {
-        var position = entity.EntityPrimaryPosition;
+        var positions = entity.EntityOccupyingPositions.ToList();
         var isOnHighGround = entity.Entity.IsOnHighGround;
-        var waiting = _moving
-            .Where(other => other.Equals(entity) is false && other.IsStillToLeave(position, isOnHighGround))
-            .ToHashSet();
+        var waiting = _moving.Where(other => other.Equals(entity) is false && IsStillToLeave(other)).ToHashSet();
         if (waiting.Count == 0)
             return;
 
@@ -134,15 +132,17 @@ public partial class Entities : Node2D, IEntityQueries
             WaitFor(leaving);
         return;
 
+        bool IsStillToLeave(EntityNode mover) => positions.Any(position => mover.IsStillToLeave(position, isOnHighGround));
+
         void WaitFor(EntityNode leaving)
         {
-            leaving.LeavingTile += OnLeavingTile;
+            leaving.StepStarted += OnStepStarted;
             leaving.FinishedMoving += OnFinishedMoving;
             leaving.Destroyed += OnDestroyed;
 
-            void OnLeavingTile(EntityNode _, Tiles.TileInstance tile)
+            void OnStepStarted(EntityNode _)
             {
-                if (tile.Position.Equals(position) && tile.Tile.IsHighGroundTile == isOnHighGround)
+                if (IsStillToLeave(leaving) is false)
                     Left();
             }
 
@@ -152,7 +152,7 @@ public partial class Entities : Node2D, IEntityQueries
 
             void Left()
             {
-                leaving.LeavingTile -= OnLeavingTile;
+                leaving.StepStarted -= OnStepStarted;
                 leaving.FinishedMoving -= OnFinishedMoving;
                 leaving.Destroyed -= OnDestroyed;
                 waiting.Remove(leaving);
