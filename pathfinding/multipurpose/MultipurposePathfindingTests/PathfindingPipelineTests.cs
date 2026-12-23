@@ -8008,11 +8008,13 @@ public class PathfindingPipelineTests
     //                       to (6, 2), F                      8 ________aa
     //                       from (2, 2) for 0                 9 ________a*
     //
-    //     E: shared         F: up a step      G: cut off, up    H: cut off, down
+    //     E: passing F      F: up a step      G: cut off, up    H: cut off, down
     //     0123456789        0123456789        0123456789        0123456789
-    //   4 ___FM_____      3 _o*/_MF___      4 ___FM*____      4 ____FM*___
-    //     * on F                              M and * on high   F on high ground
-    //                                         ground (o)        (o)
+    //   4 __*FM_____      3 _o*/_MF___      4 ___FM*____      4 ____FM*___
+    //     M passes F, and                     M and * on high   F on high ground
+    //     stops on it only                    ground (o)        (o)
+    //     having dragged
+    //     it away
 
     private (Guid Mover, Follower Follower) MoverAndFollower(Vector2Int moverAt, Vector2Int followerAt,
         int leash = 1, bool moverOnHighGround = false, bool followerOnHighGround = false)
@@ -8093,7 +8095,7 @@ public class PathfindingPipelineTests
 
         var (path, followerPoints) = MoveWith(follower, new Vector2Int(2, 2), new Vector2Int(6, 2));
 
-        path.Should().HaveCount(5);
+        path.Should().HaveCount(5, "with a leash of 0 the follower ends on its source");
         Positions(followerPoints).Should().Equal(expectedFollowerXs.Select(x => new Vector2Int(x, 2)));
     }
 
@@ -8132,18 +8134,22 @@ public class PathfindingPipelineTests
     }
 
     [Fact]
-    public void Pathfinding_ShouldLetTheSourceStopOnItsFollower()
+    public void Pathfinding_ShouldNotLetTheSourceStopOnItsFollower_OnlyPassIt()
     {
         var (mover, follower) = MoverAndFollower(new Vector2Int(4, 4), new Vector2Int(3, 4));
         var followerPoint = LowGroundPoint(new Vector2Int(3, 4), 1);
 
+        var nearby = AvailableWith(follower, new Vector2Int(4, 4), range: 1.5f);
         var (path, followerPoints) = MoveWith(follower, new Vector2Int(4, 4), new Vector2Int(3, 4));
+        var (pastIt, _) = MoveWith(follower, new Vector2Int(4, 4), new Vector2Int(2, 4));
 
-        Contains(AvailableWith(follower, new Vector2Int(4, 4)), new Vector2Int(3, 4)).Should().BeTrue();
-        Positions(path).Should().Equal(new Vector2Int(4, 4), new Vector2Int(3, 4));
-        Positions(followerPoints).Should().Equal(new Vector2Int(3, 4), new Vector2Int(3, 4));
+        Contains(nearby, new Vector2Int(3, 4)).Should().BeFalse("the follower would stay there");
+        Contains(nearby, new Vector2Int(5, 4)).Should().BeTrue();
+        path.Last().Position.Should().Be(new Vector2Int(3, 4), "a longer path drags the follower away first");
+        followerPoints.Last().Position.Should().NotBe(new Vector2Int(3, 4));
+        Positions(pastIt).Should().Equal(new Vector2Int(4, 4), new Vector2Int(3, 4), new Vector2Int(2, 4));
         _pathfinding.CanStandOn(followerPoint, LowHighGroundConnector.Default, Team.Default, 1, mover).Should()
-            .BeFalse("the follower stands there");
+            .BeFalse("the follower stands there before it is dragged away");
         _pathfinding.CanStandOn(followerPoint, LowHighGroundConnector.Default, Team.Default, 1,
             [mover, follower.Id]).Should().BeTrue("not when it is ignored too");
     }
@@ -8206,12 +8212,15 @@ public class PathfindingPipelineTests
     public void Pathfinding_ShouldOfferTheSamePointsWithAFollower_WhereItCanAlwaysStand(float range)
     {
         var from = new Vector2Int(4, 4);
-        var (_, follower) = MoverAndFollower(from, new Vector2Int(3, 4));
+        var followerAt = new Vector2Int(3, 4);
+        var (_, follower) = MoverAndFollower(from, followerAt);
 
         var withoutFollower = AvailableWith(null, from, range: range);
         var withFollower = AvailableWith(follower, from, range: range);
 
-        withFollower.Select(x => x.Id).Should().BeEquivalentTo(withoutFollower.Select(x => x.Id));
+        withFollower.Where(x => x.Position != followerAt).Select(x => x.Id).Should()
+            .BeEquivalentTo(withoutFollower.Where(x => x.Position != followerAt).Select(x => x.Id),
+                "only the follower's own point depends on where it ends");
     }
 
     [Fact]

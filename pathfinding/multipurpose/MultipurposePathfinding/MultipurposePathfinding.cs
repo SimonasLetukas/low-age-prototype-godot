@@ -96,7 +96,8 @@ namespace MultipurposePathfinding
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <param name="temporary">If true, the calculation will not be cached. False by default.</param>
         /// <param name="follower">What the entity drags along, if anything: then only the points where some path
-        /// within range leaves the follower where it can stand (see <see cref="Follower"/>).</param>
+        /// within range leaves the follower where it can stand, and not on the point (see <see cref="Follower"/>).
+        /// </param>
         /// <returns>All points available for pathfinding.</returns>
         IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
             LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false, 
@@ -116,8 +117,8 @@ namespace MultipurposePathfinding
         /// <param name="team">Which team is pathfinding.</param>
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
         /// <param name="follower">What the entity drags along, as given to <see cref="GetAvailablePoints"/>: then the
-        /// cheapest path that leaves the follower where it can stand (not necessarily the shortest path to the
-        /// point), or none.</param>
+        /// cheapest path that leaves the follower where it can stand and not on the point (not necessarily the
+        /// shortest path to the point), or none.</param>
         /// <returns>Points along the shortest path.</returns>
         IEnumerable<Point> FindPath(Point to, LowHighGroundConnector connector, Team team, 
             PathfindingSize pathfindingSize, Follower? follower = null);
@@ -155,7 +156,8 @@ namespace MultipurposePathfinding
 
         /// <summary>
         /// <see cref="CanStandOn(Point, LowHighGroundConnector, Team, PathfindingSize, Guid?)"/>, where none of the
-        /// given entities keeps it from standing (e.g. the entity itself and its <see cref="Follower"/>).
+        /// given entities keeps it from standing (e.g. the entity itself and its <see cref="Follower"/>, which moves
+        /// away from where it stands when it is dragged).
         /// </summary>
         bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, 
             IReadOnlyCollection<Guid> ignoredEntityIds);

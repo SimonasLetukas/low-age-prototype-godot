@@ -209,9 +209,10 @@ point if even that is out of the leash, e.g. a leash of 0), whatever connects th
 when cut off (the user, 2026-12-22). Where the follower ends depends on the whole path, so `GetAvailablePoints` and
 `FindPath` given a follower search pairs (the source's point, the follower's point) at the source's own costs
 (`Dijkstra.GetStepsFrom`, the costs `Recalculate` adds up): a point is offered when some path within range leaves the
-follower where it can stand (`CanStandOn` ignoring both; it may share the source's point), and `FindPath` returns the
-cheapest such path, not necessarily the shortest. `GetFollowerPoints` gives the follower's point along a path, the one
-place the follow is computed.
+follower where it can stand (`CanStandOn` ignoring both, as both leave where they stood) and not on the source: the
+follower occupies its point, so the source passes it but never stops on it (the user, 2026-12-23), unless the leash is 0
+(a follower always on its source). `FindPath` returns the cheapest such path, not necessarily the shortest.
+`GetFollowerPoints` gives the follower's point along a path, the one place the follow is computed.
 
 Climbing: the graphs are also per `LowHighGroundConnector` (`Configuration.SupportedConnectors`, every up × down
 combination in the content: `MovementRules.ClimbingConnectors`; an extra cost for climbing straight up to high ground

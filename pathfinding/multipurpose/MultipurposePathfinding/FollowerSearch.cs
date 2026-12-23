@@ -5,8 +5,8 @@ namespace MultipurposePathfinding;
 /// searches pairs of points (the source's, the follower's) instead of the source's point alone. Each step of the
 /// source, along its connections and at its costs, moves the follower by the follow; the cheapest way to each pair
 /// within the range is found, and a point is available to the source when one of its pairs leaves the follower where
-/// it can stand. A point has at most (2 × leash + source size + follower size - 1)² positions of the follower per
-/// level once the source has stepped (the follower is then within its leash).
+/// it can stand and may end (<see cref="Follower.MayEndAt"/>). A point has at most (2 × leash + source size + follower
+/// size - 1)² positions of the follower per level once the source has stepped (the follower is then within its leash).
 /// </summary>
 internal sealed class FollowerSearch
 {
@@ -26,7 +26,7 @@ internal sealed class FollowerSearch
 
     /// <summary>
     /// The points available to the source in the order found (cheapest first): those with a pair leaving the follower
-    /// where it can stand.
+    /// where it can stand and may end.
     /// </summary>
     public IReadOnlyList<Point> Available => _available;
 
@@ -59,8 +59,8 @@ internal sealed class FollowerSearch
         => Connector.Equals(connector) && Team.Equals(team) && Size.Equals(size) && Follower.Equals(follower);
 
     /// <summary>
-    /// The source's path to the point which leaves the follower where it can stand, the cheapest such path (not
-    /// necessarily the cheapest path there), from its own point; empty when there is none.
+    /// The source's path to the point which leaves the follower where it can stand and may end, the cheapest such path
+    /// (not necessarily the cheapest path there), from its own point; empty when there is none.
     /// </summary>
     public IList<Point> FindPath(Point to)
     {
@@ -120,7 +120,8 @@ internal sealed class FollowerSearch
             var sourcePoint = _graph.GetPoint(pair.Source, Connector, Team, Size);
             var followerPoint = _graph.GetPoint(pair.Follower, Connector, Team, Follower.Size);
 
-            if (_bestPairBySourcePoint.ContainsKey(pair.Source) is false)
+            if (_bestPairBySourcePoint.ContainsKey(pair.Source) is false
+                && Follower.MayEndAt(followerPoint, sourcePoint, Size))
             {
                 if (canStandOnByFollowerPoint.TryGetValue(pair.Follower, out var canStandOn) is false)
                 {
