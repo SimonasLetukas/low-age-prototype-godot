@@ -531,4 +531,189 @@ public class BehaviourScenarios
 
     private static bool Crippled(Actor actor) => actor.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(
         GameplayTestBlueprint.Crippled));
+
+    private const string TrailMap = """
+        .........
+        .0.......
+        .........
+        .........
+        .......1.
+        """;
+
+    [Fact]
+    public void I11_TheCart_ShouldLeaveAnEmberOnEveryTileItMovesOff_NoneWhileItStays()
+    {
+        var session = Scenario([Hauler]).WithMap(TrailMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        var start = hauler.PrimaryPosition;
+
+        Move(session, hauler, start + new Vector2Int(3, 0));
+        foreach (var peer in session.Peers)
+            EmberPositions(peer).Should().BeEquivalentTo([start, start + new Vector2Int(1, 0)],
+                "the cart moved off these two tiles, one behind the hauler");
+
+        Move(session, hauler, start + new Vector2Int(2, 1));
+        foreach (var peer in session.Peers)
+        {
+            EmberPositions(peer).Should().HaveCount(2, "the cart stayed while the hauler went round it");
+            Play.EntityOf<Unit>(peer, A, Hauler).Stats.Health!.CurrentAmount.Should()
+                .Be(8, "a move never burns the hauler with the embers it leaves");
+        }
+    }
+
+    [Fact]
+    public void I12_GoingOntoOrOverAnEmber_ShouldHurt_CreditedToTheHauler_OnceThroughTheHaulerAndItsCart()
+    {
+        var session = Scenario([Hauler]).WithMap(TrailMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        var start = hauler.PrimaryPosition;
+        start.X.Should().BeGreaterThan(0, "the hauler walks back past where it started");
+        Move(session, hauler, start + new Vector2Int(2, 0));
+        EmberPositions(peerA).Should().BeEquivalentTo([start]);
+        var damage = new List<(Actor Target, Actor Source, int Amount)>();
+        peerA.Game.Entities.FinalDamageDone += (target, source, amount, _) => damage.Add((target, source, amount));
+
+        Move(session, hauler, start + new Vector2Int(-1, 0));
+
+        damage.Should().Equal([(hauler, hauler, 2)], "the hauler passed over the ember and its cart was dragged onto " +
+                                                       "it in the same move: hurt once, by the hauler's own ember");
+        foreach (var peer in session.Peers)
+        {
+            CartOf(peer).PrimaryPosition.Should().Be(start, "dragged onto the ember");
+            Play.EntityOf<Unit>(peer, A, Hauler).Stats.Health!.CurrentAmount.Should().Be(8 - 2);
+        }
+    }
+
+    [Fact]
+    public void I13_AnEmberAppearingUnderAUnit_ShouldHurtItOnlyAtTheStartOfItsAction_AndGoAtTheHaulersNext()
+    {
+        var session = Scenario([Hauler, Fighter]).WithMap(TrailMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var start = hauler.PrimaryPosition;
+        var underTheTrail = start + new Vector2Int(1, 0);
+        Play.UntilInAction(session, fighter);
+        Move(session, fighter, underTheTrail);
+        Play.EndTurnOf(session, fighter);
+        Play.UntilInAction(session, hauler);
+
+        Move(session, hauler, start + new Vector2Int(4, 0));
+        foreach (var peer in session.Peers)
+        {
+            EmberPositions(peer).Should().Contain(underTheTrail, "the cart was dragged over the fighter, its ally");
+            Play.EntityOf<Unit>(peer, A, Fighter).Stats.Health!.CurrentAmount.Should().Be(10, "not when it appears");
+        }
+
+        Play.EndTurnOf(session, hauler);
+        Play.UntilInAction(session, fighter);
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Unit>(peer, A, Fighter).Stats.Health!.CurrentAmount.Should().Be(10 - 2,
+                "it started its action on the ember");
+            EmberPositions(peer).Should().NotBeEmpty("embers go at the start of the hauler's action, not the fighter's");
+        }
+
+        Play.EndTurnOf(session, fighter);
+        Play.UntilInAction(session, hauler);
+        foreach (var peer in session.Peers)
+            EmberPositions(peer).Should().BeEmpty("gone at the start of the hauler's next action");
+    }
+
+    [Fact]
+    public void I14_TheCart_ShouldLeaveEmbersOnHighGround()
+    {
+        var session = Scenario([Tower, Hauler]).WithMap("""
+            .........
+            .000.....
+            .000.....
+            .000.111.
+            .....111.
+            .....111.
+            .........
+            """).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        var towerTiles = Play.EntityOf<LowAgeCore.Structure>(peerA, A, Tower).OccupyingPositions.ToHashSet();
+
+        for (var turn = 0; turn < 6 && CartOf(peerA).IsOnHighGround is false; turn++)
+        {
+            Play.UntilInAction(session, hauler);
+            var cart = CartOf(peerA);
+            var targets = peerA.Game.Movement.GetMoveTargets(hauler)
+                .Where(point => point.Position.Equals(hauler.PrimaryPosition) is false).ToList();
+            var target = targets.Where(point => point.IsHighGround && towerTiles.Contains(point.Position))
+                             .MaxBy(point => Distance(point.Position, cart.PrimaryPosition))
+                         ?? targets.MinBy(point => towerTiles.Min(tile => Distance(point.Position, tile)))!;
+            peerA.LocalPlayer.RequestMove(hauler, target).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, hauler);
+        }
+
+        CartOf(peerA).IsOnHighGround.Should().BeTrue("the cart followed the hauler onto the tower");
+        Play.UntilInAction(session, hauler);
+        var down = peerA.Game.Movement.GetMoveTargets(hauler).Where(point => point.IsLowGround)
+            .MaxBy(point => Distance(point.Position, CartOf(peerA).PrimaryPosition))!;
+        peerA.LocalPlayer.RequestMove(hauler, down).Message.Should().BeNullOrEmpty("the hauler walks back down");
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            var onHighGround = EmbersOf(peer).Where(ember => ember.IsOnHighGround).ToList();
+            onHighGround.Should().NotBeEmpty("the cart moved off a high ground tile");
+            foreach (var ember in onHighGround)
+                peer.Game.Map!.Grid.GetTile(ember.PrimaryPosition, true)!.GetDoodads().Should().Contain(ember);
+        }
+    }
+
+    [Fact]
+    public void I15_TheEmbers_ShouldGoWithTheHauler()
+    {
+        var session = Scenario([Hauler, Fighter]).WithMap(TrailMap).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        Move(session, hauler, hauler.PrimaryPosition + new Vector2Int(3, 0));
+        EmberPositions(peerA).Should().NotBeEmpty();
+        Play.EndTurnOf(session, hauler);
+
+        var smite = (Target)Play.Own(peerB, Fighter).GetAbility(Smite)!;
+        Play.PlayActionPhase(session);
+        peerB.LocalPlayer.UseTarget(smite, null, peerB.Game.Entities.GetById(hauler.InstanceId)).Message
+            .Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(hauler.InstanceId).Should().BeNull();
+            EmbersOf(peer).Should().BeEmpty("the embers go when the hauler, their chain's origin, is destroyed");
+        }
+    }
+
+    private static int Distance(Vector2Int a, Vector2Int b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+
+    private static List<Doodad> EmbersOf(LowAgeRunner.Peer peer) => peer.Game.Entities.All.OfType<Doodad>()
+        .Where(doodad => doodad.Blueprint.Id.Equals(Ember) && doodad.Lifecycle.IsBeingDestroyed is false).ToList();
+
+    private static List<Vector2Int> EmberPositions(LowAgeRunner.Peer peer)
+        => EmbersOf(peer).Select(ember => ember.PrimaryPosition).ToList();
+
+    private static Doodad CartOf(LowAgeRunner.Peer peer) => peer.Game.Entities.All.OfType<Doodad>()
+        .Single(doodad => doodad.Blueprint.Id.Equals(Cart) && doodad.Player.Equals(A));
+
+    /// <summary>The unit moves to the low ground tile, one of its move targets.</summary>
+    private static void Move(LowAgeRunner.Session session, Unit unit, Vector2Int to)
+    {
+        var peer = session.Peer(unit.Player);
+        var target = peer.Game.Movement.GetMoveTargets(unit)
+            .FirstOrDefault(point => point.Position.Equals(to) && point.IsLowGround);
+        target.Should().NotBeNull($"{to} is a move target of {unit}");
+        peer.LocalPlayer.RequestMove(unit, target!).Message.Should().BeNullOrEmpty();
+        session.Run();
+    }
 }

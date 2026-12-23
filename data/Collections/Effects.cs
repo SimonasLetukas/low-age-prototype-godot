@@ -1323,7 +1323,8 @@ namespace LowAgeData.Collections
                     triggerFlags: new List<SearchTriggerFlag>
                     {
                         SearchTriggerFlag.AppliedOnEveryAction,
-                        SearchTriggerFlag.AppliedOnEnter
+                        SearchTriggerFlag.AppliedOnEnter,
+                        SearchTriggerFlag.AppliedOnLanding
                     },
                     effects: new List<EffectId>
                     {

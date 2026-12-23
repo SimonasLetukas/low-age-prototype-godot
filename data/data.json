@@ -9710,7 +9710,8 @@
       ],
       "triggerFlags": [
         "SearchTriggerFlag.AppliedOnEveryAction",
-        "SearchTriggerFlag.AppliedOnEnter"
+        "SearchTriggerFlag.AppliedOnEnter",
+        "SearchTriggerFlag.AppliedOnLanding"
       ],
       "effects": [
         "effect-shaman-wondrous-goo-apply-behaviour"
@@ -14012,7 +14013,7 @@
       "canResetDuration": false,
       "triggers": [
         {
-          "event": "Event.EntityIsAboutToMove",
+          "event": "Event.EntityLeftTile",
           "validators": []
         }
       ],

@@ -18,7 +18,12 @@ namespace LowAgeData
         public static Event OriginIsDestroyed => new Event(Events.OriginIsDestroyed);
         public static Event SourceIsDestroyed => new Event(Events.SourceIsDestroyed);
         public static Event SourceIsNotAdjacent => new Event(Events.SourceIsNotAdjacent);
-        public static Event EntityIsAboutToMove => new Event(Events.EntityIsAboutToMove);
+        /// <summary>
+        /// Triggers for each tile the <see cref="Entity"/> left on a move (its own, or being dragged along by a
+        /// <see cref="Behaviours.Tether"/>), in order, once the move is done: effects aimed at a
+        /// <see cref="Location.Point"/> land on that tile, on its level.
+        /// </summary>
+        public static Event EntityLeftTile => new Event(Events.EntityLeftTile);
         public static Event EntityFinishedMoving => new Event(Events.EntityFinishedMoving);
         public static Event EntityIsAttacked => new Event(Events.EntityIsAttacked);
         public static Event EntityMeleeAttacks => new Event(Events.EntityMeleeAttacks);
@@ -43,7 +48,7 @@ namespace LowAgeData
             OriginIsDestroyed,
             SourceIsDestroyed,
             SourceIsNotAdjacent,
-            EntityIsAboutToMove,
+            EntityLeftTile,
             EntityFinishedMoving,
             EntityIsAttacked,            
             EntityMeleeAttacks,

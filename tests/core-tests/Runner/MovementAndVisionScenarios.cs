@@ -538,7 +538,11 @@ public class MovementAndVisionScenarios
 
         Move(session, hauler, start + new Vector2Int(1, 1)).IsValid.Should().BeTrue("a second move in the action");
         foreach (var peer in session.Peers)
+        {
             CartOf(peer, A).PrimaryPosition.Should().Be(start + new Vector2Int(1, 0), "still within its leash");
+            LowAgeRunner.BotChecks.Check(peer.Game).Where(finding => finding.Kind.StartsWith("Occupation"))
+                .Should().BeEmpty("the cart occupies only the tile it was dragged to, and covers none");
+        }
     }
 
     [Fact]

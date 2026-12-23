@@ -38,11 +38,19 @@ the actor they come from ("Wondrous Goo"). Of the data's fields these work:
   `Doodad.Moved` after the move of what drags it, shown by `IMapView.ShowDragged`).
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
 - **Collision effect** (`OnCollisionEffect`, a search around the doodad; `CollisionFilters` decide whom it affects), run
-  by the core `Collisions` as the search's flags say: `AppliedOnEnter` on those that came onto it (moved, teleported,
-  placed, or the doodad landed or grew on them) or passed over it during a move (its tiles at the height of the step;
-  nothing is removed when they leave, there is no `RemovedOnExit` for doodads) and `AppliedOnEveryAction` on everyone there after each action. Other
-  flags aren't implemented for doodads. Unlike a passive's search it runs on every peer at once, without a game event.
-  What it applied stays when the doodad goes.
+  by the core `Collisions` as the search's flags say: `AppliedOnEnter` on those that came onto it (moved, dragged,
+  teleported or placed there) or passed over it during a move (its tiles at the height of the step; nothing is removed
+  when they leave, there is no `RemovedOnExit` for doodads), `AppliedOnLanding` on those the doodad landed or grew on
+  (the goo has both; Pyre's flames only enter, so a flame appearing under a unit hurts it only at the start of its
+  action; the user, 2026-12-22), `AppliedOnActionStart` on an actor starting an action on it (after the durations
+  ending with that start, `AfterActionStarted`) and `AppliedOnEveryAction` on everyone there after each action. Other
+  flags aren't implemented for doodads. A unit's move and the move of what it dragged (`Unit.Dragging`) are one move:
+  each doodad runs its search once on all they brought onto or over it, so the hauler entering an ember through itself
+  and its cart is hurt once. Unlike a passive's search it runs on every peer at once, without a game event. What it
+  applied stays when the doodad goes.
+- **Durations counted in actions** on a doodad count the actions of the closest actor in the chain that created it
+  (`Entity.ActionsCountedFor`; the user, 2026-12-22): a flame the cargo created ends at the start of Pyre's next
+  action.
 
 ## Abilities (`app/shared/game/abilities`)
 
@@ -194,8 +202,11 @@ placement validation, the description text and the `Updated`/`Completed` events.
   an unknown condition, so e.g. the Ballista's "placed onto a Watchtower or Bastion" never passes) and `MaskCondition`
   (always passes).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
-  entities and resources once its behaviour listens (`TriggerHandler.Listen`). Events: `OriginIsDestroyed`,
-  `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`, `PlayerResourcesStockpileUpdated`, ... (see `data/Domain/Logic/Event.cs`).
+  entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
+  `OriginIsDestroyed`, `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`,
+  `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile the entity left on a move, its own or dragged, in
+  order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that tile, so a
+  `Point` effect lands there), ... (see `data/Domain/Logic/Event.cs`).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
   core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`).
 - **When data uses a flag/event/condition not handled by the handlers, it silently does nothing** — check the handler

@@ -192,15 +192,15 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     }
 
     /// <summary>
-    /// A trigger of the behaviour fired: runs its conditional effects and, if configured, removes it (without its
-    /// effects of ending).
+    /// A trigger of the behaviour fired (at a tile, for an event happening at one): runs its conditional effects there
+    /// and, if configured, removes it (without its effects of ending).
     /// </summary>
-    public void OnTriggered()
+    public void OnTriggered(Tile? at = null)
     {
         if (IsBeingDestroyed)
             return;
 
-        HandleEffects(Blueprint.ConditionalEffects);
+        HandleEffects(Blueprint.ConditionalEffects, at);
 
         if (Blueprint.RemoveOnConditionsMet)
             Destroy();
@@ -291,13 +291,14 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     }
 
     /// <summary>
-    /// Runs effects continuing the behaviour's chain, initiated by its owner on itself.
+    /// Runs effects continuing the behaviour's chain, initiated by its owner on itself (and on the tile given, where
+    /// effects aimed at a point land).
     /// </summary>
-    protected void HandleEffects(IList<EffectId> effects)
+    protected void HandleEffects(IList<EffectId> effects, Tile? at = null)
     {
         foreach (var effectId in effects)
         {
-            var chain = new EffectChain(History!, effectId, [Owner], Owner.Player, Owner);
+            var chain = new EffectChain(History!, effectId, at is null ? [Owner] : [at, Owner], Owner.Player, Owner);
             if (chain.ValidateLast().IsValid is false)
                 continue;
 

@@ -66,6 +66,7 @@ public static class GameplayTestBlueprint
 
     public static readonly DoodadId Puddle = new("test-puddle");
     public static readonly DoodadId Cart = new("test-cart");
+    public static readonly DoodadId Ember = new("test-ember");
 
     public static readonly AbilityId Construct = new("test-construct");
     public static readonly AbilityId Train = new("test-train");
@@ -136,6 +137,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId PuddleSettled = new("test-puddle-settled");
     public static readonly BehaviourId CartTether = new("test-cart-tether");
     public static readonly BehaviourId CartFate = new("test-cart-fate");
+    public static readonly BehaviourId CartTrail = new("test-cart-trail");
+    public static readonly BehaviourId EmberFading = new("test-ember-fading");
     public static readonly BehaviourId HallBuildable = new("test-hall-buildable");
     public static readonly BehaviourId TowerBuildable = new("test-tower-buildable");
     public static readonly BehaviourId MineBuildable = new("test-mine-buildable");
@@ -178,7 +181,7 @@ public static class GameplayTestBlueprint
         new Data.Unit(Hauler, "Hauler", "",
         [
             new CombatStat(8, true, StatType.Health), new CombatStat(1, false, StatType.MeleeArmour),
-            new CombatStat(1, false, StatType.RangedArmour), new CombatStat(4, true, StatType.Movement),
+            new CombatStat(1, false, StatType.RangedArmour), new CombatStat(6, true, StatType.Movement),
             new CombatStat(3, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Shove", 1, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Haul]),
@@ -227,7 +230,10 @@ public static class GameplayTestBlueprint
             collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true),
         // Stands on its tile like a unit (allies pass, nobody stops on it); the hauler drags it, and it stands for the
         // hauler when aimed at or damaged
-        new(Cart, "Cart", "", canBeAttacked: true, occupiesSpace: true, onlyOneCanExist: true)
+        new(Cart, "Cart", "", canBeAttacked: true, occupiesSpace: true, onlyOneCanExist: true),
+        // Left by the cart on every tile it moves off (like Pyre's flames): hurts whoever comes onto or over it or
+        // starts an action on it (the cart too, so its hauler), never when it appears; one per tile
+        new(Ember, "Ember", "", onCollisionEffect: new EffectId("test-ember-search"), onlyOneCanExist: true)
     ];
 
     #endregion
@@ -393,11 +399,17 @@ public static class GameplayTestBlueprint
             validators: [new Data.Validator([new Condition(ConditionFlag.TargetIsLowGround)])], target: Location.Point),
         new Data.Destroy(new EffectId("test-puddle-dry"), target: Location.Self),
         // On the initiator by default: the cart is created on the hauler's tile
-        new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether, CartFate]),
+        new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether, CartFate, CartTrail]),
+        new Data.CreateEntity(new EffectId("test-ember-create"), Ember, [EmberFading], target: Location.Point),
+        new Data.Search(new EffectId("test-ember-search"), new Circle(0), SearchHeight.All, [],
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnActionStart],
+            [new EffectId("test-ember-damage")], Location.Self),
+        new Data.Damage(new EffectId("test-ember-damage"), DamageType.Pure, new Data.Amount(2)),
+        new Data.Destroy(new EffectId("test-ember-destroy"), target: Location.Self),
         new Data.Destroy(new EffectId("test-cart-destroy"), target: Location.Self),
         new Data.Search(new EffectId("test-puddle-search"), new Circle(0), SearchHeight.OnlyLowGround, [],
-            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnEveryAction],
-            [new EffectId("test-muddy")], Location.Self),
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnLanding,
+                SearchTriggerFlag.AppliedOnEveryAction], [new EffectId("test-muddy")], Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-muddy"), [Muddied]),
         new Data.Damage(new EffectId("test-mud-damage"), DamageType.Pure, new Data.Amount(1)),
         // High ground behaviours refer to this shared search by default (their collision effect): units on high
@@ -514,6 +526,14 @@ public static class GameplayTestBlueprint
         // The cart goes with the hauler: from the cart's point of view, the hauler (who created it) is its source
         new Data.Buff(CartFate, "Hitched for good", "", endsAt: EndsAt.Death, canStack: false,
             triggers: [new Trigger(Event.SourceIsDestroyed)], conditionalEffects: [new EffectId("test-cart-destroy")]),
+        // An ember on every tile the cart leaves
+        new Data.Buff(CartTrail, "Trail", "", endsAt: EndsAt.Death, canStack: false,
+            triggers: [new Trigger(Event.EntityLeftTile)], conditionalEffects: [new EffectId("test-ember-create")]),
+        // Gone at the start of the hauler's next action (the ember doesn't act: the closest actor in its chain does)
+        // or when the hauler, who started the chain, is destroyed
+        new Data.Buff(EmberFading, "Fading", "", endsAt: EndsAt.StartOf.Next.Action, canStack: false,
+            finalEffects: [new EffectId("test-ember-destroy")], triggers: [new Trigger(Event.OriginIsDestroyed)],
+            conditionalEffects: [new EffectId("test-ember-destroy")]),
         // The vault's wait: the scout arrives when it completes
         new Data.Wait(Vaulting, "Vaulting", "", EndsAt.EndOf.This.ActionPhase),
         // The puddle grows at the end of the action phase it was spilled in and dries up at the end of the next one

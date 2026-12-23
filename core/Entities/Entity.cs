@@ -211,6 +211,28 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public Actor? TakesDamageAs => this as Actor ?? Behaviours.OfType<Tether>().Select(tether => tether.SharesDamageWith)
         .OfType<Actor>().FirstOrDefault();
 
+    /// <summary>
+    /// Whose actions a duration counted in actions counts on this entity: its own (see <see cref="Doodad"/> for an entity
+    /// that doesn't act).
+    /// </summary>
+    public virtual Entity ActionsCountedFor => this;
+
+    /// <summary>The entity left these tiles on a move (its own or being dragged), one by one, in order.</summary>
+    public event Action<Entity, Tile> LeftTile = delegate { };
+
+    /// <summary>
+    /// Reports the tiles the entity left on a move: each tile of its path (one for each step, the first where it
+    /// started) that the next step is off.
+    /// </summary>
+    internal void ReportLeftTiles(IReadOnlyList<Tile> path)
+    {
+        for (var step = 0; step < path.Count - 1; step++)
+        {
+            if (path[step].Equals(path[step + 1]) is false)
+                LeftTile(this, path[step]);
+        }
+    }
+
     /// <summary>Whether a unit of the team can pass through the point (on its way elsewhere).</summary>
     public virtual bool CanBeMovedThroughAt(Point point, Team forTeam) => true;
 

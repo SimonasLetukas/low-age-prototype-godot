@@ -123,7 +123,9 @@ the gameplay concepts the real content uses, so they prove mechanics without dep
   research-gated passive whose buff lets it climb down from any high ground at 1 extra movement per tile, and a vault: a
   targeted teleport onto adjacent high ground that waits until the end of the action phase) and an armoured hauler (its
   passive creates a cart on its tile at birth: an occupying doodad tethered to it on a leash of 1, which it drags and
-  which stands for it when aimed at or damaged, gone with it, like Pyre and its cargo).
+  which stands for it when aimed at or damaged, gone with it, leaving an ember on every tile it moves off: embers hurt
+  whoever comes onto or over them or starts an action on them, never when they appear, and go at the start of the
+  hauler's next action or with the hauler, like Pyre's flames).
 - `Scenario(startingEntities)` starts both factions with other entities; `GameplayTestBlueprintTests` checks that
   every referenced id exists and every definition creates its core object. When a feature brings a concept the
   blueprint lacks, add a generalized version of it (not a copy of the real numbers).

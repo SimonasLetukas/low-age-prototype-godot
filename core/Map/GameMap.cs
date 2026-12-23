@@ -258,7 +258,8 @@ public class GameMap
     /// Moves a unit along a path of pathfinding points (as its owner chose them): it sees along the path, leaves its
     /// tiles, moves (<see cref="Unit.Move"/>) and occupies its new tiles; what it drags along, if anything, follows it
     /// (<see cref="IPathfinding.GetFollowerPoints"/>; only doodads are dragged so far). Then the unit is reported as
-    /// moved, and the dragged doodad after it.
+    /// moved (with what it dragged, <see cref="Unit.Dragging"/>), the dragged doodad after it, and last the tiles each of
+    /// them left (<see cref="Entity.LeftTile"/>).
     /// </summary>
     public float MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view, 
         (Entity Entity, Follower Follower)? dragged = null)
@@ -282,9 +283,13 @@ public class GameMap
 
         var draggedAlong = dragged is ({ } entity, { } follower) ? Drag(entity, follower, path, unit, view) : null;
 
-        unit.CompleteMove(movementSpent, passed);
+        unit.CompleteMove(movementSpent, passed, draggedAlong);
         if (draggedAlong is var (doodad, tilesDraggedOver))
             doodad.CompleteMove(tilesDraggedOver);
+
+        unit.ReportLeftTiles(tiles);
+        if (draggedAlong is var (leaving, tilesLeft))
+            leaving.ReportLeftTiles(tilesLeft);
         return movementSpent;
     }
 

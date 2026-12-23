@@ -171,8 +171,8 @@ public class LogicTests
         var destroyTrigger = TriggerHandler.Setup(new Trigger(Event.OriginIsDestroyed), NoValidators())
             .With(new History { OriginEntityOrNull = origin }, _ => null);
         var log = new List<string>();
-        phaseTrigger.Triggered += () => log.Add("phase");
-        destroyTrigger.Triggered += () => log.Add("destroyed");
+        phaseTrigger.Triggered += _ => log.Add("phase");
+        destroyTrigger.Triggered += _ => log.Add("destroyed");
 
         phaseTrigger.OnPhaseStarted(TurnPhase.Action);
         phaseTrigger.OnPhaseStarted(TurnPhase.Planning);

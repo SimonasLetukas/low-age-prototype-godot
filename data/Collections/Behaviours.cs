@@ -1359,7 +1359,7 @@ namespace LowAgeData.Collections
                     canResetDuration: false,
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.EntityIsAboutToMove)
+                        new Trigger(@event: Event.EntityLeftTile)
                     },
                     removeOnConditionsMet: false,
                     conditionalEffects: new List<EffectId>
