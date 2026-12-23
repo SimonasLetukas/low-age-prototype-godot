@@ -377,9 +377,9 @@ public static class GameplayTestBlueprint
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])
         ]),
         new Data.CreateEntity(new EffectId("test-spill"), Puddle, [PuddleSettling],
-            validators: [new Data.Validator([new Condition(ConditionFlag.TargetIsLowGround)])]),
+            validators: [new Data.Validator([new Condition(ConditionFlag.TargetIsLowGround)])], target: Location.Point),
         new Data.Destroy(new EffectId("test-puddle-dry"), target: Location.Self),
-        // Given its owner at birth, the cart is created on the hauler's tile
+        // On the initiator by default: the cart is created on the hauler's tile
         new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether]),
         new Data.Search(new EffectId("test-puddle-search"), new Circle(0), SearchHeight.OnlyLowGround, [],
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnEveryAction],

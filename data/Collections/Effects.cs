@@ -1300,7 +1300,8 @@ namespace LowAgeData.Collections
                         {
                             new Condition(conditionFlag: ConditionFlag.TargetIsLowGround)
                         })
-                    }),
+                    },
+                    target: Location.Point),
 
                 new Search(
                     id: EffectId.Shaman.WondrousGooSearch,
@@ -1356,7 +1357,8 @@ namespace LowAgeData.Collections
 
                 new CreateEntity(
                     id: EffectId.Pyre.WallOfFlamesCreateEntity,
-                    entityToCreate: DoodadId.PyreFlames),
+                    entityToCreate: DoodadId.PyreFlames,
+                    target: Location.Point),
 
                 new Destroy(
                     id: EffectId.Pyre.WallOfFlamesDestroy),
@@ -1418,7 +1420,8 @@ namespace LowAgeData.Collections
 
                 new CreateEntity(
                     id: EffectId.Mummy.SpawnRoachCreateEntity,
-                    entityToCreate: UnitId.Roach),
+                    entityToCreate: UnitId.Roach,
+                    target: Location.Point),
 
                 new ModifyAbility(
                     id: EffectId.Mummy.LeapOfHungerModifyAbility,
@@ -1933,7 +1936,8 @@ namespace LowAgeData.Collections
                     initialEntityBehaviours: new List<BehaviourId>
                     {
                         BehaviourId.Cannon.HeatUpDangerZoneBuff
-                    }),
+                    },
+                    target: Location.Point),
 
                 new ApplyBehaviour(
                     id: EffectId.Cannon.HeatUpApplyWaitBehaviour,
@@ -2109,7 +2113,8 @@ namespace LowAgeData.Collections
                     initialEntityBehaviours: new List<BehaviourId>
                     {
                         BehaviourId.Radar.ResonatingSweepBuff
-                    }),
+                    },
+                    target: Location.Point),
 
                 new Destroy(
                     id: EffectId.Radar.ResonatingSweepDestroy,
@@ -2173,7 +2178,8 @@ namespace LowAgeData.Collections
                     {
                         BehaviourId.Radar.RadioLocationFeatureBuff
                     },
-                    behaviourOwner: Location.Origin),
+                    behaviourOwner: Location.Origin,
+                    target: Location.Entity),
 
                 new ApplyBehaviour(
                     id: EffectId.Vessel.MachineApplyBehaviour,
@@ -2329,7 +2335,8 @@ namespace LowAgeData.Collections
                         // Order is important, death check should happen first through the FinalEffect, because 
                         // the timer check disables any further Behaviours when it goes through the destroy
                         BehaviourId.Omen.RenditionBuffTimer
-                    }),
+                    },
+                    target: Location.Point),
 
                 new Destroy(
                     id: EffectId.Omen.RenditionDestroy,

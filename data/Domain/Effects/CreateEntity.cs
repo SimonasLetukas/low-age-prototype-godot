@@ -1,5 +1,11 @@
 ﻿namespace LowAgeData
 {
+    /// <summary>
+    /// Creates an entity where its <see cref="Effect.Target"/> is: by default on the initiator itself
+    /// (<see cref="Location.Self"/>, e.g. a passive's owner at birth), on a chosen tile with <see cref="Location.Point"/>
+    /// (e.g. from a targeted ability), or on another entity's tile with <see cref="Location.Entity"/> (e.g. one a search
+    /// found).
+    /// </summary>
     public class CreateEntity : Effect
     {
         public CreateEntity(
@@ -7,10 +13,11 @@
             EntityId entityToCreate,
             IList<BehaviourId>? initialEntityBehaviours = null,
             Location? behaviourOwner = null,
-            IList<Validator>? validators = null) 
+            IList<Validator>? validators = null,
+            Location? target = null) 
             : base(
                 id, 
-                Location.Point, 
+                target ?? Location.Self, 
                 validators ?? new List<Validator>())
         {
             EntityToCreate = entityToCreate;

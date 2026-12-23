@@ -185,8 +185,9 @@ under Pyre, nor Pyre on the cargo's tile before the move (decision 3), but high 
 - **`EntityLeftTile`** (renamed from `EntityIsAboutToMove`, decision 7, handled by `TriggerHandler`): raised for each
   tile an entity left on a move (its own or a forced follow), in order, once it left it; its effects aimed at a point
   land on that tile, on its level. So `CargoWallOfFlamesBuff` leaves a flame on every tile the cargo moves off.
-- **Point effects given only an entity** (an on-birth effect gets its owner) aim at the entity's tile, on its level: the
-  cargo is created on Pyre's tile (decision 3).
+- - **`CreateEntity` creates on its initiator by default** (`Location.Self`; the user, 2026-12-23), `Point` and `Entity`
+  being explicit in the data: the cargo is created on Pyre's tile (decision 3), the flames on the tile the trigger
+  gives.
 - **The flames' data:** their collision effect becomes a search, `WallOfFlamesSearch`: radius 0, `SearchHeight.All`
   (the flame's position on both levels; below a high ground tile is normally a structure), units of every player, on
   `AppliedOnEnter` and `AppliedOnActionStart`, dealing `WallOfFlamesDamage`. `WallOfFlamesCreateEntity` applies
@@ -259,7 +260,7 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    (`Dijkstra.GetStepsFrom`, which `Recalculate` uses too), so both searches cost the same. Tests: `FollowerTests`;
    `GettersTests.GetStepsFrom_…`.
 2. **Doodad levels, occupying doodads and the tether's following** (core, runner, engine plumbing). Designs 2 and 3 (the
-   chain through created entities included), design 1's core part, point effects given an entity (design 5). Gameplay
+   chain through created entities included), design 1's core part, `CreateEntity` on its initiator (design 5). Gameplay
    test blueprint: a hauler, a unit whose passive creates a cart on its tile at birth (an occupying doodad tethered to
    it, leash 1). Scenarios (F, new numbers): the cart created on the hauler's tile on every peer, with the same id; it
    follows by the leash (slack while the hauler circles it, a tile behind on a straight line, several moves in one
@@ -275,7 +276,8 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    a pathfinding entity: allies pass), core `Tether` (source from the chain, ends with it; `AsFollower`),
    `Movement.FollowerOf`/`FindPath` (the client's path preview uses it), `GameMap.MoveUnit` dragging a doodad
    (`Doodad.MoveAlong`, `Doodad.Moved`, `IMapView.ShowDragged`: the view snaps), `AppliedEffectChain` (a behaviour's and
-   a created doodad's view: source = who applied or created it), point effects given an entity. Scenarios F12 to F16
+   a created doodad's view: source = who applied or created it), `CreateEntity` on its initiator by default (`Self`;
+   `Point` for the targeted abilities' doodads and the flames, `Entity` for the Radar's dots). Scenarios F12 to F16
    (born with its cart on every peer, tile a behind, slack, several moves, passing but never stopping, allies pass and
    enemies don't, up the tower's path and dropping with it, a continued save); `BotChecks` (occupying doodads,
    sharing only with their tether's source, levels), `CommandContracts` (a dragged doodad ends where the follow puts

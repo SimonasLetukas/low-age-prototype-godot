@@ -3,15 +3,17 @@ using LowAgeCommon;
 namespace LowAgeCore;
 
 /// <summary>
-/// Creates a doodad of the initiator's player on the target tile (in its centre, on the tile's level), complete at once,
-/// with its initial behaviours applied by this chain. It can't be created where another doodad on that level doesn't
-/// share its tile (<see cref="Doodad.CanShareTile"/>). Creating units and structures is not implemented.
+/// Creates a doodad of the initiator's player where its target is (in its centre, on its level): a target tile, or the
+/// tile of a target entity (by default the initiator itself, see <see cref="Data.CreateEntity"/>). It is complete at
+/// once, with its initial behaviours applied by this chain, and can't be created where another doodad on that level
+/// doesn't share its tile (<see cref="Doodad.CanShareTile"/>). Creating units and structures is not implemented.
 /// </summary>
 public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 {
     public new Data.CreateEntity Blueprint { get; }
 
-    private Tile? TargetTile => FoundTargets.OfType<Tile>().FirstOrDefault();
+    private Tile? TargetTile => FoundTargets.OfType<Tile>().FirstOrDefault()
+                                ?? FoundTargets.OfType<Entity>().Select(Context.Tiles.GetTileOf).FirstOrDefault();
 
     private Data.Doodad? DoodadToCreate => Context.Content.Entities.Doodads
         .FirstOrDefault(doodad => doodad.Id.Equals(Blueprint.EntityToCreate));

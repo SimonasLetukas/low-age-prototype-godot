@@ -108,9 +108,11 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 |---|---|
 | `ApplyBehaviour`, `CreateEntity` (doodads only), `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
 
-`CreateEntity` puts a doodad around the target tile, on its level, and gives it its initial behaviours, which continue
-the chain (a `Wait` with a next behaviour times what happens to it). Invalid where a doodad is that doesn't share its
-tile, and for units and structures (not implemented). Its `BehaviourOwner` isn't used.
+`CreateEntity` puts a doodad where its target is, on its level: by default on the initiator's tile (`Self`, e.g. Pyre's
+cargo at Pyre's birth), with `Point` on a chosen tile (the targeted abilities' doodads), with `Entity` on the tile of an
+entity it was given (the Radar's dots on what its search found; the user, 2026-12-23). It gives the doodad its initial
+behaviours, which continue the chain (a `Wait` with a next behaviour times what happens to it). Invalid where a doodad
+is that doesn't share its tile, and for units and structures (not implemented). Its `BehaviourOwner` isn't used.
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.
@@ -125,8 +127,7 @@ Camou's action until the end of the action phase.
 
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
-`Validate()` (blueprint `Validators` via `ValidationHandler`) → `Execute()`. A `Point` effect given only an entity (an
-on-birth effect gets its owner) aims at the entity's tile, on its level.
+`Validate()` (blueprint `Validators` via `ValidationHandler`) → `Execute()`.
 
 **The chain carries on through what it applies and creates** (the user, 2026-12-22): a behaviour keeps the chain that
 applied it (`Behaviour.History`), a created doodad the chain that created it (`Doodad.CreatedBy`), and the effects they
