@@ -374,7 +374,9 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    below whoever stands there) and outlined only when highlighted, since a column of outlined flames read as a mess.
    The tether is a generated line (`Link` on the tether's visual, `TetherNode`), #909aa5 from the cargo's hook (8, 6)
    to the hauler's hand (8, 10), sagging 1; Pyre turns away from its cargo and the cargo towards Pyre while neither
-   moves. Seen in the game by screenshots: next to each other the two sprites overlap, so the line is only 3–6 pixels
+   moves. Seen in the game by screenshots, also with Pyre taking its cargo up onto the Citadel and back down (a save
+   scripted on the real content): the flame left on the Citadel's top stands raised there, and in the flattened view
+   drops with the high ground onto its tile. Next to each other the two sprites overlap, so the line is only 3–6 pixels
    long and mostly hidden. Whether to keep it, draw it otherwise (the `tether_part` sprite) or drop it is the user's
    call after trying it. The buffs and the tether keep the ability's icon (the user, 2026-12-23).
 7. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (doodads on high ground,
