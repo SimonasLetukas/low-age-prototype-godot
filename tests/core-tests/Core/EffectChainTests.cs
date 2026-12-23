@@ -42,6 +42,12 @@ public class EffectChainTests
         public bool CanStandOn(LowAgeCore.Unit unit, LowAgeCore.Tile tile) => true;
 
         public void Teleport(LowAgeCore.Unit unit, LowAgeCore.Tile to) => Log.Add($"teleport to {to.Position}");
+
+        public bool Push(LowAgeCore.Entity entity, LowAgeCommon.Vector2Int direction, int length)
+        {
+            Log.Add($"push {direction} {length}");
+            return false;
+        }
     }
 
     private static readonly EffectId Hit = new("test-hit");

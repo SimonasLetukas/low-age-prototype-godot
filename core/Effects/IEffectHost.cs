@@ -36,4 +36,10 @@ public interface IEffectHost
 
     /// <summary>Moves the unit to the tile at once (see <see cref="GameMap.TeleportUnit"/>).</summary>
     void Teleport(Unit unit, Tile to);
+
+    /// <summary>
+    /// Pushes the entity steps towards the direction, spending nothing (see <see cref="Movement.Push"/>); whether
+    /// something stopped it.
+    /// </summary>
+    bool Push(Entity entity, LowAgeCommon.Vector2Int direction, int length);
 }

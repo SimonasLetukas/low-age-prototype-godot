@@ -112,14 +112,23 @@ public sealed class Movement
             return;
 
         host.OnUnitMoving(unit);
+        MoveInParts(unit, @event.Path.ToList(), pushed: false);
+    }
+
+    /// <summary>
+    /// The unit moves along the path in parts (<see cref="Parts"/>), dragging what is tethered to it; the tiles they
+    /// left are reported once the move is over.
+    /// </summary>
+    private void MoveInParts(Unit unit, IReadOnlyList<int> path, bool pushed)
+    {
         var collisions = _collisions();
         var moves = new List<UnitMove>();
         collisions.BeginMove();
         try
         {
-            foreach (var part in Parts(unit, @event.Path.ToList(), collisions))
+            foreach (var part in Parts(unit, path, collisions))
             {
-                moves.Add(_world.RequiredMap.MoveUnit(unit, part, _world.RequiredMapView, Dragged(unit)));
+                moves.Add(_world.RequiredMap.MoveUnit(unit, part, _world.RequiredMapView, Dragged(unit), pushed));
                 if (unit.Lifecycle.IsBeingDestroyed)
                     break;
             }
@@ -131,6 +140,91 @@ public sealed class Movement
 
         UnitMove.ReportLeftTiles(moves, _world.RequiredMap.Grid);
     }
+
+    /// <summary>
+    /// Where a push would take the entity (see <see cref="MultipurposePathfinding.IPathfinding.GetPushPath"/>): a unit
+    /// with what is tethered to it as its follower, an entity tethered to a source within its leash of it, and the
+    /// entities given as moved standing where they were moved to (also its follower or source); none when it stands on
+    /// no tile.
+    /// </summary>
+    public MultipurposePathfinding.PushPath? PlanPush(Entity entity, Vector2Int direction, int length,
+        IReadOnlyCollection<MultipurposePathfinding.MovedEntity>? moved = null)
+    {
+        moved ??= [];
+        var map = _world.RequiredMap;
+        var grid = map.Grid;
+        if (PointOf(entity) is not { } from)
+            return null;
+
+        var follower = entity is Unit unit && FollowerOf(unit) is { } found
+            ? MovedPoint(found.Id) is { } followerPoint ? found with { Point = followerPoint } : found
+            : null;
+        var leash = LeashOf(entity) is var (source, leashLength) && PointOf(source) is { } sourcePoint
+            ? new MultipurposePathfinding.Leash(source.InstanceId, sourcePoint, source.Size.X, leashLength)
+            : null;
+        return map.Pathfinding.GetPushPath(from, direction, length, ConnectorOf(entity), entity.Player.Team,
+            entity.Size.X, entity.InstanceId, follower, leash, moved);
+
+        MultipurposePathfinding.Point? MovedPoint(Guid id)
+            => moved.FirstOrDefault(movedEntity => movedEntity.Id == id) is { } movedEntity
+                ? grid.GetTile(movedEntity.Position, movedEntity.IsOnHighGround)?.Point
+                : null;
+
+        MultipurposePathfinding.Point? PointOf(Entity of) => MovedPoint(of.InstanceId) ?? grid.GetTileOf(of)?.Point;
+    }
+
+    /// <summary>
+    /// The entity is pushed (<see cref="PlanPush"/>), spending nothing, as a move: a unit in parts dragging its follower
+    /// (<see cref="Apply"/>), anything else at once; the doodads it enters act on it, and the tiles it left are
+    /// reported once the push is over. Whether something stopped it (not when it was destroyed on its way).
+    /// </summary>
+    public bool Push(Entity entity, Vector2Int direction, int length)
+    {
+        if (PlanPush(entity, direction, length) is not { } push)
+            return false;
+
+        if (push.Moved)
+        {
+            if (entity is Unit unit)
+                MoveInParts(unit, push.Points.Select(point => point.Id).ToList(), pushed: true);
+            else
+                PushAtOnce(entity, push);
+        }
+
+        return push.Stopped && entity.Lifecycle.IsBeingDestroyed is false;
+    }
+
+    private void PushAtOnce(Entity entity, MultipurposePathfinding.PushPath push)
+    {
+        var grid = _world.RequiredMap.Grid;
+        var tiles = push.Points.Select(grid.GetTile).OfType<Tile>().ToList();
+        var collisions = _collisions();
+        _world.RequiredMap.PushEntity(entity, tiles, _world.RequiredMapView);
+        collisions.BeginMove();
+        try
+        {
+            collisions.Pushed(entity, tiles);
+        }
+        finally
+        {
+            collisions.EndMove();
+        }
+
+        entity.ReportLeftTiles(tiles.Select(tile => grid.GetFootprint(tile, entity.Size)).ToList());
+    }
+
+    /// <summary>
+    /// The source the entity follows by its tether (calculated for the source's pathfinding) and the leash's length;
+    /// none when it isn't tethered so.
+    /// </summary>
+    private static (Entity Source, int Length)? LeashOf(Entity entity) => entity.Behaviours.OfType<Tether>()
+        .Where(tether => tether.Source is not null && tether.Blueprint.CalculatedForSourcePathfinding
+                                                   && tether.IsBeingDestroyed is false)
+        .Select(tether => ((Entity, int)?)(tether.Source!, tether.Blueprint.MaximumLeashRange))
+        .FirstOrDefault();
+
+    private static MultipurposePathfinding.LowHighGroundConnector ConnectorOf(Entity entity) 
+        => entity is Unit unit ? unit.Climbing : MultipurposePathfinding.LowHighGroundConnector.Default;
 
     private (Entity, MultipurposePathfinding.Follower)? Dragged(Unit unit) 
         => TetherTo(unit) is { } tether && tether.AsFollower(_world.RequiredMap.Grid) is { } follower

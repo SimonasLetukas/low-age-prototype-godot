@@ -1,7 +1,7 @@
 # Plan: Big Bad Bull's Unleash the Rage (`AbilityId.BigBadBull.UnleashTheRage`): pushing units
 
-Status: **decided (the user, 2026-12-23: decisions 3, 4, 7, 8 and 9; the others as proposed); step 1 in review, built
-on the Phantom Menace PRs (#171, #172); next is step 2.**
+Status: **decided (the user, 2026-12-23: decisions 3, 4, 7, 8 and 9; the others as proposed); steps 1 (#174) and 2 in
+review, built on the Phantom Menace PRs (#171, #172); next is step 3.**
 
 ## Goal
 
@@ -247,6 +247,23 @@ Considered and not chosen:
    - a unit the damage destroys isn't pushed; a save continued after a shove (`ScenarioBuilder.Continuing`).
    The engine shows the push (the runner's view records it, so nothing throws). *Verify:* pure .NET tests, bot report
    (the push contract runs once the Bull is in play, step 4).
+   *Done:* a `Line` at a point laid from the initiator (`ShapeExtensions.ToPositionsTowards`, `SideTowards`; `Search`'s
+   point targets and `LookAround`); core `Force` (pushes units and what stands for a unit, `Force.CanBePushed`, away
+   from `From` by `DirectionOf`; collision effects once, after the steps taken); `Movement.PlanPush` (the unit's
+   follower, a tethered entity's `Leash`, moved entities for the preview) and `Movement.Push` (a unit by the move in
+   parts, `GameMap.MoveUnit(..., pushed: true)` spending nothing; anything else at once, `GameMap.PushEntity` and
+   `Collisions.Pushed`; tiles left reported after), reached through `IEffectHost.Push`; `IMapView.ShowPushed` (the
+   client slides it like a dragged entity); `EffectChain.DamagedByEffect`, the search's record that a push's collision
+   damage shares. Gameplay test blueprint: the ram (3×3, Shove, acting last) and the brute's Barge. Scenarios H20
+   (every side; the brute's two tiles; a 2×2 hit once and pushed whole), H21 (units behind, mountains, the map's edge;
+   a unit the damage kills isn't pushed), H22 (pushed onto an ember), H23 (the hauler and its cart: both pushed and hurt
+   once, the cart alone moved within its leash or stopped by it, the hauler dragging its cart, both stopped). The
+   "stopped by the leash" and "hurt once" scenarios checked to fail without their rules. `BotChecks`: a follower out of
+   its leash. Moved to step 3: the push contract (the dry run plans each push, so "previewed equals done" covers where
+   each unit ends); the area preview's anchoring for a line laid from its initiator goes with the Bull's preview (step 4).
+   Not covered by a scenario (the pathfinding's `PushTests` cover them): structures, reservations, high ground and gates,
+   diagonal pushes; a save continued after a push (the bot games' save replays cover replaying pushes once the Bull is
+   in play).
 3. **The damage preview of an aimed ability** (core, engine, runner, bot). Design 4. Scenarios (H, next numbers): for
    each case of step 2's ram and the hauler's cart, the preview before the execution equals the damage the execution
    does, actor by actor, lethal included; an existing damaging target ability (the gameplay test blueprint's) the same.

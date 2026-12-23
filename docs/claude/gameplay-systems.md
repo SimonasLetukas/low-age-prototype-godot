@@ -106,7 +106,7 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `CreateEntity` (doodads only), `Damage`, `Destroy`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `Force`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
+| `ApplyBehaviour`, `CreateEntity` (doodads only), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
 
 `CreateEntity` (its summary) puts a doodad where its target is, on its level: by default on the initiator (`Self`), on a
 chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (decided). Its initial behaviours
@@ -119,6 +119,11 @@ who made the doodad, also once they are gone.
 `Teleport` (its summary) moves the chain's unit to the target tile at once, spending no movement, optionally after a
 wait that holds the tile (from a targeted ability it runs when the owner's action ends: Camou's Infiltration holds its
 tile until the end of the action phase).
+
+`Force` (its summary) pushes units, and what stands for a unit (Pyre's cargo), away from where it comes from, as a
+move spending nothing (`Movement.Push`; the pathfinding's `GetPushPath` decides each step); what stopped it gets the
+collision effects, each damage effect hurting each actor once within the search running it. A `Line` searched at a
+tile is laid from the initiator towards it, along the side the tile is beyond (`ShapeExtensions.ToPositionsTowards`).
 
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →

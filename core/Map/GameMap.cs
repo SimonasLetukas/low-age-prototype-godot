@@ -263,8 +263,10 @@ public class GameMap
     /// (<see cref="Unit.Dragging"/>): being dragged isn't a move of the dragged entity's own. The tiles each of them left
     /// are the caller's to report (<see cref="UnitMove.ReportLeftTiles"/>), once the whole move is over.
     /// </summary>
+    /// <param name="pushed">A push (see <see cref="Movement.Push"/>): the unit spends nothing and is shown pushed.
+    /// </param>
     public UnitMove MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view, 
-        (Entity Entity, Follower Follower)? dragged = null)
+        (Entity Entity, Follower Follower)? dragged = null, bool pushed = false)
     {
         var path = pathPointIds
             .Select(id => Pathfinding.GetPointById(id, unit.Climbing, unit.Player.Team, unit.Size.X))
@@ -278,8 +280,18 @@ public class GameMap
         var tiles = path.Select(Grid.GetTile).OfType<Tile>().ToList();
         var stepWeights = path.Zip(path.Skip(1), (from, to) => Pathfinding.GetStepWeight(from, to, unit.Climbing, 
             unit.Player.Team, unit.Size.X, unit.Passage)).ToList();
-        var movementSpent = unit.Move(tiles, stepWeights);
-        view.ShowMove(unit, tiles);
+        float movementSpent;
+        if (pushed)
+        {
+            movementSpent = 0f;
+            unit.MoveAlong(tiles);
+            view.ShowPushed(unit, tiles);
+        }
+        else
+        {
+            movementSpent = unit.Move(tiles, stepWeights);
+            view.ShowMove(unit, tiles);
+        }
 
         view.ShowOccupation(unit, AddOccupation(unit));
 
@@ -320,6 +332,22 @@ public class GameMap
         view.ShowDragged(entity, tiles);
         view.ShowOccupation(entity, AddOccupation(entity));
         return (entity, tiles);
+    }
+
+    /// <summary>
+    /// An entity other than a unit (e.g. a cargo standing for its hauler) pushed along the tiles (one for each step, the
+    /// first where it stands), spending nothing (<see cref="Entity.MoveAlong"/>): it leaves its tiles, moves (an actor
+    /// seeing along its way) and occupies (or covers) its new tiles.
+    /// </summary>
+    public void PushEntity(Entity entity, IReadOnlyList<Tile> tiles, IMapView view)
+    {
+        if (entity is Actor actor)
+            AddVision(actor, tiles.SelectMany(tile => Grid.GetFootprint(tile, entity.Size))
+                .Select(tile => new VisionSource(tile.Position, tile.IsHighGroundTile)), view);
+        view.HideOccupation(entity, RemoveOccupation(entity));
+        entity.MoveAlong(tiles);
+        view.ShowPushed(entity, tiles.ToList());
+        view.ShowOccupation(entity, AddOccupation(entity));
     }
 
     /// <summary>

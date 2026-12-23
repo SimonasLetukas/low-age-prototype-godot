@@ -1253,5 +1253,49 @@ namespace LowAgeTests
         {
             circle.ToPositions(centerPoint, mapSize, actorSize).Should().BeEquivalentTo(expectedPositions);
         }
+
+        //   0123456
+        // 0 _ooo___    a 3x3 entity at (1, 1): each side's line, as wide as it, aimed at any tile beyond the side
+        // 1 oxxxo__
+        // 2 oxxxo__
+        // 3 oxxxo__
+        // 4 _ooo___
+        [Theory]
+        [InlineData(4, 1, 4, 1, 4, 3)]
+        [InlineData(4, 3, 4, 1, 4, 3)]
+        [InlineData(6, 2, 4, 1, 4, 3)]
+        [InlineData(0, 2, 0, 1, 0, 3)]
+        [InlineData(2, 0, 1, 0, 3, 0)]
+        [InlineData(1, 4, 1, 4, 3, 4)]
+        [InlineData(6, 0, 4, 1, 4, 3)]
+        public void ToPositionsTowards_ShouldLayTheLineAlongTheSideThePointIsBeyond(int pointX, int pointY,
+            int fromX, int fromY, int toX, int toY)
+        {
+            var positions = new Line(length: 1, ignoreLength: 0).ToPositionsTowards(new Vector2Int(1, 1),
+                new Vector2Int(3, 3), new Vector2Int(pointX, pointY), new Vector2Int(10, 10));
+
+            positions.Should().BeEquivalentTo(IterateVector2Int.Positions(new Vector2Int(fromX, fromY),
+                new Vector2Int(toX + 1, toY + 1)));
+        }
+
+        [Fact]
+        public void ToPositionsTowards_ShouldTakeTheSideFarthestBeyond_AndTheOneAlongX_WhenEquallyFar()
+        {
+            ShapeExtensions.SideTowards(new Vector2Int(1, 1), new Vector2Int(2, 2), new Vector2Int(5, 0))
+                .Should().Be(IsometricRotation.BottomRight);
+            ShapeExtensions.SideTowards(new Vector2Int(1, 1), new Vector2Int(2, 2), new Vector2Int(3, 5))
+                .Should().Be(IsometricRotation.BottomLeft);
+            ShapeExtensions.SideTowards(new Vector2Int(1, 1), new Vector2Int(2, 2), new Vector2Int(0, 0))
+                .Should().Be(IsometricRotation.TopLeft);
+            ShapeExtensions.SideTowards(new Vector2Int(1, 1), new Vector2Int(2, 2), new Vector2Int(2, 2))
+                .Should().BeNull();
+        }
+
+        [Fact]
+        public void ToPositionsTowards_ShouldIncludeTheEntitysOwnTiles_UnlessIgnored()
+        {
+            new Line(length: 1).ToPositionsTowards(new Vector2Int(1, 1), new Vector2Int(2, 2), new Vector2Int(3, 1),
+                new Vector2Int(10, 10)).Should().Contain(new Vector2Int(1, 1));
+        }
     }
 }

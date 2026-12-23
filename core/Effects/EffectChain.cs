@@ -32,6 +32,12 @@ public class EffectChain : IEffectHistory
     /// </summary>
     public EffectContext Context { get; }
 
+    /// <summary>
+    /// While a search runs its effects on a target through this chain: the actors each of its damage effects has hurt,
+    /// so the effects those effects run (e.g. a push's collision effects) hurt each actor once too; none otherwise.
+    /// </summary>
+    public IDictionary<EffectId, HashSet<Actor>>? DamagedByEffect { get; internal set; }
+
     public EffectChain(EffectContext context, EffectId effectId, IList<ITarget> initialTargets,
         Player initiatorPlayer, Entity? initiatorEntity)
     {
@@ -110,6 +116,7 @@ public class EffectChain : IEffectHistory
                 => new CreateEntity(createEntity, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Damage damage => new Damage(damage, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Destroy destroy => new Destroy(destroy, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.Force force => new Force(force, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Heal heal => new Heal(heal, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.ModifyPlayer modifyPlayer
                 => new ModifyPlayer(modifyPlayer, this, initialTargets, initiatorPlayer, initiatorEntity),

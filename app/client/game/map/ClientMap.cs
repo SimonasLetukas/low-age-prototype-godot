@@ -242,6 +242,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		Entities.MoveEntity(node, _tileMap.GetGlobalPositionsFromTiles(tiles).ToList(), tiles);
 	}
 
+	void IMapView.ShowPushed(Core.Entity entity, IList<Core.Tile> path) => ((IMapView)this).ShowDragged(entity, path);
+
 	void IMapView.ShowTeleport(Core.Unit unit, Core.Tile from, Core.Tile to)
 	{
 		var tiles = new List<Tiles.TileInstance> { from.ToNode(), to.ToNode() };

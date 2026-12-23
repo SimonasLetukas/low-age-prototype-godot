@@ -56,6 +56,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Scout = new("test-scout");
     public static readonly UnitId Hauler = new("test-hauler");
     public static readonly UnitId Ox = new("test-ox");
+    public static readonly UnitId Ram = new("test-ram");
     public static readonly UnitId Drover = new("test-drover");
 
     public static readonly StructureId Core = new("test-core");
@@ -84,6 +85,8 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Pierce = new("test-pierce");
     public static readonly AbilityId Brace = new("test-brace");
     public static readonly AbilityId Quake = new("test-quake");
+    public static readonly AbilityId Shove = new("test-shove");
+    public static readonly AbilityId Barge = new("test-barge");
     public static readonly AbilityId Dread = new("test-dread");
     public static readonly AbilityId Mend = new("test-mend");
     public static readonly AbilityId Hex = new("test-hex");
@@ -170,14 +173,15 @@ public static class GameplayTestBlueprint
         // Ranged unit with targeted damage (flat with a bonus, health-scaled, a special damage type), spills puddles
         TestBlueprints.Unit(Archer.ToString(), health: 6, movement: 3, initiative: 4, vision: 7, rangedAttack: 2,
             rangedDistance: 4, abilities: [InProduction, Strike, Drain, Pierce, Spill]),
-        // Size 2, armoured and shielded; shakes the ground around a tile it targets
+        // Size 2, armoured and shielded; shakes the ground around a tile it targets, and barges into the units along one
+        // of its sides like the ram
         new Data.Unit(Brute, "Brute", "",
         [
             new CombatStat(12, true, StatType.Health), new CombatStat(4, true, StatType.Shields),
             new CombatStat(2, false, StatType.MeleeArmour), new CombatStat(1, false, StatType.RangedArmour),
             new CombatStat(2, true, StatType.Movement), new CombatStat(3, true, StatType.Initiative),
             new CombatStat(4, false, StatType.Vision, minAmount: 1), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
-        ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace, Quake], 2),
+        ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace, Quake, Barge], 2),
         // Its action ends with a blast hurting every unit next to it, its own player's too
         TestBlueprints.Unit(Bomber.ToString(), health: 4, movement: 2, initiative: 3, vision: 4, meleeAttack: 1,
             abilities: [InProduction, Blast]),
@@ -205,6 +209,14 @@ public static class GameplayTestBlueprint
             new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Butt", 1, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [], [InProduction, Yoke, Phase], size: 2),
+        // Size 3; shoves the units along the side of it the targeted tile is on a tile away with its melee damage (more
+        // against the armoured), hurting more those it can't move (like Big Bad Bull's Unleash the Rage); acts last
+        new Data.Unit(Ram, "Ram", "",
+        [
+            new CombatStat(20, true, StatType.Health), new CombatStat(3, true, StatType.Movement),
+            new CombatStat(1, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
+            new AttackStat("Horns", 3, AttackType.Melee, 1, 1, ActorAttribute.Armoured, 2)
+        ], FactionId.Revelators, [], [InProduction, Shove], size: 3),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
@@ -306,6 +318,15 @@ public static class GameplayTestBlueprint
             [new EffectId("test-pierce"), new EffectId("test-bound-apply")]),
         new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", [new EffectId("test-ward-apply")]),
         new Data.Target(Quake, TurnPhase.Action, "Quake", "", new Circle(4), [new EffectId("test-quake-search")]),
+        // The tiles along each side of a 3×3 (the ram's) and of a 2×2 (the brute's), no corners
+        new Data.Target(Shove, TurnPhase.Action, "Shove", "", new Custom([
+            new Area(new Vector2Int(0, -1), new Vector2Int(3, 1)), new Area(new Vector2Int(3, 0), new Vector2Int(1, 3)),
+            new Area(new Vector2Int(0, 3), new Vector2Int(3, 1)), new Area(new Vector2Int(-1, 0), new Vector2Int(1, 3))
+        ]), [new EffectId("test-shove-search")]),
+        new Data.Target(Barge, TurnPhase.Action, "Barge", "", new Custom([
+            new Area(new Vector2Int(0, -1), new Vector2Int(2, 1)), new Area(new Vector2Int(2, 0), new Vector2Int(1, 2)),
+            new Area(new Vector2Int(0, 2), new Vector2Int(2, 1)), new Area(new Vector2Int(-1, 0), new Vector2Int(1, 2))
+        ]), [new EffectId("test-shove-search")]),
         new Data.Instant(Blast, TurnPhase.Action, "Blast", "", [new EffectId("test-blast-search")]),
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
@@ -401,6 +422,14 @@ public static class GameplayTestBlueprint
         new Data.Search(new EffectId("test-blast-search"), new Circle(1, 0), SearchHeight.All, AnyoneButSelf,
             effects: [new EffectId("test-blast-damage")], target: Location.Self),
         new Data.Damage(new EffectId("test-blast-damage"), DamageType.Pure, new Data.Amount(3)),
+        // The units along the user's side facing the targeted tile, low ground only: its melee damage, then pushed a
+        // tile away from it, 2 melee more when something stops them
+        new Data.Search(new EffectId("test-shove-search"), new Line(1, 0), SearchHeight.OnlyLowGround,
+            [new SpecificFlag(FilterFlag.Unit)],
+            effects: [new EffectId("test-shove-damage"), new EffectId("test-shove-force")], target: Location.Point),
+        new Data.Damage(new EffectId("test-shove-damage"), DamageType.OverrideMelee),
+        new Data.Force(new EffectId("test-shove-force"), Location.Origin, 1, [new EffectId("test-shove-crash")]),
+        new Data.Damage(new EffectId("test-shove-crash"), DamageType.Melee, new Data.Amount(2)),
         // An area hurting everything around the targeted tile, doodads too
         new Data.Search(new EffectId("test-quake-search"), new Circle(1), SearchHeight.All, [],
             effects: [new EffectId("test-blast-damage")], target: Location.Point),

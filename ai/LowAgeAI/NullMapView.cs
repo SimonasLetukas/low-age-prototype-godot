@@ -8,6 +8,7 @@ public sealed class NullMapView : IMapView
     public void HideOccupation(Entity entity, IList<Tile> left) { }
     public void ShowMove(Unit unit, IList<Tile> path) { }
     public void ShowDragged(Entity entity, IList<Tile> path) { }
+    public void ShowPushed(Entity entity, IList<Tile> path) { }
     public void ShowTeleport(Unit unit, Tile from, Tile to) { }
     public void ShowReservation(Reservation reservation) { }
     public void HideReservation(Reservation reservation) { }

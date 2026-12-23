@@ -30,7 +30,8 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
 
     /// <summary>
     /// Runs its effects on some of the targets it found; each of its damage effects damages an actor once, also when it
-    /// found the actor and a doodad sharing damage with it.
+    /// found the actor and a doodad sharing damage with it, and so do the damage effects its effects run (a push's
+    /// collision effects, see <see cref="EffectChain.DamagedByEffect"/>).
     /// </summary>
     /// <param name="damagedByEffect">The actors each of its effects damaged already (e.g. earlier on the same move, see
     /// <see cref="Collisions"/>), which it adds to; none by default.</param>
@@ -50,10 +51,18 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
                 if (chain.ValidateLast().IsValid is false)
                     continue;
 
-                if (chain.Last is Damage damage)
-                    damage.Execute(damagedByEffect[effectId]);
-                else
-                    chain.ExecuteLast();
+                chain.DamagedByEffect = damagedByEffect;
+                try
+                {
+                    if (chain.Last is Damage damage)
+                        damage.Execute(damagedByEffect[effectId]);
+                    else
+                        chain.ExecuteLast();
+                }
+                finally
+                {
+                    chain.DamagedByEffect = null;
+                }
             }
         }
 
@@ -66,7 +75,9 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
     /// </summary>
     public (IReadOnlyCollection<Tile> Tiles, IList<Entity> Found) LookAround(Vector2Int centre, Vector2Int size)
     {
-        var targets = GetTargetsAround(centre, size, IsometricRotation.BottomRight);
+        var targets = size.Equals(Vector2Int.One) && LineFromInitiator(centre) is { } line
+            ? GetTargetsAt(line)
+            : GetTargetsAround(centre, size, IsometricRotation.BottomRight);
         return (_searchedTiles ?? [], Filter(targets).OfType<Entity>().ToList());
     }
 
@@ -94,8 +105,20 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
 
     protected override IList<ITarget> GetEntityTargets(Entity initialTarget) => GetTargetsAround(initialTarget).ToList();
 
+    /// <summary>
+    /// Around the tile; a line is laid from the initiator towards the tile (see
+    /// <see cref="ShapeExtensions.ToPositionsTowards"/>), so it runs along the initiator's side facing it.
+    /// </summary>
     protected override IList<ITarget> GetPointTargets(Tile initialTarget)
-        => GetTargetsAround(initialTarget.Position, Vector2Int.One, IsometricRotation.BottomRight).ToList();
+        => (LineFromInitiator(initialTarget.Position) is { } line
+            ? GetTargetsAt(line)
+            : GetTargetsAround(initialTarget.Position, Vector2Int.One, IsometricRotation.BottomRight)).ToList();
+
+    /// <summary>The positions of its line laid from its initiator towards the point; none for other shapes.</summary>
+    private List<Vector2Int>? LineFromInitiator(Vector2Int point)
+        => Blueprint.Shape is Line line && InitiatorEntity is { } initiator
+            ? line.ToPositionsTowards(initiator.PrimaryPosition, initiator.Size, point, Context.MapSize).ToList()
+            : null;
 
     protected override IList<ITarget> GetSourceTargets(Entity sourceEntity) => GetTargetsAround(sourceEntity).ToList();
 
@@ -115,11 +138,14 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
             return Context.Entities.All.ToList();
         }
 
-        var tiles = Context.Tiles;
-        var positions = Blueprint.Shape
+        return GetTargetsAt(Blueprint.Shape
             .ToPositions(centerPoint, Context.MapSize, pointSize, pointRotation)
-            .ToList();
+            .ToList());
+    }
 
+    private IEnumerable<ITarget> GetTargetsAt(List<Vector2Int> positions)
+    {
+        var tiles = Context.Tiles;
         var foundTiles = Blueprint.Height switch
         {
             _ when Blueprint.Height.Equals(SearchHeight.All) => [

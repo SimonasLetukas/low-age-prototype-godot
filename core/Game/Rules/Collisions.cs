@@ -73,6 +73,13 @@ public sealed class Collisions
         return acting;
     }
 
+    /// <summary>
+    /// An entity other than a unit was pushed over these tiles (a unit's push is a move of the unit): it entered the
+    /// doodads it came onto or passed over.
+    /// </summary>
+    public void Pushed(Entity entity, IReadOnlyList<Tile> passed) => CollideAll(afterAction: false, [new Move(entity,
+        passed.SelectMany(tile => _world.RequiredMap.Grid.GetFootprint(tile, entity.Size)).Distinct().ToList())]);
+
     /// <summary>A move: an entity that moved, over these tiles.</summary>
     private readonly record struct Move(Entity Entity, IReadOnlyList<Tile> Passed);
 

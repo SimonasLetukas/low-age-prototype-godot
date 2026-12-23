@@ -777,4 +777,359 @@ public class AbilityScenarios
             peer.Game.Entities.GetById(cart.InstanceId).Should().BeNull("the cart goes with its hauler");
         }
     }
+
+    #region Pushes (Force)
+
+    /// <summary>The ram (faction A) in the top left corner, three of faction B's fighters along its right side.</summary>
+    private const string RamOnTheLeft = """
+        0001....
+        0001....
+        0001....
+        ........
+        ........
+        """;
+
+    /// <summary>The ram (faction A) in a corner, three of faction B's fighters along one of its sides.</summary>
+    public static TheoryData<string, int, int, int, int, int, int> RamSides => new()
+    {
+        { "0001....\n0001....\n0001....\n........\n........", 0, 0, 3, 0, 1, 0 },
+        { "....1000\n....1000\n....1000\n........\n........", 5, 0, 4, 2, -1, 0 },
+        { "........\n........\n111.....\n000.....\n000.....\n000.....", 0, 3, 1, 2, 0, -1 },
+        { "000.....\n000.....\n000.....\n111.....\n........\n........", 0, 0, 2, 3, 0, 1 }
+    };
+
+    [Theory]
+    [MemberData(nameof(RamSides))]
+    public void H20_TheRam_ShouldShoveEveryUnitAlongTheSideItAimsAt_ATileAway_WithItsMeleeDamage_OnEveryPeer(
+        string map, int ramX, int ramY, int aimX, int aimY, int directionX, int directionY)
+    {
+        var session = Scenario([Ram], [Fighter, Fighter, Fighter]).WithMap(map).Start();
+        var peerA = session.Peer(A);
+        var ram = Play.EntityOf<Unit>(peerA, A, Ram);
+        ram.PrimaryPosition.Should().Be(new Vector2Int(ramX, ramY));
+        var before = FightersOf(peerA, B).ToDictionary(fighter => fighter.InstanceId, fighter => fighter.PrimaryPosition);
+        var direction = new Vector2Int(directionX, directionY);
+        Play.UntilInAction(session, ram);
+
+        UseAt(session, ram, Shove, new Vector2Int(aimX, aimY));
+
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Unit>(peer, A, Ram).PrimaryPosition.Should().Be(new Vector2Int(ramX, ramY));
+            foreach (var fighter in FightersOf(peer, B))
+            {
+                fighter.PrimaryPosition.Should().Be(before[fighter.InstanceId] + direction, "pushed a tile away");
+                fighter.Stats.Health!.CurrentAmount.Should().Be(10 - 3, "the ram's 3 melee, once");
+                fighter.Movement.CurrentAmount.Should().Be(fighter.Movement.MaxAmount, "a push spends nothing");
+            }
+        }
+    }
+
+    [Fact]
+    public void H20_TheBrutesSide_ShouldBeTwoTiles_AsWideAsTheBrute()
+    {
+        var session = Scenario([Brute], [Fighter, Fighter]).WithMap("""
+            001....
+            001....
+            .......
+            .......
+            """).Start();
+        var peerA = session.Peer(A);
+        var brute = Play.EntityOf<Unit>(peerA, A, Brute);
+        var before = FightersOf(peerA, B).Select(fighter => fighter.PrimaryPosition).ToList();
+        before.Should().BeEquivalentTo([new Vector2Int(2, 0), new Vector2Int(2, 1)]);
+        Play.UntilInAction(session, brute);
+
+        UseAt(session, brute, Barge, new Vector2Int(2, 1));
+
+        foreach (var peer in session.Peers)
+        {
+            FightersOf(peer, B).Select(fighter => fighter.PrimaryPosition).Should()
+                .BeEquivalentTo([new Vector2Int(3, 0), new Vector2Int(3, 1)]);
+            FightersOf(peer, B).Should().AllSatisfy(fighter => fighter.Stats.Health!.CurrentAmount.Should().Be(10 - 4));
+        }
+    }
+
+    [Fact]
+    public void H20_ALargerUnitOnTheSide_ShouldBeHitOnceAndPushedWhole()
+    {
+        var session = Scenario([Ram], [Brute]).WithMap("""
+            00011.......
+            00011.......
+            000.........
+            ............
+            """).Start();
+        var peerA = session.Peer(A);
+        var ram = Play.EntityOf<Unit>(peerA, A, Ram);
+        var target = Play.EntityOf<Unit>(peerA, B, Brute);
+        target.PrimaryPosition.Should().Be(new Vector2Int(3, 0), "its 2×2 covers two tiles of the ram's side");
+        Play.UntilInAction(session, ram);
+
+        UseAt(session, ram, Shove, new Vector2Int(3, 2));
+
+        foreach (var peer in session.Peers)
+        {
+            var hit = Play.EntityOf<Unit>(peer, B, Brute);
+            hit.PrimaryPosition.Should().Be(new Vector2Int(4, 0));
+            hit.Stats.Shields!.CurrentAmount.Should().Be(4 - 3, "3 melee and 2 against the armoured, less its 2 armour, once");
+            hit.Stats.Health!.CurrentAmount.Should().Be(12);
+        }
+    }
+
+    [Fact]
+    public void H21_AUnitThatCantBePushed_ShouldStayAndTakeMoreDamage_TheBlockerUntouched()
+    {
+        var session = Scenario([Ram], [Fighter, Fighter, Fighter, Fighter, Fighter]).WithMap("""
+            00011
+            00011
+            0001.
+            """).Start();
+        var peerA = session.Peer(A);
+        var ram = Play.EntityOf<Unit>(peerA, A, Ram);
+        FightersOf(peerA, B).Select(fighter => fighter.PrimaryPosition).Should().BeEquivalentTo([new Vector2Int(3, 0),
+            new Vector2Int(4, 0), new Vector2Int(4, 1), new Vector2Int(3, 2), new Vector2Int(4, 2)]);
+        Play.UntilInAction(session, ram);
+
+        UseAt(session, ram, Shove, new Vector2Int(3, 1));
+
+        foreach (var peer in session.Peers)
+        {
+            var fighters = FightersOf(peer, B).ToDictionary(fighter => fighter.PrimaryPosition);
+            fighters.Should().HaveCount(5, "nobody moved: each one on the side has a unit behind it");
+            Health(fighters[new Vector2Int(3, 0)]).Should().Be(10 - 3 - 2, "blocked by a unit: 2 melee more");
+            Health(fighters[new Vector2Int(3, 2)]).Should().Be(10 - 3 - 2);
+            Health(fighters[new Vector2Int(4, 0)]).Should().Be(10, "what stopped it is untouched");
+            Health(fighters[new Vector2Int(4, 2)]).Should().Be(10);
+            Health(fighters[new Vector2Int(4, 1)]).Should().Be(10, "not on the side");
+        }
+    }
+
+    [Theory]
+    [InlineData("0001^\n0001.\n0001^", 1)]
+    [InlineData("0001\n0001\n0001", 0)]
+    public void H21_MountainsAndTheMapsEdge_ShouldStopAPush(string map, int pushed)
+    {
+        var session = Scenario([Ram], [Fighter, Fighter, Fighter]).WithMap(map).Start();
+        var peerA = session.Peer(A);
+        var ram = Play.EntityOf<Unit>(peerA, A, Ram);
+        Play.UntilInAction(session, ram);
+
+        UseAt(session, ram, Shove, new Vector2Int(3, 1));
+
+        foreach (var peer in session.Peers)
+        {
+            var fighters = FightersOf(peer, B).ToList();
+            fighters.Count(fighter => fighter.PrimaryPosition.X == 4).Should().Be(pushed);
+            fighters.Where(fighter => fighter.PrimaryPosition.X == 3)
+                .Should().AllSatisfy(fighter => Health(fighter).Should().Be(10 - 3 - 2));
+        }
+    }
+
+    [Fact]
+    public void H21_AUnitTheDamageDestroys_ShouldNotBePushed()
+    {
+        var session = Scenario([Ram], [Fighter, Fighter, Fighter]).WithMap(RamOnTheLeft).Start();
+        var peerA = session.Peer(A);
+        var ram = Play.EntityOf<Unit>(peerA, A, Ram);
+        Play.UntilInAction(session, ram);
+        var doomed = FightersOf(peerA, B).Single(fighter => fighter.PrimaryPosition.Equals(new Vector2Int(3, 1)));
+        foreach (var peer in session.Peers)
+            ((Unit)peer.Game.Entities.GetById(doomed.InstanceId)!).Stats.Health!.Apply(Change.SetCurrent, 2);
+
+        UseAt(session, ram, Shove, new Vector2Int(3, 1));
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(doomed.InstanceId).Should().BeNull("3 melee killed it");
+            FightersOf(peer, B).Select(fighter => fighter.PrimaryPosition).Should()
+                .BeEquivalentTo([new Vector2Int(4, 0), new Vector2Int(4, 2)]);
+        }
+    }
+
+    [Fact]
+    public void H22_AUnitPushedOntoAnEmber_ShouldBeHurtByIt()
+    {
+        var session = Scenario([Fighter, Fighter, Fighter, Hauler], [Ram]).WithMap("""
+            1110....
+            1110....
+            1110....
+            ...0....
+            ........
+            """).Start();
+        var peerA = session.Peer(A);
+        Play.EntityOf<Unit>(peerA, A, Hauler).PrimaryPosition.Should().Be(new Vector2Int(3, 2));
+        Steps(session, (4, 1), (5, 0), (6, 0));
+        EmberPositions(peerA).Should().Contain(new Vector2Int(4, 1), "the cart moved off it");
+
+        ShoveByTheRam(session, new Vector2Int(3, 1));
+
+        foreach (var peer in session.Peers)
+        {
+            var fighters = FightersOf(peer, A).ToDictionary(fighter => fighter.PrimaryPosition);
+            Health(fighters[new Vector2Int(4, 1)]).Should().Be(10 - 3 - 2, "the ram's 3 melee, then the ember's 2");
+            Health(fighters[new Vector2Int(4, 0)]).Should().Be(10 - 3);
+        }
+    }
+
+    /// <summary>Faction B's ram in the corner, faction A's hauler and its cart starting at the ram's corner.</summary>
+    private const string HaulerAtTheRam = """
+        111.....
+        111.....
+        111.....
+        ...0....
+        ........
+        ........
+        """;
+
+    [Fact]
+    public void H23_TheHaulerAndItsCartOnTheSide_ShouldBothBePushed_TheHaulerHurtOnce()
+    {
+        var session = Scenario([Hauler], [Ram]).WithMap(HaulerAtTheRam).Start();
+        var hauler = Steps(session, (3, 2), (3, 1));
+        CartPosition(session).Should().Be(new Vector2Int(3, 2));
+
+        ShoveByTheRam(session, new Vector2Int(3, 0));
+
+        foreach (var peer in session.Peers)
+        {
+            var pushed = Play.EntityOf<Unit>(peer, A, Hauler);
+            pushed.PrimaryPosition.Should().Be(new Vector2Int(4, 1));
+            CartOf(peer).PrimaryPosition.Should().Be(new Vector2Int(4, 2), "pushed like a unit, within its leash");
+            Health(pushed).Should().Be(8 - 4 - EmbersEntered(hauler),
+                "3 melee and 2 against the armoured, less 1 armour, once though both were hit");
+            EmberPositions(peer).Should().Contain(new Vector2Int(3, 2), "the cart left a flame where it was pushed off");
+        }
+    }
+
+    [Fact]
+    public void H23_TheCartAlone_ShouldBePushedWithinItsLeash_TheHaulerHurt()
+    {
+        var session = Scenario([Hauler], [Ram]).WithMap(HaulerAtTheRam).Start();
+        Steps(session, (3, 2), (3, 1), (4, 1));
+        CartPosition(session).Should().Be(new Vector2Int(3, 2));
+        var before = Health(Play.EntityOf<Unit>(session.Peer(A), A, Hauler));
+
+        ShoveByTheRam(session, new Vector2Int(3, 1));
+
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Unit>(peer, A, Hauler).PrimaryPosition.Should().Be(new Vector2Int(4, 1));
+            CartOf(peer).PrimaryPosition.Should().Be(new Vector2Int(4, 2));
+            Health(Play.EntityOf<Unit>(peer, A, Hauler)).Should().Be(before - 4, "the cart shares its damage");
+        }
+    }
+
+    [Fact]
+    public void H23_TheCartAlone_ShouldBeStoppedByItsLeash_TheHaulerTakingTheExtraDamageOnce()
+    {
+        var session = Scenario([Hauler], [Ram]).WithMap(HaulerAtTheRam).Start();
+        var hauler = Steps(session, (3, 2), (3, 1), (4, 2), (4, 3));
+        Play.EndTurnOf(session, hauler);
+        Steps(session, (3, 3), (2, 3));
+        CartPosition(session).Should().Be(new Vector2Int(3, 2));
+        var before = Health(Play.EntityOf<Unit>(session.Peer(A), A, Hauler));
+
+        ShoveByTheRam(session, new Vector2Int(3, 2));
+
+        foreach (var peer in session.Peers)
+        {
+            CartOf(peer).PrimaryPosition.Should().Be(new Vector2Int(3, 2), "a tile on, it would be out of its leash");
+            Health(Play.EntityOf<Unit>(peer, A, Hauler)).Should().Be(before - 4 - 1, "2 melee more, less 1 armour");
+        }
+    }
+
+    [Fact]
+    public void H23_TheHaulerPushed_ShouldDragItsCart_OnceOutOfItsLeash()
+    {
+        var session = Scenario([Hauler], [Ram]).WithMap(HaulerAtTheRam).Start();
+        var hauler = Steps(session, (3, 2), (3, 1), (4, 2), (4, 3));
+        Play.EndTurnOf(session, hauler);
+        Steps(session, (3, 3), (2, 3));
+
+        ShoveByTheRam(session, new Vector2Int(2, 3));
+
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Unit>(peer, A, Hauler).PrimaryPosition.Should().Be(new Vector2Int(2, 4));
+            CartOf(peer).PrimaryPosition.Should().Be(new Vector2Int(2, 3), "it followed onto the tile the hauler left");
+            EmberPositions(peer).Should().Contain(new Vector2Int(3, 2));
+        }
+    }
+
+    [Fact]
+    public void H23_TheHaulerAndItsCartBothStopped_ShouldTakeTheExtraDamageOnce()
+    {
+        var session = Scenario([Hauler], [Ram]).WithMap("""
+            111.....
+            111.^...
+            111.^...
+            ...0....
+            ........
+            ........
+            """).Start();
+        var hauler = Steps(session, (3, 2), (3, 1));
+
+        ShoveByTheRam(session, new Vector2Int(3, 0));
+
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Unit>(peer, A, Hauler).PrimaryPosition.Should().Be(new Vector2Int(3, 1), "a mountain behind");
+            CartOf(peer).PrimaryPosition.Should().Be(new Vector2Int(3, 2), "a mountain behind too");
+            Health(Play.EntityOf<Unit>(peer, A, Hauler)).Should().Be(8 - 4 - 1 - EmbersEntered(hauler));
+        }
+    }
+
+    /// <summary>The hauler (faction A) steps from tile to tile, in its action; it returns the hauler.</summary>
+    private static Unit Steps(Session session, params (int X, int Y)[] tiles)
+    {
+        var peer = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peer, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        foreach (var (x, y) in tiles)
+        {
+            var targets = peer.Game.Movement.GetMoveTargets(hauler);
+            var to = targets.SingleOrDefault(point => point.Position.Equals(new Vector2Int(x, y)));
+            to.Should().NotBeNull($"the hauler at {hauler.PrimaryPosition} (movement {hauler.Movement.CurrentAmount}) " +
+                                  $"can step to ({x}, {y}); it can reach {string.Join(" ", targets.Select(point => point.Position))}");
+            peer.LocalPlayer.RequestMove(hauler, to!).IsValid.Should().BeTrue($"the hauler can step to ({x}, {y})");
+            session.Run();
+        }
+
+        return hauler;
+    }
+
+    /// <summary>Embers the hauler walked into so far (none in these scenarios: it moves ahead of its cart).</summary>
+    private static int EmbersEntered(Unit hauler) => 0;
+
+    private static void ShoveByTheRam(Session session, Vector2Int at)
+    {
+        var ram = Play.EntityOf<Unit>(session.Peer(B), B, Ram);
+        Play.UntilInAction(session, ram);
+        UseAt(session, ram, Shove, at);
+    }
+
+    /// <summary>The user aims the ability at the tile and ends its action (the ability executes then).</summary>
+    private static void UseAt(Session session, Unit user, AbilityId ability, Vector2Int at)
+    {
+        var peer = session.Peer(user.Player);
+        peer.LocalPlayer.UseTarget((Target)user.GetAbility(ability)!, peer.Game.Map!.Grid.GetHighestTile(at)!, null)
+            .Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, user);
+    }
+
+    private static IEnumerable<Unit> FightersOf(Peer peer, Player player) => peer.Game.Entities.All.OfType<Unit>()
+        .Where(unit => unit.Player.Equals(player) && unit.Blueprint.Id.Equals(Fighter));
+
+    private static int Health(Unit unit) => (int)unit.Stats.Health!.CurrentAmount;
+
+    private static Doodad CartOf(Peer peer) => peer.Game.Entities.All.OfType<Doodad>()
+        .Single(doodad => doodad.Blueprint.Id.Equals(Cart));
+
+    private static Vector2Int CartPosition(Session session) => CartOf(session.Peer(A)).PrimaryPosition;
+
+    private static List<Vector2Int> EmberPositions(Peer peer) => peer.Game.Entities.All.OfType<Doodad>()
+        .Where(doodad => doodad.Blueprint.Id.Equals(Ember)).Select(doodad => doodad.PrimaryPosition).ToList();
+
+    #endregion
 }

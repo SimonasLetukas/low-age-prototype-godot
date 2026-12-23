@@ -70,7 +70,7 @@ public class Game : IGameSession
                 Entities = Entities,
                 Tiles = Map!.Grid,
                 MapSize = MapSize,
-                Host = new EffectHost(Content, Random, () => Map!, () => MapView!, CreateEntity)
+                Host = new EffectHost(Content, Random, () => Map!, () => MapView!, CreateEntity, () => Movement)
             };
             Defeat.Listen(_effects);
             return _effects;
