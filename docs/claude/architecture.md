@@ -34,14 +34,11 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction; `IsAi`: an AI seat, whose Id no peer has, see `AiSeats`) |
 | `GameMetrics` | Writes the rows the core `Metrics` publishes (the local player's stats per turn) as CSV; `ClientGame` calls `TrackGame`/`StopTracking` with its context |
 
-`GameContext` (`app/shared/game/context/`) holds one game's services: `IGameSession` (the core `Game`, whose
-`Perspective` is the local player), `ITurnQueries` (`Map`), `IEntityQueries` (`Entities`), `IMapQueries` (`ClientMap`),
-`IResourceService` and `IResearchService` (core), the turn flow and the entity registry. `GameNode` creates the core
-`Game` and the context in `_EnterTree` (before children are readied); client-only services throw on the server. It is
-passed explicitly: `ClientGame` → `ClientMap.Initialize(event, context)` → `Entities` → `UnitNode/StructureNode.
-InstantiateAsChild(..., context)` → `EntityNode.Context`; abilities and behaviours use their owner's, effect chains
-carry it, core objects attached to the game get its `GameNotifications`. UI nodes use `this.GetGameContext()`; content
-definitions come from `ContentData`.
+`GameContext` (CLAUDE.md, rule 5; `IMapQueries` is `ClientMap`, `IEntityQueries` `Entities`) is created with the core
+`Game` by `GameNode` in `_EnterTree` (before children are readied; client-only services throw on the server) and passed
+down: `ClientGame` → `ClientMap.Initialize` → `Entities` → the entity nodes' `InstantiateAsChild` → `EntityNode.Context`;
+abilities and behaviours use their owner's, effect chains carry it, core objects attached to the game get its
+`GameNotifications`.
 
 ## Lockstep game events (the core multiplayer model)
 
@@ -82,29 +79,17 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   player only (the owner requests the execution, every peer executes the focus): see the abilities diagram.
 - **Ids of entities an effect creates** come from the `SharedRandom` (`NextGuid`), so every peer draws the same one.
   Draw only while effects execute (every peer does), never while they are validated (only the activating peer does).
-- Saves: the core `Save` (game id, map, players, list of serialized events, `GameVersion`, `DataHash`; `Save.Of(game,
-  ...)`, `ToJson`/`FromJson`) is due at the start of every planning phase (`Game.SaveDue`, not while loading), and
-  `ClientGame.SaveGame()` writes it to `user://saves/<GameId>.save`. Loading = replaying the events.
-  Consequence: **changing an event's schema breaks old saves** — bump `Save.CurrentGameVersion` when doing so. Content
-  changes (`data.json`, tracked by `DataHash` = `Blueprint.ComputeHash`) can make replays diverge without errors. The
-  lobby marks a loaded save whose version or hash differs from the current one. Replay pauses after `MapCreatedEvent` until `Game.Initialized` is true
-  (client: map/pathfinding/entities finished initializing over several frames; server: immediately), because later
-  events rely on lookups such as `GameContext.Entities.GetEntityById`. `ClientGame.SavingEnabled` (default true) is
-  switched off by tools that replay saves.
-
-Event classes live in the core: `core/Events/XxxEvent.cs` (namespace `LowAgeCore`), implementing `IGameEvent`.
-
-### Event serialization
-
-`GameEventSerializer` (core) = Newtonsoft `TypeNameHandling.Auto` + `GameEventTypeBinder`:
-- **Allowlist** — only `IGameEvent` and `IAbilityFocus` implementations from the core and the game assembly (the
-  focuses are core types, e.g. `BuildFocus`) plus `AllowedFrameworkTypes` (`System.Int32[]`). Events come
-  from other peers over the network; unrestricted type names would let a peer instantiate arbitrary .NET types on the
-  server or other clients. Anything else fails with "not an allowed game event type".
-- **Stable names** — written as the type name without namespace/assembly (`"$type":"UnitMovedAlongPathEvent"`), read by
-  name ignoring the assembly, so saves from before the binder (`"Name, LowAge"`, ≤ v0.6.3) still load and types can move
-  between projects/namespaces. Renamed types need an entry in `GameEventSerializer.LegacyNames` (e.g. the focuses
-  that were nested in their ability nodes until v0.6.4: `BuildNode+Focus` → `BuildFocus`).
+- Saves: the core `Save` (game id, map, players, the serialized events, `GameVersion`, `DataHash`) is due at the start
+  of every planning phase (`Game.SaveDue`, not while loading); `ClientGame.SaveGame()` writes it to
+  `user://saves/<GameId>.save`. Loading = replaying the events, so an event's shape is part of the save format (rule
+  4); content changes (`DataHash` = `Blueprint.ComputeHash`) can make replays diverge without errors, and the lobby
+  marks a save whose version or hash differs. Replay pauses after `MapCreatedEvent` until `Game.Initialized` (the
+  client's map, pathfinding and entities initialize over several frames). Tools replaying saves switch off
+  `ClientGame.SavingEnabled`.
+- Event classes live in `core/Events` (`/add-game-event`). `GameEventSerializer` writes them with an **allowlist**
+  (`GameEventTypeBinder`: only `IGameEvent` and `IAbilityFocus` types plus `AllowedFrameworkTypes`, since events come
+  from other peers and arbitrary type names would let a peer instantiate any .NET type) and **stable names** (the type
+  name alone, read ignoring the assembly; a renamed type needs an entry in `GameEventSerializer.LegacyNames`).
 
 ## Turn and phase flow (`core/Turns`)
 
@@ -160,37 +145,32 @@ resources, selection, turn panel, info text). UI talks to the map via C# events 
 through the core domain events (UI looks them up with `GetGameContext()`) and `ClientState`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
 
 What the map draws beside the entities: `MapPreviews` (ability previews, data-pipeline.md "Previews") and `MapArrows`
-(arrows to targets and reservations), both driven by `ClientMap` from the same selection and core state; an entity whose
-look is a patch draws it with `EntityPatch` (its transitions included), in a `CanvasGroup` so that, hovered or
-selected, it is outlined around its own shape like a sprite (`PatchOutline.gdshader`). Hovering prefers actors: the
-top actor (or occupying doodad drawn as a sprite, like Pyre's cargo) by its sprite, else the tile's last occupant,
-else the tile's last doodad (none while aiming an attack or an ability); the views' list of what is on a tile
-(`Tiles.TileInstance.GetEntities`) has its doodads, then its occupants. An entity standing for an actor when aimed at
-(`Core.Entity.AimedAt`, `Entities.StandsFor`) stays the hovered entity (so an attack on it is in range where it is),
-outlined with the actor; clicking it selects the actor, outlined with what stands for it. A doodad drawn as a sprite
-is a unit-like view (`DoodadNode.IsSprite`: sorted with the units, raised to its tile's height, its drag animated
-step by step with what drags it; `Entities.EntityMoving` lasts until every moving view finished). One that doesn't
-occupy space lies on the ground like a patch (Pyre's flames, `EntityRenderer.LieOnGround`): a static renderer, so
-whoever stands on its tile is drawn above it, on low ground below an entity standing over its tile (a structure around
-it), and outlined only while hovered or selected; on high ground it is drawn above what provides it, like a unit. The
-reach shown when hovering a tile and the hovering panel take an entity standing for an actor as that actor (Pyre for
-its cargo); the panel names first the one whose stats it shows. The previews are
-updated before `ClientMap`
-checks its pause, since the map stays paused while a client waits for the other peers.
+(arrows to targets and reservations), both driven by `ClientMap` from the same selection and core state; the previews
+are updated before `ClientMap` checks its pause, since the map stays paused while a client waits for the other peers.
 
-### Looks made in the Godot editor (considered, not built)
+How entities are drawn and pointed at:
+- **Looks** (`EntityNode.Show`): a sprite (`EntityRenderer`: sorted with the others, raised to its tile's height, any
+  entity, a doodad too) or a patch (`EntityPatch`, in a `CanvasGroup` so that, hovered or selected, it is outlined
+  around its own shape, `PatchOutline.gdshader`). A doodad that doesn't occupy space lies on the ground
+  (`EntityRenderer.LieOnGround`): drawn below whoever stands over its tile (a structure around it too), above what
+  provides its high ground, outlined only while highlighted. Moves are animated step by step, a dragged entity in step
+  with what drags it, a move made in parts as one; `Entities.EntityMoving` lasts until every moving view finished, a
+  view destroyed on its move goes once it is shown there, and one appearing where moving views have yet to pass
+  appears once they left its tiles (`Entities.AdjustGlobalPosition`).
+- **Hovering** prefers actors: the top actor (or occupying doodad drawn as a sprite) by its sprite, else the tile's
+  last occupant, else the tile's last doodad (none while aiming an attack or an ability); the views' list of what is on
+  a tile (`Tiles.TileInstance.GetEntities`) has its doodads, then its occupants.
+- **Standing for an actor** (`Core.Entity.AimedAt`, `Entities.StandsFor`): such an entity stays the hovered one (an
+  attack on it is in range where it is), outlined with its actor; clicking it selects the actor; the reach shown and
+  the hovering panel take it as the actor (the panel names first the one whose stats it shows).
 
-A look animated in the editor (bones, particles, several sprites) would be one more kind of look, a scene by path:
-`{ "$type": "Scene", "scene": "res://assets/visuals/goo/Goo.tscn", "icon": "res://…/goo.png" }`.
-- The engine instantiates it (`CachedResources.Instantiate`) in place of the sprite, the patch or a mark's overlay, and
-  drives it by names: its `AnimationPlayer` has animations named after the moments (`appear`, `idle`, `resize`,
-  `disappear`; later `move`, `attack`, `hit`, `die`), missing ones skipped. The transition rules carry over: finishing
-  at once is seeking to the end, nothing plays while a save loads, a disappearing scene is detached and freed after.
-- A scene must say what a sprite gives for free: its bounds (health bars, sorting, the cursor tests the sprite's
-  pixels), what the outline and tint apply to, and an image for the buttons showing the entity.
-- What keeps it possible: typed looks, moments that belong to the look apart from how they are shown, one engine
-  factory from a look to its node (`EntityNode.Show`), and `EntityRenderer` staying the only class touching an entity's
-  `Sprite2D`. Scene paths only ever come from the game's own `visual.json`, never from a player or a save.
+Considered, not built: looks made in the Godot editor (bones, particles, several sprites), one more kind of look, a
+scene by path in `visual.json` (never from a player or a save), instantiated in place of a sprite, patch or overlay
+and driven by `AnimationPlayer` animations named after the moments (`appear`, `idle`, `resize`, `disappear`; later
+`move`, `attack`, `hit`, `die`), with the transition rules carried over. It would have to give what a sprite gives for
+free (bounds for health bars, sorting and the cursor, what outline and tint apply to, a button image). Kept possible
+by typed looks, one factory from a look to its node (`EntityNode.Show`) and `EntityRenderer` being the only class
+touching an entity's `Sprite2D`.
 
 The host's client also plays the AI seats (`ClientGame.HostAiSeats`): see "AI player" below.
 
@@ -205,73 +185,58 @@ at each of its other positions. A point is passable for size s when that s×s fo
 nearby and its heights connect smoothly (`GetAvailablePoints`, `FindPath`); a unit can stand on it when every entity on
 the footprint lets it stop there (`CanStandOn`: e.g. it passes through allies but can't stop on them). So a larger
 unit may stand partly on an ascendable high ground, from the high ground or from the low ground: an ascendable step
-connects to both, so such a unit interacts with the entities on both levels (the user, 2026-12-15 and 2026-12-16).
+connects to both, so such a unit interacts with the entities on both levels (decided).
 What an entity reaches (melee targets, `Unit.GetAttackTargetTiles`) is `GetPointsInReach`: from each point of its
 footprint along the connections between neighbouring points, going on only through points its team can pass (a
 reached point may hold an enemy or a structure). So melee needs a path to its target, also for a distance over 1:
 nothing from high ground without a path down (and nothing up there from below), both levels from an ascendable step,
-nothing past a structure or an enemy (the user, 2026-12-16; a closed ascendable connects only its allies). Ranged
-attacks ignore paths.
+nothing past a structure or an enemy (decided; a closed ascendable connects only its allies). Ranged attacks ignore
+paths.
 
-Followers: an entity may drag a `Follower` (an id, its point, size, team, leash and whether it occupies space). For each
-step of its source the follower stays while within its leash of the source's footprint, otherwise it takes one step
-towards the point the source left: onto the neighbouring position within its leash closest to it (1×1 on a leash of 1:
-the point left; on a leash of 2 it trails two behind; on 0 it moves onto the source), whatever connects the points: up
-or down high ground, also when cut off (the user, 2026-12-22 and 2026-12-23). Where the follower ends depends on the
-whole path, so `GetAvailablePoints` and `FindPath` given a follower search pairs (the source's point, the follower's
-point) at the source's own costs (`Dijkstra.GetStepsFrom`, the costs `Recalculate` adds up): a point is offered when
-some path within range leaves the follower where it can end. A follower that occupies space ends only where it can
-stand (`CanStandOn` for its team and size, ignoring both, as both leave where they stood) and keeps the source off
-where it ends and where it stood before the move; one that doesn't ends anywhere but on impassable terrain or where
-nobody passes (a structure's footprint): units there don't keep it off. The source passes an allied follower, not
-another team's (the user, 2026-12-23). `FindPath` returns the cheapest
-such path, not necessarily the shortest. `GetFollowerPoints` gives the follower's point along a path, the one place the
-follow is computed. In the core a unit's follower is what is tethered to it (`Movement.FollowerOf`, see
-gameplay-systems.md, `Tether`): its moves, reach and path (`Movement.FindPath`, also the path the client shows) take it,
-and `GameMap.MoveUnit` drags it. An occupying doodad (`OccupiesSpace`) is a pathfinding entity like a 1×1 unit.
+Followers (decided): a moving entity may drag a `Follower` (`Follower`'s summary has its rules). For each step of its
+source it stays while within its leash of the source's footprint, otherwise it takes one step towards the point the
+source left, onto the neighbouring position within its leash closest to it, whatever connects them (up or down high
+ground, also when cut off). Where it ends depends on the whole path, so `GetAvailablePoints` and `FindPath` given a
+follower search pairs (the source's point, the follower's point) at the source's own costs (`Dijkstra.GetStepsFrom`):
+a point is offered when some path within range leaves the follower where it may end, and `FindPath` returns the
+cheapest such path, not necessarily the shortest; `GetFollowerPoints` is the one place the follow is computed along a
+path. In the core a unit's follower is what is tethered to it (`Movement.FollowerOf`, gameplay-systems.md `Tether`):
+its moves, reach and path (`Movement.FindPath`, also the path the client shows) take it, and `GameMap.MoveUnit` drags
+it. An occupying doodad (`OccupiesSpace`) is a pathfinding entity like a unit.
 
-Passages: a mover may pass more than its team does (a `Passage`, e.g. `ThroughUnits`). Each entity's pass rule is given
-the mover's passage and decides (`PathfindingEntity.CanBeMovedThroughAt(point, team, passage)`; an entity made with a
-rule that ignores it lets such a mover through only as its team), and an entity never blocks a mover for having one.
-There are no graphs per passage (decided 2026-12-23: they would double the graphs' memory, and a shared "neutral" team
-couldn't judge team-dependent rules such as closing gates): a mover with a passage is searched on its team's graphs with
-steps of its own (`MoverSteps`). A point its team's graph has passable is passable for it; one the graph has impassable
-is decided again for the passage by the same decision the graphs are built with (`EntityBlocksPoint`, over the entities
-whose occupation reaches the point), and a diagonal step next to a point decided otherwise is decided again by the
-graphs' corner rule (`Graph.GetDiagonalConnectionWeight`); steps cost what the graph would charge with the points'
-terrain as the mover sees it. `GetAvailablePoints` (a `PointSearch`, or the follower search with these steps),
-`FindPath`, `GetStepWeight` and `GetPointsInReach` take the passage; standing (`CanStandOn`) doesn't depend on it.
+Passages: a mover may pass more than its team does (a `Passage`, e.g. `Units`). Each entity's pass rule is given the
+mover's passage and decides (`PathfindingEntity.CanBeMovedThroughAt(point, team, passage)`; a rule without it lets such a
+mover through only as its team), and no entity blocks a mover for having one. There are no graphs per passage (decided:
+they would double the graphs' memory, and a shared "neutral" team couldn't judge team-dependent rules such as closing
+gates): a mover with a passage is searched on its team's graphs with steps of its own (`MoverSteps`). A point the graph
+has impassable is decided again for it by the decision the graphs are built with (`EntityBlocksPoint`), a diagonal next
+to a point decided otherwise by the corner rule (`Graph.GetDiagonalConnectionWeight`), and a step costs what the graph
+would charge with the points' terrain as the mover sees it. `GetAvailablePoints`, `FindPath`, `GetStepWeight` and
+`GetPointsInReach` take the passage; standing doesn't depend on it.
 
-Climbing: the graphs are also per `LowHighGroundConnector` (`Configuration.SupportedConnectors`, every up × down
-combination in the content: `MovementRules.ClimbingConnectors`; an extra cost for climbing straight up to high ground
-and one for climbing down, `int.MaxValue` = not allowed; `Default` allows neither). In every connector's graphs a high
-ground point is connected to the low ground points next to it with one weight per direction: the step's cost plus the
-connector's extra, × √2 diagonally, infinite where not allowed (an ascendable's last step, `Point.ConnectedToLowGround`,
-connects normally). Queries take the connector (the unit's `Unit.Climbing`, from its buffs' `ClimbingModification`s;
-`GetStepWeight` gives a step's weight, which the core charges as movement times the terrain entered,
-`MovementRules.CostOf`); `IsConnectionTraversable` and reach skip infinite connections, reach only in the direction it
-goes.
-Climbing is generic by design (up and/or down, each unit its own costs), but a larger footprint can't cover both levels
-of a climb, so only size 1 climbs for now. Open until the content has a larger climber (the user, 2026-12-17): (a)
-**jumps**: connect a footprint fully on the low ground to one fully on the high ground (what the skipped scenarios in
-`PathfindingPipelineTests` expect; the core would then move along a step longer than a tile: its cost, animation and
-vision), or (b) **straddling**: let a footprint cover both levels where the connector allows the climb (the climb cost
-charged once, when its corner point changes level; a unit could stop half way up). A siege tower that lets units onto a
-wall is closer to a moving ascendable: a separate design when it comes. Each connector adds a full set of graphs (on a
-100×100 map, sizes up to 3, two teams: ~100 MB and ~0.3 s of initialization each).
+Climbing: the graphs are also per `LowHighGroundConnector` (every up × down climbing cost in the content,
+`MovementRules.ClimbingConnectors`; `Default` allows neither): a high ground point connects to the low ground points
+next to it at the step's cost plus the connector's extra (infinite where not allowed). Queries take the unit's
+connector (`Unit.Climbing`, from its buffs' `ClimbingModification`s); a step's weight (`GetStepWeight`) is charged as
+movement times the terrain entered (`MovementRules.CostOf`). Each connector adds a full set of graphs (on a 100×100
+map, sizes up to 3, two teams: ~100 MB and ~0.3 s of initialization each). Only size 1 climbs: a larger footprint
+can't cover both levels of a climb. Open until the content has a larger climber (decided): **jumps** (a footprint fully
+on the low ground connects to one fully on the high ground, as the skipped scenarios in `PathfindingPipelineTests`
+expect) or **straddling** (a footprint covers both levels where its connector allows the climb). A siege tower letting
+units onto a wall is a moving ascendable: a design of its own.
 
-Open question (2026-12-16): whether a unit as a whole is on high ground (`Unit.IsOnHighGround`: its high ground buff,
-fall damage, sprite height, validators such as "low ground only") is decided by its primary point today, which suits
-2×2 units but not larger ones. Proposed: by its footprint, e.g. at least half of its tiles on high ground; what it
-reaches and where it stands already go by each tile of its footprint.
+Open question: an entity is on high ground (`Entity.IsOnHighGround`: the high ground buff, fall damage, sprite height,
+"low ground only" validators) by its primary point, which suits 2×2 units but not larger ones; proposed: by its
+footprint (e.g. at least half its tiles). What it reaches and where it stands already go by each tile.
 
 The core wraps it: `GameMap` (`core/Map`) feeds it the entities (`AddOccupation` / `RemoveOccupation`, high ground and
 ascendables from `HighGroundProvider` behaviours) and puts its points onto the `TileGrid` tiles; `TileGrid` keeps each
-tile's occupants (`GetOccupiedTiles`: a unit occupies its footprint's tiles, any other entity the low ground ones);
+tile's occupants (`GetOccupiedTiles`: a unit occupies its footprint's tiles, any other entity those of its level) and
+doodads (what a doodad that doesn't occupy space covers);
 `Movement` (`core/Game/Rules`) asks it for the reachable points (`GetAvailableMoves`) and keeps those the unit can stand
-on (`CanStandOn`, the pathfinding's). When a high ground's provider is destroyed (`Destruction`), the units on it drop
-to the low ground with fall damage, and a larger unit on the low ground standing partly on it just occupies the low
-tile there.
+on (`CanStandOn`, the pathfinding's). When a high ground's provider is destroyed (`Destruction`), the units and doodads on
+it drop to the low ground with fall damage, and a larger unit on the low ground standing partly on it just occupies the
+low tile there.
 
 Reservations (`GameMap.Reserve` / `Release`, core `Reservation`): tiles held for an entity coming there (a tile and a
 size, on its level; `Tile.Reservation`). They count as occupied for `TargetIsUnoccupied`, and the pathfinding gets
@@ -281,37 +246,27 @@ everyone otherwise). They are rules state, made and released while events apply,
 to the tile and, while the cursor is on a reserved tile, hovers the reservation's hover target, both only while the
 local player sees the entity or the tile (`MapArrows`, the hovering in `ClientMap`).
 
-**For any change or bug about movement, occupation, unit size or high ground, look at the pathfinding first**: fix it
-there, with a test in `MultipurposePathfindingTests` (`PathfindingPipelineTests`), and only then see what the core
-still needs. Its complex scenarios are drawn in a Google Sheet (link in `PathfindingPipelineTests`, legend in the
-file and in the sheet's Legend tab): Claude can read it (shared by link; values through
-`.../export?format=csv&gid=0`, colours only in the browser) but doesn't edit it (no Sheets connector; the drawings
-rely on fill colours); for a new or changed scenario, draw its grids in the test (legend symbols) and give the user a
-CSV block in the sheet's layout to paste and colour.
+The pathfinding's complex scenarios (rule 8) are drawn in the user's Google Sheet (link and legend in
+`PathfindingPipelineTests`): readable by link (values through `.../export?format=csv&gid=0`, colours only in the
+browser), never edited (the drawings rely on fill colours); for a new or changed scenario, draw its grids in the test
+with the legend's symbols and give the user a CSV block in the sheet's layout to paste and colour.
 
 ## AI player (`ai/LowAgeAI`)
 
 An AI seat is a player the computer plays. As the core's design expects ("Perspectives" in "Layering" below), it is a core `Game` from its seat's perspective (it sees only what a human in the seat would)
 plus a controller that gives commands like a human client: its commands are ordinary events, so saves and replays need
-nothing special. Decided with the user (2026-12-15): AI seats run on the host's client; the first opponent is the
+nothing special. Decided: AI seats run on the host's client; the first opponent is the
 random bot (a stronger AI is a later plan: a strategy layer, difficulty levels measured by bot games); saves remember
 AI seats and a human can take one over; setups are one human against AIs or mixed games, not AI-only games.
 
-- **The AI project** (pure .NET, on the core only): `RandomBot` decides random legal commands through its game's
-  `LocalPlayer`, every decision a probability in `BotWeights`, written as sequences of steps (`IAiDecisions`: any other
-  decision maker can take its place). `AiController` takes one step per tick, only once its game applied every event
-  it requested, and reacts to its game's turn flow: it plans once per planning phase and acts once per action of its
-  player's actors; a decision ends with the phase or action it was made for. `AiPlayer` is a seat: its own `Game`
-  (with a `NullGameHost`/`NullMapView`) and its controller, fed events (`Receive`, `Load` for a save) and ticked with
-  the time that passed. In the action phase it waits at least `ActionStepDelay` between its steps and before acting
-  when one of its actors comes into action, so humans can follow it; in the planning phase it never waits, and one tick
-  takes up to `PlanningStepsPerTick` steps while they request nothing to wait for. `AiSeatHost` holds a session's AI
-  seats: each gets its own copy of every event its host receives, as it travelled (no seat shares an object with
-  another game), and their requests go out through one event.
-- **The host** is the player who starts the game (`Client.StartGame` sends its peer id with the session's options:
-  `Client.HostId`, `IsHost`). Its `ClientGame` creates the `AiSeatHost`, gives it every event it receives, sends the
-  seats' requests to the server like its own and ticks it every frame with the frame's time and the host's "AI Speed"
-  setting (`Config.AiSpeed`, `AiActionStepDelay`); continuing a save, the seats load its events first.
+- **The AI project** (pure .NET, on the core only; the classes' summaries have the details): `RandomBot` decides random
+  legal commands through its game's `LocalPlayer`, every decision a probability in `BotWeights`, as sequences of steps
+  (`IAiDecisions`: any other decision maker can take its place); `AiController` takes its steps as its game's turn flow
+  calls for them; `AiPlayer` is a seat (its own `Game` without views, and its controller); `AiSeatHost` holds a
+  session's seats.
+- **The host** is the player who starts the game (`Client.StartGame` sends its peer id: `Client.HostId`, `IsHost`). Its
+  `ClientGame` creates the `AiSeatHost`, gives it every event it receives, sends the seats' requests like its own and
+  ticks it every frame at the host's "AI Speed" setting (`Config.AiSpeed`); continuing a save, the seats load it first.
 - **The server** treats an AI seat like any player (it waits for its phase ends and acknowledgements), except that it
   doesn't wait for it to load; it ends the game when the host leaves while AI seats remain, when only AI seats remain
   or when fewer than 2 players remain (`AiSeats.GameEndsWhenPlayerLeft`).
@@ -335,7 +290,7 @@ Open points:
 All game rules and state are plain .NET in `core/`
 (`LowAgeCore`, no Godot reference), Godot nodes are views and adapters, so the engine (or a 3D client) can be swapped and
 games run headlessly (`runner/`, `ai/`). A rule still found in a node moves to the core (CLAUDE.md, definition of done,
-step 5), behaviour-preserving: the runner scenarios and bot games pass and the Godot smoke test stays clean. Each
+step 6), behaviour-preserving: the runner scenarios and bot games pass and the Godot smoke test stays clean. Each
 behaviour change a move causes is decided on its own (fixed, or accepted and explained in the PR), never by updating
 expectations wholesale.
 
@@ -376,11 +331,9 @@ data (blueprints, IDs) ◄── core (state + rules + domain events) ◄── 
 **Conventions for `core/`:** one namespace per project (`LowAgeCore`, `LowAgeData`; `LowAgeData.Collections` stays
 separate), file-scoped, folders for organisation only. The game and test projects import both with the aliases `Core`
 and `Data`; the core project imports `LowAgeData` as `Data`. Core types never depend on nodes (give them what they
-need through parameters or interfaces), and rule constants live in core (`MovementRules.SearchIncrement`). A class
-configured by a data blueprint implements `IClassFromBlueprint<TBlueprint>` (the blueprint as its first constructor
-parameter, read-only `Blueprint`, only runtime state on top; nodes: `INodeFromBlueprint`), and takes the blueprint's
-name: `Data X → core X → Godot XNode` (`EndsAt` → `EndsAt` → `EndsAtNode`; an `XNode` only where X has view work of its
-own, see "View nodes"). Not blueprint-configured on purpose:
+need through parameters or interfaces), and rule constants live in core (`MovementRules.SearchIncrement`). Blueprint
+classes (CLAUDE.md, code conventions) take only runtime state on top of their blueprint. Not blueprint-configured on
+purpose:
 `ActorStats`, `StructureFootprint`, `ActionEconomy`, `EntityLifecycle`, the turn flow, and services that read the whole
 content as a database (`ResourceLedger`, `ResearchState`). Same-name types: in core files the plain name is the core
 type (`Data.X` is the blueprint); in game and test files both namespaces are imported, so write `Data.X`/`Core.X` or
@@ -398,8 +351,3 @@ data-pipeline.md), which the core doesn't reference, so no rule can read it; the
 level) and the engine looks up how they are drawn (the level's height). Possible later: an architecture test enforcing
 the rule. Creating an `EntityNode` initializes its renderer and needs `Players.Current`, so test entity rules through
 their core objects.
-
-**Player identity:** `StableId` identifies a player in the game domain (rules, state, events, saves, hashed
-collections; `Player` equality is based on it, and it only changes in the lobby); the peer `Id` is a network
-connection, used only for transport and session concerns (menu, lobby, RPC targeting, connections, the local player).
-The core never depends on peer ids.

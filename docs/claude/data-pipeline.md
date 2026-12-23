@@ -70,14 +70,12 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   `Scale`, `RadialReveal`), a length in animation steps (one step: a unit moving one tile at the animation speed
   setting) and an easing. A sprite names one for when it appears and disappears, a `Fade` (to and from its opacity).
   Transitions never hold the game, finish at once when the next change comes, don't play while a save loads, and a
-  disappearing patch or sprite plays on after its entity is gone. An entity appearing on a tile that entities shown
-  moving have yet to leave appears once the last of them leaves it (`Entities.AdjustGlobalPosition`), so a trail
-  (Pyre's flames) shows behind what leaves it.
+  disappearing patch or sprite plays on after its entity is gone.
 - `RealVisualsTests` checks all of this against the real content, and that `visual.json` was regenerated.
 - **Not built yet** (each a kind or field when content needs it): `Scale` and `RadialReveal` for sprites, combining
-  several marks on one entity, a patch layer below the fog, more preview layers (a line from the caster to the target, a look
-  for a refused tile), sprite-sheet animations per state, looks shown by Godot scenes (architecture.md, "Looks made in
-  the Godot editor"), visuals of effects (projectiles, impacts) and sounds.
+  several marks on one entity, a patch layer below the fog, more preview layers (a line from the caster to the target,
+  a look for a refused tile), sprite-sheet animations per state, looks shown by Godot scenes (architecture.md, "Client
+  composition"), visuals of effects (projectiles, impacts) and sounds.
 
 ### Previews
 
