@@ -12,6 +12,8 @@ using Research = LowAgeCore.Research;
 using Structure = LowAgeCore.Structure;
 using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
+using Doodad = LowAgeCore.Doodad;
+using Tether = LowAgeCore.Tether;
 
 /// <summary>
 /// Scenario section F (testing.md, "Scenario sections and names") (movement, map, vision and high ground), on the gameplay test
@@ -490,6 +492,174 @@ public class MovementAndVisionScenarios
         Positions(peerA.Game.Movement.GetReach(fighter)).Count.Should().BeGreaterThan(
             Positions(peerA.Game.Movement.GetMoveTargets(fighter)).Count, "the reach is the full movement's");
     }
+
+    private const string HaulerMap = """
+        ..........
+        .0........
+        ..........
+        ..........
+        ..........
+        ........1.
+        """;
+
+    [Fact]
+    public void F12_AHauler_ShouldBeBornWithItsCartOnItsTile_TiedToIt_TheSameOnEveryPeer()
+    {
+        var session = Scenario([Hauler]).WithMap(HaulerMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        var cart = CartOf(peerA, A);
+
+        cart.PrimaryPosition.Should().Be(hauler.PrimaryPosition, "its passive creates it on the hauler's tile");
+        foreach (var peer in session.Peers)
+        {
+            var seen = CartOf(peer, A);
+            seen.InstanceId.Should().Be(cart.InstanceId, "every peer creates it with the same id");
+            seen.Behaviours.OfType<Tether>().Single().Source.Should().Be(Play.EntityOf<Unit>(peer, A, Hauler),
+                "the chain carries on through the cart: the hauler, who started it, is the tether's source");
+            var tile = peer.Game.Map!.Grid.GetTile(seen.PrimaryPosition, false)!;
+            tile.GetOccupants().Should().Contain(seen, "it occupies space");
+            tile.GetDoodads().Should().NotContain(seen, "it is no ground cover");
+        }
+    }
+
+    [Fact]
+    public void F13_TheCart_ShouldFollowByItsLeash_ATileBehindOnAStraightLine_AndStayWhileTheHaulerCirclesIt()
+    {
+        var session = Scenario([Hauler]).WithMap(HaulerMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        var start = hauler.PrimaryPosition;
+
+        Move(session, hauler, start + new Vector2Int(2, 0)).IsValid.Should().BeTrue();
+        foreach (var peer in session.Peers)
+            CartOf(peer, A).PrimaryPosition.Should().Be(start + new Vector2Int(1, 0), "a tile behind");
+
+        Move(session, hauler, start + new Vector2Int(1, 1)).IsValid.Should().BeTrue("a second move in the action");
+        foreach (var peer in session.Peers)
+            CartOf(peer, A).PrimaryPosition.Should().Be(start + new Vector2Int(1, 0), "still within its leash");
+    }
+
+    [Fact]
+    public void F13_TheHauler_ShouldPassItsCart_ButNeverStopOnIt()
+    {
+        var session = Scenario([Hauler]).WithMap(HaulerMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        var start = hauler.PrimaryPosition;
+        Move(session, hauler, start + new Vector2Int(0, 1)).IsValid.Should().BeTrue();
+        var cart = CartOf(peerA, A);
+        cart.PrimaryPosition.Should().Be(start, "within its leash, it stayed where it was created");
+
+        peerA.Game.Movement.GetMoveTargets(hauler).Should().NotContain(point => point.Position.Equals(start),
+            "nobody stops on the cart, the hauler neither");
+        peerA.LocalPlayer.RequestMove(hauler, AnyPoint(peerA, hauler, start)).IsValid.Should().BeFalse();
+
+        Move(session, hauler, start + new Vector2Int(0, -1)).IsValid.Should().BeTrue("it passes its cart");
+        var path = session.Log.OfType<LowAgeCore.UnitMovedAlongPathEvent>().Last().Path.ToList();
+        path.Should().Contain(AnyPoint(peerA, hauler, start).Id, "straight through the cart");
+        foreach (var peer in session.Peers)
+            CartOf(peer, A).PrimaryPosition.Should().Be(start, "the hauler stayed within its leash");
+    }
+
+    [Fact]
+    public void F14_TheCart_ShouldLetAlliesPass_BlockEnemies_AndLetNobodyStopOnIt()
+    {
+        var session = Scenario([Hauler]).WithMap(HaulerMap).Start();
+        var peerA = session.Peer(A);
+        var cartPoint = AnyPoint(peerA, Play.EntityOf<Unit>(peerA, A, Hauler), CartOf(peerA, A).PrimaryPosition);
+        var pathfinding = peerA.Game.Map!.Pathfinding;
+
+        foreach (var team in new[] { A.Team, B.Team })
+        {
+            pathfinding.GetPointById(cartPoint.Id, LowHighGroundConnector.Default, team, 1).IsImpassable.Should()
+                .Be(team != A.Team, "allies pass it, enemies don't");
+            pathfinding.CanStandOn(cartPoint, LowHighGroundConnector.Default, team, 1).Should()
+                .BeFalse("nobody stops on it");
+        }
+    }
+
+    [Fact]
+    public void F15_TheCart_ShouldFollowUpThePathOntoTheHighGround_AndDropWhenTheHighGroundGoes()
+    {
+        var session = Scenario([Tower, Hauler, Fighter]).WithMap("""
+            .........
+            .000.....
+            .000.....
+            .000.111.
+            .....111.
+            .....111.
+            .........
+            """).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        var tower = Play.EntityOf<Structure>(peerA, A, Tower);
+        var towerTiles = tower.OccupyingPositions.ToHashSet();
+
+        for (var turn = 0; turn < 6 && CartOf(peerA, A).IsOnHighGround is false; turn++)
+        {
+            Play.UntilInAction(session, hauler);
+            var cart = CartOf(peerA, A);
+            var targets = peerA.Game.Movement.GetMoveTargets(hauler);
+            var target = targets.Where(point => point.IsHighGround && towerTiles.Contains(point.Position))
+                             .MaxBy(point => Distance(point.Position, cart.PrimaryPosition))
+                         ?? targets.MinBy(point => Distance(point.Position, tower.PrimaryPosition))!;
+            peerA.LocalPlayer.RequestMove(hauler, target).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, hauler);
+        }
+
+        foreach (var peer in session.Peers)
+        {
+            var cart = CartOf(peer, A);
+            cart.IsOnHighGround.Should().BeTrue("it followed the hauler up the path");
+            peer.Game.Map!.Grid.GetTile(cart.PrimaryPosition, true)!.GetOccupants().Should().Contain(cart);
+        }
+
+        var peerB = session.Peer(B);
+        var smite = (Target)Play.Own(peerB, Fighter).GetAbility(Smite)!;
+        Play.PlayActionPhase(session);
+        peerB.LocalPlayer.UseTarget(smite, null, peerB.Game.Entities.GetById(tower.InstanceId)).Message
+            .Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(tower.InstanceId).Should().BeNull();
+            var cart = CartOf(peer, A);
+            cart.IsOnHighGround.Should().BeFalse("it dropped with the high ground");
+            peer.Game.Map!.Grid.GetTile(cart.PrimaryPosition, false)!.GetOccupants().Should().Contain(cart);
+        }
+    }
+
+    [Fact]
+    public void F16_AGameWithACart_ShouldContinueFromItsSave_TheCartStillFollowing()
+    {
+        var session = Scenario([Hauler]).WithMap(HaulerMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        var start = hauler.PrimaryPosition;
+        Move(session, hauler, start + new Vector2Int(2, 0)).IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, hauler);
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+
+        var continued = Scenario([Hauler]).WithMap(HaulerMap).Continuing(save).Start();
+        var peer = continued.Peer(A);
+        var continuedHauler = Play.EntityOf<Unit>(peer, A, Hauler);
+        CartOf(peer, A).PrimaryPosition.Should().Be(start + new Vector2Int(1, 0), "where it was dragged to");
+        CartOf(peer, A).Behaviours.OfType<Tether>().Single().Source.Should().Be(continuedHauler);
+
+        Play.UntilInAction(continued, continuedHauler);
+        Move(continued, continuedHauler, start + new Vector2Int(4, 0)).IsValid.Should().BeTrue();
+        foreach (var each in continued.Peers)
+            CartOf(each, A).PrimaryPosition.Should().Be(start + new Vector2Int(3, 0), "it still follows");
+    }
+
+    private static Doodad CartOf(Peer peer, Player owner) => peer.Game.Entities.All.OfType<Doodad>()
+        .Single(doodad => doodad.Blueprint.Id.Equals(Cart) && doodad.Player.Equals(owner));
 
     private static LowAgeCore.ValidationResult Move(Session session, Unit unit, Vector2Int to)
     {

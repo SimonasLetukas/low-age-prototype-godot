@@ -78,18 +78,21 @@ public class TileGrid
 
     public IList<Tile?> GetHighestTiles(IList<Vector2Int> at) => at.Select(GetHighestTile).ToList();
 
+    /// <summary>The tile the entity's primary position is on, on its level.</summary>
+    public Tile? GetTileOf(Entity entity) => GetTile(entity.PrimaryPosition, entity.IsOnHighGround);
+
     /// <summary>
     /// The tiles an entity occupies. A unit: the tile of its primary position (on high ground if it is), and the
     /// highest tile at each of its other positions, like its footprint in the pathfinding (so a larger unit on the low
-    /// ground may stand partly on an ascendable high ground). Any other entity: the low ground ones (a doodad covers
-    /// them, without occupying them).
+    /// ground may stand partly on an ascendable high ground). Any other entity: those of its level (a structure's on
+    /// the ground; a doodad's on its level, which it covers without occupying them unless it occupies space).
     /// </summary>
     /// <param name="entity">The entity.</param>
     /// <param name="highGroundLeavingAt">Positions whose high ground is about to leave (it doesn't count).</param>
     public IList<Tile> GetOccupiedTiles(Entity entity, ICollection<Vector2Int>? highGroundLeavingAt = null)
     {
         if (entity is not Unit unit)
-            return GetTiles(entity.OccupyingPositions, false).OfType<Tile>().ToList();
+            return GetTiles(entity.OccupyingPositions, entity.IsOnHighGround).OfType<Tile>().ToList();
 
         return unit.OccupyingPositions
             .Select(position => position.Equals(unit.PrimaryPosition)
@@ -149,7 +152,7 @@ public class TileGrid
     public IList<Tile> UpdateDoodad(Doodad doodad, Area previous)
     {
         var covered = GetOccupiedTiles(doodad);
-        var left = GetTiles(previous.ToList(), false).OfType<Tile>()
+        var left = GetTiles(previous.ToList(), doodad.IsOnHighGround).OfType<Tile>()
             .Where(tile => covered.Contains(tile) is false).ToList();
         foreach (var tile in left)
             tile.RemoveDoodad(doodad);

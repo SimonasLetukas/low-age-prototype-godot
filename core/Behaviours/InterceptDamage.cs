@@ -63,7 +63,7 @@ public class InterceptDamage : Behaviour, IClassFromBlueprint<Data.InterceptDama
 
         // The chain is only needed when an amount multiplies an actor's vitals.
         var (adjustedDamage, adjustedDamageType) = GetDamageDealtInstead(damage, damageType,
-            location => History!.StatsAt(from, owner)(location));
+            location => Applied!.StatsAt(from, owner)(location));
 
         if (ConsumeInterception() && isSimulation is false)
             End(true);

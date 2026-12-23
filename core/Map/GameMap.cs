@@ -92,14 +92,15 @@ public class GameMap
     }
 
     /// <summary>
-    /// The entity occupies its tiles, and pathfinding routes around (or over) it. A doodad only covers its tiles.
+    /// The entity occupies its tiles, and pathfinding routes around (or over) it. A doodad that doesn't occupy space
+    /// only covers its tiles.
     /// </summary>
     /// <param name="entity">The entity.</param>
     /// <param name="highGroundLeavingAt">Positions whose high ground is about to leave (it doesn't count).</param>
     /// <returns>The tiles it newly occupies.</returns>
     public IList<Tile> AddOccupation(Entity entity, ICollection<Vector2Int>? highGroundLeavingAt = null)
     {
-        if (entity is Doodad doodad)
+        if (entity is Doodad { OccupiesSpace: false } doodad)
             return Grid.AddDoodad(doodad);
 
         Pathfinding.ClearCache();
@@ -110,7 +111,7 @@ public class GameMap
                 _seenStructures.Add((player, structure));
 
         var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.PrimaryPosition, entity.Size,
-            entity.Player.Team, entity is Unit { IsOnHighGround: true }, entity.CanBeMovedThroughAt,
+            entity.Player.Team, entity.IsOnHighGround, entity.CanBeMovedThroughAt,
             entity.AllowsConnectionBetweenPoints, entity.CanBeMovedOnAt);
         Pathfinding.AddOrUpdateEntity(pathfindingEntity);
         Pathfinding.UpdateAround(entity.InstanceId);
@@ -124,7 +125,7 @@ public class GameMap
     /// <returns>The tiles it occupied.</returns>
     public IList<Tile> RemoveOccupation(Entity entity)
     {
-        if (entity is Doodad doodad)
+        if (entity is Doodad { OccupiesSpace: false } doodad)
             return Grid.RemoveDoodad(doodad);
 
         var tiles = Grid.RemoveOccupation(entity);
@@ -255,9 +256,12 @@ public class GameMap
 
     /// <summary>
     /// Moves a unit along a path of pathfinding points (as its owner chose them): it sees along the path, leaves its
-    /// tiles, moves (<see cref="Unit.Move"/>), occupies its new tiles and is reported as moved.
+    /// tiles, moves (<see cref="Unit.Move"/>) and occupies its new tiles; what it drags along, if anything, follows it
+    /// (<see cref="IPathfinding.GetFollowerPoints"/>; only doodads are dragged so far). Then the unit is reported as
+    /// moved, and the dragged doodad after it.
     /// </summary>
-    public float MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view)
+    public float MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view, 
+        (Entity Entity, Follower Follower)? dragged = null)
     {
         var path = pathPointIds
             .Select(id => Pathfinding.GetPointById(id, unit.Climbing, unit.Player.Team, unit.Size.X))
@@ -276,8 +280,36 @@ public class GameMap
 
         view.ShowOccupation(unit, AddOccupation(unit));
 
+        var draggedAlong = dragged is ({ } entity, { } follower) ? Drag(entity, follower, path, unit, view) : null;
+
         unit.CompleteMove(movementSpent, passed);
+        if (draggedAlong is var (doodad, tilesDraggedOver))
+            doodad.CompleteMove(tilesDraggedOver);
         return movementSpent;
+    }
+
+    /// <summary>
+    /// The doodad follows the unit's path by the follow: it leaves its tiles, moves along its points and occupies (or
+    /// covers) its new tiles; nothing when it stays where it is or isn't a doodad.
+    /// </summary>
+    private (Doodad Doodad, IReadOnlyList<Tile> Tiles)? Drag(Entity entity, Follower follower, IList<Point> path, 
+        Unit unit, IMapView view)
+    {
+        if (entity is not Doodad doodad)
+            return null;
+
+        var tiles = Pathfinding.GetFollowerPoints(path, unit.Size.X, follower, unit.Climbing)
+            .Select(Grid.GetTile)
+            .OfType<Tile>()
+            .ToList();
+        if (tiles.Count < 2 || tiles.All(tile => tile.Equals(tiles[0])))
+            return null;
+
+        view.HideOccupation(doodad, RemoveOccupation(doodad));
+        doodad.MoveAlong(tiles);
+        view.ShowDragged(doodad, tiles);
+        view.ShowOccupation(doodad, AddOccupation(doodad));
+        return (doodad, tiles);
     }
 
     /// <summary>

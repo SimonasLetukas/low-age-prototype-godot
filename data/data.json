@@ -8234,7 +8234,7 @@
       "entityToCreate": "structure-fusion-core",
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
-      "target": "Location.Point",
+      "target": "Location.Self",
       "validators": []
     },
     {
@@ -8316,7 +8316,7 @@
       "entityToCreate": "structure-celestium-core",
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
-      "target": "Location.Point",
+      "target": "Location.Self",
       "validators": []
     },
     {
@@ -9771,7 +9771,7 @@
         "behaviour-pyre-cargo-wall-of-flames-buff"
       ],
       "behaviourOwner": null,
-      "target": "Location.Point",
+      "target": "Location.Self",
       "validators": []
     },
     {
@@ -10201,7 +10201,7 @@
       "entityToCreate": "unit-surfer",
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
-      "target": "Location.Point",
+      "target": "Location.Self",
       "validators": []
     },
     {
@@ -10282,7 +10282,7 @@
       "entityToCreate": "unit-horrior",
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
-      "target": "Location.Point",
+      "target": "Location.Self",
       "validators": []
     },
     {
@@ -11205,7 +11205,7 @@
         "behaviour-radar-radio-location-feature-buff"
       ],
       "behaviourOwner": "Location.Origin",
-      "target": "Location.Point",
+      "target": "Location.Entity",
       "validators": []
     },
     {
@@ -11315,7 +11315,7 @@
         "behaviour-vessel-fortify-destroy-buff"
       ],
       "behaviourOwner": null,
-      "target": "Location.Point",
+      "target": "Location.Self",
       "validators": []
     },
     {

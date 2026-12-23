@@ -29,7 +29,7 @@ public class EffectChainTests
             => Log.Add($"behaviours {string.Join(",", behaviours)} on {target.CreationToken} origin {history.OriginEntityOrNull?.CreationToken}");
 
         public LowAgeCore.Doodad CreateDoodad(Data.Doodad blueprint, Player player, Vector2Int centre,
-            EffectChain createdBy)
+            bool isOnHighGround, EffectChain createdBy)
         {
             Log.Add($"doodad {blueprint.Id} at {centre}");
             return new LowAgeCore.Doodad(blueprint, player, Guid.NewGuid());
@@ -183,5 +183,23 @@ public class EffectChainTests
         second.StatsAt(source, target)(Location.Entity).Should().BeSameAs(target.Stats);
         second.StatsAt(source, target)(Location.Self).Should().BeSameAs(source.Stats);
         second.StatsAt(source, target)(Location.Origin).Should().BeSameAs(origin.Stats);
+    }
+
+    [Fact]
+    public void AppliedChain_ShouldSeeWhoAppliedIt_AsItsSource()
+    {
+        var origin = Place(CoreTestData.Uee, 0, 0);
+        var source = Place(CoreTestData.Uee, 1, 0);
+        var target = Place(CoreTestData.Revelators, 2, 0);
+        var first = new EffectChain(_context, Mend, [], CoreTestData.Uee, origin);
+        var second = new EffectChain(first, Hit, [target], CoreTestData.Uee, source);
+
+        var appliedByFirst = new AppliedEffectChain(first);
+        var appliedBySecond = new AppliedEffectChain(second);
+
+        appliedByFirst.SourceEntityOrNull.Should().Be(origin, "the first effect's initiator applied it");
+        appliedBySecond.SourceEntityOrNull.Should().Be(source);
+        appliedBySecond.OriginEntityOrNull.Should().Be(origin);
+        appliedBySecond.StatsAt(null, target)(Location.Source).Should().BeSameAs(source.Stats);
     }
 }

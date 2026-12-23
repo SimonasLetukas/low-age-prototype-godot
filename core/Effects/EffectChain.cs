@@ -76,14 +76,20 @@ public class EffectChain : IEffectHistory
     /// Stats of the actor an amount multiplier's target location refers to in this chain (null when it is no actor):
     /// self is the initiator (or the latest effect's), source and origin fall back to the initiator.
     /// </summary>
-    public Func<Location, ActorStats?> StatsAt(Entity? initiatorEntity, Entity? targetEntity) => target =>
-        GetEntity(target, initiatorEntity, targetEntity) is Actor actor ? actor.Stats : null;
+    /// <param name="source">The source, when seen from elsewhere than the latest effect (see
+    /// <see cref="AppliedEffectChain"/>); by default the chain's own.</param>
+    public Func<Location, ActorStats?> StatsAt(Entity? initiatorEntity, Entity? targetEntity, 
+        Entity? source = null) => target =>
+        GetEntity(target, initiatorEntity, targetEntity, source ?? SourceEntityOrNull) is Actor actor 
+            ? actor.Stats 
+            : null;
 
-    private Entity? GetEntity(Location target, Entity? initiatorEntity, Entity? targetEntity) => target switch
+    private Entity? GetEntity(Location target, Entity? initiatorEntity, Entity? targetEntity, Entity? source) 
+        => target switch
     {
         _ when target.Equals(Location.Self) => initiatorEntity ?? Last.InitiatorEntity,
         _ when target.Equals(Location.Entity) => targetEntity,
-        _ when target.Equals(Location.Source) => SourceEntityOrNull ?? initiatorEntity,
+        _ when target.Equals(Location.Source) => source ?? initiatorEntity,
         _ when target.Equals(Location.Origin) => OriginEntityOrNull ?? initiatorEntity,
         _ => targetEntity
     };

@@ -3,15 +3,23 @@ using LowAgeCommon;
 namespace LowAgeCore;
 
 /// <summary>
-/// Scenery an effect created on the map (e.g. a puddle). It covers low ground tiles without occupying them
-/// (<see cref="Tile.GetDoodads"/>), so it blocks no moving, standing, placing or targeting. No actor: it has no stats,
-/// doesn't act and can't be targeted by attacks or abilities. What it does to the entities on it, see
+/// Scenery an effect created on the map (e.g. a puddle), on the level of the tile it was created on (low or high
+/// ground). Usually it covers that level's tiles without occupying them (<see cref="Tile.GetDoodads"/>), so it blocks no
+/// moving, standing, placing or targeting; one whose blueprint occupies space stands on its tile like a 1×1 unit: an
+/// occupant there, which allies pass through and nobody stops on. It moves only when a tether drags it. No actor: it
+/// has no stats, doesn't act and can't be targeted by attacks or abilities. What it does to the entities on it, see
 /// <see cref="Collisions"/>.
 /// </summary>
 public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
 {
     /// <summary>It covers another area than the given one it covered before.</summary>
     public event Action<Doodad, Area> Resized = delegate { };
+
+    /// <summary>
+    /// It moved (dragged along), occupying or covering its new tiles: the tiles it stood on, from where it was to where
+    /// it is, one for each of its steps.
+    /// </summary>
+    public event Action<Doodad, IReadOnlyList<Tile>> Moved = delegate { };
 
     public new Data.Doodad Blueprint { get; }
 
@@ -29,14 +37,43 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         _baseSize = blueprint.Size;
     }
 
-    /// <summary>Puts a new doodad around the position, as created by the effect chain.</summary>
-    public void CreateAround(Vector2Int centre, Vector2Int mapSize, EffectChain? createdBy)
+    /// <summary>Puts a new doodad around the position, on the level given, as created by the effect chain.</summary>
+    public void CreateAround(Vector2Int centre, bool isOnHighGround, Vector2Int mapSize, EffectChain? createdBy)
     {
         _centre = centre;
         _mapSize = mapSize;
+        IsOnHighGround = isOnHighGround;
         CreatedBy = createdBy;
         UpdateArea();
     }
+
+    /// <inheritdoc/>
+    public override bool OccupiesSpace => Blueprint.OccupiesSpace;
+
+    /// <summary>Only allies pass through a doodad that occupies space; any other one blocks nobody.</summary>
+    public override bool CanBeMovedThroughAt(MultipurposePathfinding.Point point, MultipurposePathfinding.Team forTeam)
+        => OccupiesSpace is false || Player.Team.IsAllyTo(forTeam);
+
+    /// <summary>
+    /// The doodad moves along the tiles (one for each step, the first where it stands) to the last one: the corner of
+    /// its area there, on that tile's level. The caller takes it off its tiles before, puts it on them after and then
+    /// reports the move (<see cref="CompleteMove"/>).
+    /// </summary>
+    public void MoveAlong(IReadOnlyList<Tile> tiles)
+    {
+        if (tiles.Count == 0)
+            return;
+
+        var last = tiles[^1];
+        _centre = last.Position + (_centre - PrimaryPosition);
+        IsOnHighGround = last.IsHighGroundTile;
+        UpdateArea();
+    }
+
+    internal void CompleteMove(IReadOnlyList<Tile> tiles) => Moved(this, tiles);
+
+    /// <summary>The high ground below the doodad is gone: it is on the low ground.</summary>
+    public void DropToLowGround() => IsOnHighGround = false;
 
     /// <summary>The positions on the map a doodad of the size covers, with the given one in its centre.</summary>
     public static Area AreaAround(Vector2Int centre, int size, Vector2Int mapSize)

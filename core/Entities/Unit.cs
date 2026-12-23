@@ -12,11 +12,6 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     public new Data.Unit Blueprint { get; }
 
     /// <summary>
-    /// Whether the unit stands on high ground (on top of a structure providing it).
-    /// </summary>
-    public bool IsOnHighGround { get; set; }
-
-    /// <summary>
     /// The unit's extra costs for climbing straight up to or down from high ground (where no ascendable connects
     /// them), from the climbing modifications of its buffs: the pathfinding graphs its movement, standing and reach
     /// are searched in.

@@ -26,7 +26,7 @@ public class DoodadTests : GameTestBed
     public void ASizeChange_ShouldMoveItOnItsTiles_AndBeRestored()
     {
         var sut = (Doodad)Sut.Entities.Create(Blueprint(), CoreTestData.Uee, Guid.NewGuid());
-        sut.CreateAround(new Vector2Int(0, 4), new Vector2Int(MapSize, MapSize), null);
+        sut.CreateAround(new Vector2Int(0, 4), false, new Vector2Int(MapSize, MapSize), null);
         sut.Lifecycle.RemoveCost();
         sut.ForceCandidate(sut.PrimaryPosition, 0);
         sut.TryPlace();

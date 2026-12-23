@@ -54,6 +54,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Leader = new("test-leader");
     public static readonly UnitId Bomber = new("test-bomber");
     public static readonly UnitId Scout = new("test-scout");
+    public static readonly UnitId Hauler = new("test-hauler");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -64,6 +65,7 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Marker = new("test-marker");
 
     public static readonly DoodadId Puddle = new("test-puddle");
+    public static readonly DoodadId Cart = new("test-cart");
 
     public static readonly AbilityId Construct = new("test-construct");
     public static readonly AbilityId Train = new("test-train");
@@ -94,6 +96,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Grapple = new("test-grapple");
     public static readonly AbilityId Vault = new("test-vault");
     public static readonly AbilityId Spill = new("test-spill");
+    public static readonly AbilityId Haul = new("test-haul");
     public static readonly AbilityId HallBuilding = new("test-hall-building");
     public static readonly AbilityId TowerBuilding = new("test-tower-building");
     public static readonly AbilityId MineBuilding = new("test-mine-building");
@@ -130,6 +133,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Muddied = new("test-muddied");
     public static readonly BehaviourId PuddleSettling = new("test-puddle-settling");
     public static readonly BehaviourId PuddleSettled = new("test-puddle-settled");
+    public static readonly BehaviourId CartTether = new("test-cart-tether");
     public static readonly BehaviourId HallBuildable = new("test-hall-buildable");
     public static readonly BehaviourId TowerBuildable = new("test-tower-buildable");
     public static readonly BehaviourId MineBuildable = new("test-mine-buildable");
@@ -167,6 +171,9 @@ public static class GameplayTestBlueprint
         // the action phase), once its player has the research (like Camou)
         TestBlueprints.Unit(Scout.ToString(), health: 6, movement: 4, initiative: 4, vision: 5, meleeAttack: 1,
             abilities: [InProduction, Grapple, Vault]),
+        // Born with a cart on its tile, tethered to it, which it drags along (like Pyre and its cargo)
+        TestBlueprints.Unit(Hauler.ToString(), health: 8, movement: 4, initiative: 3, vision: 5, meleeAttack: 1,
+            abilities: [InProduction, Haul]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
@@ -209,7 +216,9 @@ public static class GameplayTestBlueprint
     [
         // One per tile; muddies every unit in it
         new(Puddle, "Puddle", "", onCollisionEffect: new EffectId("test-puddle-search"),
-            collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true)
+            collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true),
+        // Stands on its tile like a unit (allies pass, nobody stops on it); the hauler drags it
+        new(Cart, "Cart", "", occupiesSpace: true, onlyOneCanExist: true)
     ];
 
     #endregion
@@ -268,6 +277,7 @@ public static class GameplayTestBlueprint
             [new EffectId("test-plague-apply")]),
         new Data.Passive(Champion, "Champion", "", onBirthEffects: [new EffectId("test-champion-apply")]),
         new Data.Passive(Stash, "Stash", "", onBirthEffects: [new EffectId("test-stash-apply")]),
+        new Data.Passive(Haul, "Haul", "", onBirthEffects: [new EffectId("test-cart-create")]),
         new Data.Passive(Bastion, "Bastion", "", onBirthEffects: [new EffectId("test-core-apply")]),
         new Data.Passive(Heights, "Heights", "",
             onBirthEffects: [new EffectId("test-heights-apply"), new EffectId("test-path-apply")]),
@@ -367,8 +377,10 @@ public static class GameplayTestBlueprint
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])
         ]),
         new Data.CreateEntity(new EffectId("test-spill"), Puddle, [PuddleSettling],
-            validators: [new Data.Validator([new Condition(ConditionFlag.TargetIsLowGround)])]),
+            validators: [new Data.Validator([new Condition(ConditionFlag.TargetIsLowGround)])], target: Location.Point),
         new Data.Destroy(new EffectId("test-puddle-dry"), target: Location.Self),
+        // On the initiator by default: the cart is created on the hauler's tile
+        new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether]),
         new Data.Search(new EffectId("test-puddle-search"), new Circle(0), SearchHeight.OnlyLowGround, [],
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnEveryAction],
             [new EffectId("test-muddy")], Location.Self),
@@ -482,6 +494,8 @@ public static class GameplayTestBlueprint
         // Climbing down from high ground where no path leads, at 1 extra movement per tile (√2 diagonally)
         new Data.Buff(Grappling, "Grappling", "", initialModifications: [new ClimbingModification(null, 1)],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
+        // The cart follows the one whose passive created it (the chain's origin), on a leash of 1
+        new Data.Tether(CartTether, "Hitched", "", source: Location.Origin, maximumLeashRange: 1),
         // The vault's wait: the scout arrives when it completes
         new Data.Wait(Vaulting, "Vaulting", "", EndsAt.EndOf.This.ActionPhase),
         // The puddle grows at the end of the action phase it was spilled in and dries up at the end of the next one

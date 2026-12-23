@@ -3,15 +3,17 @@ using LowAgeCommon;
 namespace LowAgeCore;
 
 /// <summary>
-/// Creates a doodad of the initiator's player on the target tile (in its centre), complete at once, with its initial
-/// behaviours applied by this chain. It can't be created where another doodad doesn't share its tile
-/// (<see cref="Doodad.CanShareTile"/>). Creating units and structures is not implemented.
+/// Creates a doodad of the initiator's player where its target is (in its centre, on its level): a target tile, or the
+/// tile of a target entity (by default the initiator itself, see <see cref="Data.CreateEntity"/>). It is complete at
+/// once, with its initial behaviours applied by this chain, and can't be created where another doodad on that level
+/// doesn't share its tile (<see cref="Doodad.CanShareTile"/>). Creating units and structures is not implemented.
 /// </summary>
 public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 {
     public new Data.CreateEntity Blueprint { get; }
 
-    private Tile? TargetTile => FoundTargets.OfType<Tile>().FirstOrDefault();
+    private Tile? TargetTile => FoundTargets.OfType<Tile>().FirstOrDefault()
+                                ?? FoundTargets.OfType<Entity>().Select(Context.Tiles.GetTileOf).FirstOrDefault();
 
     private Data.Doodad? DoodadToCreate => Context.Content.Entities.Doodads
         .FirstOrDefault(doodad => doodad.Id.Equals(Blueprint.EntityToCreate));
@@ -28,7 +30,8 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         if (IsValidated is false || TargetTile is not { } tile || DoodadToCreate is not { } blueprint)
             return false;
 
-        var doodad = Context.Host.CreateDoodad(blueprint, InitiatorPlayer, tile.Position, History);
+        var doodad = Context.Host.CreateDoodad(blueprint, InitiatorPlayer, tile.Position, tile.IsHighGroundTile, 
+            History);
         Context.Host.AddBehaviours(doodad, Blueprint.InitialEntityBehaviours, History);
         return true;
     }
@@ -42,7 +45,7 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
             return ValidationResult.Invalid("There is no tile to create it on.");
 
         var canShareTiles = Context.Tiles
-            .GetTiles(Doodad.AreaAround(tile.Position, blueprint.Size, Context.MapSize).ToList(), false)
+            .GetTiles(Doodad.AreaAround(tile.Position, blueprint.Size, Context.MapSize).ToList(), tile.IsHighGroundTile)
             .OfType<Tile>()
             .SelectMany(covered => covered.GetDoodads())
             .All(there => Doodad.CanShareTile(blueprint, there.Blueprint,
