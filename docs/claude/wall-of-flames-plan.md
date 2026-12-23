@@ -328,8 +328,9 @@ look (visual data). Not implemented, with no content in play needing it: tethere
    hauler not burnt by its own trail), I12 (onto and over, credited to the hauler; the hauler passing over an ember
    while its cart is dragged onto it: hurt once; a unit walking along the trail: hurt by every ember), I13 (an ember
    appearing under an ally the cart was dragged over: not hurt then, hurt at its action start; gone at the hauler's next
-   action, not the ally's), I14 (embers on high ground), I15 (gone with the hauler). For step 5: the flames' collision
-   must let the cargo in (no unit-only filter), or Pyre isn't hurt through its cargo.
+   action, not the ally's), I14 (embers on high ground), I15 (gone with the hauler), I16 (a unit the embers kill on its
+   move: its action ends at once and the next starts). For step 5: the flames' collision must let the cargo in (no
+   unit-only filter), or Pyre isn't hurt through its cargo.
 
 5. **Wall of Flames on Pyre, playable** (data, engine, bot, smoke save). Pyre's data: `WallOfFlamesSearch`,
    `WallOfFlamesCreateEntity` applying `WallOfFlamesBuff`, the cargo's destroying buff and its `Destroy` effect, the

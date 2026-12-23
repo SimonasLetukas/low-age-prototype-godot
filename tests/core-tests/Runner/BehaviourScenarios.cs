@@ -722,6 +722,40 @@ public class BehaviourScenarios
         }
     }
 
+    [Fact]
+    public void I16_AUnitKilledByEmbersOnItsMove_ShouldEndItsAction_AndTheNextActionStart()
+    {
+        var session = Scenario([Hauler, Fighter]).WithMap(TrailMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var start = hauler.PrimaryPosition;
+        start.X.Should().BeGreaterThan(0, "the fighter waits on the hauler's left");
+        Play.UntilInAction(session, fighter);
+        Move(session, fighter, start + new Vector2Int(-1, 0));
+        Play.EndTurnOf(session, fighter);
+        Play.UntilInAction(session, hauler);
+        Move(session, hauler, start + new Vector2Int(4, 0));
+        Play.EndTurnOf(session, hauler);
+        Play.UntilInAction(session, fighter);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Fighter).Stats.Health!.Apply(Change.SetCurrent, 2);
+
+        Move(session, fighter, start + new Vector2Int(2, 0));
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(fighter.InstanceId).Should().BeNull("the first ember it went over killed it");
+            peer.Game.Turns.ActorInAction.Should().NotBeNull().And.NotBe(fighter,
+                "its action ended at once and the next actor's started, without anyone ending it");
+            peer.Game.Turns.CurrentInitiativeQueue.Should().NotContain(fighter);
+        }
+
+        Play.UntilInAction(session, hauler);
+        foreach (var peer in session.Peers)
+            EmberPositions(peer).Should().BeEmpty("the game went on: gone at the start of the hauler's next action");
+    }
+
     private static int Distance(Vector2Int a, Vector2Int b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
     private static List<Doodad> EmbersOf(LowAgeRunner.Peer peer) => peer.Game.Entities.All.OfType<Doodad>()
