@@ -5,7 +5,7 @@ namespace LowAgeCore;
 /// its path (one for each step, the first where it started) and what it dragged along over which tiles.
 /// </summary>
 public sealed record UnitMove(Unit Unit, float MovementSpent, IReadOnlyList<Tile> Tiles,
-    (Doodad Doodad, IReadOnlyList<Tile> Tiles)? Dragged)
+    (Entity Entity, IReadOnlyList<Tile> Tiles)? Dragged)
 {
     /// <summary>
     /// Reports the tiles the unit and what it dragged left on the moves (<see cref="Entity.LeftTile"/>), every tile of
@@ -19,7 +19,7 @@ public sealed record UnitMove(Unit Unit, float MovementSpent, IReadOnlyList<Tile
         var unit = moves[0].Unit;
         unit.ReportLeftTiles(Footprints(moves.SelectMany(move => move.Tiles), unit.Size, grid));
         foreach (var dragged in moves.Where(move => move.Dragged is not null)
-                     .GroupBy(move => move.Dragged!.Value.Doodad))
+                     .GroupBy(move => move.Dragged!.Value.Entity))
             dragged.Key.ReportLeftTiles(Footprints(dragged.SelectMany(move => move.Dragged!.Value.Tiles), 
                 dragged.Key.Size, grid));
     }

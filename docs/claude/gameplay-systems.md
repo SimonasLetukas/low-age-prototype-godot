@@ -34,8 +34,11 @@ the actor they come from ("Wondrous Goo"). Of the data's fields these work:
 - **Occupying space** (`OccupiesSpace`, `Entity.OccupiesSpace`): the doodad stands on its tile like a 1×1 unit, an
   occupant there (no ground cover) and a pathfinding entity of its player's team: allies pass, enemies don't, nobody
   stops there. So moving, placing, teleporting and `TargetIsUnoccupied` treat its tile as occupied.
-- **Being dragged** by a `Tether` (see "Behaviours"): the only way a doodad moves (`Doodad.MoveAlong`, reported by
-  `Doodad.Moved` after the move of what drags it, shown by `IMapView.ShowDragged`).
+- **Being dragged** by a `Tether` (see "Behaviours"): the only way a doodad moves. Any entity but a structure can be
+  dragged (`Entity.MoveAlong`, shown by `IMapView.ShowDragged`): it spends nothing, an actor sees along its way, and
+  it is reported only with the move of what drags it (`Unit.Dragging`), so being dragged is no move of its own for its
+  passives or the metrics (defaults chosen for a tethered unit, e.g. Parasite's grasp, scenario F17; the user may decide
+  otherwise with that design).
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
 - **Collision effect** (`OnCollisionEffect`, a search around the doodad; `CollisionFilters` decide whom it affects), run
   by the core `Collisions` as the search's flags say: `AppliedOnEnter` on those that came onto it (moved, dragged,
@@ -167,14 +170,15 @@ Status effects / traits attached to entities. The core creates them (`Behaviour.
 `Source`/`Inherited` for who applied it), and ends when the source is destroyed. With `CalculatedForSourcePathfinding`
 (false isn't implemented), the source's moves take the owner as their follower (`Movement.FollowerOf`; architecture.md,
 "Movement and occupation", followers): the source is offered only the moves that leave it where it can be, and a
-confirmed move drags it by the same follow on every peer (`GameMap.MoveUnit`, no game event of its own; only doodads are
-dragged so far). Its owner stands for its source (decision of 2026-12-22): with `ExtendsSelection`, an attack or
+confirmed move drags it by the same follow on every peer (`GameMap.MoveUnit`, no game event of its own): a doodad or a
+unit, never a structure (structures don't move: no follower is made of one). Its owner stands for its source (decision of 2026-12-22): with `ExtendsSelection`, an attack or
 ability aimed at the owner is aimed at the source (`Entity.AimedAt`: judged as it by `CanBeTargetedBy` and
 `AbilityValidator.EntityCanBeTargeted`, in range where the owner is, resolved against the source with its armour,
 attributes, on-hit effects and preview; a target ability's effects get the source); with `SharedDamage`, damage done
 to the owner is done to the source instead (`Entity.TakesDamageAs`: `Damage` effects, each actor once also when a
 search found both; its fall, unless the source fell too). Other effects reaching the owner without aiming at it stay on
-it. A tethered unit (Parasite, two healths) isn't implemented.
+it. A tethered unit is dragged like a doodad (scenario F17, the drover's hitch); what Parasite's grasp needs beyond that
+(damage shared between two healths, the possessed unit's own moves and actions) isn't implemented.
 
 Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
 the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).

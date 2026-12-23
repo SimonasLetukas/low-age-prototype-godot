@@ -183,7 +183,7 @@ public sealed class CommandContracts
         Count("moves end on their target with the path's cost spent");
         if (before.Dragged is var (draggedId, draggedTo))
         {
-            Count("dragged doodads end where the follow puts them");
+            Count("dragged entities end where the follow puts them");
             foreach (var peer in _session.Peers)
             {
                 if (peer.Game.Entities.GetById(draggedId) is not { } dragged || dragged.Lifecycle.IsBeingDestroyed)

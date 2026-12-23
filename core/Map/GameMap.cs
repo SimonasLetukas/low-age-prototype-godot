@@ -257,9 +257,9 @@ public class GameMap
     /// <summary>
     /// Moves a unit along a path of pathfinding points (as its owner chose them): it sees along the path, leaves its
     /// tiles, moves (<see cref="Unit.Move"/>) and occupies its new tiles; what it drags along, if anything, follows it
-    /// (<see cref="IPathfinding.GetFollowerPoints"/>; only doodads are dragged so far). Then the unit is reported as
-    /// moved (with what it dragged, <see cref="Unit.Dragging"/>), and the dragged doodad after it. The tiles each of them
-    /// left are the caller's to report (<see cref="UnitMove.ReportLeftTiles"/>), once the whole move is over.
+    /// (<see cref="IPathfinding.GetFollowerPoints"/>). Then the unit is reported as moved, with what it dragged
+    /// (<see cref="Unit.Dragging"/>): being dragged isn't a move of the dragged entity's own. The tiles each of them left
+    /// are the caller's to report (<see cref="UnitMove.ReportLeftTiles"/>), once the whole move is over.
     /// </summary>
     public UnitMove MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view, 
         (Entity Entity, Follower Follower)? dragged = null)
@@ -284,23 +284,19 @@ public class GameMap
         var draggedAlong = dragged is ({ } entity, { } follower) ? Drag(entity, follower, path, unit, view) : null;
 
         unit.CompleteMove(movementSpent, passed, draggedAlong);
-        if (draggedAlong is var (doodad, tilesDraggedOver))
-            doodad.CompleteMove(tilesDraggedOver);
 
         return new UnitMove(unit, movementSpent, tiles, draggedAlong);
     }
 
     /// <summary>
-    /// The doodad follows the unit's path by the follow: it leaves its tiles, moves along its points and occupies (or
-    /// covers) its new tiles; nothing when it stays where it is (it is only shown waiting, in step with the unit, whose
-    /// move may go on in another part) or isn't a doodad.
+    /// The entity follows the unit's path by the follow, spending nothing (<see cref="Entity.MoveAlong"/>): it leaves
+    /// its tiles, moves along its points (an actor seeing along them) and occupies (or covers) its new tiles; nothing
+    /// when it stays where it is (it is only shown waiting, in step with the unit, whose move may go on in another
+    /// part).
     /// </summary>
-    private (Doodad Doodad, IReadOnlyList<Tile> Tiles)? Drag(Entity entity, Follower follower, IList<Point> path, 
+    private (Entity Entity, IReadOnlyList<Tile> Tiles)? Drag(Entity entity, Follower follower, IList<Point> path, 
         Unit unit, IMapView view)
     {
-        if (entity is not Doodad doodad)
-            return null;
-
         var tiles = Pathfinding.GetFollowerPoints(path, unit.Size.X, follower, unit.Climbing)
             .Select(Grid.GetTile)
             .OfType<Tile>()
@@ -310,15 +306,18 @@ public class GameMap
 
         if (tiles.All(tile => tile.Equals(tiles[0])))
         {
-            view.ShowDragged(doodad, tiles);
+            view.ShowDragged(entity, tiles);
             return null;
         }
 
-        view.HideOccupation(doodad, RemoveOccupation(doodad));
-        doodad.MoveAlong(tiles);
-        view.ShowDragged(doodad, tiles);
-        view.ShowOccupation(doodad, AddOccupation(doodad));
-        return (doodad, tiles);
+        if (entity is Actor actor)
+            AddVision(actor, tiles.SelectMany(tile => Grid.GetFootprint(tile, entity.Size))
+                .Select(tile => new VisionSource(tile.Position, tile.IsHighGroundTile)), view);
+        view.HideOccupation(entity, RemoveOccupation(entity));
+        entity.MoveAlong(tiles);
+        view.ShowDragged(entity, tiles);
+        view.ShowOccupation(entity, AddOccupation(entity));
+        return (entity, tiles);
     }
 
     /// <summary>

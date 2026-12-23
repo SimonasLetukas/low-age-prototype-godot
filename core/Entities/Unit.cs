@@ -71,10 +71,10 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     /// What the unit dragged along on the move being reported (<see cref="Moved"/>), with the tiles it was dragged over
     /// (one for each step, the first where it started); none outside that report or when it dragged nothing.
     /// </summary>
-    public (Doodad Doodad, IReadOnlyList<Tile> Tiles)? Dragging { get; private set; }
+    public (Entity Entity, IReadOnlyList<Tile> Tiles)? Dragging { get; private set; }
 
     internal void CompleteMove(float movementSpent, IReadOnlyList<Tile> passed,
-        (Doodad Doodad, IReadOnlyList<Tile> Tiles)? dragging = null)
+        (Entity Entity, IReadOnlyList<Tile> Tiles)? dragging = null)
     {
         Dragging = dragging;
         try

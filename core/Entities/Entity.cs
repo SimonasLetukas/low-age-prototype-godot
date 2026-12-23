@@ -231,6 +231,20 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// </summary>
     public virtual Entity ActionsCountedFor => this;
 
+    /// <summary>
+    /// The entity is dragged along the tiles (one for each step, the first where it stands) to the last one, its primary
+    /// position there, on that tile's level, spending nothing. The caller takes it off its tiles before and puts it on
+    /// them after (see <see cref="GameMap.MoveUnit"/>).
+    /// </summary>
+    public virtual void MoveAlong(IReadOnlyList<Tile> tiles)
+    {
+        if (tiles.Count == 0)
+            return;
+
+        PrimaryPosition = tiles[^1].Position;
+        IsOnHighGround = tiles[^1].IsHighGroundTile;
+    }
+
     /// <summary>The entity left these tiles on a move (its own or being dragged), one by one, in order.</summary>
     public event Action<Entity, Tile> LeftTile = delegate { };
 
