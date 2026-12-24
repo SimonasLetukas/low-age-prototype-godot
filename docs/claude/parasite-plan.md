@@ -1,7 +1,7 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
-Status: **decided (the user, 2026-12-24, in five rounds; how areas are shared, from the fourth and fifth, is marked "to
-confirm"). Independent of the Mummy and Roach plan (see "Dependencies"), so it goes in parallel with it. Step 1 next.**
+Status: **decided (the user, 2026-12-24, in five rounds; one open question left, with a proposal step 1 follows).
+Independent of the Mummy and Roach plan (see "Dependencies"), so it goes in parallel with it. Step 1 next.**
 
 ## Goal
 
@@ -114,9 +114,9 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
    its shape: a larger possessed unit's tiles without the Parasite's) hurts the other through it. Pyre's cargo takes the
    same choice, so an area reaching Pyre and its cargo hurts Pyre once. An area's lingering effect (the goo's
    contamination, the disease) is shared the same way when the area applies it, and the damage it deals later is each
-   one's own (the user, fifth round: a larger possessed unit partly in goo must hurt the Parasite too). To confirm: the
-   marks and the choice's three values, their names and defaults (design 2), falls counting as area damage, and the
-   content's marks as listed in design 2.
+   one's own (the user, fifth round: a larger possessed unit partly in goo must hurt the Parasite too). Settled with the
+   user: the marks and the choice's three values, their names and defaults (design 2), falls counting as area damage,
+   and the content's marks as listed in design 2.
 4. **"Considered enemy to all players"** (agreed): what the data gives, with decision 2's flag. No unit passes through
    or stops on them, every player hurts both through whichever of the two is their enemy (decision 3), an area finding
    only that one included, and the possessed unit attacks any team (decision 5); otherwise each stays its own player's
@@ -212,7 +212,7 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
   what dying sets off follows it (the possessed unit dying first, the Parasite's self-buff ends before the Parasite dies
   too), the same on every peer. Nothing is split, and neither shields the other. An amount scaled by the target's stats
   (e.g. its missing health) is resolved for each against itself.
-- **The area's marks** (the user, third to fifth rounds; to confirm): in the data, not deduced, on what an area does.
+- **The area's marks** (decided; the user, third to fifth rounds): in the data, not deduced, on what an area does.
   `Damage` gets `AreaOfEffect` (off by default): its hit is an area's, at once. `ApplyBehaviour` gets the same
   `AreaOfEffect`: what it applies is an area's lingering effect on each unit it reaches (the goo's contamination, the
   disease), shared like the area's damage and dealing its damage later as its owner's own. The marks are kept apart
@@ -221,7 +221,7 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
   hits today; an attack that hits an area gets the same mark on its attack data when attacks can (the Mortar's shell:
   its ranged attack and the full damage it deals around its target, one area hit). Falls have no data: a fall is an
   area's hit on each one that falls.
-- **How a tether shares area damage** (to confirm): a tether sharing damage says how, in a new field
+- **How a tether shares area damage** (decided): a tether sharing damage says how, in a new field
   (`SharesAreaOfEffect`), one of:
   - `Never` (the default, the general rule): an area hurts only those it reaches.
   - `WhenMissed` (the grasp's tether, and Pyre's cargo's and the blueprint's cart's and wagon's, which keep what they
