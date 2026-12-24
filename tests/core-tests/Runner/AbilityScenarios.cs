@@ -1217,7 +1217,7 @@ public class AbilityScenarios
 
     /// <summary>
     /// The user aims the ability at the tile and ends its action (the ability executes then); every actor loses what the
-    /// damage preview said before (decision 9 of the Unleash the Rage plan), on every peer.
+    /// damage preview said before, on every peer.
     /// </summary>
     private static void UseAt(Session session, Unit user, AbilityId ability, Vector2Int at)
         => UseAsPreviewed(session, user, ability, session.Peer(user.Player).Game.Map!.Grid.GetHighestTile(at)!, null);

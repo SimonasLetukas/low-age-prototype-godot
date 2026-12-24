@@ -120,13 +120,11 @@ who made the doodad, also once they are gone.
 wait that holds the tile (from a targeted ability it runs when the owner's action ends: Camou's Infiltration holds its
 tile until the end of the action phase).
 
-`Force` (its summary) pushes units, and what stands for a unit (Pyre's cargo), away from where it comes from, as a
-move spending nothing (`Movement.Push`; the pathfinding's `GetPushPath` decides each step); what stopped it gets the
-collision effects, each damage effect hurting each actor once within the search running it; from a point inside a
-search, it pushes away from the tile the chain was aimed at (`EffectChain.AimedTile`). A `Line` searched at a tile is
-laid from the initiator towards it, along the side the tile is beyond (`Search.IsLaidFromInitiator`,
-`ShapeExtensions.ToPositionsTowards`). The `SideLines` shape is the four lines out of an entity's sides, so a target
-area along the sides follows its user's size (the Bull's).
+`Force` (its summary) pushes away from where it comes from, as a move spending nothing (`Movement.Push`; each step is
+the pathfinding's, `GetPushPath`: architecture.md, "Movement and occupation"); what stopped it gets the collision
+effects. A `Line` searched at a tile is laid from its initiator along the side facing the tile
+(`Search.IsLaidFromInitiator`), and `SideLines` is the four lines out of an entity's sides: both follow the user's
+size.
 
 **Damage preview of an aimed ability** (`Target.PreviewDamage`, decided): its effect chains run as a dry run
 (`DryRun`, `EffectChain.DryRun`) on the same targets in the same order as the execution, changing nothing: damage is
@@ -134,9 +132,14 @@ simulated through the damage pipeline (interceptions used in turn and given back
 run moved so far, the doodads a push enters run their collision searches, and other effect types do nothing (each type
 says whether it acts in a dry run: `Effect.ActsInDryRun`). So the
 preview is the execution's own code; the client shows it over each actor while aiming (`EntityOverlay`), and the bots
-check it against every executed target ability (`CommandContracts`). Not previewed: what other effects would change
+check it against every executed target ability during which nothing dies (`CommandContracts`). Not previewed: what other effects would change
 (a buff before a hit), what a death during it sets off (an explosion, a population deficit ending, an aura
 leaving), so a preview whose hits kill may be off for the others.
+Open (the user, 2026-12-23: what the player was shown should be what happens): proposed **plan, then commit**: the
+dry run at execution start becomes the outcome (damage applied as its planned final amounts, pushes along their
+planned paths), then deaths settle, and what they set off (explosions, triggered reactions) runs as its own step; the
+damage labels stay on a queued target until it executes; an ability's effects are sized against the state at its start
+(or effect types gain dry-run behaviour as content needs). Smaller: only settle an ability's deaths when it ends.
 
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
@@ -252,6 +255,8 @@ Not implemented yet (content or rules to add when needed):
 - **"Already working on this"** can't show for builders whose build takes their action: the action check runs first
   ("Ability action is not available.").
 - **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
+- **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit, a preview of
+  where pushed units go, previewing more than damage (heals, buffs).
 
 Decided (by the user):
 - Starting entities grow around their start area and may reach past it.
@@ -273,11 +278,13 @@ Decided (by the user):
   circle it, passes it but never stops on it. A flame hurts whoever moves onto or over it or starts an action on it
   (Pyre too, once per flame also through its cargo), never as it appears, and goes at the start of Pyre's next action
   or with Pyre. The tether is drawn as a line between them (the cargo's hook to Pyre's hand).
-- Unleash the Rage (Big Bad Bull, 3×3; the user, 2026-12-23): the player picks one of the Bull's sides (any of its
-  three tiles); every unit with a tile on that side (low ground only), of any player, takes the Bull's melee damage once
-  and is pushed a tile straight away, spending nothing; one that can't be (anything it couldn't stand on, a ledge it
-  can't climb down, its leash) takes 5 more melee once. Pyre's cargo is pushed like a unit (Pyre hurt once through
-  both) and only within its leash. While aiming, the side and the units on it are previewed, each with its damage.
+- Pushes (`Force`, e.g. Big Bad Bull's Unleash the Rage): a pushed unit takes only steps it could take and stand at
+  the end of: units of any team, structures, terrain, the map's edge, reservations, a ledge it can't climb down (no
+  falling) and its leash stop it, and it gets the collision effects, its blocker nothing. What stands for a unit (Pyre's
+  cargo) is pushed like one; each damage effect hurts each actor once within one search, collision damage included. A
+  push spends nothing, has no passage, drags what is tethered and enters doodads like a move; damage comes first, and
+  a unit it destroys isn't pushed. Unleash the Rage hits every unit next to the aimed side of the Bull, of any player,
+  on low ground.
 - Passing units (any unit with `MovesThroughEnemyUnits`, e.g. Pyre once its player has Questionable Cargo): it passes
   every unit of every team, occupying doodads unless they stand for a structure and reservations held for a unit (also
   blocking ones), never stopping on any of them; structures and closing gates judge it by its team. Passing costs only

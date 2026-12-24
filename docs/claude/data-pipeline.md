@@ -93,7 +93,9 @@ drawn in the one `LookId.Preview` look. The first layer is the strongest; each n
   spread).
 - **How it sits on its tile** (`PreviewAnchoring`): like every selection bigger than one tile, with the first layer's
   top-most tile on it; the other layers keep their place to the first. So the first layer is usually what the ability
-  lands on (the goo's tile), and the rest is around it (where it will spread).
+  lands on (the goo's tile), and the rest is around it (where it will spread). A first layer that is a search laid from
+  whoever aims it (`Search.IsLaidFromInitiator`, e.g. Unleash the Rage's side) is drawn where it looks instead.
+  The damage an aimed ability would do is no visual data: the client shows it over each actor (gameplay-systems.md).
 - **Areas**, each kind its type (`PreviewArea`, registered in `LookTypesBinder`), computed by the core's `Game.Areas`
   with the rules' own code: `ShapeArea` (a shape of the rules data's kinds, drawn freely), `EntityArea` (what an entity
   covers placed there, optionally with the size changes of a named buff, e.g. a doodad's growth), `SearchArea` (where a

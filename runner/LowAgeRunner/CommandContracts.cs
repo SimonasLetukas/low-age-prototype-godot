@@ -19,8 +19,8 @@ namespace LowAgeRunner;
 /// builds or targets gone, or its player cancelling it);</item>
 /// <item>an executed ability that creates a doodad puts it on its tile on every peer;</item>
 /// <item>an executed target ability does to each actor, on every peer, the damage its preview said right before
-/// (<see cref="Target.PreviewDamage"/>), destroying those it said it would; when something dies during it, only that
-/// those it said would die did (the preview doesn't show what a death sets off);</item>
+/// (<see cref="Target.PreviewDamage"/>), destroying those it said it would; one during which something dies isn't
+/// compared (the preview doesn't show what a death sets off);</item>
 /// <item>a placement becomes a candidate where it stood, then is placed there on every peer when the planning phase
 /// ends (it may be destroyed right there, e.g. by a doodad hurting what is placed onto it), or cancelled for a
 /// conflict;</item>
@@ -54,8 +54,11 @@ public sealed class CommandContracts
     private sealed record Previewed(Guid Execution, Dictionary<Guid, (int Damage, bool IsLethal)> Preview,
         Dictionary<Guid, int> Vitals, HashSet<Guid> Destroyed);
 
-    /// <summary>The contract counted for each target ability's execution during which something was destroyed.</summary>
-    public const string LethalAsPreviewed = "executed target abilities kill what their preview said would die";
+    /// <summary>
+    /// Counted for each target ability's execution during which something was destroyed: not compared with its preview,
+    /// which doesn't show what a death sets off (see <see cref="CheckDamageAsPreviewed"/>).
+    /// </summary>
+    public const string NotComparedForDeaths = "executed target abilities with a death, not compared with their preview";
 
     /// <summary>
     /// Entities each peer placed and then saw destroyed, with where they were placed (e.g. placed onto a doodad that
@@ -605,16 +608,21 @@ public sealed class CommandContracts
 
     /// <summary>
     /// Right after: every actor lost what the preview said, and those it said would die are gone. The preview leaves out
-    /// what a death during the execution sets off (an explosion, a population deficit ending, an aura leaving), so when
-    /// something was destroyed only the lethal hits are checked: what the preview said would die did.
+    /// what a death during the execution sets off (an explosion, a population deficit ending, an aura leaving), which can
+    /// change every hit after it, also a lethal one: an execution during which something was destroyed isn't compared.
     /// </summary>
     private void CheckDamageAsPreviewed(Peer peer, AbilityExecutionRequestedEvent execution)
     {
         if (_previews.Remove(peer, out var previewed) is false || previewed.Execution != execution.Id)
             return;
 
-        var withDeaths = previewed.Destroyed.Count > 0;
-        Count(withDeaths ? LethalAsPreviewed : DamageAsPreviewed);
+        if (previewed.Destroyed.Count > 0)
+        {
+            Count(NotComparedForDeaths);
+            return;
+        }
+
+        Count(DamageAsPreviewed);
         foreach (var (id, before) in previewed.Vitals)
         {
             var actor = peer.Game.Entities.GetById(id) as Actor;
@@ -623,7 +631,7 @@ public sealed class CommandContracts
                 : (int)actor.Stats.GetCurrentVitals(false));
             var (damage, isLethal) = previewed.Preview.GetValueOrDefault(id);
             var destroyed = actor is null || actor.Lifecycle.IsBeingDestroyed;
-            if (withDeaths ? isLethal is false || destroyed : lost == damage && destroyed == isLethal)
+            if (lost == damage && destroyed == isLethal)
                 continue;
 
             Found(peer, new BotFinding("Command: an ability's damage isn't what its preview said",
