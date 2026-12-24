@@ -248,7 +248,8 @@ public sealed class BotGame
         liveness.Finish(); // the last turn ends here (before the checks of the whole game)
         var first = Session.Peers[0];
         var ended = first.Game.Defeat.IsGameOver;
-        if (Session.Log.OfType<EntityAttackedEvent>().Any() is false)
+        // A game may end in a loss nobody fought for (a key unit walking over a flame, a player without entities)
+        if (ended is false && Session.Log.OfType<EntityAttackedEvent>().Any() is false)
             report.Add(Seed, "Game: no combat", "the game", "combat", $"nobody attacked in {turn} turns",
                 Where(first, "at the end"));
 
