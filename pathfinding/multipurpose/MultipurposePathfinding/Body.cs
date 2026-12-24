@@ -70,9 +70,6 @@ internal sealed class Shape
     /// <summary>The MxM size of the footprint (the queried entity's, without a body).</summary>
     public PathfindingSize Size { get; }
 
-    /// <summary>Whether it is a body of several members.</summary>
-    public bool IsBody => Parts.Count > 1;
-
     /// <summary>The queried entity.</summary>
     public Part Own => Parts[0];
 

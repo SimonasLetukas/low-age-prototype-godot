@@ -206,6 +206,15 @@ path. In the core a unit's follower is what is tethered to it (`Movement.Followe
 its moves, reach and path (`Movement.FindPath`, also the path the client shows) take it, and `GameMap.MoveUnit` drags
 it. An occupying doodad (`OccupiesSpace`) is a pathfinding entity like a unit.
 
+Bodies (`Body`'s summary): entities standing on one another's tiles, in the core those a tether on a leash of 0 ties
+when both occupy space (`EntityBody`, `Tether.HoldsInBody`; any number of members, the data decides who may join).
+A query for one member is given the others at their offsets and takes and gives that member's points; the body's
+footprint is searched at its size and costs, each step one every member can take, ending where every member can stand,
+and it drags the follower of a member. Whichever member moves or is pushed, the body goes; `GameMap.MoveUnit` carries
+the members and the follower. A tether starting out of its leash brings the one its data names within it
+(`Movement.JoinTether`), and its own rules (`Movement.CanTether`) refuse the effect applying it. Who passes a unit is
+its pass rule (`Unit.CanBeMovedThroughAt`: the flags `BlocksEveryone`, `BlocksNobody`), decided again when they change.
+
 Passages: a mover may pass more than its team does (a `Passage`; the content's one: through units). Each entity's pass
 rule is given the mover's passage and decides; no entity blocks a mover for having one, and standing never depends on it.
 Decided: no graphs per passage (they would multiply the graphs' memory, and one team shared by such movers couldn't

@@ -1,7 +1,8 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
 Status: **decided (the user, 2026-12-24, in seven rounds; no open question left). Independent of the Mummy's and the
-Roach's abilities (see "Dependencies"). Step 1 next.**
+Roach's abilities (see "Dependencies"). Step 1 done (branch
+`feature/parasite-same-tiles`, its PR open, 2026-12-24); step 2 next.**
 
 ## Goal
 
@@ -170,8 +171,6 @@ triggers, the damage pipeline. Their common ground:
     seize either of the two, and a possessed Parasite seizes nobody; an unpossessed Pyre, attacked itself or through its
     cargo, can still be seized. Configured in the grasp's data (design 1): its application refused on a target that is
     possessed or possessing, and when the attacking Parasite is possessed itself.
-
-## Design
 
 ## Design
 
@@ -436,6 +435,40 @@ Considered and not chosen:
      among the starting units).
 
    *Verify:* the pathfinding tests, pure .NET tests, the bot report (no pair in the real content yet), the smoke test.
+
+   *Done* (2026-12-24, branch `feature/parasite-same-tiles`), and how it came out:
+   - **Pathfinding:** a body is a `Body` given with one member's query (`Body.MemberId` and the others at their
+     offsets from it, `BodyMember`), not a case of `Follower`: so a body may hold any number of members. The queries
+     (`GetAvailablePoints`, `FindPath`, `GetFollowerPoints`, `GetPushPath`, `CanStandOn`) take and give that member's
+     own points; `GetBodyMemberPoints` gives another member's. Inside, the body's footprint (the square covering every
+     member) is searched on the queried member's team's graph at its size, every point decided again
+     (`MoverSteps`' new `decidesEveryPoint`, and `allowsStep` for each member's own connection), so it costs what a
+     lone entity of its size costs (`BodyTests`' parity test). A `Follower` on a leash of 0 that occupies space still
+     never lets its source end: the core gives such a pair as a body. Tests: `BodyTests`, three in `PushTests`; no
+     complex scenario of `PathfindingPipelineTests` changed.
+   - **Core:** `EntityBody` (the members, through every tether holding two in a body: `Tether.HoldsInBody`, and the
+     follower the body drags) is what `Movement` asks the pathfinding with for any member: **whichever member moves or
+     is pushed, the body goes** (until step 2's `MovementDisabled`, the possessed unit's own move moves the pair too).
+     `GameMap.MoveUnit` carries every member and the follower (`Unit.Dragging` and `UnitMove.Dragged` are lists now). A
+     body's move spends what the mover's own tiles cost, as a larger unit's move does today (searched at the body's
+     costs). A pushed member that isn't a unit is carried by a unit of its body. The tether's own rules are
+     `Movement.CanTether` (validated by `ApplyBehaviour.ValidateOwnRules`), the join `Movement.JoinTether` (run before
+     the behaviours are added; the one coming moves as when pushed, spending nothing, doodads acting on it). The unit's
+     pathfinding entity is decided again when its passing flags change (`Entity.PassRuleChanged`).
+   - **Data types:** the tether's field is `Joining` (`Location.Self`, the default, or `Location.Source`).
+   - **Visual data types:** `BehaviourVisual.EntityLook` and `EntityBackSide`; `Clinging(ComerPixel, HostPixel)` on a
+     tether's visual. Units have no back side today (only structures turn to one), so `EntityBackSide` applies where an
+     entity's own back side would.
+   - **Gameplay test blueprint:** the leech (`Latch`, `LeechTether`, `Latched`, `Latching`), the 2×2 tusker and its
+     `Fade` (`Faded`: `BlocksNobody`). Scenarios F21 to F29; core tests `TetherRulesTests`.
+   - **Engine:** looked at with throwaway data (the Parasite with its grasp among the Revelators' starting units, a
+     roach sprite as the clinging look): the pair drawn with the switched look, clinging and in front, moving together,
+     both health bars while either is selected (the clinging one's above), the Parasite's own look back when its prey
+     died. The renderer sorts a clinging sprite in front of its host (`EntityRenderer.Cling`).
+   - **Found** (for the steps ahead): a unit whose occupying follower still shares its tile (a hauler's cart, Pyre's
+     cargo, born on its tile, until it first moves) can't be seized: the one coming has nowhere to stand (the tether's
+     own rule refuses it, the attack still made). The leech's and the Parasite's 0-damage touch deals 1 damage (an
+     attack's damage never goes below 1 after armour), so the grasp hurts its prey a little.
 2. **Shared damage, the copied movement and the flags** (data types, data, core, runner, engine). Design 2; decisions 3
    to 6.
    - Data types and data: the hit's mark on `Damage` and the tether's way of sharing area damage; the content's marks

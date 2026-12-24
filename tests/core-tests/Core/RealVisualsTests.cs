@@ -113,7 +113,8 @@ public class RealVisualsTests
     public void EveryImage_ShouldExist()
     {
         var entityLooks = Visuals.Entities
-            .SelectMany(visual => new[] { visual.Look, visual.BackSide, visual.Flattened });
+            .SelectMany(visual => new[] { visual.Look, visual.BackSide, visual.Flattened })
+            .Concat(Visuals.Behaviours.SelectMany(visual => new[] { visual.EntityLook, visual.EntityBackSide }));
         var icons = Visuals.Abilities.Select(visual => visual.Look)
             .Concat(Visuals.Behaviours.Select(visual => visual.Look))
             .Concat(Visuals.Researches.Select(visual => visual.Look))
@@ -231,8 +232,17 @@ public class RealVisualsTests
         }
     }
 
+    [Fact]
+    public void EveryClingingPlace_ShouldBelongToATether()
+    {
+        foreach (var visual in Visuals.Behaviours.Where(visual => visual.Clinging is not null))
+            Content.Behaviours.Single(behaviour => behaviour.Id.Equals(visual.Id)).Should()
+                .BeOfType<Data.Tether>("only a tether brings one entity onto another's tiles");
+    }
+
     private static IEnumerable<Sprite> Sprites => Visuals.Entities
         .SelectMany(visual => new[] { visual.Look, visual.BackSide, visual.Flattened })
+        .Concat(Visuals.Behaviours.SelectMany(visual => new[] { visual.EntityLook, visual.EntityBackSide }))
         .Concat(Visuals.Behaviours.Select(visual => visual.Mark?.Overlay?.Sprite))
         .OfType<Sprite>();
 
