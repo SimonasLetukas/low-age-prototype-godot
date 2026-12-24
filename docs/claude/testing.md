@@ -79,9 +79,8 @@ each of its entities, abilities and behaviours says the concept it stands for (e
 its cargo): read them to find what a scenario can use. Its sessions play research (`ResearchEnabled`), so research-gated
 content is locked until researched. `Scenario(startingEntities)` starts both factions with other entities
 (`Scenario(a, b)` each with its own); `GameplayTestBlueprintTests` checks that every referenced id exists and every
-definition creates its core
-object. When a feature brings a concept the blueprint lacks, add a generalized version of it (not a copy of the real
-numbers).
+definition creates its core object. When a feature brings a concept the blueprint lacks, add a generalized version of it
+(not a copy of the real numbers).
 
 **Maps** are text grids, one character per tile: `.` grass, `^` mountains, `~` marsh, `s` scraps, `c` celestium; a
 digit reserves a start area for that player (the bounding box of its tiles), `*` tiles form free square start areas
