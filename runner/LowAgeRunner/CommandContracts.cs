@@ -1,4 +1,4 @@
-﻿using LowAgeAI;
+using LowAgeAI;
 using Payment = LowAgeData.Payment;
 
 namespace LowAgeRunner;

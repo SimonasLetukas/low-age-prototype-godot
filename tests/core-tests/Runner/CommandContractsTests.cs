@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using LowAgeAI;
 using LowAgeRunner;
 using LowAgeTests.Core;

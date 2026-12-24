@@ -34,10 +34,11 @@ public interface IEffectHost
     Unit CreateUnit(Data.Unit blueprint, Player player, Tile tile, EffectChain createdBy);
 
     /// <summary>
-    /// Whether a unit of the blueprint and the player could be created on the tile (see
-    /// <see cref="GameMap.CanStandOn(Data.Unit, Player, Tile)"/>).
+    /// Whether a unit of the blueprint and the player, climbing so, could be created on the tile (see
+    /// <see cref="GameMap.CanStandOn(Data.Unit, MultipurposePathfinding.LowHighGroundConnector, Player, Tile)"/>).
     /// </summary>
-    bool CanCreateUnitOn(Data.Unit blueprint, Player player, Tile tile);
+    bool CanCreateUnitOn(Data.Unit blueprint, MultipurposePathfinding.LowHighGroundConnector climbing, Player player,
+        Tile tile);
 
     /// <summary>Turns the actor's ability into another (see <see cref="Actor.ReplaceAbility"/>).</summary>
     void ReplaceAbility(Actor actor, Ability replaced, Data.Ability by);

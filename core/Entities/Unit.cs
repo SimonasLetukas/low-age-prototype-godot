@@ -67,7 +67,6 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
         return movementCost;
     }
 
-    /// <summary>The unit is put on the tile at once (on high ground if the tile is), spending nothing.</summary>
     /// <summary>Puts a new unit on the tile (its primary tile, on its level), as created by the effect chain.</summary>
     public void CreateAt(Tile tile, EffectChain createdBy)
     {
@@ -75,6 +74,7 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
         CreatedBy = createdBy;
     }
 
+    /// <summary>The unit is put on the tile at once (on high ground if the tile is), spending nothing.</summary>
     public void TeleportTo(Tile tile)
     {
         IsOnHighGround = tile.Point.IsHighGround;

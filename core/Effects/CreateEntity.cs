@@ -1,4 +1,5 @@
 using LowAgeCommon;
+using MultipurposePathfinding;
 
 namespace LowAgeCore;
 
@@ -11,7 +12,8 @@ namespace LowAgeCore;
 /// the initiator itself, see <see cref="Data.CreateEntity"/>). It can't be created where another doodad on that level
 /// doesn't share its tile (<see cref="Doodad.CanShareTile"/>);</item>
 /// <item>a unit with its primary tile on the target tile (on its level) or on a target entity's primary tile, where a
-/// unit of its size and player could stand (<see cref="IEffectHost.CanCreateUnitOn"/>; so never on the entity itself).
+/// unit of its size and player could stand, climbing as the initial behaviours make it climb
+/// (<see cref="IEffectHost.CanCreateUnitOn"/>; so never on the entity itself).
 /// Unlike a built one it has no cost, help or progress: it is born at once.</item>
 /// </list>
 /// Creating structures is not implemented.
@@ -68,12 +70,17 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 
         var fits = DoodadToCreate is { } doodad
             ? DoodadFits(doodad, tile)
-            : Context.Host.CanCreateUnitOn(UnitToCreate!, InitiatorPlayer, tile);
+            : Context.Host.CanCreateUnitOn(UnitToCreate!, ClimbingOfCreated, InitiatorPlayer, tile);
 
         return fits
             ? ValidationResult.Valid
             : ValidationResult.Invalid("There is something in the way already.");
     }
+
+    private LowHighGroundConnector ClimbingOfCreated => MovementRules.Climbing(Context.Content.Behaviours
+        .OfType<Data.Buff>()
+        .Where(buff => Blueprint.InitialEntityBehaviours.Contains(buff.Id))
+        .SelectMany(buff => buff.InitialModifications.OfType<ClimbingModification>()));
 
     private bool DoodadFits(Data.Doodad blueprint, Tile tile) => Context.Tiles
         .GetTiles(Doodad.AreaAround(tile.Position, blueprint.Size, Context.MapSize).ToList(), tile.IsHighGroundTile)

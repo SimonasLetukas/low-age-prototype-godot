@@ -110,12 +110,12 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 `CreateEntity` (its summary) puts a doodad where its target is, on its level: by default on the initiator (`Self`), on a
 chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (decided). A unit gets the target tile as
-its primary tile, on its level, only where a unit of its size and player could stand (`GameMap.CanStandOn` for a unit
-not on the map yet); it is placed and born at once (no cost, help or progress, unlike a build), its creation token after
-every placed entity's (initiative ties then go by instance id), and created during an action phase it acts from the
-next one (decided). What it creates keeps the creating chain (`Entity.CreatedBy`, decided: a build passes none), and
-its initial behaviours continue it (a `Wait` with a next behaviour times what happens to it). Structures aren't created
-(not implemented); `BehaviourOwner` isn't used.
+its primary tile, on its level, only where a unit of its size and player could stand, climbing as the effect's initial
+behaviours make it climb (`GameMap.CanStandOn` for a unit not on the map yet); it is placed and born at once (no cost,
+help or progress, unlike a build), its creation token after every placed entity's (initiative ties then go by instance
+id), and created during an action phase it acts from the next one (decided). What it creates keeps the creating chain
+(`Entity.CreatedBy`, decided: a build passes none), and its initial behaviours continue it (a `Wait` with a next
+behaviour times what happens to it). Structures aren't created (not implemented); `BehaviourOwner` isn't used.
 
 `ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place, with what is left of
 its cooldown. Its executions that arrived finish first as its own (decided: a planned activation runs as planned), so

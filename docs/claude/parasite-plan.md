@@ -262,13 +262,15 @@ Considered and not chosen:
    *Verify:* the bot report, the smoke test.
    *Verify in game:* written with the step: the Revelators against a second client (UEE), the grasp, both turns, shared
    damage, both ends, save and load.
-5. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (shared damage, the join,
+5. **Hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change of steps 1
+   to 4 read against rule 6, each finding made data-driven or named as a shortcut with the user.
+6. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (shared damage, the join,
    the flags, the stat copy, the decided rules), architecture.md (two units on the same tiles under "Movement and
    occupation", the forced attack and its skip under "Turn and phase flow") and testing.md (the blueprint's leech);
    delete this plan and its references; trim the context files.
 
-The steps go in order: step 2's buffs ride on step 1's pair, step 3 needs step 2's flags, step 4 needs all three; step
-5 is last.
+The steps go in order: step 2's buffs ride on step 1's pair, step 3 needs step 2's flags, step 4 needs all three; steps
+5 and 6 are last.
 
 ## Open questions
 

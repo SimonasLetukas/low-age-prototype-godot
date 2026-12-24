@@ -46,8 +46,8 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
         return unit;
     }
 
-    public bool CanCreateUnitOn(Data.Unit blueprint, Player player, Tile tile)
-        => map().CanStandOn(blueprint, player, tile);
+    public bool CanCreateUnitOn(Data.Unit blueprint, MultipurposePathfinding.LowHighGroundConnector climbing,
+        Player player, Tile tile) => map().CanStandOn(blueprint, climbing, player, tile);
 
     public void ReplaceAbility(Actor actor, Ability replaced, Data.Ability by) => actor.ReplaceAbility(replaced, by);
 

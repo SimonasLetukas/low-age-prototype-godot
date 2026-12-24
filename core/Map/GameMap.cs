@@ -248,21 +248,18 @@ public class GameMap
     }
 
     /// <summary>
+    /// Whether a unit of the blueprint's size and the player's team, climbing so, could stand on the tile while it is
+    /// not on the map yet (where an effect would create it; see <see cref="CanStandOn(Unit, Tile)"/>).
+    /// </summary>
+    public bool CanStandOn(Data.Unit blueprint, LowHighGroundConnector climbing, Player player, Tile tile)
+        => tile.Point is { } point
+           && Pathfinding.CanStandOn(point, climbing, player.Team, blueprint.Size)
+           && Pathfinding.GetPointById(point.Id, climbing, player.Team, blueprint.Size).IsImpassable is false;
+
+    /// <summary>
     /// Whether the unit can stand where it is (e.g. a unit being placed): its point is passable for its team and size,
     /// and nothing on its footprint keeps it from standing there (see <see cref="IPathfinding.CanStandOn"/>).
     /// </summary>
-    /// <summary>
-    /// Whether a unit of the blueprint's size and the player's team, not on the map yet, could stand on the tile
-    /// (where an effect would create it; standing doesn't depend on climbing).
-    /// </summary>
-    public bool CanStandOn(Data.Unit blueprint, Player player, Tile tile)
-    {
-        var connector = LowHighGroundConnector.Default;
-        return tile.Point is { } point
-               && Pathfinding.CanStandOn(point, connector, player.Team, blueprint.Size)
-               && Pathfinding.GetPointById(point.Id, connector, player.Team, blueprint.Size).IsImpassable is false;
-    }
-
     public bool CanStandWhereItIs(Unit unit)
     {
         return Grid.GetHighestTile(unit.PrimaryPosition) is { Point: not null } tile && CanStandOn(unit, tile);

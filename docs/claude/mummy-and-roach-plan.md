@@ -1,7 +1,7 @@
 # Plan: the Mummy's and the Roach's abilities (`AbilityId.Mummy`, `AbilityId.Roach`): units an ability creates
 
 Status: **decided (the user, 2026-12-24: decisions 2, 3, 5, 8 and 9 as the user set them, decision 4's planned
-activations and the Mummy sitting out as the user ruled, the others as proposed); steps 1 to 4 in review, the
+activations and the Mummy sitting out as the user ruled, the others as proposed); steps 1 to 5 in review, the
 clean-up next. Built on the open PRs, taken as merged.**
 
 ## Goal
@@ -131,8 +131,8 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
 ### 1. Core: creating a unit (`CreateEntity`)
 
 - **Pathfinding:** nothing new (rule 8). Where a unit to be created can stand is the pathfinding's `CanStandOn` for its
-  size and its player's team at the aimed point (the default connector: standing doesn't depend on climbing), as a
-  placement asks (`GameMap.CanStandWhereItIs`); it is tested already.
+  size and its player's team at the aimed point, climbing as `CreateEntity`'s initial behaviours make it climb (the
+  connector its footprint is looked up in), as a placement asks (`GameMap.CanStandWhereItIs`); it is tested already.
 - **Validation** (`CreateEntity.ValidateOwnRules`): a unit blueprint, a target tile, and a unit of its size could stand
   there for the initiator's player (decision 1), when aimed and again when executed; otherwise "There is something in
   the way already.". Structures stay "not implemented".
@@ -395,13 +395,25 @@ Considered and not chosen:
    researched, the 4-tile spawn in turn 21, a Roach spitting at the Battery Core in turn 22. Seen in the game: the
    twelve target tiles around the Mummy and the hovered tile's preview, a Roach in action in the turn it appeared, the
    spawn's cooldown on its button.
-5. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (`CreateEntity` of units and
+5. **Hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change of steps 1
+   to 4 read against rule 6, each finding made data-driven or named as a shortcut with the user.
+   *Done:* one finding, fixed: whether a created unit fits on its tile was looked up for a unit that doesn't climb
+   (the default connector), so a `CreateEntity` whose initial behaviours make the unit climb (a climbing modification)
+   would have been refused or allowed on the wrong footprint; `CreateEntity` now works out the climbing from its
+   initial behaviours and `IEffectHost.CanCreateUnitOn` and `GameMap.CanStandOn` take it (`EffectChainTests`).
+   Checked and kept: the spawn's preview names the Roach (visual data names what it draws, as the Shaman's names its
+   goo; a unit's preview area starts at its primary tile, as the creation does, so a larger unit still matches);
+   `CreateEntity` tells doodads and units apart by the blueprint's type and centres only doodads (decided); the
+   replacement's timing, the decay and the contracts know only types. Tidied: two summaries the step 2 methods had
+   split from their methods (`Unit.TeleportTo`, `GameMap.CanStandWhereItIs`), byte-order marks added to four files,
+   the icon lines over 120 characters.
+6. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (`CreateEntity` of units and
    the chain it passes on, how a build differs, `ModifyAbility`, the decided rules), architecture.md (an actor created
    during an action phase acts from the next one) and testing.md (the blueprint's decaying unit, spawner and
    modifications); delete this plan and its references; trim the context files.
 
 The steps go in order, each branching from the previous: step 2's spawner creates step 1's decaying unit, step 3
-modifies step 2's spawn, step 4 needs all three; step 5 is last.
+modifies step 2's spawn, step 4 needs all three; steps 5 and 6 are last.
 
 ## Open questions
 

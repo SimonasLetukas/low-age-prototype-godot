@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using LowAgeCommon;
 using LowAgeRunner;
 using LowAgeTests.Core;
@@ -1693,8 +1693,8 @@ public class AbilityScenarios
             .Where(position => adjacent == spawner.OccupyingPositions.Any(occupied
                 => Math.Max(Math.Abs(occupied.X - position.X), Math.Abs(occupied.Y - position.Y)) <= 1))
             .Select(position => peer.Game.Map!.Grid.GetHighestTile(position)).OfType<LowAgeCore.Tile>()
-            .First(tile => peer.Game.Map!.CanStandOn(
-                peer.Game.Content.Entities.Units.Single(unit => unit.Id.Equals(Grub)), spawner.Player, tile));
+            .First(tile => peer.Game.Map!.CanStandOn(peer.Game.Content.Entities.Units.Single(unit
+                => unit.Id.Equals(Grub)), LowHighGroundConnector.Default, spawner.Player, tile));
     }
 
     private static List<Unit> GrubsOf(Peer peer) => peer.Game.Entities.All.OfType<Unit>()
