@@ -264,7 +264,9 @@ local player sees the entity or the tile (`MapArrows`, the hovering in `ClientMa
 The pathfinding's complex scenarios (rule 8) are drawn in the user's Google Sheet (link and legend in
 `PathfindingPipelineTests`): readable by link (values through `.../export?format=csv&gid=0`, colours only in the
 browser), never edited (the drawings rely on fill colours); for a new or changed scenario, draw its grids in the test
-with the legend's symbols and give the user a CSV block in the sheet's layout to paste and colour.
+with the legend's symbols and give the user a CSV block in the sheet's layout to paste and colour. A new feature's
+scenarios don't go there: they get a test class of their own, each scenario drawn in its comments (e.g.
+`FollowerTests`, `PassageTests`, `PushTests`, `BodyTests`), and need no CSV (the user, 2026-12-24).
 
 ## AI player (`ai/LowAgeAI`)
 

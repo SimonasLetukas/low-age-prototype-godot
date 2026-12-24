@@ -217,8 +217,10 @@ namespace MultipurposePathfinding
         /// size), none of the members keeping the others from standing.
         /// </summary>
         /// <param name="body">The body's other members (see <see cref="Body"/>).</param>
+        /// <param name="alsoIgnoredEntityIds">Entities that don't keep the members from standing either (e.g. the
+        /// follower of a member, which moves off its tile when the body moves).</param>
         bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize,
-            Body body);
+            Body body, IReadOnlyCollection<Guid>? alsoIgnoredEntityIds = null);
 
         /// <summary>
         /// Returns the points an entity of the team and size standing on the point reaches within the distance (e.g.
@@ -1096,9 +1098,10 @@ namespace MultipurposePathfinding
         }
 
         public bool CanStandOn(Point point, LowHighGroundConnector connector, Team team,
-            PathfindingSize pathfindingSize, Body body)
+            PathfindingSize pathfindingSize, Body body, IReadOnlyCollection<Guid>? alsoIgnoredEntityIds = null)
         {
             var shape = Shape.Of(pathfindingSize, team, connector, Passage.None, body);
+            var ignored = shape.Ids.Concat(alsoIgnoredEntityIds ?? []).ToHashSet();
             if (IsSupported(shape, connector, team) is false
                 || Graph.TryGetPoint(point.Id, connector, team, pathfindingSize, out var own) is false
                 || CornerOf(own, shape, connector, team) is not { } corner)
@@ -1106,7 +1109,7 @@ namespace MultipurposePathfinding
 
             return shape.Parts.All(part => PartPoint(corner, part) is { } partPoint
                                            && CanStandOn(partPoint, part.Connector, part.Team, part.Size,
-                                               shape.Ids));
+                                               ignored));
         }
 
         public bool CanStandOn(Point point, LowHighGroundConnector connector, Team team,

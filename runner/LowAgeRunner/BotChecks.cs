@@ -192,15 +192,16 @@ public sealed class BotChecks(Game game)
 
             if (entity is Doodad occupying)
             {
-                // Created on its source's tile, a tethered doodad shares it until the source moves off
-                var tetheredTo = occupying.Behaviours.OfType<Tether>().Select(tether => tether.Source).ToHashSet();
+                // Created on its source's tile, a tethered doodad shares it, with its source's body, until they move off
+                var tetheredTo = occupying.Behaviours.OfType<Tether>().Select(tether => tether.Source).OfType<Entity>()
+                    .SelectMany(source => EntityBody.Of(source, game.Entities.All).Members).ToHashSet();
                 foreach (var tile in map.Grid.GetOccupiedTiles(occupying))
                 {
                     foreach (var other in tile.GetOccupants().OfType<Unit>()
                                  .Where(other => tetheredTo.Contains(other) is false))
                         yield return new BotFinding("Occupation: a unit on an occupying doodad", Describe(occupying),
                             $"{occupying.InstanceId}/{other.InstanceId}",
-                            $"it shares {tile.Position} with {Describe(other)}, which it isn't tethered to");
+                            $"it shares {tile.Position} with {Describe(other)}, which it isn't tethered to (nor its body)");
                 }
 
                 continue;
