@@ -17,7 +17,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
 | [docs/claude/phantom-menace-plan.md](docs/claude/phantom-menace-plan.md) | Implementation plan (decided, steps 1 and 2 in review): Pyre's Phantom Menace, a unit moving through units, with a mover's passage in the pathfinding |
 | [docs/claude/unleash-the-rage-plan.md](docs/claude/unleash-the-rage-plan.md) | Implementation plan (decided, steps 1 to 4 in review): Big Bad Bull's Unleash the Rage on the 3×3 Bull, the first push (`Force`), a damage preview for aimed abilities |
-| [docs/claude/mummy-and-roach-plan.md](docs/claude/mummy-and-roach-plan.md) | Implementation plan (proposed, to agree): the Mummy's and the Roach's abilities: a unit an ability creates (`CreateEntity` of units), an ability replaced by research (`ModifyAbility`), a unit decaying at its actions |
+| [docs/claude/mummy-and-roach-plan.md](docs/claude/mummy-and-roach-plan.md) | Implementation plan (decided, step 1 next): the Mummy's and the Roach's abilities: a unit an ability creates in the planning phase (`CreateEntity` of units), an ability replaced by research (`ModifyAbility`), a unit decaying at the end of its actions |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle
