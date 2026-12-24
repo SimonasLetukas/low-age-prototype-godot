@@ -26,6 +26,19 @@ public interface IEffectHost
     Doodad CreateDoodad(Data.Doodad blueprint, Player player, LowAgeCommon.Vector2Int centre, bool isOnHighGround, 
         EffectChain createdBy);
 
+    /// <summary>
+    /// Creates a unit of the player on the tile (its primary tile, on the tile's level), placed and complete at once,
+    /// as the last effect of the chain. Its id comes from the game's random source, so this is only called while
+    /// effects execute (every peer does).
+    /// </summary>
+    Unit CreateUnit(Data.Unit blueprint, Player player, Tile tile, EffectChain createdBy);
+
+    /// <summary>
+    /// Whether a unit of the blueprint and the player could be created on the tile (see
+    /// <see cref="GameMap.CanStandOn(Data.Unit, Player, Tile)"/>).
+    /// </summary>
+    bool CanCreateUnitOn(Data.Unit blueprint, Player player, Tile tile);
+
     /// <summary>Holds tiles for an entity coming there (see <see cref="GameMap.Reserve"/>).</summary>
     void Reserve(Reservation reservation);
 

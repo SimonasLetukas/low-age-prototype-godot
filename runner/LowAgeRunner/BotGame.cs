@@ -315,6 +315,9 @@ public sealed class BotGame
                 controller.Bot.Accepted.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}"))))
             + (contracts.Checked.GetValueOrDefault(CommandContracts.MovesThroughEnemyUnits) is var through and > 0
                 ? $"; moves through enemy units {through}"
+                : "")
+            + (contracts.Checked.GetValueOrDefault(CommandContracts.CreatedEntities) is var created and > 0
+                ? $"; entities created by abilities {created}"
                 : "")));
         return ended;
     }

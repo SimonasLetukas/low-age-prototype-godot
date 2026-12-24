@@ -41,6 +41,12 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public Data.Entity Blueprint { get; }
     public Guid InstanceId { get; set; }
     public int CreationToken { get; set; }
+
+    /// <summary>
+    /// The effect chain that created it, when an effect did (<see cref="CreateEntity"/>): its initial behaviours
+    /// continue it, and so do a doodad's own effects. A built or starting entity has none.
+    /// </summary>
+    public EffectChain? CreatedBy { get; protected set; }
     public Player Player { get; }
     public Vector2Int PrimaryPosition { get; set; }
     public Vector2Int Size { get; protected set; } = Vector2Int.One;

@@ -76,10 +76,11 @@ public class DoodadTests : GameTestBed
     }
 
     [Fact]
-    public void CreatingAUnitByAnEffect_ShouldBeRefused()
+    public void CreatingAStructureByAnEffect_ShouldBeRefused()
     {
-        var effect = new Data.CreateEntity(new EffectId("test-create-unit"), Plain.Id);
-        var game = new LowAgeCore.Game(new TestContent().With(Plain).With(effect).Build(),
+        var structure = TestBlueprints.Structure("test-created-structure");
+        var effect = new Data.CreateEntity(new EffectId("test-create-structure"), structure.Id, target: Location.Point);
+        var game = new LowAgeCore.Game(new TestContent().With(Plain).With(structure).With(effect).Build(),
             [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
         game.CreateMap(new Vector2Int(3, 3), new FakeMapView()).Initialize(GrassTiles(3));
         var chain = new EffectChain(game.Effects, effect.Id, [game.Map!.Grid.GetTile(Vector2Int.Zero, false)!],

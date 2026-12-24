@@ -59,6 +59,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Ram = new("test-ram");
     public static readonly UnitId Drover = new("test-drover");
     public static readonly UnitId Grub = new("test-grub");
+    public static readonly UnitId Spawner = new("test-spawner");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -110,6 +111,8 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Yoke = new("test-yoke");
     public static readonly AbilityId Hitch = new("test-hitch");
     public static readonly AbilityId Wither = new("test-wither");
+    public static readonly AbilityId Hatch = new("test-hatch");
+    public static readonly AbilityId HatchNow = new("test-hatch-now");
     public static readonly AbilityId HallBuilding = new("test-hall-building");
     public static readonly AbilityId TowerBuilding = new("test-tower-building");
     public static readonly AbilityId MineBuilding = new("test-mine-building");
@@ -225,6 +228,10 @@ public static class GameplayTestBlueprint
         // Hurt at the end of each of its actions, 1 more each time, until it dies (like the Roach's Degrading Carapace)
         TestBlueprints.Unit(Grub.ToString(), health: 7, movement: 3, initiative: 4, vision: 4, meleeAttack: 1,
             abilities: [Wither]),
+        // Size 2; creates a grub on a tile around it when the planning phase ends (like the Mummy's Spawn Roach), and a
+        // brute at once in the action phase
+        TestBlueprints.Unit(Spawner.ToString(), health: 12, movement: 2, size: 2, initiative: 3, vision: 5,
+            meleeAttack: 1, abilities: [Hatch, HatchNow], faction: FactionId.Revelators),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
@@ -360,6 +367,10 @@ public static class GameplayTestBlueprint
         new Data.Passive(Grapple, "Grapple", "", researchNeeded: [Rope],
             onBirthEffects: [new EffectId("test-grapple-apply")]),
         new Data.Passive(Wither, "Wither", "", onBirthEffects: [new EffectId("test-withering-apply")]),
+        new Data.Target(Hatch, TurnPhase.Planning, "Hatch", "", new Circle(1, 0), [new EffectId("test-hatch-grub")],
+            cooldown: EndsAt.EndOf.Next.ActionPhase),
+        new Data.Target(HatchNow, TurnPhase.Action, "Hatch now", "", new Circle(1, 0),
+            [new EffectId("test-hatch-brute")]),
         // Moving through units, research-gated like Grapple
         new Data.Passive(Phase, "Phase", "", researchNeeded: [Smoke], onBirthEffects: [new EffectId("test-phase-apply")]),
         new Data.Passive(HallBuilding, "", "", onBuildBehaviour: HallBuildable),
@@ -466,6 +477,8 @@ public static class GameplayTestBlueprint
             validators: [new Data.Validator([new Condition(ConditionFlag.TargetIsLowGround)])], target: Location.Point),
         new Data.Destroy(new EffectId("test-puddle-dry"), target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-withering-apply"), [Withering], target: Location.Self),
+        new Data.CreateEntity(new EffectId("test-hatch-grub"), Grub, target: Location.Point),
+        new Data.CreateEntity(new EffectId("test-hatch-brute"), Brute, target: Location.Point),
         new Data.ApplyBehaviour(new EffectId("test-decay-apply"), [Decaying], target: Location.Self),
         new Data.Damage(new EffectId("test-decay-damage"), DamageType.Pure, new Data.Amount(1)),
         // On the initiator by default: the cart is created on the hauler's tile

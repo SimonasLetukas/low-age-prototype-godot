@@ -1,8 +1,8 @@
 # Plan: the Mummy's and the Roach's abilities (`AbilityId.Mummy`, `AbilityId.Roach`): units an ability creates
 
 Status: **decided (the user, 2026-12-24: decisions 2, 3, 5, 8 and 9 as the user set them, decision 4's planned
-activations and the Mummy sitting out as the user ruled, the others as proposed); step 1 in review, step 2 next. Built
-on the open PRs, taken as merged.**
+activations and the Mummy sitting out as the user ruled, the others as proposed); steps 1 and 2 in review, step 3
+next. Built on the open PRs, taken as merged.**
 
 ## Goal
 
@@ -298,6 +298,23 @@ Considered and not chosen:
 
    *Verify:* pure .NET tests, the bot report (the creation contract runs from step 4, when the Mummy spawns), the smoke
    test.
+   *Done:* `CreateEntity` creates units (`IEffectHost.CreateUnit`, `CanCreateUnitOn`; `GameMap.CanStandOn` for a unit
+   not on the map yet; `Unit.CreateAt`); `Entity.CreatedBy` (moved from `Doodad`); `EntityRegistry.NextCreationToken`
+   and initiative ties by instance id (`InitiativeOrder`); `IMapView.ShowCreated` (the client shows it as a confirmed
+   placement). Blueprint: the spawner (2×2) with Hatch (planning, the grub around it, every other turn) and Hatch Now
+   (action phase, the 2×2 brute). Scenarios H26: hatched when the planning phase ends, complete, its passive born,
+   acting in that phase while the spawner sits out, decaying, the cooldown; refused at a structure, a mountain and a
+   unit, nothing spent; nothing created and no cooldown when an enemy's placement took the tile first, or another hatch;
+   a cancelled hatch refunded, the spawner acting; onto a puddle (muddied when the planned actions end, as a unit
+   standing there); the brute created in an action phase on its primary tile, acting only from the next phase; onto the
+   tower's high ground; a continued save (the same unit, id and token). Core tests: initiative ties by instance id
+   whatever the order, the next creation token. `CommandContracts`: a created entity (doodad or unit) on its tile on
+   every peer, unless its effects no longer validated right before they ran (counted apart); each game's row counts the
+   entities created by abilities. Looked at with throwaway data (the Mummy among the starting units with a
+   planning-phase Spawn Roach, seed 1): the Roach appears next to the Mummy when the planning phase ends, sorted with
+   the others, and walks off in the action phase. Not played by a scenario: a spawner dying at the start of its planned
+   action (the general rule's), an occupying doodad and a reservation on the tile (the pathfinding's standing rule,
+   `PushTests` and `PathfindingPipelineTests`); the waiting tile's marking isn't in a save, so it wasn't looked at.
 3. **Modifying an ability** (core, runner, bots, engine). Design 3, the engine's part of design 6.
    - Gameplay test blueprint: a research-gated passive of the spawner turning its spawn into a farther one (like Leap of
      Hunger), and one turning the leader's dread aura into a wider one (a passive into a passive, like the Power Pole).

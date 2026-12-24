@@ -41,6 +41,11 @@ public class EffectChainTests
 
         public bool CanStandOn(LowAgeCore.Unit unit, LowAgeCore.Tile tile) => true;
 
+        public LowAgeCore.Unit CreateUnit(Data.Unit blueprint, Player player, LowAgeCore.Tile tile,
+            EffectChain createdBy) => throw new NotSupportedException();
+
+        public bool CanCreateUnitOn(Data.Unit blueprint, Player player, LowAgeCore.Tile tile) => true;
+
         public void Teleport(LowAgeCore.Unit unit, LowAgeCore.Tile to) => Log.Add($"teleport to {to.Position}");
 
         public bool Push(LowAgeCore.Entity entity, LowAgeCommon.Vector2Int direction, int length)

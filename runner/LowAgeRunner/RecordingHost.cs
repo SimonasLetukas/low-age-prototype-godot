@@ -29,6 +29,7 @@ public sealed class RecordingMapView : IMapView
     public void ShowMove(Unit unit, IList<Tile> path) => Log.Add($"moved {unit.InstanceId} ({path.Count} tiles)");
     public void ShowDragged(Entity entity, IList<Tile> path) => Log.Add($"dragged {entity.InstanceId} ({path.Count} tiles)");
     public void ShowPushed(Entity entity, IList<Tile> path) => Log.Add($"pushed {entity.InstanceId} ({path.Count} tiles)");
+    public void ShowCreated(Unit unit) => Log.Add($"created {unit.InstanceId} at {unit.PrimaryPosition}");
     public void ShowTeleport(Unit unit, Tile from, Tile to)
         => Log.Add($"teleported {unit.InstanceId} from {from.Position} to {to.Position}");
     public void ShowReservation(Reservation reservation)

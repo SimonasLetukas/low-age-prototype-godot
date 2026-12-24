@@ -8,9 +8,10 @@ namespace LowAgeCore;
 /// <param name="createEntity">Creates and sets up an entity (see <see cref="Game.CreateEntity"/>).</param>
 /// <param name="movement">The game's movement rules (pushes).</param>
 /// <param name="collisions">The game's collisions (what doodads do to who enters them).</param>
+/// <param name="registry">The game's entities (the creation token of a created unit).</param>
 public sealed class EffectHost(Blueprint content, SharedRandom random, Func<GameMap> map, Func<IMapView> view,
     Func<Data.Entity, Player, Guid, IList<Payment>, Entity> createEntity, Func<Movement> movement,
-    Func<Collisions> collisions) : IEffectHost
+    Func<Collisions> collisions, Func<EntityRegistry> registry) : IEffectHost
 {
     public (int Damage, bool IsLethal) ReceiveDamage(Actor target, Actor source, int amount, DamageType type,
         bool ignoreArmour, bool ignoreShields, bool isSimulation)
@@ -33,6 +34,20 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
         doodad.TryPlace();
         return doodad;
     }
+
+    public Unit CreateUnit(Data.Unit blueprint, Player player, Tile tile, EffectChain createdBy)
+    {
+        var token = registry().NextCreationToken();
+        var unit = (Unit)createEntity(blueprint, player, random.NextGuid(), []);
+        unit.CreateAt(tile, createdBy);
+        unit.ForceCandidate(unit.PrimaryPosition, token);
+        unit.TryPlace();
+        view().ShowCreated(unit);
+        return unit;
+    }
+
+    public bool CanCreateUnitOn(Data.Unit blueprint, Player player, Tile tile)
+        => map().CanStandOn(blueprint, player, tile);
 
     public void Reserve(Reservation reservation) => map().Reserve(reservation, view());
 

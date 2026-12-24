@@ -216,8 +216,68 @@ public class CommandContractsTests
             Play.EntityOf<LowAgeCore.Doodad>(session.Peer(B), A, Puddle).Destroy(null);
         contracts.Verify();
 
-        _found.Should().Equal(isMissing ? ["Command: a created doodad isn't on its tile"] : []);
-        contracts.Checked.Should().ContainKey("created doodads are on their tile on every peer");
+        _found.Should().Equal(isMissing ? ["Command: a created entity isn't on its tile"] : []);
+        contracts.Checked.Should().ContainKey(CommandContracts.CreatedEntities);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACreatedUnitMissingOnAPeer_ShouldBeFound(bool isMissing)
+    {
+        var session = Scenario([Spawner], [Builder]).WithMap("""
+            001...
+            00....
+            ......
+            """).Start();
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var peer = session.Peer(A);
+        var spawner = (Unit)Play.Own(peer, Spawner);
+        var hatch = (Target)spawner.GetAbility(Hatch)!;
+        var tile = peer.Game.Map!.Grid.GetTile(new LowAgeCommon.Vector2Int(2, 1), false)!;
+
+        Give(contracts, peer, new AiCommand("target tile") { Actor = spawner, Ability = hatch, Tile = tile },
+            () => peer.LocalPlayer.UseTarget(hatch, tile, null)).Message.Should().BeNullOrEmpty();
+        session.Run();
+        contracts.Verify();
+        Play.EndPlanningPhase(session);
+        if (isMissing)
+            Play.EntityOf<Unit>(session.Peer(B), A, Grub).Destroy(null);
+        contracts.Verify();
+
+        _found.Should().Equal(isMissing ? ["Command: a created entity isn't on its tile"] : []);
+        contracts.Checked.Should().ContainKey(CommandContracts.CreatedEntities);
+    }
+
+    [Fact]
+    public void ACreationWhoseTileWasTakenByThen_ShouldCreateNothing_WithoutAFinding()
+    {
+        var session = Scenario([Spawner], [Builder]).WithMap("""
+            001...
+            00....
+            ......
+            """).Start();
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var peer = session.Peer(A);
+        var peerB = session.Peer(B);
+        var spawner = (Unit)Play.Own(peer, Spawner);
+        var hatch = (Target)spawner.GetAbility(Hatch)!;
+        var tile = peer.Game.Map!.Grid.GetTile(new LowAgeCommon.Vector2Int(2, 1), false)!;
+        Give(contracts, peer, new AiCommand("target tile") { Actor = spawner, Ability = hatch, Tile = tile },
+            () => peer.LocalPlayer.UseTarget(hatch, tile, null)).Message.Should().BeNullOrEmpty();
+        var construct = (Build)Play.Own(peerB, Builder).GetAbility(Construct)!;
+        var preview = peerB.LocalPlayer.BeginPlacement(construct, Marker);
+        preview.MoveTo(tile.Position).Should().BeTrue();
+        peerB.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+
+        Play.EndPlanningPhase(session);
+        contracts.Verify();
+
+        _found.Should().BeEmpty();
+        contracts.Checked.Should().ContainKey(CommandContracts.CreatedNothing)
+            .And.NotContainKey(CommandContracts.CreatedEntities);
     }
 
     [Fact]

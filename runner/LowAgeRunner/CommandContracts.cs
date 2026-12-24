@@ -17,7 +17,8 @@ namespace LowAgeRunner;
 /// attack action;</item>
 /// <item>an ability is queued, then executed or requeued, never dropped without a reason (its owner, the entity it
 /// builds or targets gone, or its player cancelling it);</item>
-/// <item>an executed ability that creates a doodad puts it on its tile on every peer;</item>
+/// <item>an executed ability that creates an entity (a doodad, a unit) puts it on its tile on every peer, unless its
+/// effects no longer validated when it executed (its tile taken by then: nothing is created);</item>
 /// <item>an executed target ability does to each actor, on every peer, the damage its preview said right before
 /// (<see cref="Target.PreviewDamage"/>), destroying those it said it would; one during which something dies isn't
 /// compared (the preview doesn't show what a death sets off);</item>
@@ -119,6 +120,7 @@ public sealed class CommandContracts
             peer.Game.Entities.EntityDestroyed += (entity, _, _) =>
                 _previews.GetValueOrDefault(peer)?.Destroyed.Add(entity.InstanceId);
             peer.Game.AbilityExecution.Executing += (ability, focus) => PreviewDamage(peer, ability, focus);
+            peer.Game.AbilityExecution.Executing += (ability, focus) => RecordWhetherItCreates(peer, ability, focus);
             peer.EventApplied += (applying, gameEvent, _) =>
             {
                 if (gameEvent is PlanningPhaseEndedResponseEvent ended)
@@ -150,7 +152,7 @@ public sealed class CommandContracts
         }
 
         _pending.Clear();
-        CheckCreatedDoodads();
+        CheckCreatedEntities();
         TrackFoci();
     }
 
@@ -352,15 +354,39 @@ public sealed class CommandContracts
                 "execute"));
     }
 
-    /// <summary>The executions aimed at a tile since the last time: the doodad each creates is there.</summary>
-    private void CheckCreatedDoodads()
+    /// <summary>The contract counted for each creating execution whose entity is on its tile on every peer.</summary>
+    public const string CreatedEntities = "created entities are on their tile on every peer";
+
+    /// <summary>
+    /// The contract counted for each creating execution whose effects no longer validated (nothing created).
+    /// </summary>
+    public const string CreatedNothing = "creations whose tile was taken by then create nothing";
+
+    /// <summary>Per peer, whether each creating execution's effects validated right before they ran.</summary>
+    private readonly Dictionary<Peer, Dictionary<Guid, bool>> _creates = [];
+
+    private void RecordWhetherItCreates(Peer peer, Ability ability, IAbilityFocus abilityFocus)
+    {
+        if (ability is not Target target || abilityFocus is not TargetFocus focus
+            || _applying.GetValueOrDefault(peer) is not AbilityExecutionRequestedEvent execution)
+            return;
+
+        var (tile, entity) = target.TargetsOf(focus);
+        var effects = target.GetEffects(tile, entity).ToList();
+        _creates.TryAdd(peer, []);
+        _creates[peer][execution.Id] = AbilityValidator
+            .With([new AbilityValidator.EffectsValidatorsPass { Effects = effects }]).Validate().IsValid;
+    }
+
+    /// <summary>The executions aimed at a tile since the last time: the entity each creates is there.</summary>
+    private void CheckCreatedEntities()
     {
         foreach (var execution in _session.Log.Skip(_executionsChecked).OfType<AbilityExecutionRequestedEvent>())
-            CheckCreatedDoodad(execution);
+            CheckCreatedEntity(execution);
         _executionsChecked = _session.Log.Count;
     }
 
-    private void CheckCreatedDoodad(AbilityExecutionRequestedEvent execution)
+    private void CheckCreatedEntity(AbilityExecutionRequestedEvent execution)
     {
         var content = _session.Peers[0].Game.Content;
         if (execution.Focus is not TargetFocus { TargetTile: { } tile }
@@ -368,22 +394,31 @@ public sealed class CommandContracts
                 .FirstOrDefault(ability => ability.Id.Equals(execution.AbilityId)) is not { } target)
             return;
 
-        var doodadId = content.Effects.OfType<Data.CreateEntity>()
+        var createdId = content.Effects.OfType<Data.CreateEntity>()
             .Where(effect => target.Effects.Contains(effect.Id))
             .Select(effect => effect.EntityToCreate)
-            .FirstOrDefault(id => content.Entities.Doodads.Any(doodad => doodad.Id.Equals(id)));
-        if (doodadId is null)
+            .FirstOrDefault(id => content.Entities.Doodads.Any(doodad => doodad.Id.Equals(id))
+                                  || content.Entities.Units.Any(unit => unit.Id.Equals(id)));
+        if (createdId is null)
             return;
 
-        Count("created doodads are on their tile on every peer");
+        if (_session.Peers.All(peer
+                => _creates.GetValueOrDefault(peer)?.GetValueOrDefault(execution.Id, true) is false))
+        {
+            Count(CreatedNothing);
+            return;
+        }
+
+        Count(CreatedEntities);
         foreach (var peer in _session.Peers)
         {
-            if (peer.Game.Map!.Grid.GetTile(tile.Position, false)!.Doodads
-                .Any(doodad => doodad.Blueprint.Id.Equals(doodadId)))
+            if (peer.Game.Entities.All.Any(entity => entity.Blueprint.Id.Equals(createdId)
+                                                     && entity.Lifecycle.IsBeingDestroyed is false
+                                                     && entity.OccupyingPositions.Contains(tile.Position)))
                 continue;
 
-            Found(peer, new BotFinding("Command: a created doodad isn't on its tile", $"{execution.AbilityId}",
-                $"{execution.Id}/doodad", $"it was executed on {tile.Position}, but no {doodadId} is there"));
+            Found(peer, new BotFinding("Command: a created entity isn't on its tile", $"{execution.AbilityId}",
+                $"{execution.Id}/created", $"it was executed on {tile.Position}, but no {createdId} is there"));
         }
     }
 

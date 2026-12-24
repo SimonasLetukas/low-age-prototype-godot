@@ -106,11 +106,15 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `CreateEntity` (doodads only), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
+| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
 
 `CreateEntity` (its summary) puts a doodad where its target is, on its level: by default on the initiator (`Self`), on a
-chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (decided). Its initial behaviours
-continue the chain (a `Wait` with a next behaviour times what happens to it). Units and structures aren't created
+chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (decided). A unit gets the target tile as
+its primary tile, on its level, only where a unit of its size and player could stand (`GameMap.CanStandOn` for a unit
+not on the map yet); it is placed and born at once (no cost, help or progress, unlike a build), its creation token after
+every placed entity's (initiative ties then go by instance id), and created during an action phase it acts from the
+next one (decided). What it creates keeps the creating chain (`Entity.CreatedBy`, decided: a build passes none), and
+its initial behaviours continue it (a `Wait` with a next behaviour times what happens to it). Structures aren't created
 (not implemented); `BehaviourOwner` isn't used.
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
@@ -240,7 +244,7 @@ Not implemented yet (content or rules to add when needed):
   units on high ground don't get the High Ground Buff (+1 ranged distance and vision); the doodads' `Collisions` could
   run them.
 - **Doodads beyond the goo's and the cargo's needs**: being attacked, stats copied from their source (the Cannon),
-  periodic effects (the Vessel), revealing tiles (the Radar), `CreateEntity` of units and structures, and
+  periodic effects (the Vessel), revealing tiles (the Radar), `CreateEntity` of structures, and
   `SizeModification` on units and structures (their size is a pathfinding matter).
 - **Entity conditions** aren't evaluated (see "Logic" above).
 - **A selection without any cost can't be built**: an entity without a cost has no build progress, and the build
