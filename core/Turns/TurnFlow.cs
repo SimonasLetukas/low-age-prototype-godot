@@ -57,8 +57,8 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     private bool _planningPhaseEnded;
     private bool _waitingForServerResponse;
 
-    /// <summary>Whether this peer asked to end the current phase or action and waits for the server's answer.</summary>
-    public bool IsEndRequested => _waitingForServerResponse;
+    /// <summary>Whether this peer asked to end the current planning phase, or the current action in the action phase.</summary>
+    public bool IsEndRequested => CurrentPhase.Equals(TurnPhase.Action) ? _actionEndRequested : _waitingForServerResponse;
     private bool _actionEndRequested;
 
     private readonly Func<IList<TActor>> _getActorsSortedByInitiative;

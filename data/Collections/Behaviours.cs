@@ -1458,25 +1458,30 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Parasite.ParalysingGraspTether,
                     displayName: nameof(BehaviourId.Parasite.ParalysingGraspTether).CamelCaseToWords(),
                     description:
-                    "This unit is possessed by Parasite. On Parasite turn, it moves both units using the movement " +
-                    "speed that the possessed unit has. Any damage received is shared between both.",
+                    "This unit is possessed by Parasite. On Parasite's turn, it moves both units using the movement " +
+                    "speed that the possessed unit has. Any damage either of them receives is also done to the other; " +
+                    "an area hitting both hurts each only once.",
                     source: Location.Inherited,
                     extendsSelection: false,
                     sharedDamage: true,
                     maximumLeashRange: 0,
-                    calculatedForSourcePathfinding: true),
+                    calculatedForSourcePathfinding: true,
+                    joining: Location.Source,
+                    sharesAreaOfEffect: AreaOfEffectSharing.WhenMissed),
 
                 new Buff(
                     id: BehaviourId.Parasite.ParalysingGraspBuff,
                     displayName: nameof(BehaviourId.Parasite.ParalysingGraspBuff).CamelCaseToWords(),
                     description:
-                    "This unit is possessed by Parasite. On its turn, the possessed unit controls the attack which it " +
-                    "must do unless there are no legal targets.",
+                    "This unit is possessed by Parasite: it cannot move or use abilities. On its turn, it must attack " +
+                    "(melee or ranged) a unit in range, friendly or enemy, otherwise its turn is skipped.",
                     modificationFlags: new List<EntityModificationFlag>
                     {
                         EntityModificationFlag.CanAttackAnyTeam,
                         EntityModificationFlag.MovementDisabled,
-                        EntityModificationFlag.MustExecuteAttack
+                        EntityModificationFlag.PlanningAbilitiesDisabled,
+                        EntityModificationFlag.MustExecuteAttack,
+                        EntityModificationFlag.BlocksEveryone
                     },
                     initialModifications: null,
                     initialEffects: new List<EffectId>
@@ -1501,12 +1506,13 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Parasite.ParalysingGraspSelfBuff,
                     displayName: nameof(BehaviourId.Parasite.ParalysingGraspSelfBuff).CamelCaseToWords(),
                     description:
-                    "Parasite has possessed the unit on top, gaining its movement speed and the ability to move both " +
-                    "units on Parasite's turn.",
+                    "Parasite has possessed the unit it clings to, gaining its movement speed and the ability to move " +
+                    "both units on Parasite's turn. It cannot attack or use abilities.",
                     modificationFlags: new List<EntityModificationFlag>
                     {
                         EntityModificationFlag.AbilitiesDisabled,
-                        EntityModificationFlag.CannotAttack
+                        EntityModificationFlag.CannotAttack,
+                        EntityModificationFlag.BlocksEveryone
                     },
                     initialModifications: new List<Modification>
                     {

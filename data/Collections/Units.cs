@@ -416,7 +416,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Shared.Revelators.PopulationCost,
-                        //AbilityId.Parasite.ParalysingGrasp
+                        AbilityId.Parasite.ParalysingGrasp
                     }),
 
                 new Unit(

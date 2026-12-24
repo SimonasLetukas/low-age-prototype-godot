@@ -16,6 +16,8 @@ namespace LowAgeRunner;
 /// <item>an attack lands on every peer (its target takes damage from it, possibly intercepted) and uses the attacker's
 /// attack action, a forced attack (an actor that must attack) on any team's unit too;</item>
 /// <item>an actor that must attack can't end its action while it has a legal attack ("This unit must attack.");</item>
+/// <item>an attack whose on-hit effects tied the target to the attacker in one body (a grasp) brought the two onto the
+/// same tiles;</item>
 /// <item>an ability is queued, then executed or requeued, never dropped without a reason (its owner, the entity it
 /// builds or targets gone, its player cancelling it, or the ability replaced before the activation was sent);</item>
 /// <item>an executed ability that creates an entity (a doodad, a unit) puts it on its tile on every peer, unless its
@@ -365,7 +367,28 @@ public sealed class CommandContracts
                 Found(peer, new BotFinding("Command: an attack didn't use the attacker's action",
                     BotChecks.Describe(source), $"{sourceId}/attack action",
                     $"{command.AttackType} attack actions went from {before.AttackActions} to {actions}"));
+
+            CheckSeized(peer, source, targetId);
         }
+    }
+
+    /// <summary>
+    /// A tether its on-hit effects applied to the target, holding the two in one body (a grasp), brought them onto the
+    /// same tiles.
+    /// </summary>
+    private void CheckSeized(Peer peer, Actor source, Guid targetId)
+    {
+        if (peer.Game.Entities.GetById(targetId) is not { } target
+            || target.Behaviours.OfType<Tether>().Any(tether => source.Equals(tether.Source) && tether.HoldsInBody)
+            is false)
+            return;
+
+        Count("a grasp brings the two onto the same tiles");
+        if (source.OccupyingPositions.All(target.OccupyingPositions.Contains) is false
+            && target.OccupyingPositions.All(source.OccupyingPositions.Contains) is false)
+            Found(peer, new BotFinding("Command: a grasp left the two apart", BotChecks.Describe(source),
+                $"{source.InstanceId}/{targetId}/seized",
+                $"its attack tied {BotChecks.Describe(target)} to it in one body, but they stand on different tiles"));
     }
 
     private void CheckQueued(Pending pending)

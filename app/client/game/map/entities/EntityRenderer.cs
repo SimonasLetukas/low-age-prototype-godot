@@ -286,6 +286,23 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     public Vector2 GlobalPositionOfPixel(Vector2Int pixel) 
         => _sprite.ToGlobal(_sprite.Offset + _padding + pixel.ToGodotVector2() + new Vector2(0.5f, 0.5f));
 
+    /// <summary>
+    /// The top-centre pixel of what its sprite's image shows (its opaque pixels' bounds), counted from the image's
+    /// top-left: where its head is, whatever its size.
+    /// </summary>
+    public Vector2Int TopCentrePixel()
+    {
+        if (_sprite.Texture is not { } texture)
+            return new Vector2Int(0, 0);
+
+        if (UsedRects.TryGetValue(texture, out var used) is false)
+            UsedRects[texture] = used = texture.GetImage().GetUsedRect();
+        return new Vector2Int(used.Position.X + used.Size.X / 2, used.Position.Y);
+    }
+
+    /// <summary>The bounds of each sprite image's opaque pixels, by texture.</summary>
+    private static readonly Dictionary<Texture2D, Rect2I> UsedRects = [];
+
     /// <summary>Whether its sprite is mirrored (as drawn, a sprite faces right).</summary>
     public bool FacesLeft => _spriteContainer.Scale.X < 0;
 

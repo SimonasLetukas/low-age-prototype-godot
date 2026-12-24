@@ -1,8 +1,9 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
 Status: **decided (the user, 2026-12-24, in seven rounds; no open question left). Independent of the Mummy's and the
-Roach's abilities (see "Dependencies"). Steps 1 to 3 done (branches `feature/parasite-same-tiles`,
-`feature/parasite-shared-damage` and `feature/parasite-forced-attack`, their PRs open, 2026-12-24); step 4 next.**
+Roach's abilities (see "Dependencies"). Steps 1 to 4 done (branches `feature/parasite-same-tiles`,
+`feature/parasite-shared-damage`, `feature/parasite-forced-attack` and `feature/parasite-playable`, their PRs open,
+2026-12-24); step 5 next.**
 
 ## Goal
 
@@ -580,6 +581,32 @@ Considered and not chosen:
    *Verify:* the bot report, the smoke test.
    *Verify in game:* written with the step: the Revelators against a second client (UEE), the grasp, both turns, shared
    damage, hovering and selecting each, both ends, save and load.
+
+   *Done* (2026-12-24, branch `feature/parasite-playable`), and how it came out:
+   - **Data:** `ParalysingGraspApplyBehaviour` (the tether, then the buff) replaces the two applications, with the three
+     conditions (the last through `behaviourOwner: Location.Self`); the four descriptions; the buffs' flags and the
+     tether's `Joining` and `WhenMissed`; the Parasite among the Revelators' starting units.
+   - **Visual data:** icons cut from the concept art's icon sheets as Unleash the Rage's was (white, brightness as
+     opacity, 32×32): a talon (icons 3, row 8, column 7) for the ability, linked rings (icons 6, row 2, column 5) for
+     the tether, a scarecrow (icons 3, row 7, column 10) for the possessed unit's buff, a trilobite (icons 2, row 9,
+     column 8) for the Parasite's own. The clinging look `parasite clinging indexed 1x1.png` (chosen by the user from
+     seven: upper body, lying, claws, face-hugger, growth, trilobite, tendrils): pale tendrils over the host's
+     shoulders from a red-eyed knot on its head, 9×9, in the 130% palette.
+   - **Not as designed (rule 6):** the clinging place's host pixel counted from the host image's top-left would have
+     fitted only hosts of one shape; `Clinging.HostPixel` is now an offset from the top centre of what the host's sprite
+     shows (`EntityRenderer.TopCentrePixel`), so it sits at any host's head.
+   - **Smoke save** `parasite.save`, scripted on the real content (seed 5): the Parasite seizes the UEE Marksman, which
+     makes its forced attack on its own Horrior; the Parasite moves the pair away, and the Marksman's next action is
+     skipped; Pyre hunts the Marksman down, each hit shared with the Parasite; the Marksman dies, the Parasite is free.
+   - **Bots:** `CommandContracts` checks that an attack whose tether ties the two in one body brings them onto the
+     same tiles; the forced attacks and skipped actions are counted in the bot report.
+   - **Looked at:** the tendrils on the Marksman's head and shoulders, drawn in front, the Marksman's body showing,
+     and the Parasite's own look back once free; the icons beside Unleash the Rage's. The panels with the icons weren't
+     caught by the replay's probe (the selection went to another unit).
+   - **Bugs found and fixed** (step 3's, shown by the bots once the Parasite played): `TurnFlow.IsEndRequested` read
+     only the planning phase's request, so the bot check took 15 skipped actions for ones not ended; the legal attacks
+     were ordered by instance id, which differs between two games of the same seed, so the bot's forced attack picked
+     another target in the determinism check (now in the order of the attack's tiles).
 5. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change (steps 1
    to 4: pathfinding, core, engine, runner, data, visual data) read against rule 6, on the merged chain or the last
    open branch. Above all: the body and its follower for any sizes, any number of members the data lets join and any

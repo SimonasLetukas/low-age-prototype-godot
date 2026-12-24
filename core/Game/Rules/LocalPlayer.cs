@@ -166,8 +166,9 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
             if (actor.CanAttack(attackType) is false)
                 continue;
 
+            // In the order of the attack's tiles, which every game of the same seed shares (unlike instance ids)
             foreach (var target in actor.GetAttackTargetTiles(attackType, map).SelectMany(tile => tile.GetOccupants())
-                         .Distinct().OrderBy(entity => entity.InstanceId))
+                         .Distinct())
             {
                 if (target.AimedAt is Unit && Sees(target) && combat.ValidateAttack(actor, target, attackType).IsValid)
                     legal.Add((target, attackType));
