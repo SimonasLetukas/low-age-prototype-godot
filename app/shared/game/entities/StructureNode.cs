@@ -81,7 +81,7 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Data.S
         var needsBackSide = ActorRotation is IsometricRotation.TopLeft or IsometricRotation.TopRight;
         var needsFlipping = ActorRotation is IsometricRotation.BottomLeft or IsometricRotation.TopRight;
         
-        Show(needsBackSide ? Visual.BackSide ?? Visual.Look : Visual.Look, isAnchorFlipped: needsFlipping);
+        Show(needsBackSide ? BackLook : FrontLook, isAnchorFlipped: needsFlipping);
         Renderer.FlipSprite(needsFlipping);
     }
 }

@@ -84,6 +84,12 @@ public class Tether : Behaviour, IClassFromBlueprint<Data.Tether>
     public static Entity Joining(Data.Tether blueprint, Entity owner, Entity source)
         => blueprint.Joining.Equals(Location.Source) ? source : owner;
 
+    /// <summary>
+    /// The one of its two entities that comes within the leash when it starts out of it (<see cref="Joining"/>); none
+    /// without a source.
+    /// </summary>
+    public Entity? Joiner => Source is null ? null : Joining(Blueprint, Owner, Source);
+
     /// <summary>Listens for its source's destruction.</summary>
     public override void StartInGame(GameNotifications notifications)
     {

@@ -192,9 +192,11 @@ public sealed class CommandContracts
         if (command is not { Kind: "move", Actor: Unit mover, Destination: { } destination })
             return null;
 
+        var body = peer.Game.Movement.BodyOf(mover).Members;
         var path = peer.Game.Movement.FindPath(mover, destination);
         return peer.Game.Map!.Grid.GetDilated(path.Skip(1).SkipLast(1), mover.Size.X)
             .SelectMany(tile => tile.GetOccupants().OfType<Unit>())
+            .Where(unit => body.Contains(unit) is false)
             .FirstOrDefault(unit => unit.Player.Team.IsAllyTo(mover.Player.Team) is false);
     }
 
@@ -206,7 +208,8 @@ public sealed class CommandContracts
             return null;
 
         var path = peer.Game.Movement.FindPath(mover, destination);
-        return peer.Game.Map!.Pathfinding.GetFollowerPoints(path, mover.Size.X, follower, mover.Climbing)
+        return peer.Game.Map!.Pathfinding.GetFollowerPoints(path, mover.Size.X, follower, mover.Climbing,
+                peer.Game.Movement.BodyOf(mover).For(mover))
             .LastOrDefault() is { } end
             ? (follower.Id, end.Id)
             : null;
