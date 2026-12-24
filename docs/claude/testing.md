@@ -111,7 +111,7 @@ signals on equal games. Without them: `dotnet test tests/core-tests/LowAgeCoreTe
   game show up there): problems by severity, grouped across games, each with what led there and its reproduction line;
   how often each check ran (one that never runs checks nothing); the slowest turns; signals (game length, win rates,
   abilities never accepted, entities never built, dominant refusals). `games.md` next to it lists every game's result
-  and accepted commands.
+  and accepted commands (moves through enemy units too): look there for a seed whose save shows a feature.
 - **Known issues** (`BotGames.KnownIssues`): listed apart; the test fails on new problems. A new problem may be an old
   bug a new random game found: replay it before blaming the change. A bug the change at hand doesn't fix is registered
   there, matched as narrowly as it can be, with a line here, and removed when fixed. Currently: none.

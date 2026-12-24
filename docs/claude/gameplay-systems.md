@@ -278,11 +278,11 @@ Decided (by the user):
   and is pushed a tile straight away, spending nothing; one that can't be (anything it couldn't stand on, a ledge it
   can't climb down, its leash) takes 5 more melee once. Pyre's cargo is pushed like a unit (Pyre hurt once through
   both) and only within its leash. While aiming, the side and the units on it are previewed, each with its damage.
-- Phantom Menace (Pyre, once its player has Questionable Cargo): a unit with `MovesThroughEnemyUnits` passes every unit
-  of every team, occupying doodads unless they stand for a structure, and reservations held for a unit (also blocking
-  ones), never stopping on any of them; structures and closing gates judge it by its team. Passing costs only the
-  terrain's movement, its melee reaches past units, and what it drags is dragged through them and lands only where it
-  can stand (so not right past a line of units). Its passage: architecture.md, "Movement and occupation".
+- Passing units (any unit with `MovesThroughEnemyUnits`, e.g. Pyre once its player has Questionable Cargo): it passes
+  every unit of every team, occupying doodads unless they stand for a structure and reservations held for a unit (also
+  blocking ones), never stopping on any of them; structures and closing gates judge it by its team. Passing costs only
+  the terrain's movement, its melee reaches past units, and what it drags lands only where it can stand (so not right
+  past a line of units it went through). How it is searched: architecture.md, "Movement and occupation".
 - Melee needs a path to its target, also for a distance over 1 (through what it can pass); only ranged attacks
   ignore paths. A unit on high ground without a path down can't melee the low ground next to it
   (architecture.md, "Movement and occupation").
