@@ -27,8 +27,8 @@ Run from the repo root. Report actual outcomes (counts, failures with messages);
    or `broken` smoke replay names its log in the `smoke` folder of the logs: read it. In Godot-hosted runs, ignore
    leak errors at exit.
 3. If `pathfinding/` changed (or a movement, occupation or high ground fix touched it): both pathfinding test projects
-   (CLAUDE.md, Commands), with new or updated tests there. A new or changed complex scenario of
-   `PathfindingPipelineTests` goes to the user as a CSV block for their Google Sheet (CLAUDE.md, rule 8).
+   (CLAUDE.md, Commands), with new or updated tests there, never in `PathfindingPipelineTests`, each scenario drawn in a
+   comment next to its test method (CLAUDE.md, rule 8).
 4. Self-review the diff: no Godot signals in inner layers, every `+=` has a `-=`, no `System.Random`, no leftover
    files, docs and diagrams updated if a process changed, added comments within CLAUDE.md's comment rules.
 5. When the change affects what the game shows, look at it (`/look-at-the-game`). Finish with the manual in-game

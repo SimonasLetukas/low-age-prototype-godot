@@ -111,8 +111,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 8. **Movement and occupation: the pathfinding project first.** Where a unit can move, pass or stand and what blocks it
    is decided in `pathfinding/multipurpose`: for any change or bug about movement, occupation, unit size or high
    ground, fix it there with a test in its test project, then see what the core still needs (`GameMap`, `TileGrid`,
-   `Movement`). Its complex scenarios are drawn in the user's Google Sheet: read it, never edit it, give the user a new
-   scenario's grids as a CSV block (architecture.md "Movement and occupation").
+   `Movement`). A new test goes in another test class than `PathfindingPipelineTests` (the user's scenarios, from their
+   Google Sheet): a feature's own, or a fitting one such as `PushTests`; its scenario drawn in a comment next to the
+   test method (architecture.md "Movement and occupation").
 9. **No leftovers.** Don't commit `*.orig`, `*.old`, backup or temp files, dead projects or commented-out experiments;
    delete them when found (mention it). `SteamEmu/` folders (Aseprite leaves them next to the images it opens) are
    always deleted.
