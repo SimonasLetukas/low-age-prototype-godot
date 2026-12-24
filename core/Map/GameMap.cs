@@ -111,7 +111,8 @@ public class GameMap
                 _seenStructures.Add((player, structure));
 
         var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.PrimaryPosition, entity.Size,
-            entity.Player.Team, entity.IsOnHighGround, entity.CanBeMovedThroughAt,
+            entity.Player.Team, entity.IsOnHighGround, 
+            (point, team, passage) => entity.CanBeMovedThroughAt(point, team, passage),
             entity.AllowsConnectionBetweenPoints, entity.CanBeMovedOnAt);
         Pathfinding.AddOrUpdateEntity(pathfindingEntity);
         Pathfinding.UpdateAround(entity.InstanceId);
@@ -145,7 +146,7 @@ public class GameMap
 
     /// <summary>
     /// Holds the reservation's tiles: they count as occupied for targeting and placement, no unit can stop there and,
-    /// unless it is passable, none can move through.
+    /// unless it is passable, none can move through but a unit passing units when it is held for a unit.
     /// </summary>
     public void Reserve(Reservation reservation, IMapView view)
     {
@@ -157,7 +158,8 @@ public class GameMap
         var isHighGround = reservation.Tile.Point.IsHighGround;
         var pathfindingEntity = new PathfindingEntity(reservation.Id, reservation.Tile.Position,
             Vector2Int.One * reservation.Size, reservation.For.Player.Team, isHighGround,
-            (_, _) => reservation.Passable, (_, _, _) => true, (_, _) => false);
+            (_, _, passage) => reservation.Passable || (passage.ThroughUnits && reservation.For is Unit),
+            (_, _, _) => true, (_, _) => false);
         Pathfinding.AddOrUpdateEntity(pathfindingEntity);
         Pathfinding.UpdateAround(reservation.Id);
         view.ShowReservation(reservation);
@@ -275,7 +277,7 @@ public class GameMap
 
         var tiles = path.Select(Grid.GetTile).OfType<Tile>().ToList();
         var stepWeights = path.Zip(path.Skip(1), (from, to) => Pathfinding.GetStepWeight(from, to, unit.Climbing, 
-            unit.Player.Team, unit.Size.X)).ToList();
+            unit.Player.Team, unit.Size.X, unit.Passage)).ToList();
         var movementSpent = unit.Move(tiles, stepWeights);
         view.ShowMove(unit, tiles);
 

@@ -14,6 +14,7 @@ using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
 using Doodad = LowAgeCore.Doodad;
 using Tether = LowAgeCore.Tether;
+using Passage = MultipurposePathfinding.Passage;
 
 /// <summary>
 /// Scenario section F (testing.md, "Scenario sections and names") (movement, map, vision and high ground), on the gameplay test
@@ -703,6 +704,123 @@ public class MovementAndVisionScenarios
                                                                      || finding.Kind.StartsWith("Position"))
                 .Should().BeEmpty("it occupies only the tile it was dragged to");
         }
+    }
+
+    /// <summary>Faction A's core below and its unit at the corridor's mouth, faction B's units in the corridor.</summary>
+    private const string PassingMap = """
+        ^^^^^^^^^^^^
+        0011........
+        00^^^^^^^^^^
+        00^^^^^^^^^^
+        ^^^^^^^^^^^^
+        """;
+
+    [Fact]
+    public void F18_AUnitPassingUnits_ShouldPassEnemiesOnceItsPlayerHasTheResearch_NeverStoppingOnThem_ItsCartLandingPastThem()
+    {
+        var session = Scenario([GameplayTestBlueprint.Core, Hauler], [Fighter, Fighter]).WithMap(PassingMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        hauler.PrimaryPosition.Should().Be(new Vector2Int(0, 1), "the corridor's mouth");
+        UnitAt(peerA, new Vector2Int(2, 1)).Player.Should().Be(B);
+        UnitAt(peerA, new Vector2Int(3, 1)).Player.Should().Be(B);
+        var beyond = new Vector2Int(5, 1);
+        Positions(peerA.Game.Movement.GetMoveTargets(hauler)).Should().NotContain(beyond, "the enemies block it");
+
+        GainResearch(session, A, Smoke);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Hauler).Passage.Should().Be(Passage.Units,
+                "born before the research, it got the passive's buff when the research came");
+
+        Play.UntilInAction(session, hauler);
+        var targets = Positions(peerA.Game.Movement.GetMoveTargets(hauler));
+        targets.Should().Contain(beyond);
+        targets.Should().NotContain([new Vector2Int(2, 1), new Vector2Int(3, 1)], "it never stops on a unit");
+        targets.Should().NotContain(new Vector2Int(4, 1), "its cart would land on the enemy at (3, 1)");
+        peerA.LocalPlayer.RequestMove(hauler, AnyPoint(peerA, hauler, new Vector2Int(4, 1))).IsValid.Should()
+            .BeFalse();
+
+        Move(session, hauler, beyond).IsValid.Should().BeTrue();
+        foreach (var peer in session.Peers)
+        {
+            var moved = Play.EntityOf<Unit>(peer, A, Hauler);
+            moved.PrimaryPosition.Should().Be(beyond);
+            CartOf(peer, A).PrimaryPosition.Should().Be(new Vector2Int(4, 1),
+                "dragged through the enemies, it lands right past them");
+            moved.Movement.CurrentAmount.Should().BeApproximately(6 - 5, 0.0001f,
+                "the path costs what it would without them");
+            LowAgeRunner.BotChecks.Check(peer.Game).Where(finding => finding.Kind.StartsWith("Occupation"))
+                .Should().BeEmpty();
+        }
+
+        Play.EndTurnOf(session, hauler);
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = Scenario([GameplayTestBlueprint.Core, Hauler], [Fighter, Fighter]).WithMap(PassingMap)
+            .Continuing(save).Start();
+        Play.EntityOf<Unit>(continued.Peer(A), A, Hauler).Passage.Should().Be(Passage.Units,
+            "the research and the buff come back with the save");
+    }
+
+    [Fact]
+    public void F19_ALargerUnitPassingUnits_ShouldPassThem_ItsWagonLandingPastThem()
+    {
+        var session = Scenario([GameplayTestBlueprint.Core, Ox], [Fighter, Fighter]).WithMap("""
+            ^^^^^^^^^^^^
+            0000.1......
+            0000.1......
+            ^^^^^^^^^^^^
+            """).Start();
+        var peerA = session.Peer(A);
+        var ox = Play.EntityOf<Unit>(peerA, A, Ox);
+        ox.PrimaryPosition.Should().Be(new Vector2Int(2, 1), "the corridor's mouth");
+        var beyond = new Vector2Int(8, 1);
+        Positions(peerA.Game.Movement.GetMoveTargets(ox)).Should().NotContain(beyond);
+
+        GainResearch(session, A, Smoke);
+        Play.UntilInAction(session, ox);
+        var targets = Positions(peerA.Game.Movement.GetMoveTargets(ox));
+        targets.Should().Contain(beyond);
+        targets.Should().NotContain([new Vector2Int(6, 1), new Vector2Int(7, 1)],
+            "its wagon, a tile behind it, would land on the enemies");
+
+        Move(session, ox, beyond).IsValid.Should().BeTrue();
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Unit>(peer, A, Ox).PrimaryPosition.Should().Be(beyond);
+            peer.Game.Entities.All.OfType<Doodad>().Single(doodad => doodad.Blueprint.Id.Equals(Wagon)).PrimaryPosition
+                .Should().Be(new Vector2Int(6, 1));
+        }
+    }
+
+    [Fact]
+    public void F20_AUnitPassingUnits_ShouldStillBeBlockedByAStructure()
+    {
+        var session = Scenario([GameplayTestBlueprint.Core, Hauler], [Marker]).WithMap("""
+            ^^^^^^^^^^^^
+            001.........
+            00^^^^^^^^^^
+            00^^^^^^^^^^
+            ^^^^^^^^^^^^
+            """).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        hauler.PrimaryPosition.Should().Be(new Vector2Int(0, 1), "the corridor's mouth");
+        Play.EntityOf<Structure>(peerA, B, Marker).PrimaryPosition.Should().Be(new Vector2Int(2, 1));
+
+        GainResearch(session, A, Smoke);
+
+        hauler.Passage.Should().Be(Passage.Units);
+        Positions(peerA.Game.Movement.GetReach(hauler)).Should().OnlyContain(position => position.X < 2);
+    }
+
+    private static void GainResearch(Session session, Player player, ResearchId research)
+    {
+        var peer = session.Peer(player);
+        var study = (Research)Play.Own(peer, GameplayTestBlueprint.Core).GetAbility(Study)!;
+        peer.LocalPlayer.Research(study, research).IsValid.Should().BeTrue();
+        for (var turn = 0; turn < 5 && peer.Game.Research.GetResearchByPlayer(player).Contains(research) is false; turn++)
+            Play.Turn(session);
+        peer.Game.Research.GetResearchByPlayer(player).Should().Contain(research);
     }
 
     private static LowAgeCore.ValidationResult Move(Session session, Unit unit, Vector2Int to)

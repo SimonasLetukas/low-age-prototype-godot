@@ -76,7 +76,7 @@ the gameplay concepts the real content uses (faction A with the Revelators' id a
 faction B with the UEE's and a core), so they prove mechanics without depending on the real numbers. A comment above
 each of its entities, abilities and behaviours says the concept it stands for (e.g. the hauler and its cart: Pyre and
 its cargo): read them to find what a scenario can use. `Scenario(startingEntities)` starts both factions with other
-entities; `GameplayTestBlueprintTests` checks that every referenced id exists and every definition creates its core
+entities (`Scenario(a, b)` each with its own); `GameplayTestBlueprintTests` checks that every referenced id exists and every definition creates its core
 object. When a feature brings a concept the blueprint lacks, add a generalized version of it (not a copy of the real
 numbers).
 
@@ -153,7 +153,8 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
 
 - Input: `tests/save-replay/saves/*.save` (kept byte for byte): recorded games covering every event type, ability and
   entity id but Camou's Infiltration and climbing down, among them `bot-game-68.save` (a whole bot game),
-  `human-vs-ai-uee-game-end.save`, `wondrous-goo.save` and `wall-of-flames.save` (Pyre dragging its cargo).
+  `human-vs-ai-uee-game-end.save`, `wondrous-goo.save`, `wall-of-flames.save` (Pyre dragging its cargo) and
+  `phantom-menace.save` (Pyre moving through enemy units).
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets

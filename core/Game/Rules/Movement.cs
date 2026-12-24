@@ -26,7 +26,7 @@ public sealed class Movement
     /// </summary>
     public IList<MultipurposePathfinding.Point> GetAvailableMoves(Unit unit) => _world.RequiredMap.Pathfinding
         .GetAvailablePoints(unit.PrimaryPosition, unit.Movement.CurrentAmount, unit.IsOnHighGround, unit.Climbing,
-            unit.Player.Team, unit.Size.X, follower: FollowerOf(unit))
+            unit.Player.Team, unit.Size.X, follower: FollowerOf(unit), passage: unit.Passage)
         .ToList();
 
     /// <summary>
@@ -37,7 +37,7 @@ public sealed class Movement
     {
         GetAvailableMoves(unit);
         return _world.RequiredMap.Pathfinding
-            .FindPath(to, unit.Climbing, unit.Player.Team, unit.Size.X, FollowerOf(unit))
+            .FindPath(to, unit.Climbing, unit.Player.Team, unit.Size.X, FollowerOf(unit), unit.Passage)
             .ToList();
     }
 
@@ -67,7 +67,7 @@ public sealed class Movement
     /// </summary>
     public IList<MultipurposePathfinding.Point> GetReach(Unit unit) => WhereItCanStand(unit, _world.RequiredMap
         .Pathfinding.GetAvailablePoints(unit.PrimaryPosition, unit.Reach, unit.IsOnHighGround, unit.Climbing,
-            unit.Player.Team, unit.Size.X, true, FollowerOf(unit)));
+            unit.Player.Team, unit.Size.X, true, FollowerOf(unit), unit.Passage));
 
     /// <summary>The points (e.g. reachable ones) where the unit can stand.</summary>
     public IList<MultipurposePathfinding.Point> WhereItCanStand(Unit unit, 
