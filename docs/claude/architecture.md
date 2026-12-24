@@ -204,6 +204,16 @@ path. In the core a unit's follower is what is tethered to it (`Movement.Followe
 its moves, reach and path (`Movement.FindPath`, also the path the client shows) take it, and `GameMap.MoveUnit` drags
 it. An occupying doodad (`OccupiesSpace`) is a pathfinding entity like a unit.
 
+Passages: a mover may pass more than its team does (a `Passage`, e.g. `Units`). Each entity's pass rule is given the
+mover's passage and decides (`PathfindingEntity.CanBeMovedThroughAt(point, team, passage)`; a rule without it lets such a
+mover through only as its team), and no entity blocks a mover for having one. There are no graphs per passage (decided:
+they would double the graphs' memory, and a shared "neutral" team couldn't judge team-dependent rules such as closing
+gates): a mover with a passage is searched on its team's graphs with steps of its own (`MoverSteps`). A point the graph
+has impassable is decided again for it by the decision the graphs are built with (`EntityBlocksPoint`), a diagonal next
+to a point decided otherwise by the corner rule (`Graph.GetDiagonalConnectionWeight`), and a step costs what the graph
+would charge with the points' terrain as the mover sees it. `GetAvailablePoints`, `FindPath`, `GetStepWeight` and
+`GetPointsInReach` take the passage; standing doesn't depend on it.
+
 Climbing: the graphs are also per `LowHighGroundConnector` (every up × down climbing cost in the content,
 `MovementRules.ClimbingConnectors`; `Default` allows neither): a high ground point connects to the low ground points
 next to it at the step's cost plus the connector's extra (infinite where not allowed). Queries take the unit's

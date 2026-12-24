@@ -25,7 +25,9 @@ PowerShell (in zsh: `LOWAGE_BOT_SEEDS="…" dotnet test …`).
 
 The pathfinding libraries have their own test projects (CLAUDE.md, Commands; rule 8): `PathfindingPipelineTests`
 holds the occupation scenarios and the complex ones drawn in the user's Google Sheet (link and legend at the top of the
-complex scenarios), `FollowerTests` a mover dragging a `Follower`, each test's scenario drawn above it.
+complex scenarios), `FollowerTests` a mover dragging a `Follower` and
+`PassageTests` a mover with a `Passage` (its parity test: on generated maps, a mover passing units reaches what one
+without the passage reaches once they are gone, at the same costs), each test's scenario drawn above it.
 
 ## Pure .NET tests (default, fast)
 

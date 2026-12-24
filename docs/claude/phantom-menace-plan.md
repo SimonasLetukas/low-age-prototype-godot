@@ -1,7 +1,7 @@
 # Plan: Pyre's Phantom Menace (`AbilityId.Pyre.PhantomMenace`): moving through units
 
-Status: **decided (the user, 2026-12-23); step 1 is next.** The Wall of Flames PRs it builds on (#163 to #167, and
-#169, dragging any entity) are merged.
+Status: **decided (the user, 2026-12-23); step 1 in review, step 2 next.** The Wall of Flames PRs it builds on (#163
+to #167, and #169, dragging any entity) are merged.
 
 ## Goal
 
@@ -31,7 +31,7 @@ Done when, on every peer, in saves and replays, played by the bots, covered by p
 
 - The design document has nothing on Pyre (read 2026-12-23): the data's description and the decisions below are the
   rule.
-- The Wall of Flames plan foresaw it: through enemy units, the cargo dragged after Pyre, its stop still a free tile.
+- The Wall of Flames work foresaw it: through enemy units, the cargo dragged after Pyre, its stop still a free tile.
 - Pyre: 11 movement, a melee Kick reaching 1, ranged Fire Arrows reaching 2 to 5.
 - Team-dependent rules in the content: the Revelators' Outpost and the UEE's Gate have closing ascendables (only their
   owner's allies enter from the low ground). The only reservation made today, a waiting `Teleport`'s (Camou's
@@ -91,7 +91,7 @@ One rule serves both: the decisions the graphs use today (`PointShouldBeImpassab
 `PointsShouldBeDiagonallyConnected`) become one function that is told which entities block the mover. The graph
 pipeline calls it for the team; the passage-aware steps call it for the mover. `GetAvailablePoints`, `FindPath`,
 `GetStepWeight` and `GetPointsInReach` take an optional passage. The follower search takes the source's steps from it:
-what Pyre drags is dragged through whatever Pyre passes (Wall of Flames, decision 4) and still lands only where it can
+what Pyre drags is dragged through whatever Pyre passes (the tether always forces the follow, gameplay-systems.md) and still lands only where it can
 stand (decision 6). A mover with a passage and no follower gets the same search over its own points (sharing the
 follower search's Dijkstra), cached like it. Searching stays as today: only the requesting peer searches, and the
 others apply the path.
@@ -188,6 +188,16 @@ flags (`MovementDisabled`, `FullyDisabled`).
 1. **Pathfinding: passages** (`pathfinding/` only). Design 1, with its tests. The game builds and plays as before (no
    entity has a passage rule yet). *Verify:* both pathfinding test projects; the game builds and the fast tests pass
    unchanged.
+   *Done:* `Passage` (`None`, `Units`); `PathfindingEntity`'s pass rule takes it (a constructor keeps the rule without
+   it); the graphs' decision split into `EntityBlocksPoint` (no accumulation, given the passage), which
+   `IsImpassableFor` runs again over the entities whose occupation reaches a point; the corner rule takes a
+   passability function (`Graph.GetDiagonalConnectionWeight`); `MoverSteps` (the mover's steps over its team's graph,
+   the Dijkstra's step formula copied, an impassable point's terrain weighing 1 when left); `PointSearch` for a mover
+   with a passage and no follower; the follower search given its source's steps and passage; `GetAvailablePoints`,
+   `FindPath`, `GetStepWeight` and `GetPointsInReach` take an optional passage, the searches cached by it.
+   `PassageTests`: 13 scenarios and the parity property over 15 generated 12×12 maps × mover sizes 1 to 3. Found on
+   the way: the plain search (the Dijkstra's sorted points) can list a point twice; harmless for its callers, left as
+   is. Also added the missing uid sidecar of `UnitMove.cs` (from #167).
 2. **Phantom Menace on Pyre, playable** (core, runner, bots, data, smoke save). Designs 2 to 5.
    - Gameplay test blueprint: a research-gated passive whose buff has `MovesThroughEnemyUnits` (like the scout's
      Grapple, with the research studied at the Core), on the hauler and on the ox.
@@ -223,8 +233,7 @@ flags (`MovementDisabled`, `FullyDisabled`).
    structure. The second client sees the same moves. Save, load: Pyre still passes units.
 3. **Clean-up** (always last, `/implementation-plan`): passages into architecture.md ("Movement and occupation"),
    gameplay-systems.md (the flag, the decided rules) and testing.md (`PassageTests`, the blueprint's passive); delete
-   this plan and its references; trim the context files. If it falls due with Wall of Flames' clean-up (its step 7),
-   one PR can do both.
+   this plan and its references; trim the context files.
 
 Step 1 comes first; step 2 needs it. Later Wall of Flames changes affect step 2 only if they change how what is
 dragged follows or lands, how a move is made in parts or what occupying doodads block (step 2's scenarios then adapt);

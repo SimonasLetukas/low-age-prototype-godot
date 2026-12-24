@@ -98,10 +98,13 @@ namespace MultipurposePathfinding
         /// <param name="follower">What the entity drags along, if anything: then only the points where some path
         /// within range leaves the follower where it can end (see <see cref="Follower.OccupiesSpace"/>) and lets the
         /// entity end there (see <see cref="Follower"/>).</param>
+        /// <param name="passage">What the entity passes beyond what lets its team through (see
+        /// <see cref="Passage"/>): it is searched on its team's graphs with steps of its own, the points they have
+        /// impassable decided again for it. Points it can only pass are available, as its allies' are.</param>
         /// <returns>All points available for pathfinding.</returns>
         IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
             LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false, 
-            Follower? follower = null);
+            Follower? follower = null, Passage passage = default);
 
         /// <summary>
         /// Clears the cached calculation that was done during <see cref="GetAvailablePoints"/>.
@@ -119,9 +122,10 @@ namespace MultipurposePathfinding
         /// <param name="follower">What the entity drags along, as given to <see cref="GetAvailablePoints"/>: then the
         /// cheapest path that leaves the follower where it can end and lets the entity end there (not necessarily
         /// the shortest path to the point), or none.</param>
+        /// <param name="passage">What the entity passes, as given to <see cref="GetAvailablePoints"/>.</param>
         /// <returns>Points along the shortest path.</returns>
         IEnumerable<Point> FindPath(Point to, LowHighGroundConnector connector, Team team, 
-            PathfindingSize pathfindingSize, Follower? follower = null);
+            PathfindingSize pathfindingSize, Follower? follower = null, Passage passage = default);
 
         /// <summary>
         /// Returns where the follower is while the entity it follows is at each point of the path (e.g. one
@@ -176,8 +180,10 @@ namespace MultipurposePathfinding
         /// <param name="team">Which team the entity is in (e.g. a closed ascendable connects only its allies).</param>
         /// <param name="pathfindingSize">What is the MxM size of the entity.</param>
         /// <param name="distance">How many steps it reaches.</param>
+        /// <param name="passage">What the entity passes (see <see cref="Passage"/>): it goes on through the points
+        /// it can pass.</param>
         IEnumerable<Point> GetPointsInReach(Point point, LowHighGroundConnector connector, Team team, 
-            PathfindingSize pathfindingSize, int distance);
+            PathfindingSize pathfindingSize, int distance, Passage passage = default);
 
         /// <summary>
         /// Returns the weight of the step from one point to its neighbour, in that direction: the step's length
@@ -191,8 +197,10 @@ namespace MultipurposePathfinding
         /// to low-ground.</param>
         /// <param name="team">Which team is pathfinding.</param>
         /// <param name="pathfindingSize">What is the MxM size of the pathfinding entity.</param>
+        /// <param name="passage">What the entity passes (see <see cref="Passage"/>): a diagonal step's corner rule
+        /// reads what it can pass.</param>
         float GetStepWeight(Point from, Point to, LowHighGroundConnector connector, Team team, 
-            PathfindingSize pathfindingSize);
+            PathfindingSize pathfindingSize, Passage passage = default);
 
         /// <summary>
         /// Returns true if two points have a connection between them that can be traversed both ways (a connection
@@ -461,11 +469,13 @@ namespace MultipurposePathfinding
         private PathfindingSize _previousSize = 1;
 
         private FollowerSearch? _followerSearch;
+        private PointSearch? _passageSearch;
 
         public void ClearCache()
         {
             SetCache(Vector2Int.Max, -1.0f, false, LowHighGroundConnector.Default, 1, 1);
             _followerSearch = null;
+            _passageSearch = null;
         }
 
         private bool IsCached(Vector2Int position, float range, bool lookingFromHighGround, 
@@ -498,7 +508,7 @@ namespace MultipurposePathfinding
 
         public IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
             LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false, 
-            Follower? follower = null)
+            Follower? follower = null, Passage passage = default)
         {
             ThrowIfAboveMaximum(pathfindingSize, nameof(pathfindingSize));
             if (follower is not null)
@@ -509,7 +519,11 @@ namespace MultipurposePathfinding
 
             if (follower is not null)
                 return GetAvailablePointsWithFollower(from, range, lookingFromHighGround, connector, team, 
-                    pathfindingSize, temporary, follower);
+                    pathfindingSize, temporary, follower, passage);
+
+            if (passage.IsNone is false)
+                return GetAvailablePointsWithPassage(from, range, lookingFromHighGround, connector, team, 
+                    pathfindingSize, temporary, passage);
 
             if (IsCached(from, range, lookingFromHighGround, connector, team, pathfindingSize) is false)
             {
@@ -543,9 +557,39 @@ namespace MultipurposePathfinding
                                             $"value of '{Config.MaxSizeForPathfinding}'.");
         }
 
+        private IEnumerable<Point> GetAvailablePointsWithPassage(Vector2Int from, float range, 
+            bool lookingFromHighGround, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, 
+            bool temporary, Passage passage)
+        {
+            if (Graph.TryGetPointId(from, connector, team, pathfindingSize, out var fromId, lookingFromHighGround) 
+                is false)
+                return [];
+
+            var fromPoint = Graph.GetPoint(fromId, connector, team, pathfindingSize);
+            if (_passageSearch is not null 
+                && _passageSearch.IsFor(fromPoint, range, connector, team, pathfindingSize, passage))
+                return _passageSearch.Available.ToList();
+
+            var search = PointSearch.Run(fromPoint, range, passage, 
+                StepsFor(connector, team, pathfindingSize, passage));
+            if (temporary is false)
+                _passageSearch = search;
+
+            return search.Available.ToList();
+        }
+
+        /// <summary>
+        /// The steps of a mover with the passage over its team's graph (see <see cref="MoverSteps"/>), the points the
+        /// graph has impassable decided again for it (<see cref="IsImpassableFor"/>).
+        /// </summary>
+        private MoverSteps StepsFor(LowHighGroundConnector connector, Team team, PathfindingSize size, 
+            Passage passage)
+            => new(Graph, Config, connector, team, size, 
+                point => IsImpassableFor(point, connector, team, size, passage));
+
         private IEnumerable<Point> GetAvailablePointsWithFollower(Vector2Int from, float range, 
             bool lookingFromHighGround, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, 
-            bool temporary, Follower follower)
+            bool temporary, Follower follower, Passage passage)
         {
             if (Graph.IsSupported(connector, follower.Team, follower.Size) is false
                 || Graph.TryGetPointId(from, connector, team, pathfindingSize, out var fromId, 
@@ -554,13 +598,18 @@ namespace MultipurposePathfinding
 
             var fromPoint = Graph.GetPoint(fromId, connector, team, pathfindingSize);
             if (_followerSearch is not null 
-                && _followerSearch.IsFor(fromPoint, range, connector, team, pathfindingSize, follower))
+                && _followerSearch.IsFor(fromPoint, range, connector, team, pathfindingSize, follower, passage))
                 return _followerSearch.Available.ToList();
 
+            Func<Point, IEnumerable<(Point To, float Cost)>> getSteps = passage.IsNone
+                ? point => Graph.GetSteps(point, connector, team, pathfindingSize)
+                : StepsFor(connector, team, pathfindingSize, passage).GetSteps;
             var search = FollowerSearch.Run(Graph, fromPoint, range, connector, team, pathfindingSize, follower,
+                passage,
                 point => follower.OccupiesSpace
                     ? CanStandOn(point, connector, follower.Team, follower.Size, [follower.Id, follower.SourceId])
-                    : CanLieOn(point, connector, follower.Team, follower.Size));
+                    : CanLieOn(point, connector, follower.Team, follower.Size),
+                getSteps);
             if (temporary is false)
                 _followerSearch = search;
 
@@ -584,11 +633,12 @@ namespace MultipurposePathfinding
             return GetEntitiesIntersectingWith(point.Position, upperBounds)
                 .All(entity => FootprintOn(entity, footprint)
                     .All(footprintPoint => Graph.SupportedTeams
-                        .Any(anyTeam => entity.CanBeMovedThroughAt(footprintPoint, anyTeam))));
+                        .Any(anyTeam => entity.CanBeMovedThroughAt(footprintPoint, anyTeam, Passage.None))));
         }
 
         public IEnumerable<Point> FindPath(Point to, 
-            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, Follower? follower = null)
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, Follower? follower = null,
+            Passage passage = default)
         {
             if (to.Position.IsInBoundsOf(Config.MapSize) is false
                 || Graph.IsSupported(connector, team, pathfindingSize) is false)
@@ -596,8 +646,13 @@ namespace MultipurposePathfinding
 
             if (follower is not null)
                 return _followerSearch is not null 
-                       && _followerSearch.IsFor(connector, team, pathfindingSize, follower)
+                       && _followerSearch.IsFor(connector, team, pathfindingSize, follower, passage)
                     ? _followerSearch.FindPath(to)
+                    : [];
+
+            if (passage.IsNone is false)
+                return _passageSearch is not null && _passageSearch.IsFor(connector, team, pathfindingSize, passage)
+                    ? _passageSearch.FindPath(to)
                     : [];
 
             var points = Graph.GetShortestPathFromPoint(to.Id, connector, team, pathfindingSize);
@@ -652,10 +707,12 @@ namespace MultipurposePathfinding
                 .Where(footprintPoint => entity.IsOnHighGround is false || footprintPoint.IsHighGround);
 
         public IEnumerable<Point> GetPointsInReach(Point point, LowHighGroundConnector connector, Team team, 
-            PathfindingSize pathfindingSize, int distance)
+            PathfindingSize pathfindingSize, int distance, Passage passage = default)
         {
             if (Graph.IsSupported(connector, team, 1) is false)
                 return [];
+
+            var steps = passage.IsNone ? null : StepsFor(connector, team, 1, passage);
 
             var footprint = IterateVector2Int
                 .Positions(point.Position, point.Position + Vector2Int.One * pathfindingSize.Value)
@@ -676,12 +733,15 @@ namespace MultipurposePathfinding
                     foreach (var neighbour in GetNeighbours(from, connector, team))
                     {
                         if (reached.Contains(neighbour.Id) 
-                            || Graph.IsTraversable(from, neighbour, connector, team, 1) is false)
+                            || (steps is null
+                                ? Graph.IsTraversable(from, neighbour, connector, team, 1)
+                                : float.IsPositiveInfinity(steps.GetConnectionWeight(from, neighbour)) is false) 
+                            is false)
                             continue;
 
                         reached.Add(neighbour.Id);
                         inReach.Add(neighbour);
-                        if (neighbour.IsImpassable is false)
+                        if ((steps?.IsImpassable(neighbour) ?? neighbour.IsImpassable) is false)
                             next.Add(neighbour);
                     }
                 }
@@ -701,10 +761,19 @@ namespace MultipurposePathfinding
                     .Select(isHighGround => Graph.GetPoint(position, connector, team, 1, isHighGround)));
 
         public float GetStepWeight(Point from, Point to, LowHighGroundConnector connector, Team team, 
-            PathfindingSize pathfindingSize)
-            => Graph.IsSupported(connector, team, pathfindingSize)
-                ? Graph.GetConnectionWeight(from, to, connector, team, pathfindingSize)
+            PathfindingSize pathfindingSize, Passage passage = default)
+        {
+            if (Graph.IsSupported(connector, team, pathfindingSize) is false)
+                return float.PositiveInfinity;
+
+            if (passage.IsNone)
+                return Graph.GetConnectionWeight(from, to, connector, team, pathfindingSize);
+
+            return Graph.TryGetPoint(from.Id, connector, team, pathfindingSize, out var graphFrom)
+                   && Graph.TryGetPoint(to.Id, connector, team, pathfindingSize, out var graphTo)
+                ? StepsFor(connector, team, pathfindingSize, passage).GetConnectionWeight(graphFrom, graphTo)
                 : float.PositiveInfinity;
+        }
 
         public bool IsConnectionTraversable(Point pointA, Point pointB, 
             LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize)
@@ -1085,10 +1154,19 @@ namespace MultipurposePathfinding
 
         private bool PointShouldBeImpassable(Point mainPoint, PathfindingEntity entity, 
             LowHighGroundConnector connector, Team team, PathfindingSize size)
+            => Graph.GetPoint(mainPoint.Id, connector, team, size).IsImpassable
+               || EntityBlocksPoint(mainPoint, entity, connector, team, size, Passage.None);
+
+        /// <summary>
+        /// Whether a point of the graph (connector, team, size) at the main point's position and level is impassable
+        /// for a mover with the passage, the entity near it being considered (the decision the graphs are built by,
+        /// <see cref="RunOccupationCalculation"/>, and a mover's own steps decide again, <see cref="IsImpassableFor"/>):
+        /// it is on the low ground under high ground, its footprint leaves the map, or the entity doesn't let the
+        /// mover through on its footprint or the footprint's heights don't connect smoothly.
+        /// </summary>
+        private bool EntityBlocksPoint(Point mainPoint, PathfindingEntity entity, LowHighGroundConnector connector, 
+            Team team, PathfindingSize size, Passage passage)
         {
-            if (Graph.GetPoint(mainPoint.Id, connector, team, size).IsImpassable)
-                return true;
-            
             if (mainPoint.IsLowGround 
                 && Graph.ContainsMainPoint(mainPoint.Position, true))
                 return true;
@@ -1106,18 +1184,47 @@ namespace MultipurposePathfinding
                 .Select(x => Graph.GetHighestPoint(x, connector, team, size))
                 .ToList();
             
-            if (AllPointsWithinEntityCanBeUsedToMoveThrough(footprintPoints, entity, connector, team)
+            if (AllPointsWithinEntityCanBeUsedToMoveThrough(footprintPoints, entity, team, passage)
                 && AllPointsHaveSmoothGradient(footprintPoints, connector, team, size, lowerBounds, upperBounds))
                 return false;
             
             return true;
         }
 
+        /// <summary>
+        /// Whether a mover with the passage can't pass the point of its team's graph (connector, team, size): its
+        /// terrain is impassable, or an entity whose occupation reaches it blocks it for the mover
+        /// (<see cref="EntityBlocksPoint"/>), as the graph would have it if the mover's passage were its team's.
+        /// </summary>
+        private bool IsImpassableFor(Point point, LowHighGroundConnector connector, Team team, PathfindingSize size,
+            Passage passage)
+        {
+            if (float.IsPositiveInfinity(Config.TerrainWeights.GetValueOrDefault(point.UnoccupiedTerrainIndex, 
+                    float.PositiveInfinity))
+                || Graph.TryGetMainPointId(point.Position, out var mainPointId, point.IsHighGround) is false)
+                return true;
+
+            var mainPoint = Graph.GetMainPoint(mainPointId);
+            return GetEntitiesReaching(point.Position)
+                .Any(entity => EntityBlocksPoint(mainPoint, entity, connector, team, size, passage));
+        }
+
+        /// <summary>
+        /// The entities whose occupation is decided at the position (those <see cref="RunOccupationCalculation"/>
+        /// visits it for: it lies within their bounds widened by the largest pathfinding size).
+        /// </summary>
+        private IEnumerable<PathfindingEntity> GetEntitiesReaching(Vector2Int position)
+        {
+            var offset = Vector2Int.One * Config.MaxSizeForPathfinding.Value;
+            return GetEntitiesIntersectingWith(position - offset, position + offset)
+                .Where(entity => position.IsInBoundsOf(entity.Position - offset, entity.UpperBounds + offset));
+        }
+
         private static bool AllPointsWithinEntityCanBeUsedToMoveThrough(IEnumerable<Point> points, 
-            PathfindingEntity entity, LowHighGroundConnector connector, Team forTeam) 
+            PathfindingEntity entity, Team forTeam, Passage passage) 
             => points
                 .Where(point => point.Position.IsInBoundsOf(entity.Position, entity.UpperBounds))
-                .All(point => entity.CanBeMovedThroughAt(point, forTeam));
+                .All(point => entity.CanBeMovedThroughAt(point, forTeam, passage));
 
         private bool AllPointsHaveSmoothGradient(List<Point> points, LowHighGroundConnector connector, 
             Team team, PathfindingSize size, Vector2Int lowerBounds, Vector2Int upperBounds)
