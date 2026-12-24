@@ -204,24 +204,26 @@ path. In the core a unit's follower is what is tethered to it (`Movement.Followe
 its moves, reach and path (`Movement.FindPath`, also the path the client shows) take it, and `GameMap.MoveUnit` drags
 it. An occupying doodad (`OccupiesSpace`) is a pathfinding entity like a unit.
 
-Passages: a mover may pass more than its team does (a `Passage`, e.g. `Units`). Each entity's pass rule is given the
-mover's passage and decides (`PathfindingEntity.CanBeMovedThroughAt(point, team, passage)`; a rule without it lets such a
-mover through only as its team), and no entity blocks a mover for having one. There are no graphs per passage (decided:
-they would double the graphs' memory, and a shared "neutral" team couldn't judge team-dependent rules such as closing
-gates): a mover with a passage is searched on its team's graphs with steps of its own (`MoverSteps`). A point the graph
-has impassable is decided again for it by the decision the graphs are built with (`EntityBlocksPoint`), a diagonal next
-to a point decided otherwise by the corner rule (`Graph.GetDiagonalConnectionWeight`), and a step costs what the graph
-would charge with the points' terrain as the mover sees it. `GetAvailablePoints`, `FindPath`, `GetStepWeight` and
-`GetPointsInReach` take the passage; standing doesn't depend on it. In the core a unit moves, reaches and attacks in
-melee with `Unit.Passage` (through units while it has `MovesThroughEnemyUnits`), and each entity's rule is
-`Entity.CanBeMovedThroughAt(point, team, passage)`.
+Passages: a mover may pass more than its team does (a `Passage`; the content's one: through units). Each entity's pass
+rule is given the mover's passage and decides; no entity blocks a mover for having one, and standing never depends on it.
+Decided: no graphs per passage (they would multiply the graphs' memory, and one team shared by such movers couldn't
+judge team-dependent rules such as closing gates). A mover with a passage is searched on its team's graphs with steps of
+its own (`MoverSteps`), the points it can't pass decided again by the decision the graphs are built with. The queries
+take the passage; in the core, a unit's is `Unit.Passage` and each entity's rule `Entity.CanBeMovedThroughAt(point,
+team, passage)`.
+
+Pushes (`GetPushPath`, its summary): step by step towards a direction, each step one the entity could take (with its
+connector, the corner rule for diagonals) onto a point it can stand on, its follower following and a tethered entity
+staying within its leash (`Leash`); it stops before the first that fails. The steps go through `MoverSteps` without a
+passage, so a damage preview can have the entities it already pushed stand where it put them (`MovedEntity`). In the
+core, `Movement.PlanPush`/`Push` give it the unit's follower and leash and apply the push as a move in parts.
 
 Climbing: the graphs are also per `LowHighGroundConnector` (every up × down climbing cost in the content,
 `MovementRules.ClimbingConnectors`; `Default` allows neither): a high ground point connects to the low ground points
 next to it at the step's cost plus the connector's extra (infinite where not allowed). Queries take the unit's
 connector (`Unit.Climbing`, from its buffs' `ClimbingModification`s); a step's weight (`GetStepWeight`) is charged as
 movement times the terrain entered (`MovementRules.CostOf`). Each connector adds a full set of graphs (on a 100×100
-map, sizes up to 3, two teams: ~100 MB and ~0.3 s of initialization each). Only size 1 climbs: a larger footprint
+map, sizes up to 3, two teams: ~100 MB and ~0.5 s of initialization each). Only size 1 climbs: a larger footprint
 can't cover both levels of a climb. Open until the content has a larger climber (decided): **jumps** (a footprint fully
 on the low ground connects to one fully on the high ground, as the skipped scenarios in `PathfindingPipelineTests`
 expect) or **straddling** (a footprint covers both levels where its connector allows the climb). A siege tower letting

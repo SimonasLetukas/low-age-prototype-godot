@@ -76,8 +76,10 @@ number or the ID of the step it extends (CLAUDE.md, definition of done, step 6).
 the gameplay concepts the real content uses (faction A with the Revelators' id and a leader whose death loses the game,
 faction B with the UEE's and a core), so they prove mechanics without depending on the real numbers. A comment above
 each of its entities, abilities and behaviours says the concept it stands for (e.g. the hauler and its cart: Pyre and
-its cargo): read them to find what a scenario can use. `Scenario(startingEntities)` starts both factions with other
-entities (`Scenario(a, b)` each with its own); `GameplayTestBlueprintTests` checks that every referenced id exists and every definition creates its core
+its cargo): read them to find what a scenario can use. Its sessions play research (`ResearchEnabled`), so research-gated
+content is locked until researched. `Scenario(startingEntities)` starts both factions with other entities
+(`Scenario(a, b)` each with its own); `GameplayTestBlueprintTests` checks that every referenced id exists and every
+definition creates its core
 object. When a feature brings a concept the blueprint lacks, add a generalized version of it (not a copy of the real
 numbers).
 
@@ -109,7 +111,7 @@ signals on equal games. Without them: `dotnet test tests/core-tests/LowAgeCoreTe
   game show up there): problems by severity, grouped across games, each with what led there and its reproduction line;
   how often each check ran (one that never runs checks nothing); the slowest turns; signals (game length, win rates,
   abilities never accepted, entities never built, dominant refusals). `games.md` next to it lists every game's result
-  and accepted commands.
+  and accepted commands (moves through enemy units too): look there for a seed whose save shows a feature.
 - **Known issues** (`BotGames.KnownIssues`): listed apart; the test fails on new problems. A new problem may be an old
   bug a new random game found: replay it before blaming the change. A bug the change at hand doesn't fix is registered
   there, matched as narrowly as it can be, with a line here, and removed when fixed. Currently: none.

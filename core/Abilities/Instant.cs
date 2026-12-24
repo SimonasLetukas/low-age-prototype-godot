@@ -17,7 +17,7 @@ public class Instant : ActiveAbility<InstantRequest, InstantFocus>, IClassFromBl
             {
                 Research = Services.Research,
                 Player = Owner.Player,
-                ResearchNeeded = Blueprint.ResearchNeeded,
+                ResearchNeeded = MissingResearch(),
             },
             new AbilityValidator.CorrectTurnPhase
             {
