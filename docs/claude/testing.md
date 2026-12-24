@@ -105,8 +105,8 @@ games. Without them: `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filt
 - **What is checked**, on every peer after every event: rule invariants (`BotChecks`), the bots' commands against
   their contracts (`CommandContracts`: an accepted command takes effect on every peer, a refusal says why), liveness
   (`Liveness`), every relayed event surviving a serialization round trip; per game: consistent peers, progress,
-  combat, the save replaying to the same state, and some games played twice giving the same events. Each check is
-  broken on purpose in its tests.
+  combat (in a game that didn't end: a loss may come without a fight), the save replaying to the same state, and some
+  games played twice giving the same events. Each check is broken on purpose in its tests.
 - **Not checked, on purpose:** a behaviour's origin may be gone (it can outlive its source); a resource without a bank
   that defines what a negative amount does may be in deficit (population: unsupported units take double damage); a
   defeated player's stockpile; a player's own entities' visibility (the vision check looks at the tiles they stand on).

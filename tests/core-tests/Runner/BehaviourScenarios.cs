@@ -830,7 +830,8 @@ public class BehaviourScenarios
     [Fact]
     public void I18_AUnitDecaying_ShouldDieAtTheEndOfTheActionTheDecayReachesItsHealth_AndTheGameGoesOn()
     {
-        var session = Scenario([Grub], [Fighter]).WithMap("0...1").Start();
+        // The marker stays on the map, so the grub's death doesn't leave its player without entities (a loss)
+        var session = Scenario([Grub, Marker], [Fighter]).WithMap("00...1").Start();
         var grub = Play.EntityOf<Unit>(session.Peer(A), A, Grub);
         var attachedAfterDeath = 0;
         var startedAfterDeath = 0;

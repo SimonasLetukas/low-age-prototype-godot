@@ -327,6 +327,11 @@ Decided (by the user):
   Revelators unit takes 1); a deficit (more units than supported population) makes the units take double damage, from
   the next action phase's start for as long as it lasts (its behaviour goes once the stockpile is updated with
   enough population, e.g. at a planning phase's start), so also during planned actions.
+- Losing (decided, 2026-12-24, for every faction): a player loses when an effect says so (their lose condition, e.g.
+  the Leader's All For One) or when none of their entities is left on the map (units, structures and doodads alike;
+  candidates aren't on the map), once they have had one. The player's own peer asks for the loss once (one
+  `GameLostEvent`, also when both happen together), checked after each event it applied so an entity replaced within
+  one event doesn't count as none left (`Defeat.CheckEntitiesLeft`).
 - A player who loses loses all their entities, destroyed in the same order on every peer (by instance id).
 - Once the game is over, its turns stop where the loss came: no action or phase starts after it (the peers ignore
   the server's turn events, e.g. the end of the action a key unit died in).

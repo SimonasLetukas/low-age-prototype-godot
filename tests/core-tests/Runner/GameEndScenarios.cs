@@ -11,7 +11,8 @@ using Target = LowAgeCore.Target;
 using Unit = LowAgeCore.Unit;
 
 /// <summary>
-/// Scenario section J (testing.md, "Scenario sections and names") (game end), on the gameplay test blueprint. Losing the key
+/// Scenario section J (testing.md, "Scenario sections and names") (game end), on the gameplay test blueprint: losing the
+/// key unit (J1) or the last entity on the map (J3). Losing the key
 /// structure is in <see cref="BlueprintSmokeScenarios"/>; enemies appearing and hiding (J2) in
 /// <see cref="MovementAndVisionScenarios"/> (F6).
 /// </summary>
@@ -121,5 +122,52 @@ public class GameEndScenarios
             GameSnapshot.Capture(SaveReplay.Replay(Content(startingEntities), Save.FromJson(save.ToJson()),
                     player.StableId, new GameOptions(UseLineOfSight: false)), sharedOnly: true)
                 .Should().Be(expected);
+    }
+    [Fact]
+    public void J3_LosingTheLastEntity_ShouldEndTheGameOnEveryPeer_AndReplayToTheSameResult()
+    {
+        IList<EntityId> entitiesA = [Leader, Fighter];
+        IList<EntityId> entitiesB = [Fighter];
+        var session = Scenario(entitiesA, entitiesB).WithMap("00..11").Start();
+        var peerA = session.Peer(A);
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Actor>(peerA, B, Fighter)).IsValid.Should().BeTrue();
+
+        Play.EndPlanningPhase(session);
+
+        session.Log.OfType<GameLostEvent>().Should().ContainSingle()
+            .Which.PlayerStableId.Should().Be(B.StableId, "faction B's only entity was destroyed");
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Defeat.IsDefeated(B).Should().BeTrue();
+            peer.Game.Defeat.IsDefeated(A).Should().BeFalse();
+            peer.Game.Defeat.IsGameOver.Should().BeTrue();
+        }
+
+        var save = Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch);
+        var expected = GameSnapshot.Capture(peerA.Game, sharedOnly: true);
+        foreach (var player in new[] { A, B })
+        {
+            var replayed = SaveReplay.Replay(Content(entitiesA, entitiesB), Save.FromJson(save.ToJson()),
+                player.StableId, new GameOptions(UseLineOfSight: false));
+            replayed.Defeat.IsDefeated(B).Should().BeTrue();
+            GameSnapshot.Capture(replayed, sharedOnly: true).Should().Be(expected);
+        }
+    }
+
+    [Fact]
+    public void J3_LosingTheKeyUnit_AsTheLastEntity_ShouldBeOneLoss()
+    {
+        var session = Scenario([Leader], [Fighter]).WithMap("00..11").Start();
+        var peerB = session.Peer(B);
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Actor>(peerB, A, Leader)).IsValid.Should().BeTrue();
+
+        Play.EndPlanningPhase(session);
+
+        session.Log.OfType<GameLostEvent>().Should().ContainSingle(
+                "the leader's death and having no entity left are the same loss")
+            .Which.PlayerStableId.Should().Be(A.StableId);
+        session.Peers.Should().OnlyContain(peer => peer.Game.Defeat.IsGameOver);
     }
 }

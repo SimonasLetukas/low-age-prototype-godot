@@ -21,9 +21,11 @@ public class TurnFlowScenarios
 
     /// <summary>
     /// Each player starts with one fighter (gameplay test blueprint), close enough to see each other's (targeting needs
-    /// it).
+    /// it); faction B's other starting entities, if given, are next to its fighter.
     /// </summary>
-    private static ScenarioBuilder Scenario() => GameplayTestBlueprint.Scenario([GameplayTestBlueprint.Fighter])
+    private static ScenarioBuilder Scenario(IList<EntityId>? factionBStartingEntities = null)
+        => GameplayTestBlueprint.Scenario([GameplayTestBlueprint.Fighter],
+                factionBStartingEntities is null ? null : [GameplayTestBlueprint.Fighter, ..factionBStartingEntities])
         .WithMap("""
             00..11..
             00..11..
@@ -32,7 +34,13 @@ public class TurnFlowScenarios
             """);
 
     private static Actor FighterOf(Peer peer, Player owner)
-        => peer.Game.Entities.All.OfType<Actor>().Single(actor => actor.Player.Equals(owner));
+        => peer.Game.Entities.All.OfType<Unit>().Single(unit => unit.Player.Equals(owner));
+
+    /// <summary>
+    /// Faction B also starts with its core, which never acts: losing its fighter leaves it an entity, so the game goes
+    /// on (a player with no entity left on the map loses).
+    /// </summary>
+    private static ScenarioBuilder ScenarioWhereFactionBKeepsAStructure() => Scenario([GameplayTestBlueprint.Core]);
 
     [Fact]
     public void Start_ShouldReachTheFirstPlanningPhase_WithEachPlayersStartingEntity_OnEveryPeer()
@@ -122,7 +130,7 @@ public class TurnFlowScenarios
     [Fact]
     public void C6_AnExecutionWhoseSourceWasDestroyedBeforeItArrived_ShouldNotStallTheGame()
     {
-        var session = Scenario().Start();
+        var session = ScenarioWhereFactionBKeepsAStructure().Start();
         var revelators = Revelators(session);
         var uee = Uee(session);
         var smite = (Target)FighterOf(revelators, revelators.Player).GetAbility(GameplayTestBlueprint.Smite)!;
@@ -133,7 +141,7 @@ public class TurnFlowScenarios
 
         EndPlanningPhase(session);
 
-        session.Peers.Should().OnlyContain(peer => peer.Game.Entities.All.OfType<Actor>().Count() == 1,
+        session.Peers.Should().OnlyContain(peer => peer.Game.Entities.All.OfType<Unit>().Count() == 1,
             "the smite destroyed the UEE fighter before its rally was executed");
         session.Log.OfType<ActionPhaseStartedEvent>().Should().Contain(e => e.Turn == 1,
             "every peer acknowledged the skipped rally, so the action phase started");
@@ -143,7 +151,7 @@ public class TurnFlowScenarios
     [Fact]
     public void C8_ATurnWhereNoActorCanAct_ShouldGoStraightToTheNextPlanningPhase()
     {
-        var session = Scenario().Start();
+        var session = ScenarioWhereFactionBKeepsAStructure().Start();
         var revelators = Revelators(session);
         var uee = Uee(session);
         var smite = (Target)FighterOf(revelators, revelators.Player).GetAbility(GameplayTestBlueprint.Smite)!;
@@ -152,7 +160,7 @@ public class TurnFlowScenarios
         PlayActionPhase(session);
 
         foreach (var peer in session.Peers)
-            peer.Game.Entities.All.OfType<Actor>().Should().ContainSingle();
+            peer.Game.Entities.All.OfType<Unit>().Should().ContainSingle();
         session.Peers.Should().OnlyContain(peer => peer.Game.Turns.CurrentTurn == 2);
     }
 
