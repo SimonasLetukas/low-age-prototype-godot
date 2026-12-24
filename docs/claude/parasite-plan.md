@@ -1,6 +1,6 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
-Status: **decided (the user, 2026-12-24, in five rounds; one open question left, with a proposal step 1 follows).
+Status: **decided (the user, 2026-12-24, in six rounds; the sixth settled the last open question: chains of tethers).
 Independent of the Mummy and Roach plan (see "Dependencies"), so it goes in parallel with it. Step 1 next.**
 
 ## Goal
@@ -23,9 +23,11 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
   for nothing).
 - **Together:** the two stand on the possessed unit's tiles; no unit passes through or stops on any of them; pushed,
   they go together; when the high ground goes from under them, both drop (decision 2).
+- **Chains:** a unit that drags something can be seized, by an attack on it or on what stands for it (Pyre, through
+  its cargo too); the Parasite clings to the unit, and what the unit drags follows the pair (decision 10).
 - **Shared damage:** a hit on either hurts both, the one hit first, each as if hit itself. An area (marked so in the
-  data) reaching both hurts each once and shares nothing; one reaching only one of them hurts the other too. No share is
-  shared again; previews show both (decision 3).
+  data) reaching both hurts each once and shares nothing; one reaching only one of them hurts the other too. Nothing
+  comes back, and along a chain each actor is hurt once; previews show both (decision 3).
 - **The Parasite's turn:** it can only move, carrying the possessed unit, with the possessed unit's maximum movement
   (decision 6).
 - **The possessed unit:** it uses no planning-phase ability, and its passives keep working. In its action it doesn't
@@ -106,7 +108,8 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
 3. **Shared damage** (agreed; area damage from the user's third and fourth rounds): what hurts one hurts the other, each
    taking it as if hit itself (its armour, its attributes for a bonus, its interceptions, its shields). Other on-hit
    effects stay on the one hit; a kill by it is the attacker's. The one the hit reached is hurt first, then the other,
-   both decided when the hit lands, so the first one's death doesn't spare the second. A share is never shared again.
+   both decided when the hit lands, so the first one's death doesn't spare the second. A hit reaches every actor the
+   tethers share it with, along a chain too (decision 10), each once: nothing comes back.
    **Area damage is data** (the user): a hit says whether it is area damage (a damage effect now, an attack once
    attacks can hit an area, like the Mortar's), and a tether sharing damage says how it shares area damage. As a general
    rule an area hurts only those it reaches; for the grasp (the player's expectation, the user), an area reaching both
@@ -157,19 +160,35 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
    pixels. Icons for the ability and its three behaviours from the concept art's icon sheets, as for Unleash the Rage.
    Screenshots before committing.
 9. **The Parasite among the Revelators' starting units** (agreed), from step 4, so the bot games play the grasp.
+10. **Chains of tethers** (the user, sixth round, correcting the proposal that such a unit isn't seized): a unit that
+    drags something can be possessed. Pyre with its cargo is seized by an attack on Pyre or on its cargo, which stands
+    for Pyre (the grasp lands on the actor the attack is aimed at, `Entity.AimedAt`). The Parasite then stands on top
+    of Pyre, and when the two move, the cargo follows Pyre as it does today. It works as a chain of tethers: the links
+    on a leash of 0 make one body (a Parasite seizing a Parasite that holds a unit puts three on the same tiles), and
+    the body drags the followers of its members along their leashes. A hit on the cargo is Pyre's (the cargo has no
+    health of its own) and reaches the Parasite like any hit on Pyre. Proposed: an entity that already follows a source
+    (a unit hitched to another) isn't seized, as two sources would pull it apart; in the content only a possessed unit
+    follows one, and the grasp's validator already refuses it.
 
 ## Design
 
-### 1. Pathfinding and core: two units on the same tiles (decisions 1, 2, 4)
+### 1. Pathfinding and core: two units on the same tiles, and chains (decisions 1, 2, 4, 10)
 
 - **Pathfinding** (rule 8): a follower on a leash of 0 that occupies space stands with its source as one body: the
   larger footprint, the other at its offset on it. `Follower` gains the case: the offset kept at every step (`Follow`),
   both footprints passable at every step for both teams (the source's team's graphs at the body's size, with steps of
   its own as for a passage, `MoverSteps`, keeping those the follower's team could take too), ending where the body can
-  stand (`CanStandOn` for its size, both ids aside; `MayEndAt`). `GetAvailablePoints`, `FindPath`, `GetFollowerPoints`
-  and `GetPushPath` take it (whichever is pushed, the body goes); reach (`GetPointsInReach`) stays each unit's own.
-  Tests in `FollowerTests` and `PushTests`; the complex scenarios drawn with the sheet's legend and given to the user as
-  CSV blocks.
+  stand (`CanStandOn` for its size, all its members' ids aside; `MayEndAt`). `GetAvailablePoints`, `FindPath`,
+  `GetFollowerPoints` and `GetPushPath` take it (whichever is pushed, the body goes); reach (`GetPointsInReach`) stays
+  each unit's own. Tests in `FollowerTests` and `PushTests`; the complex scenarios drawn with the sheet's legend and
+  given to the user as CSV blocks.
+- **Chains of tethers** (decision 10): the links on a leash of 0 make one body of any number of members (a body seized
+  in turn takes its new source in), and the body drags the follower of a member along that follower's leash, as a
+  source drags its follower today: the body's moves are searched with it (`FollowerSearch`, pairs of the body's point
+  and the follower's), the follower following the member it is tethered to, and the body passing it only where every
+  member may (`Follower.LetsPass`; a possessed Pyre doesn't pass over its own cargo, which its enemy on top of it
+  can't). Pushes and falls take the follower along as today. Not searched, with no content needing it: a body dragging
+  more than one follower on a longer leash (as a unit drags one today), and a follower's own follower.
 - **The passing flags** (decided): the body (one footprint, the spot kept, each step passable for both, ending where it
   can stand, pushed and dropped together) is what a leash of 0 between two units that occupy space means, so it is the
   type's rule. Who may pass through a unit is the data's, by two modification flags read in one place, the unit's pass
@@ -186,24 +205,29 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
   default, as a follower comes to its source; for the grasp its source, onto the owner's tile closest to it). No content
   starts a tether out of its leash today (Pyre's cargo is born on Pyre's tile, the drover hitches next to it). When the
   one coming can't stand there, the tether ends at once.
-- **Core:** `TileGrid` lists both on their tiles. `Movement` asks for the body's moves on the Parasite's turn (its path
-  shown as the body's), `GameMap.MoveUnit` drags the possessed unit by its offset, `Movement.Push` moves the body, and
-  `Destruction` drops both from a high ground that goes, each taking its own fall damage once (decision 3).
-- **No chain of followers** (a source drags one follower): a tether calculated for its source's pathfinding doesn't
-  take hold of an entity that already follows a source or drags a follower itself (e.g. Pyre with its cargo, in a mirror
-  game); the effect applying it is refused. To confirm (open question).
-- **`BotChecks`:** "two units on one tile" and "a follower out of its leash" accept exactly a unit and its follower on a
-  leash of 0.
+- **Core:** `TileGrid` lists every member on its tiles. `Movement` asks for the body's moves on its source's turn (its
+  path shown as the body's) with the follower of its members (`Movement.FollowerOf` over the body), `GameMap.MoveUnit`
+  drags the members by their offsets and the follower by its follow, `Movement.Push` moves the body and drags the
+  follower, and `Destruction` drops every member from a high ground that goes, each taking its own fall damage once
+  (decision 3). The grasp lands on the actor its attack was aimed at: an attack on Pyre's cargo seizes Pyre, and the
+  Parasite leaps onto Pyre's tile (the join, above), the cargo staying tethered to Pyre.
+- **Two sources** (proposed, decision 10): a tether calculated for its source's pathfinding doesn't take hold of an
+  entity that already follows another source, which would be pulled two ways; the effect applying it is refused. An
+  entity that drags something is seized and keeps dragging it.
+- **`BotChecks`:** "two units on one tile" and "a follower out of its leash" accept the members of one body (on a leash
+  of 0 to each other) and a follower within its leash of the member it follows.
 - No new game event and no save version bump: the join is part of the effect's execution, the moves are the Parasite's
   `UnitMovedAlongPathEvent`s. The new `Tether` field and flags change `data.json` only.
 
 ### 2. Core: shared damage, the stat copy and the flags (decisions 3 to 6)
 
 - **Shared damage:** `Tether.SharedDamage` between two actors. `Entity.TakesDamageAs` becomes the actors a hit on an
-  entity reaches: itself if it is an actor, and the actors its tethers share damage with, both ways (a doodad's as
-  today), an area's damage as the tether's choice says (below). Every way damage comes goes through it: attacks
-  (`Combat.Apply`), damage effects (`Damage`, `EffectHost`), falls (`Actor.TakeFallDamage`) and collisions
-  (`Collisions`). The attack preview (`Actor.ReceiveAttack` simulated) and an ability's dry run (`DryRun`) count both.
+  entity reaches: itself if it is an actor, and the actors its tethers share damage with, both ways and on along a chain
+  (decision 10: a hit on Pyre's cargo is Pyre's, then shared with the Parasite on it), each actor once, an area's damage
+  as each tether's choice says (below); a doodad reaches its actor as today. Every way damage comes goes through it:
+  attacks (`Combat.Apply`), damage effects (`Damage`, `EffectHost`), falls (`Actor.TakeFallDamage`) and collisions
+  (`Collisions`). The attack preview (`Actor.ReceiveAttack` simulated) and an ability's dry run (`DryRun`) count each
+  actor it reaches.
 - **Who is hurt first** (decided): a hit shared between them (an attack, a targeted damage effect, damage over time, an
   area's share with the one it missed) hurts the one it reached first, then the other, each through its whole pipeline
   (resolved against its attributes, its interceptions, its armour, its shields, then its health). Both are decided when
@@ -291,10 +315,11 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
 
 - `RandomBot.Act`: an actor that must attack attacks one of its legal targets (melee or ranged, any team), then ends; an
   actor whose action the core ended isn't acted for. No new ability type, command or weight.
-- `CommandContracts`: the grasp (an accepted melee attack whose on-hit effects seized: the two on the prey's tiles,
-  tethered); ending an action that must attack is refused with its reason; a skipped action ends on every peer; a
-  possessed unit's attack on its own player's unit takes effect.
-- `BotChecks`: the pair (design 1); an actor whose action is skipped has its action ended at once.
+- `CommandContracts`: the grasp (an accepted melee attack whose on-hit effects seized: the Parasite on the tiles of the
+  actor the attack was aimed at, tethered to it, what that actor drags still within its leash); ending an action that
+  must attack is refused with its reason; a skipped action ends on every peer; a possessed unit's attack on its own
+  player's unit takes effect.
+- `BotChecks`: the body and its follower (design 1); an actor whose action is skipped has its action ended at once.
 - `BotStatistics`: grasps and skipped actions counted per game, so the report shows the bots meet them.
 
 ### 5. Engine and visual data (decision 8)
@@ -327,10 +352,12 @@ tether on a leash of 0; any tether starting out of its leash, by its data's choi
 tether between two actors (and between an actor and a doodad, as now), any damage an area deals and any effect it
 leaves marked so (an attack's too, once attacks can hit areas), and any tether's way of sharing them; any stat
 copied from the source, the origin or itself, by any change; the eight flags on any buff of any actor (the passing
-flags on any unit); the forced attack and
-its skip with any attack, melee or ranged, whatever else the actor may or may not do; any behaviour's look for its
-entity and any tether's clinging place. No code names content or uses its numbers. Not implemented, with no content
-needing it: chains of followers, a stat copy following its source's later changes, letting go (the data has no way to).
+flags on any unit); the forced attack and its skip with any attack, melee or ranged, whatever else the actor may or may
+not do; any behaviour's look for its entity and any tether's clinging place; chains of tethers (a body of any number of
+members on a leash of 0, dragging the follower of one of them). No code names content or uses its numbers. Not
+implemented, with no content needing it: a body dragging more than one follower on a longer leash, a follower's own
+follower, an entity with two sources, a stat copy following its source's later changes, letting go (the data has no
+way to).
 
 Considered and not chosen:
 - **A team of its own for the pair** (enemy to all for movement and targeting alike): a team needs graphs of its own
@@ -339,6 +366,8 @@ Considered and not chosen:
   movement, the tether calculated for its pathfinding).
 - **A teleport effect for the leap:** a teleport lands on a tile, which an on-hit effect's chain doesn't carry, and
   never onto a unit; the tether, which knows both, brings them together.
+- **Refusing a unit that drags something** (the first proposal, as chains weren't searched): the user wants Pyre
+  possessable, its cargo following the pair as a chain of tethers (sixth round).
 - **Deducing area damage from the chain** (damage a search ran): the goo's and the disease's damage come later, from a
   debuff an area applied, which the chain doesn't tell apart from a single hit's; the mark says what the content means
   (the user, third round).
@@ -358,10 +387,10 @@ Considered and not chosen:
 
 ## Steps (one PR each)
 
-1. **Two units on the same tiles** (pathfinding, data types, core, runner, bots, engine, visual data types). Design 1
-   and design 5; decisions 1, 2, 8.
-   - Pathfinding: the leash-0 follower that occupies space, with its tests; the new scenarios' grids as CSV blocks for
-     the user's sheet.
+1. **Two units on the same tiles, and chains** (pathfinding, data types, core, runner, bots, engine, visual data
+   types). Design 1 and design 5; decisions 1, 2, 8, 10.
+   - Pathfinding: the leash-0 follower that occupies space and the body dragging a member's follower, with their
+     tests; the new scenarios' grids as CSV blocks for the user's sheet.
    - Data types: the tether's field for who comes, `BlocksEveryone` and `BlocksNobody`; visual data types: a
      behaviour's look for its entity and a tether's clinging place; `data.json` and `visual.json` regenerated (no
      content uses them yet).
@@ -372,10 +401,12 @@ Considered and not chosen:
      used; the body moving on the leech's turn (a 1×1 and a 2×2 prey, the leech keeping its spot), past no unit, ending
      only where it can stand; no unit passing or stopping on any of its tiles, its allies' neither, while a unit passing
      units still passes; a unit letting everyone through passed by its enemies, stopped on by none; pushed together
-     whichever is hit; onto high ground and dropped together; a prey already seized not seized again; a save continued
-     with a pair.
+     whichever is hit; onto high ground and dropped together; a prey already seized not seized again; the hauler seized
+     by an attack on it and by one on its cart (the leech on the hauler), the cart following the pair on the leech's
+     turn within its leash, pushed and dropped with it, the pair not passing over the cart; a leech seizing a leech
+     that holds a prey (three on the same tiles, moving as one); a save continued with a pair and with a chain.
    - Core tests: the join onto a larger prey's closest tile and onto another level; a tether refused on an entity that
-     follows or drags; both passing flags at once.
+     already follows another source; both passing flags at once.
    - Engine: the pair drawn (the switched look, its place, switched back when the pair parts), both health bars, each
      one hovered and selected on its own, moving together (looked at with throwaway data: a Parasite with its grasp
      among the starting units).
@@ -396,7 +427,8 @@ Considered and not chosen:
      prey's other tiles, hurting the leech through it; a goo-like lingering effect reaching only a 2×2 prey also on the
      leech, and reaching both once on each, each hurt once at the start of its own action, nothing shared then; a fall
      and a collision each one's own; the cart still hurting its hauler once, through an area over both or over the cart
-     alone; a kill by shared damage; the leech can't attack or use abilities and moves with its prey's
+     alone; with the hauler seized, a hit on the cart reaching the hauler and the leech, and an area over the cart alone
+     too, each once; a kill by shared damage; the leech can't attack or use abilities and moves with its prey's
      movement, given back when the prey dies; the prey can't move or use a planning-phase ability (its build in
      progress cancelled and refunded) while its passives still work (an on-hit effect of its attack, an aura), and
      attacks its own player's units; each free when the other dies, the leech where it stands.
@@ -441,8 +473,8 @@ The steps go in order: step 2's buffs ride on step 1's pair, step 3 needs step 2
 
 ## Open questions
 
-- **A unit that drags something, or is dragged** (Pyre and its cargo, in a mirror game): proposed: not seized (design
-  1: chains of followers aren't searched). Alternative: chains of followers, a pathfinding design of its own.
+- None: the last one, a unit that drags something (Pyre and its cargo), was settled by the user as chains of tethers
+  (decision 10).
 
 ## Later (not in this plan)
 
