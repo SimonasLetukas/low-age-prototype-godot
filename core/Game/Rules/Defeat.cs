@@ -1,12 +1,25 @@
 namespace LowAgeCore;
 
 /// <summary>
-/// Losing: an effect makes this peer's player lose (they tell everyone), and a confirmed loss defeats the player and
-/// destroys their entities.
+/// Losing: this peer's player loses when an effect makes them lose or when none of their entities is left on the map
+/// (they tell everyone), and a confirmed loss defeats the player and destroys their entities.
 /// </summary>
-public sealed class Defeat(GameWorld world)
+public sealed class Defeat
 {
+    private readonly GameWorld _world;
     private readonly HashSet<Player> _defeated = [];
+
+    /// <summary>Whether this peer's player has had an entity on the map (none yet before the game starts).</summary>
+    private bool _perspectiveWasOnTheMap;
+
+    /// <summary>Whether this peer already asked for its player's loss.</summary>
+    private bool _lossRequested;
+
+    public Defeat(GameWorld world)
+    {
+        _world = world;
+        world.Entities.EntityPlaced += OnEntityPlaced;
+    }
 
     /// <summary>Whether the player lost this game.</summary>
     public bool IsDefeated(Player player) => _defeated.Contains(player);
@@ -16,7 +29,7 @@ public sealed class Defeat(GameWorld world)
     /// testing, goes on until its player loses).
     /// </summary>
     public bool IsGameOver => _defeated.Count > 0
-                              && world.Players.Where(player => _defeated.Contains(player) is false)
+                              && _world.Players.Where(player => _defeated.Contains(player) is false)
                                   .Select(player => player.Team)
                                   .Distinct()
                                   .Count() <= 1;
@@ -31,19 +44,57 @@ public sealed class Defeat(GameWorld world)
     /// </summary>
     public void Apply(GameLostEvent @event)
     {
-        var player = world.PlayerOf(@event.PlayerStableId);
+        var player = _world.PlayerOf(@event.PlayerStableId);
         _defeated.Add(player);
 
-        foreach (var entity in world.Entities.All.Where(entity => entity.Player.Equals(player))
+        foreach (var entity in _world.Entities.All.Where(entity => entity.Player.Equals(player))
                      .OrderBy(entity => entity.InstanceId).ToList())
             entity.Destroy(null);
     }
 
-    private void OnGameLost(Player player)
+    /// <summary>
+    /// After each event this peer applied: its player, once they have had an entity on the map, loses when none of
+    /// their entities is on the map any more (units, structures and doodads alike). Checked once the whole event is
+    /// applied, so an entity replaced by another within it doesn't count as none left.
+    /// </summary>
+    public void CheckEntitiesLeft()
     {
-        if (player.Equals(world.Perspective) is false)
+        if (_perspectiveWasOnTheMap is false || _world.Perspective is not { } player)
             return;
 
-        world.Request(new GameLostEvent { PlayerStableId = player.StableId });
+        if (_world.Entities.All.Any(entity => entity.Player.Equals(player) && IsOnTheMap(entity)))
+            return;
+
+        RequestLoss(player);
+    }
+
+    private static bool IsOnTheMap(Entity entity)
+        => entity.Lifecycle.State is EntityLifecycleState.Placed or EntityLifecycleState.Completed
+           && entity.Lifecycle.IsBeingDestroyed is false;
+
+    private void OnEntityPlaced(Entity entity)
+    {
+        if (entity.Player.Equals(_world.Perspective))
+            _perspectiveWasOnTheMap = true;
+    }
+
+    private void OnGameLost(Player player)
+    {
+        if (player.Equals(_world.Perspective))
+            RequestLoss(player);
+    }
+
+    /// <summary>
+    /// Asks for this peer's player's loss once. While a save loads, its events already hold the loss this peer asked
+    /// for (if it did), so nothing is asked (a player left without entities is asked for after the next event once the
+    /// save is loaded).
+    /// </summary>
+    private void RequestLoss(Player player)
+    {
+        if (_lossRequested || IsDefeated(player) || _world.LoadingSavedGame())
+            return;
+
+        _lossRequested = true;
+        _world.Request(new GameLostEvent { PlayerStableId = player.StableId });
     }
 }

@@ -238,10 +238,19 @@ public class Game : IGameSession
 
     /// <summary>
     /// Applies a game event to this game (every peer applies the same events in the same order): each rule component
-    /// applies its part; the host shows the results.
+    /// applies its part; the host shows the results. Then this peer's player loses if none of their entities is left
+    /// on the map (<see cref="LowAgeCore.Defeat.CheckEntitiesLeft"/>).
     /// </summary>
     /// <returns>False when the event is not applied by a game (e.g. requests only the server handles).</returns>
     public bool Apply(IGameEvent gameEvent, IGameHost host)
+    {
+        var applied = ApplyToRules(gameEvent, host);
+        if (applied)
+            Defeat.CheckEntitiesLeft();
+        return applied;
+    }
+
+    private bool ApplyToRules(IGameEvent gameEvent, IGameHost host)
     {
         switch (gameEvent)
         {
