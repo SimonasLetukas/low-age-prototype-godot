@@ -1,7 +1,8 @@
 # Plan: the Mummy's and the Roach's abilities (`AbilityId.Mummy`, `AbilityId.Roach`): units an ability creates
 
-Status: **decided (the user, 2026-12-24: decisions 2, 3, 5, 8 and 9 as the user set them, the others as proposed);
-next is step 1. Built on the open PRs #171 to #178 (Phantom Menace and Unleash the Rage), taken as merged.**
+Status: **decided (the user, 2026-12-24: decisions 2, 3, 5, 8 and 9 as the user set them, decision 4's planned
+activations and the Mummy sitting out as the user ruled, the others as proposed); next is step 1. Built on the open
+PRs #171 to #178 (Phantom Menace and Unleash the Rage), taken as merged.**
 
 ## Goal
 
@@ -21,7 +22,7 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
   passives born, and acts in that turn's action phase by its initiative; if the tile was taken in the meantime, nothing
   appears and no cooldown starts. It is ready again after the next action phase.
 - **Leap of Hunger:** once its player has Humanflesh Rations (a Mummy born earlier too), Spawn Roach reaches every tile
-  within 4, on the same button, its cooldown as it stood.
+  within 4, on the same button, its cooldown as it stood; a spawn already planned happens as planned.
 - **Degrading Carapace:** at the end of each of its actions the Roach loses 1 health more than at the previous one
   (1, 2, 3…), whatever its armour, so a Roach of 5 health acts three times and dies at the end of its third action.
 - **Corrosive Spit:** once its player has Adaptive Digestion, the Roach aims at an enemy unit or structure within 4: 6
@@ -60,6 +61,10 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
   data option as builds have): in the planning phase it is a planned action, its user sits out the action phase, its
   focus executes when the planning phase ends (after the placements are confirmed) and stays until the action phase
   ends. `Target.ExecuteFocus` validates the effects again: when they no longer do, nothing runs and no cooldown starts.
+- **Research completes at the planning phase's end:** its focus executes with the other planning-phase executions
+  (`Research.ExecuteFocus` → `ResearchState.ResearchGained`), and what the research brings to an owner born before it
+  (a passive's on-birth effects) is requested only then, so it executes after every execution its player requested
+  when the planning phase ended.
 - **The same types elsewhere** (UEE, commented out, not this plan's): `CreateEntity` of a unit or a structure on its
   creator, which a later effect destroys (the Horrior's Mount, the Surfer's Dismount, the Battery and Fusion Cores'
   upgrades), and `ModifyAbility` of passives (the Power Pole's Improved Power Grid). The designs keep them possible.
@@ -77,11 +82,12 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
 2. **Spawn Roach in the planning phase** (the user): Spawn Roach and its modified version are planning-phase
    abilities, executed when the planning phase ends, right before the action phase: the Roach appears then and acts in
    that action phase by its initiative. An actor created during an action phase doesn't act in it, by design: the next
-   action phase's roll takes it. From rules already decided: spawning is the Mummy's planned action (it sits out that
-   action phase, as the user of any action-taking planning ability does), a spawn cancelled before it executes is
-   refunded, and a Mummy that dies before then (or at the start of its planned action) spawns nothing. Proposed: the
-   aimed tile isn't held while the spawn waits, so a placement confirmed when the planning phase ends or an earlier
-   spawn there makes it create nothing and start no cooldown, as any execution whose effects no longer validate.
+   action phase's roll takes it. Spawning is the Mummy's planned action: it sits out that action phase, by design (the
+   user), as the user of any action-taking planning ability does. From rules already decided: a spawn cancelled before
+   it executes is refunded, and a Mummy that dies before then (or at the start of its planned action) spawns nothing.
+   Proposed: the aimed tile isn't held while the spawn waits, so a placement confirmed when the planning phase ends or
+   an earlier spawn there makes it create nothing and start no cooldown, as any execution whose effects no longer
+   validate.
 3. **A created unit** (the user): complete at once (no build and no cost: full health), its creator's player's, its
    passives born (the Roach's decay starts), its action economy full; a doodad on its tile does to it what it does to a
    unit placed there. It keeps the effect chain that created it: passing it on is `CreateEntity`'s default, as for a
@@ -89,13 +95,15 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
    progress.
 4. **A modified ability takes the place of the one it modifies** (agreed): the same button slot; the time left on the
    old one's cooldown carries over (at most the new one's own cooldown: a modification neither resets nor starts one);
-   the old one's queued activations are cancelled and refunded, as when an ability is disabled; what the old one did
-   stays (a buff it applied, a Roach it created). A passive taking a passive's place is born at once when its owner
-   already is (its on-birth effects, its periodic search), and the old one's periodic effects are taken back, as when
-   it is disabled. On an actor without the ability, nothing happens. It stays modified (the data has no undo). With the
-   spawn in the planning phase, Humanflesh Rations may complete when the planning phase ends while the Mummy has a
-   spawn queued (proposed, from the above): a spawn not executed yet is cancelled and refunded, so the Mummy acts in
-   the action phase instead; one executed already stays done, and the Mummy still sits out.
+   what the old one did stays (a buff it applied, a Roach it created). The old one's planned activations still execute,
+   as the old ability (the user: they were planned and the player expects them), so it is replaced once it has none
+   left, at once when nothing is queued. A passive taking a passive's place is born at once when its owner already is
+   (its on-birth effects, its periodic search), and the old one's periodic effects are taken back, as when it is
+   disabled. On an actor without the ability, nothing happens. It stays modified (the data has no undo). For Leap of
+   Hunger: Humanflesh Rations completes at a planning phase's end, and the modification is requested only then, after
+   that phase end's spawn (see "Where things stand"). So a spawn planned in that phase executes as the plain Spawn
+   Roach, and its executed focus keeps the Mummy out of the action phase until the phase ends: the farther spawn
+   replaces it then.
 5. **The decay at the end of the Roach's actions** (the user: one more action for its player, and easier to read):
    both buffs last until the end of their owner's action (`EndsAt.EndOf.This.Action`), so the damage comes at the end
    of each of its actions (1, 2, 3…) and a Roach of 5 health dies at the end of its third. Counted on its own actions
@@ -165,11 +173,13 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
 - A core `ModifyAbility` (registered in `EffectChain.CreateEffect`), on its target actor (`Inherited` by default: the
   passive's owner), valid when the actor has `AbilityToModify`, replaces it with a new core ability of `ModifiedAbility`
   (`Actor.ReplaceAbility`, decision 4):
-  - the old one's activations not executed yet are cancelled (refunded); an executed focus waiting for the action
-    phase's end is finished as it would be (its owner still sits out, and is free after it), so the old ability is
-    detached once it has no focus left (a passive's periodic effects are taken back then);
+  - while the old one has foci (planned, or executed and waiting for the action phase's end, as a planned action's
+    are), the replacement waits: they execute and finish as the old ability's, its owner still sitting out where
+    planned. Once its queue is empty (`ActiveAbilityLifecycle.RemoveFocus`), or at once when it is, the old one is
+    detached (a passive's periodic effects taken back). A looping focus goes on until it is cancelled or dropped;
   - the new one is created like the actor's others (`Ability.Create`), in the old one's place in `Actor.Abilities`,
-    given the time left on the old cooldown, attached, and born if it is a passive and its owner is complete;
+    given the time left on the old cooldown as it stands after that moment's countdowns (a swap at a phase's end adds
+    no phase), attached, and born if it is a passive and its owner is complete;
   - the actor's ability actions per phase are recomputed from its abilities, as `Actor.Initialize` does;
   - `Actor.AbilityReplaced(old, new)` tells the views.
 - Executions find an ability by its id (`AbilityExecutionRequestedEvent.AbilityId`): the modified one's from then on.
@@ -194,8 +204,8 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
   weight.
 - `CommandContracts`: "an executed ability that creates a doodad puts it on its tile" covers any entity: a created
   unit stands on its tile on every peer, its creator's player's, complete. Only executions whose effects ran are
-  checked: a spawn whose tile was taken by then creates nothing and starts no cooldown. A focus dropped because its
-  ability was replaced has that reason.
+  checked: a spawn whose tile was taken by then creates nothing and starts no cooldown. A replaced ability's foci are
+  followed to their execution like any other's, the ability leaving only once they are done.
 - `BotChecks`: the occupation checks (two units on a tile, a unit where it can't stand) cover created units.
 - `BotStatistics`: units created by abilities and abilities modified, counted per game, so the report shows the bots
   use them.
@@ -220,8 +230,8 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
 Any unit of any size, created by any ability or passive in either phase (created during an action phase, it acts from
 the next one), on any tile it could stand on, on either level, for its creator's player, keeping its creating chain,
 with initial behaviours. Any ability turned into any other of any type (a target into a target, a passive into a
-passive), research-gated or not, at birth or later, its cooldown carried over, a focus of the old one cancelled or,
-executed, finished. The decay and the spit with other numbers, durations (an action's start or end, phases), damage
+passive), research-gated or not, at birth or later, its cooldown carried over, the old one's planned activations
+executed first. The decay and the spit with other numbers, durations (an action's start or end, phases), damage
 types or units. No code names content or uses its numbers. Not implemented, with no content in this plan needing it:
 creating a structure (its footprint, rotation, walkable areas), creating a unit on its creator's tiles to replace it
 (the creator destroyed by a later effect of the same chain: the UEE's Mount and core upgrades),
@@ -281,11 +291,13 @@ Considered and not chosen:
    - Gameplay test blueprint: a research-gated passive of the spawner turning its spawn into a farther one (like Leap of
      Hunger), and one turning the leader's dread aura into a wider one (a passive into a passive, like the Power Pole).
    - Scenarios (H, next numbers): the farther spawn once researched, a spawner born before the research too; the time
-     left on its cooldown carried over; in the old one's place; the research completing when the planning phase ends
-     while a spawn is queued: not executed yet, it is cancelled and refunded (the spawner acts in the action phase);
-     executed already, it stays done (the spawner sits out, and is free after the action phase); the aura: the old
+     left on its cooldown carried over (ready when the plain one would have been); in the old one's place; the research
+     completing at the end of the planning phase in which a spawn is planned: the spawn happens as planned (the plain
+     one), the spawner sits out, and the farther spawn takes its place when the action phase ends; the aura: the old
      one's effects taken back, the new one's applied; an actor without the ability unchanged; a save continued after
      the modification.
+   - Core tests: a modification applied while the old ability has a focus not executed yet (no content does it): the
+     focus executes as the old ability, then the swap.
    - Engine: the button changing in place (looked at, with throwaway data).
 
    *Verify:* pure .NET tests, the bot report.
@@ -311,9 +323,10 @@ Considered and not chosen:
    Corrosive Spit, aimed at a UEE unit within 4, previews 6 less its ranged armour (14 against a mechanical one) and
    does it; aimed at an own unit it does no damage; it is ready again after the second action phase. Aim a spawn at a
    tile the second client builds on in the same planning phase: when it ends, the structure stands, no Roach appears,
-   and Spawn Roach is ready the next turn. Research Humanflesh Rations: once it completes, the Mummy's Spawn Roach
-   (the same button, its cooldown kept) reaches tiles within 4, high ground included. The second client sees the same;
-   save and load: the same.
+   and Spawn Roach is ready the next turn. Research Humanflesh Rations: a spawn planned in the planning phase it
+   completes in still happens next to the Mummy, and from the end of that action phase the Mummy's Spawn Roach (the
+   same button, its cooldown kept) reaches tiles within 4, high ground included. The second client sees the same; save
+   and load: the same.
 5. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (`CreateEntity` of units and
    the chain it passes on, how a build differs, `ModifyAbility`, the decided rules), architecture.md (an actor created
    during an action phase acts from the next one) and testing.md (the blueprint's decaying unit, spawner and
@@ -324,9 +337,6 @@ modifies step 2's spawn, step 4 needs all three; step 5 is last.
 
 ## Open questions
 
-- **Spawning takes the Mummy's turn** (decision 2): it sits out the action phase of the turn it spawns, since a target
-  ability always takes its user's action. If the Mummy should still act, target abilities need a data option like the
-  build's `casterConsumesAction` (a small core change, in step 2).
 - **Hidden information:** the rules know every entity, so a tile with a unit the player doesn't see is refused, which
   tells them something is there. Moves and placements check against every entity too today; kept so, unless the user
   wants a rule for what validation may reveal.
