@@ -8,6 +8,10 @@ namespace LowAgeData
     {
         public static EntityModificationFlag CannotBeHealed => new(EntityModificationFlags.CannotBeHealed);
         public static EntityModificationFlag AbilitiesDisabled => new(EntityModificationFlags.AbilitiesDisabled);
+        /// <summary>
+        /// The unit moves through units of every team (and what stands for one), never stopping on them; structures
+        /// still block it as they block its team.
+        /// </summary>
         public static EntityModificationFlag MovesThroughEnemyUnits => new(EntityModificationFlags.MovesThroughEnemyUnits);
         public static EntityModificationFlag MustExecuteAttack => new(EntityModificationFlags.MustExecuteAttack);
         public static EntityModificationFlag CannotAttack => new(EntityModificationFlags.CannotAttack);
