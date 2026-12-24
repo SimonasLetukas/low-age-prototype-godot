@@ -16,6 +16,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
 | [docs/claude/mummy-and-roach-plan.md](docs/claude/mummy-and-roach-plan.md) | Implementation plan (decided, step 1 next): the Mummy's and the Roach's abilities: a unit an ability creates in the planning phase (`CreateEntity` of units), an ability replaced by research (`ModifyAbility`), a unit decaying at the end of its actions |
+| [docs/claude/parasite-plan.md](docs/claude/parasite-plan.md) | Implementation plan (proposed, waiting for decisions; independent of the Mummy plan): the Parasite's Paralysing Grasp: two units on the same tiles, damage shared by two actors, a stat copied from another entity, a forced attack and a skipped action |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle
