@@ -1,6 +1,6 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
-Status: **decided (the user, 2026-12-24, in four rounds; how a tether shares area damage, from the fourth, is marked "to
+Status: **decided (the user, 2026-12-24, in five rounds; how areas are shared, from the fourth and fifth, is marked "to
 confirm"). Independent of the Mummy and Roach plan (see "Dependencies"), so it goes in parallel with it. Step 1 next.**
 
 ## Goal
@@ -112,9 +112,11 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
    rule an area hurts only those it reaches; for the grasp (the player's expectation, the user), an area reaching both
    hurts each once and shares nothing, and one reaching only one of them (by its filters: friends or enemies only; or by
    its shape: a larger possessed unit's tiles without the Parasite's) hurts the other through it. Pyre's cargo takes the
-   same choice, so an area reaching Pyre and its cargo hurts Pyre once. To confirm: the mark's and the choice's three
-   values each, their names and defaults (design 2), lingering damage (the goo's) being each one's own, falls counting
-   as area damage, and the content's marks as listed in design 2.
+   same choice, so an area reaching Pyre and its cargo hurts Pyre once. An area's lingering effect (the goo's
+   contamination, the disease) is shared the same way when the area applies it, and the damage it deals later is each
+   one's own (the user, fifth round: a larger possessed unit partly in goo must hurt the Parasite too). To confirm: the
+   marks and the choice's three values, their names and defaults (design 2), falls counting as area damage, and the
+   content's marks as listed in design 2.
 4. **"Considered enemy to all players"** (agreed): what the data gives, with decision 2's flag. No unit passes through
    or stops on them, every player hurts both through whichever of the two is their enemy (decision 3), an area finding
    only that one included, and the possessed unit attacks any team (decision 5); otherwise each stays its own player's
@@ -210,41 +212,50 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
   what dying sets off follows it (the possessed unit dying first, the Parasite's self-buff ends before the Parasite dies
   too), the same on every peer. Nothing is split, and neither shields the other. An amount scaled by the target's stats
   (e.g. its missing health) is resolved for each against itself.
-- **The hit's mark** (the user, third and fourth rounds; to confirm): marked in the data, not deduced. `Damage` gets
-  `AreaOfEffect`, one of `None` (a single hit, the default), `Area` (an area's hit, at once) or `Lingering` (damage
-  over time an area left on each unit it reached, e.g. the goo's contamination). It is kept apart from the damage type,
-  which decides armour and which interceptions apply, and the pipeline carries it with every hit (`ReceiveAttack`,
-  `ReceiveDamage`), so whatever shares or intercepts a hit can read it. Attacks are single hits today; an attack that
-  hits an area gets the same mark on its attack data when attacks can (the Mortar's shell: its ranged attack and the
-  full damage it deals around its target, one area hit). Falls have no data: a fall is an `Area` hit on each one that
-  falls.
+- **The area's marks** (the user, third to fifth rounds; to confirm): in the data, not deduced, on what an area does.
+  `Damage` gets `AreaOfEffect` (off by default): its hit is an area's, at once. `ApplyBehaviour` gets the same
+  `AreaOfEffect`: what it applies is an area's lingering effect on each unit it reaches (the goo's contamination, the
+  disease), shared like the area's damage and dealing its damage later as its owner's own. The marks are kept apart
+  from the damage type, which decides armour and which interceptions apply, and the pipeline carries the hit's with
+  every hit (`ReceiveAttack`, `ReceiveDamage`), so whatever shares or intercepts a hit can read it. Attacks are single
+  hits today; an attack that hits an area gets the same mark on its attack data when attacks can (the Mortar's shell:
+  its ranged attack and the full damage it deals around its target, one area hit). Falls have no data: a fall is an
+  area's hit on each one that falls.
 - **How a tether shares area damage** (to confirm): a tether sharing damage says how, in a new field
   (`SharesAreaOfEffect`), one of:
   - `Never` (the default, the general rule): an area hurts only those it reaches.
   - `WhenMissed` (the grasp's tether, and Pyre's cargo's and the blueprint's cart's and wagon's, which keep what they
-    do today): an `Area` hit reaching both hurts each once and shares nothing; one reaching only one of them, by its
-    filters (friends or enemies only) or its shape (a larger possessed unit's tiles without the Parasite's), shares it
-    with the other, hurt as if hit itself. So an area of 5 over both takes 5 from each (less its armour), never 10; an
-    area reaching Pyre and its cargo hurts Pyre once, and one reaching only the cargo still hurts Pyre.
+    do today): an area reaching both hurts each once and shares nothing; one reaching only one of them, by its filters
+    (friends or enemies only) or its shape (a larger possessed unit's tiles without the Parasite's), shares it with the
+    other, hurt as if hit itself. So an area of 5 over both takes 5 from each (less its armour), never 10; an area
+    reaching Pyre and its cargo hurts Pyre once, and one reaching only the cargo still hurts Pyre.
   - `Always` (in the same rule, for content that wants every hit passed on, as the Vessel's interception will): every
     area hit is shared too, so an area reaching both hurts each twice.
 
-  `Lingering` damage is each one's own under `Never` and `WhenMissed`: by the time it hurts, whom the area reached is
-  no longer known (each one's contamination ends at the end of its own action), so a share would hurt a unit twice for
-  one stay in the goo. A larger possessed unit partly in goo is then contaminated alone, and its goo damage stays its
-  own. Under `Always` it is shared too.
+  **An area's lingering effect is shared when it is applied** (the user, fifth round): sharing the goo's damage when it
+  hurts can't work, as by then whom the goo reached is no longer known (each one's contamination ends at the end of its
+  own action), so a share would hurt a unit twice for one stay in the goo. Instead the contamination itself is shared,
+  by the same choice: under `WhenMissed`, goo reaching only the possessed unit (a larger one partly in it) contaminates
+  the Parasite too, as if it stood in it, and goo reaching both contaminates each once (the debuff doesn't stack, and a
+  doodad acts once per entity on a move). Each then takes its own contamination's damage at the start of its own
+  action, once, and that damage isn't shared again: a hit dealt by what an area's marked application left is its
+  owner's own, as the chain it comes from shows (`Behaviour.History`: the chain carries on through what it applies).
+  Under `Always`, the effect is applied to the other even when the area reached it (stacking decides); under `Never`,
+  not at all.
 - **What the core keeps** (the user asked): the record of whom one area hit has reached. For an ability's area, that is
   the units it found; for a doodad's, the units it touched during one move, which is made in parts. Both records exist
   today (`Damage.Execute`'s set, `Collisions`' record per move). `WhenMissed` needs the record to tell an area reaching
-  both from one reaching one, and to skip a unit the area reaches after its share already hurt it. Nothing is deduced:
-  the mark and the choice are data. A content check flags a search's damage left without a mark, so no area damage
-  passes as a single hit by mistake.
-- **The content's marks** (step 2; nothing changes in play, as the cargo tethers get `WhenMissed`): `Area` for
+  both from one reaching one, and to skip a unit the area reaches after its share already hurt or contaminated it.
+  Nothing is deduced: the marks and the choice are data; the record counts whom an area reached, and the chain tells
+  which hits an area's lingering effect dealt. A content check flags a search's damage left without a mark, so no area
+  damage passes as a single hit by mistake.
+- **The content's marks** (step 2; nothing changes in play, as the cargo tethers get `WhenMissed`): on the damage of
   Barricade's Caltrops, Gorger's Fanatic Detonation, Pyre's Wall of Flames, Big Bad Bull's Unleash the Rage (its damage
-  and its push's), Mortar's Deadly Ammunition, Cannon's Heat Up, Omen's Rendition and the blueprint's areas; `Lingering`
-  for Shaman's Wondrous Goo and Gorger's Disease. Single hits: the UEE's power dependency, Barricade's Decompose, the
-  cores' Defence Protocol, Silent Assassin's on-hit damage, the Roach's decay (a possessed Roach's decay is shared) and
-  spit, Critical Mark, the Ballista's Aim.
+  and its push's), Mortar's Deadly Ammunition, Cannon's Heat Up, Omen's Rendition and the blueprint's areas; on the
+  application of Shaman's Wondrous Goo (`WondrousGooApplyBehaviour`, run by the goo's collision search) and Gorger's
+  Disease (`DiseaseApplyBehaviour`, run by the detonation and the disease's spread), their damage left unmarked. Single
+  hits: the UEE's power dependency, Barricade's Decompose, the cores' Defence Protocol, Silent Assassin's on-hit damage,
+  the Roach's decay (a possessed Roach's decay is shared) and spit, Critical Mark, the Ballista's Aim.
 - **The stat copy:** `StatCopyModification` resolves `CopyFrom` from the buff's chain (`Source`: who applied it;
   `Origin`; `Self`) and applies its `Change` with that entity's stat (its maximum for `SetMax`) plus
   `AdditionalAmount`, restored when the buff ends (`RestoreChangesOnEnd`). The applier and restorer get the entity to
@@ -313,8 +324,8 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
 
 Any unit seizing any unit of any size, larger or smaller than itself, on either level, through any effect applying a
 tether on a leash of 0; any tether starting out of its leash, by its data's choice of who comes; shared damage on any
-tether between two actors (and between an actor and a doodad, as now), any hit marked a single one, an area's or a
-lingering one (an attack's too, once attacks can hit areas), and any tether's way of sharing area damage; any stat
+tether between two actors (and between an actor and a doodad, as now), any damage an area deals and any effect it
+leaves marked so (an attack's too, once attacks can hit areas), and any tether's way of sharing them; any stat
 copied from the source, the origin or itself, by any change; the eight flags on any buff of any actor (the passing
 flags on any unit); the forced attack and
 its skip with any attack, melee or ranged, whatever else the actor may or may not do; any behaviour's look for its
@@ -335,8 +346,10 @@ Considered and not chosen:
   the types it takes), so a type of its own would change those.
 - **A yes or no for sharing area damage** (the third round's): the grasp and Pyre's cargo need an area's damage shared
   only with the one it missed (the user, fourth round), and the Vessel every hit passed on.
-- **Deciding a lingering effect's share when the area applies it** (whom it reached then): every debuff would carry
-  that decision for its later damage; lingering damage is each one's own instead.
+- **Sharing an area's lingering damage when it hurts:** by then whom the area reached is no longer known, so one stay
+  in the goo would hurt a unit twice; keeping it each one's own (the fourth round's `Lingering`) would spare a Parasite
+  outside the goo while its larger host stood in it. The effect is shared when the area applies it instead (the user,
+  fifth round).
 - **`AbilitiesDisabled` on the possessed unit:** it would silence its passives too (the user, second round).
 - **A skip for every unit with nothing it may do:** whether a move or an ability is worth something to a player is no
   rule's to judge; the flag's skip has a small decision area (the user, second round).
@@ -376,19 +389,21 @@ Considered and not chosen:
    - Gameplay test blueprint: the leech's buffs as the grasp's (on the prey `CanAttackAnyTeam`, `MovementDisabled`,
      `PlanningAbilitiesDisabled` and `MustExecuteAttack`, its skip coming in step 3; on the leech `AbilitiesDisabled`,
      `CannotAttack` and its prey's movement), ending as theirs do; its tether sharing area damage `WhenMissed`; the
-     blueprint's areas and lingering damage marked, its cart and wagon `WhenMissed`.
+     blueprint's areas and its lingering applications marked, its cart and wagon `WhenMissed`.
    - Scenarios (G from G9, I from I19): an attack or another single hit on either hurts both, the one hit first, each
      through its own armour, as previewed, nothing shared again; the second still hurt when the first dies of it, both
      dying in that order; an area over both hurting each once; one finding only the prey, by its filters or over a 2×2
-     prey's other tiles, hurting the leech through it; lingering damage over a stay hurting each once; a fall and a
-     collision each one's own; the cart still hurting its hauler once, through an area over both or over the cart
+     prey's other tiles, hurting the leech through it; a goo-like lingering effect reaching only a 2×2 prey also on the
+     leech, and reaching both once on each, each hurt once at the start of its own action, nothing shared then; a fall
+     and a collision each one's own; the cart still hurting its hauler once, through an area over both or over the cart
      alone; a kill by shared damage; the leech can't attack or use abilities and moves with its prey's
      movement, given back when the prey dies; the prey can't move or use a planning-phase ability (its build in
      progress cancelled and refunded) while its passives still work (an on-hit effect of its attack, an aura), and
      attacks its own player's units; each free when the other dies, the leech where it stands.
    - Core tests: the stat copy's changes and locations; a flag set by two buffs stays until both end; the phase flags
-     on each kind of ability, a replacement included; a tether sharing area damage `Never` and `Always`. Content check:
-     a search's damage carries a mark.
+     on each kind of ability, a replacement included; a tether sharing area damage `Never` and `Always`; a hit dealt by
+     what a marked application left not shared again, at any depth of its chain. Content check: a search's damage
+     carries a mark.
    - Engine: both health bars falling, the previews, the panels (looked at).
 
    *Verify:* pure .NET tests, the bot report, the smoke test.
