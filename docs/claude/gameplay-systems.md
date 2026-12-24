@@ -113,16 +113,22 @@ chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (de
 its primary tile, on its level, only where a unit of its size and player could stand, climbing as the effect's initial
 behaviours make it climb (`GameMap.CanStandOn` for a unit not on the map yet); it is placed and born at once (no cost,
 help or progress, unlike a build), its creation token after every placed entity's (initiative ties then go by instance
-id), and created during an action phase it acts from the next one (decided). What it creates keeps the creating chain
-(`Entity.CreatedBy`, decided: a build passes none), and its initial behaviours continue it (a `Wait` with a next
-behaviour times what happens to it). Structures aren't created (not implemented); `BehaviourOwner` isn't used.
+id), and created during an action phase it acts from the next one (decided). It needs no path from its creator (a
+leap, high ground included), and the aimed tile isn't held while a planned creation waits: taken by then (a placement
+confirmed at the planning phase's end, an earlier creation), nothing is created and no cooldown starts, as for any
+execution whose effects no longer validate (decided). What it creates keeps the creating chain (`Entity.CreatedBy`,
+decided: a build passes none, and it handles help, cost and progress), and its initial behaviours continue it (a
+`Wait` with a next behaviour times what happens to it); the unit's own abilities start chains of their own. What it
+doesn't create yet: "Known gaps".
 
-`ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place, with what is left of
-its cooldown. Its executions that arrived finish first as its own (decided: a planned activation runs as planned), so
-the replacement waits while it holds such focuses and happens right after the phase or action end that leaves it none.
-It is decided on what every peer knows: an activation its player's peer hasn't sent yet is cancelled and refunded
-(research completes when the planning phase ends, after its player's activations were sent, so content doesn't meet
-it). A passive taken off takes back what its periodic search applied; a new one is born with its owner.
+`ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place (the same button),
+with what is left of its cooldown (at most the new one's own: a modification neither resets nor starts one); what the
+old one did stays, and there is no undo. Its executions that arrived finish first as its own (decided: a planned
+activation runs as planned), so the replacement waits while it holds such focuses and happens right after the phase or
+action end that leaves it none. It is decided on what every peer knows: an activation its player's peer hasn't sent yet
+is cancelled and refunded (research completes when the planning phase ends, after its player's activations were sent, so
+content doesn't meet it). A passive taken off takes back what its periodic search applied; a new one is born with its
+owner.
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.
@@ -153,7 +159,7 @@ aura leaving). Players are told previews may be off; don't chase it.
 `Validate()` (blueprint `Validators` via `ValidationHandler`) → `Execute()`.
 
 **The chain carries on through what it applies and creates** (decided): a behaviour keeps the chain that applied it
-(`Behaviour.History`), a created doodad the chain that created it (`Doodad.CreatedBy`), and what they initiate
+(`Behaviour.History`), a created entity the chain that created it (`Entity.CreatedBy`), and what they initiate
 continues it. Seen from them (`AppliedEffectChain`), the source is who applied or created them and the origin the
 chain's first initiator (a flame Pyre's cargo created: the cargo, then Pyre); the chain's own view is its latest
 effect's.
@@ -251,7 +257,7 @@ Not implemented yet (content or rules to add when needed):
   units on high ground don't get the High Ground Buff (+1 ranged distance and vision); the doodads' `Collisions` could
   run them.
 - **Doodads beyond the goo's and the cargo's needs**: being attacked, stats copied from their source (the Cannon),
-  periodic effects (the Vessel), revealing tiles (the Radar), `CreateEntity` of structures, and
+  periodic effects (the Vessel), revealing tiles (the Radar), and
   `SizeModification` on units and structures (their size is a pathfinding matter).
 - **Entity conditions** aren't evaluated (see "Logic" above).
 - **A selection without any cost can't be built**: an entity without a cost has no build progress, and the build
@@ -262,6 +268,10 @@ Not implemented yet (content or rules to add when needed):
 - **"Already working on this"** can't show for builders whose build takes their action: the action check runs first
   ("Ability action is not available.").
 - **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
+- **Creating beyond the Mummy's needs**: a unit on its creator's tiles replacing it (the creator destroyed by a later
+  effect of the same chain: the UEE's Mount, Dismount and core upgrades), structures, `CreateEntity.BehaviourOwner`;
+  while aiming a creating ability, showing only the tiles the unit could appear on; holding a waiting creation's tile
+  (a reservation), if losing it to a placement feels wrong in play.
 - **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit, a preview of
   where pushed units go, previewing more than damage (heals, buffs).
 
@@ -292,6 +302,16 @@ Decided (by the user):
   push spends nothing, has no passage, drags what is tethered and enters doodads like a move; damage comes first, and
   a unit it destroys isn't pushed. Unleash the Rage hits every unit next to the aimed side of the Bull, of any player,
   on low ground.
+- Spawn Roach (the Mummy): a planned action, so the Mummy sits out the action phase it spawns in, and the Roach acts in
+  it by its initiative. A spawn planned in the planning phase Humanflesh Rations completes in still happens as the plain
+  one; the farther spawn (Leap of Hunger) takes its place when that action phase ends.
+- Degrading Carapace (the Roach): at the end of each of its own actions it loses 1 health more than at the previous one
+  (1, 2, 3…; pure damage, so armour doesn't reduce it, an interception does: a population deficit doubles it), so a
+  Roach of 5 health dies at the end of its third action. A behaviour whose start destroys its owner ends there
+  (`Entity.ApplyBehaviour`).
+- An ability that takes the ability action (e.g. Corrosive Spit) counts as a ranged attack for the action economy (no
+  other attack in that action, none after moving more than a tile, no move after it), but isn't an attack for what
+  reacts to attacks (on-hit passives, being-attacked triggers), and gets no high ground bonus distance.
 - Passing units (any unit with `MovesThroughEnemyUnits`, e.g. Pyre once its player has Questionable Cargo): it passes
   every unit of every team, occupying doodads unless they stand for a structure and reservations held for a unit (also
   blocking ones), never stopping on any of them; structures and closing gates judge it by its team. Passing costs only
@@ -310,6 +330,9 @@ Decided (by the user):
 - A player who loses loses all their entities, destroyed in the same order on every peer (by instance id).
 - Once the game is over, its turns stop where the loss came: no action or phase starts after it (the peers ignore
   the server's turn events, e.g. the end of the action a key unit died in).
+- Open: validation knows every entity, so a creation (or a move, a placement) aimed at a tile with a unit its player
+  doesn't see is refused, which tells them something is there. Kept so unless the user wants a rule for what
+  validation may reveal.
 - Open: when a storage structure is destroyed in a running game, should the stockpile above the remaining storage be
   lost? (Today it stays.)
 

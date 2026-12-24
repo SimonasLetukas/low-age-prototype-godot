@@ -1,7 +1,7 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
-Status: **proposed (2026-12-24), waiting for the user's decisions. Independent of the Mummy and Roach plan (see
-"Dependencies"), so it goes in parallel with it.**
+Status: **proposed (2026-12-24), waiting for the user's decisions. Independent of the Mummy's and the Roach's
+abilities (see "Dependencies").**
 
 ## Goal
 
@@ -30,18 +30,16 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
 - **The end:** when the possessed unit dies, the Parasite is free where it stands, its attack, abilities and movement
   back; when the Parasite dies, the unit is free. Neither lets go otherwise.
 
-## Dependencies on the Mummy and Roach plan
+## Dependencies on the Mummy's and the Roach's abilities
 
-None (checked 2026-12-24): the grasp uses nothing that plan builds (a unit an effect creates, an ability replaced, a
-planning-phase ability aimed at a tile, the decay). It builds on what `main` has: tethers, on-hit passives, buffs with
-flags and triggers, the damage pipeline. So it starts now, in parallel. Their common ground, settled at merge by
-whichever PR lands second:
-- `BotChecks`' occupation checks: that plan's created units rely on "no two units on one tile"; this plan's pair is its
-  one exception (step 1).
-- `RandomBot`, `CommandContracts`, `BotStatistics`, the gameplay test blueprint, gameplay-systems.md and CLAUDE.md's doc
-  table.
-- Scenario numbers: that plan's are I18 and H26 on; this plan's C14, F21, G9, I19 and K6 on (renumbered if they clash).
-- The Revelators' starting units: the Mummy from that plan's step 4, the Parasite from this plan's step 4.
+None (checked 2026-12-24): the grasp uses nothing they brought (a unit an effect creates, an ability replaced, a
+planning-phase ability aimed at a tile, the decay). It builds on tethers, on-hit passives, buffs with flags and
+triggers, the damage pipeline. Their common ground:
+- `BotChecks`' occupation checks: created units rely on "no two units on one tile"; this plan's pair is its one
+  exception (step 1).
+- `RandomBot`, `CommandContracts`, `BotStatistics`, the gameplay test blueprint and gameplay-systems.md.
+- Scenario numbers: theirs are I18, H26 and H27; this plan's C14, F21, G9, I19 and K6 on (renumbered if they clash).
+- The Revelators' starting units: the Mummy is among them, the Parasite joins in this plan's step 4.
 - In play they meet only in a Revelators mirror game: a possessed Mummy still plans its spawns (decision 5 keeps
   planning-phase abilities), and spawning, it sits out the action phase as anyone does.
 
