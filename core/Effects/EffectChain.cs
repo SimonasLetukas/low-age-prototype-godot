@@ -137,6 +137,8 @@ public class EffectChain : IEffectHistory
             Data.Destroy destroy => new Destroy(destroy, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Force force => new Force(force, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Heal heal => new Heal(heal, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.ModifyAbility modifyAbility
+                => new ModifyAbility(modifyAbility, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.ModifyPlayer modifyPlayer
                 => new ModifyPlayer(modifyPlayer, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Search search => new Search(search, this, initialTargets, initiatorPlayer, initiatorEntity),

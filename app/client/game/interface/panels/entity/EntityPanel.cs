@@ -20,6 +20,7 @@ public partial class EntityPanel : Control
     private IAbilityNode? _selectedAbility;
     private bool _isSwitchingBetweenAbilities;
     private EntityNode? _selectedEntity;
+    private Abilities? _selectedAbilities;
     private int _biggestPreviousAbilityTextSize = 0;
     private const int YSizeForAbility = 978;
     private const int YSizeForUnit = 738;
@@ -50,6 +51,7 @@ public partial class EntityPanel : Control
 
     public override void _ExitTree()
     {
+        StopFollowingAbilities();
         _cancelButton.Clicked -= OnCancelButtonClicked;
         _abilityButtons.AbilitiesPopulated -= OnAbilityButtonsPopulated;
         _display.AbilitiesClosed -= OnInfoDisplayAbilitiesClosed;
@@ -64,6 +66,13 @@ public partial class EntityPanel : Control
     public void OnEntitySelected(EntityNode selectedEntity)
     {
         UnregisterAbility();
+        StopFollowingAbilities();
+        if (selectedEntity is ActorNode actor)
+        {
+            _selectedAbilities = actor.Abilities;
+            _selectedAbilities.Replaced += OnSelectedAbilityReplaced;
+        }
+
         _isSwitchingBetweenAbilities = false;
         _selectedEntity = selectedEntity;
         
@@ -88,6 +97,7 @@ public partial class EntityPanel : Control
 
     public void OnEntityDeselected()
     {
+        StopFollowingAbilities();
         _selectedEntity = null;
         UnregisterAbility();
         HidePanel();
@@ -252,6 +262,25 @@ public partial class EntityPanel : Control
         
         if (_selectedAbility is IActiveAbilityNode activeAbility)
             activeAbility.FocusRemoved += OnAbilityFocusRemoved;
+    }
+
+    private void StopFollowingAbilities()
+    {
+        if (_selectedAbilities is not null && IsInstanceValid(_selectedAbilities))
+            _selectedAbilities.Replaced -= OnSelectedAbilityReplaced;
+        _selectedAbilities = null;
+    }
+
+    /// <summary>The selected actor's ability was replaced: its buttons are shown anew.</summary>
+    private void OnSelectedAbilityReplaced(IAbilityNode replaced, IAbilityNode by)
+    {
+        if (_selectedEntity is null)
+            return;
+
+        if (_isShowingAbility && _selectedAbility == replaced)
+            AbilityViewClosed();
+
+        OnEntitySelected(_selectedEntity);
     }
 
     private void UnregisterAbility()

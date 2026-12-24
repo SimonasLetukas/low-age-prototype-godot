@@ -109,6 +109,19 @@ public class EndsAt : IClassFromBlueprint<Data.EndsAt>, IComparable<EndsAt>
 
     public bool HasCompleted() => IsInstant || Counter <= 0;
 
+    /// <summary>
+    /// Takes over what is left of another countdown (a replaced ability's cooldown), at most its own length: none when
+    /// that one has completed.
+    /// </summary>
+    public void CarryOver(EndsAt other)
+    {
+        if (EndsOnDeath || IsInstant)
+            return;
+
+        Counter = other.HasCompleted() || other.EndsOnDeath ? 0 : Math.Min(other.Counter, MaxCounter);
+        Updated(this);
+    }
+
     public bool HasDuration() => IsInstant is false;
 
     public string GetText(bool current = true, bool capitalizeFirstLetter = false, bool cooldownPhrasing = true)

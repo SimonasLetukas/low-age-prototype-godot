@@ -32,7 +32,8 @@ namespace LowAgeData.Collections
                         UnitId.Camou,
                         UnitId.Shaman,
                         UnitId.Pyre,
-                        UnitId.BigBadBull
+                        UnitId.BigBadBull,
+                        UnitId.Mummy
                     },
                     bonusStartingResources: new List<Payment>
                     {

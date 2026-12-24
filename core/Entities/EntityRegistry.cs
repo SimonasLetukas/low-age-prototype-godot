@@ -132,4 +132,12 @@ public class EntityRegistry
     public Entity? GetById(Guid instanceId) => _entitiesById.GetValueOrDefault(instanceId);
 
     public IList<Entity> GetCandidates() => All.Where(e => e.Lifecycle.IsCandidate).ToList();
+
+    /// <summary>
+    /// The creation token for an entity an effect creates (the server hands out the placements' tokens): after every
+    /// placed entity's, the same on every peer. A later placement may get an equal one; the initiative order breaks
+    /// such ties by instance id.
+    /// </summary>
+    public int NextCreationToken() => All.Where(entity => entity.Lifecycle.IsCandidate is false)
+        .Select(entity => entity.CreationToken).DefaultIfEmpty(0).Max() + 1;
 }

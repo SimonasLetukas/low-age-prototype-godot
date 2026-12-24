@@ -156,7 +156,8 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
 - Input: `tests/save-replay/saves/*.save` (kept byte for byte): recorded games covering every event type, ability and
   entity id but Camou's Infiltration and climbing down, among them `bot-game-68.save` (a whole bot game),
   `human-vs-ai-uee-game-end.save`, `wondrous-goo.save`, `wall-of-flames.save` (Pyre dragging its cargo) and
-  `phantom-menace.save` (Pyre moving through enemy units).
+  `phantom-menace.save` (Pyre moving through enemy units) and `mummy-and-roach.save` (Roaches spawned next to the
+  Mummy and 4 tiles away, decaying and spitting, with research played).
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets

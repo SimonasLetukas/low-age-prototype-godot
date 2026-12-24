@@ -79,6 +79,24 @@ public class Ability : IClassFromBlueprint<Data.Ability>
         return item.ResearchNeeded.Where(research => acquired.Contains(research) is false).ToList();
     }
 
+    /// <summary>
+    /// Whether it holds focuses every peer knows of: executions that arrived (as game events) and are not done yet,
+    /// such as a planned action's, held until the action phase ends. A planned activation its player's peer hasn't sent
+    /// yet isn't one: the other peers don't know of it.
+    /// </summary>
+    public virtual bool HoldsSharedFoci => false;
+
+    /// <summary>
+    /// It takes a replaced ability's place on its owner (see <see cref="Actor.ReplaceAbility"/>): it starts listening,
+    /// as at its owner's creation.
+    /// </summary>
+    public virtual void JoinOwner() => Attach();
+
+    /// <summary>
+    /// It is taken off its owner (replaced, see <see cref="Actor.ReplaceAbility"/>): it stops listening.
+    /// </summary>
+    public virtual void LeaveOwner() => Detach();
+
     /// <summary>Cancels every activation (abilities that are not activated have none).</summary>
     public virtual void CancelActivations()
     {

@@ -58,6 +58,8 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Ox = new("test-ox");
     public static readonly UnitId Ram = new("test-ram");
     public static readonly UnitId Drover = new("test-drover");
+    public static readonly UnitId Grub = new("test-grub");
+    public static readonly UnitId Spawner = new("test-spawner");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -108,6 +110,13 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Haul = new("test-haul");
     public static readonly AbilityId Yoke = new("test-yoke");
     public static readonly AbilityId Hitch = new("test-hitch");
+    public static readonly AbilityId Wither = new("test-wither");
+    public static readonly AbilityId Hatch = new("test-hatch");
+    public static readonly AbilityId HatchNow = new("test-hatch-now");
+    public static readonly AbilityId HatchFar = new("test-hatch-far");
+    public static readonly AbilityId Fling = new("test-fling");
+    public static readonly AbilityId DreadWide = new("test-dread-wide");
+    public static readonly AbilityId Awe = new("test-awe");
     public static readonly AbilityId HallBuilding = new("test-hall-building");
     public static readonly AbilityId TowerBuilding = new("test-tower-building");
     public static readonly AbilityId MineBuilding = new("test-mine-building");
@@ -119,6 +128,7 @@ public static class GameplayTestBlueprint
     public static readonly ResearchId Masonry = new("test-masonry");
     public static readonly ResearchId Rope = new("test-rope");
     public static readonly ResearchId Smoke = new("test-smoke");
+    public static readonly ResearchId Brood = new("test-brood");
 
     public static readonly BehaviourId RallyBuff = new("test-rally-buff");
     public static readonly BehaviourId FrenzyAttack = new("test-frenzy-attack");
@@ -151,6 +161,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId CartFate = new("test-cart-fate");
     public static readonly BehaviourId CartTrail = new("test-cart-trail");
     public static readonly BehaviourId EmberFading = new("test-ember-fading");
+    public static readonly BehaviourId Withering = new("test-withering");
+    public static readonly BehaviourId Decaying = new("test-decaying");
     public static readonly BehaviourId HallBuildable = new("test-hall-buildable");
     public static readonly BehaviourId TowerBuildable = new("test-tower-buildable");
     public static readonly BehaviourId MineBuildable = new("test-mine-buildable");
@@ -218,9 +230,16 @@ public static class GameplayTestBlueprint
             new CombatStat(1, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Horns", 3, AttackType.Melee, 1, 1, ActorAttribute.Armoured, 2)
         ], FactionId.Revelators, [], [InProduction, Shove, Shockwave], size: 3),
+        // Hurt at the end of each of its actions, 1 more each time, until it dies (like the Roach's Degrading Carapace)
+        TestBlueprints.Unit(Grub.ToString(), health: 7, movement: 3, initiative: 4, vision: 4, meleeAttack: 1,
+            abilities: [Wither]),
+        // Size 2; creates a grub on a tile around it when the planning phase ends (like the Mummy's Spawn Roach), and a
+        // brute at once in the action phase; once its player has the research, it hatches farther (like Leap of Hunger)
+        TestBlueprints.Unit(Spawner.ToString(), health: 12, movement: 2, size: 2, initiative: 3, vision: 5,
+            meleeAttack: 1, abilities: [Hatch, HatchNow, Fling], faction: FactionId.Revelators),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
-            abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague])
+            abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
     ];
 
     private static List<Data.Stat> StructureStats(int health, int vision) =>
@@ -300,7 +319,8 @@ public static class GameplayTestBlueprint
             new Selection<ResearchId>(Sharpening, cost: [new Payment(Material, 5)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Masonry, cost: [new Payment(Essence, 30)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Rope, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
-            new Selection<ResearchId>(Smoke, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
+            new Selection<ResearchId>(Smoke, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
+            new Selection<ResearchId>(Brood, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
         ]),
         new Data.Instant(Rally, TurnPhase.Planning, "Rally", "", [new EffectId("test-rally-apply")],
             cooldown: EndsAt.EndOf.Second.ActionPhase),
@@ -352,6 +372,18 @@ public static class GameplayTestBlueprint
         // A research-gated passive: on birth with the research, or when the research comes after the birth
         new Data.Passive(Grapple, "Grapple", "", researchNeeded: [Rope],
             onBirthEffects: [new EffectId("test-grapple-apply")]),
+        new Data.Passive(Wither, "Wither", "", onBirthEffects: [new EffectId("test-withering-apply")]),
+        new Data.Target(Hatch, TurnPhase.Planning, "Hatch", "", new Circle(1, 0), [new EffectId("test-hatch-grub")],
+            cooldown: EndsAt.EndOf.Next.ActionPhase),
+        new Data.Target(HatchNow, TurnPhase.Action, "Hatch now", "", new Circle(1, 0),
+            [new EffectId("test-hatch-brute")]),
+        // A research-gated passive turning an ability into another, which takes its place (a target into a target, like
+        // Leap of Hunger; a passive into a passive, like the Power Pole's improved grid)
+        new Data.Passive(Fling, "Fling", "", researchNeeded: [Brood], onBirthEffects: [new EffectId("test-fling")]),
+        new Data.Target(HatchFar, TurnPhase.Planning, "Hatch", "", new Circle(3, 0), [new EffectId("test-hatch-grub")],
+            cooldown: EndsAt.EndOf.Next.ActionPhase),
+        new Data.Passive(Awe, "Awe", "", researchNeeded: [Brood], onBirthEffects: [new EffectId("test-awe")]),
+        new Data.Passive(DreadWide, "Dread", "", periodicSearchEffect: new EffectId("test-dread-wide-search")),
         // Moving through units, research-gated like Grapple
         new Data.Passive(Phase, "Phase", "", researchNeeded: [Smoke], onBirthEffects: [new EffectId("test-phase-apply")]),
         new Data.Passive(HallBuilding, "", "", onBuildBehaviour: HallBuildable),
@@ -405,6 +437,14 @@ public static class GameplayTestBlueprint
                 SearchTriggerFlag.RemovedOnExit],
             [new EffectId("test-dread-apply")], Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-dread-apply"), [Dreaded]),
+        new Data.Search(new EffectId("test-dread-wide-search"), new Circle(5), SearchHeight.HighestPossible,
+            AnyoneButSelf,
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnSourceAction,
+                SearchTriggerFlag.AppliedOnPlanningPhaseStart, SearchTriggerFlag.AppliedOnActionPhaseStart,
+                SearchTriggerFlag.RemovedOnExit],
+            [new EffectId("test-dread-apply")], Location.Self),
+        new Data.ModifyAbility(new EffectId("test-fling"), Hatch, HatchFar),
+        new Data.ModifyAbility(new EffectId("test-awe"), Dread, DreadWide),
         new Data.Heal(new EffectId("test-mend"), StatType.Health, new Data.Amount(4), target: Location.Entity),
         new Data.ApplyBehaviour(new EffectId("test-hex-apply"), [Hexed], target: Location.Entity, filters: Enemies),
         new Data.ApplyBehaviour(new EffectId("test-cripple-apply"), [Crippled], target: Location.Entity, filters: Enemies),
@@ -457,6 +497,11 @@ public static class GameplayTestBlueprint
         new Data.CreateEntity(new EffectId("test-spill"), Puddle, [PuddleSettling],
             validators: [new Data.Validator([new Condition(ConditionFlag.TargetIsLowGround)])], target: Location.Point),
         new Data.Destroy(new EffectId("test-puddle-dry"), target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-withering-apply"), [Withering], target: Location.Self),
+        new Data.CreateEntity(new EffectId("test-hatch-grub"), Grub, target: Location.Point),
+        new Data.CreateEntity(new EffectId("test-hatch-brute"), Brute, target: Location.Point),
+        new Data.ApplyBehaviour(new EffectId("test-decay-apply"), [Decaying], target: Location.Self),
+        new Data.Damage(new EffectId("test-decay-damage"), DamageType.Pure, new Data.Amount(1)),
         // On the initiator by default: the cart is created on the hauler's tile
         new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether, CartFate, CartTrail]),
         new Data.ApplyBehaviour(new EffectId("test-hitch-apply"), [Hitched], target: Location.Entity,
@@ -620,6 +665,15 @@ public static class GameplayTestBlueprint
             endsAt: EndsAt.EndOf.This.Action, canStack: false, canResetDuration: false,
             alignment: Alignment.Negative, triggers: [new Trigger(Event.EntityStartedAction)],
             conditionalEffects: [new EffectId("test-mud-damage")], restoreChangesOnEnd: true),
+        // The grub's decay: each time the withering ends (at the end of its owner's action) it adds a decay and renews
+        // itself; each decay hurts when it starts and renews itself when it ends, so the hurt grows by 1 each action.
+        // Both stack: a buff renewed by its own final effect is added while the old one still ends
+        new Data.Buff(Withering, "Withering", "",
+            finalEffects: [new EffectId("test-decay-apply"), new EffectId("test-withering-apply")],
+            endsAt: EndsAt.EndOf.This.Action, canStack: true, canResetDuration: false, alignment: Alignment.Negative),
+        new Data.Buff(Decaying, "Decaying", "", initialEffects: [new EffectId("test-decay-damage")],
+            finalEffects: [new EffectId("test-decay-apply")],
+            endsAt: EndsAt.EndOf.This.Action, canStack: true, canResetDuration: false, alignment: Alignment.Negative),
         // Placement validators and helper limits
         new Data.Buildable(HallBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
@@ -669,7 +723,8 @@ public static class GameplayTestBlueprint
         .With(new ResearchDefinition(Sharpening, "Sharpening", "", FactionId.Uee),
             new ResearchDefinition(Masonry, "Masonry", "", FactionId.Uee),
             new ResearchDefinition(Rope, "Rope", "", FactionId.Uee),
-            new ResearchDefinition(Smoke, "Smoke", "", FactionId.Uee))
+            new ResearchDefinition(Smoke, "Smoke", "", FactionId.Uee),
+            new ResearchDefinition(Brood, "Brood", "", FactionId.Uee))
         .With(startingEntities is null
             ? [FactionA, FactionB]
             : [Starting(FactionA, startingEntities), 
