@@ -5,8 +5,8 @@ namespace LowAgeRunner;
 
 /// <summary>
 /// Statistical signals over many bot games (thread-safe, so games can run in parallel): which abilities the bots never
-/// got accepted, the refusal reasons that dominate, which entities were never built, win rates per faction and how
-/// long games are. They point at content the bots can't reach (or that can't be used at all) and at imbalances; they
+/// got accepted, the refusal reasons that dominate, which entities were never built, win rates per faction, how
+/// long games are, and how often an actor that must attack attacked or had its action skipped. They point at content the bots can't reach (or that can't be used at all) and at imbalances; they
 /// are reported, not checked. See docs/claude/testing.md, bot games.
 /// </summary>
 public sealed class BotStatistics
@@ -22,6 +22,8 @@ public sealed class BotStatistics
     private long _turns;
     private long _endedTurns;
     private long _events;
+    private int _forcedAttacks;
+    private int _skippedActions;
 
     /// <summary>What one game's bots did, counted while it is played (then added with <see cref="Add"/>).</summary>
     public sealed class GameCounts
@@ -30,6 +32,8 @@ public sealed class BotStatistics
         internal Dictionary<string, Dictionary<string, int>> RefusedAbilities { get; } = [];
         internal Dictionary<string, int> Refusals { get; } = [];
         internal Dictionary<string, int> Built { get; } = [];
+        internal int ForcedAttacks { get; set; }
+        internal int SkippedActions { get; set; }
     }
 
     /// <summary>Starts counting what the game's bots do.</summary>
@@ -37,7 +41,17 @@ public sealed class BotStatistics
     {
         var counts = new GameCounts();
         foreach (var controller in game.Controllers)
+        {
             controller.Bot.Issued += (command, result) => Count(counts, command, result);
+            var own = controller.Game;
+            own.Turns.AfterInitiativeActionStarted += actor =>
+            {
+                if (own.LocalPlayer is { } local && local.Owns(actor) && LocalPlayer.MustAttack(actor)
+                    && own.Turns.IsEndRequested)
+                    counts.SkippedActions++;
+            };
+        }
+
         return counts;
     }
 
@@ -49,6 +63,8 @@ public sealed class BotStatistics
             Merge(_acceptedAbilities, counts.AcceptedAbilities);
             Merge(_refusals, counts.Refusals);
             Merge(_built, counts.Built);
+            _forcedAttacks += counts.ForcedAttacks;
+            _skippedActions += counts.SkippedActions;
             foreach (var (ability, reasons) in counts.RefusedAbilities)
                 Merge(_refusedAbilities.TryGetValue(ability, out var existing)
                     ? existing
@@ -134,6 +150,10 @@ public sealed class BotStatistics
                 text.AppendLine("- none");
             text.AppendLine();
 
+            text.AppendLine($"**Forced attacks:** {_forcedAttacks} made by actors that must attack, " +
+                            $"{_skippedActions} of their actions skipped (nothing to attack, nowhere to move).");
+            text.AppendLine();
+
             var neverBuilt = buildable.Where(id => _built.ContainsKey(id) is false).ToList();
             text.AppendLine($"**Entities never built** ({neverBuilt.Count} of the {buildable.Count} their builders " +
                             $"offer): {(neverBuilt.Count == 0 ? "none" : string.Join(", ", neverBuilt))}.");
@@ -156,6 +176,8 @@ public sealed class BotStatistics
         var ability = command.Ability?.Blueprint.Id.ToString();
         if (result.IsValid)
         {
+            if (command.Kind == "forced attack")
+                counts.ForcedAttacks++;
             if (ability is not null)
                 counts.AcceptedAbilities[ability] = counts.AcceptedAbilities.GetValueOrDefault(ability) + 1;
             if (command.Kind is "build" or "build retried" && command.Target is { } built)

@@ -83,10 +83,22 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
 
     /// <summary>
     /// The player's actor in action: maybe attacks, maybe uses an action ability, maybe moves (toward an enemy, next to
-    /// one, anywhere or not at all), maybe attacks or uses an ability again, then ends its action.
+    /// one, anywhere or not at all), maybe attacks or uses an ability again, then ends its action. An actor that must
+    /// attack and has a legal attack first tries to end its action (refused), then attacks as it must (before and after
+    /// its move); its action may end on its own once it has nothing left to do.
     /// </summary>
     public IEnumerable<AiStep> Act(Actor actor)
     {
+        if (LocalPlayer.MustAttack(actor))
+        {
+            if (Player.LegalAttacks(actor).Count > 0
+                && Issue(new AiCommand("end forced") { Actor = actor }, Player.EndTurn).IsValid)
+                yield break;
+
+            foreach (var step in AttackAsItMust(actor))
+                yield return step;
+        }
+
         foreach (var step in AttackWhatItCan(actor))
             yield return step;
         if (Chance(Weights.AbilityBeforeMove))
@@ -96,6 +108,8 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
         if (actor is Unit unit && unit.ActionEconomy.CanMove && Chance(Weights.Move))
         {
             foreach (var step in Move(unit))
+                yield return step;
+            foreach (var step in AttackAsItMust(actor))
                 yield return step;
             foreach (var step in AttackWhatItCan(actor))
                 yield return step;
@@ -134,6 +148,22 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
 
         Issue(new AiCommand("move") { Actor = unit, Destination = target }, () => Player.RequestMove(unit, target));
         yield return AiStep.Wait;
+    }
+
+    /// <summary>While the actor must attack and has a legal attack, it makes one of them (any team).</summary>
+    private IEnumerable<AiStep> AttackAsItMust(Actor actor)
+    {
+        for (var attack = 0; attack < 10 && Exists(actor) && LocalPlayer.MustAttack(actor); attack++)
+        {
+            var legal = Player.LegalAttacks(actor);
+            if (legal.Count == 0)
+                yield break;
+
+            var (target, type) = Pick(legal);
+            Issue(new AiCommand("forced attack") { Actor = actor, Target = target, AttackType = type },
+                () => Player.RequestAttack(actor, target, type));
+            yield return AiStep.Wait;
+        }
     }
 
     private IEnumerable<AiStep> AttackWhatItCan(Actor actor)

@@ -9,7 +9,8 @@ public sealed class Combat(GameWorld world)
     /// <summary>
     /// Whether the source can attack the target with an attack of the type: the target can be targeted by it (any
     /// team's for a source that <see cref="Actor.CanAttackAnyTeam"/>), doesn't stand as one with it
-    /// (<see cref="EntityBody"/>), and it has an action left for the attack.
+    /// (<see cref="EntityBody"/>), is a unit (or stands for one) when the source must attack
+    /// (<see cref="EntityModificationFlag.MustExecuteAttack"/>), and it has an action left for the attack.
     /// </summary>
     public ValidationResult ValidateAttack(Actor source, Entity target, AttackType attackType)
     {
@@ -20,6 +21,9 @@ public sealed class Combat(GameWorld world)
 
         if (EntityBody.Of(source, world.Entities.All).Members.Contains(target.AimedAt))
             return ValidationResult.Invalid("This unit cannot attack what it stands as one with.");
+
+        if (source.HasModificationFlag(EntityModificationFlag.MustExecuteAttack) && target.AimedAt is not Unit)
+            return ValidationResult.Invalid("This unit must attack a unit.");
 
         if (IsInRange(source, target, attackType) is false)
             return ValidationResult.Invalid("Invalid attack target.");

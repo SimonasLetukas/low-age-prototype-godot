@@ -111,6 +111,23 @@ public class CommandContractsTests
     }
 
     [Fact]
+    public void AnActionThatMustAttackEndingOrRefusedForAnotherReason_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var fighter = (Unit)Play.Own(peer, Fighter);
+
+        Give(contracts, peer, new AiCommand("end forced") { Actor = fighter }, () => ValidationResult.Valid);
+        Give(contracts, peer, new AiCommand("end forced") { Actor = fighter },
+            () => ValidationResult.Invalid("This unit must attack."));
+        _found.Should().Equal(["Command: an action that must attack ended"], "the refusal with its reason is right");
+
+        Give(contracts, peer, new AiCommand("end forced") { Actor = fighter },
+            () => ValidationResult.Invalid("It is not your turn!"));
+        _found.Should().HaveCount(2).And.OnlyContain(kind => kind == "Command: an action that must attack ended");
+    }
+
+    [Fact]
     public void AMoveThatEndsElsewhereOrSpendsTooMuch_ShouldBeFound()
     {
         var (session, contracts) = Start();

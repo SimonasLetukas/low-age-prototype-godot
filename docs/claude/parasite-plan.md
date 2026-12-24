@@ -1,8 +1,8 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
 Status: **decided (the user, 2026-12-24, in seven rounds; no open question left). Independent of the Mummy's and the
-Roach's abilities (see "Dependencies"). Steps 1 and 2 done (branches `feature/parasite-same-tiles` and
-`feature/parasite-shared-damage`, their PRs open, 2026-12-24); step 3 next.**
+Roach's abilities (see "Dependencies"). Steps 1 to 3 done (branches `feature/parasite-same-tiles`,
+`feature/parasite-shared-damage` and `feature/parasite-forced-attack`, their PRs open, 2026-12-24); step 4 next.**
 
 ## Goal
 
@@ -540,6 +540,32 @@ Considered and not chosen:
    - Engine: the prey's action in the game (looked at).
 
    *Verify:* pure .NET tests, the bot report, the smoke test.
+
+   *Done* (2026-12-24, branch `feature/parasite-forced-attack`), and how it came out:
+   - **Core:** `LocalPlayer.LegalAttacks` (melee or ranged while the action economy allows it, on a unit or what stands
+     for one, in reach, seen, valid by `Combat.ValidateAttack`, which refuses a target that is no unit to an actor that
+     must attack); `CanEndTurn` refuses "This unit must attack." while there is one; `EndActionWithNothingToDo` ends the
+     action (`TurnFlow.RequestEnd`, once) when the actor has neither a legal attack nor a move (`HasNothingToDo`), run by
+     `Game` after an initiative action starts and after each move and attack it applies, never while a save loads.
+   - **Not as designed:** whether the turn is the player's to end is `LocalPlayer.HoldsTheTurn`, split from
+     `CanEndTurn`: the Next button (`TurnPanel`) is enabled by it, so it stays clickable and says why it refuses,
+     and isn't left disabled after the attack. `TurnFlow.IsEndRequested` tells the bot checks and statistics that
+     the end was asked.
+   - **Bots:** `RandomBot.Act` first tries to end a forced action with a legal attack (the contract: refused with its
+     reason, "end forced"), then makes its forced attacks ("forced attack", checked as any attack) before and after its
+     move; `BotChecks` finds an action with nothing to do that its player's peer didn't end; `BotStatistics` counts
+     forced attacks and skipped actions. Scenario helpers (`Play`) make a forced attack before ending such an action, as
+     a player must.
+   - **Tests:** scenarios C14 (a melee and a ranged prey refused until they attack, then ended; a prey skipped at once;
+     a goaded unit not skipped while it can move, ended once its attacks are made; a save continued past a skip), K6
+     (an AI seat's prey skipped by the seat's own game, its bot never ending an action); G9, I19 and F27 adapted (a
+     seized unit now attacks, or is skipped); contract and check tests. The blueprint's bomber goads a unit in the
+     planning phase (`Goaded`: `MustExecuteAttack` until the action phase ends).
+   - **Looked at** with throwaway data (a Parasite seizing a UEE Marksman beside another UEE unit, from the UEE side):
+     in the Marksman's action the Next button is enabled, pressing it shows "This unit must attack." and the action
+     goes on.
+   - **Found:** a unit with an extra attack (the blueprint's fighter, its frenzy) must make every attack it has while a
+     target is in reach before its action ends.
 4. **The Parasite playable** (data, visual data, smoke save, bots). Decisions 7 to 9.
    - Data: Paralysing Grasp on the Parasite, its two applications merged into one with its three conditions (decision
      11); `PlanningAbilitiesDisabled` joining the possessed unit's buff, `BlocksEveryone` on both buffs, the tether's

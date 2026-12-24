@@ -453,6 +453,11 @@ public sealed class BotChecks(Game game)
                 $"{actor.InstanceId}/action", "its action starts, but it " + (InGame(game, actor) is false
                     ? "isn't in the game"
                     : actor.Lifecycle.IsCompleted is false ? "isn't complete" : "has no health"));
+        else if (game.LocalPlayer is { } local && local.Owns(actor) && game.LoadingSavedGame is false
+                 && local.HasNothingToDo(actor) && turns.IsEndRequested is false)
+            yield return new BotFinding("Turn flow: an action with nothing to do wasn't ended", Describe(actor),
+                $"{actor.InstanceId}/not skipped",
+                "it must attack and has neither a legal attack nor a move, but its player's peer didn't end its action");
         else if (actor.ActionEconomy.NumberOfPossibleActions == 0)
             yield return new BotFinding("Turn flow: the actor whose action starts has no actions", Describe(actor),
                 $"{actor.InstanceId}/no actions",

@@ -4,7 +4,10 @@ namespace LowAgeCore;
 
 /// <summary>
 /// What this peer's player can do in the game: the entry point for the UI (and a bot). Each command validates it
-/// as the rules require and requests the matching game event from all peers.
+/// as the rules require and requests the matching game event from all peers. An actor of the player that must attack
+/// (<see cref="Data.EntityModificationFlag.MustExecuteAttack"/>) can't end its action while it has a legal attack
+/// (<see cref="LegalAttacks"/>), and its action is ended at once when it has neither a legal attack nor a move
+/// (<see cref="EndActionWithNothingToDo"/>).
 /// </summary>
 public sealed class LocalPlayer(Player player, GameWorld world, Placement placement, Movement movement, 
     Combat combat, Defeat defeat, Vision vision)
@@ -113,10 +116,10 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     }
 
     /// <summary>
-    /// Whether the player can end the turn now: the planning phase, or their own actor's action; not once the game
-    /// is over.
+    /// Whether the turn is the player's to end: the planning phase, or their own actor's action; not once the game is
+    /// over.
     /// </summary>
-    public ValidationResult CanEndTurn()
+    public ValidationResult HoldsTheTurn()
     {
         if (defeat.IsGameOver)
             return GameIsOver;
@@ -127,6 +130,74 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
 
         return ValidationResult.Valid;
     }
+
+    /// <summary>
+    /// Whether the player can end the turn now: it is theirs to end (<see cref="HoldsTheTurn"/>), and their actor in
+    /// action, if it must attack, has no legal attack left.
+    /// </summary>
+    public ValidationResult CanEndTurn()
+    {
+        var holds = HoldsTheTurn();
+        if (holds.IsValid is false)
+            return holds;
+
+        return turns.CurrentPhase.Equals(TurnPhase.Action) && turns.ActorInAction is { } actor
+                                                           && MustAttack(actor) && LegalAttacks(actor).Count > 0
+            ? ValidationResult.Invalid("This unit must attack.")
+            : ValidationResult.Valid;
+    }
+
+    /// <summary>Whether the actor must attack in its action (<see cref="Data.EntityModificationFlag.MustExecuteAttack"/>).</summary>
+    public static bool MustAttack(Actor actor) => actor.HasModificationFlag(Data.EntityModificationFlag.MustExecuteAttack);
+
+    /// <summary>
+    /// The attacks the actor can make now that the player would see land: with its melee or its ranged attack, while
+    /// its action economy allows it, on a unit in that attack's reach (or what stands for one) the player sees and the
+    /// actor's rules let it target (<see cref="Combat.ValidateAttack"/>).
+    /// </summary>
+    public IList<(Entity Target, AttackType AttackType)> LegalAttacks(Actor actor)
+    {
+        var legal = new List<(Entity, AttackType)>();
+        if (world.Map is not { } map)
+            return legal;
+
+        foreach (var attackType in new[] { AttackType.Melee, AttackType.Ranged })
+        {
+            if (actor.CanAttack(attackType) is false)
+                continue;
+
+            foreach (var target in actor.GetAttackTargetTiles(attackType, map).SelectMany(tile => tile.GetOccupants())
+                         .Distinct().OrderBy(entity => entity.InstanceId))
+            {
+                if (target.AimedAt is Unit && Sees(target) && combat.ValidateAttack(actor, target, attackType).IsValid)
+                    legal.Add((target, attackType));
+            }
+        }
+
+        return legal;
+    }
+
+    /// <summary>
+    /// The player's actor in action that must attack has neither a legal attack (<see cref="LegalAttacks"/>) nor a move
+    /// left: its action is ended at once, as "Next" would. Run when an action starts and after each move and attack;
+    /// never while a save loads (its events hold the end).
+    /// </summary>
+    public void EndActionWithNothingToDo()
+    {
+        if (world.LoadingSavedGame() || turns.CurrentPhase.Equals(TurnPhase.Action) is false
+            || turns.ActorInAction is not { Lifecycle.IsBeingDestroyed: false } actor || HoldsTheTurn().IsValid is false
+            || HasNothingToDo(actor) is false)
+            return;
+
+        turns.RequestEnd();
+    }
+
+    /// <summary>Whether the actor must attack and has neither a legal attack nor a move left.</summary>
+    public bool HasNothingToDo(Actor actor) => MustAttack(actor) && LegalAttacks(actor).Count == 0 && CanMove(actor) is false;
+
+    private bool CanMove(Actor actor) => actor is Unit unit && unit.ActionEconomy.CanMove
+                                                            && movement.GetMoveTargets(unit)
+                                                                .Any(point => point.Position != unit.PrimaryPosition);
 
     /// <summary>The player is done with the current phase or their actor's action (see <see cref="CanEndTurn"/>).</summary>
     public ValidationResult EndTurn()

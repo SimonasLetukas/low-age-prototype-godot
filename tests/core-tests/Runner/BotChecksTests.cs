@@ -256,6 +256,25 @@ public class BotChecksTests
     }
 
     [Fact]
+    public void AnActionThatMustAttackWithNothingToDo_NotEnded_ShouldBeFound()
+    {
+        var session = Start();
+        var game = session.Peer(A).Game;
+        var fighter = Play.EntityOf<Actor>(session.Peer(A), A, Fighter);
+        Play.UntilInAction(session, fighter);
+        var checks = new BotChecks(game);
+        var actionStarts = new ActionEndedResponseEvent { ActorInAction = fighter.InstanceId };
+
+        fighter.AddModificationFlag(EntityModificationFlag.MustExecuteAttack);
+        while (fighter.ActionEconomy.CanMeleeAttack)
+            fighter.ActionEconomy.Attacked(AttackType.Melee);
+        ((Unit)fighter).ActionEconomy.Moved(10, false);
+
+        checks.After(actionStarts).Select(finding => finding.Kind).Should()
+            .Contain("Turn flow: an action with nothing to do wasn't ended", "its player's peer didn't end it");
+    }
+
+    [Fact]
     public void BrokenTurnFlowAndVision_ShouldEachBeFound()
     {
         var session = Start();

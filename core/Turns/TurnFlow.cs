@@ -56,6 +56,9 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     private readonly List<TActor> _plannedActions = [];
     private bool _planningPhaseEnded;
     private bool _waitingForServerResponse;
+
+    /// <summary>Whether this peer asked to end the current phase or action and waits for the server's answer.</summary>
+    public bool IsEndRequested => _waitingForServerResponse;
     private bool _actionEndRequested;
 
     private readonly Func<IList<TActor>> _getActorsSortedByInitiative;
