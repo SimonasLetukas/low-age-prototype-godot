@@ -1,7 +1,7 @@
 # Plan: the Mummy's and the Roach's abilities (`AbilityId.Mummy`, `AbilityId.Roach`): units an ability creates
 
 Status: **decided (the user, 2026-12-24: decisions 2, 3, 5, 8 and 9 as the user set them, decision 4's planned
-activations and the Mummy sitting out as the user ruled, the others as proposed); steps 1 and 2 in review, step 3
+activations and the Mummy sitting out as the user ruled, the others as proposed); steps 1 to 3 in review, step 4
 next. Built on the open PRs, taken as merged.**
 
 ## Goal
@@ -103,7 +103,8 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
    Hunger: Humanflesh Rations completes at a planning phase's end, and the modification is requested only then, after
    that phase end's spawn (see "Where things stand"). So a spawn planned in that phase executes as the plain Spawn
    Roach, and its executed focus keeps the Mummy out of the action phase until the phase ends: the farther spawn
-   replaces it then.
+   replaces it then. Found in step 3: an activation its player's peer hasn't sent yet can't wait for the replacement,
+   since only that peer knows of it; it is cancelled and refunded (no content can modify an ability then).
 5. **The decay at the end of the Roach's actions** (the user: one more action for its player, and easier to read):
    both buffs last until the end of their owner's action (`EndsAt.EndOf.This.Action`), so the damage comes at the end
    of each of its actions (1, 2, 3…) and a Roach of 5 health dies at the end of its third. Counted on its own actions
@@ -329,6 +330,25 @@ Considered and not chosen:
    - Engine: the button changing in place (looked at, with throwaway data).
 
    *Verify:* pure .NET tests, the bot report.
+      *Done:* core `ModifyAbility` (`Actor.ReplaceAbility`, `Actor.AbilityReplaced`; `Ability.HoldsSharedFoci`,
+   `JoinOwner`, `LeaveOwner`: an active ability's unsent activations cancelled, a passive's periodic effects taken back,
+   a new passive born; `EndsAt.CarryOver`). The replacement waits while the old ability holds focuses every peer knows
+   of (executions that arrived, a planned action's held until the action phase ends) and happens right after a phase or
+   action end, after the countdowns, so the cooldown carried over loses no count. Found on the way: waiting on all of an
+   ability's focuses made the peers diverge, since a planned activation its player hasn't sent exists only on that peer;
+   so the wait is decided on shared focuses, and an unsent activation is cancelled and refunded (no content can modify
+   an ability then: research completes after the planning phase's activations were sent). Blueprint: Fling (research
+   Brood) turning the spawner's Hatch into Hatch Far (`Circle(3, 0)`), Awe turning the leader's Dread into a wider one.
+   Scenarios H27: the research completing in the planning phase a hatch was planned in (it executes as the plain one;
+   the farther one takes its place when the action phase ends, its cooldown carried over, ready when the plain one would
+   be; a continued save keeps it); a modification before the activation was sent (at once on every peer, the activation
+   refunded, through the core's call); the aura swapped at once, the wider one applied from the phase start, the old one
+   no longer tracking. Checked to fail without the wait and without the carry-over. Core tests: an actor without the
+   ability, a missing modified ability, a replacement at once and only once, the ability actions per phase recomputed.
+   Engine: `Abilities` puts the new view in the old one's place, the entity panel shows the buttons anew; looked at with
+   throwaway data (the Mummy with both abilities, research needs on, seed 1): its buttons went from Spawn Roach and Leap
+   of Hunger to the modified spawn and Leap of Hunger in turn 10, nothing thrown. Bots: a focus dropped with its ability
+   replaced has that reason; each game's row counts the abilities modified.
 4. **The Mummy playable: Spawn Roach and Leap of Hunger** (data, visual data, smoke save). Decisions 2, 7 to 9.
    - Data: Spawn Roach and its modified version in the planning phase, both abilities on the Mummy, the Mummy among the
      Revelators' starting units; `data.json` regenerated.

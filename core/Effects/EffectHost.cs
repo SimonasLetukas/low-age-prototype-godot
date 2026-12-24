@@ -49,6 +49,8 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
     public bool CanCreateUnitOn(Data.Unit blueprint, Player player, Tile tile)
         => map().CanStandOn(blueprint, player, tile);
 
+    public void ReplaceAbility(Actor actor, Ability replaced, Data.Ability by) => actor.ReplaceAbility(replaced, by);
+
     public void Reserve(Reservation reservation) => map().Reserve(reservation, view());
 
     public void Release(Reservation reservation) => map().Release(reservation, view());

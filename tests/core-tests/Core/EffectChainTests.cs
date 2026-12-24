@@ -46,6 +46,9 @@ public class EffectChainTests
 
         public bool CanCreateUnitOn(Data.Unit blueprint, Player player, LowAgeCore.Tile tile) => true;
 
+        public void ReplaceAbility(LowAgeCore.Actor actor, LowAgeCore.Ability replaced, Data.Ability by)
+            => Log.Add($"replace {replaced.Blueprint.Id} by {by.Id}");
+
         public void Teleport(LowAgeCore.Unit unit, LowAgeCore.Tile to) => Log.Add($"teleport to {to.Position}");
 
         public bool Push(LowAgeCore.Entity entity, LowAgeCommon.Vector2Int direction, int length)

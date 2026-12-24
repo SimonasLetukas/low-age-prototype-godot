@@ -39,6 +39,9 @@ public interface IEffectHost
     /// </summary>
     bool CanCreateUnitOn(Data.Unit blueprint, Player player, Tile tile);
 
+    /// <summary>Turns the actor's ability into another (see <see cref="Actor.ReplaceAbility"/>).</summary>
+    void ReplaceAbility(Actor actor, Ability replaced, Data.Ability by);
+
     /// <summary>Holds tiles for an entity coming there (see <see cref="GameMap.Reserve"/>).</summary>
     void Reserve(Reservation reservation);
 

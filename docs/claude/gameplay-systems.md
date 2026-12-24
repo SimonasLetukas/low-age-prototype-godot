@@ -106,7 +106,7 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `ModifyAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
+| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
 
 `CreateEntity` (its summary) puts a doodad where its target is, on its level: by default on the initiator (`Self`), on a
 chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (decided). A unit gets the target tile as
@@ -116,6 +116,13 @@ every placed entity's (initiative ties then go by instance id), and created duri
 next one (decided). What it creates keeps the creating chain (`Entity.CreatedBy`, decided: a build passes none), and
 its initial behaviours continue it (a `Wait` with a next behaviour times what happens to it). Structures aren't created
 (not implemented); `BehaviourOwner` isn't used.
+
+`ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place, with what is left of
+its cooldown. Its executions that arrived finish first as its own (decided: a planned activation runs as planned), so
+the replacement waits while it holds such focuses and happens right after the phase or action end that leaves it none.
+It is decided on what every peer knows: an activation its player's peer hasn't sent yet is cancelled and refunded
+(research completes when the planning phase ends, after its player's activations were sent, so content doesn't meet
+it). A passive taken off takes back what its periodic search applied; a new one is born with its owner.
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.

@@ -16,7 +16,7 @@ namespace LowAgeRunner;
 /// <item>an attack lands on every peer (its target takes damage from it, possibly intercepted) and uses the attacker's
 /// attack action;</item>
 /// <item>an ability is queued, then executed or requeued, never dropped without a reason (its owner, the entity it
-/// builds or targets gone, or its player cancelling it);</item>
+/// builds or targets gone, its player cancelling it, or the ability replaced before the activation was sent);</item>
 /// <item>an executed ability that creates an entity (a doodad, a unit) puts it on its tile on every peer, unless its
 /// effects no longer validated when it executed (its tile taken by then: nothing is created);</item>
 /// <item>an executed target ability does to each actor, on every peer, the damage its preview said right before
@@ -100,6 +100,13 @@ public sealed class CommandContracts
     {
         _session = session;
         _executionsChecked = session.Log.Count;
+        foreach (var actor in session.Peers[0].Game.Entities.All.OfType<Actor>())
+            actor.AbilityReplaced += (_, _) => Count(AbilitiesModified);
+        session.Peers[0].Game.Entities.Added += entity =>
+        {
+            if (entity is Actor actor)
+                actor.AbilityReplaced += (_, _) => Count(AbilitiesModified);
+        };
         foreach (var (peer, controller) in session.Peers.Zip(controllers))
         {
             _damage[peer] = [];
@@ -354,6 +361,9 @@ public sealed class CommandContracts
                 "execute"));
     }
 
+    /// <summary>Counted for each ability another one replaced (on one peer: a signal, not a contract).</summary>
+    public const string AbilitiesModified = "abilities modified";
+
     /// <summary>The contract counted for each creating execution whose entity is on its tile on every peer.</summary>
     public const string CreatedEntities = "created entities are on their tile on every peer";
 
@@ -500,6 +510,8 @@ public sealed class CommandContracts
                 => "what it builds is gone",
             TargetFocus { TargetEntity: { } target } when Gone(target) => "its target is gone",
             _ when _stopped.Contains(item.Ability) => "its player stopped it",
+            _ when item.Owner.Abilities.Contains(item.Ability) is false
+                => "its ability was replaced before the activation was sent",
             _ => null
         };
     }

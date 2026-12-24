@@ -30,12 +30,22 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// <summary>An ability was added to the actor.</summary>
     public event Action<Ability> AbilityAdded = delegate { };
 
+    /// <summary>
+    /// An ability of the actor was replaced by another, which took its place (see <see cref="ReplaceAbility"/>).
+    /// </summary>
+    public event Action<Ability, Ability> AbilityReplaced = delegate { };
+
     public IReadOnlyList<Ability> Abilities => _abilities;
 
     /// <summary>Abilities the actor is working on (with a queued focus).</summary>
     public IList<WorkingOnAbility> WorkingOn { get; } = new List<WorkingOnAbility>();
 
     private readonly List<Ability> _abilities = [];
+
+    /// <summary>Abilities waiting to be replaced until they have no focus left, in the order asked.</summary>
+    private readonly List<(Ability Replaced, Data.Ability By)> _replacements = [];
+
+    private AbilityServices? _services;
 
     public bool CannotBeHealed => HasModificationFlag(EntityModificationFlag.CannotBeHealed);
     public bool AbilitiesDisabled => HasModificationFlag(EntityModificationFlag.AbilitiesDisabled);
@@ -79,6 +89,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// </summary>
     public void Initialize(Blueprint content, AbilityServices services)
     {
+        _services = services;
         PopulateAbilities(Blueprint.Abilities, content, services);
 
         foreach (var passive in _abilities.OfType<Passive>())
@@ -88,10 +99,75 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         }
 
         CreationProgress = Behaviours.OfType<Buildable<Ability>>().FirstOrDefault();
+        SetAbilityActions();
+    }
+
+    /// <summary>One ability action per phase when the actor has abilities for that phase.</summary>
+    private void SetAbilityActions()
+    {
         ActionEconomy.Config.MaxAbilitiesInActionPhase = 
             _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Action)) ? 1 : 0;
         ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 
             _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Planning)) ? 1 : 0;
+    }
+
+    /// <summary>
+    /// Replaces the ability with a new one of the blueprint, in its place among the actor's abilities, with what is
+    /// left of its cooldown (<see cref="EndsAt.CarryOver"/>). Its executions that arrived still finish as its own:
+    /// while it holds such focuses the replacement waits, and happens once it holds none, right after the phase or
+    /// action end that emptied its queue (after their countdowns, so the cooldown carried over loses no count). It is
+    /// decided on what every peer knows (<see cref="Ability.HoldsSharedFoci"/>), so an activation its player's peer
+    /// hasn't sent yet is cancelled and refunded. What it did stays; a passive taken off takes back what its periodic
+    /// search applied, and a new passive is born with its owner (<see cref="Ability.LeaveOwner"/>,
+    /// <see cref="Ability.JoinOwner"/>).
+    /// </summary>
+    public void ReplaceAbility(Ability replaced, Data.Ability by)
+    {
+        if (_abilities.Contains(replaced) is false || _replacements.Any(pending => pending.Replaced == replaced))
+            return;
+
+        if (_replacements.Count == 0 && _services?.Notifications is { } notifications)
+        {
+            notifications.Turns.AfterPhaseEnded += OnAfterPhaseEnded;
+            notifications.Turns.AfterActionEnded += OnAfterActionEnded;
+        }
+
+        _replacements.Add((replaced, by));
+        ReplaceThoseWithoutFoci();
+    }
+
+    private void OnAfterPhaseEnded(int turn, TurnPhase phase) => ReplaceThoseWithoutFoci();
+
+    private void OnAfterActionEnded(Actor actor) => ReplaceThoseWithoutFoci();
+
+    private void ReplaceThoseWithoutFoci()
+    {
+        foreach (var (replaced, by) in _replacements
+                     .Where(pending => pending.Replaced.HoldsSharedFoci is false).ToList())
+        {
+            _replacements.Remove((replaced, by));
+            var index = _abilities.IndexOf(replaced);
+            if (index < 0)
+                continue;
+
+            replaced.LeaveOwner();
+            var ability = Ability.Create(by, _services!.Resources);
+            ability.Owner = this;
+            ability.Services = _services;
+            ability.Cooldown.CarryOver(replaced.Cooldown);
+            _abilities[index] = ability;
+            SetAbilityActions();
+            AbilityReplaced(replaced, ability);
+            if (_services.Notifications is not null)
+                ability.JoinOwner();
+            ability.SetDisabled(AbilitiesDisabled);
+        }
+
+        if (_replacements.Count == 0 && _services?.Notifications is { } notifications)
+        {
+            notifications.Turns.AfterPhaseEnded -= OnAfterPhaseEnded;
+            notifications.Turns.AfterActionEnded -= OnAfterActionEnded;
+        }
     }
 
     /// <summary>Whether the actor has an action left for an attack of the type.</summary>
@@ -130,6 +206,13 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     {
         foreach (var ability in _abilities)
             ability.Detach();
+
+        if (_replacements.Count > 0 && _services?.Notifications is { } notifications)
+        {
+            notifications.Turns.AfterPhaseEnded -= OnAfterPhaseEnded;
+            notifications.Turns.AfterActionEnded -= OnAfterActionEnded;
+        }
+        _replacements.Clear();
 
         base.LeaveGame();
     }
