@@ -1,7 +1,7 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
-Status: **decided (the user, 2026-12-24, in six rounds; the sixth settled the last open question: chains of tethers).
-Independent of the Mummy and Roach plan (see "Dependencies"), so it goes in parallel with it. Step 1 next.**
+Status: **decided (the user, 2026-12-24, in seven rounds; no open question left). Independent of the Mummy and Roach
+plan (see "Dependencies"), so it goes in parallel with it. Step 1 next.**
 
 ## Goal
 
@@ -24,7 +24,8 @@ Done when, on every peer, in saves and replays, played by the bots, covered by r
 - **Together:** the two stand on the possessed unit's tiles; no unit passes through or stops on any of them; pushed,
   they go together; when the high ground goes from under them, both drop (decision 2).
 - **Chains:** a unit that drags something can be seized, by an attack on it or on what stands for it (Pyre, through
-  its cargo too); the Parasite clings to the unit, and what the unit drags follows the pair (decision 10).
+  its cargo too); the Parasite clings to the unit, and what the unit drags follows the pair (decision 10). Never three
+  on one tile: nobody seizes either of a possessed pair, and a possessed Parasite seizes nobody (decision 11).
 - **Shared damage:** a hit on either hurts both, the one hit first, each as if hit itself. An area (marked so in the
   data) reaching both hurts each once and shares nothing; one reaching only one of them hurts the other too. Nothing
   comes back, and along a chain each actor is hurt once; previews show both (decision 3).
@@ -164,11 +165,17 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
     drags something can be possessed. Pyre with its cargo is seized by an attack on Pyre or on its cargo, which stands
     for Pyre (the grasp lands on the actor the attack is aimed at, `Entity.AimedAt`). The Parasite then stands on top
     of Pyre, and when the two move, the cargo follows Pyre as it does today. It works as a chain of tethers: the links
-    on a leash of 0 make one body (a Parasite seizing a Parasite that holds a unit puts three on the same tiles), and
-    the body drags the followers of its members along their leashes. A hit on the cargo is Pyre's (the cargo has no
-    health of its own) and reaches the Parasite like any hit on Pyre. Proposed: an entity that already follows a source
-    (a unit hitched to another) isn't seized, as two sources would pull it apart; in the content only a possessed unit
-    follows one, and the grasp's validator already refuses it.
+    on a leash of 0 make one body (of two for the grasp, decision 11), and the body drags the follower of a member along
+    its leash. A hit on the cargo is Pyre's (the cargo has no health of its own) and reaches the Parasite like any hit
+    on Pyre. An entity that already follows another source (a unit hitched to another) isn't seized, as two sources
+    would pull it apart (agreed, seventh round); in the content only a possessed unit follows one. Not searched
+    (agreed): a body dragging more than one follower on a longer leash, and a follower's own follower.
+11. **Never three on one tile** (the user, seventh round): once a Parasite possesses a unit, no other Parasite can
+    seize either of the two, and a possessed Parasite seizes nobody; an unpossessed Pyre, attacked itself or through its
+    cargo, can still be seized. Configured in the grasp's data (design 1): its application refused on a target that is
+    possessed or possessing, and when the attacking Parasite is possessed itself.
+
+## Design
 
 ## Design
 
@@ -182,8 +189,8 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
   `GetFollowerPoints` and `GetPushPath` take it (whichever is pushed, the body goes); reach (`GetPointsInReach`) stays
   each unit's own. Tests in `FollowerTests` and `PushTests`; the complex scenarios drawn with the sheet's legend and
   given to the user as CSV blocks.
-- **Chains of tethers** (decision 10): the links on a leash of 0 make one body of any number of members (a body seized
-  in turn takes its new source in), and the body drags the follower of a member along that follower's leash, as a
+- **Chains of tethers** (decision 10): the links on a leash of 0 make one body, of as many members as the data lets join
+  (the grasp's lets two: decision 11), and the body drags the follower of a member along that follower's leash, as a
   source drags its follower today: the body's moves are searched with it (`FollowerSearch`, pairs of the body's point
   and the follower's), the follower following the member it is tethered to, and the body passing it only where every
   member may (`Follower.LetsPass`; a possessed Pyre doesn't pass over its own cargo, which its enemy on top of it
@@ -211,9 +218,25 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
   follower, and `Destruction` drops every member from a high ground that goes, each taking its own fall damage once
   (decision 3). The grasp lands on the actor its attack was aimed at: an attack on Pyre's cargo seizes Pyre, and the
   Parasite leaps onto Pyre's tile (the join, above), the cargo staying tethered to Pyre.
-- **Two sources** (proposed, decision 10): a tether calculated for its source's pathfinding doesn't take hold of an
-  entity that already follows another source, which would be pulled two ways; the effect applying it is refused. An
-  entity that drags something is seized and keeps dragging it.
+- **A tether's own rules** (decided, decisions 10 and 11): a tether calculated for its source's pathfinding doesn't
+  take hold of an entity that already follows another source (pulled two ways), nor when the one coming is held in a
+  body of its own (it can't leave it) or can't stand where it would come. These are `ApplyBehaviour`'s own rules for a
+  tether it applies, validated with its validators, so a refusal refuses the whole application and nothing is half
+  applied. An entity that drags something is seized and keeps dragging it.
+- **The grasp's conditions** (decided, decision 11), in data:
+  - The grasp's two applications (the tether, then the buff) become one `ApplyBehaviour` applying both (in the
+    content's order: the tether first), so they hold or are refused together. As two, they can't depend on each other:
+    a passive validates each of its on-hit effects before any of them runs (`Passive.Activate`), so the buff's could
+    never see that the tether took hold.
+  - Its validators, all of which must pass: the target has no `ParalysingGraspTether` (it isn't possessed: there
+    today), the target has no `ParalysingGraspSelfBuff` (it isn't possessing anyone: new), and the attacking Parasite
+    has no `ParalysingGraspBuff` (it isn't possessed itself, so its forced attack seizes nobody: new). An attack on
+    Pyre's cargo is checked against Pyre, the actor it is aimed at.
+  - The last needs `BehaviourCondition.BehaviourOwner`, a data field the core doesn't read yet: with `Self` the
+    condition looks at the effect's initiator (with `Source`, `Origin` at the chain's), instead of its targets (the
+    default, as today).
+  - With these, a body never holds more than two; the core keeps bodies of any number of members (rule 6: what may
+    join is the data's to say).
 - **`BotChecks`:** "two units on one tile" and "a follower out of its leash" accept the members of one body (on a leash
   of 0 to each other) and a follower within its leash of the member it follows.
 - No new game event and no save version bump: the join is part of the effect's execution, the moves are the Parasite's
@@ -316,7 +339,8 @@ parallel. Their common ground, settled at merge by whichever PR lands second:
 - `RandomBot.Act`: an actor that must attack attacks one of its legal targets (melee or ranged, any team), then ends; an
   actor whose action the core ended isn't acted for. No new ability type, command or weight.
 - `CommandContracts`: the grasp (an accepted melee attack whose on-hit effects seized: the Parasite on the tiles of the
-  actor the attack was aimed at, tethered to it, what that actor drags still within its leash); ending an action that
+  actor the attack was aimed at, tethered to it, what that actor drags still within its leash; a grasp the data refuses
+  applying nothing, the attack still made); ending an action that
   must attack is refused with its reason; a skipped action ends on every peer; a possessed unit's attack on its own
   player's unit takes effect.
 - `BotChecks`: the body and its follower (design 1); an actor whose action is skipped has its action ended at once.
@@ -388,25 +412,29 @@ Considered and not chosen:
 ## Steps (one PR each)
 
 1. **Two units on the same tiles, and chains** (pathfinding, data types, core, runner, bots, engine, visual data
-   types). Design 1 and design 5; decisions 1, 2, 8, 10.
+   types). Design 1 and design 5; decisions 1, 2, 8, 10, 11.
    - Pathfinding: the leash-0 follower that occupies space and the body dragging a member's follower, with their
      tests; the new scenarios' grids as CSV blocks for the user's sheet.
    - Data types: the tether's field for who comes, `BlocksEveryone` and `BlocksNobody`; visual data types: a
      behaviour's look for its entity and a tether's clinging place; `data.json` and `visual.json` regenerated (no
-     content uses them yet).
-   - Gameplay test blueprint: the leech (1×1, faction A), whose melee touch seizes an enemy unit through a passive's
-     on-hit tether (leash 0, shared damage, the leech coming) and buffs blocking everyone; a 2×2 unit for faction B to
-     be seized; a buff letting everyone through, for `BlocksNobody`.
+     content uses them yet). Core: `BehaviourCondition.BehaviourOwner` read, and `ApplyBehaviour`'s own rules for a
+     tether it applies.
+   - Gameplay test blueprint: the leech (1×1, faction A), whose melee touch seizes an enemy unit through one on-hit
+     application of a tether (leash 0, shared damage, the leech coming) and buffs blocking everyone, with the grasp's
+     three conditions (decision 11); a 2×2 unit for faction B to be seized; a buff letting everyone through, for
+     `BlocksNobody`.
    - Scenarios (F, from F21): the leech on its prey's tile next to where it stood, the same on every peer, its attack
      used; the body moving on the leech's turn (a 1×1 and a 2×2 prey, the leech keeping its spot), past no unit, ending
      only where it can stand; no unit passing or stopping on any of its tiles, its allies' neither, while a unit passing
      units still passes; a unit letting everyone through passed by its enemies, stopped on by none; pushed together
      whichever is hit; onto high ground and dropped together; a prey already seized not seized again; the hauler seized
      by an attack on it and by one on its cart (the leech on the hauler), the cart following the pair on the leech's
-     turn within its leash, pushed and dropped with it, the pair not passing over the cart; a leech seizing a leech
-     that holds a prey (three on the same tiles, moving as one); a save continued with a pair and with a chain.
-   - Core tests: the join onto a larger prey's closest tile and onto another level; a tether refused on an entity that
-     already follows another source; both passing flags at once.
+     turn within its leash, pushed and dropped with it, the pair not passing over the cart; never three on one tile:
+     a second leech's attack on the prey, on the leech holding it or on a seized hauler's cart seizing nothing (the
+     attack made), a seized leech's attack seizing nothing; a save continued with a pair and with a chain.
+   - Core tests: the join onto a larger prey's closest tile and onto another level; a tether refused, the whole
+     application with it, on an entity that already follows another source, from one held in a body, and where the one
+     coming can't stand; a behaviour condition on its effect's initiator, source and origin; both passing flags at once.
    - Engine: the pair drawn (the switched look, its place, switched back when the pair parts), both health bars, each
      one hovered and selected on its own, moving together (looked at with throwaway data: a Parasite with its grasp
      among the starting units).
@@ -450,10 +478,10 @@ Considered and not chosen:
 
    *Verify:* pure .NET tests, the bot report, the smoke test.
 4. **The Parasite playable** (data, visual data, smoke save, bots). Decisions 7 to 9.
-   - Data: Paralysing Grasp on the Parasite; `PlanningAbilitiesDisabled` joining the possessed unit's buff,
-     `BlocksEveryone` on both buffs, the tether's field set to the Parasite coming and its area damage shared
-     `WhenMissed`; the four descriptions (decision 7);
-     the Parasite among the Revelators' starting units; `data.json` regenerated.
+   - Data: Paralysing Grasp on the Parasite, its two applications merged into one with its three conditions (decision
+     11); `PlanningAbilitiesDisabled` joining the possessed unit's buff, `BlocksEveryone` on both buffs, the tether's
+     field set to the Parasite coming and its area damage shared `WhenMissed`; the four descriptions (decision 7); the
+     Parasite among the Revelators' starting units; `data.json` regenerated.
    - Visual data: the four icons, the clinging look and its place; `visual.json` regenerated; seen in the game.
    - Smoke save `parasite.save`, scripted on the real content so that the ability and its three behaviours are in it: a
      Parasite seizing a UEE unit and moving it, the possessed unit forced to attack (its own player's unit too) and
@@ -463,13 +491,24 @@ Considered and not chosen:
    *Verify:* the bot report, the smoke test.
    *Verify in game:* written with the step: the Revelators against a second client (UEE), the grasp, both turns, shared
    damage, hovering and selecting each, both ends, save and load.
-5. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (shared damage and its order,
-   the join, the flags, the stat copy, the decided rules), architecture.md (two units on the same tiles under "Movement
-   and occupation", the skipped action under "Turn and phase flow", a behaviour's look under "Client composition") and
-   testing.md (the blueprint's leech); delete this plan and its references; trim the context files.
+5. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change (steps 1
+   to 4: pathfinding, core, engine, runner, data, visual data) read against rule 6, on the merged chain or the last
+   open branch. Above all: the body and its follower for any sizes, any number of members the data lets join and any
+   leash; the passing flags, the phase flags and the forced attack's skip with no flag combination read; the area marks
+   and the tether's three ways of sharing on any damage and any applied behaviour, along any chain; the switched look
+   and the clinging place for any behaviour and tether; nothing naming the Parasite's, the leech's or Pyre's content.
+   Each finding made data-driven with a test that fails on the old code, or asked about and registered as a shortcut;
+   recorded here.
 
-The steps go in order: step 2's buffs ride on step 1's pair, step 3 needs step 2's flags, step 4 needs all three; step
-5 is last.
+   *Verify:* `/verify`; `/look-at-the-game` if what is drawn changed.
+6. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (shared damage and its order,
+   the area marks, the join, chains of tethers, the flags, the stat copy, the decided rules), architecture.md (two units
+   on the same tiles and chains under "Movement and occupation", the skipped action under "Turn and phase flow", a
+   behaviour's look under "Client composition") and testing.md (the blueprint's leech); delete this plan and its
+   references; trim the context files.
+
+The steps go in order: step 2's buffs ride on step 1's pair, step 3 needs step 2's flags, step 4 needs all three; the
+review comes after step 4, and the clean-up last.
 
 ## Open questions
 
