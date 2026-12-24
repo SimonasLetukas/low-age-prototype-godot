@@ -16,7 +16,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
 | [docs/claude/parasite-plan.md](docs/claude/parasite-plan.md) | Implementation plan (decided, step 6 next): the Parasite's Paralysing Grasp: two units on the same tiles, damage shared by two actors, a stat copied from another entity, a forced attack and its skipped action, flags for who passes a unit and for each phase's abilities, a behaviour switching its entity's look, chains of tethers |
-| [docs/claude/revelators-plan.md](docs/claude/revelators-plan.md) | Implementation plan (proposed, waiting for the user's decisions): the rest of the Revelators' structures and abilities: Celestium Discharge, the Barricade's shield, caltrops and Decompose (custom areas turning with their actor, toggles, removing a behaviour), the high ground bonus, an interrupted repair, the weapon exchange |
+| [docs/claude/revelators-plan.md](docs/claude/revelators-plan.md) | Implementation plan (decided, step 1 next): the rest of the Revelators' structures and abilities: Celestium Discharge, the Barricade's shield, caltrops and Decompose (custom areas turning with their actor, toggles, removing a behaviour), the high ground bonus, an interrupted repair |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,
