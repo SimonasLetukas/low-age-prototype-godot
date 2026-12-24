@@ -383,8 +383,8 @@ namespace LowAgeData.Collections
                     },
                     abilities: new List<AbilityId>
                     {
-                        //AbilityId.Roach.DegradingCarapace,
-                        //AbilityId.Roach.CorrosiveSpit
+                        AbilityId.Roach.DegradingCarapace,
+                        AbilityId.Roach.CorrosiveSpit
                     }),
 
                 new Unit(

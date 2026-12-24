@@ -802,6 +802,92 @@ public class BehaviourScenarios
         }
     }
 
+    [Fact]
+    public void I18_AUnitDecaying_ShouldLoseOneMoreHealthAtTheEndOfEachOfItsActions_AndNothingBetween()
+    {
+        var session = Scenario([Grub], [Fighter]).WithMap("0...1").Start();
+        var grub = Play.EntityOf<Unit>(session.Peer(A), A, Grub);
+        var expectedHealth = 7;
+
+        for (var action = 1; action <= 3; action++)
+        {
+            Play.UntilInAction(session, grub);
+            foreach (var seen in OnEveryPeer(session, grub))
+                seen.Stats.Health!.CurrentAmount.Should().Be(expectedHealth,
+                    "nothing hurts it at its birth, at other actors' actions, at phase ends or at its action's start");
+
+            Play.EndTurnOf(session, grub);
+            expectedHealth -= action;
+            foreach (var seen in OnEveryPeer(session, grub))
+            {
+                seen.Stats.Health!.CurrentAmount.Should().Be(expectedHealth, $"its action {action} ended");
+                Stacked(seen, Decaying).Should().Be(action, "a decay more after each of its actions");
+                Stacked(seen, Withering).Should().Be(1, "the withering renews itself");
+            }
+        }
+    }
+
+    [Fact]
+    public void I18_AUnitDecaying_ShouldDieAtTheEndOfTheActionTheDecayReachesItsHealth_AndTheGameGoesOn()
+    {
+        var session = Scenario([Grub], [Fighter]).WithMap("0...1").Start();
+        var grub = Play.EntityOf<Unit>(session.Peer(A), A, Grub);
+        var attachedAfterDeath = 0;
+        var destroyed = false;
+        grub.Destroyed += (_, _, _) => destroyed = true;
+        grub.BehaviourAttached += _ => attachedAfterDeath += destroyed ? 1 : 0;
+
+        for (var action = 1; action <= 3; action++)
+        {
+            Play.UntilInAction(session, grub);
+            Play.EndTurnOf(session, grub);
+        }
+
+        Play.UntilInAction(session, grub);
+        grub.Stats.Health!.CurrentAmount.Should().Be(1, "1, 2 and 3 taken at its first three actions' ends");
+        Play.EndTurnOf(session, grub);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(grub.InstanceId).Should().BeNull("4 more at the end of its fourth action");
+            peer.Game.Turns.ActorInAction.Should().NotBe(grub, "its action ended as usual");
+        }
+
+        destroyed.Should().BeTrue();
+        attachedAfterDeath.Should().Be(0, "its debuffs' renewals apply nothing to it once it is dead");
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+        session.Peers[0].Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "the game goes on");
+    }
+
+    [Fact]
+    public void I18_AUnitDecaying_ShouldDecayOnInAContinuedSave()
+    {
+        var session = Scenario([Grub], [Fighter]).WithMap("0...1").Start();
+        var peerA = session.Peer(A);
+        var grub = Play.EntityOf<Unit>(peerA, A, Grub);
+        for (var action = 1; action <= 2; action++)
+        {
+            Play.UntilInAction(session, grub);
+            Play.EndTurnOf(session, grub);
+        }
+
+        var save = LowAgeCore.Save.Of(peerA.Game, LowAgeRunner.SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+        var continued = Scenario([Grub], [Fighter]).WithMap("0...1").Continuing(save).Start();
+        var continuedGrub = Play.EntityOf<Unit>(continued.Peer(A), A, Grub);
+        continuedGrub.Stats.Health!.CurrentAmount.Should().Be(4, "1 and 2 taken before the save");
+        Stacked(continuedGrub, Decaying).Should().Be(2);
+
+        Play.UntilInAction(continued, continuedGrub);
+        Play.EndTurnOf(continued, continuedGrub);
+        foreach (var seen in OnEveryPeer(continued, continuedGrub))
+            seen.Stats.Health!.CurrentAmount.Should().Be(1, "3 more at the end of its third action");
+    }
+
+    private static int Stacked(Unit unit, BehaviourId behaviour)
+        => unit.Behaviours.Count(each => each.Blueprint.Id.Equals(behaviour));
+
     private static Doodad WagonOf(LowAgeRunner.Peer peer) => peer.Game.Entities.All.OfType<Doodad>()
         .Single(doodad => doodad.Blueprint.Id.Equals(Wagon) && doodad.Player.Equals(A));
 

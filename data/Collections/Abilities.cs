@@ -1324,7 +1324,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Roach.DegradingCarapace,
                     displayName: nameof(AbilityId.Roach.DegradingCarapace).CamelCaseToWords(),
-                    description: "At the start of each action loses 1 Health more than the previous action.",
+                    description: "At the end of each action loses 1 Health more than the previous action.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {

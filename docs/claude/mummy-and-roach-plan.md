@@ -1,8 +1,8 @@
 # Plan: the Mummy's and the Roach's abilities (`AbilityId.Mummy`, `AbilityId.Roach`): units an ability creates
 
 Status: **decided (the user, 2026-12-24: decisions 2, 3, 5, 8 and 9 as the user set them, decision 4's planned
-activations and the Mummy sitting out as the user ruled, the others as proposed); next is step 1. Built on the open
-PRs #171 to #178 (Phantom Menace and Unleash the Rage), taken as merged.**
+activations and the Mummy sitting out as the user ruled, the others as proposed); step 1 in review, step 2 next. Built
+on the open PRs, taken as merged.**
 
 ## Goal
 
@@ -266,6 +266,17 @@ Considered and not chosen:
      panel, the spit's preview.
 
    *Verify:* pure .NET tests (the bot games have no Roach yet). In the game: with step 4.
+   *Done:* the data (both abilities on the Roach, the decay's buffs until the end of their owner's action, the three
+   descriptions); the blueprint's grub (7 health, its passive Wither applying Withering, which adds a Decaying and
+   renews itself when it ends; each Decaying hurts 1 when it starts and renews itself when it ends); I18: the decay
+   1, 2, 3 at its action ends and nothing between (its birth, other actors' actions, phase ends, its action's start),
+   its stacks; its death at the end of its fourth action (its action ending as usual, nothing attached to it after,
+   the game going on); a save continued mid-decay. They fail when the decay doesn't stack. No core change was needed.
+   Looked at with throwaway data (a Roach among trimmed starting units, seed 1): in its third action the Roach has 2
+   health and the panel shows the periodic debuff stacked twice; aiming Corrosive Spit at a Marksman 3 tiles away
+   previews "-5" over it (6 less its ranged armour). Found: with the real starting units the Revelators are in a
+   population deficit from the start, so their units take double damage and a Roach's decay goes 2, then 4: it dies at
+   the end of its second action (decision 5's rule; it shows once the Mummy brings Roaches to the bot games, step 4).
 2. **Creating a unit** (core, runner, bots, engine). Designs 1 and 2, the bots' contract and checks, the engine's part
    of design 6.
    - Gameplay test blueprint: the spawner (2×2), whose planning-phase target ability creates step 1's decaying unit on
