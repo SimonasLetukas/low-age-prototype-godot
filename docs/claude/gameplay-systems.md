@@ -132,14 +132,10 @@ simulated through the damage pipeline (interceptions used in turn and given back
 run moved so far, the doodads a push enters run their collision searches, and other effect types do nothing (each type
 says whether it acts in a dry run: `Effect.ActsInDryRun`). So the
 preview is the execution's own code; the client shows it over each actor while aiming (`EntityOverlay`), and the bots
-check it against every executed target ability during which nothing dies (`CommandContracts`). Not previewed: what other effects would change
-(a buff before a hit), what a death during it sets off (an explosion, a population deficit ending, an aura
-leaving), so a preview whose hits kill may be off for the others.
-Open (the user, 2026-12-23: what the player was shown should be what happens): proposed **plan, then commit**: the
-dry run at execution start becomes the outcome (damage applied as its planned final amounts, pushes along their
-planned paths), then deaths settle, and what they set off (explosions, triggered reactions) runs as its own step; the
-damage labels stay on a queued target until it executes; an ability's effects are sized against the state at its start
-(or effect types gain dry-run behaviour as content needs). Smaller: only settle an ability's deaths when it ends.
+check it against every executed target ability during which nothing dies (`CommandContracts`). Known limitation
+(decided, accepted for the prototype): the preview may be wrong where something it doesn't simulate changes the
+outcome (a buff applied before a hit; what a death during it sets off: an explosion, a population deficit ending, an
+aura leaving). Players are told previews may be off; don't chase it.
 
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
