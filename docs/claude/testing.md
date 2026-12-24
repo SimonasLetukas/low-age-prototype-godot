@@ -25,7 +25,9 @@ PowerShell (in zsh: `LOWAGE_BOT_SEEDS="…" dotnet test …`).
 
 The pathfinding libraries have their own test projects (CLAUDE.md, Commands; rule 8): `PathfindingPipelineTests`
 holds the occupation scenarios and the complex ones drawn in the user's Google Sheet (link and legend at the top of the
-complex scenarios), `FollowerTests` a mover dragging a `Follower`, each test's scenario drawn above it.
+complex scenarios), `FollowerTests` a mover dragging a `Follower` and
+`PassageTests` a mover with a `Passage` (its parity test: on generated maps, a mover passing units reaches what one
+without the passage reaches once they are gone, at the same costs), each test's scenario drawn above it.
 
 ## Pure .NET tests (default, fast)
 
@@ -74,10 +76,10 @@ the gameplay concepts the real content uses (faction A with the Revelators' id a
 faction B with the UEE's and a core), so they prove mechanics without depending on the real numbers. A comment above
 each of its entities, abilities and behaviours says the concept it stands for (e.g. the hauler and its cart: Pyre and
 its cargo): read them to find what a scenario can use. Its sessions play research (`ResearchEnabled`), so research-gated
-content is locked until researched. `Scenario(startingEntities)` starts both factions with other
-entities; `GameplayTestBlueprintTests` checks that every referenced id exists and every definition creates its core
-object. When a feature brings a concept the blueprint lacks, add a generalized version of it (not a copy of the real
-numbers).
+content is locked until researched. `Scenario(startingEntities)` starts both factions with other entities
+(`Scenario(a, b)` each with its own); `GameplayTestBlueprintTests` checks that every referenced id exists and every
+definition creates its core object. When a feature brings a concept the blueprint lacks, add a generalized version of it
+(not a copy of the real numbers).
 
 **Maps** are text grids, one character per tile: `.` grass, `^` mountains, `~` marsh, `s` scraps, `c` celestium; a
 digit reserves a start area for that player (the bounding box of its tiles), `*` tiles form free square start areas
@@ -107,7 +109,7 @@ signals on equal games. Without them: `dotnet test tests/core-tests/LowAgeCoreTe
   game show up there): problems by severity, grouped across games, each with what led there and its reproduction line;
   how often each check ran (one that never runs checks nothing); the slowest turns; signals (game length, win rates,
   abilities never accepted, entities never built, dominant refusals). `games.md` next to it lists every game's result
-  and accepted commands.
+  and accepted commands (moves through enemy units too): look there for a seed whose save shows a feature.
 - **Known issues** (`BotGames.KnownIssues`): listed apart; the test fails on new problems. A new problem may be an old
   bug a new random game found: replay it before blaming the change. A bug the change at hand doesn't fix is registered
   there, matched as narrowly as it can be, with a line here, and removed when fixed. Currently: none.
@@ -152,7 +154,8 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
 
 - Input: `tests/save-replay/saves/*.save` (kept byte for byte): recorded games covering every event type, ability and
   entity id but Camou's Infiltration and climbing down, among them `bot-game-68.save` (a whole bot game),
-  `human-vs-ai-uee-game-end.save`, `wondrous-goo.save` and `wall-of-flames.save` (Pyre dragging its cargo).
+  `human-vs-ai-uee-game-end.save`, `wondrous-goo.save`, `wall-of-flames.save` (Pyre dragging its cargo) and
+  `phantom-menace.save` (Pyre moving through enemy units).
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets

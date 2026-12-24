@@ -312,7 +312,10 @@ public sealed class BotGame
         report.AddGame(new BotReport.GameRow(Seed, group, delivery, weightsLabel, turn, ended,
             ended ? string.Join(", ", defeated) : "turn limit", DateTime.UtcNow - started,
             string.Join("; ", Controllers.Select((controller, index) => $"player {index}: " + string.Join(", ",
-                controller.Bot.Accepted.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}"))))));
+                controller.Bot.Accepted.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}"))))
+            + (contracts.Checked.GetValueOrDefault(CommandContracts.MovesThroughEnemyUnits) is var through and > 0
+                ? $"; moves through enemy units {through}"
+                : "")));
         return ended;
     }
 

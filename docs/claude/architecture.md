@@ -204,12 +204,20 @@ path. In the core a unit's follower is what is tethered to it (`Movement.Followe
 its moves, reach and path (`Movement.FindPath`, also the path the client shows) take it, and `GameMap.MoveUnit` drags
 it. An occupying doodad (`OccupiesSpace`) is a pathfinding entity like a unit.
 
+Passages: a mover may pass more than its team does (a `Passage`; the content's one: through units). Each entity's pass
+rule is given the mover's passage and decides; no entity blocks a mover for having one, and standing never depends on it.
+Decided: no graphs per passage (they would multiply the graphs' memory, and one team shared by such movers couldn't
+judge team-dependent rules such as closing gates). A mover with a passage is searched on its team's graphs with steps of
+its own (`MoverSteps`), the points it can't pass decided again by the decision the graphs are built with. The queries
+take the passage; in the core, a unit's is `Unit.Passage` and each entity's rule `Entity.CanBeMovedThroughAt(point,
+team, passage)`.
+
 Climbing: the graphs are also per `LowHighGroundConnector` (every up × down climbing cost in the content,
 `MovementRules.ClimbingConnectors`; `Default` allows neither): a high ground point connects to the low ground points
 next to it at the step's cost plus the connector's extra (infinite where not allowed). Queries take the unit's
 connector (`Unit.Climbing`, from its buffs' `ClimbingModification`s); a step's weight (`GetStepWeight`) is charged as
 movement times the terrain entered (`MovementRules.CostOf`). Each connector adds a full set of graphs (on a 100×100
-map, sizes up to 3, two teams: ~100 MB and ~0.3 s of initialization each). Only size 1 climbs: a larger footprint
+map, sizes up to 3, two teams: ~100 MB and ~0.5 s of initialization each). Only size 1 climbs: a larger footprint
 can't cover both levels of a climb. Open until the content has a larger climber (decided): **jumps** (a footprint fully
 on the low ground connects to one fully on the high ground, as the skipped scenarios in `PathfindingPipelineTests`
 expect) or **straddling** (a footprint covers both levels where its connector allows the climb). A siege tower letting

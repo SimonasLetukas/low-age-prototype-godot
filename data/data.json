@@ -851,7 +851,8 @@
         "abilities": [
           "ability-shared-unit-in-production",
           "ability-shared-revelators-population-cost",
-          "ability-pyre-wall-of-flames"
+          "ability-pyre-wall-of-flames",
+          "ability-pyre-phantom-menace"
         ],
         "displayName": "Pyre",
         "description": ""
