@@ -265,6 +265,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		UpdateLines();
 	}
 
+	void IMapView.ShowCreated(Core.Unit unit) => Entities.ShowPlaced(unit, true);
+
 	void IMapView.ShowDroppedToLowGround(Core.Entity entity)
 	{
 		var node = entity.ToNode();

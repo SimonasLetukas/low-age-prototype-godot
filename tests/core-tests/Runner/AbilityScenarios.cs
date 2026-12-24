@@ -1264,4 +1264,441 @@ public class AbilityScenarios
         .Where(doodad => doodad.Blueprint.Id.Equals(Ember)).Select(doodad => doodad.PrimaryPosition).ToList();
 
     #endregion
+
+    #region Creating units (CreateEntity)
+
+    /// <summary>Faction A's spawner (2×2) in the corner, faction B's units at the far end.</summary>
+    private const string SpawnerField = """
+        00......
+        00......
+        ........
+        ........
+        .......1
+        """;
+
+    [Fact]
+    public void H26_AUnitHatchedInThePlanningPhase_ShouldAppearWhenItEnds_Complete_AndActInThatActionPhase()
+    {
+        var session = Scenario([Spawner], [Fighter]).WithMap(SpawnerField).Start();
+        var peerA = session.Peer(A);
+        var spawner = Play.EntityOf<Unit>(peerA, A, Spawner);
+        var hatch = (Target)spawner.GetAbility(Hatch)!;
+        var at = new Vector2Int(2, 1);
+
+        peerA.LocalPlayer.UseTarget(hatch, Ground(peerA, at), null).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Ground(peerA, at).TargetedBy.Should().Contain(hatch, "its tile is marked while it waits");
+        GrubsOf(peerA).Should().BeEmpty("it appears when the planning phase ends");
+
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            var grub = GrubsOf(peer).Should().ContainSingle().Subject;
+            grub.PrimaryPosition.Should().Be(at);
+            grub.Player.Should().Be(A);
+            grub.Lifecycle.IsCompleted.Should().BeTrue();
+            Health(grub).Should().Be(7, "complete at once: no build, no cost");
+            grub.CreatedBy!.Last.Blueprint.Id.Should().Be(new EffectId("test-hatch-grub"),
+                "it keeps the chain that created it");
+            grub.ActionsCountedFor.Should().Be(grub, "an actor counts its own actions");
+            grub.Behaviours.Should().ContainSingle(behaviour => behaviour.Blueprint.Id.Equals(Withering),
+                "its passive was born with it");
+            Ground(peer, at).GetOccupants().Should().Contain(grub);
+            peer.Game.Turns.CurrentInitiativeQueue.Should().Contain(grub, "it acts in this action phase")
+                .And.NotContain(entity => entity.InstanceId == spawner.InstanceId, "hatching was the spawner's action");
+        }
+
+        var created = GrubsOf(peerA).Single();
+        Play.UntilInAction(session, created);
+        Play.EndTurnOf(session, created);
+        foreach (var peer in session.Peers)
+            Health(GrubsOf(peer).Single()).Should().Be(6, "it decays from its first action");
+        Play.PlayActionPhase(session);
+
+        peerA.LocalPlayer.UseTarget(hatch, Ground(peerA, new Vector2Int(2, 0)), null).IsValid.Should()
+            .BeFalse("its cooldown lasts until the end of the next action phase");
+        Play.Turn(session);
+        peerA.LocalPlayer.UseTarget(hatch, Ground(peerA, new Vector2Int(2, 0)), null).Message.Should()
+            .BeNullOrEmpty("every other turn");
+    }
+
+    /// <summary>Faction A's spawner (2×2) in the corner, a mountain below it, faction B's core next to it.</summary>
+    private const string SpawnerNextToACore = """
+        0011
+        0011
+        ^...
+        ....
+        """;
+
+    [Fact]
+    public void H26_AHatch_ShouldBeRefusedWhereTheUnitCantStand_NothingSpent()
+    {
+        var session = Scenario([Spawner], [GameplayTestBlueprint.Core]).WithMap(SpawnerNextToACore).Start();
+        var peerA = session.Peer(A);
+        var spawner = Play.EntityOf<Unit>(peerA, A, Spawner);
+        var hatch = (Target)spawner.GetAbility(Hatch)!;
+        var core = Play.EntityOf<Structure>(peerA, B, GameplayTestBlueprint.Core);
+        core.OccupyingPositions.Should().Contain(new Vector2Int(2, 0), "the map leaves it no other room");
+
+        foreach (var (position, what) in new[]
+                 { (new Vector2Int(2, 0), "a structure"), (new Vector2Int(0, 2), "a mountain") })
+        {
+            peerA.LocalPlayer.UseTarget(hatch, peerA.Game.Map!.Grid.GetHighestTile(position), null).Message.Should()
+                .Be("There is something in the way already.", what);
+            hatch.Cooldown.HasCompleted().Should().BeTrue("nothing spent");
+            spawner.WorkingOn.Should().BeEmpty("nothing queued");
+        }
+
+        peerA.LocalPlayer.UseTarget(hatch, Ground(peerA, new Vector2Int(1, 2)), null).Message.Should()
+            .BeNullOrEmpty("free ground");
+        Play.Turn(session);
+        Play.Turn(session);
+        peerA.LocalPlayer.UseTarget(hatch, Ground(peerA, new Vector2Int(1, 2)), null).Message.Should()
+            .Be("There is something in the way already.", "a unit stands there: the grub");
+    }
+
+    /// <summary>Faction A's spawner (2×2) in the corner, faction B's builder next to it.</summary>
+    private const string SpawnerNextToABuilder = """
+        001...
+        00....
+        ......
+        ......
+        """;
+
+    [Fact]
+    public void H26_AHatchWhoseTileWasTakenByThen_ShouldCreateNothing_AndStartNoCooldown()
+    {
+        var session = Scenario([Spawner], [Builder]).WithMap(SpawnerNextToABuilder).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var hatch = (Target)Play.EntityOf<Unit>(peerA, A, Spawner).GetAbility(Hatch)!;
+        var at = new Vector2Int(2, 1);
+
+        peerA.LocalPlayer.UseTarget(hatch, Ground(peerA, at), null).Message.Should().BeNullOrEmpty();
+        var construct = (LowAgeCore.Build)Play.Own(peerB, Builder).GetAbility(Construct)!;
+        var preview = peerB.LocalPlayer.BeginPlacement(construct, Marker);
+        preview.MoveTo(at).Should().BeTrue("the tile isn't held while the hatch waits");
+        peerB.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            GrubsOf(peer).Should().BeEmpty("the marker was placed there first, when the planning phase ended");
+            Ground(peer, at).GetOccupants().Should().ContainSingle(entity => entity is Structure);
+        }
+
+        hatch.Cooldown.HasCompleted().Should().BeTrue("its effects didn't run");
+        Play.PlayActionPhase(session);
+        peerA.LocalPlayer.UseTarget(hatch, Ground(peerA, new Vector2Int(2, 2)), null).Message.Should()
+            .BeNullOrEmpty("ready again the next turn");
+    }
+
+    /// <summary>Faction A's two spawners (2×2) side by side, faction B far away.</summary>
+    private const string TwoSpawners = """
+        0000....
+        0000....
+        ........
+        .......1
+        """;
+
+    [Fact]
+    public void H26_TwoHatchesAtOneTile_ShouldCreateOneUnit_TheSecondStartingNoCooldown()
+    {
+        var session = Scenario([Spawner, Spawner], [Fighter]).WithMap(TwoSpawners).Start();
+        var peerA = session.Peer(A);
+        var hatches = peerA.Game.Entities.All.OfType<Unit>().Where(unit => unit.Blueprint.Id.Equals(Spawner))
+            .Select(spawner => (Target)spawner.GetAbility(Hatch)!).ToList();
+        var at = new Vector2Int(2, 2);
+
+        foreach (var hatch in hatches)
+            peerA.LocalPlayer.UseTarget(hatch, Ground(peerA, at), null).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+            GrubsOf(peer).Should().ContainSingle().Which.PrimaryPosition.Should().Be(at);
+        hatches.Count(hatch => hatch.Cooldown.HasCompleted()).Should().Be(1, "the second one created nothing");
+    }
+
+    [Fact]
+    public void H26_ACancelledHatch_ShouldBeRefunded_AndTheSpawnerActs()
+    {
+        var session = Scenario([Spawner], [Fighter]).WithMap(SpawnerField).Start();
+        var peerA = session.Peer(A);
+        var spawner = Play.EntityOf<Unit>(peerA, A, Spawner);
+        var hatch = (Target)spawner.GetAbility(Hatch)!;
+        peerA.LocalPlayer.UseTarget(hatch, Ground(peerA, new Vector2Int(2, 1)), null).Message.Should()
+            .BeNullOrEmpty();
+
+        peerA.LocalPlayer.CancelActivations(hatch).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            GrubsOf(peer).Should().BeEmpty();
+            peer.Game.Turns.CurrentInitiativeQueue.Should().Contain(actor => actor.InstanceId == spawner.InstanceId,
+                "its action was given back");
+        }
+
+        hatch.Cooldown.HasCompleted().Should().BeTrue();
+    }
+
+    /// <summary>Faction A's spawner (2×2) in the corner, faction B's archer close enough to spill by it.</summary>
+    private const string SpawnerNearAnArcher = """
+        00.1..
+        00....
+        ......
+        ......
+        """;
+
+    [Fact]
+    public void H26_AUnitHatchedOntoAPuddle_ShouldBeMuddiedAsAUnitStandingInIt()
+    {
+        var session = Scenario([Spawner], [Archer]).WithMap(SpawnerNearAnArcher).Start();
+        var peerA = session.Peer(A);
+        var at = new Vector2Int(2, 1);
+        Play.UntilInAction(session, Play.EntityOf<Unit>(session.Peer(B), B, Archer));
+        SpillOnto(session, B, at);
+        Play.PlayActionPhase(session);
+
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Spawner).GetAbility(Hatch)!, Ground(peerA, at), null)
+            .Message.Should().BeNullOrEmpty("a puddle doesn't occupy its tile");
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var grub = GrubsOf(peer).Single();
+            grub.Behaviours.Should().Contain(behaviour => behaviour.Blueprint.Id.Equals(Muddied),
+                "it stood in the puddle when the planned actions ended, as any unit there");
+        }
+    }
+
+    [Fact]
+    public void H26_AUnitCreatedInTheActionPhase_ShouldActOnlyFromTheNextOne_OnItsPrimaryTile()
+    {
+        var session = Scenario([Spawner], [Fighter]).WithMap(SpawnerField).Start();
+        var peerA = session.Peer(A);
+        var spawner = Play.EntityOf<Unit>(peerA, A, Spawner);
+        Play.UntilInAction(session, spawner);
+
+        peerA.LocalPlayer.UseTarget((Target)spawner.GetAbility(HatchNow)!, Ground(peerA, new Vector2Int(2, 0)), null)
+            .Message.Should().BeNullOrEmpty("the brute's 2×2 fits there");
+        session.Run();
+        Play.EndTurnOf(session, spawner);
+
+        Unit BruteOf(Peer peer) => peer.Game.Entities.All.OfType<Unit>()
+            .Single(unit => unit.Blueprint.Id.Equals(Brute) && unit.Player.Equals(A));
+        foreach (var peer in session.Peers)
+        {
+            var brute = BruteOf(peer);
+            brute.OccupyingPositions.Should().BeEquivalentTo(
+                new Vector2Int[] { new(2, 0), new(3, 0), new(2, 1), new(3, 1) }, "the aimed tile is its primary one");
+            brute.Lifecycle.IsCompleted.Should().BeTrue();
+            peer.Game.Turns.CurrentInitiativeQueue.Should().NotContain(brute,
+                "an actor created in an action phase doesn't act in it");
+        }
+
+        Play.PlayActionPhase(session);
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Turns.CurrentInitiativeQueue.Should().Contain(BruteOf(peer), "the next roll takes it");
+    }
+
+    /// <summary>Faction A's spawner (2×2) next to its tower (2×3, high ground on its top 2×2).</summary>
+    private const string SpawnerNextToATower = """
+        0011..
+        0011..
+        ..11..
+        ......
+        ......
+        .....1
+        """;
+
+    [Fact]
+    public void H26_AUnitHatchedOntoHighGround_ShouldStandUpThere()
+    {
+        var session = Scenario([Spawner, Tower], [Fighter]).WithMap(SpawnerNextToATower).Start();
+        var peerA = session.Peer(A);
+        var hatch = (Target)Play.EntityOf<Unit>(peerA, A, Spawner).GetAbility(Hatch)!;
+        var high = hatch.GetTargetPositions().Select(position => peerA.Game.Map!.Grid.GetHighestTile(position))
+            .OfType<LowAgeCore.Tile>().First(tile => tile.IsHighGroundTile);
+
+        peerA.LocalPlayer.UseTarget(hatch, high, null).Message.Should().BeNullOrEmpty("no path is needed");
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var grub = GrubsOf(peer).Single();
+            grub.PrimaryPosition.Should().Be(high.Position);
+            grub.IsOnHighGround.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public void H26_ASavedGame_ShouldContinueWithTheSameUnit()
+    {
+        var session = Scenario([Spawner], [Fighter]).WithMap(SpawnerField).Start();
+        var peerA = session.Peer(A);
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Spawner).GetAbility(Hatch)!,
+            Ground(peerA, new Vector2Int(2, 1)), null).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+        var grub = GrubsOf(peerA).Single();
+        Play.UntilInAction(session, grub);
+        Play.EndTurnOf(session, grub);
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = Scenario([Spawner], [Fighter]).WithMap(SpawnerField).Continuing(save).Start();
+        var continuedGrub = GrubsOf(continued.Peer(A)).Should().ContainSingle().Subject;
+        continuedGrub.InstanceId.Should().Be(grub.InstanceId, "drawn from the shared random while executing");
+        continuedGrub.CreationToken.Should().Be(grub.CreationToken);
+        Health(continuedGrub).Should().Be(6);
+
+        Play.UntilInAction(continued, continuedGrub);
+        Play.EndTurnOf(continued, continuedGrub);
+        Health(GrubsOf(continued.Peer(B)).Single()).Should().Be(4, "it goes on decaying");
+    }
+
+    /// <summary>Faction A's spawner (2×2) and core (2×2) side by side, faction B far away.</summary>
+    private const string SpawnerAndCore = """
+        0000......
+        0000......
+        ..........
+        ..........
+        .........1
+        """;
+
+    [Fact]
+    public void H27_AHatchPlannedWhenTheResearchCompletes_ShouldHappenAsPlanned_ThenTheFartherOneTakesItsPlace()
+    {
+        var session = Scenario([Spawner, GameplayTestBlueprint.Core], [Fighter]).WithMap(SpawnerAndCore).Start();
+        var peerA = session.Peer(A);
+        var spawner = Play.EntityOf<Unit>(peerA, A, Spawner);
+        var index = spawner.Abilities.ToList().FindIndex(ability => ability.Blueprint.Id.Equals(Hatch));
+        var hatch = (Target)spawner.GetAbility(Hatch)!;
+        var next = FreeHatchTile(peerA, hatch, adjacent: true);
+        peerA.LocalPlayer.Research((Research)Play.Own(peerA, GameplayTestBlueprint.Core).GetAbility(Study)!, Brood)
+            .IsValid.Should().BeTrue();
+        peerA.LocalPlayer.UseTarget(hatch, next, null).Message.Should().BeNullOrEmpty();
+
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Research.GetResearchByPlayer(A).Should().Contain(Brood,
+                "it completes when the planning phase ends");
+            GrubsOf(peer).Should().ContainSingle().Which.PrimaryPosition.Should().Be(next.Position,
+                "the planned hatch executes as planned");
+            Play.EntityOf<Unit>(peer, A, Spawner).GetAbility(Hatch).Should().NotBeNull(
+                "its executed focus keeps the spawner out of the action phase until it ends");
+        }
+
+        Play.PlayActionPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Spawner);
+            seen.GetAbility(Hatch).Should().BeNull();
+            seen.Abilities[index].Blueprint.Id.Should().Be(HatchFar, "in the old one's place");
+            seen.Abilities[index].Cooldown.HasCompleted().Should().BeFalse("its cooldown carried over");
+        }
+
+        var far = (Target)spawner.GetAbility(HatchFar)!;
+        var away = FreeHatchTile(peerA, far, adjacent: false);
+        peerA.LocalPlayer.UseTarget(far, away, null).IsValid.Should().BeFalse("ready when the plain one would be");
+        Play.Turn(session);
+        peerA.LocalPlayer.UseTarget(far, away, null).Message.Should().BeNullOrEmpty("3 tiles away now");
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            GrubsOf(peer).Should().Contain(grub => grub.PrimaryPosition == away.Position);
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = Scenario([Spawner, GameplayTestBlueprint.Core], [Fighter]).WithMap(SpawnerAndCore)
+            .Continuing(save).Start();
+        Play.EntityOf<Unit>(continued.Peer(A), A, Spawner).Abilities[index].Blueprint.Id.Should().Be(HatchFar,
+            "the save replays the research and the modification");
+    }
+
+    [Fact]
+    public void H27_AnAbilityModifiedBeforeItsPlannedActivationWasSent_ShouldBeReplacedAtOnce_TheActivationRefunded()
+    {
+        // No content modifies an ability during a planning phase (research completes when it ends, after its player's
+        // activations were sent): only the core's own call can show what every peer does then
+        var session = Scenario([Spawner], [Fighter]).WithMap(SpawnerField).Start();
+        var peerA = session.Peer(A);
+        var spawner = Play.EntityOf<Unit>(peerA, A, Spawner);
+        peerA.LocalPlayer.UseTarget((Target)spawner.GetAbility(Hatch)!, Ground(peerA, new Vector2Int(2, 1)), null)
+            .Message.Should().BeNullOrEmpty();
+
+        var far = peerA.Game.Content.Abilities.Single(ability => ability.Id.Equals(HatchFar));
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Spawner);
+            seen.ReplaceAbility(seen.GetAbility(Hatch)!, far);
+            seen.GetAbility(HatchFar).Should().NotBeNull("only its player's peer knew of the activation");
+        }
+        spawner.WorkingOn.Should().BeEmpty("the activation was cancelled and its action given back");
+
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            GrubsOf(peer).Should().BeEmpty();
+            peer.Game.Turns.CurrentInitiativeQueue.Should().Contain(actor => actor.InstanceId == spawner.InstanceId);
+        }
+    }
+
+    /// <summary>Faction A's leader and core in the corner, faction B's fighters in a row going away.</summary>
+    private const string LeaderAndARow = """
+        000........
+        000.1111111
+        ...........
+        """;
+
+    [Fact]
+    public void H27_AnAuraTurnedIntoAWiderOne_ShouldTakeTheOldOnesBack_AndApplyTheNewOne()
+    {
+        var session = Scenario([Leader, GameplayTestBlueprint.Core], [Fighter, Fighter, Fighter, Fighter, Fighter,
+            Fighter, Fighter]).WithMap(LeaderAndARow).Start();
+        var peerA = session.Peer(A);
+        var leader = Play.EntityOf<Unit>(peerA, A, Leader);
+        var near = peerA.Game.Areas.OfShape(new Circle(3), leader.PrimaryPosition, false)
+            .Select(tile => tile.Position).ToHashSet();
+        var wide = peerA.Game.Areas.OfShape(new Circle(5), leader.PrimaryPosition, false)
+            .Select(tile => tile.Position).ToHashSet();
+        var fighters = FightersOf(peerA, B).ToList();
+        fighters.Count(fighter => wide.Contains(fighter.PrimaryPosition)
+                                  && near.Contains(fighter.PrimaryPosition) is false)
+            .Should().BePositive("the map puts some only within the wider aura");
+        foreach (var fighter in fighters)
+            Dreaded(fighter).Should().Be(near.Contains(fighter.PrimaryPosition));
+        var dread = (LowAgeCore.Passive)leader.GetAbility(Dread)!;
+
+        peerA.LocalPlayer.Research((Research)Play.Own(peerA, GameplayTestBlueprint.Core).GetAbility(Study)!, Brood)
+            .IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Leader);
+            seen.GetAbility(Dread).Should().BeNull();
+            seen.GetAbility(DreadWide).Should().NotBeNull("nothing was queued: it took the old one's place at once");
+            foreach (var fighter in FightersOf(peer, B))
+                Dreaded(fighter).Should().Be(wide.Contains(fighter.PrimaryPosition),
+                    "the wider aura, from the phase start");
+        }
+
+        peerA.Game.TrackedEntitiesByPassive.Should().NotContainKey(dread, "the old aura no longer applies anything");
+    }
+
+    private static LowAgeCore.Tile FreeHatchTile(Peer peer, Target hatch, bool adjacent)
+    {
+        var spawner = hatch.Owner;
+        return hatch.GetTargetPositions()
+            .Where(position => adjacent == spawner.OccupyingPositions.Any(occupied
+                => Math.Max(Math.Abs(occupied.X - position.X), Math.Abs(occupied.Y - position.Y)) <= 1))
+            .Select(position => peer.Game.Map!.Grid.GetHighestTile(position)).OfType<LowAgeCore.Tile>()
+            .First(tile => peer.Game.Map!.CanStandOn(peer.Game.Content.Entities.Units.Single(unit
+                => unit.Id.Equals(Grub)), LowHighGroundConnector.Default, spawner.Player, tile));
+    }
+
+    private static List<Unit> GrubsOf(Peer peer) => peer.Game.Entities.All.OfType<Unit>()
+        .Where(unit => unit.Blueprint.Id.Equals(Grub)).ToList();
+
+    #endregion
 }

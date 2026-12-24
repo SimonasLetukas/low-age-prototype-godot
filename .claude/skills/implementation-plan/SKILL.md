@@ -1,6 +1,6 @@
 ---
 name: implementation-plan
-description: How to run a multi-step implementation plan in The Low Age (several PRs toward one goal, e.g. a new system, a refactor, an AI or verification effort) — writing the plan doc, working through its steps, and the required final step that moves what lasts into the permanent docs, deletes the plan and trims the context files. Use when the user asks for a plan, when work clearly needs several PRs, and when a plan's last step is reached.
+description: How to run a multi-step implementation plan in The Low Age (several PRs toward one goal, e.g. a new system, a refactor, an AI or verification effort) — writing the plan doc, working through its steps, and the two required final steps: a review of the whole change for hard-coded solutions, then the clean-up that moves what lasts into the permanent docs, deletes the plan and trims the context files. Use when the user asks for a plan, when work clearly needs several PRs, and when a plan's last steps are reached.
 ---
 
 # Implementation plans
@@ -8,8 +8,9 @@ description: How to run a multi-step implementation plan in The Low Age (several
 ## The plan
 
 - Investigate first, then write the plan to `docs/claude/<topic>-plan.md`, linked from CLAUDE.md's doc table while it
-  lives: the goal, where things stand, the options with a recommendation, the steps (each one PR, each verifiable on
-  its own), the open questions. Agree it with the user before implementing; record their decisions with the date.
+  lives: the goal, where things stand, the options with a recommendation, the steps (each one PR, each verifiable on its
+  own, always ending with the review and the clean-up below), the open questions. Agree it with the user before
+  implementing; record their decisions with the date.
 - Check every design against "No hard-coded solutions" (CLAUDE.md, rule 6): say what still works when only the data
   changes, and name any shortcut as one, with what it would take to replace it.
 - Work through the steps in the agreed order, one PR each (a step built on an open PR branches from it, and its PR
@@ -17,6 +18,24 @@ description: How to run a multi-step implementation plan in The Low Age (several
   the way (fixed, or registered and listed), follow-ups.
 - Everything a step learns that outlives the plan (how a system works, rules, decisions with their reason, open
   points) belongs in the permanent docs; the plan only tracks the effort.
+
+## The step before the last: the hard-coded solutions review (always)
+
+When every implementation step is done, one step reads the whole change (`git diff main...` over the plan's branches:
+core, engine, runner, data, visual data, tests' production helpers) against "No hard-coded solutions" (CLAUDE.md, rule
+6), on the merged chain or on the last open branch:
+
+1. **Look for** content ids or numbers in code; code that looks for one particular chain of definitions; silent
+   assumptions about the content's shape (an entity's size, its type, which entity a preview or an effect names, a
+   fixed connector, timing or player); two pieces of data that must agree with nothing checking it; a type that only
+   handles what the plan's content uses (another timing, a longer chain, another entity, another size, a buff that
+   changes it).
+2. **For each finding:** make it data-driven (each type contributing its part) with a test that fails on the old code,
+   or, if that is too big, ask the user with both options and register the shortcut where it is named (the doc,
+   rule 6). Fix the small things found on the way too (misplaced summaries, leftovers, CLAUDE.md conventions).
+3. **Record it** in the plan's step: what was found and fixed, what was checked and kept (with the reason), so the
+   clean-up can move the lasting rules into the docs.
+4. **Verify** as any step (`/verify`; `/look-at-the-game` when what is drawn changed).
 
 ## The last step: clean up and trim (always)
 

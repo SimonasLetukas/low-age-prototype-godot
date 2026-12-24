@@ -92,11 +92,15 @@ off the map's edges when a structure's path must not face the edge.
 ## Bot games
 
 `BotGames` (its summary has the settings): the AI player (`ai/LowAgeAI`, as in the game) plays every player of the
-real content on the standard map, new random games every run within a time (about 3.5 minutes), without research needs
-unless `LOWAGE_BOT_RESEARCH=1` (a save of such a game carries that content's hash, so the game takes it for another
-version). `LOWAGE_BOT_SEEDS="<seed>:<weights seed>,…"` replays just those games and writes their saves
-(`game-<seed>.save`, loadable in the game); `LOWAGE_BOT_FIXED=1` plays the same games every run, to compare a change's
-signals on equal games. Without them: `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter
+real content on the standard map, new random games every run within a time (about 3.5 minutes). By default the content
+has no research needs, as if every player had all research, so the bots reach everything research gates (a save of
+such a game carries that content's hash, so the game takes it for another version). `LOWAGE_BOT_RESEARCH=1` plays
+research: the content keeps its research needs and the session's `ResearchEnabled` option is on (its saves carry it),
+so what needs research is refused until its player has studied it, and what research replaces (e.g. a modified
+ability) is played in its unresearched form first; the report's header says "research played".
+`LOWAGE_BOT_SEEDS="<seed>:<weights seed>,…"` replays just those games and writes their saves (`game-<seed>.save`,
+loadable in the game); `LOWAGE_BOT_FIXED=1` plays the same games every run, to compare a change's signals on equal
+games. Without them: `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter
 "FullyQualifiedName!~BotGames"`.
 - **What is checked**, on every peer after every event: rule invariants (`BotChecks`), the bots' commands against
   their contracts (`CommandContracts`: an accepted command takes effect on every peer, a refusal says why), liveness
@@ -156,7 +160,8 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
 - Input: `tests/save-replay/saves/*.save` (kept byte for byte): recorded games covering every event type, ability and
   entity id but Camou's Infiltration and climbing down, among them `bot-game-68.save` (a whole bot game),
   `human-vs-ai-uee-game-end.save`, `wondrous-goo.save`, `wall-of-flames.save` (Pyre dragging its cargo) and
-  `phantom-menace.save` (Pyre moving through enemy units).
+  `phantom-menace.save` (Pyre moving through enemy units) and `mummy-and-roach.save` (Roaches spawned next to the
+  Mummy and 4 tiles away, decaying and spitting, with research played).
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets

@@ -33,7 +33,9 @@ public class BotGames(ITestOutputHelper output)
     private static int MaximumTurns => Setting("LOWAGE_BOT_TURNS", DefaultMaximumTurns);
 
     /// <summary>
-    /// Research is played as the content has it (<c>LOWAGE_BOT_RESEARCH=1</c>). By default the games play the content
+    /// Research is played as the content has it (<c>LOWAGE_BOT_RESEARCH=1</c>): the content keeps its research needs
+    /// and the games' option <see cref="GameOptions.ResearchEnabled"/> is on, so what needs research is refused until
+    /// its player has studied it. By default the games play the content
     /// without research needs (<see cref="RealContent.BlueprintWithoutResearchNeeds"/>), as if every player had all
     /// research, so the bots also reach what research gates (e.g. a new ability needing research).
     /// </summary>
@@ -263,10 +265,14 @@ public class BotGames(ITestOutputHelper output)
         .Select(character => char.IsLetterOrDigit(character) ? character : '-').ToArray()).Trim('-')
         .Replace("--", "-");
 
-    /// <summary>A new session of the game with this seed (odd seeds in order, even ones shuffled).</summary>
+    /// <summary>
+    /// A new session of the game with this seed (odd seeds in order, even ones shuffled), with research played when
+    /// <see cref="ResearchPlayed"/> (the session's options, which its saves carry).
+    /// </summary>
     private static ScenarioBuilder Scenario(int seed)
     {
-        var builder = new ScenarioBuilder(Content).WithPlayers(Revelators, Uee).WithSeed(seed);
+        var builder = new ScenarioBuilder(Content).WithPlayers(Revelators, Uee).WithSeed(seed)
+            .WithOptions(new GameOptions(ResearchEnabled: ResearchPlayed));
         return seed % 2 == 0 ? builder.WithShuffledDelivery(seed) : builder;
     }
 

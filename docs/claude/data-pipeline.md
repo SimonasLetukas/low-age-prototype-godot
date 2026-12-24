@@ -98,7 +98,8 @@ drawn in the one `LookId.Preview` look. The first layer is the strongest; each n
   The damage an aimed ability would do is no visual data: the client shows it over each actor (gameplay-systems.md).
 - **Areas**, each kind its type (`PreviewArea`, registered in `LookTypesBinder`), computed by the core's `Game.Areas`
   with the rules' own code: `ShapeArea` (a shape of the rules data's kinds, drawn freely), `EntityArea` (what an entity
-  covers placed there, optionally with the size changes of a named buff, e.g. a doodad's growth), `SearchArea` (where a
+  covers placed there as `CreateEntity` would place it: a doodad around it, a unit from it as its primary tile;
+  optionally with the size changes of a named buff, e.g. a doodad's growth), `SearchArea` (where a
   search effect looks there, or with `OnlyFound` the tiles of whom it would find).
 - **Name the rules object, never copy its numbers:** another radius or growth size in `data/` changes the preview with
   it. What is shown stays a choice: a new stage of growth shows once a layer names it.

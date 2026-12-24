@@ -18,6 +18,15 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     public IList<TFocus> FocusQueue { get; } = new List<TFocus>();
     public bool IsActivated => FocusQueue.Any();
 
+    public override bool HoldsSharedFoci => FocusQueue.Any(IsPaidByEveryPeer);
+
+    /// <summary>Its activations not sent yet are cancelled (refunded), then it stops listening.</summary>
+    public override void LeaveOwner()
+    {
+        CancelActivations();
+        base.LeaveOwner();
+    }
+
     /// <summary>Whether activating takes the owner's ability action.</summary>
     public override bool CasterConsumesAction => true;
 

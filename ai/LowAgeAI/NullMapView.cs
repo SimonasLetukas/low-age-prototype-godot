@@ -14,5 +14,6 @@ public sealed class NullMapView : IMapView
     public void HideReservation(Reservation reservation) { }
     public void ShowCandidate(Entity entity) { }
     public void ShowDroppedToLowGround(Entity entity) { }
+    public void ShowCreated(Unit unit) { }
     public void ShowOccupation(Entity entity, IList<Tile> occupied) { }
 }

@@ -5,6 +5,9 @@ using Godot;
 
 public partial class Abilities : Node2D
 {
+    /// <summary>An ability's view was replaced by the view of the ability that took its place (in its place).</summary>
+    public event Action<IAbilityNode, IAbilityNode> Replaced = delegate { };
+
     
     private ActorNode Parent { get; set; } = null!;
     private Core.Actor? _actor;
@@ -42,36 +45,44 @@ public partial class Abilities : Node2D
     {
         _actor = actor;
         _actor.AbilityAdded += OnAbilityAdded;
+        _actor.AbilityReplaced += OnAbilityReplaced;
     }
 
     public override void _ExitTree()
     {
         if (_actor is not null)
+        {
             _actor.AbilityAdded -= OnAbilityAdded;
+            _actor.AbilityReplaced -= OnAbilityReplaced;
+        }
         
         base._ExitTree();
     }
 
-    private void OnAbilityAdded(Core.Ability ability)
+    private void OnAbilityAdded(Core.Ability ability) => InstantiateView(ability);
+
+    private AbilityNode? InstantiateView(Core.Ability ability) => ability.Blueprint switch
     {
-        switch (ability.Blueprint)
-        {
-            case Data.Build buildBlueprint:
-                BuildNode.InstantiateAsChild(ability, buildBlueprint, this, Parent);
-                break;
-            case Data.Instant instantBlueprint:
-                InstantNode.InstantiateAsChild(ability, instantBlueprint, this, Parent);
-                break;
-            case Data.Passive passiveBlueprint:
-                PassiveNode.InstantiateAsChild(ability, passiveBlueprint, this, Parent);
-                break;
-            case Data.Research researchBlueprint:
-                ResearchNode.InstantiateAsChild(ability, researchBlueprint, this, Parent);
-                break;
-            case Data.Target targetBlueprint:
-                TargetNode.InstantiateAsChild(ability, targetBlueprint, this, Parent);
-                break;
-        }
+        Data.Build buildBlueprint => BuildNode.InstantiateAsChild(ability, buildBlueprint, this, Parent),
+        Data.Instant instantBlueprint => InstantNode.InstantiateAsChild(ability, instantBlueprint, this, Parent),
+        Data.Passive passiveBlueprint => PassiveNode.InstantiateAsChild(ability, passiveBlueprint, this, Parent),
+        Data.Research researchBlueprint => ResearchNode.InstantiateAsChild(ability, researchBlueprint, this, Parent),
+        Data.Target targetBlueprint => TargetNode.InstantiateAsChild(ability, targetBlueprint, this, Parent),
+        _ => null
+    };
+
+    /// <summary>The view of the ability that took a replaced one's place goes where the replaced one's was.</summary>
+    private void OnAbilityReplaced(Core.Ability replaced, Core.Ability by)
+    {
+        var old = GetChildren().OfType<AbilityNode>().FirstOrDefault(node => node.Ability == replaced);
+        var created = InstantiateView(by);
+        if (old is null || created is null)
+            return;
+
+        MoveChild(created, old.GetIndex());
+        RemoveChild(old);
+        old.QueueFree();
+        Replaced(old, created);
     }
 
 }

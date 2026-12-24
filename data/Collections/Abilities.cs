@@ -1283,7 +1283,7 @@ namespace LowAgeData.Collections
 
                 new Target(
                     id: AbilityId.Mummy.SpawnRoach,
-                    turnPhase: TurnPhase.Action,
+                    turnPhase: TurnPhase.Planning,
                     displayName: nameof(AbilityId.Mummy.SpawnRoach).CamelCaseToWords(),
                     description: "Select an adjacent tile in which Roach is created.",
                     targetArea: new Circle(radius: 1, ignoreRadius: 0),
@@ -1310,7 +1310,7 @@ namespace LowAgeData.Collections
 
                 new Target(
                     id: AbilityId.Mummy.SpawnRoachModified,
-                    turnPhase: TurnPhase.Action,
+                    turnPhase: TurnPhase.Planning,
                     displayName: nameof(AbilityId.Mummy.SpawnRoach).CamelCaseToWords(),
                     description: "Select a tile in 4 Distance in which Roach is created.",
                     targetArea: new Circle(radius: 4, ignoreRadius: 0),
@@ -1324,7 +1324,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Roach.DegradingCarapace,
                     displayName: nameof(AbilityId.Roach.DegradingCarapace).CamelCaseToWords(),
-                    description: "At the start of each action loses 1 Health more than the previous action.",
+                    description: "At the end of each action loses 1 Health more than the previous action.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
