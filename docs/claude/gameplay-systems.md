@@ -224,7 +224,10 @@ its `NextBehaviour`). Views: `BehaviourNode` (`Alignment` colours it), `Buildabl
   income and executes the income effects. Access via `Context.Resources`.
 - Research (core, `core/Researches`): `ResearchState` — per-player research acquired + research definitions, and
   `ResearchGained` when a player gains research (while an event applies, on every peer); access via
-  `Context.Research`.
+  `Context.Research`. Whether research is played is a session option (`IGameOptions.ResearchEnabled`, the starting
+  player's "Research enabled" setting, off by default): without it nothing is locked by research, neither abilities
+  (`Ability.MissingResearch`) nor selection items (`MissingResearchFor`), so a research-gated passive gives its
+  on-birth effects at birth.
 - Map/tiles: `ClientMap`, `Tiles` (`TileInstance` implements `ITargetable`), multi-level (high ground / ascendables),
   `pathfinding/` libraries, fog of war via shadowcasting.
 - High ground and larger units: a larger unit may stand partly on an ascendable high ground (from either level) and

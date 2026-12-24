@@ -119,7 +119,7 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
             {
                 Research = Services.Research,
                 Player = Owner.Player,
-                ResearchNeeded = Blueprint.ResearchNeeded,
+                ResearchNeeded = MissingResearch(),
             },
             new AbilityValidator.EffectsValidatorsPass
             {
@@ -263,11 +263,12 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
     /// <summary>
     /// The owner's player gained research this passive needs: an owner born before it gets the on-birth effects now
-    /// (an owner born later gets them at birth).
+    /// (an owner born later gets them at birth). Without research played, every owner got them at birth.
     /// </summary>
     public void OnResearchGained(Player player, ResearchId research)
     {
-        if (player.Equals(Owner.Player) is false
+        if (Services.Options.ResearchEnabled is false
+            || player.Equals(Owner.Player) is false
             || Blueprint.ResearchNeeded.Contains(research) is false
             || Owner.Lifecycle.IsCompleted is false)
             return;

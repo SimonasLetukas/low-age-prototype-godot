@@ -60,7 +60,7 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
             {
                 Research = Services.Research,
                 Player = Owner.Player,
-                ResearchNeeded = Blueprint.ResearchNeeded,
+                ResearchNeeded = MissingResearch(),
             },
             new AbilityValidator.CorrectTurnPhase
             {

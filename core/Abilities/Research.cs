@@ -37,7 +37,7 @@ public class Research : ActiveAbility<ResearchRequest, ResearchFocus>, IClassFro
             {
                 Research = Services.Research,
                 Player = Owner.Player,
-                ResearchNeeded = Blueprint.ResearchNeeded,
+                ResearchNeeded = MissingResearch(),
             },
             new AbilityValidator.CorrectTurnPhase
             {
