@@ -1,0 +1,295 @@
+# Plan: the Mummy's and the Roach's abilities (`AbilityId.Mummy`, `AbilityId.Roach`): units an ability creates
+
+Status: **proposed (2026-12-23), to agree with the user (decision 2 is open); built on the open PRs #171 to #178
+(Phantom Menace and Unleash the Rage), taken as merged.**
+
+## Goal
+
+The Revelators' Mummy (2×2) gets Spawn Roach and Leap of Hunger, the Roach its Degrading Carapace and Corrosive Spit:
+the Mummy creates a Roach on a tile next to it, or within 4 tiles once its player has Humanflesh Rations; a Roach loses
+more health at each of its actions until it dies, and once its player has Adaptive Digestion it spits at range. It
+brings the first unit an effect creates (`CreateEntity` of a unit), the first ability an effect replaces
+(`ModifyAbility`), and plays for the first time a debuff that renews itself and grows. Built generic: any unit created
+on any tile by any ability or passive, any ability turned into any other (the UEE's Power Pole will swap passives), the
+decay and the spit from their data alone.
+
+Done when, on every peer, in saves and replays, played by the bots, covered by runner scenarios:
+- **Spawn Roach:** the Mummy's player aims at one of the twelve tiles around it (corners included). Where a Roach can
+  stand, a Roach of that player appears there, complete with full health and its passives born, and first acts as
+  decision 2 says; elsewhere the activation is refused and nothing is spent. It is ready again after the next action
+  phase.
+- **Leap of Hunger:** once its player has Humanflesh Rations (a Mummy born earlier too), Spawn Roach reaches every tile
+  within 4, on the same button, its cooldown as it stood.
+- **Degrading Carapace:** at the start of each of its actions the Roach loses 1 health more than at the previous one
+  (1, 2, 3…), whatever its armour, so a Roach of 5 health dies at the start of its third action.
+- **Corrosive Spit:** once its player has Adaptive Digestion, the Roach aims at an enemy unit or structure within 4: 6
+  ranged damage, 14 against a mechanical one, previewed while aiming; ready again after the second action phase.
+
+## Where things stand
+
+| Piece (data) | State |
+|---|---|
+| `Mummy` (size 2: 39 health, no armour, 4 movement, 16 initiative, 5 vision; Infected Syringe 3 melee; Light, Biological) | Promoted at the Citadel (29 Scraps, 5 Special Weapons, 1 Population, 1 Celestium); its two abilities are commented out. Drawn with `mummy indexed 1x1.png` (12×18 px) though it is 2×2; `mummy indexed 2x2.png` (18×26) exists, unused |
+| `SpawnRoach` (`Target`, action phase, `Circle(1, 0)`, cooldown until the end of the next action phase; `SpawnRoachCreateEntity`) | Aimed at a tile (its effect targets `Point`). Around a 2×2, `Circle(1, 0)` is the twelve tiles of the 4×4 square around it, corners included |
+| `SpawnRoachCreateEntity` (`CreateEntity` of `UnitId.Roach` at `Point`) | Core `CreateEntity` creates doodads only: for a unit its validation says "Creating this is not implemented.", so every activation would be refused |
+| `LeapOfHunger` (`Passive`, `hasButton`, research `HumanfleshRations`, on-birth `LeapOfHungerModifyAbility`) | Research-gated passives work: an owner born before the research gets its on-birth effects when its player gains it |
+| `LeapOfHungerModifyAbility` (`ModifyAbility`: `SpawnRoach` into `SpawnRoachModified`, on `Inherited`: the passive's owner) | No core class: `EffectChain.CreateEffect` has no case, so the chain fails validation and the passive would silently do nothing |
+| `SpawnRoachModified` (`Target`, `Circle(4, 0)`, the same effect and cooldown, shown as "Spawn Roach") | On no actor: only the modification puts it on the Mummy |
+| `Roach` (size 1: 5 health, 0 melee and 2 ranged armour, 10 movement, 15 initiative, 5 vision; Corrosive Sting 6 melee, +4 against Mechanical; Armoured, Biological) | Produced nowhere and costs no population: only the Mummy makes it. Its two abilities are commented out; no game has had a Roach yet |
+| `DegradingCarapace` (`Passive`, on-birth `DegradingCarapaceApplyBehaviour`: `DegradingCarapaceBuff` on itself) | Implemented types only, never played |
+| `DegradingCarapaceBuff` (`Buff`, stacking, until the start of its owner's next action; final effects: a `DegradingCarapacePeriodicDamageBuff`, then itself again) and `DegradingCarapacePeriodicDamageBuff` (`Buff`, stacking, until the start of the next action; initial effect `DegradingCarapaceSelfDamage`, 1 `Pure` damage to its owner; final effect: itself again) | At each of the Roach's action starts every periodic buff renews itself (1 damage each) and the carapace adds one more: 1, 2, 3… A buff's final effects run before it leaves its owner, so a renewed buff stacks with the ending one (`canStack`: a non-stacking one would have to end at once), and its duration, attached during that action start, counts from the next one. Pure damage ignores armour, not interceptions |
+| `CorrosiveSpit` (`Target`, action phase, `Circle(4, 0)`, research `AdaptiveDigestion`, cooldown until the end of the second action phase; `CorrosiveSpitDamage`: 6 `Ranged`, +8 against Mechanical, enemy units and structures) | Implemented types: the gameplay test blueprint's archer has the same (Strike: research-gated, ranged with a bonus, enemies only). Seen in the game with throwaway data (Unleash the Rage, step 3) |
+| `HumanfleshRations`, `AdaptiveDigestion` (the Workshop's research: 15 Scraps, and 70 or 60 Celestium) | Work |
+| Visuals | The four abilities, the modified spawn and both buffs are `Icon.Placeholder`, without previews. The Roach is drawn with `roach indexed 1x1.png` |
+
+- The design document and the Trello board have nothing on the Mummy or the Roach (read 2026-12-23): the data's
+  descriptions and the decisions below are the rule.
+- **Creating entities today:** placements (candidates the server confirms, with creation tokens it hands out),
+  starting entities, and doodads an effect creates (`EffectHost.CreateDoodad`: an id from the shared random while the
+  effect executes, placed and complete at once, on every peer, without an event of its own). An entity the registry
+  adds gets its view at once (`Entities.OnEntityAdded`, units too); the client positions a placed doodad in
+  `IMapView.ShowOccupation` and a confirmed placement in `Entities.ShowPlaced`.
+- **The action phase's order** is rolled once, when the phase starts (`Initiative`: dice per point of maximum
+  initiative; ties keep the creation order, by creation token): an actor completed later isn't in it. Each peer's
+  `TurnFlow` holds the order (the server only relays action ends). Vision is seen anew when the action phase starts and
+  after each action.
+- **The same types elsewhere** (UEE, commented out, not this plan's): `CreateEntity` of a unit or a structure on its
+  creator, which a later effect destroys (the Horrior's Mount, the Surfer's Dismount, the Battery and Fusion Cores'
+  upgrades), and `ModifyAbility` of passives (the Power Pole's Improved Power Grid). The designs keep them possible.
+- Bot games play without research needs unless `LOWAGE_BOT_RESEARCH=1`: a Mummy is then born with Leap of Hunger, so
+  only the modified spawn is played.
+
+## Decisions (proposed, for the user)
+
+1. **Where a Roach may appear** (proposed): on the aimed tile, on its level (target abilities aim at the highest tile
+   of a position), when a unit of its size and player could stand there (`CanStandOn`: no unit, no structure but its
+   walkable area, no mountain or missing tile, no occupying doodad, no reservation). No path from the Mummy is needed
+   (a leap, high ground included). A larger unit would have the aimed tile as its primary (top-left) tile, as a
+   placement does. Elsewhere the activation is refused ("There is something in the way already.") and nothing is
+   spent.
+2. **When a created unit first acts** (open, the user's call):
+   - A. From the next action phase: the order stays as rolled. Nothing to build.
+   - B. In the action phase it was created in: it rolls its initiative as every actor does when the phase starts
+     (drawn while the effect executes, so the same on every peer) and takes its place among the actors still to act,
+     after those with the same or a higher initiative. A short-lived unit then doesn't lose a turn, and the Roach's
+     maximum initiative (15) against the Mummy's (16) reads as meant to follow it. One small turn-flow change
+     (design 2).
+
+   Recommended: B.
+3. **A created unit is a unit of its own** (proposed): complete at once (no build and no cost: full health), its
+   creator's player's, its passives born (the Roach's decay starts), its action economy full. It starts its own effect
+   chains: unlike a doodad it doesn't continue the chain that created it, so its attacks and passives are its own. A
+   doodad on its tile does to it what it does to a unit placed there.
+4. **A modified ability takes the place of the one it modifies** (proposed): the same button slot; the time left on
+   the old one's cooldown carries over (at most the new one's own cooldown: a modification neither resets nor starts
+   one); the old one's queued activations are cancelled and refunded, as when an ability is disabled; what the old one
+   did stays (a buff it applied, a Roach it created). A passive taking a passive's place is born at once when its owner
+   already is (its on-birth effects, its periodic search), and the old one's periodic effects are taken back, as when
+   it is disabled. On an actor without the ability, nothing happens. It stays modified (the data has no undo).
+5. **The decay as its data says** (proposed): counted on the Roach's own action starts only, pure damage (armour
+   doesn't reduce it, a damage interception does: in a population deficit, when Revelators units take double damage,
+   the decay doubles too). The Roach dies at the start of the action the decay reaches its health and loses that action
+   (scenario I10's rule).
+6. **The spit is an ability, as its data says** (proposed): it takes the Roach's ability action, which the action
+   economy treats like a ranged attack: no other attack in that action, none after moving more than a tile, no move
+   after it. It isn't an attack for what reacts to attacks (on-hit passives, being-attacked triggers), and like every
+   ability it doesn't get the high ground's +1 ranged distance.
+7. **The descriptions and numbers stay** (proposed): "an adjacent tile" covers the corners; the cooldowns as they are
+   (Spawn Roach every other turn; the spit once in three turns, so about once per Roach).
+8. **The Roach and the Mummy among the Revelators' starting units for testing** (proposed, like the Bull; starting units
+   stay as test data): the Roach from step 1, so its abilities are played before the spawn exists, the Mummy from
+   step 4.
+9. **Visuals** (the user's call): icons for the four abilities from the concept art's icon sheets, as for Unleash the
+   Rage (visual-identity.md), shown to the user before committing; the buffs and the modified spawn reuse them. The
+   Mummy drawn with its 2×2 sprite (`mummy indexed 2x2.png`). Spawn Roach's preview: where the Roach would stand
+   (`EntityArea` of the Roach) at the hovered tile.
+
+## Design
+
+### 1. Core: creating a unit (`CreateEntity`)
+
+- **Pathfinding:** nothing new (rule 8). Where a unit to be created can stand is the pathfinding's `CanStandOn` for its
+  size and its player's team at the aimed point (the default connector: standing doesn't depend on climbing), as a
+  placement asks (`GameMap.CanStandWhereItIs`); it is tested already.
+- **Validation** (`CreateEntity.ValidateOwnRules`): a unit blueprint, a target tile, and a unit of its size could stand
+  there for the initiator's player (decision 1); otherwise "There is something in the way already.". Structures stay
+  "not implemented".
+- **Execution** (`IEffectHost.CreateUnit`, beside `CreateDoodad`): the unit is created with an id from the shared
+  random (while executing, as for doodads), its primary tile the aimed one on its level, then made a candidate and
+  placed at once (`ForceCandidate`, `TryPlace`: it occupies its tiles, doodads act on it as on a placement), complete
+  since it has no cost (`Actor.OnCompleted`: its passives are born). Its initial behaviours (`InitialEntityBehaviours`)
+  are applied by the chain, as for doodads. With decision 2 B it joins the order (design 2).
+- **Creation token:** initiative ties keep the creation order by `CreationToken`, which the server hands out at
+  placements and an effect can't ask for. A created unit takes the next one after every placed entity's (every peer
+  has the same), and the order breaks equal tokens by instance id, so a later placement's token equal to it is still
+  ordered the same on every peer.
+- At an entity (`Self`, `Entity`): its primary tile is the entity's, so it is created only where that entity doesn't
+  keep it from standing, never on its creator (a unit replacing its creator is the UEE's case, later).
+- No new game event and no save version bump: the execution event is the ability's, applied the same on every peer.
+  `CreateEntity` doesn't act in a dry run (the damage preview).
+- `IMapView`: a created unit is shown where it was placed (as `ShowOccupation` shows a doodad, or a `ShowCreated` of
+  its own); the runner's view records it.
+
+### 2. Core: a unit created in the action phase (decision 2 B)
+
+- `TurnFlow` gains the counterpart of `OnActorDestroyed`: an actor completed while an action phase runs is rolled
+  (`InitiativeOrder`, for that one actor) and inserted among the actors still to act, after the actor in action and
+  after those with the same or a higher initiative; `InitiativeQueueUpdated` is raised (the initiative panel). Between
+  phases nothing changes: the next roll takes it.
+- Nothing changes on the server (`TurnCoordinator` relays action ends) or for the AI (it acts when its actors' actions
+  start).
+
+### 3. Core: modifying an ability (`ModifyAbility`)
+
+- A core `ModifyAbility` (registered in `EffectChain.CreateEffect`), on its target actor (`Inherited` by default: the
+  passive's owner), valid when the actor has `AbilityToModify`, replaces it with a new core ability of `ModifiedAbility`
+  (`Actor.ReplaceAbility`, decision 4):
+  - the old one's activations are cancelled (refunded), then it is detached (a passive's periodic effects taken back);
+  - the new one is created like the actor's others (`Ability.Create`), in the old one's place in `Actor.Abilities`,
+    given the time left on the old cooldown, attached, and born if it is a passive and its owner is complete;
+  - the actor's ability actions per phase are recomputed from its abilities, as `Actor.Initialize` does;
+  - `Actor.AbilityReplaced(old, new)` tells the views.
+- Executions find an ability by its id (`AbilityExecutionRequestedEvent.AbilityId`): the modified one's from then on.
+  A save replays the research and the passive's execution, so the same replacement at the same event.
+- Not in a dry run; no new event; no save version bump.
+
+### 4. What follows from rules already decided (nothing to build; scenarios check it)
+
+- **The decay** works with the buffs as they are (the table): applied at birth, renewed at each of the Roach's action
+  starts. Its end is the risk: when the Roach dies, its buffs end with it and their final effects (renewing them) must
+  not apply anything to a destroyed Roach, nor loop. Step 1's scenarios check it; a fix goes into the core (`Buff`,
+  `Behaviour`), for any content.
+- **The spit** is the archer's Strike with other numbers: `Target` and `Damage` as they are, with the aimed ability's
+  damage preview (`Target.PreviewDamage`) and its bot contract.
+- **A Roach created on a doodad** is treated as a unit placed there (decision 3).
+
+### 5. Bots and checks
+
+- `RandomBot`: no new ability type or command (Spawn Roach and the spit are target abilities, which it aims at tiles in
+  reach and at entities; a tile a Roach can't stand on is refused and it tries another), no new weight.
+- `CommandContracts`: "an executed ability that creates a doodad puts it on its tile" covers any entity: a created
+  unit stands on its tile on every peer, its creator's player's, complete; with decision 2 B, it is in the order behind
+  the actor in action, or has acted. A focus dropped because its ability was replaced has that reason.
+- `BotChecks`: the occupation checks (two units on a tile, a unit where it can't stand) cover created units; with B,
+  an actor completed during the phase is in the order or has acted.
+- `BotStatistics`: units created by abilities and abilities modified, counted per game, so the report shows the bots
+  use them.
+- The Roach and the Mummy among the starting units (decision 8) bring the first unit dying of itself and the first unit
+  created mid-game to the bot games: the report may show what they set off elsewhere (vision, the AI's steps, the
+  order): fixed, or registered as known issues.
+
+### 6. Engine and visuals
+
+- A created unit appears where it is placed, with its health bar, sorted and hovered like any unit: the client
+  positions and registers a placed doodad in `ShowOccupation` and a confirmed placement in `ShowPlaced`, so a created
+  unit needs the same.
+- A modified ability's button changes in place: `Abilities` replaces the old view node with the new one at its index;
+  the ability buttons and an ability being aimed follow.
+- The Roach's stacked debuffs show in its panel with their counts; with decision 2 B the initiative panel shows the
+  Roach joining.
+- Each is looked at in the game (`/look-at-the-game`). Visual data: decision 9.
+
+### What still works when only the data changes (rule 6)
+
+Any unit of any size, created by any ability or passive on any tile it could stand on, on either level, for its
+creator's player, with initial behaviours; with decision 2 B any created actor joining the phase by its own initiative.
+Any ability turned into any other of any type (a target into a target, a passive into a passive), research-gated or
+not, at birth or later, its cooldown carried over. The decay and the spit with other numbers, durations, damage types
+or units. No code names content or uses its numbers. Not implemented, with no content in this plan needing it:
+creating a structure (its footprint, rotation, walkable areas), creating a unit on its creator's tiles to replace it
+(the creator destroyed by a later effect of the same chain: the UEE's Mount and core upgrades),
+`CreateEntity.BehaviourOwner`, undoing a modification.
+
+Considered and not chosen:
+- **Creating the Roach as a placement** (a candidate the server confirms with `EntityPlacedResponseEvent`): a round trip
+  and events per creation, while the execution already runs on every peer in the same order; the effect creates it as
+  it creates a doodad.
+- **Giving the ability its new blueprint in place** (the same core object): the type may differ, and a core ability's
+  state (listeners, tracking, foci) belongs to its blueprint; replacing it is one rule for every type.
+- **A range buff instead of a modified ability** (widening the target area): the data names the modified ability, and
+  the Power Pole's modifications aren't ranges.
+
+## Steps (one PR each)
+
+1. **The Roach playable: Degrading Carapace and Corrosive Spit** (data, gameplay test blueprint, scenarios, smoke
+   save). Design 4, decisions 5 to 8.
+   - Data: both abilities on the Roach, the Roach among the Revelators' starting units; `data.json` regenerated.
+   - Gameplay test blueprint: a unit decaying at its actions, by a passive applying two self-renewing stacking debuffs
+     (numbers of its own, e.g. 7 health: 1, 2, 3, then dead at the start of its fourth action).
+   - Scenarios (I, from I18): the decay at its own action starts (none at other actors' actions or at phase starts),
+     its stacks; its death at the action start it reaches its health (it loses that action, the game goes on, nothing
+     is applied to it after, nothing loops); a save continued mid-decay (`ScenarioBuilder.Continuing`). The spit's
+     mechanics are the archer's Strike's, covered by D6 (research), G4 (a bonus against its attribute), I6 (target
+     filters) and H24 (the damage preview).
+   - Bots: the Roach in play (its deaths, the spit's preview contract). Smoke save `roach.save`: a bot game with
+     Roaches decaying and spitting.
+
+   *Verify:* pure .NET tests, the bot report, the smoke test.
+   *Verify in game:* the Revelators (a Roach among the starting units) against a second client (UEE). The Roach loses
+   1 health at the start of its first action, 2 at its second and dies at the start of its third; its panel shows the
+   debuffs stacking. Research Adaptive Digestion at the Workshop: the Roach's Corrosive Spit, aimed at a UEE unit within
+   4, previews 6 less its ranged armour (14 against a mechanical one) and does it; aimed at an own unit it does no
+   damage (its filter takes enemies only); it is ready again after the second action phase. The second client sees
+   the same; save and load: the same.
+2. **Creating a unit** (core, runner, bots, engine). Designs 1 and 2 (with decision 2 B), the bots' contract and
+   checks, the engine's part of design 6.
+   - Gameplay test blueprint: the spawner (2×2), whose target ability creates step 1's decaying unit on a tile around
+     it (`Circle(1, 0)`), with a cooldown.
+   - Scenarios (H from H26; C14 for decision 2 B): the unit appears on the aimed tile on every peer, complete, with full
+     health, its player's, decaying from its first action; on the tower's high ground; refused where it can't stand (a
+     unit, a structure but not its walkable area, a mountain, an occupying doodad, a reservation), nothing spent; onto
+     a puddle and an ember (as a unit placed there); its first action (decision 2); the cooldown; a save continued after
+     a spawn (the same unit, the same id).
+   - Core tests: a 2×2 created unit on its primary tile (no content has one); the creation token and its ties.
+   - Engine: a created unit appears and plays in the game (`/look-at-the-game`, with throwaway data, e.g. the Mummy with
+     Spawn Roach among the starting units).
+
+   *Verify:* pure .NET tests, the bot report (the creation contract runs once the Mummy spawns, step 4), the smoke
+   test.
+3. **Modifying an ability** (core, runner, bots, engine). Design 3, the engine's part of design 6.
+   - Gameplay test blueprint: a research-gated passive turning the archer's Strike into a farther one (a target into a
+     target, like Leap of Hunger) and one turning the leader's dread aura into a wider one (a passive into a passive,
+     like the Power Pole).
+   - Scenarios (H, next numbers): the farther Strike once researched, an archer born before the research too; the time
+     left on its cooldown carried over; in the old one's place; the aura: the old one's effects taken back, the new
+     one's applied; an actor without the ability unchanged; a save continued after the modification.
+   - Core tests: a queued activation of the replaced ability cancelled and refunded (no content queues one when the
+     research comes).
+   - Engine: the button changing in place (looked at, with throwaway data).
+
+   *Verify:* pure .NET tests, the bot report.
+4. **The Mummy playable: Spawn Roach and Leap of Hunger** (data, visual data, smoke save). Decisions 7 to 9: both
+   abilities on the Mummy, the Mummy among the Revelators' starting units, its sprite, the icons, the spawn's preview;
+   `data.json` and `visual.json` regenerated. Seen in the game. Smoke save `spawn-roach.save`, scripted on the real
+   content so that both ability ids are in it: a Roach spawned next to the Mummy, Humanflesh Rations researched, a
+   Roach spawned 4 tiles away.
+
+   *Verify in game:* the Revelators (a Mummy among the starting units) against a second client (UEE). Select the
+   Mummy, then Spawn Roach: the twelve tiles around it light up, and the hovered one shows the Roach's tile. Aim at a
+   free one: a Roach appears there with 5 health and first acts as decided (B: in this action phase, by its
+   initiative; A: from the next one); aim at a tile with a unit or a mountain: refused, nothing spent. Spawn Roach is
+   ready again after the next action phase. Research Humanflesh Rations at the Workshop: once done, the Mummy's Spawn
+   Roach (the same button, its cooldown kept) reaches tiles within 4, high ground included. Its Roaches decay as in
+   step 1. The second client sees the same; save and load: the same.
+5. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (`CreateEntity` of units,
+   `ModifyAbility`, the decided rules), architecture.md (a created actor in the turn flow, with decision 2 B) and
+   testing.md (the blueprint's decaying unit, spawner and modifications); delete this plan and its references; trim
+   the context files.
+
+Step 1 goes first: implemented types only, and whatever it finds is fixed there. Steps 2 and 3 touch different code
+(creation and the turn flow; an actor's abilities and their views), so they can go in either order or side by side.
+Step 4 needs steps 1 to 3; step 5 is last.
+
+## Open questions
+
+- Decision 2 (A or B) and decision 9 (icons, the Mummy's sprite).
+- Hidden information: the rules know every entity, so a tile with a unit the player doesn't see is refused, which
+  tells them something is there. Moves and placements check against every entity too today; kept so, unless the user
+  wants a rule for what validation may reveal.
+
+## Later (not in this plan)
+
+- While aiming a creating ability, showing only the tiles the unit could appear on.
+- Creating structures, and a unit replacing its creator (the UEE's Mount, Dismount and core upgrades), with the UEE's
+  content.
+- The Parasite, the Revelators' last unit without its abilities, for the "all content for the Revelators" milestone.
