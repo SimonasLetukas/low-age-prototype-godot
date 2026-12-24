@@ -2392,7 +2392,7 @@
       "id": "behaviour-parasite-paralysing-grasp-tether",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_behaviour_paralysing_grasp_tether.png"
+        "image": "res://assets/icons/icon_ability_paralysing_grasp.png"
       },
       "clinging": {
         "comerPixel": {
@@ -2409,14 +2409,14 @@
       "id": "behaviour-parasite-paralysing-grasp-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_behaviour_paralysing_grasp_buff.png"
+        "image": "res://assets/icons/icon_ability_paralysing_grasp.png"
       }
     },
     {
       "id": "behaviour-parasite-paralysing-grasp-self-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_behaviour_paralysing_grasp_self_buff.png"
+        "image": "res://assets/icons/icon_ability_paralysing_grasp.png"
       },
       "entityLook": {
         "$type": "Sprite",

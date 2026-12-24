@@ -586,10 +586,9 @@ Considered and not chosen:
    - **Data:** `ParalysingGraspApplyBehaviour` (the tether, then the buff) replaces the two applications, with the three
      conditions (the last through `behaviourOwner: Location.Self`); the four descriptions; the buffs' flags and the
      tether's `Joining` and `WhenMissed`; the Parasite among the Revelators' starting units.
-   - **Visual data:** icons cut from the concept art's icon sheets as Unleash the Rage's was (white, brightness as
-     opacity, 32×32): a talon (icons 3, row 8, column 7) for the ability, linked rings (icons 6, row 2, column 5) for
-     the tether, a scarecrow (icons 3, row 7, column 10) for the possessed unit's buff, a trilobite (icons 2, row 9,
-     column 8) for the Parasite's own. The clinging look `parasite clinging indexed 1x1.png` (chosen by the user from
+   - **Visual data:** one icon cut from the concept art's icon sheets as Unleash the Rage's was (white, brightness as
+     opacity, 32×32), a scarecrow (icons 3, row 7, column 10), for the ability and its three behaviours (the user's
+     choice, 24 December, over a talon, linked rings and a trilobite). The clinging look `parasite clinging indexed 1x1.png` (chosen by the user from
      seven: upper body, lying, claws, face-hugger, growth, trilobite, tendrils): pale tendrils over the host's
      shoulders from a red-eyed knot on its head, 9×9, in the 130% palette.
    - **Not as designed (rule 6):** the clinging place's host pixel counted from the host image's top-left would have
