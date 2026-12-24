@@ -130,14 +130,9 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     }
 
     /// <summary>
-    /// The high ground below the unit is gone: it is on low ground and takes fall damage (half its maximum vitals,
-    /// pure).
+    /// The high ground below the unit is gone: it is on low ground (its fall damage, see <see cref="Destruction"/>).
     /// </summary>
-    public void DropToLowGround()
-    {
-        IsOnHighGround = false;
-        TakeFallDamage();
-    }
+    public void DropToLowGround() => IsOnHighGround = false;
 
     /// <summary>How far the unit can reach (its movement and the search increment).</summary>
     public float Reach => Movement.MaxAmount + MovementRules.SearchIncrement;

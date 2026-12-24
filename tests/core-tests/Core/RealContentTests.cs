@@ -68,6 +68,17 @@ public class RealContentTests
     }
 
     [Fact]
+    public void EveryDamageASearchOrAPushRuns_ShouldBeMarkedAsAnAreas()
+    {
+        var damages = Content.Effects.OfType<Data.Damage>().ToDictionary(damage => damage.Id);
+        var runByAreas = Content.Effects.OfType<Data.Search>().SelectMany(search => search.Effects)
+            .Concat(Content.Effects.OfType<Data.Force>().SelectMany(force => force.OnCollisionEffects));
+
+        runByAreas.Where(id => damages.TryGetValue(id, out var damage) && damage.AreaOfEffect is false).Should()
+            .BeEmpty("damage an area deals is marked so (Damage.AreaOfEffect), so that it isn't shared as a single hit");
+    }
+
+    [Fact]
     public void EveryVision_ShouldStayAtLeastOne_HoweverMuchIsSubtracted()
         => Actors.SelectMany(actor => actor.Statistics).OfType<Data.CombatStat>()
             .Where(stat => stat.CombatType.Equals(StatType.Vision))

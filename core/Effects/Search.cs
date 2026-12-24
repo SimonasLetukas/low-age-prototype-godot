@@ -57,10 +57,7 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
                 chain.DamagedByEffect = damagedByEffect;
                 try
                 {
-                    if (chain.Last is Damage damage)
-                        damage.Execute(damagedByEffect[effectId]);
-                    else
-                        chain.ExecuteLast();
+                    chain.ExecuteLast(damagedByEffect[effectId]);
                 }
                 finally
                 {

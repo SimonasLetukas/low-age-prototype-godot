@@ -33,9 +33,10 @@ public sealed class Destruction
 
     /// <summary>
     /// The entities on the high ground at these positions leave their tiles and occupy (or cover) the tiles below,
-    /// unless the fall destroyed them: units on high ground drop to low ground (taking fall damage), doodads there drop
-    /// with them (one sharing damage with an actor hurts that actor by its fall, unless the actor fell too); a larger
-    /// unit on the low ground standing partly on it doesn't fall.
+    /// unless the fall destroyed them: units and doodads on high ground drop to low ground; a larger unit on the low
+    /// ground standing partly on it doesn't fall. The fall is an area's hit on each one that fell
+    /// (<see cref="Entity.HitReaches"/>): each actor it reaches takes its own fall damage once, also through a tether
+    /// sharing damage with one that fell (e.g. a doodad standing for an actor), as the tether says for an area.
     /// </summary>
     private static void DropToLowGround(IList<Vector2Int> positions, GameMap map, IMapView view)
     {
@@ -54,29 +55,26 @@ public sealed class Destruction
         foreach (var entity in dropped)
             view.HideOccupation(entity, map.RemoveOccupation(entity));
 
-        var fell = dropped.OfType<Unit>().Where(unit => unit.IsOnHighGround).ToHashSet<Entity>();
+        var fell = new List<Entity>();
         foreach (var entity in dropped)
         {
             if (entity is Unit { IsOnHighGround: true } unit)
-            {
                 unit.DropToLowGround();
-                view.ShowDroppedToLowGround(entity);
-            }
-
-            if (entity is Doodad { IsOnHighGround: true } doodad)
-            {
-                var takesDamageAs = doodad.TakesDamageAs;
+            else if (entity is Doodad { IsOnHighGround: true } doodad)
                 doodad.DropToLowGround();
-                if (takesDamageAs is not null && fell.Contains(takesDamageAs) is false
-                                              && takesDamageAs.Lifecycle.IsBeingDestroyed is false)
-                    takesDamageAs.TakeFallDamage();
-                view.ShowDroppedToLowGround(entity);
-            }
-
-            if (entity.Lifecycle.IsBeingDestroyed)
+            else
                 continue;
 
-            view.ShowOccupation(entity, map.AddOccupation(entity, positions));
+            fell.Add(entity);
+            view.ShowDroppedToLowGround(entity);
         }
+
+        var fallReached = new HashSet<Actor>();
+        var hurt = fell.SelectMany(entity => entity.HitReaches(fallReached)).ToList();
+        foreach (var actor in hurt.Where(actor => actor.Lifecycle.IsBeingDestroyed is false))
+            actor.TakeFallDamage();
+
+        foreach (var entity in dropped.Where(entity => entity.Lifecycle.IsBeingDestroyed is false))
+            view.ShowOccupation(entity, map.AddOccupation(entity, positions));
     }
 }

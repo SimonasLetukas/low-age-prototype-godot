@@ -5,10 +5,12 @@ using System.Linq;
 namespace LowAgeCore;
 
 /// <summary>
-/// Damages the targets as the actors that take their damage (<see cref="Entity.TakesDamageAs"/>: an actor itself, or the
-/// actor a doodad shares damage with), each once: an amount (and a bonus against an attribute) of a damage type,
-/// optionally ignoring armour or shields; dealt by the chain's source (or the initiator), or when that is no actor (a
-/// doodad) by the actor closest before it in the chain (who made the doodad).
+/// Damages the actors a hit on each target reaches (<see cref="Entity.HitReaches"/>: an actor itself and those its
+/// tethers share damage with, in that order, a doodad's actor), each as if hit itself: an amount (and a bonus against an
+/// attribute) of a damage type, optionally ignoring armour or shields; dealt by the chain's source (or the initiator), or
+/// when that is no actor (a doodad) by the actor closest before it in the chain (who made the doodad). A hit of an area
+/// (<see cref="Data.Damage.AreaOfEffect"/>) hurts each actor once over the area's runs and is shared as each tether says;
+/// a hit dealt by what an area's lingering effect left is its target's own (<see cref="EffectChain.LeftByAreaOfEffect"/>).
 /// </summary>
 public class Damage : Effect, IClassFromBlueprint<Data.Damage>
 {
@@ -43,11 +45,11 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
     public override bool Execute() => Execute(new HashSet<Actor>());
 
     /// <summary>
-    /// Damages the actors that take the targets' damage (in a dry run, records what it would do), except those already
-    /// damaged (e.g. by the same effect of a
-    /// search on another of its targets: a doodad sharing damage with an actor it also found); adds those it damaged.
+    /// Damages the actors the targets' hits reach (in a dry run, records what it would do). The record holds the actors
+    /// it damaged: a single hit skips a target whose actor it already damaged (e.g. a search finding an actor and a doodad
+    /// standing for it), an area's skips every actor it already reached (<see cref="DamageSharing"/>).
     /// </summary>
-    public bool Execute(ISet<Actor> alreadyDamaged)
+    public override bool Execute(ISet<Actor> areaReached)
     {
         if (IsValidated is false)
             return false;
@@ -57,23 +59,34 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
             return false;
 
         var dryRun = History.DryRun;
+        var isArea = Blueprint.AreaOfEffect;
+        var isShared = History.LeftByAreaOfEffect is false;
         foreach (var target in FoundTargets)
         {
-            if (target is not Entity { TakesDamageAs: { } targetActor } || targetActor.Lifecycle.IsBeingDestroyed 
-                || dryRun?.IsDestroyed(targetActor) is true || alreadyDamaged.Add(targetActor) is false)
+            if (target is not Entity { TakesDamageAs: { } targetActor } entity || IsSpared(targetActor, dryRun)
+                || (isArea is false && areaReached.Add(targetActor) is false))
                 continue;
 
-            if (dryRun is null)
-                ApplyDamage(sourceActor, targetActor, false);
-            else
+            IReadOnlyList<Actor> reached = isShared
+                ? entity.HitReaches(isArea ? areaReached : null)
+                : isArea is false || areaReached.Add(targetActor) ? [targetActor] : [];
+            foreach (var actor in reached.Where(actor => IsSpared(actor, dryRun) is false))
             {
-                dryRun.Hitting(targetActor);
-                dryRun.Damaged(targetActor, ApplyDamage(sourceActor, targetActor, true));
+                if (dryRun is null)
+                    ApplyDamage(sourceActor, actor, false);
+                else
+                {
+                    dryRun.Hitting(actor);
+                    dryRun.Damaged(actor, ApplyDamage(sourceActor, actor, true));
+                }
             }
         }
 
         return true;
     }
+
+    private static bool IsSpared(Actor actor, DryRun? dryRun)
+        => actor.Lifecycle.IsBeingDestroyed || dryRun?.IsDestroyed(actor) is true;
 
     protected override IList<IFilterItem> GetFilters() => Blueprint.Filters;
 }

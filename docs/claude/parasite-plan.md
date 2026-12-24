@@ -1,8 +1,8 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
 Status: **decided (the user, 2026-12-24, in seven rounds; no open question left). Independent of the Mummy's and the
-Roach's abilities (see "Dependencies"). Step 1 done (branch
-`feature/parasite-same-tiles`, its PR open, 2026-12-24); step 2 next.**
+Roach's abilities (see "Dependencies"). Steps 1 and 2 done (branches `feature/parasite-same-tiles` and
+`feature/parasite-shared-damage`, their PRs open, 2026-12-24); step 3 next.**
 
 ## Goal
 
@@ -496,6 +496,36 @@ Considered and not chosen:
    - Engine: both health bars falling, the previews, the panels (looked at).
 
    *Verify:* pure .NET tests, the bot report, the smoke test.
+
+   *Done* (2026-12-24, branch `feature/parasite-shared-damage`), and how it came out:
+   - **Shared damage:** `DamageSharing` (whom a hit on an entity reaches, along the tethers sharing damage, both ways,
+     each once), asked through `Entity.HitReaches` by `Combat.Apply`, `Damage`, `ApplyBehaviour`, `Destruction`'s
+     falls and the previews (`Actor.PreviewAttack`, a damage effect's dry run). An area's runs share one record
+     (`Effect.Execute(ISet<Actor>)`, `EffectChain.ExecuteLast(ISet<Actor>)`, from `Search`, `Force` and `Collisions`); a
+     hit from what a marked application left is its target's own (`EffectChain.LeftByAreaOfEffect`). Data:
+     `AreaOfEffectSharing`, `Damage.AreaOfEffect`, `ApplyBehaviour.AreaOfEffect`, `Tether.SharesAreaOfEffect`.
+   - **Not as designed:** the area mark isn't carried into the actor's own pipeline (`ReceiveAttack`,
+     `ReceiveDamage`): the sharing reads it before, and no interception needs it yet (the Vessel, "Later"). An area's
+     lingering effect shared with the one it missed is applied whatever the effect's filters and validators say of that
+     one, its behaviours' stacking deciding. The content check covers a push's collision damage too
+     (`RealContentTests`), as the push's damage of Unleash the Rage is marked.
+   - **Flags and the stat copy:** `Actor.Disables` (the phase flags, a replacement too), `ActionEconomy.AttacksDisabled`
+     and `MovementDisabled`, `Actor.CanAttackAnyTeam` in `Combat.ValidateAttack`, which also refuses an attack on a
+     member of the attacker's body. The stat copy is resolved when its buff starts (`ModificationApplier.Resolve`, from
+     `Buff`) and given back as applied.
+   - **Bug found and fixed:** a buff removed by its trigger (`RemoveOnConditionsMet`, the grasp's buffs) kept its flags
+     and its initial modifications: `Behaviour.Withdraw` now takes them back however a buff stops.
+   - **Engine:** the attack preview shows a label on each actor the hit reaches, one stacked above another on the same
+     tile (`EntityOverlay`); looked at with throwaway data (the Parasite seizing a Marksman, a Horrior's attack on it):
+     both labels, both health bars falling.
+   - **Tests:** scenarios G9 (attacks, a kill, areas over both or one, by filter and by shape), I19 (the puddle's mud,
+     the leech's and its prey's restrictions, each free after), F28 (a hit on a seized hauler's cart), F27 adapted (a
+     seized leech can't move, so its pair is moved to the fighter); core tests `DamageSharingTests` and
+     `BuffFlagsAndCopiesTests`; the blueprint's areas and lingering applications marked, the bomber's enemies-only
+     scorch.
+   - **Found:** with damage shared, the grasp's touch (1 damage, see step 1) hurts the Parasite too, the tether taking
+     hold before the attack lands. Not covered by a scenario: a seized unit's build in progress cancelled (the existing
+     `ActiveAbility.SetDisabled`), an aura of the prey working (the phase flags' core test leaves passives alone).
 3. **The forced attack and its skipped action** (core, runner, bots, engine). Designs 3 and 4; decision 5.
    - Scenarios (C from C14, K from K6): the prey's action can't end while it sees a unit in the reach of its melee or of
      its ranged attack (a melee prey and a ranged one), its action-phase abilities disabled; skipped at once without

@@ -77,7 +77,7 @@ public partial class AbilityButton : BaseButton
         DisableVisually(hasRequiredResearch is false
                         || (Ability.TurnPhase.Equals(TurnPhase.Passive) is false 
                             && Ability.OwnerActor.Context.Turns.CurrentPhase.Equals(Ability.TurnPhase) is false)
-                        || Ability.OwnerActor.AbilitiesDisabled);
+                        || Ability.Ability.Disabled);
         
         SetTint(Ability.OwnerActor.WorkingOn.Any(w => w.Ability.Equals(Ability.Ability)));
     }

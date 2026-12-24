@@ -389,7 +389,8 @@ namespace LowAgeData.Collections
                 new Damage(
                     id: EffectId.Barricade.CaltropsDamage,
                     damageType: DamageType.Pure,
-                    amount: new Amount(flat: 5)),
+                    amount: new Amount(flat: 5),
+                    areaOfEffect: true),
                 
                 new ApplyBehaviour(
                     id: EffectId.Barricade.DecomposeApplyBehaviour,
@@ -1092,7 +1093,8 @@ namespace LowAgeData.Collections
 
                 new Damage(
                     id: EffectId.Gorger.FanaticDetonationDamage,
-                    damageType: DamageType.OverrideMelee),
+                    damageType: DamageType.OverrideMelee,
+                    areaOfEffect: true),
                 
                 new ApplyBehaviour(
                     id: EffectId.Gorger.DiseaseApplyBehaviour,
@@ -1337,7 +1339,8 @@ namespace LowAgeData.Collections
                     behavioursToApply: new List<BehaviourId>
                     {
                         BehaviourId.Shaman.WondrousGooBuff
-                    }),
+                    },
+                    areaOfEffect: true),
 
                 new Destroy(
                     id: EffectId.Shaman.WondrousGooDestroy),
@@ -1396,7 +1399,8 @@ namespace LowAgeData.Collections
                 new Damage(
                     id: EffectId.Pyre.WallOfFlamesDamage,
                     damageType: DamageType.Melee,
-                    amount: new Amount(flat: 5)),
+                    amount: new Amount(flat: 5),
+                    areaOfEffect: true),
 
                 new ApplyBehaviour(
                     id: EffectId.Pyre.PhantomMenaceApplyBehaviour,
@@ -1432,7 +1436,8 @@ namespace LowAgeData.Collections
 
                 new Damage(
                     id: EffectId.BigBadBull.UnleashTheRageDamage,
-                    damageType: DamageType.OverrideMelee),
+                    damageType: DamageType.OverrideMelee,
+                    areaOfEffect: true),
 
                 new Force(
                     id: EffectId.BigBadBull.UnleashTheRageForce,
@@ -1446,7 +1451,8 @@ namespace LowAgeData.Collections
                 new Damage(
                     id: EffectId.BigBadBull.UnleashTheRageForceDamage,
                     damageType: DamageType.Melee,
-                    amount: new Amount(flat: 5)),
+                    amount: new Amount(flat: 5),
+                    areaOfEffect: true),
 
                 new CreateEntity(
                     id: EffectId.Mummy.SpawnRoachCreateEntity,
@@ -1689,7 +1695,8 @@ namespace LowAgeData.Collections
 
                 new Damage(
                     id: EffectId.Mortar.DeadlyAmmunitionDamage,
-                    damageType: DamageType.OverrideRanged),
+                    damageType: DamageType.OverrideRanged,
+                    areaOfEffect: true),
 
                 new ApplyBehaviour(
                     id: EffectId.Mortar.ReloadApplyBehaviour,
@@ -2014,7 +2021,8 @@ namespace LowAgeData.Collections
 
                 new Damage(
                     id: EffectId.Cannon.HeatUpDamage,
-                    damageType: DamageType.OverrideRanged),
+                    damageType: DamageType.OverrideRanged,
+                    areaOfEffect: true),
 
                 new Destroy(
                     id: EffectId.Cannon.HeatUpDestroy,
@@ -2400,7 +2408,8 @@ namespace LowAgeData.Collections
                 new Damage(
                     id: EffectId.Omen.RenditionDamage,
                     damageType: DamageType.Melee,
-                    amount: new Amount(flat: 10))
+                    amount: new Amount(flat: 10),
+                    areaOfEffect: true)
 
                 #endregion
             };

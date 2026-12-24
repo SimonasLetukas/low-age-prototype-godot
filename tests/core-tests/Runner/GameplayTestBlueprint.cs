@@ -2,6 +2,7 @@ using LowAgeCommon;
 using LowAgeTests.Core;
 using AttackStat = LowAgeData.AttackStat;
 using CombatStat = LowAgeData.CombatStat;
+using AreaOfEffectSharing = LowAgeData.AreaOfEffectSharing;
 using EndsAt = LowAgeData.EndsAt;
 using MapShape = LowAgeData.Map;
 
@@ -97,6 +98,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Tithe = new("test-tithe");
     public static readonly AbilityId Plague = new("test-plague");
     public static readonly AbilityId Blast = new("test-blast");
+    public static readonly AbilityId Scorch = new("test-scorch");
     public static readonly AbilityId Tend = new("test-tend");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
@@ -202,9 +204,10 @@ public static class GameplayTestBlueprint
             new CombatStat(2, true, StatType.Movement), new CombatStat(3, true, StatType.Initiative),
             new CombatStat(4, false, StatType.Vision, minAmount: 1), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace, Quake, Shove], 2),
-        // Its action ends with a blast hurting every unit next to it, its own player's too
+        // Its action ends with a blast hurting every unit next to it, its own player's too; or it scorches only the
+        // enemies next to it
         TestBlueprints.Unit(Bomber.ToString(), health: 4, movement: 2, initiative: 3, vision: 4, meleeAttack: 1,
-            abilities: [InProduction, Blast]),
+            abilities: [InProduction, Blast, Scorch]),
         // Climbs down from any high ground, at an extra cost, and up onto adjacent high ground (arriving at the end of
         // the action phase), once its player has the research (like Camou)
         TestBlueprints.Unit(Scout.ToString(), health: 6, movement: 4, initiative: 4, vision: 5, meleeAttack: 1,
@@ -368,6 +371,7 @@ public static class GameplayTestBlueprint
         new Data.Target(Shockwave, TurnPhase.Action, "Shockwave", "", new Circle(5),
             [new EffectId("test-shockwave-search")]),
         new Data.Instant(Blast, TurnPhase.Action, "Blast", "", [new EffectId("test-blast-search")]),
+        new Data.Instant(Scorch, TurnPhase.Action, "Scorch", "", [new EffectId("test-scorch-search")]),
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
         new Data.Passive(Dread, "Dread", "", periodicSearchEffect: new EffectId("test-dread-search")),
@@ -481,18 +485,21 @@ public static class GameplayTestBlueprint
         new Data.Damage(new EffectId("test-plague-damage"), DamageType.Pure, new Data.Amount(1)),
         new Data.Search(new EffectId("test-plague-spread"), new Circle(1, 0), SearchHeight.All, AnyoneButSelf,
             effects: [new EffectId("test-plague-apply-spread")], target: Location.Self),
-        new Data.ApplyBehaviour(new EffectId("test-plague-apply-spread"), [Plagued]),
+        // Spread by an area: a lingering effect of an area (like the disease's spread)
+        new Data.ApplyBehaviour(new EffectId("test-plague-apply-spread"), [Plagued], areaOfEffect: true),
         new Data.Search(new EffectId("test-blast-search"), new Circle(1, 0), SearchHeight.All, AnyoneButSelf,
             effects: [new EffectId("test-blast-damage")], target: Location.Self),
-        new Data.Damage(new EffectId("test-blast-damage"), DamageType.Pure, new Data.Amount(3)),
+        new Data.Damage(new EffectId("test-blast-damage"), DamageType.Pure, new Data.Amount(3), areaOfEffect: true),
+        new Data.Search(new EffectId("test-scorch-search"), new Circle(1, 0), SearchHeight.All, Enemies,
+            effects: [new EffectId("test-blast-damage")], target: Location.Self),
         // The units along the user's side facing the targeted tile, low ground only: its melee damage, then pushed a
         // tile away from it, 2 melee more when something stops them
         new Data.Search(new EffectId("test-shove-search"), new Line(1, 0), SearchHeight.OnlyLowGround,
             [new SpecificFlag(FilterFlag.Unit)],
             effects: [new EffectId("test-shove-damage"), new EffectId("test-shove-force")], target: Location.Point),
-        new Data.Damage(new EffectId("test-shove-damage"), DamageType.OverrideMelee),
+        new Data.Damage(new EffectId("test-shove-damage"), DamageType.OverrideMelee, areaOfEffect: true),
         new Data.Force(new EffectId("test-shove-force"), Location.Origin, 1, [new EffectId("test-shove-crash")]),
-        new Data.Damage(new EffectId("test-shove-crash"), DamageType.Melee, new Data.Amount(2)),
+        new Data.Damage(new EffectId("test-shove-crash"), DamageType.Melee, new Data.Amount(2), areaOfEffect: true),
         // The enemy units around the targeted tile, pushed a tile away from it (diagonally from its corners)
         new Data.Search(new EffectId("test-shockwave-search"), new Circle(1), SearchHeight.OnlyLowGround,
             [new SpecificFlag(FilterFlag.Enemy), new SpecificFlag(FilterFlag.Unit)],
@@ -553,13 +560,14 @@ public static class GameplayTestBlueprint
             [new SpecificFlag(FilterFlag.Unit)],
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnActionStart],
             [new EffectId("test-ember-damage")], Location.Self),
-        new Data.Damage(new EffectId("test-ember-damage"), DamageType.Pure, new Data.Amount(2)),
+        new Data.Damage(new EffectId("test-ember-damage"), DamageType.Pure, new Data.Amount(2), areaOfEffect: true),
         new Data.Destroy(new EffectId("test-ember-destroy"), target: Location.Self),
         new Data.Destroy(new EffectId("test-cart-destroy"), target: Location.Self),
         new Data.Search(new EffectId("test-puddle-search"), new Circle(0), SearchHeight.OnlyLowGround, [],
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnLanding,
                 SearchTriggerFlag.AppliedOnEveryAction], [new EffectId("test-muddy")], Location.Self),
-        new Data.ApplyBehaviour(new EffectId("test-muddy"), [Muddied]),
+        // The puddle's lingering effect on whom it reaches (like the goo's contamination)
+        new Data.ApplyBehaviour(new EffectId("test-muddy"), [Muddied], areaOfEffect: true),
         new Data.Damage(new EffectId("test-mud-damage"), DamageType.Pure, new Data.Amount(1)),
         // High ground behaviours refer to this shared search by default (their collision effect): units on high
         // ground get the high ground buff
@@ -673,17 +681,29 @@ public static class GameplayTestBlueprint
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
         // The cart follows the one whose passive created it (the chain's origin), on a leash of 1
         new Data.Tether(CartTether, "Hitched", "", source: Location.Origin, extendsSelection: true, sharedDamage: true,
-            maximumLeashRange: 1),
+            maximumLeashRange: 1, sharesAreaOfEffect: AreaOfEffectSharing.WhenMissed),
         // The seized unit is tied to the leech who seized it, on a leash of 0, the leech coming onto it
         new Data.Tether(LeechTether, "Seized", "", source: Location.Inherited, sharedDamage: true, maximumLeashRange: 0,
-            joining: Location.Source),
-        // On the seized unit and on the leech: nobody passes them, until the other dies
-        new Data.Buff(Latched, "Latched onto", "", modificationFlags: [EntityModificationFlag.BlocksEveryone],
+            joining: Location.Source, sharesAreaOfEffect: AreaOfEffectSharing.WhenMissed),
+        // On the seized unit and on the leech: nobody passes them, until the other dies (like Paralysing Grasp's buffs).
+        // The seized unit attacks any team, doesn't move and uses no planning-phase or action-phase ability; the leech
+        // doesn't attack, uses no ability and moves with the seized unit's maximum movement, given back at the end
+        new Data.Buff(Latched, "Latched onto", "", modificationFlags:
+            [
+                EntityModificationFlag.BlocksEveryone, EntityModificationFlag.CanAttackAnyTeam,
+                EntityModificationFlag.MovementDisabled, EntityModificationFlag.PlanningAbilitiesDisabled,
+                EntityModificationFlag.MustExecuteAttack
+            ],
             initialEffects: [new EffectId("test-latching-apply")], endsAt: EndsAt.Death, canStack: false,
             alignment: Alignment.Negative, triggers: [new Trigger(Event.OriginIsDestroyed)], removeOnConditionsMet: true),
-        new Data.Buff(Latching, "Latching", "", modificationFlags: [EntityModificationFlag.BlocksEveryone],
+        new Data.Buff(Latching, "Latching", "", modificationFlags:
+            [
+                EntityModificationFlag.BlocksEveryone, EntityModificationFlag.AbilitiesDisabled,
+                EntityModificationFlag.CannotAttack
+            ],
+            initialModifications: [new StatCopyModification(Change.SetMax, Location.Source, 0, StatType.Movement)],
             endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Positive,
-            triggers: [new Trigger(Event.SourceIsDestroyed)], removeOnConditionsMet: true),
+            triggers: [new Trigger(Event.SourceIsDestroyed)], removeOnConditionsMet: true, restoreChangesOnEnd: true),
         // Every unit passes through it
         new Data.Buff(Faded, "Faded", "", modificationFlags: [EntityModificationFlag.BlocksNobody], endsAt: EndsAt.Death,
             canStack: false, alignment: Alignment.Positive),

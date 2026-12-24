@@ -7,14 +7,19 @@ namespace LowAgeCore;
 public sealed class Combat(GameWorld world)
 {
     /// <summary>
-    /// Whether the source can attack the target with an attack of the type: the target can be targeted by it and
-    /// it has an action left for the attack.
+    /// Whether the source can attack the target with an attack of the type: the target can be targeted by it (any
+    /// team's for a source that <see cref="Actor.CanAttackAnyTeam"/>), doesn't stand as one with it
+    /// (<see cref="EntityBody"/>), and it has an action left for the attack.
     /// </summary>
     public ValidationResult ValidateAttack(Actor source, Entity target, AttackType attackType)
     {
-        var canBeTargeted = target.CanBeTargetedBy(source, world.Options.AllowSameTeamCombat);
+        var canBeTargeted = target.CanBeTargetedBy(source,
+            world.Options.AllowSameTeamCombat || source.CanAttackAnyTeam);
         if (canBeTargeted.IsValid is false)
             return canBeTargeted;
+
+        if (EntityBody.Of(source, world.Entities.All).Members.Contains(target.AimedAt))
+            return ValidationResult.Invalid("This unit cannot attack what it stands as one with.");
 
         if (IsInRange(source, target, attackType) is false)
             return ValidationResult.Invalid("Invalid attack target.");
@@ -56,8 +61,8 @@ public sealed class Combat(GameWorld world)
 
     /// <summary>
     /// A confirmed attack: the attacker (unless being destroyed) uses its action, and the target (unless gone or
-    /// being destroyed, e.g. by the attacker's on-hit effects, requested before the attack) receives the attack.
-    /// </summary>
+    /// being destroyed, e.g. by the attacker's on-hit effects, requested before the attack) receives the attack, it and
+    /// the actors sharing its damage in turn (<see cref="Entity.HitReaches"/>), each as if attacked itself.
     public void Apply(EntityAttackedEvent @event)
     {
         if (world.Entities.GetById(@event.SourceId) is not Actor source || source.Lifecycle.IsBeingDestroyed)
@@ -69,7 +74,10 @@ public sealed class Combat(GameWorld world)
         if (target is null || target.Lifecycle.IsBeingDestroyed)
             return;
 
-        if (target is Actor actor)
-            actor.ReceiveAttack(source, @event.AttackType, false);
+        foreach (var actor in target.HitReaches())
+        {
+            if (actor.Lifecycle.IsBeingDestroyed is false)
+                actor.ReceiveAttack(source, @event.AttackType, false);
+        }
     }
 }

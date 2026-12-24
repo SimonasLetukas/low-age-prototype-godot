@@ -9,8 +9,8 @@ namespace LowAgeCore;
 /// pathfinding, the source only moves where its owner can then be. On a leash of 0 between two entities that occupy
 /// space, the two stand on the same tiles as one body (<see cref="EntityBody"/>, <see cref="HoldsInBody"/>): whichever
 /// moves or is pushed, both go. Extending selection, an attack or ability aimed at its owner is aimed at its source
-/// (<see cref="Entity.AimedAt"/>); sharing damage, damage done to its owner is done to its source
-/// (<see cref="Entity.TakesDamageAs"/>). It ends when its source is destroyed. A tether its source's pathfinding ignores
+/// (<see cref="Entity.AimedAt"/>); sharing damage, a hit on either of the two hurts the other too, and a hit on an owner
+/// that isn't an actor hurts its source (<see cref="DamageSharing"/>). It ends when its source is destroyed. A tether its source's pathfinding ignores
 /// is not implemented.
 /// </summary>
 public class Tether : Behaviour, IClassFromBlueprint<Data.Tether>

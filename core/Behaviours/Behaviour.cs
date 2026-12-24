@@ -173,6 +173,14 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// </summary>
     public virtual void End(bool triggersOnDeathBehaviours) => Destroy();
 
+    /// <summary>
+    /// Takes back what the behaviour changed on its owner while it lasted, however it stops (ended, or removed by its
+    /// trigger); nothing by default. Called once.
+    /// </summary>
+    protected virtual void Withdraw()
+    {
+    }
+
     public void Remove() => End(true);
 
     public void OnDurationEnded()
@@ -307,10 +315,12 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     }
 
     /// <summary>
-    /// Stops the behaviour: drops it from the stacks and from its owner.
+    /// Stops the behaviour: takes back what it changed on its owner while it lasted (<see cref="Withdraw"/>), then
+    /// drops it from the stacks and from its owner.
     /// </summary>
     protected void Destroy()
     {
+        Withdraw();
         MarkDestroyed();
         Owner.RemoveBehaviour(this);
         Ended(this);

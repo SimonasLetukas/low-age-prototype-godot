@@ -16,6 +16,7 @@ namespace LowAgeData
             int? maximumLeashRange = null,
             bool? calculatedForSourcePathfinding = null,
             Location? joining = null,
+            AreaOfEffectSharing? sharesAreaOfEffect = null,
             EndsAt? endsAt = null) 
             : base(
                 id, 
@@ -30,6 +31,7 @@ namespace LowAgeData
             MaximumLeashRange = maximumLeashRange ?? 1;
             CalculatedForSourcePathfinding = calculatedForSourcePathfinding ?? true;
             Joining = joining ?? Location.Self;
+            SharesAreaOfEffect = sharesAreaOfEffect ?? AreaOfEffectSharing.Never;
         }
 
         public Location Source { get; }
@@ -41,8 +43,9 @@ namespace LowAgeData
         public bool ExtendsSelection { get; }
         
         /// <summary>
-        /// If true, any damage done to either tethered or source entity is also done to the other one. False by
-        /// default.
+        /// If true, any damage done to either tethered or source entity is also done to the other one, each taking it as
+        /// if hit itself, the one hit first; along a chain of such tethers a hit reaches each actor once. A hit of an
+        /// area is shared as <see cref="SharesAreaOfEffect"/> says. False by default.
         /// </summary>
         public bool SharedDamage { get; }
         
@@ -65,5 +68,12 @@ namespace LowAgeData
         /// entity's closest tiles, on their level). When the one coming can't stand there, the tether isn't applied.
         /// </summary>
         public Location Joining { get; }
+
+        /// <summary>
+        /// With <see cref="SharedDamage"/>, how a hit of an area (<see cref="Damage.AreaOfEffect"/>, a fall) and what an
+        /// area leaves (<see cref="ApplyBehaviour.AreaOfEffect"/>) are shared: <see cref="AreaOfEffectSharing.Never"/>
+        /// by default.
+        /// </summary>
+        public AreaOfEffectSharing SharesAreaOfEffect { get; }
     }
 }

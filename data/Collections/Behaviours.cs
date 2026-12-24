@@ -1346,7 +1346,8 @@ namespace LowAgeData.Collections
                     extendsSelection: true,
                     sharedDamage: true,
                     maximumLeashRange: 1,
-                    calculatedForSourcePathfinding: true),
+                    calculatedForSourcePathfinding: true,
+                    sharesAreaOfEffect: AreaOfEffectSharing.WhenMissed),
 
                 new Buff(
                     id: BehaviourId.Pyre.CargoWallOfFlamesBuff,

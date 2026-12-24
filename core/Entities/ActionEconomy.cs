@@ -21,6 +21,35 @@ public class ActionEconomy
                                           + (CanMove ? 1 : 0);
 
     public Configuration Config { get; set; } = new();
+
+    /// <summary>No attack actions while set (its actor's flags, <see cref="Data.EntityModificationFlag.CannotAttack"/>).</summary>
+    public bool AttacksDisabled
+    {
+        get => _attacksDisabled;
+        set
+        {
+            if (_attacksDisabled == value)
+                return;
+            _attacksDisabled = value;
+            Updated();
+        }
+    }
+
+    /// <summary>No move while set (its actor's flags, <see cref="Data.EntityModificationFlag.MovementDisabled"/>).</summary>
+    public bool MovementDisabled
+    {
+        get => _movementDisabled;
+        set
+        {
+            if (_movementDisabled == value)
+                return;
+            _movementDisabled = value;
+            Updated();
+        }
+    }
+
+    private bool _attacksDisabled;
+    private bool _movementDisabled;
     public class Configuration
     {
         public int MaxMeleeAttackActions { get; set; } = 1;
@@ -94,6 +123,9 @@ public class ActionEconomy
     
     private int GetMeleeAttackActions()
     {
+        if (AttacksDisabled)
+            return 0;
+
         var maxActions = _isPlanning 
             ? 0
             : Config.MaxMeleeAttackActions;
@@ -118,6 +150,9 @@ public class ActionEconomy
 
     private int GetRangedAttackActions()
     {
+        if (AttacksDisabled)
+            return 0;
+
         var maxActions = _isPlanning 
             ? 0
             : Config.MaxRangedAttackActions;
@@ -167,7 +202,7 @@ public class ActionEconomy
 
     private bool GetCanMove()
     {
-        if (Config.MovementAllowed is false)
+        if (Config.MovementAllowed is false || MovementDisabled)
             return false;
 
         if (_isPlanning)
