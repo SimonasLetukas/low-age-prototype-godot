@@ -6,7 +6,8 @@ using Godot;
 /// </summary>
 public partial class Map : Node2D, ITurnQueries
 {
-	public TurnPhase CurrentPhase { get; private set; } = null!;
+	/// <summary>The core turn flow's phase (the first planning phase included, which starts without a phase-start notification).</summary>
+	public TurnPhase CurrentPhase => _turnFlow.CurrentPhase;
 	
 	protected Core.Game Game { get; private set; } = null!;
 	private TurnFlow<Core.Actor> _turnFlow = null!;
@@ -25,8 +26,6 @@ public partial class Map : Node2D, ITurnQueries
 		if (Log.DebugEnabled) 
 			Log.Info(nameof(Map), nameof(_Ready), "Entering");
 		
-		_turnFlow.WhenPhaseStarted += OnWhenPhaseStarted;
-		_turnFlow.WhenPhaseEnded += OnWhenPhaseEnded;
 		_turnFlow.WhenInitiativeActionStarted += OnCoreWhenActionStarted;
 		_turnFlow.WhenInitiativeActionEnded += OnCoreWhenActionEnded;
 		
@@ -35,21 +34,10 @@ public partial class Map : Node2D, ITurnQueries
 
 	public override void _ExitTree()
 	{
-		_turnFlow.WhenPhaseStarted -= OnWhenPhaseStarted;
-		_turnFlow.WhenPhaseEnded -= OnWhenPhaseEnded;
 		_turnFlow.WhenInitiativeActionStarted -= OnCoreWhenActionStarted;
 		_turnFlow.WhenInitiativeActionEnded -= OnCoreWhenActionEnded;
 
 		base._ExitTree();
-	}
-
-	protected virtual void OnWhenPhaseStarted(int turn, TurnPhase phase)
-	{
-		CurrentPhase = phase;
-	}
-
-	protected virtual void OnWhenPhaseEnded(int turn, TurnPhase phase)
-	{
 	}
 
 	protected virtual void OnActionStarted(ActorNode actor)
