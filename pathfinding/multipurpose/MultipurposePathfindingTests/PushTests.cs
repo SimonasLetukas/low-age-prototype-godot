@@ -390,19 +390,78 @@ public class PushTests
         Positions(push.FollowerPoints).Should().Equal(At(4, 5), At(4, 5));
     }
 
+    //   012345
+    // 4 __HH__
+    // 5 __HP__    > P (1x1) stands on H (2x2, an enemy): whichever is pushed, both go a tile right
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Push_ShouldMoveTheWholeBody_WhicheverMemberIsPushed(bool pushingP)
+    {
+        var p = Unit(At(3, 5));
+        var h = Unit(At(2, 4), Enemies, 2);
+        var asP = new BodyMember(p, At(1, 1), 1, Team.Default, LowHighGroundConnector.Default, Passage.None);
+        var asH = new BodyMember(h, At(-1, -1), 2, Enemies, LowHighGroundConnector.Default, Passage.None);
+
+        var push = pushingP
+            ? Push(p, At(3, 5), Right, body: new Body(p, [asH]))
+            : Push(h, At(2, 4), Right, team: Enemies, size: 2, body: new Body(h, [asP]));
+        var other = _pathfinding.GetBodyMemberPoints(push.Points.ToList(), pushingP ? asH : asP);
+
+        push.Stopped.Should().BeFalse();
+        Positions(pushingP ? push.Points : other).Should().Equal(At(3, 5), At(4, 5));
+        Positions(pushingP ? other : push.Points).Should().Equal(At(2, 4), At(3, 4));
+    }
+
+    //   012345
+    // 4 __HHa_
+    // 5 __HP__    > P alone could take the step; H's tile would be on the ally
+    [Fact]
+    public void Push_ShouldStopTheBody_WhereAMemberCanNotStand()
+    {
+        var p = Unit(At(3, 5));
+        var h = Unit(At(2, 4), Enemies, 2);
+        Unit(At(4, 4));
+        var body = new Body(p, [new BodyMember(h, At(-1, -1), 2, Enemies, LowHighGroundConnector.Default,
+            Passage.None)]);
+
+        Push(p, At(3, 5), Right).Stopped.Should().BeFalse();
+        Push(p, At(3, 5), Right, body: body).Stopped.Should().BeTrue();
+    }
+
+    //   012345
+    // 4 _FP*__    > P (an enemy) stands on the hauler its cart F follows: the cart follows the hauler
+    [Fact]
+    public void Push_ShouldDragTheFollowerOfAMemberOfTheBody()
+    {
+        var p = Unit(At(2, 4), Enemies);
+        var hauler = Unit(At(2, 4));
+        var cart = Unit(At(1, 4));
+        var body = new Body(p, [new BodyMember(hauler, Vector2Int.Zero, 1, Team.Default,
+            LowHighGroundConnector.Default, Passage.None)]);
+        var follower = new Follower(cart, hauler, _pathfinding.GetPointAt(At(1, 4), false, 1)!, 1, Team.Default, 1,
+            true);
+
+        var push = Push(p, At(2, 4), Right, team: Enemies, follower: follower, body: body);
+
+        Positions(push.Points).Should().Equal(At(2, 4), At(3, 4));
+        Positions(push.FollowerPoints).Should().Equal(At(1, 4), At(2, 4));
+    }
+
     #region Helpers
 
     private static Vector2Int At(int x, int y) => new(x, y);
 
     private PushPath Push(Guid pushed, Vector2Int from, Vector2Int direction, int length = 1, Team? team = null,
         int size = 1, bool fromHighGround = false, LowHighGroundConnector? connector = null,
-        Follower? follower = null, Leash? leash = null, IReadOnlyCollection<MovedEntity>? moved = null)
+        Follower? follower = null, Leash? leash = null, IReadOnlyCollection<MovedEntity>? moved = null,
+        Body? body = null)
     {
         var unitTeam = team ?? Team.Default;
         var unitConnector = connector ?? LowHighGroundConnector.Default;
         var point = _pathfinding.GetPointAt(from, fromHighGround, size, unitConnector, unitTeam)!;
         return _pathfinding.GetPushPath(point, direction, length, unitConnector, unitTeam, size, pushed, follower,
-            leash, moved);
+            leash, moved, body);
     }
 
     private (Guid Pushed, Follower Follower) PushedAndFollower(Vector2Int pushedAt, Vector2Int followerAt,

@@ -1,9 +1,10 @@
 namespace MultipurposePathfinding;
 
 /// <summary>
-/// The search of a mover with a <see cref="Passage"/> and no <see cref="Follower"/>: a Dijkstra over its points along
-/// its own steps (<see cref="MoverSteps"/>), finding the cheapest way to each point within the range. The points it
-/// reaches are available to it, also those it can only pass (it stands only where it can, see
+/// The search of a mover with a <see cref="Passage"/> or in a <see cref="Body"/>, and no <see cref="Follower"/>: a
+/// Dijkstra over its points (a body's: its footprint's corners) along its own steps (<see cref="MoverSteps"/>), finding
+/// the cheapest way to each point within the range. The points it reaches are available to it, also those it can only
+/// pass (it stands only where it can, see
 /// <see cref="IPathfinding.CanStandOn(Point, LowHighGroundConnector, Team, PathfindingSize, Guid?)"/>).
 /// </summary>
 internal sealed class PointSearch
@@ -17,12 +18,13 @@ internal sealed class PointSearch
     public Team Team { get; }
     public PathfindingSize Size { get; }
     public Passage Passage { get; }
+    public Body? Body { get; }
 
     /// <summary>The points reached within the range, in the order found (cheapest first).</summary>
     public IReadOnlyList<Point> Available => _available;
 
     private PointSearch(Point from, float range, LowHighGroundConnector connector, Team team, PathfindingSize size,
-        Passage passage)
+        Passage passage, Body? body)
     {
         From = from;
         Range = range;
@@ -30,21 +32,24 @@ internal sealed class PointSearch
         Team = team;
         Size = size;
         Passage = passage;
+        Body = body;
     }
 
-    public static PointSearch Run(Point from, float range, Passage passage, MoverSteps steps)
+    public static PointSearch Run(Point from, float range, Passage passage, MoverSteps steps, Body? body = null)
     {
-        var search = new PointSearch(from, range, steps.Connector, steps.Team, steps.Size, passage);
+        var search = new PointSearch(from, range, steps.Connector, steps.Team, steps.Size, passage, body);
         search.Run(steps);
         return search;
     }
 
     public bool IsFor(Point from, float range, LowHighGroundConnector connector, Team team, PathfindingSize size,
-        Passage passage)
-        => From.Equals(from) && Range.Equals(range) && IsFor(connector, team, size, passage);
+        Passage passage, Body? body = null)
+        => From.Equals(from) && Range.Equals(range) && IsFor(connector, team, size, passage, body);
 
-    public bool IsFor(LowHighGroundConnector connector, Team team, PathfindingSize size, Passage passage)
-        => Connector.Equals(connector) && Team.Equals(team) && Size.Equals(size) && Passage.Equals(passage);
+    public bool IsFor(LowHighGroundConnector connector, Team team, PathfindingSize size, Passage passage,
+        Body? body = null)
+        => Connector.Equals(connector) && Team.Equals(team) && Size.Equals(size) && Passage.Equals(passage)
+           && Equals(Body, body);
 
     /// <summary>The cheapest path to the point from the mover's own point; empty when it wasn't reached.</summary>
     public IList<Point> FindPath(Point to)
