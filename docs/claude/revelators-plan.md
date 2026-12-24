@@ -1,27 +1,33 @@
 # Plan: the rest of the Revelators' structures and abilities
 
-Status: **decided (the user, 2026-12-24); step 1 next. Builds on the open Parasite PRs #192 to #196.**
+Status: **decided (the user, 2026-12-24) but the weapon exchange's open questions; step 1 next. Builds on the open
+Parasite PRs #192 to #196.**
 
 ## Goal
 
 Every Revelators structure and ability in the data does what its description says (the Trello milestone "All content
 for Revelators"), on every peer, in saves and replays, played by the bots, covered by runner scenarios. With the open
-PRs every Revelators unit has all of its abilities; what is left is on the structures, plus two silent gaps:
+PRs every Revelators unit has all of its abilities; what is left is on the structures, plus the weapon exchange, new
+content from a Trello card:
 
 1. **The Obelisk's Celestium Discharge** (commented out): heals the units around the Obelisk, the adjacent ones more,
    but weakened for 3 actions.
-2. **The Barricade's Protective Shield and Caltrops** (commented out): +2 ranged armour for the units next to its
-   shield, 5 pure damage at each action phase's start for the units next to its spikes; both sides turn with the
+2. **The Barricade's Protective Shield and Caltrops** (commented out): +2 ranged armour for the units around its
+   shield end, 5 pure damage at each action phase's start for the units around its spikes end; both turn with the
    Barricade.
 3. **The Barricade's Decompose** (commented out): switched on, the Barricade takes 15 pure damage at each action
    phase's start, until it is switched off.
 4. **The high ground bonus** of the Citadel and the Outpost: +1 vision and +1 ranged attack distance for every unit on
    their high ground (today the high ground works for movement; the bonus never applies).
-5. **The Slave's Repair "can be interrupted"**: the data's trigger for it is never raised, so a repair is never
-   interrupted.
+5. **The Shack's weapon exchange** (new; the user, 2026-12-24): three abilities, 3 melee → 1 ranged, 2 ranged → 1
+   special and 1 special → 2 melee weapons. Queued, it reserves its input; the output arrives when the action phase
+   ends, or waits for free storage as the weapon producers do; meanwhile the Shack can't queue another.
 
 Built generic (rule 6): an area of any shape turning with any actor, a toggle of any effects, removing any behaviour,
-any high ground's collision effects for any unit, an interrupted origin for any behaviour.
+any high ground's collision effects for any unit, an income given a limited number of times, flags on any behaviour.
+
+The Slave's Repair's interruption, first listed here, is a bug fix outside the plan's steps ("Bugs found along the
+way").
 
 ## Based on the open PRs
 
@@ -34,27 +40,29 @@ any high ground's collision effects for any unit, an interrupted origin for any 
   chain is merged.
 - What they bring that this plan uses: the area marks (Caltrops' damage is already marked `AreaOfEffect`, #193);
   `Behaviour.Withdraw`, which gives back a buff's flags and changes when it is removed before it ends (#193; used by
-  `RemoveBehaviour`); bodies, whose carried member an aura must notice (#192, design 2); the forced attack's bot case,
-  contract and statistics (#194) as the model for a new command; `RealContentTests` asking that a choice in the data is
-  acted on (#196), the model for this plan's content checks.
+  `RemoveBehaviour` and by flags on any behaviour); `PlanningAbilitiesDisabled` (#193), the exchange's flag; bodies,
+  whose carried member an aura must notice (#192, design 2); the forced attack's bot case, contract and statistics
+  (#194) as the model for a new command; `RealContentTests` asking that a choice in the data is acted on (#196), the
+  model for this plan's content checks.
 - Scenario numbers continue after theirs (C14, D8, E11, F29, G9, H27, I19, J3, K6): this plan's scenarios start at
-  F30, H28 and I20.
+  D9, F30, H28 and I20.
 
 ## Where things stand (on `feature/parasite-review`)
 
 | Revelators entity | State |
 |---|---|
 | Citadel | Passive Income, Executive Stash, Ascendable and Promote Goons work. High Ground: the high ground works, its bonus doesn't (below) |
-| Hut, Shack, Smith, Fletcher, Alchemy, Depot, Workshop | Work: incomes (with a cost, waiting for storage, updated at once), research |
+| Hut, Smith, Fletcher, Alchemy, Depot, Workshop | Work: incomes (with a cost, waiting for storage, updated at once), research |
+| Shack | Accommodation works; the weapon exchange is new content (below) |
 | Obelisk | Its build and Celestium Income (with its diminishing return) work; Celestium Discharge is commented out |
 | Outpost | Ascendable (closing for enemies) works; High Ground as the Citadel's |
 | Barricade | Only its build; Protective Shield, Caltrops and Decompose are commented out |
-| Units (Slave, Leader, Quickdraw, Gorger, Camou, Shaman, Pyre, Big Bad Bull, Mummy, Roach, Parasite) | Every ability on and working, but the Slave's Repair's interruption (below) |
+| Units (Slave, Leader, Quickdraw, Gorger, Camou, Shaman, Pyre, Big Bad Bull, Mummy, Roach, Parasite) | Every ability on and working, but the Slave's Repair's interruption (a bug, "Bugs found along the way") |
 
 Found by reading every Revelators ability's data against the core's handlers (each effect, behaviour, trigger event,
-condition, filter, search flag and modification it reaches: all handled but the two gaps below), the Trello board (the
-milestone card has no description; the only Revelators content card left in To Do, the weapon exchange, is skipped for
-now: "Later") and the design document (nothing on single structures: the data's descriptions are the rule).
+condition, filter, search flag and modification it reaches: all handled but the gaps below), the Trello board (the
+milestone card has no description; the only Revelators content card left in To Do is the weapon exchange) and the
+design document (nothing on single structures: the data's descriptions are the rule).
 
 **Celestium Discharge** (`Instant`, planning phase; cooldown until the end of the fourth action phase): two searches
 around the Obelisk, units of every player: within 5 but not adjacent, +5 health; adjacent, +15 health and a debuff
@@ -69,18 +77,19 @@ uses is implemented, so it is data, but for two findings:
   Workshop's research, it is the structure's planned action, executed when the planning phase ends.
 - "Adjacent" is a circle of radius 1, which has the corners (`ShapeExtensions`' bubbly circle), as decided.
 
-**The Barricade** (2×1, rotatable; its front sprite shows the shield at one end and the spikes at the other, its back
-sprite the same from behind):
+**The Barricade** (2×1, rotatable):
 - Protective Shield: a passive's periodic search (units of every player, low ground only; applied on entering and at
   each action phase's start, removed on leaving) giving +2 ranged armour. Caltrops: a periodic search at each action
   phase's start dealing 5 pure damage. Their flags are handled (`Passive`), as for the Leader's Menacing Presence.
 - **Custom areas don't turn:** `ShapeExtensions.GetPositionsForCustom` ignores the actor's rotation ("TODO implement
   rotation"), so a turned Barricade's shield and spikes would stay where they were.
-- **The data's areas, as the code reads them** (offsets from the Barricade's first tile, which is the shield's end in
-  the front sprite if the end tiles follow the sprite): the shield (−1,−1) 3×2 covers the first tile's neighbours on
-  one side and in its row, not those on the other side; the spikes (1,−1) 3×2 reach two tiles beyond the second tile,
-  on one side only; they overlap on a free tile and on the Barricade's own. The user modelled them on the visuals
-  (decision 2), so step 2 first draws them around a placed Barricade with its sprites.
+- **The data's areas have the sketch's starts (decision 2) but their sizes the other way round:** (3,2), 3 wide and 2
+  tall, where the sketch's are 2 wide and 3 tall. As written, both miss the row on the far side, and the spikes reach
+  two tiles beyond their end, overlapping the shield's area.
+- **The sketch matches the sprites:** the front sprite draws the shield at its upper left end and the spikes at its
+  lower right; the map is isometric, diamond down (`MapTileSet`: x goes down to the right), so the first tile (the
+  areas' origin, `entity.PrimaryPosition`) is the upper left end, the shield's. The back sprite is the same from
+  behind.
 - Decompose is a `Toggle` (planning phase): on, a self-renewing buff deals 15 pure damage to the Barricade at each
   action phase's start (its player's way to get rid of it: 65 health, five action phases); off, the buff is removed
   (`RemoveBehaviour`). **Neither type is implemented:** the core `Toggle` is a stub that throws and is skipped by
@@ -96,23 +105,43 @@ Ground Buff (+1 vision, +1 ranged attack distance; applied on entering, removed 
 **They are never run** (gameplay-systems.md, "Known gaps"). It is every high ground's default (the UEE's Wall and Gate
 too); the Watchtower and the Bastion have effects of their own, with the UEE's content.
 
-**The Slave's Repair:** a looping planned action (the Slave sits out the action phase; its focus is queued again for
-the next turn right after it executes, until the structure is whole or the player cancels it, in a planning phase); its
-buff gives +1 health when the next planning phase starts and is removed without it when its origin is interrupted
-(`OriginIsInterrupted`, `removeOnConditionsMet`). **The core never raises that event** (`TriggerHandler`), so a Slave
-silenced, possessed or killed during the action phase still repairs. An effect chain doesn't record the ability that
-started it (`EffectChain`: its first effect and initiator). The UEE's Engineer uses the same event.
+**The weapon exchange:** what it can build on, and what is missing.
+- Weapons are consumable, banked resources sharing one storage (`WeaponStorage`: the Citadel's 4 and each Depot's 4);
+  each weapon takes one space, whatever its kind. The Revelators start with 4 melee weapons.
+- The producers (Smith, Fletcher, Alchemy) are `Income` behaviours: at each planning phase's start the ledger pays
+  their Celestium cost, then adds what they give if it fits the storage; what doesn't fit waits for the next one
+  (`waitForAvailableStorage`; the most valuable kind waits first, then the smallest provider: `ResourceCalculator`).
+- An active ability's consumable cost is paid when it is queued and refunded when cancelled in its phase: the
+  reservation. A planning-phase ability is its owner's planned action, executed when the planning phase ends.
+- `PlanningAbilitiesDisabled` disables an actor's planning abilities, but only buffs carry flags
+  (`Buff.ModificationFlags`).
+- **Missing:** an income that gives once and then ends; a flag on a behaviour that isn't a buff (or a buff ending with
+  an income).
+- **A bug the exchange would meet:** a cost made only of consumable resources is refunded after it was paid. When the
+  action phase ends, an executed focus is cleaned up by cancelling it, and `Instant`, `Target` and `Research` refund
+  the consumable cost when no non-consumable resource was paid (`Build` refunds only what not every peer has paid,
+  `IsPaidByEveryPeer`). A runner test showed it on the test blueprint's research: its 5 material back after the turn.
+  No real content has such a cost yet (each includes Celestium); the exchange's would be the first.
 
 ## Decisions (the user, 2026-12-24)
 
 1. **Celestium Discharge's heals are `Heal` effects:** crippled units can't be healed. The short search heals 15 and
    applies the debuff, and the two heal buffs go. The debuff's changes become `SubtractMax` (a fix: as written they do
    nothing). Every unit around is healed, enemies too, as the data says ("all nearby units").
-2. **The Barricade's sides follow its visuals**, as its areas were modelled on them, and **adjacent always includes the
-   corners** (a rule for all content; every other "adjacent" in the Revelators' content is a circle of radius 1, which
-   has them). As the code reads the areas, they don't look like that ("Where things stand"), so step 2 first draws them
-   around a placed Barricade in each rotation with its sprites (`/look-at-the-game`) and shows the user: kept (turning
-   with it) if they match, otherwise rewritten from the pictures with the user.
+2. **The Barricade's sides, as the user drew them** (2×1, rotatable; H its shield end, X its spikes end, h the shield's
+   area, x the spikes'):
+
+   ```
+   01234
+   1hhxx
+   2hHXx
+   3hhxx
+   ```
+
+   The shield's area is 2 wide and 3 tall from one tile before the shield end (offset (−1,−1) from the first tile), the
+   spikes' 2 wide and 3 tall from the spikes end ((1,−1)): each end's column and the one beyond it, three rows, five
+   free tiles each, none in both. Both turn with the Barricade. **Adjacent always includes the corners** (a rule for
+   all content; every other "adjacent" in the Revelators' content is a circle of radius 1, which has them).
 3. **Decompose as a toggle** (agreed as proposed): it switches when the planning phase ends, as every planning ability
    executes (so the opponent learns of it then): on, its buff starts, the first 15 damage at that turn's action phase
    start; off, the buff is removed, no damage. It is the Barricade's planned action (every active ability's is). No
@@ -122,17 +151,32 @@ started it (`EffectChain`: its first effect and initiator). The UEE's Engineer u
    says), however it got there (moving, dragged or carried, pushed, teleported, created); gone when it leaves, falls
    (the structure destroyed) or dies. A larger unit standing partly on high ground counts by its own level
    (`Unit.IsOnHighGround`), as its vision does. Two high grounds under a unit give one buff (it doesn't stack).
-5. **A repair queues itself for the next turn and can be cancelled, as a build can; damage doesn't interrupt it.**
-   Following from it (to confirm in step 5's PR): a repair is interrupted when its focus is cancelled, by its player
-   or by what cancels any focus (its Slave silenced, possessed or destroyed). A player cancels in a planning phase,
-   after that turn's repair has landed, so that only stops the next ones (as today); a Slave stopped during the action
-   phase takes back the repair still pending.
+5. **The Slave's Repair works; its interruption is a bug fix, not content:** out of the plan's steps ("Bugs found
+   along the way"). A repair queues itself for the next turn and can be cancelled, as a build can; damage doesn't
+   interrupt it.
 6. **Icons** (agreed) from the concept art's icon sheets for the new abilities and buffs (Caltrops has one), shown
    before committing.
 7. **Starting entities for testing** (agreed): a Barricade (step 2) and an Outpost (step 4) join the Revelators'
    starting entities, so the bot games play them from the first turn. The Obelisk stays a build (as a starting entity
    it needs Celestium next to it, or it is left out).
-8. **The weapon exchange is skipped for now** ("Later").
+8. **The weapon exchange** (the user): three abilities on the Shack (3 melee → 1 ranged, 2 ranged → 1 special, 1
+   special → 2 melee). Queued in a planning phase, an exchange reserves its input weapons; the Shack works on it through
+   the action phase; at its end the output is given, or waits until there is free storage, as the weapon producers do;
+   while it waits, the Shack's planning abilities are disabled, so another exchange can't be queued. How: design 5, with
+   the open questions below.
+
+## Open questions (the weapon exchange, proposed in design 5)
+
+1. **How the waiting exchange disables the Shack's planning abilities.** Recommended: flags on any behaviour, so a
+   pending exchange is one income carrying `PlanningAbilitiesDisabled`. The alternative keeps flags on buffs: the
+   exchange applies an income and a buff, and the income's end removes the buff (end effects on incomes, and two
+   behaviours that must agree).
+2. **Cancelling, losing, silencing:** an exchange can be cancelled (and is refunded) only in the planning phase it was
+   queued in; after that its input is spent. The Shack destroyed while it waits: nothing arrives. Silenced: it still
+   arrives (silencing stops abilities, not what they started).
+3. **Who waits when the storage is short:** the exchange's output and the producers' weapons by the producers' rule (the
+   most valuable kind waits first, then the smallest provider).
+4. **Names and descriptions:** proposed in step 5's PR (e.g. "Exchange For Ranged Weapon"), the user's to change.
 
 ## Design
 
@@ -153,7 +197,8 @@ started it (`EffectChain`: its first effect and initiator). The UEE's Engineer u
   custom areas are the Barricade's two, so nothing else moves.
 - An aura judges every entity a move carried (`Unit.Dragging`), as `Collisions` does, and created or dropped units if
   the step finds them missed. Menacing Presence gains it too.
-- Data: the shield's and the spikes' areas as decision 2 settles them, both passives on the Barricade.
+- Data: the shield's and the spikes' areas as decision 2 draws them (their sizes turned to (2,3)), both passives on the
+  Barricade.
 
 ### 3. Toggle and RemoveBehaviour; Decompose (core, events, bots, engine, data)
 
@@ -192,23 +237,43 @@ started it (`EffectChain`: its first effect and initiator). The UEE's Engineer u
 - `BotChecks`: after every event, what a high ground's search applied is on exactly the units on that high ground it
   accepts.
 
-### 5. An interrupted origin (core)
+### 5. The weapon exchange (core, data; proposed, the open questions to confirm)
 
-- An effect chain records the ability that started it, and with it the focus (set where an ability creates its chains:
-  `Instant`, `Target`, `Passive`, and the toggle).
-- `OriginIsInterrupted` is raised for a behaviour when that focus is cancelled while the behaviour lasts: by its player,
-  or because its ability was disabled (silenced, possessed) or its owner destroyed (decision 5). A focus leaving its
-  queue by executing isn't a cancellation, nor is damage. A behaviour whose chain no focus started (a passive's, a
-  doodad's) is never interrupted. No content is named, and the UEE's Engineer gets it too.
+- **Data**, per exchange: an `Instant` on the Shack (planning phase; its cost the input weapons; one effect applying
+  the exchange's behaviour to the Shack); that behaviour an `Income` giving the output once, waiting for available
+  storage, with `PlanningAbilitiesDisabled` while it lasts (open question 1).
+- **How a turn goes:** queued in the planning phase, the input leaves the stockpile (and its storage) and the Shack's
+  action is taken (the exchange is its planned action); cancelled in that phase, both come back. When the planning
+  phase ends, the instant executes on every peer: the income is on the Shack, its planning abilities disabled. When
+  the action phase ends (at the next planning phase's start, with every income), the ledger gives the output if it fits
+  the storage: the income ends and the Shack's planning abilities come back, in time for another exchange in that
+  planning phase. If it doesn't fit, it waits for the next planning phase's start, the Shack's abilities disabled until
+  then. 3 melee → 1 ranged and 2 ranged → 1 special free room, so they wait only if the storage shrank or the producers
+  took it; 1 special → 2 melee needs one space more than it freed.
+- **An income given a limited number of times** (`Income`, data and core): how many times it gives before it ends
+  (unlimited by default); a time it waits for storage doesn't count. The ledger tells an income it was paid out, and
+  the behaviour ends once it has given them all, on every peer (each peer's ledger pays it).
+- **Flags on any behaviour** (open question 1, recommended): `ModificationFlags` move from `Buff` to `Behaviour` (data
+  and core), added to the owner when a behaviour starts, removed when it ends or is withdrawn (`Behaviour.Withdraw`).
+- **An executed focus is never refunded** (the bug above): cleaning it up when the action phase ends, or disabling its
+  ability after it executed (silenced, or the exchange's own flag), refunds nothing; `Instant`, `Target` and `Research`
+  refund only what not every peer has paid, as `Build` does. Checked too: disabling it gives no action back.
+- **Shown:** the Shack's buttons disabled while it waits (as when silenced); the income on the Shack (what arrives,
+  waiting for storage); the coming output in the player's income (the resource panel counts incomes). No new event, so
+  no save version bump.
+- **Bots:** they use instants already (`RandomBot.Use`), so they exchange when they have the weapons; `BotChecks`'
+  storage invariant ("more stored than the storage holds") covers the output.
 
 ### What still works when only the data changes (rule 6)
 
 Any heal, buff or debuff from any structure's instant, with the content check for current amounts on any stat; any
 custom area on any actor of any size and rotation; any aura noticing whatever a move carries; any toggle on any actor in
 either phase, of any effects, cost and cooldown; removing any behaviour from any target, as a removal or as its end; any
-high ground's collision effects (the default search and the UEE's own) for any unit, however it gets on or off; the
-interruption for any behaviour with that trigger, applied by any ability's focus. Named shortcut:
-`RemoveBehaviour.BehaviourOwner` and `Behaviour.OwnerAllowed` aren't implemented, and a content check refuses them.
+high ground's collision effects (the default search and the UEE's own) for any unit, however it gets on or off; any
+exchange of any resources at any rate on any actor (the input as the ability's cost, the output as its income), any
+income given any number of times, waiting for storage or not; any flag on any behaviour; no cost of any ability type
+refunded once paid. Named shortcut: `RemoveBehaviour.BehaviourOwner` and `Behaviour.OwnerAllowed` aren't implemented,
+and a content check refuses them.
 
 ### Considered and not chosen
 
@@ -217,7 +282,13 @@ interruption for any behaviour with that trigger, applied by any ability's focus
 - **The high ground bonus in the attack and vision rules** (+1 when on high ground): it would hard-code the default and
   ignore the collision effects the data gives each high ground (the Watchtower's differ).
 - **Four lists of areas, one per rotation:** the same area written four times, free to disagree.
-- **Interrupting a repair when its Slave is damaged** (the proposal): the user, damage doesn't interrupt.
+- **The exchange as an income paying its input as its cost** (as the producers pay Celestium): the input would be taken
+  at the next planning phase's start, not reserved when queued.
+- **The exchange's focus waiting in the Shack's queue** (as a long research holds its structure's action): its output
+  would come when a planning phase ends, a turn late, and only the player's peer requeues a focus, so paying out there
+  would need a new event.
+- **Validators instead of the flag** (an exchange refused while another's income is on the Shack): its buttons wouldn't
+  show it, and each exchange would name the others' incomes (data that must agree).
 
 ## Steps (one PR each)
 
@@ -230,16 +301,16 @@ interruption for any behaviour with that trigger, applied by any ability's focus
    - Bots: the instant accepted in the report; the Obelisk built in the bot games (its signals).
    - Smoke save `celestium-discharge.save`; the icons; looked at in the game.
 2. **The Barricade's shield and caltrops** (core, data, visual data, smoke save). Design 2; decisions 2, 6, 7.
-   - First: the data's areas drawn around a placed Barricade in each rotation with its sprites, shown to the user
-     (decision 2).
-   - Core tests: custom areas in each rotation for several sizes. Scenarios (I from I20): a unit next to the shield
-     gains +2 ranged armour and loses it when it leaves, also when carried there (a body, a hitched unit); a unit next
-     to the spikes hurt by 5 at each action phase's start (an area: a possessed pair hurt once each); a turned
-     Barricade's sides turned with it; units on high ground never; a continued save.
+   - Core tests: custom areas in each rotation for several sizes. Scenarios (I from I20): a unit around the shield end
+     gains +2 ranged armour and loses it when it leaves, also when carried there (a body, a hitched unit); a unit around
+     the spikes end hurt by 5 at each action phase's start (an area: a possessed pair hurt once each); the tiles of each
+     area as drawn (decision 2) and no other; a turned Barricade's sides turned with it; units on high ground never; a
+     continued save.
    - Gameplay test blueprint: a rotatable 2×1 structure with an aura at one end and spikes at the other.
    - The Barricade among the Revelators' starting entities (decision 7). `BotChecks`: an aura's buff on exactly the
      units in its area it accepts, if it stays cheap.
-   - Smoke save `barricade.save`; the icons.
+   - Smoke save `barricade.save`; the icons; looked at in the game in each rotation (the areas with the sprites, a
+     picture in the PR).
 3. **Toggle, RemoveBehaviour and Decompose** (core, events, bots, engine, data, visual data, smoke save). Design 3;
    decisions 3, 6.
    - Scenarios (H): switched on in the planning phase, hurt by 15 at each action phase's start from that turn; switched
@@ -257,30 +328,48 @@ interruption for any behaviour with that trigger, applied by any ability's focus
      on it, by its level; an enemy's unit on it too; two high grounds, one buff; a continued save.
    - The Outpost among the Revelators' starting entities (decision 7); `BotChecks`' invariant; looked at in the game
      (the buff, the farther reach).
-5. **An interrupted repair** (core, runner). Design 5; decision 5.
-   - Scenarios (I): a Slave silenced, possessed or killed during the action phase takes back its pending repair (no
-     health at the next planning phase's start); a damaged Slave still repairs; a repair cancelled in the planning phase
-     after it landed stops the next ones; two Slaves repairing, one interrupted.
+5. **The weapon exchange** (core, data, visual data, smoke save). Design 5; decisions 6, 8; the open questions
+   answered first.
+   - Scenarios (D from D9): queued, the input leaves the stockpile at once and comes back when cancelled in that
+     planning phase; the output given at the next planning phase's start, once; the Shack's planning abilities disabled
+     from the planning phase's end until it arrives; the storage short: it waits and arrives when there is room, the
+     producers' rule deciding who waits; the Shack destroyed while it waits: nothing arrives; silenced: it arrives; a
+     cost of consumable resources only not refunded when the turn ends (an instant, a target, a research); a continued
+     save. Core tests: an income given a limited number of times; flags on a behaviour that isn't a buff.
+   - Gameplay test blueprint: a structure whose planning-phase instant exchanges one resource for a stored one, given
+     once, waiting for storage, its planning abilities disabled while it waits.
+   - A Shack among the Revelators' starting entities (proposed, as decision 7), with their 4 starting melee weapons to
+     exchange; the exchanges in the bots' report.
+   - Smoke save `weapon-exchange.save`; the icons; looked at in the game (the disabled buttons, the income on the
+     Shack, the resource panel).
 6. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change (steps 1
    to 5) read against rule 6. Above all: custom areas for any actor, size and rotation; the toggle for any effects,
    phase and owner; `RemoveBehaviour`'s fields; the high ground's collision effects for any search and any way on or
-   off; the interruption for any ability's focus, no content named; the content checks; nothing naming the Barricade's,
-   the Obelisk's or the Slave's content. Recorded here.
+   off; the limited income and the flags for any behaviour and resources; refunds for every ability type; the content
+   checks; nothing naming the Barricade's, the Obelisk's or the Shack's content. Recorded here.
 7. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (custom areas turning,
-   toggles, removing behaviours, the high ground's collision effects, interruptions, the decided rules, adjacency with
-   corners among them), testing.md (the blueprint's new concepts) and architecture.md if a process changed; delete
-   this plan and its references; trim the context files.
+   toggles, removing behaviours, the high ground's collision effects, limited incomes, flags on any behaviour, refunds,
+   the decided rules, adjacency with corners among them), testing.md (the blueprint's new concepts) and architecture.md
+   if a process changed; delete this plan and its references; trim the context files.
 
 Each step is verified on its own (`/verify` with the bot report read, the smoke test, `/look-at-the-game` for what it
 draws) and lists in its PR the manual verification steps and the scenarios covering them.
 
+## Bugs found along the way
+
+- **The Slave's Repair can't be interrupted** (decision 5: a `fix/` PR of its own, not a plan step). Repair is a
+  looping planned action (the Slave sits out the action phase; its focus is queued again right after it executes,
+  until the structure is whole or the player cancels it in a planning phase); its buff on the structure gives +1
+  health at the next planning phase's start and is removed when its origin is interrupted (`OriginIsInterrupted`,
+  `removeOnConditionsMet`). The core never raises that event (`TriggerHandler`), so a Slave silenced, possessed or
+  killed during the action phase still gives its +1 (silencing it does stop the repairs after). The fix raises it when
+  the repair's Slave stops working on it while the buff lasts (silenced, possessed, destroyed), not when it is damaged;
+  I scenarios for each, and two Slaves with one stopped. The UEE's Engineer uses the same event.
+- **A cost made only of consumable resources is refunded after it was paid** ("Where things stand", the weapon
+  exchange): fixed in step 5 (design 5), the exchange being the first real content it reaches.
+
 ## Later (not in this plan)
 
-- **The weapon exchange** (Trello, "Content: exchange one resource to another"), skipped for now (the user,
-  2026-12-24): weapons exchanged for others over a turn, at rates such as 3 melee → 1 ranged, 2 ranged → 1 special, 1
-  special → 2 melee. When it comes: a gain isn't held to storage (`ResourceLedger.RequestGain` adds whatever it is
-  given), while production waits for free storage and the bots check that no player stores more than its storage holds
-  (`BotChecks`); three planning-phase instants at the Depot would be data only, but for the storage check.
 - The UEE's high grounds' own effects (Watchtower, Bastion) and any toggles of theirs, with the UEE's content (the next
   milestone).
 - The Revelators' empty descriptions (the faction, the Citadel, Leader, Pyre, Big Bad Bull, Mummy, Roach, Parasite):
