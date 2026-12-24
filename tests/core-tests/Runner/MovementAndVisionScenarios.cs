@@ -15,6 +15,7 @@ using Unit = LowAgeCore.Unit;
 using Doodad = LowAgeCore.Doodad;
 using Tether = LowAgeCore.Tether;
 using Passage = MultipurposePathfinding.Passage;
+using EntityModificationFlag = LowAgeData.EntityModificationFlag;
 
 /// <summary>
 /// Scenario section F (testing.md, "Scenario sections and names") (movement, map, vision and high ground), on the gameplay test
@@ -812,6 +813,73 @@ public class MovementAndVisionScenarios
         hauler.Passage.Should().Be(Passage.Units);
         Positions(peerA.Game.Movement.GetReach(hauler)).Should().OnlyContain(position => position.X < 2);
     }
+
+    /// <summary>Faction A's leech on the left, faction B's units on the right.</summary>
+    private const string LeechMap = """
+        ...........
+        ...00.11...
+        ...00.11...
+        ...........
+        ...........
+        """;
+
+    [Fact]
+    public void F21_ALeech_ShouldLeapOntoTheClosestTileOfTheUnitItSeizes_ItsAttackUsed_TheSameOnEveryPeer()
+    {
+        var session = Scenario([Leech], [Tusker]).WithMap(LeechMap).Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var tusker = Play.EntityOf<Unit>(peerA, B, Tusker);
+        var beside = tusker.PrimaryPosition + new Vector2Int(-1, 1);
+
+        Play.UntilInAction(session, leech);
+        Move(session, leech, beside).IsValid.Should().BeTrue();
+        var movement = leech.Movement.CurrentAmount;
+        Touch(session, leech, tusker);
+
+        foreach (var peer in session.Peers)
+        {
+            var seizing = Play.EntityOf<Unit>(peer, A, Leech);
+            var seized = Play.EntityOf<Unit>(peer, B, Tusker);
+            seizing.PrimaryPosition.Should().Be(beside + Vector2Int.Right, "the tusker's tile closest to it");
+            seized.PrimaryPosition.Should().Be(tusker.PrimaryPosition, "the seized unit stays where it was");
+            seized.Behaviours.OfType<Tether>().Single().Source.Should().Be(seizing);
+            seized.HasModificationFlag(EntityModificationFlag.BlocksEveryone).Should().BeTrue();
+            seizing.HasModificationFlag(EntityModificationFlag.BlocksEveryone).Should().BeTrue();
+            peer.Game.Map!.Grid.GetTile(seizing.PrimaryPosition, false)!.GetOccupants().Should()
+                .BeEquivalentTo(new[] { seizing, seized }, "the two stand on the same tile");
+            peer.Game.Movement.BodyOf(seizing).Members.Should().BeEquivalentTo(new[] { seizing, seized });
+            OccupationFindings(peer).Should().BeEmpty("the members of a body stand on one another's tiles");
+        }
+
+        leech.Movement.CurrentAmount.Should().Be(movement, "the leap spends nothing");
+        peerA.LocalPlayer.RequestAttack(leech, tusker, AttackType.Melee).IsValid.Should()
+            .BeFalse("its attack was used");
+    }
+
+    /// <summary>
+    /// The leech moves beside the unit in its action and touches it in melee (its attack accepted), within the turn
+    /// and the next ones.
+    /// </summary>
+    private static void Seize(Session session, Unit leech, Unit prey, Vector2Int beside)
+    {
+        Play.UntilInAction(session, leech);
+        if (leech.PrimaryPosition.Equals(beside) is false)
+            Move(session, leech, beside).IsValid.Should().BeTrue($"the leech can get to {beside}");
+        Touch(session, leech, prey);
+    }
+
+    /// <summary>The leech touches the unit in melee, its attack accepted.</summary>
+    private static void Touch(Session session, Unit leech, Unit prey)
+    {
+        session.Peer(leech.Player).LocalPlayer.RequestAttack(leech, prey, AttackType.Melee).Message.Should()
+            .BeNullOrEmpty();
+        session.Run();
+    }
+
+    private static IEnumerable<LowAgeRunner.BotFinding> OccupationFindings(Peer peer)
+        => LowAgeRunner.BotChecks.Check(peer.Game).Where(finding => finding.Kind.StartsWith("Occupation")
+                                                                    || finding.Kind.StartsWith("Position"));
 
     private static void GainResearch(Session session, Player player, ResearchId research)
     {

@@ -214,8 +214,14 @@ public sealed class BotChecks(Game game)
                 var key = (tile.Position, tile.IsHighGroundTile);
                 var height = tile.IsHighGroundTile ? " (high ground)" : "";
                 if (unitsByTile.TryGetValue(key, out var other))
+                {
+                    // The members of one body stand on the same tiles (see EntityBody)
+                    if (EntityBody.Of(unit, game.Entities.All).Members.Contains(other))
+                        continue;
+
                     yield return new BotFinding("Occupation: two units on one tile", Describe(unit),
                         $"{unit.InstanceId}/{other.InstanceId}", $"it shares {tile.Position}{height} with {Describe(other)}");
+                }
                 else
                     unitsByTile[key] = unit;
             }
