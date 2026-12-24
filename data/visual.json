@@ -1519,7 +1519,7 @@
       "id": "ability-mummy-spawn-roach",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_spawn_roach.png"
       },
       "preview": [
         {
@@ -1532,14 +1532,14 @@
       "id": "ability-mummy-leap-of-hunger",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_leap_of_hunger.png"
       }
     },
     {
       "id": "ability-mummy-spawn-roach-modified",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_spawn_roach.png"
       },
       "preview": [
         {
@@ -1552,14 +1552,14 @@
       "id": "ability-roach-degrading-carapace",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_degrading_carapace.png"
       }
     },
     {
       "id": "ability-roach-corrosive-spit",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_corrosive_spit.png"
       }
     },
     {
@@ -2378,14 +2378,14 @@
       "id": "behaviour-roach-degrading-carapace-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_degrading_carapace.png"
       }
     },
     {
       "id": "behaviour-roach-degrading-carapace-periodic-damage-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_degrading_carapace.png"
       }
     },
     {

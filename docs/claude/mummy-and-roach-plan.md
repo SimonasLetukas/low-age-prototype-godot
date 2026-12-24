@@ -379,7 +379,8 @@ Considered and not chosen:
    among the Revelators' starting units) and the spawn's preview (`EntityArea` of the Roach); the icons cut from the
    concept art (Spawn Roach: the trilobite, icons 2 row 9 column 8; Leap of Hunger: the arching arrow, icons 6 row 10
    column 4; Degrading Carapace: the shell, icons 2 row 7 column 7; Corrosive Spit: the cracked drop, icons 2 row 5
-   column 2) wait for the user's look. `RealContentTests` takes created units. The bot games with the Mummy found three
+   column 2) were shown to the user and added (the buffs reuse the carapace's, the modified spawn the spawn's; seen on
+   the Mummy's and the Roach's panels). `RealContentTests` takes created units. The bot games with the Mummy found three
    things, all fixed: a contract finding where the Mummy died at the start of its planned action (the spawn rightly
    never ran; the contract now skips executions whose effects never came to run), one where the Roach was created onto
    Pyre's flame and died there (decision 3; the contract records what appeared right after the execution, a created
