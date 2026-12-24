@@ -13,5 +13,17 @@ namespace LowAgeVisualData;
 /// (<see cref="AbilityVisual.Preview"/>), the first layer's top-most tile on the entity's primary tile.
 /// </param>
 /// <param name="Link">For a tether: the line drawn between its entity and its source while it lasts.</param>
+/// <param name="EntityLook">
+/// The look its entity takes while the behaviour lasts, seen from its front side, in place of its own (drawn, hovered,
+/// selected and sorted as the entity's own); its own comes back when the behaviour ends. With several such behaviours,
+/// the latest one's shows.
+/// </param>
+/// <param name="EntityBackSide">
+/// <see cref="EntityLook"/> rotated to its back side (as <see cref="EntityVisual.BackSide"/>), the front one when not
+/// given.
+/// </param>
+/// <param name="Clinging">For a tether whose entities stand on the same tiles: where the one that came sits on the other.
+/// </param>
 public sealed record BehaviourVisual(BehaviourId Id, Look Look, IList<int>? HighGroundHeights = null,
-    Mark? Mark = null, IList<PreviewArea>? Preview = null, Link? Link = null);
+    Mark? Mark = null, IList<PreviewArea>? Preview = null, Link? Link = null, Look? EntityLook = null,
+    Look? EntityBackSide = null, Clinging? Clinging = null);

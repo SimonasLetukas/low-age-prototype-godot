@@ -17,6 +17,16 @@ namespace LowAgeData
         public static EntityModificationFlag CannotAttack => new(EntityModificationFlags.CannotAttack);
         public static EntityModificationFlag MovementDisabled => new(EntityModificationFlags.MovementDisabled);
         public static EntityModificationFlag CanAttackAnyTeam => new(EntityModificationFlags.CanAttackAnyTeam);
+        /// <summary>
+        /// No unit passes through the unit, its allies included (a unit passing units still does); nobody stops on it
+        /// either way. Wins over <see cref="BlocksNobody"/>.
+        /// </summary>
+        public static EntityModificationFlag BlocksEveryone => new(EntityModificationFlags.BlocksEveryone);
+        /// <summary>
+        /// Every unit passes through the unit, its enemies included; nobody stops on it either way.
+        /// <see cref="BlocksEveryone"/> wins over it.
+        /// </summary>
+        public static EntityModificationFlag BlocksNobody => new(EntityModificationFlags.BlocksNobody);
         public static EntityModificationFlag ProvidesVisionToOriginPlayer => new(EntityModificationFlags.ProvidesVisionToOriginPlayer);
         public static EntityModificationFlag OnlyVisibleToAllies => new(EntityModificationFlags.OnlyVisibleToAllies);
         public static EntityModificationFlag OnlyVisibleInFogOfWar => new(EntityModificationFlags.OnlyVisibleInFogOfWar);
@@ -44,7 +54,9 @@ namespace LowAgeData
             ProvidesVisionToOriginPlayer,
             OnlyVisibleToAllies,
             OnlyVisibleInFogOfWar,
-            FullyDisabled
+            FullyDisabled,
+            BlocksEveryone,
+            BlocksNobody
         }
 
         private class ModificationFlagJsonConverter : JsonConverter

@@ -64,14 +64,13 @@ public class Force : Effect, IClassFromBlueprint<Data.Force>
             var tiles = path.Points.Select(Context.Tiles.GetTile).OfType<Tile>().ToList();
             dryRun.Move(entity, tiles[^1]);
             Enter(entity, tiles.Skip(1), dryRun, damagedByDoodad);
-            if (plan.Dragged is { } dragged && path.FollowerPoints.Count == path.Points.Count)
+            foreach (var (carried, carriedTiles) in plan.Carried)
             {
-                var draggedTiles = path.FollowerPoints.Select(Context.Tiles.GetTile).OfType<Tile>().ToList();
-                if (draggedTiles[^1].Equals(draggedTiles[0]) is false)
-                {
-                    dryRun.Move(dragged, draggedTiles[^1]);
-                    Enter(dragged, draggedTiles.Skip(1), dryRun, damagedByDoodad);
-                }
+                if (carriedTiles.Count < 2 || carriedTiles[^1].Equals(carriedTiles[0]))
+                    continue;
+
+                dryRun.Move(carried, carriedTiles[^1]);
+                Enter(carried, carriedTiles.Skip(1), dryRun, damagedByDoodad);
             }
         }
 

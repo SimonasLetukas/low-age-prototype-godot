@@ -145,8 +145,8 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 
         foreach (var trigger in Blueprint.Triggers)
         {
-            var triggerHandler = TriggerHandler.Setup(trigger, ValidationHandler.Validate(trigger.Validators, 
-                effects.Resources, effects.Research, effects.Content));
+            var triggerHandler = TriggerHandler.Setup(trigger, ValidationHandler.Validate(trigger.Validators,
+                effects.Resources, effects.Research, effects.Content).WithInitiator(Owner));
             triggerHandler.Listen(notifications, Owner);
             triggerHandler
                 .With(Owner.Player)

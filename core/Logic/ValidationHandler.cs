@@ -22,6 +22,7 @@ public class ValidationHandler
     private Player? _playerSource;
     private IList<ITarget>? _targetSource = null;
     private IEffectHistory? _effectHistorySource;
+    private Entity? _initiator;
     private Func<ResultValidator, IList<ITarget>?>? _resultSearch;
 
     private ValidationHandler(IList<Validator> validators, IResourceService resources, IResearchService research,
@@ -42,6 +43,16 @@ public class ValidationHandler
     public ValidationHandler With(IEnumerable<ITarget> targetSource)
     {
         _targetSource = targetSource.ToList();
+        return this;
+    }
+
+    /// <summary>
+    /// The initiator of what is validated (an effect's, or a behaviour's owner for its triggers): a behaviour condition
+    /// on <see cref="Location.Self"/> looks at its behaviours.
+    /// </summary>
+    public ValidationHandler WithInitiator(Entity? initiator)
+    {
+        _initiator = initiator;
         return this;
     }
 
@@ -126,7 +137,7 @@ public class ValidationHandler
 
     private ValidationResult Handle(BehaviourCondition behaviourCondition, IList<ITarget>? targetSource)
     {
-        targetSource ??= _targetSource;
+        targetSource = OwnersOf(behaviourCondition) ?? targetSource ?? _targetSource;
         if (targetSource is null || targetSource.Count == 0)
             return ValidationResult.Invalid("Behaviour condition failed: no found targets.");
 
@@ -150,6 +161,26 @@ public class ValidationHandler
                 : ValidationResult.Invalid($"Found {data.DisplayName} which cannot exist.");
         
         return ValidationResult.Invalid("Behaviour condition failed.");
+    }
+
+    /// <summary>
+    /// The entity whose behaviours the condition looks at when it names one (<see cref="BehaviourCondition.BehaviourOwner"/>):
+    /// the initiator, or the chain's source or origin; none when it names none (the targets are looked at).
+    /// </summary>
+    private IList<ITarget>? OwnersOf(BehaviourCondition behaviourCondition)
+    {
+        var owner = behaviourCondition.BehaviourOwner;
+        if (owner is null)
+            return null;
+
+        Entity? entity = owner switch
+        {
+            _ when owner.Equals(Location.Self) => _initiator,
+            _ when owner.Equals(Location.Source) => _effectHistorySource?.SourceEntityOrNull,
+            _ when owner.Equals(Location.Origin) => _effectHistorySource?.OriginEntityOrNull,
+            _ => null
+        };
+        return entity is null ? [] : [entity];
     }
     
     private ValidationResult Handle(ResearchCondition researchCondition)

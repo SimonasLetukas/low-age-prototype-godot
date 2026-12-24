@@ -51,6 +51,12 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
 
     public void ReplaceAbility(Actor actor, Ability replaced, Data.Ability by) => actor.ReplaceAbility(replaced, by);
 
+    public ValidationResult CanTether(Data.Tether tether, Entity owner, Entity source)
+        => movement().CanTether(tether, owner, source);
+
+    public void JoinTether(Data.Tether tether, Entity owner, Entity source)
+        => movement().JoinTether(tether, owner, source);
+
     public void Reserve(Reservation reservation) => map().Reserve(reservation, view());
 
     public void Release(Reservation reservation) => map().Release(reservation, view());
@@ -64,7 +70,7 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
     public PushPlan? PlanPush(Entity entity, Vector2Int direction, int length,
         IReadOnlyCollection<MultipurposePathfinding.MovedEntity> moved)
         => movement().PlanPush(entity, direction, length, moved) is { } path
-            ? new PushPlan(path, entity is Unit unit ? movement().DraggedBy(unit) : null)
+            ? new PushPlan(path, movement().Carried(entity, path))
             : null;
 
     public IList<Search> CollisionsOnEntering(Entity entity, IReadOnlyCollection<Tile> tiles)

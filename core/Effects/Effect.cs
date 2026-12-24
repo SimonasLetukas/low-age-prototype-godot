@@ -45,6 +45,7 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
         var result = ValidationHandler
             .Validate(Blueprint.Validators, Context.Resources, Context.Research, Context.Content)
             .With(foundTargets)
+            .WithInitiator(InitiatorEntity)
             .With(History, validator => History.SearchResult(validator, foundTargets))
             .Handle();
         if (result.IsValid)

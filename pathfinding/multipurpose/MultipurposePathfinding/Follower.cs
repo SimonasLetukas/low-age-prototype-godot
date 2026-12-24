@@ -99,7 +99,7 @@ public sealed record Follower(Guid Id, Guid SourceId, Point Point, PathfindingSi
     /// How far apart two footprints are (their corners and sizes), counting a diagonal step as one: 0 when they
     /// overlap, 1 when they touch.
     /// </summary>
-    internal static int FootprintDistance(Vector2Int position, PathfindingSize size, Vector2Int otherPosition,
+    public static int FootprintDistance(Vector2Int position, PathfindingSize size, Vector2Int otherPosition,
         PathfindingSize otherSize)
     {
         var gapX = Gap(position.X, size.Value, otherPosition.X, otherSize.Value);
