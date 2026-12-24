@@ -248,14 +248,14 @@ public static class GameplayTestBlueprint
         // brute at once in the action phase; once its player has the research, it hatches farther (like Leap of Hunger)
         TestBlueprints.Unit(Spawner.ToString(), health: 12, movement: 2, size: 2, initiative: 3, vision: 5,
             meleeAttack: 1, abilities: [Hatch, HatchNow, Fling], faction: FactionId.Revelators),
-        // Its melee touch (no damage) seizes an enemy unit: it leaps onto the unit and the two stand on its tiles as one
-        // body, blocking everyone (like Parasite's Paralysing Grasp); never three on one tile: a seized unit or a seizing
-        // leech isn't seized, and a seized leech seizes nobody
+        // Its melee touch (1 damage, as an attack never deals less) seizes an enemy unit: it leaps onto the unit and the
+        // two stand on its tiles as one body, blocking everyone (like Parasite's Paralysing Grasp); never three on one
+        // tile: a seized unit or a seizing leech isn't seized, and a seized leech seizes nobody
         new Data.Unit(Leech, "Leech", "",
         [
             new CombatStat(6, true, StatType.Health), new CombatStat(4, true, StatType.Movement),
             new CombatStat(7, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
-            new AttackStat("Touch", 0, AttackType.Melee, 1, 1)
+            new AttackStat("Touch", 1, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [], [InProduction, Latch]),
         // Faction B's 2×2 unit, to be seized; it can fade, letting every unit through
         new Data.Unit(Tusker, "Tusker", "",

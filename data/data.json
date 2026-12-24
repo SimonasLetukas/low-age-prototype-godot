@@ -1153,7 +1153,7 @@
             "maximumDistance": 1,
             "bonusTo": null,
             "bonusAmount": 0,
-            "maxAmount": 0,
+            "maxAmount": 1,
             "hasCurrent": false,
             "allowsOverflow": false
           }

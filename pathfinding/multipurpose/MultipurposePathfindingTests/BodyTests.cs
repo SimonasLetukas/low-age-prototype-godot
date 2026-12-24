@@ -6,14 +6,14 @@ using MultipurposePathfinding;
 namespace MultipurposePathfindingTests;
 
 /// <summary>
-/// A <see cref="Body"/>: P (1x1, the first team), whose queries are made, and H (the second team, its enemy), standing on
-/// the same tiles; neither lets the other pass on its own. Each test draws its scenario:
+/// A <see cref="Body"/>, searched and pushed: P (1x1, the first team), whose queries are made, and H (the second team, its
+/// enemy), standing on the same tiles; neither lets the other pass on its own. Each test draws its scenario:
 /// <code>
 ///   _ empty tile        ~ marsh (costs 2)     x a structure           r a reservation (everyone passes, nobody stops)
 ///   P the queried member   H the other member, drawn on each tile it covers (P drawn where it stands on H)
 ///   a an ally of P (an enemy of H)            e an enemy of P (an ally of H)
 ///   h a hauler P stands on (P's enemy)        F the hauler's follower (its cart: its ally, occupying space, leash 1)
-///   * where P goes      1, 2, … P's path, step by step
+///   * where P goes      1, 2, … P's path, step by step       &gt; (in the text) a push to the right
 /// </code>
 /// </summary>
 public class BodyTests
@@ -150,6 +150,70 @@ public class BodyTests
         Contains(available, At(4, 4)).Should().BeTrue();
     }
 
+    //   0123456
+    // 4 _Fh____    the cart F still on the hauler's tile (it moves off when the body does): with it ignored, P can stand
+    //              there with the hauler
+    [Fact]
+    public void Body_ShouldStandWhereAMembersFollowerStands_WhenTheFollowerIsIgnored()
+    {
+        var (body, follower, _) = PonHaulerWithCart(At(2, 4), At(2, 4));
+        var point = LowGroundPoint(At(2, 4));
+
+        _pathfinding.CanStandOn(point, LowHighGroundConnector.Default, Queried, 1, body).Should()
+            .BeFalse("nobody stops on the cart");
+        _pathfinding.CanStandOn(point, LowHighGroundConnector.Default, Queried, 1, body, [follower.Id]).Should()
+            .BeTrue();
+    }
+
+    //   012345
+    // 4 __HH__
+    // 5 __HP__    > whichever member is pushed, both go a tile right
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Push_ShouldMoveTheWholeBody_WhicheverMemberIsPushed(bool pushingP)
+    {
+        var p = Unit(At(3, 5), Queried);
+        var h = Unit(At(2, 4), Other, 2);
+        var asP = new BodyMember(p, At(1, 1), 1, Queried, LowHighGroundConnector.Default, Passage.None);
+        var asH = new BodyMember(h, At(-1, -1), 2, Other, LowHighGroundConnector.Default, Passage.None);
+
+        var push = pushingP
+            ? Push(p, At(3, 5), Queried, 1, new Body(p, [asH]))
+            : Push(h, At(2, 4), Other, 2, new Body(h, [asP]));
+        var other = _pathfinding.GetBodyMemberPoints(push.Points.ToList(), pushingP ? asH : asP);
+
+        push.Stopped.Should().BeFalse();
+        Positions(pushingP ? push.Points : other).Should().Equal(At(3, 5), At(4, 5));
+        Positions(pushingP ? other : push.Points).Should().Equal(At(2, 4), At(3, 4));
+    }
+
+    //   012345
+    // 4 __HHa_
+    // 5 __HP__    > P alone could take the step; H's tile would be on the ally
+    [Fact]
+    public void Push_ShouldStopTheBody_WhereAMemberCanNotStand()
+    {
+        var (body, _) = PAndH(At(3, 5), At(2, 4), 2, out var p);
+        Unit(At(4, 4), Queried);
+
+        Push(p, At(3, 5), Queried, 1).Stopped.Should().BeFalse();
+        Push(p, At(3, 5), Queried, 1, body).Stopped.Should().BeTrue();
+    }
+
+    //   012345
+    // 4 _FP*__    > P (the hauler's enemy) stands on the hauler its cart F follows: the cart follows the hauler
+    [Fact]
+    public void Push_ShouldDragTheFollowerOfAMemberOfTheBody()
+    {
+        var (body, follower, p) = PonHaulerWithCart(At(2, 4), At(1, 4));
+
+        var push = Push(p, At(2, 4), Queried, 1, body, follower);
+
+        Positions(push.Points).Should().Equal(At(2, 4), At(3, 4));
+        Positions(push.FollowerPoints).Should().Equal(At(1, 4), At(2, 4));
+    }
+
     #region Helpers
 
     private static Vector2Int At(int x, int y) => new(x, y);
@@ -232,6 +296,14 @@ public class BodyTests
         Available(from, body, follower: follower);
         return _pathfinding.FindPath(LowGroundPoint(to), LowHighGroundConnector.Default, Queried, 1, follower,
             body: body).ToList();
+    }
+
+    private PushPath Push(Guid pushed, Vector2Int from, Team team, int size, Body? body = null,
+        Follower? follower = null)
+    {
+        var point = _pathfinding.GetPointAt(from, false, size, LowHighGroundConnector.Default, team)!;
+        return _pathfinding.GetPushPath(point, Vector2Int.Right, 1, LowHighGroundConnector.Default, team, size, pushed,
+            follower, body: body);
     }
 
     private Point LowGroundPoint(Vector2Int at) => _pathfinding.GetPointAt(at, false, 1)!;

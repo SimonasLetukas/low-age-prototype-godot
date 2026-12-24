@@ -401,7 +401,7 @@ namespace LowAgeData.Collections
                         new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1),
                         new AttackStat(
                             displayName: "Shrivelling Touch",
-                            maxAmount: 0,
+                            maxAmount: 1,
                             attackType: AttackType.Melee,
                             minimumDistance: 1,
                             maximumDistance: 1)

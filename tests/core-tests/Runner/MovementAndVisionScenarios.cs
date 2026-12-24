@@ -1161,6 +1161,42 @@ public class MovementAndVisionScenarios
     }
 
     [Fact]
+    public void F28_AHaulerSharingItsTileWithItsCart_ShouldBeSeized_TheCartMovingOffOnceThePairMoves()
+    {
+        var session = Scenario([Hauler], [Leech]).WithMap(HaulerLeechMap).Start();
+        var peerB = session.Peer(B);
+        var hauler = Play.EntityOf<Unit>(peerB, A, Hauler);
+        var leech = Play.EntityOf<Unit>(peerB, B, Leech);
+        CartOf(peerB, A).PrimaryPosition.Should().Be(hauler.PrimaryPosition, "the cart is born on the hauler's tile");
+
+        SeizeBeside(session, leech, hauler);
+
+        foreach (var peer in session.Peers)
+        {
+            var seized = Play.EntityOf<Unit>(peer, A, Hauler);
+            peer.Game.Entities.GetById(leech.InstanceId)!.PrimaryPosition.Should().Be(seized.PrimaryPosition,
+                "the leech lands on the hauler's tile, its cart still there too");
+            peer.Game.Movement.BodyOf(seized).Members.Should().HaveCount(2);
+            OccupationFindings(peer).Should().BeEmpty();
+        }
+
+        Play.EndTurnOf(session, leech);
+        Play.UntilInAction(session, leech);
+        var to = peerB.Game.Movement.GetMoveTargets(leech)
+            .First(point => point.Position.Equals(leech.PrimaryPosition) is false).Position;
+        Move(session, leech, to).IsValid.Should().BeTrue();
+
+        foreach (var peer in session.Peers)
+        {
+            var seized = Play.EntityOf<Unit>(peer, A, Hauler);
+            seized.PrimaryPosition.Should().Be(to);
+            MultipurposePathfinding.Follower.FootprintDistance(CartOf(peer, A).PrimaryPosition, 1,
+                seized.PrimaryPosition, 1).Should().Be(1, "the cart moved off the pair, within its leash");
+            OccupationFindings(peer).Should().BeEmpty();
+        }
+    }
+
+    [Fact]
     public void F28_APairDraggingACart_ShouldBePushedTogether_TheCartFollowingTheHauler()
     {
         var session = Scenario([Hauler, Ram], [Leech]).WithMap(PushMap).Start();
@@ -1235,8 +1271,7 @@ public class MovementAndVisionScenarios
     }
 
     /// <summary>
-    /// The hauler moves a tile right in its action, its cart staying on the tile it was born on (a leech can't stand on
-    /// a hauler sharing its tile with its cart).
+    /// The hauler moves a tile right in its action, its cart staying on the tile it was born on (a tile behind it).
     /// </summary>
     private static void HaulerMovesOffItsCart(Session session, Unit hauler)
     {

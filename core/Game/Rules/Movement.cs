@@ -318,7 +318,8 @@ public sealed class Movement
     /// (<see cref="Tether.Joining"/>), if they stand farther apart than its leash: within it, onto the position closest to
     /// where it stands (by its corner; on a tie, the lowest x, then y) where it can stand; on a leash
     /// holding them in one body, a position where one's footprint holds the other's, on the level of the other's tile
-    /// there. None when they stand within it already; a refusal when it can't come anywhere.
+    /// there, what that body drags aside (it moves off when the body moves, as a cargo born on its hauler's tile does).
+    /// None when they stand within it already; a refusal when it can't come anywhere.
     /// </summary>
     public (Tile? To, ValidationResult Result) Joining(Data.Tether blueprint, Entity owner, Entity source)
     {
@@ -364,12 +365,14 @@ public sealed class Movement
             return pathfinding.GetPointById(point.Id, connector, team, size).IsImpassable is false
                    && pathfinding.CanStandOn(point, connector, team, size, joining.InstanceId);
 
-        var others = BodyOf(other).Members
+        var body = BodyOf(other);
+        var others = body.Members
             .Select(member => EntityBody.MemberOf(member, joining)
                 with { Offset = member.PrimaryPosition - point.Position })
             .ToList();
-        return pathfinding.CanStandOn(point, connector, team, size, 
-            new MultipurposePathfinding.Body(joining.InstanceId, others));
+        return pathfinding.CanStandOn(point, connector, team, size,
+            new MultipurposePathfinding.Body(joining.InstanceId, others),
+            body.Dragged is { } dragged ? [dragged.Owner.InstanceId] : null);
     }
 
     private static int SquaredDistance(Vector2Int a, Vector2Int b)

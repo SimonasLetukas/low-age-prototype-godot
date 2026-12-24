@@ -261,10 +261,10 @@ everyone otherwise). They are rules state, made and released while events apply,
 to the tile and, while the cursor is on a reserved tile, hovers the reservation's hover target, both only while the
 local player sees the entity or the tile (`MapArrows`, the hovering in `ClientMap`).
 
-The pathfinding's complex scenarios (rule 8) are drawn in the user's Google Sheet (link and legend in
-`PathfindingPipelineTests`): readable by link (values through `.../export?format=csv&gid=0`, colours only in the
-browser), never edited (the drawings rely on fill colours); for a new or changed scenario, draw its grids in the test
-with the legend's symbols and give the user a CSV block in the sheet's layout to paste and colour.
+The complex scenarios of `PathfindingPipelineTests` (rule 8) are the user's, from their Google Sheet (link and legend
+in the class): no new test goes there. A new pathfinding test goes in another test class, a feature's own (e.g.
+`BodyTests`) or a fitting one (`FollowerTests`, `PassageTests`, `PushTests`), its scenario drawn in a comment next to
+the test method (decided by the user, 2026-12-24: no CSV blocks).
 
 ## AI player (`ai/LowAgeAI`)
 
