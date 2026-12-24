@@ -657,7 +657,7 @@ public static class GameplayTestBlueprint
         IList<EntityId>? factionBStartingEntities = null)
         => new LowAgeRunner.ScenarioBuilder(Content(startingEntities, factionBStartingEntities))
             .WithPlayers(CoreTestData.Revelators, CoreTestData.Uee)
-            .WithOptions(new GameOptions(UseLineOfSight: false));
+            .WithOptions(new GameOptions(UseLineOfSight: false, ResearchEnabled: true));
 
     #endregion
 }

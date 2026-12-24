@@ -40,7 +40,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             {
                 Research = Services.Research,
                 Player = Owner.Player,
-                ResearchNeeded = Blueprint.ResearchNeeded,
+                ResearchNeeded = MissingResearch(),
             },
             new AbilityValidator.CorrectTurnPhase
             {

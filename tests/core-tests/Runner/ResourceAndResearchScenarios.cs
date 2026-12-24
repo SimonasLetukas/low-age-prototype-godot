@@ -235,6 +235,40 @@ public class ResourceAndResearchScenarios
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void D8_AnAbilityNeedingResearch_ShouldBeLockedWhileResearchIsPlayed_AndAPassivesEffectsComeOnce(
+        bool researchEnabled)
+    {
+        var session = Scenario([GameplayTestBlueprint.Core, Scout])
+            .WithOptions(new GameOptions(UseLineOfSight: false, ResearchEnabled: researchEnabled))
+            .WithMap(Field).Start();
+        var peerB = session.Peer(B);
+        var scout = Play.Own(peerB, Scout);
+        var study = (Research)Play.Own(peerB, GameplayTestBlueprint.Core).GetAbility(Study)!;
+
+        scout.GetAbility(Vault)!.MissingResearch().Should().Equal(researchEnabled ? [Rope] : []);
+        Grappling(scout).Should().Be(researchEnabled ? 0 : 1,
+            "without research played, its research-gated passive gives the buff at birth");
+
+        peerB.LocalPlayer.Research(study, Rope).IsValid.Should().BeTrue();
+        for (var turn = 0; turn < 5 && peerB.Game.Research.GetResearchByPlayer(B).Count == 0; turn++)
+            Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Actor>(peer, B, Scout);
+            seen.GetAbility(Vault)!.MissingResearch().Should().BeEmpty();
+            Grappling(seen).Should().Be(1, "the research gives it once, also when the scout already had it");
+        }
+
+        return;
+
+        static int Grappling(Actor scout) => scout.Behaviours.Count(behaviour =>
+            behaviour.Blueprint.Id.Equals(GameplayTestBlueprint.Grappling));
+    }
+
     [Fact]
     public void D7_ABuildItemThatGreysOutOnceItExists_ShouldBeLocked_OnlyWhileThePlayerHasOne()
     {
