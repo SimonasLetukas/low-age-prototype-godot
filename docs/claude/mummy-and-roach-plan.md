@@ -1,8 +1,8 @@
 # Plan: the Mummy's and the Roach's abilities (`AbilityId.Mummy`, `AbilityId.Roach`): units an ability creates
 
 Status: **decided (the user, 2026-12-24: decisions 2, 3, 5, 8 and 9 as the user set them, decision 4's planned
-activations and the Mummy sitting out as the user ruled, the others as proposed); steps 1 to 3 in review, step 4
-next. Built on the open PRs, taken as merged.**
+activations and the Mummy sitting out as the user ruled, the others as proposed); steps 1 to 4 in review, the
+clean-up next. Built on the open PRs, taken as merged.**
 
 ## Goal
 
@@ -375,6 +375,25 @@ Considered and not chosen:
    completes in still happens next to the Mummy, and from the end of that action phase the Mummy's Spawn Roach (the
    same button, its cooldown kept) reaches tiles within 4, high ground included. The second client sees the same; save
    and load: the same.
+   *Done:* the data (Spawn Roach and its modified version in the planning phase, both abilities on the Mummy, the Mummy
+   among the Revelators' starting units) and the spawn's preview (`EntityArea` of the Roach); the icons cut from the
+   concept art (Spawn Roach: the trilobite, icons 2 row 9 column 8; Leap of Hunger: the arching arrow, icons 6 row 10
+   column 4; Degrading Carapace: the shell, icons 2 row 7 column 7; Corrosive Spit: the cracked drop, icons 2 row 5
+   column 2) wait for the user's look. `RealContentTests` takes created units. The bot games with the Mummy found three
+   things, all fixed: a contract finding where the Mummy died at the start of its planned action (the spawn rightly
+   never ran; the contract now skips executions whose effects never came to run), one where the Roach was created onto
+   Pyre's flame and died there (decision 3; the contract records what appeared right after the execution, a created
+   entity destroyed where it appeared being fine, and so no longer misses a Roach that moved off its tile later), and,
+   in the smoke test, an engine crash when a Roach died of its own decay: the renewed debuff whose initial damage killed
+   it was still announced as started, the view threw, and the action's end was cut short (a behaviour whose start
+   destroys its owner now ends there, `Entity.ApplyBehaviour`; I18 checks it). Found, not this plan's: bot games keep
+   the research option off even with `LOWAGE_BOT_RESEARCH=1`, so every research counts as had and the plain Spawn Roach
+   is never played by them (the scenarios and the smoke save play it). With the real starting units the Revelators are
+   in a population deficit, so a Roach's decay goes 2, then 4. Smoke save `mummy-and-roach.save`: scripted on the real
+   content with research played (seed 2): the plain spawn from turn 1, Adaptive Digestion and Humanflesh Rations
+   researched, the 4-tile spawn in turn 21, a Roach spitting at the Battery Core in turn 22. Seen in the game: the
+   twelve target tiles around the Mummy and the hovered tile's preview, a Roach in action in the turn it appeared, the
+   spawn's cooldown on its button.
 5. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (`CreateEntity` of units and
    the chain it passes on, how a build differs, `ModifyAbility`, the decided rules), architecture.md (an actor created
    during an action phase acts from the next one) and testing.md (the blueprint's decaying unit, spawner and

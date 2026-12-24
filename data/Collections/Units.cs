@@ -349,8 +349,8 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Shared.Revelators.PopulationCost,
-                        //AbilityId.Mummy.SpawnRoach,
-                        //AbilityId.Mummy.LeapOfHunger
+                        AbilityId.Mummy.SpawnRoach,
+                        AbilityId.Mummy.LeapOfHunger
                     },
                     size: 2),
 

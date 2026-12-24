@@ -103,9 +103,11 @@ public static class AbilityVisualsCollection
                     new SearchArea(EffectId.BigBadBull.UnleashTheRageSearch),
                     new SearchArea(EffectId.BigBadBull.UnleashTheRageSearch, OnlyFound: true)
                 ]),
-            new AbilityVisual(AbilityId.Mummy.SpawnRoach, Icon.Placeholder),
+            new AbilityVisual(AbilityId.Mummy.SpawnRoach, Icon.Placeholder,
+                Preview: [new EntityArea(UnitId.Roach)]),
             new AbilityVisual(AbilityId.Mummy.LeapOfHunger, Icon.Placeholder),
-            new AbilityVisual(AbilityId.Mummy.SpawnRoachModified, Icon.Placeholder),
+            new AbilityVisual(AbilityId.Mummy.SpawnRoachModified, Icon.Placeholder,
+                Preview: [new EntityArea(UnitId.Roach)]),
             new AbilityVisual(AbilityId.Roach.DegradingCarapace, Icon.Placeholder),
             new AbilityVisual(AbilityId.Roach.CorrosiveSpit, Icon.Placeholder),
             new AbilityVisual(AbilityId.Parasite.ParalysingGrasp, Icon.Placeholder),

@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using LowAgeAI;
 using LowAgeRunner;
 using LowAgeTests.Core;
@@ -207,13 +207,21 @@ public class CommandContractsTests
         var spill = (Target)archer.GetAbility(GameplayTestBlueprint.Spill)!;
         var tile = peer.Game.Map!.Grid.GetTile(archer.PrimaryPosition, false)!;
 
+        if (isMissing)
+            session.Peer(B).Game.Entities.Added += entity =>
+            {
+                if (entity.Blueprint.Id.Equals(Puddle))
+                    session.Peer(B).Game.Entities.Remove(entity);
+            };
         Give(contracts, peer, new AiCommand("target tile") { Actor = archer, Ability = spill, Tile = tile },
             () => peer.LocalPlayer.UseTarget(spill, tile, null)).Message.Should().BeNullOrEmpty();
         session.Run();
         contracts.Verify();
-        Play.EndTurnOf(session, archer);
+        var endingTheAction = () => Play.EndTurnOf(session, archer);
         if (isMissing)
-            Play.EntityOf<LowAgeCore.Doodad>(session.Peer(B), A, Puddle).Destroy(null);
+            endingTheAction.Should().Throw<PeersDivergedException>("the session sees the peers differ too");
+        else
+            endingTheAction();
         contracts.Verify();
 
         _found.Should().Equal(isMissing ? ["Command: a created entity isn't on its tile"] : []);
@@ -241,13 +249,56 @@ public class CommandContractsTests
             () => peer.LocalPlayer.UseTarget(hatch, tile, null)).Message.Should().BeNullOrEmpty();
         session.Run();
         contracts.Verify();
-        Play.EndPlanningPhase(session);
         if (isMissing)
-            Play.EntityOf<Unit>(session.Peer(B), A, Grub).Destroy(null);
+            session.Peer(B).Game.Entities.Added += entity =>
+            {
+                if (entity.Blueprint.Id.Equals(Grub))
+                    session.Peer(B).Game.Entities.Remove(entity);
+            };
+        var endingThePlanningPhase = () => Play.EndPlanningPhase(session);
+        if (isMissing)
+            endingThePlanningPhase.Should().Throw<PeersDivergedException>("the session sees the peers differ too");
+        else
+            endingThePlanningPhase();
         contracts.Verify();
 
         _found.Should().Equal(isMissing ? ["Command: a created entity isn't on its tile"] : []);
         contracts.Checked.Should().ContainKey(CommandContracts.CreatedEntities);
+    }
+
+    [Fact]
+    public void ACreationWhoseUserDiesAtItsPlannedActionsStart_ShouldBeNoFinding()
+    {
+        var session = Scenario([Spawner], [Archer]).WithMap("""
+            00.1..
+            00....
+            ......
+            """).Start();
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var peer = session.Peer(A);
+        var peerB = session.Peer(B);
+        var spawner = (Unit)Play.Own(peer, Spawner);
+        var archer = (Unit)Play.Own(peerB, Archer);
+        Play.UntilInAction(session, archer);
+        peerB.LocalPlayer.UseTarget((Target)archer.GetAbility(Spill)!,
+            peerB.Game.Map!.Grid.GetTile(spawner.PrimaryPosition, false)!, null).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.PlayActionPhase(session);
+        foreach (var each in session.Peers)
+            Play.EntityOf<Unit>(each, A, Spawner).Stats.Health!.Apply(Change.SetCurrent, 1);
+
+        var hatch = (Target)spawner.GetAbility(Hatch)!;
+        var tile = peer.Game.Map!.Grid.GetTile(new LowAgeCommon.Vector2Int(2, 1), false)!;
+        Give(contracts, peer, new AiCommand("target tile") { Actor = spawner, Ability = hatch, Tile = tile },
+            () => peer.LocalPlayer.UseTarget(hatch, tile, null)).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+        contracts.Verify();
+
+        peer.Game.Entities.GetById(spawner.InstanceId).Should()
+            .BeNull("the mud killed it as its planned action started");
+        _found.Should().BeEmpty("its effects never came to run");
+        contracts.Checked[CommandContracts.CreatedEntities].Should().Be(1, "only the puddle was created");
     }
 
     [Fact]

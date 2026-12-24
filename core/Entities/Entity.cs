@@ -424,7 +424,8 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// <summary>
     /// Puts a behaviour on the entity: attaches it, stacks it with the entity's behaviours, resets its duration and
     /// starts it; then (unless it is added on build) tells the other behaviours, which may stack it, end it when it
-    /// does not stack, and reset durations.
+    /// does not stack, and reset durations. A behaviour whose start destroys the entity (e.g. its initial damage) ended
+    /// with it: nothing more of it happens.
     /// </summary>
     public void ApplyBehaviour(Behaviour behaviour, EffectChain? history, bool notifyOtherBehaviours)
     {
@@ -437,6 +438,9 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         behaviour.InitializeStack(_behaviours);
         behaviour.Duration.ResetDuration();
         behaviour.Start();
+        if (Lifecycle.IsBeingDestroyed)
+            return;
+
         if (_notifications is not null)
             behaviour.StartInGame(_notifications);
         BehaviourStarted(behaviour);

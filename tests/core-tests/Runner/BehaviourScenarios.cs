@@ -833,9 +833,11 @@ public class BehaviourScenarios
         var session = Scenario([Grub], [Fighter]).WithMap("0...1").Start();
         var grub = Play.EntityOf<Unit>(session.Peer(A), A, Grub);
         var attachedAfterDeath = 0;
+        var startedAfterDeath = 0;
         var destroyed = false;
         grub.Destroyed += (_, _, _) => destroyed = true;
         grub.BehaviourAttached += _ => attachedAfterDeath += destroyed ? 1 : 0;
+        grub.BehaviourStarted += _ => startedAfterDeath += destroyed ? 1 : 0;
 
         for (var action = 1; action <= 3; action++)
         {
@@ -855,6 +857,7 @@ public class BehaviourScenarios
 
         destroyed.Should().BeTrue();
         attachedAfterDeath.Should().Be(0, "its debuffs' renewals apply nothing to it once it is dead");
+        startedAfterDeath.Should().Be(0, "the decay that killed it as it started ended with it");
         Play.PlayActionPhase(session);
         Play.Turn(session);
         session.Peers[0].Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "the game goes on");

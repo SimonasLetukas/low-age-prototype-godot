@@ -1520,7 +1520,13 @@
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_ability_build.png"
-      }
+      },
+      "preview": [
+        {
+          "$type": "EntityArea",
+          "entity": "unit-roach"
+        }
+      ]
     },
     {
       "id": "ability-mummy-leap-of-hunger",
@@ -1534,7 +1540,13 @@
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_ability_build.png"
-      }
+      },
+      "preview": [
+        {
+          "$type": "EntityArea",
+          "entity": "unit-roach"
+        }
+      ]
     },
     {
       "id": "ability-roach-degrading-carapace",

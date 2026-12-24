@@ -141,7 +141,8 @@
         "unit-camou",
         "unit-shaman",
         "unit-pyre",
-        "unit-big-bad-bull"
+        "unit-big-bad-bull",
+        "unit-mummy"
       ],
       "bonusStartingResources": [
         {
@@ -1008,7 +1009,9 @@
         ],
         "abilities": [
           "ability-shared-unit-in-production",
-          "ability-shared-revelators-population-cost"
+          "ability-shared-revelators-population-cost",
+          "ability-mummy-spawn-roach",
+          "ability-mummy-leap-of-hunger"
         ],
         "displayName": "Mummy",
         "description": ""
@@ -6691,7 +6694,7 @@
     {
       "$type": "Target",
       "id": "ability-mummy-spawn-roach",
-      "turnPhase": "TurnPhase.Action",
+      "turnPhase": "TurnPhase.Planning",
       "researchNeeded": [],
       "targetArea": {
         "$type": "Circle",
@@ -6737,7 +6740,7 @@
     {
       "$type": "Target",
       "id": "ability-mummy-spawn-roach-modified",
-      "turnPhase": "TurnPhase.Action",
+      "turnPhase": "TurnPhase.Planning",
       "researchNeeded": [],
       "targetArea": {
         "$type": "Circle",
