@@ -1,9 +1,9 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
 Status: **decided (the user, 2026-12-24, in seven rounds; no open question left). Independent of the Mummy's and the
-Roach's abilities (see "Dependencies"). Steps 1 to 4 done (branches `feature/parasite-same-tiles`,
-`feature/parasite-shared-damage`, `feature/parasite-forced-attack` and `feature/parasite-playable`, their PRs open,
-2026-12-24); step 5 next.**
+Roach's abilities (see "Dependencies"). Steps 1 to 5 done (branches `feature/parasite-same-tiles`,
+`feature/parasite-shared-damage`, `feature/parasite-forced-attack`, `feature/parasite-playable` and
+`feature/parasite-review`, their PRs open, 2026-12-24); step 6 (the clean-up) next.**
 
 ## Goal
 
@@ -617,6 +617,36 @@ Considered and not chosen:
    recorded here.
 
    *Verify:* `/verify`; `/look-at-the-game` if what is drawn changed.
+
+   *Done* (2026-12-24, branch `feature/parasite-review`), over `git diff main...feature/parasite-playable` (core,
+   pathfinding, engine, runner, bots, data and visual data types):
+   - **No content in code:** no content id, name or number in production code; the effect id and the comments' "a
+     grasp", "a cargo" are examples only.
+   - **Fixed during the steps** (recorded there): the clinging place counted from the host image's corner (one host
+     shape only, step 4); the legal attacks ordered by instance id, which differs between two games of the same seed
+     (step 4).
+   - **Fixed here, two pieces of data that must agree, unchecked:** a clinging place on a tether that doesn't hold
+     the two on the same tiles (`RealVisualsTests` now asks for a leash of 0, calculated for the source's
+     pathfinding); a tether naming who joins without being calculated for its source's pathfinding, or a way of sharing
+     area damage without sharing damage (`RealContentTests.EveryTethersChoices_ShouldBeOnesItActsOn`).
+   - **Checked and kept, any shape:** the pathfinding `Body` and the core `EntityBody` (any number of members of any
+     sizes, teams and climbing; the join for a larger or smaller joiner, onto either level); `DamageSharing` (any graph
+     of tethers, both ways, each actor once); the stat copy (any change, from self, source or origin); the phase flags
+     and the forced attack (no flag combination read; each flag forbids its part); the switched look and the clinging
+     place for any behaviour, tether and host.
+   - **Checked and kept, with the reason:**
+     - The skip is checked when the action starts and after each move and attack: during a forced action only its own
+       moves and attacks change the state (its abilities are disabled, its on-hit effects come just before its
+       attack, planned actions run before the initiative actions).
+     - A body drags one follower (the first by instance id) and a follower has no follower of its own: decided, no
+       content needs more (decision 10).
+     - Orders by instance id (a body's members, the owners a source's tethers share damage with) are what every peer
+       shares, as elsewhere in the core (`Collisions`); only what a bot chooses from must not depend on them (the
+       legal attacks).
+     - An area's lingering effect shared with the one it missed skips the effect's filters and validators: recorded in
+       step 2.
+     - A pass rule changing clears the whole pathfinding cache (`GameMap.OnPassRuleChanged`): a cost, not a shortcut;
+       flags change rarely.
 6. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (shared damage and its order,
    the area marks, the join, chains of tethers, the flags, the stat copy, the decided rules), architecture.md (two units
    on the same tiles and chains under "Movement and occupation", the skipped action under "Turn and phase flow", a
