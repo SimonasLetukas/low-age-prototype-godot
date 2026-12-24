@@ -74,7 +74,7 @@ public class RealContentTests
             .Should().NotBeEmpty().And.OnlyContain(stat => stat.MinAmount == 1);
 
     [Fact]
-    public void EveryDoodadAnAbilityInPlayCreates_ShouldExist_WithACollisionEffectThatIsImplemented()
+    public void EveryEntityAnAbilityInPlayCreates_ShouldExist_AsADoodadWithAnImplementedCollisionEffectOrAUnit()
     {
         var inPlay = Actors.SelectMany(actor => actor.Abilities).ToHashSet();
         var effects = Content.Effects.ToDictionary(effect => effect.Id);
@@ -88,8 +88,11 @@ public class RealContentTests
         created.Should().NotBeEmpty();
         foreach (var effect in created)
         {
+            effect.InitialEntityBehaviours.Where(id => behaviours.Contains(id) is false).Should().BeEmpty();
+            if (Content.Entities.Units.Any(unit => unit.Id.Equals(effect.EntityToCreate)))
+                continue;
+
             var doodad = Content.Entities.Doodads.Single(doodad => doodad.Id.Equals(effect.EntityToCreate));
-            effect.InitialEntityBehaviours.Should().OnlyContain(id => behaviours.Contains(id));
             if (doodad.OnCollisionEffect is { } collision)
                 effects[collision].Should().BeOfType<Data.Search>("only searches collide so far");
         }

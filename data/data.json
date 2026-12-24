@@ -141,7 +141,8 @@
         "unit-camou",
         "unit-shaman",
         "unit-pyre",
-        "unit-big-bad-bull"
+        "unit-big-bad-bull",
+        "unit-mummy"
       ],
       "bonusStartingResources": [
         {
@@ -1008,7 +1009,9 @@
         ],
         "abilities": [
           "ability-shared-unit-in-production",
-          "ability-shared-revelators-population-cost"
+          "ability-shared-revelators-population-cost",
+          "ability-mummy-spawn-roach",
+          "ability-mummy-leap-of-hunger"
         ],
         "displayName": "Mummy",
         "description": ""
@@ -1083,7 +1086,10 @@
           "ActorAttribute.Armoured",
           "ActorAttribute.Biological"
         ],
-        "abilities": [],
+        "abilities": [
+          "ability-roach-degrading-carapace",
+          "ability-roach-corrosive-spit"
+        ],
         "displayName": "Roach",
         "description": ""
       },
@@ -6688,7 +6694,7 @@
     {
       "$type": "Target",
       "id": "ability-mummy-spawn-roach",
-      "turnPhase": "TurnPhase.Action",
+      "turnPhase": "TurnPhase.Planning",
       "researchNeeded": [],
       "targetArea": {
         "$type": "Circle",
@@ -6734,7 +6740,7 @@
     {
       "$type": "Target",
       "id": "ability-mummy-spawn-roach-modified",
-      "turnPhase": "TurnPhase.Action",
+      "turnPhase": "TurnPhase.Planning",
       "researchNeeded": [],
       "targetArea": {
         "$type": "Circle",
@@ -6773,7 +6779,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Degrading Carapace",
-      "description": "At the start of each action loses 1 Health more than the previous action."
+      "description": "At the end of each action loses 1 Health more than the previous action."
     },
     {
       "$type": "Target",
@@ -14120,8 +14126,8 @@
       ],
       "restoreChangesOnEnd": false,
       "displayName": "Degrading Carapace Buff",
-      "description": "Increases periodic damage by 1 at the start of each action.",
-      "endsAt": "EndsAt.StartOfNextAction",
+      "description": "Increases periodic damage by 1 at the end of each action.",
+      "endsAt": "EndsAt.EndOfThisAction",
       "alignment": "Alignment.Negative",
       "canStack": true,
       "canResetDuration": false,
@@ -14145,8 +14151,8 @@
       ],
       "restoreChangesOnEnd": false,
       "displayName": "Degrading Carapace Periodic Damage Buff",
-      "description": "This unit will continue to receive 1 damage at every start of its action.",
-      "endsAt": "EndsAt.StartOfNextAction",
+      "description": "This unit will continue to receive 1 damage at the end of each of its actions.",
+      "endsAt": "EndsAt.EndOfThisAction",
       "alignment": "Alignment.Negative",
       "canStack": true,
       "canResetDuration": false,

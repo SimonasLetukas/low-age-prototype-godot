@@ -18,9 +18,6 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
 
     public new Data.Doodad Blueprint { get; }
 
-    /// <summary>The effect chain that created it; its own effects continue it.</summary>
-    public EffectChain? CreatedBy { get; private set; }
-
     private Vector2Int _centre;
     private Vector2Int _mapSize;
     private int _baseSize;

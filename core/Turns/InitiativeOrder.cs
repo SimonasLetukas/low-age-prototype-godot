@@ -8,8 +8,8 @@ namespace LowAgeCore;
 /// Order in which actors act in the action phase. Each completed actor with initiative that is not working on a
 /// planning-phase action rolls 19-sided dice, one per point of its maximum initiative (sum / 10), plus a bonus for the
 /// initiative it did not use last time; the result becomes its current initiative. Higher initiative acts first,
-/// ties keep the creation order, and actors with the same initiative alternate between players following a player
-/// priority that rotates after every round of alternation.
+/// ties keep the creation order (by creation token, then instance id), and actors with the same initiative alternate
+/// between players following a player priority that rotates after every round of alternation.
 /// </summary>
 public class InitiativeOrder
 {
@@ -36,6 +36,7 @@ public class InitiativeOrder
         var groupedBySortedInitiative = rolled
             .OrderByDescending(pair => deterministic ? (int)pair.Initiative : pair.Initiative)
             .ThenBy(pair => coreOf(pair.Actor).CreationToken)
+            .ThenBy(pair => coreOf(pair.Actor).InstanceId)
             .GroupBy(pair => deterministic ? (int)pair.Initiative : pair.Initiative)
             .Select(group => group.Select(pair => pair.Actor));
 
@@ -47,7 +48,7 @@ public class InitiativeOrder
     {
         var rolled = new List<(TActor Actor, float Initiative)>();
 
-        foreach (var candidate in actors.OrderBy(a => coreOf(a).CreationToken))
+        foreach (var candidate in actors.OrderBy(a => coreOf(a).CreationToken).ThenBy(a => coreOf(a).InstanceId))
         {
             var actor = coreOf(candidate);
             if (isSkipped(candidate)

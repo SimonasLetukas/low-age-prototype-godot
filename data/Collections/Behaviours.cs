@@ -1418,7 +1418,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Roach.DegradingCarapaceBuff,
                     displayName: nameof(BehaviourId.Roach.DegradingCarapaceBuff).CamelCaseToWords(),
-                    description: "Increases periodic damage by 1 at the start of each action.",
+                    description: "Increases periodic damage by 1 at the end of each action.",
                     modificationFlags: null,
                     initialModifications: null,
                     initialEffects: null,
@@ -1428,7 +1428,7 @@ namespace LowAgeData.Collections
                         EffectId.Roach.DegradingCarapacePeriodicApplyBehaviour,
                         EffectId.Roach.DegradingCarapaceApplyBehaviour
                     },
-                    endsAt: EndsAt.StartOf.Next.Action,
+                    endsAt: EndsAt.EndOf.This.Action,
                     canStack: true,
                     canResetDuration: false,
                     alignment: Alignment.Negative),
@@ -1436,7 +1436,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Roach.DegradingCarapacePeriodicDamageBuff,
                     displayName: nameof(BehaviourId.Roach.DegradingCarapacePeriodicDamageBuff).CamelCaseToWords(),
-                    description: "This unit will continue to receive 1 damage at every start of its action.",
+                    description: "This unit will continue to receive 1 damage at the end of each of its actions.",
                     modificationFlags: null,
                     initialModifications: null,
                     initialEffects: new List<EffectId>
@@ -1448,7 +1448,7 @@ namespace LowAgeData.Collections
                     {
                         EffectId.Roach.DegradingCarapacePeriodicApplyBehaviour
                     },
-                    endsAt: EndsAt.StartOf.Next.Action,
+                    endsAt: EndsAt.EndOf.This.Action,
                     canStack: true,
                     canResetDuration: false,
                     alignment: Alignment.Negative),

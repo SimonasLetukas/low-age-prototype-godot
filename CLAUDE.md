@@ -15,11 +15,12 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
-| [docs/claude/mummy-and-roach-plan.md](docs/claude/mummy-and-roach-plan.md) | Implementation plan (decided, step 1 next): the Mummy's and the Roach's abilities: a unit an ability creates in the planning phase (`CreateEntity` of units), an ability replaced by research (`ModifyAbility`), a unit decaying at the end of its actions |
+| [docs/claude/parasite-plan.md](docs/claude/parasite-plan.md) | Implementation plan (decided, step 1 next): the Parasite's Paralysing Grasp: two units on the same tiles, damage shared by two actors, a stat copied from another entity, a forced attack and its skipped action, flags for who passes a unit and for each phase's abilities, a behaviour switching its entity's look, chains of tethers |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
-(screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle
-gotchas, headless runs), `/implementation-plan` (multi-PR plans, ending with the clean-up of these docs).
+(screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,
+headless runs), `/implementation-plan` (multi-PR plans, ending with a hard-coded solutions review and the clean-up of
+these docs).
 
 **Where knowledge goes.** A type's own rules are in its class's XML summary (`data/Domain`: what the data means; the
 core class: how it plays); the docs map how things fit together, what is implemented, cross-cutting rules, decisions and
@@ -150,8 +151,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 - Work on a **feature branch** (`feature/...`, `fix/...`, `chore/...`); never commit directly to `main`.
 - When the work is done and verified: commit, push and **open the PR against `main` without asking**, then send the
   user the PR link (with the manual verification steps in the PR description). Never merge it yourself.
-- Work that needs several PRs follows an implementation plan (`/implementation-plan`), whose last step always moves
-  what lasts into the permanent docs, deletes the plan and trims the context files.
+- Work that needs several PRs follows an implementation plan (`/implementation-plan`), whose last two steps are always
+  a review of the whole change for hard-coded solutions (rule 6), then the clean-up that moves what lasts into the
+  permanent docs, deletes the plan and trims the context files.
 - Commit messages: one line of semicolon-separated items in past tense, e.g.
   `Implemented Camou's Silent Assassin ability; Fixed issue with ...; Leader's X duration increased ...`.
 - Editing `.tscn` by hand is allowed: load the `/godot-editing` skill first. Never invent uids: after adding `.cs` files

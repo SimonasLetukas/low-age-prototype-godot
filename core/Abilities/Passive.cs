@@ -62,6 +62,21 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         ExecutionRequested += RequestExecutionByAll;
     }
 
+    /// <summary>Starts listening and, when its owner was born already, is born with it (on-birth effects).</summary>
+    public override void JoinOwner()
+    {
+        base.JoinOwner();
+        if (Owner.Lifecycle.IsCompleted)
+            OnActorBirth(Owner);
+    }
+
+    /// <summary>What its periodic search applied is taken back (as when disabled), then it stops listening.</summary>
+    public override void LeaveOwner()
+    {
+        ResetPeriodicEffect();
+        base.LeaveOwner();
+    }
+
     /// <summary>Stops listening, then its periodic search is no longer tracked.</summary>
     public override void Detach()
     {

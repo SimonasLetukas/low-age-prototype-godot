@@ -349,8 +349,8 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Shared.Revelators.PopulationCost,
-                        //AbilityId.Mummy.SpawnRoach,
-                        //AbilityId.Mummy.LeapOfHunger
+                        AbilityId.Mummy.SpawnRoach,
+                        AbilityId.Mummy.LeapOfHunger
                     },
                     size: 2),
 
@@ -383,8 +383,8 @@ namespace LowAgeData.Collections
                     },
                     abilities: new List<AbilityId>
                     {
-                        //AbilityId.Roach.DegradingCarapace,
-                        //AbilityId.Roach.CorrosiveSpit
+                        AbilityId.Roach.DegradingCarapace,
+                        AbilityId.Roach.CorrosiveSpit
                     }),
 
                 new Unit(

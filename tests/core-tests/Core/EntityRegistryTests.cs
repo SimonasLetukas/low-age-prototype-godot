@@ -74,6 +74,35 @@ public class EntityRegistryTests
     }
 
     [Fact]
+    public void InitiativeOrder_ShouldBreakEqualCreationTokens_ByInstanceId_WhateverOrderTheActorsComeIn()
+    {
+        // A unit an effect created may share its token with a later placement, and the registry's order may differ
+        // between peers (a placing peer adds its candidate earlier)
+        var units = Enumerable.Range(1, 4).Select(_ => CompletedUnit(CoreTestData.Uee, 3)).ToList();
+        IList<LowAgeCore.Actor> Sorted(IEnumerable<LowAgeCore.Unit> order) =>
+            new InitiativeOrder([CoreTestData.Uee], new SharedRandom(7)).Sort<LowAgeCore.Actor>(order.ToList(), a => a,
+                _ => false, deterministic: false);
+
+        Sorted(units).Should().Equal(Sorted(Enumerable.Reverse(units)));
+    }
+
+    [Fact]
+    public void NextCreationToken_ShouldFollowEveryPlacedEntitysToken_NotCandidates()
+    {
+        var sut = new EntityRegistry();
+        sut.Add(CompletedUnit(CoreTestData.Uee, 4));
+        sut.Add(CompletedUnit(CoreTestData.Revelators, 9));
+        var candidate = new LowAgeCore.Unit(UnitWithInitiative(), CoreTestData.Uee, Guid.NewGuid())
+        {
+            CreationToken = 20
+        };
+        candidate.Lifecycle.ForceCandidate();
+        sut.Add(candidate);
+
+        sut.NextCreationToken().Should().Be(10);
+    }
+
+    [Fact]
     public void InitiativeOrder_ShouldSkipActorsThatAreNotCompletedOrSkipped()
     {
         var sut = new InitiativeOrder([CoreTestData.Uee], new SharedRandom(1));

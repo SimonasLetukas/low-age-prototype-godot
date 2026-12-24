@@ -118,7 +118,9 @@ Turn 0 is initialization only. Then per turn:
    are in, server emits `ActionPhaseStartedEvent`. A save from before `PlannedActionsEndedEvent` existed has none:
    the clients end the planned actions when the action phase starts, and the server's `TurnCoordinator` follows the
    saved `ActionPhaseStartedEvent` (it follows its own decisions when they come back).
-5. **Action phase** (sequential): clients compute the initiative queue identically; the actor in action's owner moves
+5. **Action phase** (sequential): clients compute the initiative queue identically, rolled once when the phase starts
+   (ties by creation token, then instance id), so an actor completed later (e.g. created by an effect) acts from the
+   next action phase (decided); the actor in action's owner moves
    (`UnitMovedAlongPathEvent`), attacks (`EntityAttackedEvent`), uses abilities. *Next* → `ActionEndedRequestEvent` →
    each client resolves action end (`ActionEndResolvedEvent`) → server, once all resolved and ability acks complete,
    emits `ActionEndedResponseEvent` → next actor. Empty queue → next planning phase.
