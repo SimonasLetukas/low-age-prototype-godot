@@ -37,10 +37,14 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
         return appliedDamage;
     }
 
+    /// <summary>In a dry run, it records the damage it would do.</summary>
+    public override bool ActsInDryRun => true;
+
     public override bool Execute() => Execute(new HashSet<Actor>());
 
     /// <summary>
-    /// Damages the actors that take the targets' damage, except those already damaged (e.g. by the same effect of a
+    /// Damages the actors that take the targets' damage (in a dry run, records what it would do), except those already
+    /// damaged (e.g. by the same effect of a
     /// search on another of its targets: a doodad sharing damage with an actor it also found); adds those it damaged.
     /// </summary>
     public bool Execute(ISet<Actor> alreadyDamaged)
@@ -52,13 +56,20 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
         if ((sourceEntity as Actor ?? History.ClosestActorBeforeOrNull) is not { } sourceActor)
             return false;
 
+        var dryRun = History.DryRun;
         foreach (var target in FoundTargets)
         {
             if (target is not Entity { TakesDamageAs: { } targetActor } || targetActor.Lifecycle.IsBeingDestroyed 
-                || alreadyDamaged.Add(targetActor) is false)
+                || dryRun?.IsDestroyed(targetActor) is true || alreadyDamaged.Add(targetActor) is false)
                 continue;
 
-            ApplyDamage(sourceActor, targetActor, false);
+            if (dryRun is null)
+                ApplyDamage(sourceActor, targetActor, false);
+            else
+            {
+                dryRun.Hitting(targetActor);
+                dryRun.Damaged(targetActor, ApplyDamage(sourceActor, targetActor, true));
+            }
         }
 
         return true;

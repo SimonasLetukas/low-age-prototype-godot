@@ -119,6 +119,29 @@ public class BotChecksTests
     }
 
     [Fact]
+    public void AFollowerOutOfItsLeash_ShouldBeFound()
+    {
+        var session = Scenario([Leader, Hauler, Fighter]).WithMap("""
+            000.....
+            000.....
+            ........
+            ........
+            .....111
+            .....111
+            """).Start();
+        var game = session.Peer(A).Game;
+        var cart = game.Entities.All.OfType<LowAgeCore.Doodad>().Single(doodad => doodad.Player.Equals(A));
+        BotChecks.Check(game).Select(finding => finding.Kind).Should().NotContain("Occupation: a follower out of its leash");
+
+        var grid = game.Map!.Grid;
+        grid.GetTileOf(cart)!.RemoveOccupant(cart);
+        cart.PrimaryPosition = new LowAgeCommon.Vector2Int(7, 0);
+        grid.GetTileOf(cart)!.AddOccupant(cart);
+
+        BotChecks.Check(game).Select(finding => finding.Kind).Should().Contain("Occupation: a follower out of its leash");
+    }
+
+    [Fact]
     public void BrokenReservations_ShouldEachBeFound()
     {
         var session = Start();

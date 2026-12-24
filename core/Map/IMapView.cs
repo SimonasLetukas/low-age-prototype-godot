@@ -22,6 +22,10 @@ public interface IMapView
     /// </summary>
     void ShowDragged(Entity entity, IList<Tile> path);
 
+    /// <summary>
+    /// The entity was pushed along the path (one tile for each step, the first where it started), spending nothing.
+    /// </summary>
+    void ShowPushed(Entity entity, IList<Tile> path);
     /// <summary>The unit went from one tile to the other at once (no path between them).</summary>
     void ShowTeleport(Unit unit, Tile from, Tile to);
 

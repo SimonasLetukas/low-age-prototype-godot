@@ -316,7 +316,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Shared.Revelators.PopulationCost,
-                        //AbilityId.BigBadBull.UnleashTheRage
+                        AbilityId.BigBadBull.UnleashTheRage
                     },
                     size: 3),
 

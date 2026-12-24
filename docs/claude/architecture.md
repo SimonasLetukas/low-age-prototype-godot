@@ -212,6 +212,12 @@ its own (`MoverSteps`), the points it can't pass decided again by the decision t
 take the passage; in the core, a unit's is `Unit.Passage` and each entity's rule `Entity.CanBeMovedThroughAt(point,
 team, passage)`.
 
+Pushes (`GetPushPath`, its summary): step by step towards a direction, each step one the entity could take (with its
+connector, the corner rule for diagonals) onto a point it can stand on, its follower following and a tethered entity
+staying within its leash (`Leash`); it stops before the first that fails. The steps go through `MoverSteps` without a
+passage, so a damage preview can have the entities it already pushed stand where it put them (`MovedEntity`). In the
+core, `Movement.PlanPush`/`Push` give it the unit's follower and leash and apply the push as a move in parts.
+
 Climbing: the graphs are also per `LowHighGroundConnector` (every up × down climbing cost in the content,
 `MovementRules.ClimbingConnectors`; `Default` allows neither): a high ground point connects to the low ground points
 next to it at the step's cost plus the connector's extra (infinite where not allowed). Queries take the unit's

@@ -15,7 +15,8 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// <summary>
 /// <para>
 /// Rule invariants checked on a peer's game after every event it applies (the game should never be in such a state).
-/// The state alone (<see cref="Check"/>): resources, vitals, action economy, occupation and position, references to
+/// The state alone (<see cref="Check"/>): resources, vitals, action economy, occupation and position (followers within
+/// their leash), references to
 /// entities that are gone, abilities and behaviours, defeat. With what the peer saw before and the event it just applied
 /// (<see cref="After"/>, one instance per peer's game): turns and phases only move forward, the actor whose action
 /// starts can act, players see their own entities at sync points, and nothing changes once the game is over.
@@ -177,6 +178,18 @@ public sealed class BotChecks(Game game)
                 yield return new BotFinding("Occupation: a tile doesn't list its occupant", Describe(entity),
                     $"{entity.InstanceId}/{tile.Position}", $"tile {tile.Position} doesn't list it as an occupant");
 
+            foreach (var tether in entity.Behaviours.OfType<Tether>().Where(tether => tether is
+                         { Source: not null, Blueprint.CalculatedForSourcePathfinding: true, IsBeingDestroyed: false }
+                         && InGame(game, tether.Source)))
+            {
+                var distance = FootprintDistance(entity, tether.Source!);
+                if (distance > tether.Blueprint.MaximumLeashRange)
+                    yield return new BotFinding("Occupation: a follower out of its leash", Describe(entity),
+                        $"{entity.InstanceId}/{tether.Source!.InstanceId}/leash",
+                        $"it is {distance} from {Describe(tether.Source!)}, its leash is " +
+                        $"{tether.Blueprint.MaximumLeashRange}");
+            }
+
             if (entity is Doodad occupying)
             {
                 // Created on its source's tile, a tethered doodad shares it until the source moves off
@@ -248,6 +261,16 @@ public sealed class BotChecks(Game game)
                         $"tile {tile.Position} lists it, but it covers {string.Join(", ", occupant.OccupyingPositions)}");
             }
         }
+    }
+
+    /// <summary>How far apart two entities' footprints are, a diagonal step counting as one (0: they overlap).</summary>
+    private static int FootprintDistance(Entity entity, Entity other)
+    {
+        return Math.Max(Gap(entity.PrimaryPosition.X, entity.Size.X, other.PrimaryPosition.X, other.Size.X),
+            Gap(entity.PrimaryPosition.Y, entity.Size.Y, other.PrimaryPosition.Y, other.Size.Y));
+
+        static int Gap(int start, int length, int otherStart, int otherLength)
+            => Math.Max(0, Math.Max(start - (otherStart + otherLength - 1), otherStart - (start + length - 1)));
     }
 
     private static IEnumerable<BotFinding> References(Game game)

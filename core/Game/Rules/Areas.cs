@@ -56,6 +56,17 @@ public sealed class Areas
         return (tiles.ToList(), found);
     }
 
+    /// <summary>
+    /// Whether the search, made by the player and entity, is laid from them towards where it is aimed (see
+    /// <see cref="Search.IsLaidFromInitiator"/>): its area depends on where they stand, so it sits where it looks rather
+    /// than anchored on its tile.
+    /// </summary>
+    public bool IsLaidFromInitiator(EffectId search, Player player, Entity? initiator)
+        => new EffectChain(_world.GetEffects(), search, [], player, initiator).Last is Search
+        {
+            IsLaidFromInitiator: true
+        };
+
     /// <summary>The tiles an entity covers.</summary>
     public IList<Tile> Of(Entity entity) => Grid.GetOccupiedTiles(entity);
 

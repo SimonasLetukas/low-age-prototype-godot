@@ -19,6 +19,12 @@ public class EffectChain : IEffectHistory
     public Entity? SourceEntityOrNull => PreviousOrNull?.InitiatorEntity;
     public Entity? OriginEntityOrNull => First.InitiatorEntity;
 
+    /// <summary>
+    /// The tile the chain was aimed at (among its first effect's initial targets), if any: e.g. the tile a targeted
+    /// ability was aimed at, also for the effects its search runs on what it found there.
+    /// </summary>
+    public Tile? AimedTile => First.InitialTile;
+
     /// <summary>The initiator closest to the latest effect (itself included) that is an actor.</summary>
     public Actor? ClosestActorOrNull => Chain.Reverse().Select(effect => effect.InitiatorEntity)
         .OfType<Actor>().FirstOrDefault();
@@ -31,6 +37,17 @@ public class EffectChain : IEffectHistory
     /// Game the chain runs in; chained effects inherit it from the previous chain.
     /// </summary>
     public EffectContext Context { get; }
+
+    /// <summary>
+    /// While a search runs its effects on a target through this chain: the actors each of its damage effects has hurt,
+    /// so the effects those effects run (e.g. a push's collision effects) hurt each actor once too; none otherwise.
+    /// </summary>
+    public IDictionary<EffectId, HashSet<Actor>>? DamagedByEffect { get; internal set; }
+
+    /// <summary>
+    /// The dry run this chain is part of, if any (see <see cref="LowAgeCore.DryRun"/>): chains continuing it are too.
+    /// </summary>
+    public DryRun? DryRun { get; set; }
 
     public EffectChain(EffectContext context, EffectId effectId, IList<ITarget> initialTargets,
         Player initiatorPlayer, Entity? initiatorEntity)
@@ -49,6 +66,7 @@ public class EffectChain : IEffectHistory
         var effect = CreateEffect(effectId, initialTargets, initiatorPlayer, initiatorEntity);
 
         Chain = previousEffects.Chain.ToList();
+        DryRun = previousEffects.DryRun;
         Chain.Add(effect);
         effect.UpdateFoundTargets();
     }
@@ -56,7 +74,14 @@ public class EffectChain : IEffectHistory
     public ValidationResult ValidateLast() => Chain.LastOrDefault()?.Validate()
                                               ?? ValidationResult.Invalid("Validation failed.");
 
-    public void ExecuteLast() => Chain.LastOrDefault()?.Execute();
+    /// <summary>Executes the latest effect; in a dry run, only if it acts in one (<see cref="Effect.ActsInDryRun"/>).</summary>
+    public void ExecuteLast()
+    {
+        if (DryRun is not null && Last.ActsInDryRun is false)
+            return;
+
+        Chain.LastOrDefault()?.Execute();
+    }
 
     Player IEffectHistory.LastInitiatorPlayer => Last.InitiatorPlayer;
     IList<ITarget> IEffectHistory.LastFoundTargets => Last.FoundTargets;
@@ -110,6 +135,7 @@ public class EffectChain : IEffectHistory
                 => new CreateEntity(createEntity, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Damage damage => new Damage(damage, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Destroy destroy => new Destroy(destroy, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.Force force => new Force(force, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Heal heal => new Heal(heal, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.ModifyPlayer modifyPlayer
                 => new ModifyPlayer(modifyPlayer, this, initialTargets, initiatorPlayer, initiatorEntity),

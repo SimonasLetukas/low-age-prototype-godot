@@ -6,7 +6,7 @@ using LowAgeCommon;
 namespace LowAgeCore;
 
 /// <summary>
-/// Map positions covered by a shape (circle, custom areas, line, whole map) around a point of a given size and
+/// Map positions covered by a shape (circle, custom areas, line, sides, whole map) around a point of a given size and
 /// rotation, clipped to the map.
 /// </summary>
 public static class ShapeExtensions
@@ -30,6 +30,9 @@ public static class ShapeExtensions
             case Line line:
                 positions = GetPositionsForLine(line, centerPoint, pointSize, pointRotation);
                 break;
+            case SideLines sides:
+                positions = GetPositionsForSides(sides, centerPoint, pointSize);
+                break;
             case Data.Map _:
                 return GetPositionsForMap(mapSize);
             default:
@@ -39,6 +42,43 @@ public static class ShapeExtensions
 
         positions.RemoveAll(p => p.X < 0 || p.Y < 0 || p.X >= mapSize.X || p.Y >= mapSize.Y);
         return positions;
+    }
+
+    /// <summary>
+    /// The positions of a line laid from an entity towards a point: along the entity's side the point lies beyond (the
+    /// side it is farther beyond; equally far beyond two, the side along X), as wide as that side, as
+    /// <see cref="Line.Length"/> and <see cref="Line.IgnoreLength"/> say; clipped to the map. None when the point is
+    /// within the entity.
+    /// </summary>
+    public static IEnumerable<Vector2Int> ToPositionsTowards(this Line line, Vector2Int entityPosition,
+        Vector2Int entitySize, Vector2Int point, Vector2Int mapSize)
+    {
+        if (SideTowards(entityPosition, entitySize, point) is not { } rotation)
+            return [];
+
+        var positions = GetPositionsForLine(line, entityPosition, entitySize, rotation);
+        positions.RemoveAll(p => p.X < 0 || p.Y < 0 || p.X >= mapSize.X || p.Y >= mapSize.Y);
+        return positions;
+    }
+
+    /// <summary>
+    /// The side of an entity (as the rotation facing it) a point lies beyond: the one it is farther beyond, the side
+    /// along X when equally far; none when the point is within the entity.
+    /// </summary>
+    public static IsometricRotation? SideTowards(Vector2Int entityPosition, Vector2Int entitySize, Vector2Int point)
+    {
+        var beyondX = Beyond(point.X, entityPosition.X, entitySize.X);
+        var beyondY = Beyond(point.Y, entityPosition.Y, entitySize.Y);
+        if (beyondX == 0 && beyondY == 0)
+            return null;
+
+        return Math.Abs(beyondX) >= Math.Abs(beyondY)
+            ? beyondX > 0 ? IsometricRotation.BottomRight : IsometricRotation.TopLeft
+            : beyondY > 0 ? IsometricRotation.BottomLeft : IsometricRotation.TopRight;
+
+        static int Beyond(int coordinate, int start, int length) => coordinate >= start + length
+            ? coordinate - (start + length - 1)
+            : coordinate < start ? coordinate - start : 0;
     }
 
     private static List<Vector2Int> GetPositionsForCircle(Circle circle, Vector2Int centerPoint, 
@@ -160,6 +200,16 @@ public static class ShapeExtensions
         return positions;
     }
     
+    /// <summary>The four lines out of the sides (each laid as <see cref="GetPositionsForLine"/> in its direction).</summary>
+    private static List<Vector2Int> GetPositionsForSides(SideLines sides, Vector2Int centerPoint, Vector2Int? size)
+    {
+        var line = new Line(sides.Length, sides.IgnoreLength);
+        return Enum.GetValues<IsometricRotation>()
+            .SelectMany(rotation => GetPositionsForLine(line, centerPoint, size, rotation))
+            .Distinct()
+            .ToList();
+    }
+
     private static IEnumerable<Vector2Int> GetPositionsForMap(Vector2Int mapSize)
     {
         var positions = new List<Vector2Int>();

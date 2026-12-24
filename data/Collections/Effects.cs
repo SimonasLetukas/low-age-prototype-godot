@@ -1408,7 +1408,7 @@ namespace LowAgeData.Collections
 
                 new Search(
                     id: EffectId.BigBadBull.UnleashTheRageSearch,
-                    shape: new Line(length: 1),
+                    shape: new Line(length: 1, ignoreLength: 0),
                     height: SearchHeight.OnlyLowGround,
                     filters: new List<IFilterItem>
                     {

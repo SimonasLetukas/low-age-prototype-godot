@@ -6,8 +6,11 @@ namespace LowAgeCore;
 /// Carries out the operations of core effects on the game's core entities and map (shown by its view).
 /// </summary>
 /// <param name="createEntity">Creates and sets up an entity (see <see cref="Game.CreateEntity"/>).</param>
+/// <param name="movement">The game's movement rules (pushes).</param>
+/// <param name="collisions">The game's collisions (what doodads do to who enters them).</param>
 public sealed class EffectHost(Blueprint content, SharedRandom random, Func<GameMap> map, Func<IMapView> view,
-    Func<Data.Entity, Player, Guid, IList<Payment>, Entity> createEntity) : IEffectHost
+    Func<Data.Entity, Player, Guid, IList<Payment>, Entity> createEntity, Func<Movement> movement,
+    Func<Collisions> collisions) : IEffectHost
 {
     public (int Damage, bool IsLethal) ReceiveDamage(Actor target, Actor source, int amount, DamageType type,
         bool ignoreArmour, bool ignoreShields, bool isSimulation)
@@ -38,4 +41,15 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
     public bool CanStandOn(Unit unit, Tile tile) => map().CanStandOn(unit, tile);
 
     public void Teleport(Unit unit, Tile to) => map().TeleportUnit(unit, to, view());
+
+    public bool Push(Entity entity, Vector2Int direction, int length) => movement().Push(entity, direction, length);
+
+    public PushPlan? PlanPush(Entity entity, Vector2Int direction, int length,
+        IReadOnlyCollection<MultipurposePathfinding.MovedEntity> moved)
+        => movement().PlanPush(entity, direction, length, moved) is { } path
+            ? new PushPlan(path, entity is Unit unit ? movement().DraggedBy(unit) : null)
+            : null;
+
+    public IList<Search> CollisionsOnEntering(Entity entity, IReadOnlyCollection<Tile> tiles)
+        => collisions().SearchesOnEntering(entity, tiles);
 }

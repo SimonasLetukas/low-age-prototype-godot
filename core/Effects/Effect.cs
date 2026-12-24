@@ -18,6 +18,12 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
 
     protected IList<ITarget> InitialTarget { get; }
     protected EffectChain History { get; }
+
+    /// <summary>The chain this effect is the latest of.</summary>
+    internal EffectChain Chain => History;
+
+    /// <summary>The tile among its initial targets, if any.</summary>
+    internal Tile? InitialTile => InitialTarget.OfType<Tile>().FirstOrDefault();
     protected bool IsValidated { get; private set; }
     protected EffectContext Context => History.Context;
 
@@ -52,6 +58,12 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
     protected virtual ValidationResult ValidateOwnRules() => ValidationResult.Valid;
 
     public abstract bool Execute();
+
+    /// <summary>
+    /// Whether the effect acts in a dry run (see <see cref="DryRun"/>), recording what it would do instead of doing it;
+    /// an effect that doesn't does nothing in one (none by default).
+    /// </summary>
+    public virtual bool ActsInDryRun => false;
 
     protected abstract IList<IFilterItem> GetFilters();
 

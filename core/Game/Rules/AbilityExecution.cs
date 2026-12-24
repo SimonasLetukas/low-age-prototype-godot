@@ -6,6 +6,12 @@ namespace LowAgeCore;
 public sealed class AbilityExecution(GameWorld world)
 {
     /// <summary>
+    /// An ability is about to execute a focus: after its planned action started, right before its effects (e.g. to
+    /// compare what it does with its preview).
+    /// </summary>
+    public event Action<Ability, IAbilityFocus> Executing = delegate { };
+
+    /// <summary>
     /// Executes the focus of the source actor's ability, then acknowledges the execution. A planned action
     /// (<see cref="Ability.IsPlannedAction"/>) starts its actor's action of the turn first; an actor that doesn't survive
     /// that start doesn't execute it. An unknown actor (e.g. destroyed by an execution just before) or ability is
@@ -21,7 +27,10 @@ public sealed class AbilityExecution(GameWorld world)
                 world.Turns.StartPlannedAction(source);
 
             if (source.Lifecycle.IsBeingDestroyed is false && world.Entities.GetById(source.InstanceId) is not null)
+            {
+                Executing(ability, @event.Focus);
                 ability.Execute(@event.Focus);
+            }
         }
 
         world.Request(new AbilityExecutionCompletedEvent
