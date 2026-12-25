@@ -9,6 +9,8 @@ namespace LowAgeData
         /// <summary>
         /// Deals damage subtracted by melee armour of the target.
         /// </summary>
+        public string ToDisplayValue() => Value.ToString().CamelCaseToWords();
+
         public static DamageType Melee => new DamageType(DamageTypes.Melee);
         
         /// <summary>

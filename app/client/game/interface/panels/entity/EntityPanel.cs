@@ -15,17 +15,21 @@ public partial class EntityPanel : Control
     private CancelButton _cancelButton = null!;
     private AbilityButtons _abilityButtons = null!;
     private InfoDisplay _display = null!;
-    private Text _abilityTextBox = null!;
     private bool _isShowingAbility;
     private IAbilityNode? _selectedAbility;
     private bool _isSwitchingBetweenAbilities;
     private EntityNode? _selectedEntity;
     private Abilities? _selectedAbilities;
     private int _biggestPreviousAbilityTextSize = 0;
-    private const int YSizeForAbility = 978;
+    // With the panel this tall less its ability text's height, the text ends just above the bottom of the screen
+    private const int YSizeForAbility = 809;
     private const int YSizeForUnit = 738;
     private const int YSizeForStructure = 796;
     private const int YSizeForHiding = 1500;
+
+    // The panel rises no higher than where its background still reaches the bottom of the screen; a longer ability
+    // text scrolls
+    private const int YSizeForLongestAbility = 629;
     private const float PanelMoveDuration = 0.1f;
 
     public override void _Ready()
@@ -36,7 +40,6 @@ public partial class EntityPanel : Control
         _cancelButton = GetNode<CancelButton>($"{nameof(CancelButton)}");
         _abilityButtons = GetNode<AbilityButtons>($"{nameof(Panel)}/{nameof(AbilityButtons)}");
         _display = GetNode<InfoDisplay>($"{nameof(Panel)}/{nameof(InfoDisplay)}");
-        _abilityTextBox = GetNode<Text>($"{nameof(Panel)}/{nameof(InfoDisplay)}/{nameof(VBoxContainer)}/AbilityDescription/{nameof(Text)}");
 
         _cancelButton.Clicked += OnCancelButtonClicked;
         _abilityButtons.AbilitiesPopulated += OnAbilityButtonsPopulated;
@@ -176,7 +179,8 @@ public partial class EntityPanel : Control
         Vector2 newSize;
         if (_isShowingAbility || _selectedEntity is DoodadNode)
         {
-            var abilityTextBoxSizeY = CalculateBiggestPreviousSize((int)_abilityTextBox.Size.Y);
+            var abilityTextBoxSizeY = CalculateBiggestPreviousSize(
+                _display.FitAbilityText(YSizeForAbility - YSizeForLongestAbility));
             
             var newY = YSizeForAbility - abilityTextBoxSizeY;
             if (newY > YSizeForUnit) // TODO change check here if structure is selected

@@ -85,6 +85,7 @@ public partial class ClientGame : GameNode, IGameHost
 
     protected override GameContext CreateContext(Core.Game game)
     {
+        game.StartEventLog();
         var map = GetNode<ClientMap>(nameof(Map));
         return new GameContext
         {
@@ -114,12 +115,15 @@ public partial class ClientGame : GameNode, IGameHost
         
         _interface.MouseEntered += _mouse.OnInterfaceMouseEntered;
         _interface.MouseExited += _mouse.OnInterfaceMouseExited;
+        _interface.MouseEntered += _camera.OnInterfaceMouseEntered;
+        _interface.MouseExited += _camera.OnInterfaceMouseExited;
         _interface.SelectedToBuild += _map.OnInterfaceSelectedToBuild;
         _interface.SelectedToResearch += _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected += _map.OnInterfaceAttackSelected;
         _interface.NextTurnClicked += OnNextTurnClicked;
         _interface.InitiativePanelActorHovered += _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected += _map.OnInitiativePanelActorSelected;
+        _interface.InitiativePanelActorDoubleClicked += OnInitiativePanelActorDoubleClicked;
         _interface.AbilitySelected += _map.OnInterfaceAbilitySelected;
         _interface.AbilityDeselected += _map.OnInterfaceAbilityDeselected;
         _interface.CandidatePlacementCancelled += _map.Entities.OnCandidatePlacementCancelled;
@@ -135,16 +139,26 @@ public partial class ClientGame : GameNode, IGameHost
         
     }
 
+    /// <summary>The camera goes to an actor double-clicked in the initiative panel, unless the player can't see it.</summary>
+    private void OnInitiativePanelActorDoubleClicked(ActorNode actor)
+    {
+        if (actor.IsRevealed())
+            _camera.FocusOn(actor);
+    }
+
     private void DisconnectSignals()
     {
         _interface.MouseEntered -= _mouse.OnInterfaceMouseEntered;
         _interface.MouseExited -= _mouse.OnInterfaceMouseExited;
+        _interface.MouseEntered -= _camera.OnInterfaceMouseEntered;
+        _interface.MouseExited -= _camera.OnInterfaceMouseExited;
         _interface.SelectedToBuild -= _map.OnInterfaceSelectedToBuild;
         _interface.SelectedToResearch -= _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected -= _map.OnInterfaceAttackSelected;
         _interface.NextTurnClicked -= OnNextTurnClicked;
         _interface.InitiativePanelActorHovered -= _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected -= _map.OnInitiativePanelActorSelected;
+        _interface.InitiativePanelActorDoubleClicked -= OnInitiativePanelActorDoubleClicked;
         _interface.AbilitySelected -= _map.OnInterfaceAbilitySelected;
         _interface.AbilityDeselected -= _map.OnInterfaceAbilityDeselected;
         _interface.CandidatePlacementCancelled -= _map.Entities.OnCandidatePlacementCancelled;
