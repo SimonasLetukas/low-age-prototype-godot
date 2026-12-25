@@ -152,6 +152,10 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
 - Work on a **feature branch** (`feature/...`, `fix/...`, `chore/...`); never commit directly to `main`.
 - When the work is done and verified: commit, push and **open the PR against `main` without asking**, then send the
   user the PR link (with the manual verification steps in the PR description). Never merge it yourself.
+- **Once the PR is open, remove its worktree** (`git worktree remove <path>`; the branch stays): a branch checked out in
+  a worktree can't be checked out anywhere else, and the user checks out the PR's commits to verify them. Retry later
+  if build servers still hold its files; never delete a worktree's folder by hand. A later piece of work built on the
+  PR branches from its pushed branch (`origin/<branch>`) in a new worktree.
 - Work that needs several PRs follows an implementation plan (`/implementation-plan`), whose last two steps are always
   a review of the whole change for hard-coded solutions (rule 6), then the clean-up that moves what lasts into the
   permanent docs, deletes the plan and trims the context files.

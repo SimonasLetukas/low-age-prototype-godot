@@ -4,7 +4,7 @@ using LowAgeCommon;
 
 namespace LowAgeCore;
 
-public class EntityPlacedResponseEvent : IGameEvent
+public class EntityPlacedResponseEvent : IGameEvent, ICommandEvent
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public required EntityId BlueprintId { get; init; }
@@ -14,6 +14,9 @@ public class EntityPlacedResponseEvent : IGameEvent
     public required IsometricRotation ActorRotation { get; init; }
     public required int PlayerStableId { get; init; }
     public required int CreationToken { get; init; }
+
+    /// <summary>The placement of the player's own entity, which they planned.</summary>
+    bool ICommandEvent.IsCommandOf(Player player, GameWorld world) => PlayerStableId == player.StableId;
 
     public static EntityPlacedResponseEvent From(EntityPlacedRequestEvent request, int creationToken) => new()
     {

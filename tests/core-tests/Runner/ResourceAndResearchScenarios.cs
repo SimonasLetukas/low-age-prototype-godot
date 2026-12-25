@@ -270,6 +270,34 @@ public class ResourceAndResearchScenarios
     }
 
     [Fact]
+    public void D9_ResearchProgress_ShouldShowThePlayersResearch_InProgressWithTurnsLeft_ThenResearched_OnEveryPeer()
+    {
+        var session = Scenario([GameplayTestBlueprint.Core]).WithMap(Field).Start();
+        var peerB = session.Peer(B);
+        var study = (Research)Play.Own(peerB, GameplayTestBlueprint.Core).GetAbility(Study)!;
+        var before = peerB.Game.ResearchProgress.Of(B);
+        before.Select(status => status.Research.Id).Should().Equal([Sharpening, Masonry, Rope, Smoke, Brood]);
+        before.Should().OnlyContain(status => status.Status == ResearchStatus.State.NotResearched);
+        peerB.Game.ResearchProgress.Of(A).Should().BeEmpty("faction A has no research of its own");
+
+        peerB.LocalPlayer.Research(study, Masonry).IsValid.Should().BeTrue();
+        var started = peerB.Game.ResearchProgress.Of(B).Single(status => status.Research.Id.Equals(Masonry));
+        started.Status.Should().Be(ResearchStatus.State.InProgress);
+        started.ResearchedBy.Should().Equal([study]);
+        started.TurnsLeft.Should().BeInRange(1, 5);
+
+        for (var turn = 0; turn < 5 && peerB.Game.Research.GetResearchByPlayer(B).Count == 0; turn++)
+            Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var masonry = peer.Game.ResearchProgress.Of(B).Single(status => status.Research.Id.Equals(Masonry));
+            masonry.Status.Should().Be(ResearchStatus.State.Researched);
+            masonry.TurnsLeft.Should().BeNull();
+        }
+    }
+
+    [Fact]
     public void D7_ABuildItemThatGreysOutOnceItExists_ShouldBeLocked_OnlyWhileThePlayerHasOne()
     {
         var session = Scenario([Leader, Builder]).WithMap(Field).Start();
