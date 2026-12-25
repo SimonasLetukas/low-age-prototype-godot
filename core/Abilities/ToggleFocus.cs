@@ -1,7 +1,7 @@
 namespace LowAgeCore;
 
 /// <summary>
-/// Focus of an activated <see cref="Data.Toggle"/> ability (not implemented yet).
+/// Focus of an activated <see cref="Data.Toggle"/> ability: which way it switches (a toggle holds one switch at a time).
 /// </summary>
 public class ToggleFocus : IActiveAbilityFocus
 {
@@ -9,7 +9,10 @@ public class ToggleFocus : IActiveAbilityFocus
     public required AbilityReservationResult Reservation { get; set; }
     public IList<Payment> NonConsumableResourcesPaidSoFar { get; set; } = [];
 
-    private bool Equals(ToggleFocus other) => throw new NotImplementedException();
+    /// <summary>Whether it switches the toggle on (otherwise off).</summary>
+    public required bool SwitchesOn { get; init; }
+
+    private bool Equals(ToggleFocus other) => SwitchesOn == other.SwitchesOn;
 
     public bool Equals(IActiveAbilityFocus? other) => Equals((object?)other);
 
@@ -21,5 +24,5 @@ public class ToggleFocus : IActiveAbilityFocus
         return Equals((ToggleFocus)obj);
     }
 
-    public override int GetHashCode() => throw new NotImplementedException();
+    public override int GetHashCode() => SwitchesOn.GetHashCode();
 }

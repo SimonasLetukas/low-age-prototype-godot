@@ -1,7 +1,7 @@
 # Plan: the rest of the Revelators' structures and abilities
 
-Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix in #199, step 1 in #200, step 2 in its PR
-(depends on #200); step 3 next. Builds on the Parasite plan, merged (#192 to #198).**
+Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix in #199, step 1 in #200, step 2 in #203, step 3
+in its PR (depends on #203); step 4 next. Builds on the Parasite plan, merged (#192 to #198).**
 
 ## Goal
 
@@ -45,7 +45,7 @@ way").
   (#194) as the model for a new command; `RealContentTests` asking that a choice in the data is acted on (#196), the
   model for this plan's content checks.
 - Scenario numbers continue after theirs (C14, D8, E11, F29, G9, H27, I19, J3, K6): this plan's scenarios start at
-  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28, step 2 I21: the next are I22 and H29).
+  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28, step 2 I21, step 3 H29: the next are I22 and H30).
 
 ## Where things stand (on `main`, the Parasite plan merged)
 
@@ -347,6 +347,12 @@ and a content check refuses them.
    - The save version bumped and tagged; the bots' case, contract and statistics; the toggle's button looked at in the
      game.
    - Smoke save `decompose.save`.
+   - **Done:** as designed, the save version v0.6.7. Found and changed on the way: `Behaviour.OwnerAllowed` is set by
+     two UEE behaviours (the Ballista's aim, the Vessel's absorbent field), so only `RemoveBehaviour.BehaviourOwner`
+     is refused by the content check and `OwnerAllowed` is a known gap (gameplay-systems.md); a buff renewing itself
+     through its final effects (Decompose's) was lost, the new one meeting the ending one (fixed: an ending behaviour
+     no longer counts as there, `Behaviour.IsEnding`); the UEE's five `RemoveBehaviour` effects (the machines', the
+     Cannon's) now run. The abilities diagram's toggle notes corrected.
 4. **The high ground bonus** (core, runner, data, bots). Design 4; decisions 4, 7.
    - Scenarios (F from F30): a unit stepping onto the Citadel's or an Outpost's high ground gains +1 vision and +1
      ranged distance (it attacks a unit 1 farther) and loses them when it steps down; dragged, carried, pushed,

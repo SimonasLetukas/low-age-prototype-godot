@@ -117,16 +117,18 @@ public partial class EntityPanel : Control
         
         if (_isShowingAbility && _selectedAbility != null)
         {
-            var name = _selectedAbility.DisplayName;
+            var toggle = _selectedAbility as ToggleNode;
+            var name = toggle is null ? _selectedAbility.DisplayName
+                : $"{_selectedAbility.DisplayName} ({(toggle.IsOn ? "on" : "off")})";
             var turnPhase = _selectedAbility.TurnPhase;
-            var text = _selectedAbility.Description;
+            var text = toggle?.NextSwitchDescription ?? _selectedAbility.Description;
             var abilityIsDisabled = _selectedAbility.Disabled;
             var context = _selectedAbility.OwnerActor.Context;
             var research = _selectedAbility.Ability.MissingResearch();
             var cooldown = _selectedAbility.RemainingCooldown;
             var hasAbilityToCancel = _selectedAbility is IActiveAbilityNode { IsActivated: true };
-            var hasAbilityToActivate = _selectedAbility is InstantNode instant 
-                                       && instant.TurnPhase.Equals(context.Turns.CurrentPhase)
+            var hasAbilityToActivate = _selectedAbility is InstantNode or ToggleNode
+                                       && _selectedAbility.TurnPhase.Equals(context.Turns.CurrentPhase)
                                        && hasAbilityToCancel is false;
             
             _display.SetAbilityStats(name, turnPhase, text, abilityIsDisabled, cooldown, research, 
@@ -368,12 +370,15 @@ public partial class EntityPanel : Control
     
     private void OnInfoDisplayAbilityActivated()
     {
-        if (_selectedAbility is not InstantNode instantAbility)
-            return;
-
-        var result = instantAbility.OwnerActor.Context.Game.LocalPlayer!.UseInstant(
-            (LowAgeCore.Instant)instantAbility.Ability);
-        if (result.IsValid is false)
+        ValidationResult? result = _selectedAbility switch
+        {
+            InstantNode instant => instant.OwnerActor.Context.Game.LocalPlayer!.UseInstant(
+                (LowAgeCore.Instant)instant.Ability),
+            ToggleNode toggle => toggle.OwnerActor.Context.Game.LocalPlayer!.UseToggle(
+                (LowAgeCore.Toggle)toggle.Ability),
+            _ => null
+        };
+        if (result is not { IsValid: true })
             return;
         
         ChangeDisplay();

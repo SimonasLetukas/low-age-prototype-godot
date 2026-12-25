@@ -1,4 +1,6 @@
-﻿namespace LowAgeData
+﻿using Newtonsoft.Json;
+
+namespace LowAgeData
 {
     /// <summary>
     /// <para>
@@ -15,7 +17,7 @@
             AbilityId id,
             TurnPhase turnPhase,
             string displayName,
-            string activationDescription,
+            [JsonProperty(nameof(Description))] string activationDescription,
             IList<EffectId> onActivatedEffects,
             IList<EffectId> onDeactivatedEffects,
             EndsAt? cooldown = null,

@@ -32,6 +32,8 @@ public sealed record BotWeights
     public double RetryPlacement { get; init; } = 0.4;
 
     // Targeting
+    /// <summary>A picked toggle is switched (otherwise it is left as it is).</summary>
+    public double SwitchToggle { get; init; } = 0.3;
     /// <summary>A targeted ability targets a random tile instead of a seen entity.</summary>
     public double TargetTile { get; init; } = 0.25;
     /// <summary>That tile is in the ability's reach, instead of anywhere on the map.</summary>

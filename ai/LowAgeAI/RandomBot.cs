@@ -240,7 +240,11 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
                 Issue(new AiCommand("instant") { Actor = instant.Owner, Ability = instant },
                     () => Player.UseInstant(instant));
                 break;
-            // Passives aren't used; toggles aren't implemented by the core yet (their rules throw)
+            case Toggle toggle when Chance(Weights.SwitchToggle):
+                Issue(new AiCommand("toggle") { Actor = toggle.Owner, Ability = toggle },
+                    () => Player.UseToggle(toggle));
+                break;
+            // Passives aren't used
         }
     }
 

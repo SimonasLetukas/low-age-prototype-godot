@@ -30,7 +30,9 @@ namespace LowAgeRunner;
 /// ends (it may be destroyed right there, e.g. by a doodad hurting what is placed onto it), or cancelled for a
 /// conflict;</item>
 /// <item>cancelling a candidate refunds what placing it paid and the builder's action; stopping a build empties the
-/// ability's queue and gives the action back.</item>
+/// ability's queue and gives the action back;</item>
+/// <item>an executed switch of a toggle leaves it in that mode on every peer (unless its effects no longer validated
+/// when it executed).</item>
 /// </list>
 /// See docs/claude/testing.md, bot games.
 /// </summary>
@@ -144,6 +146,7 @@ public sealed class CommandContracts
                     CheckPlacements(applying, ended);
                 if (gameEvent is AbilityExecutionRequestedEvent execution)
                 {
+                    CheckToggleSwitched(applying, execution);
                     CheckDamageAsPreviewed(applying, execution);
                     RecordWhatAppeared(applying, execution);
                 }
@@ -164,8 +167,8 @@ public sealed class CommandContracts
                 case "attack" or "attack ally" or "forced attack":
                     CheckAttack(pending);
                     break;
-                case "research" or "instant" or "target" or "target tile" or "help" or "help abandoned" or "build"
-                    or "build retried":
+                case "research" or "instant" or "toggle" or "target" or "target tile" or "help" or "help abandoned"
+                    or "build" or "build retried":
                     CheckQueued(pending);
                     break;
             }
@@ -748,6 +751,22 @@ public sealed class CommandContracts
     /// what a death during the execution sets off (an explosion, a population deficit ending, an aura leaving), which can
     /// change every hit after it, also a lethal one: an execution during which something was destroyed isn't compared.
     /// </summary>
+    private void CheckToggleSwitched(Peer peer, AbilityExecutionRequestedEvent execution)
+    {
+        if (execution.Focus is not ToggleFocus focus
+            || peer.Game.Entities.GetById(execution.SourceActorId) is not Actor { Lifecycle.IsBeingDestroyed: false } actor
+            || actor.Abilities.OfType<Toggle>().FirstOrDefault(toggle => toggle.Blueprint.Id.Equals(execution.AbilityId))
+                is not { } toggle
+            || (focus.SwitchesOn ? toggle.Blueprint.OnActivatedEffects : toggle.Blueprint.OnDeactivatedEffects).Count == 0)
+            return;
+
+        Count("an executed toggle switch leaves it in that mode on every peer");
+        if (toggle.IsOn != focus.SwitchesOn)
+            Found(peer, new BotFinding("Command: a toggle didn't switch", BotChecks.Describe(actor),
+                $"{execution.Id}/toggle", $"its {execution.AbilityId} was switched {(focus.SwitchesOn ? "on" : "off")}" +
+                                          $", but it is {(toggle.IsOn ? "on" : "off")}"));
+    }
+
     private void CheckDamageAsPreviewed(Peer peer, AbilityExecutionRequestedEvent execution)
     {
         if (_previews.Remove(peer, out var previewed) is false || previewed.Execution != execution.Id)

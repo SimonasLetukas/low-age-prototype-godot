@@ -99,10 +99,11 @@ public sealed class BotStatistics
                 .Where(actor => played.Contains(actor.OriginalFaction.ToString()))
                 .ToList();
             var abilityIds = actors.SelectMany(actor => actor.Abilities).Select(id => id.ToString()).ToHashSet();
-            // The bot uses these kinds (passives aren't used, toggles aren't implemented by the core yet)
+            // The bot uses these kinds (passives aren't used)
             var usable = content.Abilities
                 .Where(ability => abilityIds.Contains(ability.Id.ToString())
-                                  && ability is Data.Build or Data.Research or Data.Target or Data.Instant)
+                                  && ability is Data.Build or Data.Research or Data.Target or Data.Instant
+                                      or Data.Toggle)
                 .Select(ability => ability.Id.ToString())
                 .Order()
                 .ToList();

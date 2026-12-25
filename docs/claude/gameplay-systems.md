@@ -56,14 +56,14 @@ not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `
 | `Passive` | core `Passive` → `PassiveNode` (view) | No button use; periodic `Search`, on-hit effects (requested before the attack itself: when they kill the target, the attack still uses the attacker's action), on-birth effects (an owner born before the research they need gets them when its player gains it: `ResearchState.ResearchGained`), on-build behaviour |
 | `Research` | core `Research` → `ResearchNode` (view) | Selection of researchable items, progress per player |
 | `Target` | core `Target` → `TargetNode` (view) | Target area/entity selection, then effects. Aimed at a tile when its first effect targets `Location.Point` (`Target.TargetsTiles`: the UI shows and focuses the highest tile at each position, `UseTarget` drops the entity), otherwise at an entity |
-| `Toggle` | `ToggleNode` | **Node exists but is not wired** (skipped by `Actor.PopulateAbilities`) |
+| `Toggle` | core `Toggle` → `ToggleNode` (view) | Two modes, off at first; a use switches it the other way (its cost and cooldown for switching on only), as the owner's action, executed like an instant: the switch's effects, then the mode (in the snapshot, replayed from saves). Silenced, a switched-on toggle stays on. Replaced (`ModifyAbility`), the new one starts off. The panel shows the mode and the next switch's description |
 | `Produce` | — | **Not implemented** |
 
 Core hierarchy (`core/Abilities`): `Ability` (cooldown as a core `EndsAt`, consumable/non-consumable cost split,
 `Disabled`, owner, game services) → `ActiveAbility<TRequest, TFocus>` (activation: validate, cancel the same request,
 reserve the action and consumable resources — "working on" —, queue a focus; refunds; hosts the
 `ActiveAbilityLifecycle`, which runs the focus queue: execution requests, payment, requeue between phases, clean-up,
-cancellation) → `Instant`, `Target`, `Research`, `Build` (`Toggle` is a stub); `Passive` has its own queue (activate,
+cancellation) → `Instant`, `Target`, `Research`, `Build`, `Toggle`; `Passive` has its own queue (activate,
 request, execute). Requests are core types (`InstantRequest`, `TargetRequest`, ...); focuses are core data
 (`TargetFocus`, ..., serialized in `AbilityExecutionRequestedEvent`), turned back into a request by
 `ToActivationRequest(focus, forRequeue)`. A requeued build is validated again as help for an already placed entity; the
@@ -106,7 +106,7 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyPlayer`, `Search`, `Teleport` | `ExecuteAbility`, `ModifyCounter`, `ModifyResearch`, `Reload`, `RemoveBehaviour` |
+| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyPlayer`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end; not `BehaviourOwner`, refused by a content check), `Search`, `Teleport` | `ExecuteAbility`, `ModifyCounter`, `ModifyResearch`, `Reload` |
 
 `CreateEntity` (its summary) puts a doodad where its target is, on its level: by default on the initiator (`Self`), on a
 chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (decided). A unit gets the target tile as
@@ -211,9 +211,12 @@ The core `Behaviour` owns its duration (`EndsAt`, shown by `EndsAtNode`), stacki
 `RemoveOnConditionsMet`, and its lifecycle: created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`,
 listening to the game itself (`Behaviour.Listen`), doing its game work when it starts (`StartInGame`: income, extra
 attacks, high ground) and undoing it when it leaves the game (`LeaveGame`), ended by `End`. `Buff` adds initial and
-final modifications and effects; `Wait` completes only when its duration runs out (raising `Completed`, then applying
-its `NextBehaviour`). Views: `BehaviourNode` (`Alignment` colours it), `BuildableNode` (an entity's
-`CreationProgress`, over the core `Buildable<BuildNode>`: costs, helpers and their efficiencies, progress steps).
+final modifications and effects (a buff ending no longer counts as there for one of its kind added meanwhile, so its
+final effects can apply it again: a buff renewing itself, `Behaviour.IsEnding`); taken off without its ending
+(`Behaviour.TakeOff`: its trigger, `RemoveBehaviour`) it gives back what it changed. `Wait` completes only when its
+duration runs out (raising `Completed`, then applying its `NextBehaviour`). Views: `BehaviourNode` (`Alignment` colours
+it), `BuildableNode` (an entity's `CreationProgress`, over the core `Buildable<BuildNode>`: costs, helpers and their
+efficiencies, progress steps).
 
 ## Logic: validators, conditions, triggers, filters (`app/shared/game/misc`)
 
@@ -283,6 +286,9 @@ Not implemented yet (content or rules to add when needed):
   periodic effects (the Vessel), revealing tiles (the Radar), and
   `SizeModification` on units and structures (their size is a pathfinding matter).
 - **Entity conditions** aren't evaluated (see "Logic" above).
+- **Behaviours of one owner each** (`Behaviour.OwnerAllowed`, set by the UEE's Ballista aim and Vessel absorbent field)
+  aren't kept apart by owner, and a removal of one owner's behaviour (`RemoveBehaviour.BehaviourOwner`) isn't
+  implemented (a content check refuses it).
 - **A selection without any cost can't be built**: an entity without a cost has no build progress, and the build
   ability refuses it ("This entity cannot be built!"). No real selection is free; an entity with only a consumable
   cost completes at once.

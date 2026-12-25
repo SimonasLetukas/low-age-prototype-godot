@@ -37,7 +37,7 @@ public static class AbilityVisualsCollection
             new AbilityVisual(AbilityId.Barricade.ProtectiveShield,
                 new Icon("res://assets/icons/icon_ability_protective_shield.png")),
             new AbilityVisual(AbilityId.Barricade.Caltrops, new Icon("res://assets/icons/icon_ability_caltrops.png")),
-            new AbilityVisual(AbilityId.Barricade.Decompose, Icon.Placeholder),
+            new AbilityVisual(AbilityId.Barricade.Decompose, new Icon("res://assets/icons/icon_ability_decompose.png")),
             new AbilityVisual(AbilityId.BatteryCore.PowerGrid, Icon.Placeholder),
             new AbilityVisual(AbilityId.BatteryCore.FusionCoreUpgrade, Icon.Placeholder),
             new AbilityVisual(AbilityId.FusionCore.PowerGrid, Icon.Placeholder),

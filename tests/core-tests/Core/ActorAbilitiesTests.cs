@@ -10,8 +10,7 @@ using Ability = LowAgeCore.Ability;
 public class ActorAbilitiesTests
 {
     private static readonly Data.Instant First = new(new AbilityId("test-first"), TurnPhase.Planning, "", "", []);
-    private static readonly Data.Toggle NotImplemented = new(new AbilityId("test-toggle"), TurnPhase.Action, "", "",
-        [], []);
+    private static readonly Data.Produce NotImplemented = new(new AbilityId("test-produce"), "", "", []);
     private static readonly Data.Instant Second = new(new AbilityId("test-second"), TurnPhase.Action, "", "", []);
 
     /// <summary>A unit with two implemented abilities and a toggle between them (toggles are not implemented).</summary>
