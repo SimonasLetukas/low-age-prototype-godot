@@ -83,7 +83,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Obelisk.Building,
                         AbilityId.Shared.CelestiumIncome,
-                        //AbilityId.Obelisk.CelestiumDischarge
+                        AbilityId.Obelisk.CelestiumDischarge
                     },
                     size: new Vector2Int(x: 2, y: 2)),
                 

@@ -1111,7 +1111,7 @@
       "id": "ability-obelisk-celestium-discharge",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_celestium_discharge.png"
       }
     },
     {
@@ -1886,24 +1886,10 @@
       ]
     },
     {
-      "id": "behaviour-obelisk-celestium-discharge-buff-long",
-      "look": {
-        "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
-      }
-    },
-    {
-      "id": "behaviour-obelisk-celestium-discharge-buff-short",
-      "look": {
-        "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
-      }
-    },
-    {
       "id": "behaviour-obelisk-celestium-discharge-buff-negative",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_celestium_discharge.png"
       }
     },
     {

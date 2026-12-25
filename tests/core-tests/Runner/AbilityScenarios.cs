@@ -1701,4 +1701,138 @@ public class AbilityScenarios
         .Where(unit => unit.Blueprint.Id.Equals(Grub)).ToList();
 
     #endregion
+
+    #region A structure's planning-phase instant healing around it
+
+    /// <summary>
+    /// Faction A's 2×2 beacon at (0,2) with its fighter (0,0), archer (0,1), bomber (1,0) and builder (2,3) around it;
+    /// faction B's units two columns away.
+    /// </summary>
+    private const string BeaconField = """
+        00111
+        00111
+        00111
+        00111
+        """;
+
+    /// <summary>
+    /// The first turn: A's archer pierces B's builder (6 → 3), A's bomber blasts the units next to it (A's fighter
+    /// 10 → 7, A's archer 6 → 3), A's builder steps onto the beacon's corner tile (2,1); the next planning phase starts.
+    /// </summary>
+    /// <param name="factionB">Faction B's starting entities instead of its fighter, archer, bomber and builder.</param>
+    /// <param name="planFirstTurn">What the players plan in the first planning phase.</param>
+    private static Session HurtAroundTheBeacon(IList<EntityId>? factionB = null, Action<Session>? planFirstTurn = null)
+    {
+        var session = Scenario([Beacon, Fighter, Archer, Bomber, Builder], factionB ?? [Fighter, Archer, Bomber, Builder])
+            .WithMap(BeaconField).Start();
+        var peerA = session.Peer(A);
+        planFirstTurn?.Invoke(session);
+
+        var archer = Play.Own(peerA, Archer);
+        Play.UntilInAction(session, archer);
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Pierce)!, null, Play.EntityOf<Unit>(peerA, B, Builder))
+            .IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, archer);
+
+        var bomber = Play.Own(peerA, Bomber);
+        Play.UntilInAction(session, bomber);
+        peerA.LocalPlayer.UseInstant((Instant)bomber.GetAbility(Blast)!).IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, bomber);
+
+        var builder = (Unit)Play.Own(peerA, Builder);
+        Play.UntilInAction(session, builder);
+        peerA.LocalPlayer.RequestMove(builder, peerA.Game.Movement.GetMoveTargets(builder)
+            .First(point => point.Position.Equals(new Vector2Int(2, 1)))).IsValid.Should().BeTrue();
+        session.Run();
+        Play.PlayActionPhase(session);
+        return session;
+    }
+
+    [Fact]
+    public void H28_AStructuresPlanningInstant_ShouldHealTheUnitsAroundIt_TheAdjacentOnesMore_CornersIncluded_AndWeakenThem()
+    {
+        var session = HurtAroundTheBeacon();
+        var peerA = session.Peer(A);
+        Play.EntityOf<Unit>(peerA, A, Archer).Stats.Health!.CurrentAmount.Should().Be(3, "blasted");
+        Play.EntityOf<Unit>(peerA, A, Fighter).Stats.Health!.CurrentAmount.Should().Be(7, "blasted");
+        Play.EntityOf<Unit>(peerA, B, Builder).Stats.Health!.CurrentAmount.Should().Be(3, "pierced");
+
+        var beacon = Play.Own(peerA, Beacon);
+        peerA.LocalPlayer.UseInstant((Instant)beacon.GetAbility(Pulse)!).IsValid.Should().BeTrue();
+        beacon.ActionEconomy.CanUseAbilityAction.Should().BeFalse("the pulse is the beacon's planned action");
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var archer = Play.EntityOf<Unit>(peer, A, Archer);
+            archer.Stats.Health!.CurrentAmount.Should().Be(6, "adjacent: 3 + 4, up to its 6");
+            archer.Stats.Vision!.MaxAmount.Should().Be(6, "weakened: 7 − 1");
+            IsWeakened(archer).Should().BeTrue();
+            IsWeakened(Play.EntityOf<Unit>(peer, A, Builder)).Should().BeTrue("a corner is adjacent");
+            Play.EntityOf<Unit>(peer, A, Fighter).Stats.Health!.CurrentAmount.Should().Be(9, "within 4: 7 + 2");
+            IsWeakened(Play.EntityOf<Unit>(peer, A, Fighter)).Should().BeFalse("not adjacent");
+            IsWeakened(Play.EntityOf<Unit>(peer, A, Bomber)).Should().BeFalse("not adjacent");
+            Play.EntityOf<Unit>(peer, B, Builder).Stats.Health!.CurrentAmount.Should().Be(5, "enemies too: 3 + 2");
+            IsWeakened(Play.EntityOf<Actor>(peer, A, Beacon)).Should().BeFalse("units only");
+        }
+    }
+
+    [Fact]
+    public void H28_AStructuresPlanningInstant_ShouldWaitForItsCooldown_ItsWeakeningLastingTwoActions_AppliedAgainAfter()
+    {
+        var session = HurtAroundTheBeacon();
+        var peerA = session.Peer(A);
+        var pulse = (Instant)Play.Own(peerA, Beacon).GetAbility(Pulse)!;
+        peerA.LocalPlayer.UseInstant(pulse).IsValid.Should().BeTrue();
+        Play.Turn(session); // the archer's first action since
+        peerA.LocalPlayer.UseInstant(pulse).IsValid.Should()
+            .BeFalse("until the end of the second action phase after the one it was used for");
+        IsWeakened(Play.EntityOf<Unit>(peerA, A, Archer)).Should().BeTrue("one of its two actions done");
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = Scenario([Beacon, Fighter, Archer, Bomber, Builder], [Fighter, Archer, Bomber, Builder])
+            .WithMap(BeaconField).Continuing(save).Start();
+        var continuedA = continued.Peer(A);
+        Play.Turn(continued); // the archer's second action
+        foreach (var peer in continued.Peers)
+        {
+            var archer = Play.EntityOf<Unit>(peer, A, Archer);
+            IsWeakened(archer).Should().BeFalse("it ends with its owner's second action");
+            archer.Stats.Vision!.MaxAmount.Should().Be(7, "given back");
+        }
+
+        var continuedPulse = (Instant)Play.Own(continuedA, Beacon).GetAbility(Pulse)!;
+        continuedA.LocalPlayer.UseInstant(continuedPulse).IsValid.Should().BeFalse("one action phase left");
+        Play.Turn(continued);
+        continuedA.LocalPlayer.UseInstant((Instant)Play.Own(continuedA, Beacon).GetAbility(Pulse)!).IsValid
+            .Should().BeTrue("the cooldown is over");
+        Play.EndPlanningPhase(continued);
+        foreach (var peer in continued.Peers)
+            IsWeakened(Play.EntityOf<Unit>(peer, A, Archer)).Should().BeTrue("weakened again");
+    }
+
+    [Fact]
+    public void H28_AStructuresPlanningInstant_ShouldNotHealAUnitThatCannotBeHealed()
+    {
+        // Hexed in the first planning phase: until the end of the next action phase, past the pulse
+        var session = HurtAroundTheBeacon([Fighter, Archer, Bomber, Builder, Leader], hexing => hexing.Peer(B).LocalPlayer
+            .UseTarget((Target)Play.Own(hexing.Peer(B), Leader).GetAbility(Hex)!, null,
+                Play.EntityOf<Unit>(hexing.Peer(B), A, Fighter)).IsValid.Should().BeTrue());
+        var peerA = session.Peer(A);
+        peerA.LocalPlayer.UseInstant((Instant)Play.Own(peerA, Beacon).GetAbility(Pulse)!).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var fighter = Play.EntityOf<Unit>(peer, A, Fighter);
+            fighter.CannotBeHealed.Should().BeTrue("hexed");
+            fighter.Stats.Health!.CurrentAmount.Should().Be(7, "it cannot be healed");
+            Play.EntityOf<Unit>(peer, A, Archer).Stats.Health!.CurrentAmount.Should().Be(6, "the others are");
+        }
+    }
+
+    private static bool IsWeakened(Actor actor)
+        => actor.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(Weakened));
+
+    #endregion
 }

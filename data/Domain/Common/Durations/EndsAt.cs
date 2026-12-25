@@ -7,6 +7,12 @@ namespace LowAgeData
     /// Used to calculate duration. Calculation is done on the last <see cref="Actor"/> in the chain (e.g. when
     /// an <see cref="Actor"/> creates a <see cref="Doodad"/> and there is a <see cref="Buff"/> with
     /// EndsAt.EndOf.Next.Action, this then refers to the <see cref="Actor"/>'s action), unless stated otherwise.
+    /// <para>
+    /// Counting: "This" is the action or phase going on, or the coming one when none is (e.g. applied in the planning
+    /// phase, EndOf.This.Action ends with the owner's next action); "Next" is one after it, "Second" two after it, and
+    /// so on. So a duration of n of its owner's actions, applied outside them, is the (n − 1)th after "This": three
+    /// actions are EndOf.Second.Action.
+    /// </para>
     /// </summary>
     [JsonConverter(typeof(EndsAtJsonConverter))]
     public class EndsAt : EnumValueObject<EndsAt, EndsAt.Durations>

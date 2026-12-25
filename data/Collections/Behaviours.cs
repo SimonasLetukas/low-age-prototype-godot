@@ -365,61 +365,25 @@ namespace LowAgeData.Collections
                     }),
 
                 new Buff(
-                    id: BehaviourId.Obelisk.CelestiumDischargeBuffLong,
-                    displayName: nameof(BehaviourId.Obelisk.CelestiumDischargeBuffLong).CamelCaseToWords(),
-                    description: "",
-                    initialModifications: new List<Modification>
-                    {
-                        new StatModification(
-                            change: Change.AddCurrent,
-                            amount: 5,
-                            statType: StatType.Health)
-                    },
-                    endsAt: EndsAt.Instant,
-                    canStack: false,
-                    canResetDuration: false,
-                    alignment: Alignment.Positive),
-
-                new Buff(
-                    id: BehaviourId.Obelisk.CelestiumDischargeBuffShort,
-                    displayName: nameof(BehaviourId.Obelisk.CelestiumDischargeBuffShort).CamelCaseToWords(),
-                    description: "",
-                    initialModifications: new List<Modification>
-                    {
-                        new StatModification(
-                            change: Change.AddCurrent,
-                            amount: 15,
-                            statType: StatType.Health)
-                    },
-                    initialEffects: new List<EffectId>
-                    {
-                        EffectId.Obelisk.CelestiumDischargeApplyBehaviourNegative
-                    },
-                    endsAt: EndsAt.Instant,
-                    canStack: false,
-                    canResetDuration: false,
-                    alignment: Alignment.Positive),
-
-                new Buff(
                     id: BehaviourId.Obelisk.CelestiumDischargeBuffNegative,
                     displayName: nameof(BehaviourId.Obelisk.CelestiumDischargeBuffNegative).CamelCaseToWords(),
                     description: "This unit has its vision, Melee and Range Armour all reduced by 3 for 3 actions.",
                     initialModifications: new List<Modification>
                     {
                         new StatModification(
-                            change: Change.SubtractCurrent,
+                            change: Change.SubtractMax,
                             amount: 3,
                             statType: StatType.Vision),
                         new StatModification(
-                            change: Change.SubtractCurrent,
+                            change: Change.SubtractMax,
                             amount: 3,
                             statType: StatType.MeleeArmour),
                         new StatModification(
-                            change: Change.SubtractCurrent,
+                            change: Change.SubtractMax,
                             amount: 3,
                             statType: StatType.RangedArmour)
                     },
-                    endsAt: EndsAt.EndOf.Third.Action,
+                    endsAt: EndsAt.EndOf.Second.Action,
                     canStack: false,
                     canResetDuration: true,
                     alignment: Alignment.Negative,
@@ -1981,7 +1945,7 @@ namespace LowAgeData.Collections
                     },
                     initialModifications: new List<Modification>
                     {
-                        new StatModification(change: Change.SetCurrent, amount: 1, statType: StatType.Vision)
+                        new StatModification(change: Change.SetMax, amount: 1, statType: StatType.Vision)
                     },
                     initialEffects: new List<EffectId>
                     {
@@ -2126,7 +2090,7 @@ namespace LowAgeData.Collections
                     },
                     initialModifications: new List<Modification>
                     {
-                        new StatModification(change: Change.SetCurrent, amount: 1, statType: StatType.Vision)
+                        new StatModification(change: Change.SetMax, amount: 1, statType: StatType.Vision)
                     },
                     initialEffects: null,
                     finalModifications: null,
@@ -2256,11 +2220,11 @@ namespace LowAgeData.Collections
                     initialModifications: new List<Modification>
                     {
                         new StatModification(
-                            change: Change.AddCurrent,
+                            change: Change.AddMax,
                             amount: 3,
                             statType: StatType.MeleeArmour),
                         new StatModification(
-                            change: Change.AddCurrent,
+                            change: Change.AddMax,
                             amount: 3,
                             statType: StatType.RangedArmour)
                     },

@@ -53,8 +53,6 @@ namespace LowAgeData
         public static class Obelisk
         {
             public static BehaviourId BuildingBuildable => new BehaviourId($"{nameof(Obelisk)}{nameof(BuildingBuildable)}".ToKebabCase(), true);
-            public static BehaviourId CelestiumDischargeBuffLong => new BehaviourId($"{nameof(Obelisk)}{nameof(CelestiumDischargeBuffLong)}".ToKebabCase(), true);
-            public static BehaviourId CelestiumDischargeBuffShort => new BehaviourId($"{nameof(Obelisk)}{nameof(CelestiumDischargeBuffShort)}".ToKebabCase(), true);
             public static BehaviourId CelestiumDischargeBuffNegative => new BehaviourId($"{nameof(Obelisk)}{nameof(CelestiumDischargeBuffNegative)}".ToKebabCase(), true);
         }
         

@@ -215,24 +215,21 @@ namespace LowAgeData.Collections
                     },
                     effects: new List<EffectId>
                     {
-                        EffectId.Obelisk.CelestiumDischargeApplyBehaviourLong
+                        EffectId.Obelisk.CelestiumDischargeHealLong
                     },
                     target: Location.Origin),
 
-                new ApplyBehaviour(
-                    id: EffectId.Obelisk.CelestiumDischargeApplyBehaviourLong,
-                    behavioursToApply: new List<BehaviourId>
-                    {
-                        BehaviourId.Obelisk.CelestiumDischargeBuffLong
-                    }),
+                new Heal(
+                    id: EffectId.Obelisk.CelestiumDischargeHealLong,
+                    statType: StatType.Health,
+                    amount: new Amount(5)),
 
                 new ApplyBehaviour(
                     id: EffectId.Obelisk.CelestiumDischargeApplyBehaviourNegative,
                     behavioursToApply: new List<BehaviourId>
                     {
                         BehaviourId.Obelisk.CelestiumDischargeBuffNegative
-                    },
-                    target: Location.Self),
+                    }),
 
                 new Search(
                     id: EffectId.Obelisk.CelestiumDischargeSearchShort,
@@ -253,16 +250,15 @@ namespace LowAgeData.Collections
                     },
                     effects: new List<EffectId>
                     {
-                        EffectId.Obelisk.CelestiumDischargeApplyBehaviourShort
+                        EffectId.Obelisk.CelestiumDischargeHealShort,
+                        EffectId.Obelisk.CelestiumDischargeApplyBehaviourNegative
                     },
                     target: Location.Origin),
 
-                new ApplyBehaviour(
-                    id: EffectId.Obelisk.CelestiumDischargeApplyBehaviourShort,
-                    behavioursToApply: new List<BehaviourId>
-                    {
-                        BehaviourId.Obelisk.CelestiumDischargeBuffShort
-                    }),
+                new Heal(
+                    id: EffectId.Obelisk.CelestiumDischargeHealShort,
+                    statType: StatType.Health,
+                    amount: new Amount(15)),
 
                 new ApplyBehaviour(
                     id: EffectId.Shack.AccommodationApplyBehaviour,

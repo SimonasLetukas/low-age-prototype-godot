@@ -91,6 +91,26 @@ public class RealContentTests
     }
 
     [Fact]
+    public void EveryChangeToACurrentAmount_ShouldNameAStatWithOne()
+    {
+        var currentChanges = new[]
+            { Change.AddCurrent, Change.SubtractCurrent, Change.SetCurrent, Change.MultiplyCurrent };
+        var statsWithCurrent = Actors.SelectMany(actor => actor.Statistics).OfType<Data.CombatStat>()
+            .Where(stat => stat.HasCurrent).Select(stat => stat.CombatType).ToHashSet();
+
+        var changes = Content.Behaviours.OfType<Data.Buff>()
+            .SelectMany(buff => buff.InitialModifications.Concat(buff.FinalModifications)
+                .OfType<StatModification>().Select(modification => (buff.Id, modification)))
+            .Where(change => currentChanges.Contains(change.modification.Change))
+            .ToList();
+
+        changes.Should().NotBeEmpty("otherwise nothing is checked");
+        changes.Where(change => statsWithCurrent.Contains(change.modification.StatType) is false)
+            .Select(change => $"{change.Id}: {change.modification.Change} {change.modification.StatType}")
+            .Should().BeEmpty("a change to a current amount does nothing on a stat without one (its maximum is read)");
+    }
+
+    [Fact]
     public void EveryVision_ShouldStayAtLeastOne_HoweverMuchIsSubtracted()
         => Actors.SelectMany(actor => actor.Statistics).OfType<Data.CombatStat>()
             .Where(stat => stat.CombatType.Equals(StatType.Vision))
