@@ -21,8 +21,8 @@ training ("Later").
 
 ## Based on the open PRs
 
-- **The Revelators chain** (#200, #203, #204, #205, #206, #208, #209, each on the previous one) and its clean-up (its
-  step 8, in progress in its own session, not pushed yet). What this plan uses from it:
+- **The Revelators chain** (#200, #203, #204, #205, #206, #208, #209 and its clean-up #210, each on the previous
+  one; #210 merged #207 too). What this plan uses from it:
   - `EntityBehaviourEnded` (#206): the mounting buff ends when the mount's wait ends, however it ends;
   - the content check `ABehaviourWaitingForTheOnesAppliedWithIt_ShouldNameEachOfThem` (#209): the mounting buff
     names the wait;
@@ -36,15 +36,15 @@ training ("Later").
     it goes on (tested in step 4);
   - #202 (notifications, research panel, planning-phase actors): a mounting Horrior isn't among the planning-phase
     actors (its abilities are disabled), and the event log shows the turning into a Surfer;
-  - #207 (a target's executed focus) and #201 (the standard map's celestium): no interplay.
-- **Branching:** step 1 branches from the Revelators clean-up's branch once it is pushed (until then from #209's),
-  with whichever of #199, #201, #202 and #207 are still open merged in. Each later step branches from the previous
-  one's branch. PRs go against `main` with "Depends on #n (merge in order)".
+  - #201 (the standard map's celestium): no interplay.
+- **Branching:** this plan's branch starts from #210's. Step 1 branches from it, with whichever of #199, #201 and #202
+  are still open merged in. Each later step branches from the previous one's branch. PRs go against `main` with
+  "Depends on #n (merge in order)".
 - **Scenario numbers:** the next free ones across the open PRs are C16, E12, F31, G10, H32, I22, J4, K7 and L7. D9 is
-  used twice: #202's research panel and #206's exchanges both took it. Whichever of them merges second (or the
-  Revelators clean-up) renumbers one of them to D10, so any D scenario of this plan starts at D11.
+  used twice: #202's research panel and #206's exchanges both took it. Whichever of them merges second renumbers
+  one of them to D10, so any D scenario of this plan starts at D11.
 
-## Where things stand (on #209's branch)
+## Where things stand (on #210's branch)
 
 | | State |
 |---|---|
@@ -76,10 +76,9 @@ and a destroyed or disabled Horrior takes back what its search applied. But:
 is its owner's planned action, so the Horrior sits out that turn's action phase. But:
 - **The wait is a turn longer than the description:** executed when the planning phase ends, `StartOf.Fourth.Planning`
   completes at the fifth turn's start, four turns of mounting. The description's three turns, "the start of the fourth
-  planning phase" counting the one it is used in, is `StartOf.Third.Planning` (`EndsAt`'s summary; the Revelators plan
-  found the same with the Discharge's debuff).
-- **"Unable to act" isn't in the data:** a wait carries no flags (only buffs do: the Revelators plan's decision 9). The
-  data's `FullyDisabled` is the flag for it ("Includes MovementDisabled, CannotAttack, AbilitiesDisabled. Action turn
+  planning phase" counting the one it is used in, is `StartOf.Third.Planning` (`EndsAt`'s summary).
+- **"Unable to act" isn't in the data:** a wait carries no flags (flags stay on buffs, decided: gameplay-systems.md).
+  The data's `FullyDisabled` is the flag for it ("Includes MovementDisabled, CannotAttack, AbilitiesDisabled. Action turn
   is always skipped."; the UEE's machines' buffs set it too), but **no rule reads it**: an actor with it acts as usual.
 - **The Surfer is never created:** a unit is created only where a unit of its size could stand (`CreateEntity`,
   `GameMap.CanStandOn`), and the Horrior stands there. The final effect then destroys the Horrior, so **a mount makes
@@ -194,7 +193,7 @@ Named shortcut: replacing structures waits until structures can be created (refu
   already gone, and the order becomes the data's to know.
 - **The core recognising a creation followed by its creator's destruction** (the known gap's wording): it would look
   for one particular chain of definitions (rule 6).
-- **Flags on the wait:** flags stay on buffs (the Revelators plan's decision 9).
+- **Flags on the wait:** flags stay on buffs (decided: gameplay-systems.md).
 - **A mounting buff lasting until death, or as long as the wait:** a shortened wait, or one ending another way, would
   leave it on. Ending with the wait keeps the two from disagreeing.
 - **The mount as a planned action held for three turns** (as a long research holds its structure): the data's wait is
