@@ -13,6 +13,11 @@ public interface IResourceService
     /// <summary>Resources spent by a player (or refunded to them).</summary>
     event Action<Player, IList<Payment>, bool> ResourcesSpent;
     event Action<IncomeProvider, IList<Payment>> IncomeProviderPaymentUpdated;
+    /// <summary>
+    /// An income provider gave its resources in a phase's income (raised once that income is over, in the providers'
+    /// order; not when the stockpile is counted again as a provider comes or goes).
+    /// </summary>
+    event Action<IncomeProvider> IncomePaidOut;
 
     // Commands
     void RequestPayment(Player player, IList<Payment> payment, bool isRefund);

@@ -268,6 +268,33 @@ namespace LowAgeData.Collections
                     }),
 
                 new ApplyBehaviour(
+                    id: EffectId.Shack.ExchangeForRangedWeaponApplyBehaviour,
+                    behavioursToApply: new List<BehaviourId>
+                    {
+                        BehaviourId.Shack.ExchangeForRangedWeaponIncome,
+                        BehaviourId.Shack.ExchangingBuff
+                    },
+                    target: Location.Self),
+
+                new ApplyBehaviour(
+                    id: EffectId.Shack.ExchangeForSpecialWeaponApplyBehaviour,
+                    behavioursToApply: new List<BehaviourId>
+                    {
+                        BehaviourId.Shack.ExchangeForSpecialWeaponIncome,
+                        BehaviourId.Shack.ExchangingBuff
+                    },
+                    target: Location.Self),
+
+                new ApplyBehaviour(
+                    id: EffectId.Shack.ExchangeForMeleeWeaponsApplyBehaviour,
+                    behavioursToApply: new List<BehaviourId>
+                    {
+                        BehaviourId.Shack.ExchangeForMeleeWeaponsIncome,
+                        BehaviourId.Shack.ExchangingBuff
+                    },
+                    target: Location.Self),
+
+                new ApplyBehaviour(
                     id: EffectId.Smith.MeleeWeaponProductionApplyBehaviour,
                     behavioursToApply: new List<BehaviourId>
                     {

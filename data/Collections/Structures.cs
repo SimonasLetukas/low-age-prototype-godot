@@ -108,7 +108,10 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Revelators.BuildingStructure,
-                        AbilityId.Shack.Accommodation
+                        AbilityId.Shack.Accommodation,
+                        AbilityId.Shack.ExchangeForRangedWeapon,
+                        AbilityId.Shack.ExchangeForSpecialWeapon,
+                        AbilityId.Shack.ExchangeForMeleeWeapons
                     },
                     size: new Vector2Int(x: 1, y: 1)),
                 

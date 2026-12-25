@@ -343,6 +343,54 @@ namespace LowAgeData.Collections
                         EffectId.Shack.AccommodationApplyBehaviour
                     }),
 
+                new Instant(
+                    id: AbilityId.Shack.ExchangeForRangedWeapon,
+                    turnPhase: TurnPhase.Planning,
+                    displayName: nameof(AbilityId.Shack.ExchangeForRangedWeapon).CamelCaseToWords(),
+                    description: "Exchange 3 Melee Weapons for a Ranged Weapon. They are taken when the exchange is queued. " +
+                                 "The Ranged Weapon arrives when the action phase ends, or once there is a free Weapon space. No " +
+                                 "other exchange can be queued until then.",
+                    effects: new List<EffectId>
+                    {
+                        EffectId.Shack.ExchangeForRangedWeaponApplyBehaviour
+                    },
+                    cost: new List<Payment>
+                    {
+                        new Payment(resource: ResourceId.MeleeWeapon, amount: 3)
+                    }),
+
+                new Instant(
+                    id: AbilityId.Shack.ExchangeForSpecialWeapon,
+                    turnPhase: TurnPhase.Planning,
+                    displayName: nameof(AbilityId.Shack.ExchangeForSpecialWeapon).CamelCaseToWords(),
+                    description: "Exchange 2 Ranged Weapons for a Special Weapon. They are taken when the exchange is queued. " +
+                                 "The Special Weapon arrives when the action phase ends, or once there is a free Weapon space. No " +
+                                 "other exchange can be queued until then.",
+                    effects: new List<EffectId>
+                    {
+                        EffectId.Shack.ExchangeForSpecialWeaponApplyBehaviour
+                    },
+                    cost: new List<Payment>
+                    {
+                        new Payment(resource: ResourceId.RangedWeapon, amount: 2)
+                    }),
+
+                new Instant(
+                    id: AbilityId.Shack.ExchangeForMeleeWeapons,
+                    turnPhase: TurnPhase.Planning,
+                    displayName: nameof(AbilityId.Shack.ExchangeForMeleeWeapons).CamelCaseToWords(),
+                    description: "Exchange a Special Weapon for 2 Melee Weapons. It is taken when the exchange is queued. " +
+                                 "The 2 Melee Weapons arrive when the action phase ends, or once there is a free Weapon space. No " +
+                                 "other exchange can be queued until then.",
+                    effects: new List<EffectId>
+                    {
+                        EffectId.Shack.ExchangeForMeleeWeaponsApplyBehaviour
+                    },
+                    cost: new List<Payment>
+                    {
+                        new Payment(resource: ResourceId.SpecialWeapon, amount: 1)
+                    }),
+
                 new Passive(
                     id: AbilityId.Smith.MeleeWeaponProduction,
                     displayName: nameof(AbilityId.Smith.MeleeWeaponProduction).CamelCaseToWords(),

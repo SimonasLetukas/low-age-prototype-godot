@@ -401,6 +401,90 @@ namespace LowAgeData.Collections
                     }),
 
                 new Income(
+                    id: BehaviourId.Shack.ExchangeForRangedWeaponIncome,
+                    displayName: nameof(BehaviourId.Shack.ExchangeForRangedWeaponIncome).CamelCaseToWords(),
+                    description: "The Ranged Weapon arrives at the start of the next planning phase, or " +
+                                 "waits until there is a free Weapon space.",
+                    resources: new List<ResourceModification>
+                    {
+                        new ResourceModification(
+                            amount: 1,
+                            resource: ResourceId.RangedWeapon)
+                    },
+                    waitForAvailableStorage: true,
+                    payouts: 1),
+
+                new Income(
+                    id: BehaviourId.Shack.ExchangeForSpecialWeaponIncome,
+                    displayName: nameof(BehaviourId.Shack.ExchangeForSpecialWeaponIncome).CamelCaseToWords(),
+                    description: "The Special Weapon arrives at the start of the next planning phase, or " +
+                                 "waits until there is a free Weapon space.",
+                    resources: new List<ResourceModification>
+                    {
+                        new ResourceModification(
+                            amount: 1,
+                            resource: ResourceId.SpecialWeapon)
+                    },
+                    waitForAvailableStorage: true,
+                    payouts: 1),
+
+                new Income(
+                    id: BehaviourId.Shack.ExchangeForMeleeWeaponsIncome,
+                    displayName: nameof(BehaviourId.Shack.ExchangeForMeleeWeaponsIncome).CamelCaseToWords(),
+                    description: "The 2 Melee Weapons arrive at the start of the next planning phase, or " +
+                                 "wait until there is a free Weapon space.",
+                    resources: new List<ResourceModification>
+                    {
+                        new ResourceModification(
+                            amount: 2,
+                            resource: ResourceId.MeleeWeapon)
+                    },
+                    waitForAvailableStorage: true,
+                    payouts: 1),
+
+                new Buff(
+                    id: BehaviourId.Shack.ExchangingBuff,
+                    displayName: nameof(BehaviourId.Shack.ExchangingBuff).CamelCaseToWords(),
+                    description: "This Shack is exchanging weapons: no other exchange can be queued until the new " +
+                                 "weapons arrive.",
+                    modificationFlags: new List<EntityModificationFlag>
+                    {
+                        EntityModificationFlag.PlanningAbilitiesDisabled
+                    },
+                    endsAt: EndsAt.Death,
+                    canStack: false,
+                    canResetDuration: false,
+                    alignment: Alignment.Neutral,
+                    triggers: new List<Trigger>
+                    {
+                        new Trigger(@event: Event.EntityBehaviourEnded, validators: new List<Validator>
+                        {
+                            new Validator(conditions: new List<Condition>
+                            {
+                                new BehaviourCondition(
+                                    conditionFlag: ConditionFlag.DoesNotExist,
+                                    conditionedBehaviour: BehaviourId.Shack.ExchangeForRangedWeaponIncome,
+                                    behaviourOwner: Location.Self)
+                            }),
+                            new Validator(conditions: new List<Condition>
+                            {
+                                new BehaviourCondition(
+                                    conditionFlag: ConditionFlag.DoesNotExist,
+                                    conditionedBehaviour: BehaviourId.Shack.ExchangeForSpecialWeaponIncome,
+                                    behaviourOwner: Location.Self)
+                            }),
+                            new Validator(conditions: new List<Condition>
+                            {
+                                new BehaviourCondition(
+                                    conditionFlag: ConditionFlag.DoesNotExist,
+                                    conditionedBehaviour: BehaviourId.Shack.ExchangeForMeleeWeaponsIncome,
+                                    behaviourOwner: Location.Self)
+                            })
+                        })
+                    },
+                    removeOnConditionsMet: true),
+
+                new Income(
                     id: BehaviourId.Smith.MeleeWeaponProductionIncome,
                     displayName: nameof(BehaviourId.Smith.MeleeWeaponProductionIncome).CamelCaseToWords(),
                     description: "Every 20 Celestium generates a Melee Weapon and either stores it to an empty " +

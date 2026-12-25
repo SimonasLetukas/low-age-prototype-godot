@@ -17,6 +17,7 @@
             IList<Payment>? cost = null,
             bool? overflowPayment = null,
             bool? waitForAvailableStorage = null,
+            int? payouts = null,
             IList<Trigger>? triggers = null,
             bool? removeOnConditionsMet = null,
             IList<EffectId>? conditionalEffects = null) 
@@ -36,6 +37,7 @@
             Cost = cost ?? new List<Payment>();
             OverflowPayment = overflowPayment ?? false;
             WaitForAvailableStorage = waitForAvailableStorage ?? false;
+            Payouts = payouts;
         }
 
         /// <summary>
@@ -91,5 +93,13 @@
         /// storage space for a resource. False by default. 
         /// </summary>
         public bool WaitForAvailableStorage { get; }
+
+        /// <summary>
+        /// How many times the <see cref="Resources"/> are gained before the <see cref="Income"/> ends (e.g. 1: a single
+        /// gain, waiting for storage if <see cref="WaitForAvailableStorage"/>); a planning phase in which it waits or its
+        /// <see cref="Cost"/> isn't paid yet doesn't count. Null (default): it keeps giving until its
+        /// <see cref="Behaviour.EndsAt"/>.
+        /// </summary>
+        public int? Payouts { get; }
     }
 }

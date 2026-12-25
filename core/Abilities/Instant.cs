@@ -49,13 +49,17 @@ public class Instant : ActiveAbility<InstantRequest, InstantFocus>, IClassFromBl
         ])
         .Validate();
 
+    /// <summary>
+    /// Cancels its focus: what only this peer has paid goes back (an executed focus, cleaned up when the action phase
+    /// ends or its ability disabled, is done: nothing is refunded).
+    /// </summary>
     public override void CancelActivation(InstantRequest request)
     {
         var focus = FocusQueue.FirstOrDefault();
         if (focus is not null)
         {
-            if (focus.NonConsumableResourcesPaidSoFar.Any() is false)
-                RefundResources(ConsumableCost);
+            if (IsPaidByEveryPeer(focus) is false && focus.Reservation.ReservedConsumableResources.Any())
+                RefundResources(focus.Reservation.ReservedConsumableResources);
 
             RemoveFocus(focus);
         }

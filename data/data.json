@@ -135,6 +135,7 @@
         "structure-citadel",
         "structure-workshop",
         "structure-outpost",
+        "structure-shack",
         "unit-leader",
         "unit-parasite",
         "unit-slave",
@@ -2369,7 +2370,10 @@
         ],
         "abilities": [
           "ability-shared-revelators-building-structure",
-          "ability-shack-accommodation"
+          "ability-shack-accommodation",
+          "ability-shack-exchange-for-ranged-weapon",
+          "ability-shack-exchange-for-special-weapon",
+          "ability-shack-exchange-for-melee-weapons"
         ],
         "displayName": "Shack",
         "description": "Shack houses Population needed for new unit production."
@@ -5052,6 +5056,66 @@
       "cost": [],
       "displayName": "Accommodation",
       "description": "Provides 2 Population"
+    },
+    {
+      "$type": "Instant",
+      "id": "ability-shack-exchange-for-ranged-weapon",
+      "turnPhase": "TurnPhase.Planning",
+      "researchNeeded": [],
+      "effects": [
+        "effect-shack-exchange-for-ranged-weapon-apply-behaviour"
+      ],
+      "hasButton": true,
+      "loops": false,
+      "cooldown": "EndsAt.Instant",
+      "cost": [
+        {
+          "resource": "resource-melee-weapon",
+          "amount": 3
+        }
+      ],
+      "displayName": "Exchange For Ranged Weapon",
+      "description": "Exchange 3 Melee Weapons for a Ranged Weapon. They are taken when the exchange is queued. The Ranged Weapon arrives when the action phase ends, or once there is a free Weapon space. No other exchange can be queued until then."
+    },
+    {
+      "$type": "Instant",
+      "id": "ability-shack-exchange-for-special-weapon",
+      "turnPhase": "TurnPhase.Planning",
+      "researchNeeded": [],
+      "effects": [
+        "effect-shack-exchange-for-special-weapon-apply-behaviour"
+      ],
+      "hasButton": true,
+      "loops": false,
+      "cooldown": "EndsAt.Instant",
+      "cost": [
+        {
+          "resource": "resource-ranged-weapon",
+          "amount": 2
+        }
+      ],
+      "displayName": "Exchange For Special Weapon",
+      "description": "Exchange 2 Ranged Weapons for a Special Weapon. They are taken when the exchange is queued. The Special Weapon arrives when the action phase ends, or once there is a free Weapon space. No other exchange can be queued until then."
+    },
+    {
+      "$type": "Instant",
+      "id": "ability-shack-exchange-for-melee-weapons",
+      "turnPhase": "TurnPhase.Planning",
+      "researchNeeded": [],
+      "effects": [
+        "effect-shack-exchange-for-melee-weapons-apply-behaviour"
+      ],
+      "hasButton": true,
+      "loops": false,
+      "cooldown": "EndsAt.Instant",
+      "cost": [
+        {
+          "resource": "resource-special-weapon",
+          "amount": 1
+        }
+      ],
+      "displayName": "Exchange For Melee Weapons",
+      "description": "Exchange a Special Weapon for 2 Melee Weapons. It is taken when the exchange is queued. The 2 Melee Weapons arrive when the action phase ends, or once there is a free Weapon space. No other exchange can be queued until then."
     },
     {
       "$type": "Passive",
@@ -7935,6 +7999,48 @@
       "waitForInitialEffects": false,
       "areaOfEffect": false,
       "target": "Location.Inherited",
+      "validators": []
+    },
+    {
+      "$type": "ApplyBehaviour",
+      "id": "effect-shack-exchange-for-ranged-weapon-apply-behaviour",
+      "behavioursToApply": [
+        "behaviour-shack-exchange-for-ranged-weapon-income",
+        "behaviour-shack-exchanging-buff"
+      ],
+      "filters": [],
+      "behaviourOwner": null,
+      "waitForInitialEffects": false,
+      "areaOfEffect": false,
+      "target": "Location.Self",
+      "validators": []
+    },
+    {
+      "$type": "ApplyBehaviour",
+      "id": "effect-shack-exchange-for-special-weapon-apply-behaviour",
+      "behavioursToApply": [
+        "behaviour-shack-exchange-for-special-weapon-income",
+        "behaviour-shack-exchanging-buff"
+      ],
+      "filters": [],
+      "behaviourOwner": null,
+      "waitForInitialEffects": false,
+      "areaOfEffect": false,
+      "target": "Location.Self",
+      "validators": []
+    },
+    {
+      "$type": "ApplyBehaviour",
+      "id": "effect-shack-exchange-for-melee-weapons-apply-behaviour",
+      "behavioursToApply": [
+        "behaviour-shack-exchange-for-melee-weapons-income",
+        "behaviour-shack-exchanging-buff"
+      ],
+      "filters": [],
+      "behaviourOwner": null,
+      "waitForInitialEffects": false,
+      "areaOfEffect": false,
+      "target": "Location.Self",
       "validators": []
     },
     {
@@ -11689,6 +11795,7 @@
       "cost": [],
       "overflowPayment": false,
       "waitForAvailableStorage": false,
+      "payouts": null,
       "displayName": "Passive Income Income",
       "description": "Provides 3 Scraps and 7 Celestium at the start of each planning phase.",
       "endsAt": "EndsAt.Death",
@@ -11716,6 +11823,7 @@
       "cost": [],
       "overflowPayment": false,
       "waitForAvailableStorage": false,
+      "payouts": null,
       "displayName": "Scraps Income Income",
       "description": "At the start of each planning phase provides 5 Scraps.",
       "endsAt": "EndsAt.Death",
@@ -11743,6 +11851,7 @@
       "cost": [],
       "overflowPayment": false,
       "waitForAvailableStorage": false,
+      "payouts": null,
       "displayName": "Celestium Income Income",
       "description": "At the start of each planning phase provides 5 Celestium (-2 for each subsequent construction, total minimum of 1).",
       "endsAt": "EndsAt.Death",
@@ -11911,6 +12020,7 @@
       "cost": [],
       "overflowPayment": false,
       "waitForAvailableStorage": false,
+      "payouts": null,
       "displayName": "Population Cost Income",
       "description": "This unit costs 1 population.",
       "endsAt": "EndsAt.Death",
@@ -12246,6 +12356,7 @@
       "cost": [],
       "overflowPayment": false,
       "waitForAvailableStorage": false,
+      "payouts": null,
       "displayName": "Executive Stash Income",
       "description": "Provides 4 Population and 4 spaces of storage for Weapons.",
       "endsAt": "EndsAt.Death",
@@ -12371,6 +12482,7 @@
       "cost": [],
       "overflowPayment": false,
       "waitForAvailableStorage": false,
+      "payouts": null,
       "displayName": "Accommodation Income",
       "description": "Provides 2 Population.",
       "endsAt": "EndsAt.Death",
@@ -12379,6 +12491,152 @@
       "canResetDuration": false,
       "triggers": [],
       "removeOnConditionsMet": false,
+      "conditionalEffects": [],
+      "ownerAllowed": false,
+      "hasSameInstanceForAllOwners": false
+    },
+    {
+      "$type": "Income",
+      "id": "behaviour-shack-exchange-for-ranged-weapon-income",
+      "resources": [
+        {
+          "resource": "resource-ranged-weapon",
+          "change": "Change.AddCurrent",
+          "amount": 1.0
+        }
+      ],
+      "diminishingReturn": 0,
+      "instantUpdate": false,
+      "cost": [],
+      "overflowPayment": false,
+      "waitForAvailableStorage": true,
+      "payouts": 1,
+      "displayName": "Exchange For Ranged Weapon Income",
+      "description": "The Ranged Weapon arrives at the start of the next planning phase, or waits until there is a free Weapon space.",
+      "endsAt": "EndsAt.Death",
+      "alignment": "Alignment.Positive",
+      "canStack": false,
+      "canResetDuration": false,
+      "triggers": [],
+      "removeOnConditionsMet": false,
+      "conditionalEffects": [],
+      "ownerAllowed": false,
+      "hasSameInstanceForAllOwners": false
+    },
+    {
+      "$type": "Income",
+      "id": "behaviour-shack-exchange-for-special-weapon-income",
+      "resources": [
+        {
+          "resource": "resource-special-weapon",
+          "change": "Change.AddCurrent",
+          "amount": 1.0
+        }
+      ],
+      "diminishingReturn": 0,
+      "instantUpdate": false,
+      "cost": [],
+      "overflowPayment": false,
+      "waitForAvailableStorage": true,
+      "payouts": 1,
+      "displayName": "Exchange For Special Weapon Income",
+      "description": "The Special Weapon arrives at the start of the next planning phase, or waits until there is a free Weapon space.",
+      "endsAt": "EndsAt.Death",
+      "alignment": "Alignment.Positive",
+      "canStack": false,
+      "canResetDuration": false,
+      "triggers": [],
+      "removeOnConditionsMet": false,
+      "conditionalEffects": [],
+      "ownerAllowed": false,
+      "hasSameInstanceForAllOwners": false
+    },
+    {
+      "$type": "Income",
+      "id": "behaviour-shack-exchange-for-melee-weapons-income",
+      "resources": [
+        {
+          "resource": "resource-melee-weapon",
+          "change": "Change.AddCurrent",
+          "amount": 2.0
+        }
+      ],
+      "diminishingReturn": 0,
+      "instantUpdate": false,
+      "cost": [],
+      "overflowPayment": false,
+      "waitForAvailableStorage": true,
+      "payouts": 1,
+      "displayName": "Exchange For Melee Weapons Income",
+      "description": "The 2 Melee Weapons arrive at the start of the next planning phase, or wait until there is a free Weapon space.",
+      "endsAt": "EndsAt.Death",
+      "alignment": "Alignment.Positive",
+      "canStack": false,
+      "canResetDuration": false,
+      "triggers": [],
+      "removeOnConditionsMet": false,
+      "conditionalEffects": [],
+      "ownerAllowed": false,
+      "hasSameInstanceForAllOwners": false
+    },
+    {
+      "$type": "Buff",
+      "id": "behaviour-shack-exchanging-buff",
+      "modificationFlags": [
+        "EntityModificationFlag.PlanningAbilitiesDisabled"
+      ],
+      "initialModifications": [],
+      "initialEffects": [],
+      "finalModifications": [],
+      "finalEffects": [],
+      "restoreChangesOnEnd": false,
+      "displayName": "Exchanging Buff",
+      "description": "This Shack is exchanging weapons: no other exchange can be queued until the new weapons arrive.",
+      "endsAt": "EndsAt.Death",
+      "alignment": "Alignment.Neutral",
+      "canStack": false,
+      "canResetDuration": false,
+      "triggers": [
+        {
+          "event": "Event.EntityBehaviourEnded",
+          "validators": [
+            {
+              "conditions": [
+                {
+                  "$type": "BehaviourCondition",
+                  "conditionedBehaviour": "behaviour-shack-exchange-for-ranged-weapon-income",
+                  "behaviourOwner": "Location.Self",
+                  "conditionFlag": "ConditionFlag.DoesNotExist"
+                }
+              ],
+              "filters": []
+            },
+            {
+              "conditions": [
+                {
+                  "$type": "BehaviourCondition",
+                  "conditionedBehaviour": "behaviour-shack-exchange-for-special-weapon-income",
+                  "behaviourOwner": "Location.Self",
+                  "conditionFlag": "ConditionFlag.DoesNotExist"
+                }
+              ],
+              "filters": []
+            },
+            {
+              "conditions": [
+                {
+                  "$type": "BehaviourCondition",
+                  "conditionedBehaviour": "behaviour-shack-exchange-for-melee-weapons-income",
+                  "behaviourOwner": "Location.Self",
+                  "conditionFlag": "ConditionFlag.DoesNotExist"
+                }
+              ],
+              "filters": []
+            }
+          ]
+        }
+      ],
+      "removeOnConditionsMet": true,
       "conditionalEffects": [],
       "ownerAllowed": false,
       "hasSameInstanceForAllOwners": false
@@ -12403,6 +12661,7 @@
       ],
       "overflowPayment": true,
       "waitForAvailableStorage": true,
+      "payouts": null,
       "displayName": "Melee Weapon Production Income",
       "description": "Every 20 Celestium generates a Melee Weapon and either stores it to an empty Weapon space or waits until there is a free space available. ",
       "endsAt": "EndsAt.Death",
@@ -12435,6 +12694,7 @@
       ],
       "overflowPayment": true,
       "waitForAvailableStorage": true,
+      "payouts": null,
       "displayName": "Ranged Weapon Production Income",
       "description": "Every 25 Celestium generates a Ranged Weapon and either stores it to an empty Weapon space or waits until there is a free space available. ",
       "endsAt": "EndsAt.Death",
@@ -12467,6 +12727,7 @@
       ],
       "overflowPayment": true,
       "waitForAvailableStorage": true,
+      "payouts": null,
       "displayName": "Special Weapon Production Income",
       "description": "Every 30 Celestium generates a Special Weapon and either stores it to an empty Weapon space or waits until there is a free space available. ",
       "endsAt": "EndsAt.Death",
@@ -12494,6 +12755,7 @@
       "cost": [],
       "overflowPayment": false,
       "waitForAvailableStorage": false,
+      "payouts": null,
       "displayName": "Weapon Storage Income",
       "description": "Provides 4 spaces of storage for Weapons.",
       "endsAt": "EndsAt.Death",
@@ -12955,6 +13217,7 @@
       "cost": [],
       "overflowPayment": false,
       "waitForAvailableStorage": false,
+      "payouts": null,
       "displayName": "Direct Transit System Active Income",
       "description": "Provides +2 Scraps at the start of each planning phase because it's connected to Power.",
       "endsAt": "EndsAt.Death",
@@ -13183,6 +13446,7 @@
       "cost": [],
       "overflowPayment": false,
       "waitForAvailableStorage": false,
+      "payouts": null,
       "displayName": "Keeping The Faith Income",
       "description": "Provides 1 Faith. Each point of Faith increases the Initiative of all of this player units.",
       "endsAt": "EndsAt.Death",
