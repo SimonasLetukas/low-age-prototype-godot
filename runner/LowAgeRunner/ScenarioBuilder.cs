@@ -82,13 +82,15 @@ public static class StandardMaps
 {
     /// <summary>
     /// 20×20 with some terrain variance, two free 4×4 starting areas close enough for random play to reach combat, and
-    /// scraps and celestium in pairs (a 2×2 collector or extractor needs two of its resource's tiles under it).
+    /// scraps and celestium in pairs (a 2×2 collector, extractor or Obelisk needs two of its resource's tiles under it),
+    /// a celestium pair three tiles from each starting area (past where the starting entities spill), the two placed
+    /// alike.
     /// </summary>
     public const string TwentyByTwenty = """
         ....................
         .****.......^^......
-        .****.......^^..~~..
-        .****..........~~~..
+        .****..c....^^..~~..
+        .****..c.......~~~..
         .****...............
         ......ss.......cc...
         ...^^...............
@@ -101,8 +103,8 @@ public static class StandardMaps
         ....^..........****.
         ...............****.
         ..~~...........****.
-        ..~~....ss.....****.
-        ..........^^........
+        ..~~....ss..c..****.
+        ..........^^c.......
         .....cc...^^........
         ....................
         """;
