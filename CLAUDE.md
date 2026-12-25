@@ -15,6 +15,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
+| [docs/claude/revelators-plan.md](docs/claude/revelators-plan.md) | Implementation plan (decided; the Slave's Repair fix first, then step 1): the rest of the Revelators' structures and abilities: Celestium Discharge, the Barricade's shield, caltrops and Decompose (custom areas turning with their actor, toggles, removing a behaviour), the high ground bonus, the Shack's weapon exchange (an income given a limited number of times, a buff ending with the income, no refund once paid) |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,
