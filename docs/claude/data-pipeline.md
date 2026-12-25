@@ -47,7 +47,10 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
 - Every entity needs an `EntityVisual` (`data/visual/Collections/UnitVisualsCollection.cs`, …): its look and optionally
   its back side and its flattened look. Abilities with a button, behaviours, researches and resources need a visual with
   an icon; a behaviour providing high ground also a height per level, in the order of its areas.
-- Images are `res://assets/...` paths. Content whose icon isn't drawn yet uses `Icon.Placeholder`.
+- Images are `res://assets/...` paths. Content whose icon isn't drawn yet uses `Icon.Placeholder` (an image of its
+  own, a question mark, so it differs from a deliberate Build icon); `RealVisualsTests` checks that nothing the
+  Revelators' entities reach (abilities with a button, behaviours, followed through every field naming one) uses it.
+  Interface icons are 32×32 white silhouettes; a resource's icon is its sprite as a silhouette (`icon_resource_*`).
 - **Tiles** are drawn from a `TileLook`: an image of 16×8 tiles in a layout (below). `TileVisualsCollection` has the
   terrain by `TileId`, in drawing order (later ones on top; a new terrain gets its own layer by itself), and
   `MapVisualsCollection` everything else on the map by `LookId` (fog, foundations, overlays). On high ground an overlay

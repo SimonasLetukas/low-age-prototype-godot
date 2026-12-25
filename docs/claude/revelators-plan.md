@@ -1,7 +1,7 @@
 # Plan: the rest of the Revelators' structures and abilities
 
 Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix in #199, step 1 in #200, step 2 in #203, step 3
-in #204, step 4 in #205, step 5 in its PR (depends on #205); step 6 next. Builds on the Parasite plan, merged (#192 to
+in #204, step 4 in #205, step 5 in #206, step 6 in its PR (depends on #206); step 7 next. Builds on the Parasite plan, merged (#192 to
 #198).**
 
 ## Goal
@@ -405,6 +405,18 @@ and a content check refuses them.
      uses the placeholder (their entities' abilities followed through effects and behaviours); the UEE left out until
      its milestone.
    - Looked at in the game: the Citadel's, a production structure's and a building's panels.
+   - **Done** (the user, 2026-12-25: resource icons repurposed in black and white; the exchanges as their resources
+     with an arrow between them): every Revelators placeholder replaced. The resource sprites made white silhouettes
+     (`icon_resource_*`: Scraps as a drawn cog, the sprite's top-down gear unreadable at 32 px) for the incomes, the
+     productions and the Depot; pairs of them for the Passive Income (Scraps and Celestium) and the Executive Stash
+     (the population masks and the weapons); the exchanges input → output, the sword and bow stood upright; a drawn
+     arrow circle for the Exchanging buff; a drawn book (a spine, the faith book's triangle on its cover, a solid line
+     under its pages) for the Workshop's Research; drawn stairs for the Citadel's and the Outpost's Ascendable (the
+     climb hook stays the Camou's); the high ground icon cleaned up (its dripping columns made straight) for their High
+     Ground and the shared High Ground Buff; the Build icon kept on purpose for Promote Goons and the buildables; the
+     placeholder a question mark in a dashed frame (the user, 2026-12-25: stairs, no drips, a stylized book). The visual check
+     `WhatTheRevelatorsShow_ShouldHaveIconsOfItsOwn_NotThePlaceholder`. Looked at: the Citadel's, Shack's, Workshop's
+     and Outpost's panels.
 7. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change (steps 1
    to 6) read against rule 6. Above all: custom areas for any actor, size and rotation; the toggle for any effects,
    phase and owner; `RemoveBehaviour`'s fields; the high ground's collision effects for any search and any way on or
@@ -426,6 +438,9 @@ draws) and lists in its PR the manual verification steps and the scenarios cover
   its phase's abilities disabled), not on damage; the Repair's buff also ends when its Slave is destroyed.
 - **A cost made only of consumable resources is refunded after it was paid** ("Where things stand", the weapon
   exchange): fixed in step 5 (design 5), the exchange being the first real content it reaches.
+- **A Target whose own effects destroyed its target left its executed focus queued on the gone entity** (step 6's bot
+  games: a Roach's Corrosive Spit killing a Horrior; `BotChecks` "References: a queued focus on an entity that is
+  gone"): fixed in its own PR from `main` (scenario H30), the focus leaving the queue spent.
 
 ## Later (not in this plan)
 
