@@ -1351,16 +1351,16 @@ namespace LowAgeData.Collections
                     id: AbilityId.Parasite.ParalysingGrasp,
                     displayName: nameof(AbilityId.Parasite.ParalysingGrasp).CamelCaseToWords(),
                     description:
-                    "Instead of attacking, Parasite attaches to the target. Both units occupy the same space and " +
-                    "are considered enemy to all players. Parasite can only detach when the target is killed. All units who " +
-                    "attack this combined unit do damage to both. On its turn, Parasite can move the target, using target's " +
-                    "Movement. On target's turn, it must execute attack action to any friendly or enemy unit in range, " +
-                    "otherwise skip turn.",
+                    "Instead of attacking, Parasite leaps onto the target and attaches to it. Both units occupy the " +
+                    "same space, block every unit's way and are considered enemy to all players. Parasite can only " +
+                    "detach when the target is killed. All units who attack this combined unit do damage to both, and " +
+                    "an area hurting either of them hurts both, once. On its turn, Parasite can only move the target, " +
+                    "using target's Movement. The target cannot use abilities or move; on its turn, it must attack " +
+                    "(melee or ranged) any friendly or enemy unit in range, otherwise its turn is skipped.",
                     hasButton: true,
                     onHitEffects: new List<EffectId>
                     {
-                        EffectId.Parasite.ParalysingGraspApplyTetherBehaviour,
-                        EffectId.Parasite.ParalysingGraspApplyAttackBehaviour,
+                        EffectId.Parasite.ParalysingGraspApplyBehaviour
                     },
                     onHitAttackTypes: new List<AttackType>
                     {

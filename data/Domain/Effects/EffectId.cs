@@ -297,8 +297,7 @@ namespace LowAgeData
 
         public static class Parasite
         {
-            public static EffectId ParalysingGraspApplyTetherBehaviour => new EffectId($"{nameof(Parasite)}{nameof(ParalysingGraspApplyTetherBehaviour)}".ToKebabCase(), true);
-            public static EffectId ParalysingGraspApplyAttackBehaviour => new EffectId($"{nameof(Parasite)}{nameof(ParalysingGraspApplyAttackBehaviour)}".ToKebabCase(), true);
+            public static EffectId ParalysingGraspApplyBehaviour => new EffectId($"{nameof(Parasite)}{nameof(ParalysingGraspApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId ParalysingGraspApplySelfBehaviour => new EffectId($"{nameof(Parasite)}{nameof(ParalysingGraspApplySelfBehaviour)}".ToKebabCase(), true);
         }
 

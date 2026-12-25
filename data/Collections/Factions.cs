@@ -26,6 +26,7 @@ namespace LowAgeData.Collections
                         StructureId.Citadel,
                         StructureId.Workshop,
                         UnitId.Leader,
+                        UnitId.Parasite,
                         UnitId.Slave,
                         UnitId.Quickdraw,
                         UnitId.Gorger,

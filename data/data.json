@@ -135,6 +135,7 @@
         "structure-citadel",
         "structure-workshop",
         "unit-leader",
+        "unit-parasite",
         "unit-slave",
         "unit-quickdraw",
         "unit-gorger",
@@ -1165,7 +1166,8 @@
         ],
         "abilities": [
           "ability-shared-unit-in-production",
-          "ability-shared-revelators-population-cost"
+          "ability-shared-revelators-population-cost",
+          "ability-parasite-paralysing-grasp"
         ],
         "displayName": "Parasite",
         "description": ""
@@ -6815,8 +6817,7 @@
       "researchNeeded": [],
       "periodicSearchEffect": null,
       "onHitEffects": [
-        "effect-parasite-paralysing-grasp-apply-tether-behaviour",
-        "effect-parasite-paralysing-grasp-apply-attack-behaviour"
+        "effect-parasite-paralysing-grasp-apply-behaviour"
       ],
       "onHitAttackTypes": [
         "AttackType.Melee"
@@ -6828,7 +6829,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Paralysing Grasp",
-      "description": "Instead of attacking, Parasite attaches to the target. Both units occupy the same space and are considered enemy to all players. Parasite can only detach when the target is killed. All units who attack this combined unit do damage to both. On its turn, Parasite can move the target, using target's Movement. On target's turn, it must execute attack action to any friendly or enemy unit in range, otherwise skip turn."
+      "description": "Instead of attacking, Parasite leaps onto the target and attaches to it. Both units occupy the same space, block every unit's way and are considered enemy to all players. Parasite can only detach when the target is killed. All units who attack this combined unit do damage to both, and an area hurting either of them hurts both, once. On its turn, Parasite can only move the target, using target's Movement. The target cannot use abilities or move; on its turn, it must attack (melee or ranged) any friendly or enemy unit in range, otherwise its turn is skipped."
     },
     {
       "$type": "Passive",
@@ -10122,9 +10123,10 @@
     },
     {
       "$type": "ApplyBehaviour",
-      "id": "effect-parasite-paralysing-grasp-apply-tether-behaviour",
+      "id": "effect-parasite-paralysing-grasp-apply-behaviour",
       "behavioursToApply": [
-        "behaviour-parasite-paralysing-grasp-tether"
+        "behaviour-parasite-paralysing-grasp-tether",
+        "behaviour-parasite-paralysing-grasp-buff"
       ],
       "filters": [
         {
@@ -10151,36 +10153,24 @@
             }
           ],
           "filters": []
-        }
-      ]
-    },
-    {
-      "$type": "ApplyBehaviour",
-      "id": "effect-parasite-paralysing-grasp-apply-attack-behaviour",
-      "behavioursToApply": [
-        "behaviour-parasite-paralysing-grasp-buff"
-      ],
-      "filters": [
-        {
-          "$type": "SpecificFlag",
-          "value": "FilterFlag.Enemy"
         },
         {
-          "$type": "SpecificFlag",
-          "value": "FilterFlag.Unit"
-        }
-      ],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
-      "target": "Location.Entity",
-      "validators": [
+          "conditions": [
+            {
+              "$type": "BehaviourCondition",
+              "conditionedBehaviour": "behaviour-parasite-paralysing-grasp-self-buff",
+              "behaviourOwner": null,
+              "conditionFlag": "ConditionFlag.DoesNotExist"
+            }
+          ],
+          "filters": []
+        },
         {
           "conditions": [
             {
               "$type": "BehaviourCondition",
               "conditionedBehaviour": "behaviour-parasite-paralysing-grasp-buff",
-              "behaviourOwner": null,
+              "behaviourOwner": "Location.Self",
               "conditionFlag": "ConditionFlag.DoesNotExist"
             }
           ],
@@ -14284,10 +14274,10 @@
       "sharedDamage": true,
       "maximumLeashRange": 0,
       "calculatedForSourcePathfinding": true,
-      "joining": "Location.Self",
-      "sharesAreaOfEffect": "AreaOfEffectSharing.Never",
+      "joining": "Location.Source",
+      "sharesAreaOfEffect": "AreaOfEffectSharing.WhenMissed",
       "displayName": "Paralysing Grasp Tether",
-      "description": "This unit is possessed by Parasite. On Parasite turn, it moves both units using the movement speed that the possessed unit has. Any damage received is shared between both.",
+      "description": "This unit is possessed by Parasite. On Parasite's turn, it moves both units using the movement speed that the possessed unit has. Any damage either of them receives is also done to the other; an area hitting both hurts each only once.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Neutral",
       "canStack": false,
@@ -14304,7 +14294,9 @@
       "modificationFlags": [
         "EntityModificationFlag.CanAttackAnyTeam",
         "EntityModificationFlag.MovementDisabled",
-        "EntityModificationFlag.MustExecuteAttack"
+        "EntityModificationFlag.PlanningAbilitiesDisabled",
+        "EntityModificationFlag.MustExecuteAttack",
+        "EntityModificationFlag.BlocksEveryone"
       ],
       "initialModifications": [],
       "initialEffects": [
@@ -14314,7 +14306,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": true,
       "displayName": "Paralysing Grasp Buff",
-      "description": "This unit is possessed by Parasite. On its turn, the possessed unit controls the attack which it must do unless there are no legal targets.",
+      "description": "This unit is possessed by Parasite: it cannot move or use abilities. On its turn, it must attack (melee or ranged) a unit in range, friendly or enemy, otherwise its turn is skipped.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Negative",
       "canStack": false,
@@ -14335,7 +14327,8 @@
       "id": "behaviour-parasite-paralysing-grasp-self-buff",
       "modificationFlags": [
         "EntityModificationFlag.AbilitiesDisabled",
-        "EntityModificationFlag.CannotAttack"
+        "EntityModificationFlag.CannotAttack",
+        "EntityModificationFlag.BlocksEveryone"
       ],
       "initialModifications": [
         {
@@ -14351,7 +14344,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": true,
       "displayName": "Paralysing Grasp Self Buff",
-      "description": "Parasite has possessed the unit on top, gaining its movement speed and the ability to move both units on Parasite's turn.",
+      "description": "Parasite has possessed the unit it clings to, gaining its movement speed and the ability to move both units on Parasite's turn. It cannot attack or use abilities.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,

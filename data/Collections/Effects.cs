@@ -1506,32 +1506,10 @@ namespace LowAgeData.Collections
                     }),
 
                 new ApplyBehaviour(
-                    id: EffectId.Parasite.ParalysingGraspApplyTetherBehaviour,
+                    id: EffectId.Parasite.ParalysingGraspApplyBehaviour,
                     behavioursToApply: new List<BehaviourId>
                     {
-                        BehaviourId.Parasite.ParalysingGraspTether
-                    },
-                    target: Location.Entity,
-                    filters: new List<IFilterItem>
-                    {
-                        new SpecificFlag(value: FilterFlag.Enemy),
-                        new SpecificFlag(value: FilterFlag.Unit)
-                    },
-                    behaviourOwner: null,
-                    validators: new List<Validator>
-                    {
-                        new Validator(conditions: new List<Condition>
-                        {
-                            new BehaviourCondition(
-                                conditionFlag: ConditionFlag.DoesNotExist,
-                                conditionedBehaviour: BehaviourId.Parasite.ParalysingGraspTether)
-                        })
-                    }),
-
-                new ApplyBehaviour(
-                    id: EffectId.Parasite.ParalysingGraspApplyAttackBehaviour,
-                    behavioursToApply: new List<BehaviourId>
-                    {
+                        BehaviourId.Parasite.ParalysingGraspTether,
                         BehaviourId.Parasite.ParalysingGraspBuff
                     },
                     target: Location.Entity,
@@ -1547,7 +1525,20 @@ namespace LowAgeData.Collections
                         {
                             new BehaviourCondition(
                                 conditionFlag: ConditionFlag.DoesNotExist,
-                                conditionedBehaviour: BehaviourId.Parasite.ParalysingGraspBuff)
+                                conditionedBehaviour: BehaviourId.Parasite.ParalysingGraspTether)
+                        }),
+                        new Validator(conditions: new List<Condition>
+                        {
+                            new BehaviourCondition(
+                                conditionFlag: ConditionFlag.DoesNotExist,
+                                conditionedBehaviour: BehaviourId.Parasite.ParalysingGraspSelfBuff)
+                        }),
+                        new Validator(conditions: new List<Condition>
+                        {
+                            new BehaviourCondition(
+                                conditionFlag: ConditionFlag.DoesNotExist,
+                                conditionedBehaviour: BehaviourId.Parasite.ParalysingGraspBuff,
+                                behaviourOwner: Location.Self)
                         })
                     }),
 

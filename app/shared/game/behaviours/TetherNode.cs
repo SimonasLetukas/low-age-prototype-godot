@@ -88,7 +88,7 @@ public partial class TetherNode : BehaviourNode
             return;
 
         _clinger = clinger;
-        var gap = host.Renderer.GlobalPositionOfPixel(_clinging.HostPixel)
+        var gap = host.Renderer.GlobalPositionOfPixel(host.Renderer.TopCentrePixel() + _clinging.HostPixel)
                   - clinger.Renderer.GlobalPositionOfPixel(_clinging.ComerPixel);
         if (gap.LengthSquared() > 0.01f || clinger.Renderer.ClingOffset == Vector2.Zero)
             clinger.ShowClinging(clinger.Renderer.ClingOffset + gap, host);
