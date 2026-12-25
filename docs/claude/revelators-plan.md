@@ -1,7 +1,7 @@
 # Plan: the rest of the Revelators' structures and abilities
 
-Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix first (a `fix/` PR of its own), then step 1.
-Builds on the Parasite plan, merged (#192 to #198).**
+Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix in #199, step 1 in #200; step 2 next. Builds
+on the Parasite plan, merged (#192 to #198).**
 
 ## Goal
 
@@ -43,7 +43,7 @@ way").
   (#194) as the model for a new command; `RealContentTests` asking that a choice in the data is acted on (#196), the
   model for this plan's content checks.
 - Scenario numbers continue after theirs (C14, D8, E11, F29, G9, H27, I19, J3, K6): this plan's scenarios start at
-  D9, F30, H28 and I20.
+  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28: the next are I21 and H29).
 
 ## Where things stand (on `main`, the Parasite plan merged)
 
@@ -313,6 +313,11 @@ and a content check refuses them.
    - Gameplay test blueprint: a structure whose planning-phase instant heals around it and weakens the adjacent units.
    - Bots: the instant accepted in the report; the Obelisk built in the bot games (its signals).
    - Smoke save `celestium-discharge.save`; the icons; looked at in the game.
+   - **Done (#200):** as designed, and the starburst for the ability and its debuff (the user). Found: the debuff
+     lasted one action too long (durations count the action going on as "This": 3 actions are `EndOf.Second.Action`,
+     now in `EndsAt`'s summary); the content check also caught three UEE buffs changing current amounts of stats
+     without one (the Cannon's and Radar's vision, the Vessel's Fortify armour), fixed. Follow-up: the bots rarely
+     build an Obelisk (it needs Celestium next to a builder), so the bot report lists the Discharge as never tried.
 2. **The Barricade's shield and caltrops** (core, data, visual data, smoke save). Design 2; decisions 2, 6, 7.
    - Core tests: custom areas in each rotation for several sizes. Scenarios (I from I20): a unit around the shield end
      gains +2 ranged armour and loses it when it leaves, also when carried there (a body, a hitched unit); a unit around
@@ -371,14 +376,9 @@ draws) and lists in its PR the manual verification steps and the scenarios cover
 
 ## Bugs found along the way
 
-- **The Slave's Repair can't be interrupted** (decision 5: a `fix/` PR of its own, not a plan step). Repair is a
-  looping planned action (the Slave sits out the action phase; its focus is queued again right after it executes,
-  until the structure is whole or the player cancels it in a planning phase); its buff on the structure gives +1
-  health at the next planning phase's start and is removed when its origin is interrupted (`OriginIsInterrupted`,
-  `removeOnConditionsMet`). The core never raises that event (`TriggerHandler`), so a Slave silenced, possessed or
-  killed during the action phase still gives its +1 (silencing it does stop the repairs after). The fix raises it when
-  the repair's Slave stops working on it while the buff lasts (silenced, possessed, destroyed), not when it is damaged;
-  I scenarios for each, and two Slaves with one stopped. The UEE's Engineer uses the same event.
+- **The Slave's Repair can't be interrupted** (decision 5): fixed in #199, outside the plan's steps.
+  `OriginIsInterrupted` is raised when a change of flags disables an ability of the chain's origin (silenced, stunned,
+  its phase's abilities disabled), not on damage; the Repair's buff also ends when its Slave is destroyed.
 - **A cost made only of consumable resources is refunded after it was paid** ("Where things stand", the weapon
   exchange): fixed in step 5 (design 5), the exchange being the first real content it reaches.
 
