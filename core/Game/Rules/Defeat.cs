@@ -40,7 +40,8 @@ public sealed class Defeat
     /// <summary>
     /// The player is defeated and their entities are destroyed, by instance id: an order every peer and every replay
     /// shares (the registry's isn't: a player's own entities are added when placed, the others' when confirmed), and
-    /// the outcome can depend on it (e.g. weapons lost once their storage is gone).
+    /// the outcome can depend on it (e.g. weapons lost once their storage is gone). A defeat sets nothing off: they are
+    /// destroyed without their on-death behaviours (decided), so nothing their deaths would create or hurt outlives it.
     /// </summary>
     public void Apply(GameLostEvent @event)
     {
@@ -49,7 +50,7 @@ public sealed class Defeat
 
         foreach (var entity in _world.Entities.All.Where(entity => entity.Player.Equals(player))
                      .OrderBy(entity => entity.InstanceId).ToList())
-            entity.Destroy(null);
+            entity.Destroy(null, triggersOnDeathBehaviours: false);
     }
 
     /// <summary>

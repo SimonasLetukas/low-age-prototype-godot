@@ -59,6 +59,7 @@ namespace LowAgeData.Collections
                         UnitId.Marksman,
                         UnitId.Horrior,
                         UnitId.Horrior,
+                        UnitId.Surfer,
                     },
                     bonusStartingResources: new List<Payment>
                     {

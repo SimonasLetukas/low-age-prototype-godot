@@ -60,6 +60,11 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         return true;
     }
 
+    /// <summary>What wasn't created, and why.</summary>
+    public override string? RefusalToTell(ValidationResult refusal)
+        => $"{(DoodadToCreate?.DisplayName ?? UnitToCreate?.DisplayName ?? Blueprint.EntityToCreate.ToString())} " +
+           $"couldn't be created: {refusal.Message}";
+
     protected override ValidationResult ValidateOwnRules()
     {
         if (DoodadToCreate is null && UnitToCreate is null)

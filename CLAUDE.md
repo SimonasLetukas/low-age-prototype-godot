@@ -15,7 +15,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
-| [docs/claude/horrior-and-surfer-plan.md](docs/claude/horrior-and-surfer-plan.md) | Implementation plan (decided; steps 1 and 2 in their PRs, step 3 next; builds on the open PRs): the UEE's Horrior and Surfer abilities: Expert Formation (an aura for a unit's own kind), Mount (a fully disabled actor, a unit taking another's place), Dismount (a unit reemerging when it dies, a creation that can't happen telling its player, a defeat setting nothing off) |
+| [docs/claude/horrior-and-surfer-plan.md](docs/claude/horrior-and-surfer-plan.md) | Implementation plan (decided; steps 1 to 3 in their PRs, step 4 next; builds on the open PRs): the UEE's Horrior and Surfer abilities: Expert Formation (an aura for a unit's own kind), Mount (a fully disabled actor, a unit taking another's place), Dismount (a unit reemerging when it dies, a creation that can't happen telling its player, a defeat setting nothing off) |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,

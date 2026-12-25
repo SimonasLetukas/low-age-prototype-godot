@@ -39,6 +39,27 @@ public class EffectChain : IEffectHistory
     public EffectContext Context { get; }
 
     /// <summary>
+    /// The chain was about to execute but its last effect refused (see <see cref="ValidateLast"/>): its player is told
+    /// why when the effect says so (<see cref="Effect.RefusalToTell"/>).
+    /// </summary>
+    public void TellRefusal(ValidationResult refusal)
+    {
+        if (Last.RefusalToTell(refusal) is { } message)
+            Context.RaiseRefusalTold(Last.InitiatorPlayer, message);
+    }
+
+    /// <summary>Of the chains about to execute, each one whose last effect refuses tells its refusal.</summary>
+    public static void TellRefusals(IEnumerable<EffectChain> chains)
+    {
+        foreach (var chain in chains)
+        {
+            var result = chain.ValidateLast();
+            if (result.IsValid is false)
+                chain.TellRefusal(result);
+        }
+    }
+
+    /// <summary>
     /// While a search runs its effects on a target through this chain: the actors each of its damage effects has hurt,
     /// so the effects those effects run (e.g. a push's collision effects) hurt each actor once too; none otherwise.
     /// </summary>

@@ -1,7 +1,7 @@
 # Plan: the UEE's Horrior and Surfer abilities
 
-Status: **decided (the user, 2026-12-25); step 1 in #213 (depends on #211), step 2 in its PR (depends on #213); step 3
-next. Builds on the open PRs (below).**
+Status: **decided (the user, 2026-12-25); step 1 in #213 (depends on #211), step 2 in #214 (depends on #213), step 3 in
+its PR (depends on #214); step 4 next. Builds on the open PRs (below).**
 
 ## Goal
 
@@ -318,6 +318,14 @@ Named shortcut: replacing structures waits until structures can be created (refu
    - Gameplay test blueprint: a unit reemerging as another when it dies.
    - A Surfer among the UEE's starting entities (decision 8); Dismount's icons; smoke save `dismount.save`; looked at
      in the game (the Horrior appearing where the Surfer died, the message when it can't).
+   - **Done:** as designed. A buff lasting until death now ends with the death (`Behaviour` ignores its duration
+     completing while its owner is being destroyed), so a blocked destruction blocks it; the Gorger's detonation no
+     longer blocks (its explosion is its buff's final effect, and its on-hit destroy comes before its attack's damage,
+     as before). The defeat destroys without on-death behaviours. A refused creation tells its player (core
+     `EffectContext.RefusalTold`, shown by `ClientGame` as a validation error, not while a save loads). Gameplay test
+     blueprint: the rider and the sapper. The icon: the concept art's figure getting up (the user). Scenarios H32 (a rider's death, a blocked death, a leech on its tile with the
+     refusal told, a continued game, the sapper both ways), J4 and H26's hatch now telling its refusal; the blocked
+     death and J4 fail on the old code.
 4. **Fully disabled actors** (core, runner). Design 4; decision 3.
    - Scenarios (C from C16):
      - a fully disabled unit neither moves, attacks nor uses abilities (its aura gone) and sits out the action phase

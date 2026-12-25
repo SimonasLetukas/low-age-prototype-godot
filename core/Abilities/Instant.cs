@@ -90,7 +90,10 @@ public class Instant : ActiveAbility<InstantRequest, InstantFocus>, IClassFromBl
             .Validate();
 
         if (validationResult.IsValid is false)
+        {
+            EffectChain.TellRefusals(effects);
             return;
+        }
 
         foreach (var effect in effects)
             effect.ExecuteLast();

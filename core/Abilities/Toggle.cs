@@ -110,7 +110,10 @@ public class Toggle : ActiveAbility<ToggleRequest, ToggleFocus>, IClassFromBluep
             .Validate();
 
         if (validationResult.IsValid is false)
+        {
+            EffectChain.TellRefusals(effects);
             return;
+        }
 
         IsOn = focus.SwitchesOn;
         foreach (var effect in effects)

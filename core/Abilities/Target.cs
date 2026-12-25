@@ -169,7 +169,10 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             .Validate();
 
         if (validationResult.IsValid is false)
+        {
+            EffectChain.TellRefusals(effects);
             return;
+        }
 
         _executing = focus;
         try

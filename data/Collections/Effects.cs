@@ -1073,8 +1073,7 @@ namespace LowAgeData.Collections
 
                 new Destroy(
                     id: EffectId.Gorger.FanaticDetonationDestroy,
-                    target: Location.Origin,
-                    blocksBehaviours: true),
+                    target: Location.Origin),
 
                 new Search(
                     id: EffectId.Gorger.FanaticDetonationSearch,

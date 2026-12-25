@@ -173,7 +173,10 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
             .Validate();
 
         if (validationResult.IsValid is false)
+        {
+            effect.TellRefusal(validationResult);
             return;
+        }
 
         effect.ExecuteLast();
 

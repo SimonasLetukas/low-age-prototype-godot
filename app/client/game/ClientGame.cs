@@ -171,6 +171,8 @@ public partial class ClientGame : GameNode, IGameHost
         Game.SaveDue -= SaveGame;
         
         Game.EventRequested -= RegisterNewGameEvent;
+        if (_listensToRefusals)
+            Game.Effects.RefusalTold -= OnRefusalTold;
 
     }
 
@@ -334,8 +336,22 @@ public partial class ClientGame : GameNode, IGameHost
     {
         Log.Info(nameof(ClientGame), nameof(OnMapFinishedInitializing), string.Empty);
         Game.ConfirmMapReady();
+        Game.Effects.RefusalTold += OnRefusalTold;
+        _listensToRefusals = true;
 
         Initialized = true;
+    }
+
+    private bool _listensToRefusals;
+
+    /// <summary>
+    /// An effect of this player's couldn't happen as it was to execute (e.g. a creation whose tile was taken): the
+    /// player sees why, as a validation error (not while a save loads: its refusals are old news).
+    /// </summary>
+    private void OnRefusalTold(Player player, string message)
+    {
+        if (player.Equals(Game.Perspective) && LoadingSavedGame is false)
+            ClientState.Instance.RaiseValidationError(message);
     }
     
 }

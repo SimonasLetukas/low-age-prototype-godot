@@ -123,8 +123,13 @@ leap, high ground included), and the aimed tile isn't held while a planned creat
 confirmed at the planning phase's end, an earlier creation), nothing is created and no cooldown starts, as for any
 execution whose effects no longer validate (decided). What it creates keeps the creating chain (`Entity.CreatedBy`,
 decided: a build passes none, and it handles help, cost and progress), and its initial behaviours continue it (a
-`Wait` with a next behaviour times what happens to it); the unit's own abilities start chains of their own. What it
-doesn't create yet: "Known gaps".
+`Wait` with a next behaviour times what happens to it); the unit's own abilities start chains of their own. A unit dying
+leaves its tiles before its behaviours end, so one lasting until death can create another where it died (the Surfer's
+Dismount; nothing where its tile is taken, e.g. by a Parasite freed onto it). A creation that can't happen as it
+executes tells its player why (decided): an effect type says what its refusal tells (`Effect.RefusalToTell`, a
+creation's), the code executing effects tells it (`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer
+alike, no game event) and the client shows its own player's as a validation error. What it doesn't create yet: "Known
+gaps".
 
 `ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place (the same button),
 with what is left of its cooldown (at most the new one's own: a modification neither resets nor starts one); what the
@@ -227,7 +232,9 @@ listening to the game itself (`Behaviour.Listen`), doing its game work when it s
 attacks, high ground) and undoing it when it leaves the game (`LeaveGame`), ended by `End`. `Buff` adds initial and
 final modifications and effects (a buff ending no longer counts as there for one of its kind added meanwhile, so its
 final effects can apply it again: a buff renewing itself, `Behaviour.IsEnding`); taken off without its ending
-(`Behaviour.TakeOff`: its trigger, `RemoveBehaviour`) it gives back what it changed. `Wait` completes only when its
+(`Behaviour.TakeOff`: its trigger, `RemoveBehaviour`) it gives back what it changed. A destruction blocking on-death
+behaviours (`Destroy.BlocksBehaviours`) blocks a buff lasting until death too: it ends with the death, not as a
+completed duration. `Wait` completes only when its
 duration runs out (raising `Completed`, then applying its `NextBehaviour`). Views: `BehaviourNode` (`Alignment` colours
 it), `BuildableNode` (an entity's `CreationProgress`, over the core `Buildable<BuildNode>`: costs, helpers and their
 efficiencies, progress steps).
@@ -315,7 +322,7 @@ Not implemented yet (content or rules to add when needed):
   ("Ability action is not available.").
 - **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
 - **Creating beyond the Mummy's needs**: a unit on its creator's tiles replacing it (the creator destroyed by a later
-  effect of the same chain: the UEE's Mount, Dismount and core upgrades), structures, `CreateEntity.BehaviourOwner`;
+  effect of the same chain: the UEE's Mount and core upgrades), structures, `CreateEntity.BehaviourOwner`;
   while aiming a creating ability, showing only the tiles the unit could appear on; holding a waiting creation's tile
   (a reservation), if losing it to a placement feels wrong in play.
 - **Tethers and shared damage beyond the grasp's needs**: letting go (the data has no way to), a body dragging more
@@ -410,7 +417,8 @@ Decided (by the user):
   candidates aren't on the map), once they have had one. The player's own peer asks for the loss once (one
   `GameLostEvent`, also when both happen together), checked after each event it applied so an entity replaced within
   one event doesn't count as none left (`Defeat.CheckEntitiesLeft`).
-- A player who loses loses all their entities, destroyed in the same order on every peer (by instance id).
+- A player who loses loses all their entities, destroyed in the same order on every peer (by instance id), without
+  their on-death behaviours: a defeat sets nothing off (no Horrior reemerging, no explosion outliving it).
 - Once the game is over, its turns stop where the loss came: no action or phase starts after it (the peers ignore
   the server's turn events, e.g. the end of the action a key unit died in).
 - Celestium Discharge (the Obelisk): its heals are `Heal` effects, so a unit that can't be healed (crippled) isn't;

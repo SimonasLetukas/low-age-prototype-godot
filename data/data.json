@@ -171,7 +171,8 @@
         "structure-battery-core",
         "unit-marksman",
         "unit-horrior",
-        "unit-horrior"
+        "unit-horrior",
+        "unit-surfer"
       ],
       "bonusStartingResources": [
         {
@@ -1436,7 +1437,8 @@
           "ActorAttribute.Biological"
         ],
         "abilities": [
-          "ability-shared-unit-in-production"
+          "ability-shared-unit-in-production",
+          "ability-surfer-dismount"
         ],
         "displayName": "Surfer",
         "description": ""
@@ -9375,7 +9377,7 @@
     {
       "$type": "Destroy",
       "id": "effect-gorger-fanatic-detonation-destroy",
-      "blocksBehaviours": true,
+      "blocksBehaviours": false,
       "target": "Location.Origin",
       "validators": []
     },
