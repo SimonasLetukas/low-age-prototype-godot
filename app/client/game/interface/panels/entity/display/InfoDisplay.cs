@@ -76,6 +76,7 @@ public partial class InfoDisplay : MarginContainer
     private Control _rightSide = null!;
     private AttackTypeBox _rightSideMeleeAttack = null!;
     private AttackTypeBox _rightSideRangedAttack = null!;
+    private Control _content = null!;
     private Control _abilityDescription = null!;
     private Text _abilityText = null!;
     private string _valueDescription = string.Empty;
@@ -106,6 +107,7 @@ public partial class InfoDisplay : MarginContainer
         _rightSide = GetNode<Control>($"{nameof(VBoxContainer)}/TopPart/RightSide");
         _rightSideMeleeAttack = GetNode<AttackTypeBox>($"{nameof(VBoxContainer)}/TopPart/RightSide/Attacks/Melee");
         _rightSideRangedAttack = GetNode<AttackTypeBox>($"{nameof(VBoxContainer)}/TopPart/RightSide/Attacks/Ranged");
+        _content = GetNode<Control>(nameof(VBoxContainer));
         _abilityDescription = GetNode<Control>($"{nameof(VBoxContainer)}/AbilityDescription");
         _abilityText = _abilityDescription.GetNode<Text>(nameof(Text));
         _actorAttributes = GetNode<ActorAttributes>($"{nameof(VBoxContainer)}/{nameof(ActorAttributes)}");
@@ -119,6 +121,7 @@ public partial class InfoDisplay : MarginContainer
         _cancelAbility.Clicked += OnCancelAbilityClicked;
         _activateAbility.Clicked += OnActivateAbilityClicked;
         _abilityText.Connect("finished", new Callable(this, nameof(OnTextResized)));
+        _abilityTitle.Resized += OnTextResized;
         
         _leftSideBottomEmptyBlock.SetEmpty();
         ShowView(View.UnitStats);
@@ -133,6 +136,7 @@ public partial class InfoDisplay : MarginContainer
         _navigationBack.Clicked -= OnNavigationBoxClicked;
         _cancelAbility.Clicked -= OnCancelAbilityClicked;
         _activateAbility.Clicked -= OnActivateAbilityClicked;
+        _abilityTitle.Resized -= OnTextResized;
         
         base._ExitTree();
     }
@@ -307,17 +311,21 @@ public partial class InfoDisplay : MarginContainer
     public void SetDescription(string text) => _valueDescription = text;
 
     /// <summary>
-    /// Shows the ability text (or description) whole up to the height given, scrolling beyond it.
+    /// Shows the ability text (or description) whole while the display's content stays within the height given,
+    /// scrolling the text beyond it.
     /// </summary>
-    /// <returns>The height it takes.</returns>
+    /// <returns>The height the display's content takes.</returns>
     public int FitAbilityText(int maxHeight)
     {
-        var contentHeight = _abilityText.GetContentHeight();
-        var scrolls = contentHeight > maxHeight;
+        var otherContentHeight = (int)Math.Ceiling(
+            _content.GetCombinedMinimumSize().Y - _abilityText.GetCombinedMinimumSize().Y);
+        var maxTextHeight = Math.Max(0, maxHeight - otherContentHeight);
+        var textHeight = _abilityText.GetContentHeight();
+        var scrolls = textHeight > maxTextHeight;
         _abilityText.FitContent = scrolls is false;
         _abilityText.ScrollActive = scrolls;
-        _abilityText.CustomMinimumSize = new Vector2(_abilityText.CustomMinimumSize.X, scrolls ? maxHeight : 0);
-        return Math.Min(contentHeight, maxHeight);
+        _abilityText.CustomMinimumSize = new Vector2(_abilityText.CustomMinimumSize.X, scrolls ? maxTextHeight : 0);
+        return otherContentHeight + Math.Min(textHeight, maxTextHeight);
     }
 
     public void ResetAttacks()
