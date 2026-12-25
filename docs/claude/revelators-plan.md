@@ -1,7 +1,7 @@
 # Plan: the rest of the Revelators' structures and abilities
 
-Status: **decided (the user, 2026-12-24) but the weapon exchange's open questions; step 1 next. Builds on the
-Parasite plan, merged (#192 to #198).**
+Status: **decided (the user, 2026-12-24 and 25) but how the exchange's buff ends with its income (open question);
+step 1 next. Builds on the Parasite plan, merged (#192 to #198).**
 
 ## Goal
 
@@ -24,7 +24,8 @@ exchange, new content from a Trello card:
    ends, or waits for free storage as the weapon producers do; meanwhile the Shack can't queue another.
 
 Built generic (rule 6): an area of any shape turning with any actor, a toggle of any effects, removing any behaviour,
-any high ground's collision effects for any unit, an income given a limited number of times, flags on any behaviour.
+any high ground's collision effects for any unit, an income given a limited number of times, a behaviour ending when
+another ends.
 
 The Slave's Repair's interruption, first listed here, is a bug fix outside the plan's steps ("Bugs found along the
 way").
@@ -37,7 +38,7 @@ way").
   same docs and test files).
 - What it brings that this plan uses: the area marks (Caltrops' damage is already marked `AreaOfEffect`, #193);
   `Behaviour.Withdraw`, which gives back a buff's flags and changes when it is removed before it ends (#193; used by
-  `RemoveBehaviour` and by flags on any behaviour); `PlanningAbilitiesDisabled` (#193), the exchange's flag; bodies,
+  `RemoveBehaviour`); `PlanningAbilitiesDisabled` (#193), the flag of the exchange's buff; bodies,
   whose carried member an aura must notice (#192, design 2); the forced attack's bot case, contract and statistics
   (#194) as the model for a new command; `RealContentTests` asking that a choice in the data is acted on (#196), the
   model for this plan's content checks.
@@ -112,8 +113,8 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
   reservation. A planning-phase ability is its owner's planned action, executed when the planning phase ends.
 - `PlanningAbilitiesDisabled` disables an actor's planning abilities, but only buffs carry flags
   (`Buff.ModificationFlags`).
-- **Missing:** an income that gives once and then ends; a flag on a behaviour that isn't a buff (or a buff ending with
-  an income).
+- **Missing:** an income that gives once and then ends; a buff ending when an income ends (only buffs carry flags, and
+  they stay there: decision 9).
 - **A bug the exchange would meet:** a cost made only of consumable resources is refunded after it was paid. When the
   action phase ends, an executed focus is cleaned up by cancelling it, and `Instant`, `Target` and `Research` refund
   the consumable cost when no non-consumable resource was paid (`Build` refunds only what not every peer has paid,
@@ -159,21 +160,29 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
 8. **The weapon exchange** (the user): three abilities on the Shack (3 melee → 1 ranged, 2 ranged → 1 special, 1
    special → 2 melee). Queued in a planning phase, an exchange reserves its input weapons; the Shack works on it through
    the action phase; at its end the output is given, or waits until there is free storage, as the weapon producers do;
-   while it waits, the Shack's planning abilities are disabled, so another exchange can't be queued. How: design 5, with
-   the open questions below.
+   while it waits, the Shack's planning abilities are disabled, so another exchange can't be queued. How: design 5.
+9. **The weapon exchange's details** (the user, 2026-12-25):
+   - **Flags stay on buffs:** a buff changes its actor's state and stats; spreading that into other behaviours would
+     blur which behaviour is for which job, and taken further would end in one behaviour holding everything. So the
+     exchange's flag is on a buff, which ends when the exchange's income has given its output (open question).
+   - **Cancelling, losing, silencing** (agreed as proposed): an exchange can be cancelled (and is refunded) only in the
+     planning phase it was queued in; after that its input is spent. The Shack destroyed while it waits: nothing
+     arrives. Silenced: it still arrives (silencing stops abilities, not what they started).
+   - **Who waits when the storage is short** (agreed as proposed): the exchange's output and the producers' weapons by
+     the producers' rule (the most valuable kind waits first, then the smallest provider).
+   - **A Shack among the Revelators' starting entities** (agreed), with their 4 starting melee weapons to exchange.
 
-## Open questions (the weapon exchange, proposed in design 5)
+## Open questions
 
-1. **How the waiting exchange disables the Shack's planning abilities.** Recommended: flags on any behaviour, so a
-   pending exchange is one income carrying `PlanningAbilitiesDisabled`. The alternative keeps flags on buffs: the
-   exchange applies an income and a buff, and the income's end removes the buff (end effects on incomes, and two
-   behaviours that must agree).
-2. **Cancelling, losing, silencing:** an exchange can be cancelled (and is refunded) only in the planning phase it was
-   queued in; after that its input is spent. The Shack destroyed while it waits: nothing arrives. Silenced: it still
-   arrives (silencing stops abilities, not what they started).
-3. **Who waits when the storage is short:** the exchange's output and the producers' weapons by the producers' rule (the
-   most valuable kind waits first, then the smallest provider).
-4. **Names and descriptions:** proposed in step 5's PR (e.g. "Exchange For Ranged Weapon"), the user's to change.
+1. **How the exchange's buff ends with its income** (design 5). Recommended: the buff waits for the income. It ends on a
+   new trigger event, one of its entity's behaviours ended (`EntityBehaviourEnded`), when its validator finds the
+   income gone from the Shack (`BehaviourCondition`, `DoesNotExist`, on its owner: a behaviour's trigger validates with
+   its owner as the initiator), `removeOnConditionsMet`. It ends however the income goes (paid out, removed, its
+   owner destroyed), and the income knows nothing of it. The alternative: the income removes the buff when it pays
+   out, a new trigger event (its income paid out) running `RemoveBehaviour` (step 3) as its conditional effect; it
+   misses an income removed another way. Either way the buff names the income, or the income the buff: data that must
+   agree, which a content check can't see beyond the names existing.
+2. **Names and descriptions:** proposed in step 5's PR (e.g. "Exchange For Ranged Weapon"), the user's to change.
 
 ## Design
 
@@ -234,11 +243,11 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
 - `BotChecks`: after every event, what a high ground's search applied is on exactly the units on that high ground it
   accepts.
 
-### 5. The weapon exchange (core, data; proposed, the open questions to confirm)
+### 5. The weapon exchange (core, data)
 
 - **Data**, per exchange: an `Instant` on the Shack (planning phase; its cost the input weapons; one effect applying
-  the exchange's behaviour to the Shack); that behaviour an `Income` giving the output once, waiting for available
-  storage, with `PlanningAbilitiesDisabled` while it lasts (open question 1).
+  the exchange's two behaviours to the Shack): an `Income` giving the output once, waiting for available storage, and
+  a `Buff` with `PlanningAbilitiesDisabled` lasting until the income has ended (open question 1).
 - **How a turn goes:** queued in the planning phase, the input leaves the stockpile (and its storage) and the Shack's
   action is taken (the exchange is its planned action); cancelled in that phase, both come back. When the planning
   phase ends, the instant executes on every peer: the income is on the Shack, its planning abilities disabled. When
@@ -250,14 +259,16 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
 - **An income given a limited number of times** (`Income`, data and core): how many times it gives before it ends
   (unlimited by default); a time it waits for storage doesn't count. The ledger tells an income it was paid out, and
   the behaviour ends once it has given them all, on every peer (each peer's ledger pays it).
-- **Flags on any behaviour** (open question 1, recommended): `ModificationFlags` move from `Buff` to `Behaviour` (data
-  and core), added to the owner when a behaviour starts, removed when it ends or is withdrawn (`Behaviour.Withdraw`).
+- **A buff ending with the income** (open question 1, recommended): a trigger event raised on an entity whenever one of
+  its behaviours ends or is removed (`EntityBehaviourEnded`; core `TriggerHandler`, after the behaviour has left its
+  owner, so a validator no longer finds it); the exchange's buff ends on it once its validator finds no income. A
+  buff with that trigger ending doesn't raise it for itself in a loop (it has left by then).
 - **An executed focus is never refunded** (the bug above): cleaning it up when the action phase ends, or disabling its
-  ability after it executed (silenced, or the exchange's own flag), refunds nothing; `Instant`, `Target` and `Research`
+  ability after it executed (silenced, or the exchange's own buff), refunds nothing; `Instant`, `Target` and `Research`
   refund only what not every peer has paid, as `Build` does. Checked too: disabling it gives no action back.
 - **Shown:** the Shack's buttons disabled while it waits (as when silenced); the income on the Shack (what arrives,
-  waiting for storage); the coming output in the player's income (the resource panel counts incomes). No new event, so
-  no save version bump.
+  waiting for storage, and the buff); the coming output in the player's income (the resource panel counts incomes).
+  No new game event (a trigger event is data, not an `IGameEvent`), so no save version bump.
 - **Bots:** they use instants already (`RandomBot.Use`), so they exchange when they have the weapons; `BotChecks`'
   storage invariant ("more stored than the storage holds") covers the output.
 
@@ -268,7 +279,8 @@ custom area on any actor of any size and rotation; any aura noticing whatever a 
 either phase, of any effects, cost and cooldown; removing any behaviour from any target, as a removal or as its end; any
 high ground's collision effects (the default search and the UEE's own) for any unit, however it gets on or off; any
 exchange of any resources at any rate on any actor (the input as the ability's cost, the output as its income), any
-income given any number of times, waiting for storage or not; any flag on any behaviour; no cost of any ability type
+income given any number of times, waiting for storage or not; any behaviour ending when any other ends, however it
+ends; no cost of any ability type
 refunded once paid. Named shortcut: `RemoveBehaviour.BehaviourOwner` and `Behaviour.OwnerAllowed` aren't implemented,
 and a content check refuses them.
 
@@ -286,6 +298,7 @@ and a content check refuses them.
   would need a new event.
 - **Validators instead of the flag** (an exchange refused while another's income is on the Shack): its buttons wouldn't
   show it, and each exchange would name the others' incomes (data that must agree).
+- **Flags on any behaviour** (one income carrying the flag): the user, flags stay on buffs (decision 9).
 
 ## Steps (one PR each)
 
@@ -325,27 +338,29 @@ and a content check refuses them.
      on it, by its level; an enemy's unit on it too; two high grounds, one buff; a continued save.
    - The Outpost among the Revelators' starting entities (decision 7); `BotChecks`' invariant; looked at in the game
      (the buff, the farther reach).
-5. **The weapon exchange** (core, data, visual data, smoke save). Design 5; decisions 6, 8; the open questions
+5. **The weapon exchange** (core, data, visual data, smoke save). Design 5; decisions 6, 8, 9; open question 1
    answered first.
    - Scenarios (D from D9): queued, the input leaves the stockpile at once and comes back when cancelled in that
      planning phase; the output given at the next planning phase's start, once; the Shack's planning abilities disabled
      from the planning phase's end until it arrives; the storage short: it waits and arrives when there is room, the
      producers' rule deciding who waits; the Shack destroyed while it waits: nothing arrives; silenced: it arrives; a
      cost of consumable resources only not refunded when the turn ends (an instant, a target, a research); a continued
-     save. Core tests: an income given a limited number of times; flags on a behaviour that isn't a buff.
+     save. Core tests: an income given a limited number of times; a buff ending when another behaviour ends (paid out,
+     removed, its owner destroyed).
    - Gameplay test blueprint: a structure whose planning-phase instant exchanges one resource for a stored one, given
      once, waiting for storage, its planning abilities disabled while it waits.
-   - A Shack among the Revelators' starting entities (proposed, as decision 7), with their 4 starting melee weapons to
-     exchange; the exchanges in the bots' report.
+   - A Shack among the Revelators' starting entities (decision 9), with their 4 starting melee weapons to exchange;
+     the exchanges in the bots' report.
    - Smoke save `weapon-exchange.save`; the icons; looked at in the game (the disabled buttons, the income on the
      Shack, the resource panel).
 6. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change (steps 1
    to 5) read against rule 6. Above all: custom areas for any actor, size and rotation; the toggle for any effects,
    phase and owner; `RemoveBehaviour`'s fields; the high ground's collision effects for any search and any way on or
-   off; the limited income and the flags for any behaviour and resources; refunds for every ability type; the content
-   checks; nothing naming the Barricade's, the Obelisk's or the Shack's content. Recorded here.
+   off; the limited income for any resources; a behaviour ending with any other; refunds for every ability type; the
+   content checks; nothing naming the Barricade's, the Obelisk's or the Shack's content. Recorded here.
 7. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (custom areas turning,
-   toggles, removing behaviours, the high ground's collision effects, limited incomes, flags on any behaviour, refunds,
+   toggles, removing behaviours, the high ground's collision effects, limited incomes, a behaviour ending with another,
+   flags only on buffs and why, refunds,
    the decided rules, adjacency with corners among them), testing.md (the blueprint's new concepts) and architecture.md
    if a process changed; delete this plan and its references; trim the context files.
 
