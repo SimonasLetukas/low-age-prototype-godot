@@ -20,7 +20,9 @@
         public BehaviourId ConditionedBehaviour { get; }
         
         /// <summary>
-        /// Used if the <see cref="ConditionedBehaviour"/> has to be owned by a specific <see cref="Actor"/>.
+        /// Whose behaviours are looked at: by default (null) the targets checked; <see cref="Location.Self"/> the
+        /// initiator of the effect (or trigger) checked, <see cref="Location.Source"/> who started the effect before it,
+        /// <see cref="Location.Origin"/> who started its chain.
         /// </summary>
         public Location? BehaviourOwner { get; }
     }

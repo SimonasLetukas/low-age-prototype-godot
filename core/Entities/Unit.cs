@@ -20,9 +20,30 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
         .OfType<Buff>()
         .SelectMany(buff => buff.Blueprint.InitialModifications.OfType<ClimbingModification>()));
 
-    /// <summary>Only allies can pass through a unit.</summary>
+    /// <summary>
+    /// The unit's pass rule: only allies can pass through a unit; nobody while it has
+    /// <see cref="EntityModificationFlag.BlocksEveryone"/>, everybody while it has
+    /// <see cref="EntityModificationFlag.BlocksNobody"/> (the first wins).
+    /// </summary>
     public override bool CanBeMovedThroughAt(Point point, Team forTeam)
-        => Player.Team.IsAllyTo(forTeam) && base.CanBeMovedThroughAt(point, forTeam);
+        => HasModificationFlag(EntityModificationFlag.BlocksEveryone) is false
+           && (HasModificationFlag(EntityModificationFlag.BlocksNobody) || Player.Team.IsAllyTo(forTeam))
+           && base.CanBeMovedThroughAt(point, forTeam);
+
+    private (bool BlocksEveryone, bool BlocksNobody) _passRule;
+
+    /// <summary>The pass rule's flags changed: the entity's occupation is decided again.</summary>
+    protected override void OnModificationFlagsChanged()
+    {
+        base.OnModificationFlagsChanged();
+        var passRule = (HasModificationFlag(EntityModificationFlag.BlocksEveryone),
+            HasModificationFlag(EntityModificationFlag.BlocksNobody));
+        if (passRule.Equals(_passRule))
+            return;
+
+        _passRule = passRule;
+        RaisePassRuleChanged();
+    }
 
     /// <summary>A unit passing units passes it, whatever its team.</summary>
     public override bool CanBeMovedThroughAt(Point point, Team forTeam, Passage passage)
@@ -88,22 +109,23 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     public event Action<Unit, float, IReadOnlyList<Tile>> Moved = delegate { };
 
     /// <summary>
-    /// What the unit dragged along on the move being reported (<see cref="Moved"/>), with the tiles it was dragged over
-    /// (one for each step, the first where it started); none outside that report or when it dragged nothing.
+    /// What the unit carried along on the move being reported (<see cref="Moved"/>: the other members of its body, what
+    /// the body dragged), each with the tiles it was carried over (one for each step, the first where it started); none
+    /// outside that report, when it carried nothing or when what it drags stayed.
     /// </summary>
-    public (Entity Entity, IReadOnlyList<Tile> Tiles)? Dragging { get; private set; }
+    public IReadOnlyList<(Entity Entity, IReadOnlyList<Tile> Tiles)> Dragging { get; private set; } = [];
 
     internal void CompleteMove(float movementSpent, IReadOnlyList<Tile> passed,
-        (Entity Entity, IReadOnlyList<Tile> Tiles)? dragging = null)
+        IReadOnlyList<(Entity Entity, IReadOnlyList<Tile> Tiles)>? dragging = null)
     {
-        Dragging = dragging;
+        Dragging = dragging ?? [];
         try
         {
             Moved(this, movementSpent, passed);
         }
         finally
         {
-            Dragging = null;
+            Dragging = [];
         }
     }
 

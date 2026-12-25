@@ -38,6 +38,12 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// <summary>A modification flag was added or removed.</summary>
     public event Action ModificationFlagsChanged = delegate { };
 
+    /// <summary>
+    /// Who may pass through the entity changed (see <see cref="CanBeMovedThroughAt(Point, Team)"/>): its occupation is
+    /// decided again.
+    /// </summary>
+    public event Action<Entity> PassRuleChanged = delegate { };
+
     public Data.Entity Blueprint { get; }
     public Guid InstanceId { get; set; }
     public int CreationToken { get; set; }
@@ -508,6 +514,8 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         OnModificationFlagsChanged();
         ModificationFlagsChanged();
     }
+
+    protected void RaisePassRuleChanged() => PassRuleChanged(this);
 
     /// <summary>The entity's own rules for its flags (re-evaluated on every change, before observers hear of it).</summary>
     protected virtual void OnModificationFlagsChanged()

@@ -88,11 +88,40 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         UpdateVitalsValuesForDisplay();
     }
     
+    /// <summary>
+    /// Outlined while hovered or selected, it shows its vitals, and so do the others standing as one with it (see
+    /// <see cref="Core.EntityBody"/>), so the health of each reads at a glance.
+    /// </summary>
     public override void SetOutline(bool to)
     {
         base.SetOutline(to);
-        _health.Visible = to && HasHealth;
-        _shields.Visible = to && HasShields;
+        _outlined = to;
+        foreach (var other in OthersInBody())
+            other.ShowVitals();
+        ShowVitals();
+    }
+
+    private bool _outlined;
+
+    private void ShowVitals()
+    {
+        var shown = _outlined || OthersInBody().Any(other => other._outlined);
+        _health.Visible = shown && HasHealth;
+        _shields.Visible = shown && HasShields;
+    }
+
+    private IEnumerable<ActorNode> OthersInBody() => Lifecycle.IsBeingDestroyed
+        ? []
+        : Context.Game.Movement.BodyOf(Actor).OthersThan(Actor)
+            .Where(other => other.Lifecycle.IsBeingDestroyed is false)
+            .Select(other => other.ToNode())
+            .OfType<ActorNode>()
+            .Where(IsInstanceValid);
+
+    protected override void OnSpriteMoved()
+    {
+        base.OnSpriteMoved();
+        UpdateVitalsPosition();
     }
 
     /// <summary>

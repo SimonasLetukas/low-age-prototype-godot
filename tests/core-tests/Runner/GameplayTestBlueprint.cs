@@ -60,6 +60,8 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Drover = new("test-drover");
     public static readonly UnitId Grub = new("test-grub");
     public static readonly UnitId Spawner = new("test-spawner");
+    public static readonly UnitId Leech = new("test-leech");
+    public static readonly UnitId Tusker = new("test-tusker");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -117,6 +119,8 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Fling = new("test-fling");
     public static readonly AbilityId DreadWide = new("test-dread-wide");
     public static readonly AbilityId Awe = new("test-awe");
+    public static readonly AbilityId Latch = new("test-latch");
+    public static readonly AbilityId Fade = new("test-fade");
     public static readonly AbilityId HallBuilding = new("test-hall-building");
     public static readonly AbilityId TowerBuilding = new("test-tower-building");
     public static readonly AbilityId MineBuilding = new("test-mine-building");
@@ -163,6 +167,10 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId EmberFading = new("test-ember-fading");
     public static readonly BehaviourId Withering = new("test-withering");
     public static readonly BehaviourId Decaying = new("test-decaying");
+    public static readonly BehaviourId LeechTether = new("test-leech-tether");
+    public static readonly BehaviourId Latched = new("test-latched");
+    public static readonly BehaviourId Latching = new("test-latching");
+    public static readonly BehaviourId Faded = new("test-faded");
     public static readonly BehaviourId HallBuildable = new("test-hall-buildable");
     public static readonly BehaviourId TowerBuildable = new("test-tower-buildable");
     public static readonly BehaviourId MineBuildable = new("test-mine-buildable");
@@ -237,6 +245,22 @@ public static class GameplayTestBlueprint
         // brute at once in the action phase; once its player has the research, it hatches farther (like Leap of Hunger)
         TestBlueprints.Unit(Spawner.ToString(), health: 12, movement: 2, size: 2, initiative: 3, vision: 5,
             meleeAttack: 1, abilities: [Hatch, HatchNow, Fling], faction: FactionId.Revelators),
+        // Its melee touch (1 damage, as an attack never deals less) seizes an enemy unit: it leaps onto the unit and the
+        // two stand on its tiles as one body, blocking everyone (like Parasite's Paralysing Grasp); never three on one
+        // tile: a seized unit or a seizing leech isn't seized, and a seized leech seizes nobody
+        new Data.Unit(Leech, "Leech", "",
+        [
+            new CombatStat(6, true, StatType.Health), new CombatStat(4, true, StatType.Movement),
+            new CombatStat(7, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
+            new AttackStat("Touch", 1, AttackType.Melee, 1, 1)
+        ], FactionId.Revelators, [], [InProduction, Latch]),
+        // Faction B's 2×2 unit, to be seized; it can fade, letting every unit through
+        new Data.Unit(Tusker, "Tusker", "",
+        [
+            new CombatStat(14, true, StatType.Health), new CombatStat(3, true, StatType.Movement),
+            new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
+            new AttackStat("Gore", 2, AttackType.Melee, 1, 1)
+        ], FactionId.Uee, [], [InProduction, Fade], size: 2),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -383,6 +407,9 @@ public static class GameplayTestBlueprint
         new Data.Target(HatchFar, TurnPhase.Planning, "Hatch", "", new Circle(3, 0), [new EffectId("test-hatch-grub")],
             cooldown: EndsAt.EndOf.Next.ActionPhase),
         new Data.Passive(Awe, "Awe", "", researchNeeded: [Brood], onBirthEffects: [new EffectId("test-awe")]),
+        new Data.Passive(Latch, "Latch", "", onHitEffects: [new EffectId("test-latch-apply")],
+            onHitAttackTypes: [AttackType.Melee]),
+        new Data.Instant(Fade, TurnPhase.Planning, "Fade", "", [new EffectId("test-fade-apply")]),
         new Data.Passive(DreadWide, "Dread", "", periodicSearchEffect: new EffectId("test-dread-wide-search")),
         // Moving through units, research-gated like Grapple
         new Data.Passive(Phase, "Phase", "", researchNeeded: [Smoke], onBirthEffects: [new EffectId("test-phase-apply")]),
@@ -501,6 +528,19 @@ public static class GameplayTestBlueprint
         new Data.CreateEntity(new EffectId("test-hatch-grub"), Grub, target: Location.Point),
         new Data.CreateEntity(new EffectId("test-hatch-brute"), Brute, target: Location.Point),
         new Data.ApplyBehaviour(new EffectId("test-decay-apply"), [Decaying], target: Location.Self),
+        // The tether, then the buff on the seized unit, applied or refused together: not on a unit seized or seizing, not by
+        // a seized leech
+        new Data.ApplyBehaviour(new EffectId("test-latch-apply"), [LeechTether, Latched], target: Location.Entity,
+            filters: [new SpecificFlag(FilterFlag.Enemy), new SpecificFlag(FilterFlag.Unit)],
+            validators:
+            [
+                new Data.Validator([new BehaviourCondition(ConditionFlag.DoesNotExist, LeechTether)]),
+                new Data.Validator([new BehaviourCondition(ConditionFlag.DoesNotExist, Latching)]),
+                new Data.Validator([new BehaviourCondition(ConditionFlag.DoesNotExist, Latched, Location.Self)])
+            ]),
+        // From the seized unit's buff: the leech, who started the chain
+        new Data.ApplyBehaviour(new EffectId("test-latching-apply"), [Latching], target: Location.Origin),
+        new Data.ApplyBehaviour(new EffectId("test-fade-apply"), [Faded], target: Location.Self),
         new Data.Damage(new EffectId("test-decay-damage"), DamageType.Pure, new Data.Amount(1)),
         // On the initiator by default: the cart is created on the hauler's tile
         new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether, CartFate, CartTrail]),
@@ -634,6 +674,19 @@ public static class GameplayTestBlueprint
         // The cart follows the one whose passive created it (the chain's origin), on a leash of 1
         new Data.Tether(CartTether, "Hitched", "", source: Location.Origin, extendsSelection: true, sharedDamage: true,
             maximumLeashRange: 1),
+        // The seized unit is tied to the leech who seized it, on a leash of 0, the leech coming onto it
+        new Data.Tether(LeechTether, "Seized", "", source: Location.Inherited, sharedDamage: true, maximumLeashRange: 0,
+            joining: Location.Source),
+        // On the seized unit and on the leech: nobody passes them, until the other dies
+        new Data.Buff(Latched, "Latched onto", "", modificationFlags: [EntityModificationFlag.BlocksEveryone],
+            initialEffects: [new EffectId("test-latching-apply")], endsAt: EndsAt.Death, canStack: false,
+            alignment: Alignment.Negative, triggers: [new Trigger(Event.OriginIsDestroyed)], removeOnConditionsMet: true),
+        new Data.Buff(Latching, "Latching", "", modificationFlags: [EntityModificationFlag.BlocksEveryone],
+            endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Positive,
+            triggers: [new Trigger(Event.SourceIsDestroyed)], removeOnConditionsMet: true),
+        // Every unit passes through it
+        new Data.Buff(Faded, "Faded", "", modificationFlags: [EntityModificationFlag.BlocksNobody], endsAt: EndsAt.Death,
+            canStack: false, alignment: Alignment.Positive),
         // The hitched unit follows the drover who hitched it (the chain's origin), on a leash of 1, still its own actor
         new Data.Tether(Hitched, "Hitched to a drover", "", source: Location.Origin, maximumLeashRange: 1),
         // The cart goes with the hauler: from the cart's point of view, the hauler (who created it) is its source

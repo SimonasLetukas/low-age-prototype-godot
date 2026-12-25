@@ -43,6 +43,18 @@ public interface IEffectHost
     /// <summary>Turns the actor's ability into another (see <see cref="Actor.ReplaceAbility"/>).</summary>
     void ReplaceAbility(Actor actor, Ability replaced, Data.Ability by);
 
+    /// <summary>
+    /// Whether a tether of the blueprint may take hold of the owner, tied to the source (see
+    /// <see cref="Movement.CanTether"/>).
+    /// </summary>
+    ValidationResult CanTether(Data.Tether tether, Entity owner, Entity source);
+
+    /// <summary>
+    /// The one coming within the leash of a tether of the blueprint between the owner and the source does so (see
+    /// <see cref="Movement.JoinTether"/>).
+    /// </summary>
+    void JoinTether(Data.Tether tether, Entity owner, Entity source);
+
     /// <summary>Holds tiles for an entity coming there (see <see cref="GameMap.Reserve"/>).</summary>
     void Reserve(Reservation reservation);
 

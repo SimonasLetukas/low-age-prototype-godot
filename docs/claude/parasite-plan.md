@@ -1,12 +1,13 @@
 # Plan: the Parasite's Paralysing Grasp (`AbilityId.Parasite`): a unit possessing another
 
 Status: **decided (the user, 2026-12-24, in seven rounds; no open question left). Independent of the Mummy's and the
-Roach's abilities (see "Dependencies"). Step 1 next.**
+Roach's abilities (see "Dependencies"). Step 1 done (branch
+`feature/parasite-same-tiles`, its PR open, 2026-12-24); step 2 next.**
 
 ## Goal
 
-The Revelators' Parasite (1×1) gets Paralysing Grasp: its melee touch (0 damage) seizes an enemy unit instead of hurting
-it. From then on the two stand on the same tiles, no unit passes through them, and they share damage. On its turn the
+The Revelators' Parasite (1×1) gets Paralysing Grasp: its melee touch (1 damage) seizes the enemy unit it
+hits. From then on the two stand on the same tiles, no unit passes through them, and they share damage. On its turn the
 Parasite moves them both at the possessed unit's speed and does nothing else. The possessed unit uses no planning-phase
 ability (its passives keep working), and in its action it can only attack, melee or ranged, a unit of any team in its
 reach; its action is skipped when there is none. It lasts until one of them dies. It brings the first two units on the
@@ -18,7 +19,7 @@ Bad Bull's 3×3), any tether keeping two units together or sharing damage betwee
 copy on any buff, any behaviour switching its entity's look.
 
 Done when, on every peer, in saves and replays, played by the bots, covered by runner scenarios:
-- **The grasp:** the Parasite's melee attack on an enemy unit (0 damage) seizes it: the Parasite leaps onto it
+- **The grasp:** the Parasite's melee attack on an enemy unit (1 damage) seizes it: the Parasite leaps onto it
   (decision 1), spending nothing, and its attack is used. A unit already seized isn't seized again (the attack is made,
   for nothing).
 - **Together:** the two stand on the possessed unit's tiles; no unit passes through or stops on any of them; pushed,
@@ -57,8 +58,8 @@ triggers, the damage pipeline. Their common ground:
 
 | Piece (data) | State |
 |---|---|
-| `Parasite` (size 1: 36 health, 1 melee and 1 ranged armour, 12 movement, 14 initiative, 5 vision; Shrivelling Touch 0 melee; Light, Celestial) | Promoted at the Citadel (21 Scraps, 2 Melee, 2 Ranged and 2 Special Weapons, 1 Population, 1 Celestium); its ability is commented out. Drawn with `parasite indexed 1x1.png` |
-| `ParalysingGrasp` (`Passive`, `hasButton`; on a melee hit: the tether, then the attack buff, on the unit hit) | Works as a type: on-hit effects are requested before the attack, so the grasp holds before the 0-damage hit lands, and the attack still uses the Parasite's action |
+| `Parasite` (size 1: 36 health, 1 melee and 1 ranged armour, 12 movement, 14 initiative, 5 vision; Shrivelling Touch 1 melee (0 until step 1); Light, Celestial) | Promoted at the Citadel (21 Scraps, 2 Melee, 2 Ranged and 2 Special Weapons, 1 Population, 1 Celestium); its ability is commented out. Drawn with `parasite indexed 1x1.png` |
+| `ParalysingGrasp` (`Passive`, `hasButton`; on a melee hit: the tether, then the attack buff, on the unit hit) | Works as a type: on-hit effects are requested before the attack, so the grasp holds before the hit lands, and the attack still uses the Parasite's action |
 | `ParalysingGraspApplyTetherBehaviour`, `ParalysingGraspApplyAttackBehaviour` (`ApplyBehaviour` on an enemy unit, unless it has that behaviour already) | Work |
 | `ParalysingGraspTether` (`Tether` on the possessed unit: its source the Parasite, who applied it; leash 0; shared damage; calculated for the source's pathfinding; no extended selection) | Two gaps. Shared damage reaches an actor only from an entity that isn't one (Pyre's cargo, `Entity.TakesDamageAs`): two actors each keep their own. A follower that occupies space keeps its source from ending a move on it (`Follower.MayEndAt`), so on a leash of 0 the Parasite could never move again. Nothing in the data brings the two together (decision 1) |
 | `ParalysingGraspBuff` (`Buff` on the possessed unit: `CanAttackAnyTeam`, `MovementDisabled`, `MustExecuteAttack`; its initial effect puts the self-buff on the Parasite; ends when the Parasite is destroyed: `OriginIsDestroyed`) | The buff, its effect and its trigger work; the three flags do nothing (only `AbilitiesDisabled`, `CannotBeHealed` and `MovesThroughEnemyUnits` have rules). Gets `PlanningAbilitiesDisabled` and `BlocksEveryone` (decisions 2, 5) |
@@ -173,8 +174,6 @@ triggers, the damage pipeline. Their common ground:
 
 ## Design
 
-## Design
-
 ### 1. Pathfinding and core: two units on the same tiles, and chains (decisions 1, 2, 4, 10)
 
 - **Pathfinding** (rule 8): a follower on a leash of 0 that occupies space stands with its source as one body: the
@@ -183,8 +182,8 @@ triggers, the damage pipeline. Their common ground:
   its own as for a passage, `MoverSteps`, keeping those the follower's team could take too), ending where the body can
   stand (`CanStandOn` for its size, all its members' ids aside; `MayEndAt`). `GetAvailablePoints`, `FindPath`,
   `GetFollowerPoints` and `GetPushPath` take it (whichever is pushed, the body goes); reach (`GetPointsInReach`) stays
-  each unit's own. Tests in `FollowerTests` and `PushTests`; the complex scenarios drawn with the sheet's legend and
-  given to the user as CSV blocks.
+  each unit's own. Tests in a test class of their own (`BodyTests`), each scenario drawn in its comments; the existing
+  test classes are left alone (the user).
 - **Chains of tethers** (decision 10): the links on a leash of 0 make one body, of as many members as the data lets join
   (the grasp's lets two: decision 11), and the body drags the follower of a member along that follower's leash, as a
   source drags its follower today: the body's moves are searched with it (`FollowerSearch`, pairs of the body's point
@@ -410,7 +409,7 @@ Considered and not chosen:
 1. **Two units on the same tiles, and chains** (pathfinding, data types, core, runner, bots, engine, visual data
    types). Design 1 and design 5; decisions 1, 2, 8, 10, 11.
    - Pathfinding: the leash-0 follower that occupies space and the body dragging a member's follower, with their
-     tests; the new scenarios' grids as CSV blocks for the user's sheet.
+     tests, in a test class of their own with each scenario drawn in its comments.
    - Data types: the tether's field for who comes, `BlocksEveryone` and `BlocksNobody`; visual data types: a
      behaviour's look for its entity and a tether's clinging place; `data.json` and `visual.json` regenerated (no
      content uses them yet). Core: `BehaviourCondition.BehaviourOwner` read, and `ApplyBehaviour`'s own rules for a
@@ -436,6 +435,44 @@ Considered and not chosen:
      among the starting units).
 
    *Verify:* the pathfinding tests, pure .NET tests, the bot report (no pair in the real content yet), the smoke test.
+
+   *Done* (2026-12-24, branch `feature/parasite-same-tiles`), and how it came out:
+   - **Pathfinding:** a body is a `Body` given with one member's query (`Body.MemberId` and the others at their
+     offsets from it, `BodyMember`), not a case of `Follower`: so a body may hold any number of members. The queries
+     (`GetAvailablePoints`, `FindPath`, `GetFollowerPoints`, `GetPushPath`, `CanStandOn`) take and give that member's
+     own points; `GetBodyMemberPoints` gives another member's. Inside, the body's footprint (the square covering every
+     member) is searched on the queried member's team's graph at its size, every point decided again
+     (`MoverSteps`' new `decidesEveryPoint`, and `allowsStep` for each member's own connection), so it costs what a
+     lone entity of its size costs (`BodyTests`' parity test). A `Follower` on a leash of 0 that occupies space still
+     never lets its source end: the core gives such a pair as a body. Tests: `BodyTests` (moves, standing, costs,
+     chains and pushes); the existing pathfinding test classes are untouched.
+   - **Core:** `EntityBody` (the members, through every tether holding two in a body: `Tether.HoldsInBody`, and the
+     follower the body drags) is what `Movement` asks the pathfinding with for any member: **whichever member moves or
+     is pushed, the body goes** (until step 2's `MovementDisabled`, the possessed unit's own move moves the pair too).
+     `GameMap.MoveUnit` carries every member and the follower (`Unit.Dragging` and `UnitMove.Dragged` are lists now). A
+     body's move spends what the mover's own tiles cost, as a larger unit's move does today (searched at the body's
+     costs). A pushed member that isn't a unit is carried by a unit of its body. The tether's own rules are
+     `Movement.CanTether` (validated by `ApplyBehaviour.ValidateOwnRules`), the join `Movement.JoinTether` (run before
+     the behaviours are added; the one coming moves as when pushed, spending nothing, doodads acting on it). The unit's
+     pathfinding entity is decided again when its passing flags change (`Entity.PassRuleChanged`).
+   - **Data types:** the tether's field is `Joining` (`Location.Self`, the default, or `Location.Source`).
+   - **Visual data types:** `BehaviourVisual.EntityLook` and `EntityBackSide`; `Clinging(ComerPixel, HostPixel)` on a
+     tether's visual. Units have no back side today (only structures turn to one), so `EntityBackSide` applies where an
+     entity's own back side would.
+   - **Gameplay test blueprint:** the leech (`Latch`, `LeechTether`, `Latched`, `Latching`), the 2×2 tusker and its
+     `Fade` (`Faded`: `BlocksNobody`). Scenarios F21 to F29; core tests `TetherRulesTests`.
+   - **Engine:** looked at with throwaway data (the Parasite with its grasp among the Revelators' starting units, a
+     roach sprite as the clinging look): the pair drawn with the switched look, clinging and in front, moving together,
+     both health bars while either is selected (the clinging one's above), the Parasite's own look back when its prey
+     died. The renderer sorts a clinging sprite in front of its host (`EntityRenderer.Cling`).
+   - **Decided with the user** (2026-12-24, on the PR):
+     - **The grasp lands on a unit whose follower still shares its tile** (a hauler's cart or Pyre's cargo, born on its
+       tile, until it first moves): the one coming stands there, what the body drags aside (`Movement.Joining`,
+       `IPathfinding.CanStandOn` given a body and entities to ignore); the follower moves off when the body first moves
+       (scenario F28). Found first as a refusal (nowhere to stand).
+     - **The touch deals 1 damage, and says so:** an attack never deals less than 1 after armour, so the Parasite's
+       Shrivelling Touch and the leech's touch are 1 in the data, keeping what the player sees in line with what
+       happens.
 2. **Shared damage, the copied movement and the flags** (data types, data, core, runner, engine). Design 2; decisions 3
    to 6.
    - Data types and data: the hit's mark on `Damage` and the tether's way of sharing area damage; the content's marks

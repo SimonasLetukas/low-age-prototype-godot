@@ -59,6 +59,7 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     private Rect2 _previousSpriteBounds = new();
 
     private EntityNode? _entityBelow = null;
+    private EntityRenderer? _clingsTo;
     private bool _isOnHighGround = false;
 
     public Vector2 AsPoint => SortType is SortTypes.Point 
@@ -267,6 +268,20 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
         return zIndex;
     }
 
+    /// <summary>How far its sprite is moved from where it stands, to cling to another's (see <see cref="Cling"/>).</summary>
+    public Vector2 ClingOffset => _spriteContainer.Position;
+
+    /// <summary>
+    /// Its sprite is moved by the offset to cling to the other renderer's sprite (drawn in front of it), or back where it
+    /// stands (none).
+    /// </summary>
+    public void Cling(Vector2 offset, EntityRenderer? to)
+    {
+        _spriteContainer.Position = offset;
+        _clingsTo = to;
+        UpdateSpriteBounds();
+    }
+
     /// <summary>Where a pixel of the sprite's image (counted from its top-left) is drawn, mirrored with the sprite.</summary>
     public Vector2 GlobalPositionOfPixel(Vector2Int pixel) 
         => _sprite.ToGlobal(_sprite.Offset + _padding + pixel.ToGodotVector2() + new Vector2(0.5f, 0.5f));
@@ -473,6 +488,10 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     public int CompareRenderers(EntityRenderer renderer2)
     {
         var renderer1 = this;
+        if (Equals(renderer1._clingsTo, renderer2))
+            return -1;
+        if (Equals(renderer2._clingsTo, renderer1))
+            return 1;
         if (LiesUnder(renderer1, renderer2))
             return 1;
         if (LiesUnder(renderer2, renderer1))

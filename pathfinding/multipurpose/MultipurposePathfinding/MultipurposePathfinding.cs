@@ -101,10 +101,14 @@ namespace MultipurposePathfinding
         /// <param name="passage">What the entity passes beyond what lets its team through (see
         /// <see cref="Passage"/>): it is searched on its team's graphs with steps of its own, the points they have
         /// impassable decided again for it. Points it can only pass are available, as its allies' are.</param>
+        /// <param name="body">The other members of the body the entity stands in, if any (see <see cref="Body"/>):
+        /// then the body's footprint is searched, at its size and costs, with the steps every member can take; the
+        /// points are the entity's own where the body's footprint is available. A follower then follows the member it
+        /// names as its source.</param>
         /// <returns>All points available for pathfinding.</returns>
         IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
-            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false, 
-            Follower? follower = null, Passage passage = default);
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false,
+            Follower? follower = null, Passage passage = default, Body? body = null);
 
         /// <summary>
         /// Clears the cached calculation that was done during <see cref="GetAvailablePoints"/>.
@@ -123,9 +127,11 @@ namespace MultipurposePathfinding
         /// cheapest path that leaves the follower where it can end and lets the entity end there (not necessarily
         /// the shortest path to the point), or none.</param>
         /// <param name="passage">What the entity passes, as given to <see cref="GetAvailablePoints"/>.</param>
+        /// <param name="body">The other members of its body, as given to <see cref="GetAvailablePoints"/>: then the
+        /// entity's own points along the body's path.</param>
         /// <returns>Points along the shortest path.</returns>
-        IEnumerable<Point> FindPath(Point to, LowHighGroundConnector connector, Team team, 
-            PathfindingSize pathfindingSize, Follower? follower = null, Passage passage = default);
+        IEnumerable<Point> FindPath(Point to, LowHighGroundConnector connector, Team team,
+            PathfindingSize pathfindingSize, Follower? follower = null, Passage passage = default, Body? body = null);
 
         /// <summary>
         /// Returns where the follower is while the entity it follows is at each point of the path (e.g. one
@@ -137,8 +143,19 @@ namespace MultipurposePathfinding
         /// <param name="sourceSize">What is the MxM size of the entity it follows.</param>
         /// <param name="follower">The follower, where it stands before the move.</param>
         /// <param name="connector">The connector of the follower's points.</param>
+        /// <param name="body">The other members of the body the entity moving along the path stands in, if any: the
+        /// follower follows the member it names as its source (see <see cref="GetBodyMemberPoints"/>).</param>
         IList<Point> GetFollowerPoints(IList<Point> path, PathfindingSize sourceSize, Follower follower,
-            LowHighGroundConnector connector);
+            LowHighGroundConnector connector, Body? body = null);
+
+        /// <summary>
+        /// Returns where a member of a body stands while the member the body is given with is at each point of the
+        /// path (e.g. one <see cref="FindPath"/> returned for it): at its offset, as a point of its own graph, on the
+        /// level of that point where the two share their corner, otherwise on the highest level there (as an entity's
+        /// footprint is, see <see cref="CanStandOn(Point, LowHighGroundConnector, Team, PathfindingSize, Guid?)"/>).
+        /// Empty if a point is missing from its graph.
+        /// </summary>
+        IList<Point> GetBodyMemberPoints(IList<Point> path, BodyMember member);
         /// <summary>
         /// Returns where a push takes an entity of the team and size: one step at a time towards the direction (to the
         /// neighbouring position, diagonally too), stopping before the first step it can't take. A step is taken when
@@ -161,9 +178,13 @@ namespace MultipurposePathfinding
         /// <param name="leash">The source the entity is tethered to, if any.</param>
         /// <param name="moved">Entities standing elsewhere than the pathfinding has them (see
         /// <see cref="MovedEntity"/>).</param>
+        /// <param name="body">The other members of the body the entity stands in, if any: the body is pushed as one
+        /// (each step one of the body's, see <see cref="Body"/>, without passages, every member standing where it
+        /// comes); the points are the entity's own, and the follower follows the member it names as its source.
+        /// </param>
         PushPath GetPushPath(Point from, Vector2Int direction, int length, LowHighGroundConnector connector, Team team,
             PathfindingSize pathfindingSize, Guid? entityId = null, Follower? follower = null, Leash? leash = null,
-            IReadOnlyCollection<MovedEntity>? moved = null);
+            IReadOnlyCollection<MovedEntity>? moved = null, Body? body = null);
 
         /// <summary>
         /// Returns true if an entity of the team and size can stand on the point (e.g. one of
@@ -187,8 +208,19 @@ namespace MultipurposePathfinding
         /// given entities keeps it from standing (e.g. the entity itself and its <see cref="Follower"/>, which moves
         /// away from where it stands when it is dragged).
         /// </summary>
-        bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, 
+        bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize,
             IReadOnlyCollection<Guid> ignoredEntityIds);
+
+        /// <summary>
+        /// Whether a body could stand with the entity on the point: every member can stand where it would be (see
+        /// <see cref="CanStandOn(Point, LowHighGroundConnector, Team, PathfindingSize, Guid?)"/>, by its team and
+        /// size), none of the members keeping the others from standing.
+        /// </summary>
+        /// <param name="body">The body's other members (see <see cref="Body"/>).</param>
+        /// <param name="alsoIgnoredEntityIds">Entities that don't keep the members from standing either (e.g. the
+        /// follower of a member, which moves off its tile when the body moves).</param>
+        bool CanStandOn(Point point, LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize,
+            Body body, IReadOnlyCollection<Guid>? alsoIgnoredEntityIds = null);
 
         /// <summary>
         /// Returns the points an entity of the team and size standing on the point reaches within the distance (e.g.
@@ -533,7 +565,7 @@ namespace MultipurposePathfinding
 
         public IEnumerable<Point> GetAvailablePoints(Vector2Int from, float range, bool lookingFromHighGround,
             LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary = false, 
-            Follower? follower = null, Passage passage = default)
+            Follower? follower = null, Passage passage = default, Body? body = null)
         {
             ThrowIfAboveMaximum(pathfindingSize, nameof(pathfindingSize));
             if (follower is not null)
@@ -541,6 +573,10 @@ namespace MultipurposePathfinding
 
             if (Graph.IsSupported(connector, team, pathfindingSize) is false)
                 return [];
+
+            if (body is { Others.Count: > 0 })
+                return GetAvailablePointsInBody(from, range, lookingFromHighGround, connector, team, pathfindingSize,
+                    temporary, follower, passage, body);
 
             if (follower is not null)
                 return GetAvailablePointsWithFollower(from, range, lookingFromHighGround, connector, team, 
@@ -622,21 +658,140 @@ namespace MultipurposePathfinding
                 return [];
 
             var fromPoint = Graph.GetPoint(fromId, connector, team, pathfindingSize);
-            if (_followerSearch is not null 
-                && _followerSearch.IsFor(fromPoint, range, connector, team, pathfindingSize, follower, passage))
+            if (_followerSearch is not null
+                && _followerSearch.IsFor(fromPoint, range, connector, team, pathfindingSize, follower, passage, null))
                 return _followerSearch.Available.ToList();
 
             Func<Point, IEnumerable<(Point To, float Cost)>> getSteps = passage.IsNone
                 ? point => Graph.GetSteps(point, connector, team, pathfindingSize)
                 : StepsFor(connector, team, pathfindingSize, passage).GetSteps;
             var search = FollowerSearch.Run(Graph, fromPoint, range, connector, team, pathfindingSize, follower,
-                passage,
+                passage, null, Shape.Of(pathfindingSize, team, connector, passage, null),
+                (point, _) => point,
                 point => FollowerCanEndOn(follower, point, connector),
                 getSteps);
             if (temporary is false)
                 _followerSearch = search;
 
             return search.Available.ToList();
+        }
+
+        /// <summary>
+        /// The available points of an entity standing in a body (see <see cref="Body"/>): its body's footprint
+        /// searched from its corner, on the entity's team's graph at the body's size, along the body's steps
+        /// (<see cref="BodySteps"/>), dragging the follower, if any; the entity's own points where the footprint is
+        /// available.
+        /// </summary>
+        private IEnumerable<Point> GetAvailablePointsInBody(Vector2Int from, float range, bool lookingFromHighGround,
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, bool temporary,
+            Follower? follower, Passage passage, Body body)
+        {
+            var shape = Shape.Of(pathfindingSize, team, connector, passage, body);
+            if (IsSupported(shape, connector, team) is false
+                || (follower is not null && Graph.IsSupported(connector, follower.Team, follower.Size) is false)
+                || Graph.TryGetPointId(from, connector, team, pathfindingSize, out var fromId, lookingFromHighGround)
+                is false
+                || CornerOf(Graph.GetPoint(fromId, connector, team, pathfindingSize), shape, connector, team)
+                    is not { } corner)
+                return [];
+
+            if (follower is null)
+            {
+                if (_passageSearch is null
+                    || _passageSearch.IsFor(corner, range, connector, team, shape.Size, passage, body) is false)
+                {
+                    var search = PointSearch.Run(corner, range, passage,
+                        BodySteps(shape, connector, team, null, true), body);
+                    if (temporary)
+                        return OwnPoints(search.Available, shape);
+                    _passageSearch = search;
+                }
+
+                return OwnPoints(_passageSearch.Available, shape);
+            }
+
+            if (_followerSearch is null
+                || _followerSearch.IsFor(corner, range, connector, team, shape.Size, follower, passage, body) is false)
+            {
+                var search = FollowerSearch.Run(Graph, corner, range, connector, team, shape.Size, follower,
+                    passage, body, shape, PartPoint,
+                    point => FollowerCanEndOn(follower, point, connector, shape.Ids),
+                    BodySteps(shape, connector, team, null, true).GetSteps);
+                if (temporary)
+                    return OwnPoints(search.Available, shape);
+                _followerSearch = search;
+            }
+
+            return OwnPoints(_followerSearch.Available, shape);
+        }
+
+        /// <summary>
+        /// The steps of a body (see <see cref="MoverSteps"/>): over the given team's graph at the body's size, every
+        /// point decided again (impassable where a member can't pass where it stands, the members and the ignored
+        /// entities aside), each step one every member can take where it stands (its own connection, its corner
+        /// rule).
+        /// </summary>
+        /// <param name="alsoIgnored">Entities not considered besides the members (e.g. standing elsewhere, see
+        /// <see cref="MovedEntity"/>).</param>
+        /// <param name="withPassages">Whether the members pass what their passages let them (not when pushed).</param>
+        private MoverSteps BodySteps(Shape shape, LowHighGroundConnector connector, Team team,
+            IReadOnlySet<Guid>? alsoIgnored, bool withPassages)
+        {
+            var ignored = shape.Ids.Concat(alsoIgnored ?? new HashSet<Guid>()).ToHashSet();
+            var partSteps = shape.Parts
+                .Select(part => (Part: part, Steps: new MoverSteps(Graph, Config, part.Connector, part.Team,
+                    part.Size, point => IsImpassableFor(point, part.Connector, part.Team, part.Size,
+                        withPassages ? part.Passage : Passage.None, ignored))))
+                .ToList();
+            return new MoverSteps(Graph, Config, connector, team, shape.Size,
+                corner => partSteps.Any(each => PartPoint(corner, each.Part) is not { } point
+                                                || each.Steps.IsImpassable(point)),
+                decidesEveryPoint: true,
+                allowsStep: (from, to) => partSteps.All(each =>
+                    PartPoint(from, each.Part) is { } partFrom && PartPoint(to, each.Part) is { } partTo
+                                                              && float.IsPositiveInfinity(
+                                                                  each.Steps.GetConnectionWeight(partFrom, partTo))
+                                                              is false));
+        }
+
+        /// <summary>Whether the graphs of the body's footprint and of each of its members exist.</summary>
+        private bool IsSupported(Shape shape, LowHighGroundConnector connector, Team team)
+            => (shape.Size > Config.MaxSizeForPathfinding) is false && Graph.IsSupported(connector, team, shape.Size)
+                                                           && shape.Parts.All(part => Graph.IsSupported(
+                                                               part.Connector, part.Team, part.Size));
+
+        /// <summary>The corner of the body's footprint, on its graph, while the entity stands on the point.</summary>
+        private Point? CornerOf(Point own, Shape shape, LowHighGroundConnector connector, Team team)
+            => PointAtOffset(own, -shape.Own.Offset, connector, team, shape.Size);
+
+        /// <summary>Where the member stands, on its graph, while the body's footprint's corner is on the point.</summary>
+        private Point? PartPoint(Point corner, Shape.Part part)
+            => PointAtOffset(corner, part.Offset, part.Connector, part.Team, part.Size);
+
+        private List<Point> OwnPoints(IEnumerable<Point> corners, Shape shape)
+            => corners.Select(corner => PartPoint(corner, shape.Own)).OfType<Point>().ToList();
+
+        /// <summary>
+        /// The point of the graph at the offset from the given point: on its level where the offset is none, otherwise
+        /// the highest there (as a footprint has it, see <see cref="GetFootprint"/>); none where the graph has no such
+        /// point.
+        /// </summary>
+        private Point? PointAtOffset(Point point, Vector2Int offset, LowHighGroundConnector connector, Team team,
+            PathfindingSize size)
+        {
+            var position = point.Position + offset;
+            if (position.IsInBoundsOf(Config.MapSize) is false || Graph.IsSupported(connector, team, size) is false)
+                return null;
+
+            if (offset.Equals(Vector2Int.Zero))
+                return Graph.TryGetPointId(position, connector, team, size, out var sameLevel, point.IsHighGround)
+                    ? Graph.GetPoint(sameLevel, connector, team, size)
+                    : null;
+
+            return Graph.TryGetPointId(position, connector, team, size, out var id, true)
+                   || Graph.TryGetPointId(position, connector, team, size, out id, false)
+                ? Graph.GetPoint(id, connector, team, size)
+                : null;
         }
 
         /// <summary>
@@ -661,15 +816,18 @@ namespace MultipurposePathfinding
 
         public IEnumerable<Point> FindPath(Point to, 
             LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, Follower? follower = null,
-            Passage passage = default)
+            Passage passage = default, Body? body = null)
         {
             if (to.Position.IsInBoundsOf(Config.MapSize) is false
                 || Graph.IsSupported(connector, team, pathfindingSize) is false)
                 return [];
 
+            if (body is { Others.Count: > 0 })
+                return FindPathInBody(to, connector, team, pathfindingSize, follower, passage, body);
+
             if (follower is not null)
-                return _followerSearch is not null 
-                       && _followerSearch.IsFor(connector, team, pathfindingSize, follower, passage)
+                return _followerSearch is not null
+                       && _followerSearch.IsFor(connector, team, pathfindingSize, follower, passage, null)
                     ? _followerSearch.FindPath(to)
                     : [];
 
@@ -687,17 +845,60 @@ namespace MultipurposePathfinding
             return path;
         }
 
+        /// <summary>The entity's own path along its body's search (see <see cref="GetAvailablePointsInBody"/>).</summary>
+        private IEnumerable<Point> FindPathInBody(Point to, LowHighGroundConnector connector, Team team,
+            PathfindingSize pathfindingSize, Follower? follower, Passage passage, Body body)
+        {
+            var shape = Shape.Of(pathfindingSize, team, connector, passage, body);
+            if (IsSupported(shape, connector, team) is false
+                || Graph.TryGetPoint(to.Id, connector, team, pathfindingSize, out var own) is false
+                || CornerOf(own, shape, connector, team) is not { } corner)
+                return [];
+
+            var corners = follower is null
+                ? _passageSearch is not null && _passageSearch.IsFor(connector, team, shape.Size, passage, body)
+                    ? _passageSearch.FindPath(corner)
+                    : []
+                : _followerSearch is not null
+                  && _followerSearch.IsFor(connector, team, shape.Size, follower, passage, body)
+                    ? _followerSearch.FindPath(corner)
+                    : [];
+            var path = OwnPoints(corners, shape);
+            return path.Count == corners.Count ? path : [];
+        }
+
         public IList<Point> GetFollowerPoints(IList<Point> path, PathfindingSize sourceSize, Follower follower,
-            LowHighGroundConnector connector)
-            => Graph.IsSupported(connector, follower.Team, follower.Size)
-                ? FollowerSearch.GetFollowerPoints(Graph, path, sourceSize, follower, connector) ?? []
-                : [];
+            LowHighGroundConnector connector, Body? body = null)
+        {
+            if (Graph.IsSupported(connector, follower.Team, follower.Size) is false)
+                return [];
+
+            if (body?.Others.FirstOrDefault(member => member.Id == follower.SourceId) is { } source)
+            {
+                path = GetBodyMemberPoints(path, source);
+                sourceSize = source.Size;
+            }
+
+            return FollowerSearch.GetFollowerPoints(Graph, path, sourceSize, follower, connector) ?? [];
+        }
+
+        public IList<Point> GetBodyMemberPoints(IList<Point> path, BodyMember member)
+        {
+            var points = path
+                .Select(point => PointAtOffset(point, member.Offset, member.Connector, member.Team, member.Size))
+                .ToList();
+            return points.All(point => point is not null) ? points! : [];
+        }
 
         public PushPath GetPushPath(Point from, Vector2Int direction, int length, LowHighGroundConnector connector,
             Team team, PathfindingSize pathfindingSize, Guid? entityId = null, Follower? follower = null,
-            Leash? leash = null, IReadOnlyCollection<MovedEntity>? moved = null)
+            Leash? leash = null, IReadOnlyCollection<MovedEntity>? moved = null, Body? body = null)
         {
             moved ??= [];
+            if (body is { Others.Count: > 0 })
+                return GetBodyPushPath(from, direction, length, connector, team, pathfindingSize, entityId, follower,
+                    leash, moved, body);
+
             if (Graph.IsSupported(connector, team, pathfindingSize) is false
                 || Graph.TryGetPoint(from.Id, connector, team, pathfindingSize, out var current) is false)
                 return new PushPath([from], length > 0, []);
@@ -790,6 +991,126 @@ namespace MultipurposePathfinding
                 ? CanStandOn(point, connector, follower.Team, follower.Size,
                     [follower.Id, follower.SourceId, ..alsoIgnored ?? []])
                 : CanLieOn(point, connector, follower.Team, follower.Size);
+
+        /// <summary>
+        /// The push of an entity standing in a body (see <see cref="GetPushPath"/>): the body's footprint pushed along
+        /// its steps (<see cref="BodySteps"/>, without passages), each step onto a point every member can stand on
+        /// where it comes, none of them on what was moved elsewhere, the entity within its leash, the follower
+        /// following its source and ending off every member; the entity's own points.
+        /// </summary>
+        private PushPath GetBodyPushPath(Point from, Vector2Int direction, int length,
+            LowHighGroundConnector connector, Team team, PathfindingSize pathfindingSize, Guid? entityId,
+            Follower? follower, Leash? leash, IReadOnlyCollection<MovedEntity> moved, Body body)
+        {
+            var shape = Shape.Of(pathfindingSize, team, connector, Passage.None, body);
+            if (IsSupported(shape, connector, team) is false
+                || Graph.TryGetPoint(from.Id, connector, team, pathfindingSize, out var own) is false
+                || CornerOf(own, shape, connector, team) is not { } current)
+                return new PushPath([from], length > 0, []);
+
+            Point? followerPoint = null;
+            if (follower is not null
+                && (Graph.IsSupported(connector, follower.Team, follower.Size) is false
+                    || Graph.TryGetPoint(follower.Point.Id, connector, follower.Team, follower.Size,
+                        out followerPoint) is false))
+                return new PushPath([own], length > 0, []);
+
+            var path = new List<Point> { own };
+            var followerPoints = followerPoint is null ? new List<Point>() : [followerPoint];
+            var step = new Vector2Int(Math.Sign(direction.X), Math.Sign(direction.Y));
+            if (step.Equals(Vector2Int.Zero) || length <= 0)
+                return new PushPath(path, false, followerPoints);
+
+            var movedIds = moved.Select(entity => entity.Id).ToHashSet();
+            var steps = BodySteps(shape, connector, team, movedIds, false);
+            var ignored = movedIds.Concat(shape.Ids).ToHashSet();
+            var ignoredForFollower = ignored.ToHashSet();
+            if (follower is not null)
+                ignored.Add(follower.Id);
+            var source = follower is null ? null : shape.SourceOf(follower);
+
+            for (var taken = 0; taken < length; taken++)
+            {
+                var position = current.Position + step;
+                if (position.IsInBoundsOf(Config.MapSize) is false)
+                    return new PushPath(path, true, followerPoints);
+
+                var next = Levels(current)
+                    .Where(isHighGround => Graph.ContainsPoint(position, connector, team, shape.Size, isHighGround))
+                    .Select(isHighGround => Graph.GetPoint(position, connector, team, shape.Size, isHighGround))
+                    .Select(to => (To: to, Follower: CanBePushedOnto(current, to, followerPoint)))
+                    .FirstOrDefault(candidate => candidate.Follower.CanBe);
+                if (next.To is null || PartPoint(next.To, shape.Own) is not { } ownNext)
+                    return new PushPath(path, true, followerPoints);
+
+                path.Add(ownNext);
+                if (next.Follower.Point is { } nextFollowerPoint)
+                    followerPoints.Add(nextFollowerPoint);
+                current = next.To;
+                followerPoint = next.Follower.Point;
+            }
+
+            return new PushPath(path, false, followerPoints);
+
+            IEnumerable<bool> Levels(Point point) => [point.IsHighGround, point.IsHighGround is false];
+
+            (bool CanBe, Point? Point) CanBePushedOnto(Point stepFrom, Point to, Point? followerAt)
+            {
+                if (float.IsPositiveInfinity(steps.GetConnectionWeight(stepFrom, to)) || steps.IsImpassable(to))
+                    return (false, null);
+
+                var members = new List<(Point Point, PathfindingSize Size)>();
+                foreach (var part in shape.Parts)
+                {
+                    if (PartPoint(to, part) is not { } partPoint
+                        || CanStandOn(partPoint, part.Connector, part.Team, part.Size, ignored) is false
+                        || CoversMoved(partPoint, part.Connector, part.Team, part.Size))
+                        return (false, null);
+
+                    members.Add((partPoint, part.Size));
+                }
+
+                if (leash is not null && Follower.FootprintDistance(members[0].Point.Position, pathfindingSize,
+                        leash.SourcePoint.Position, leash.SourceSize) > leash.Length)
+                    return (false, null);
+
+                if (follower is null || followerAt is null || source is null)
+                    return (true, null);
+
+                if (PartPoint(stepFrom, source) is not { } sourceFrom
+                    || PartPoint(to, source) is not { } sourceTo
+                    || FollowerSearch.TryFollow(Graph, follower, followerAt, sourceFrom, sourceTo, source.Size,
+                        connector, out var nextFollowerPoint) is false
+                    || follower.MayEndAt(nextFollowerPoint, members) is false
+                    || FollowerCanEndOn(follower, nextFollowerPoint, connector, ignoredForFollower) is false
+                    || CoversMoved(nextFollowerPoint, connector, follower.Team, follower.Size))
+                    return (false, null);
+
+                return (true, nextFollowerPoint);
+            }
+
+            // Where the members and the follower were moved to is theirs to take, not something blocking them
+            bool CoversMoved(Point point, LowHighGroundConnector pointConnector, Team pointTeam, PathfindingSize size)
+                => moved.Count > 0 && GetFootprint(point, pointConnector, pointTeam, size).Footprint
+                    .Any(footprintPoint => moved.Any(entity => shape.Ids.Contains(entity.Id) is false
+                                                               && entity.Id != follower?.Id
+                                                               && entity.Covers(footprintPoint)));
+        }
+
+        public bool CanStandOn(Point point, LowHighGroundConnector connector, Team team,
+            PathfindingSize pathfindingSize, Body body, IReadOnlyCollection<Guid>? alsoIgnoredEntityIds = null)
+        {
+            var shape = Shape.Of(pathfindingSize, team, connector, Passage.None, body);
+            var ignored = shape.Ids.Concat(alsoIgnoredEntityIds ?? []).ToHashSet();
+            if (IsSupported(shape, connector, team) is false
+                || Graph.TryGetPoint(point.Id, connector, team, pathfindingSize, out var own) is false
+                || CornerOf(own, shape, connector, team) is not { } corner)
+                return false;
+
+            return shape.Parts.All(part => PartPoint(corner, part) is { } partPoint
+                                           && CanStandOn(partPoint, part.Connector, part.Team, part.Size,
+                                               ignored));
+        }
 
         public bool CanStandOn(Point point, LowHighGroundConnector connector, Team team,
             PathfindingSize pathfindingSize, Guid? standingEntityId = null)

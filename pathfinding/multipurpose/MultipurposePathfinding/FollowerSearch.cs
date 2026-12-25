@@ -5,10 +5,13 @@ namespace MultipurposePathfinding;
 /// searches pairs of points (the source's, the follower's) instead of the source's point alone. Each step of the
 /// source, along its connections and at its costs, moves the follower by the follow; the cheapest way to each pair
 /// within the range is found (the source's steps given by its caller: its graph's, or its own for a
-/// <see cref="Passage"/>, see <see cref="MoverSteps"/>), and a point is available to the source when one of its pairs leaves the follower where
-/// it can end and lets the source end there (<see cref="Follower.MayEndAt"/>); the source steps onto the follower only where it lets
-/// it pass (<see cref="Follower.LetsPass"/>). A point has at most (2 × leash + source size + follower size - 1)²
-/// positions of the follower per level once the source has stepped (the follower is then within its leash).
+/// <see cref="Passage"/> or a <see cref="Body"/>, see <see cref="MoverSteps"/>), and a point is available to the source
+/// when one of its pairs leaves the follower where it can end and lets the source end there
+/// (<see cref="Follower.MayEndAt(Point, IEnumerable{ValueTuple{Point, PathfindingSize}})"/>); the source steps onto the
+/// follower only where it lets it pass (<see cref="Follower.LetsPass"/>). Searching a body, the searched points are its
+/// footprint's corners: the follower follows the member it names as its source, every member must let it end and pass.
+/// A point has at most (2 × leash + source size + follower size - 1)² positions of the follower per level once the source
+/// has stepped (the follower is then within its leash).
 /// </summary>
 internal sealed class FollowerSearch
 {
@@ -18,6 +21,8 @@ internal sealed class FollowerSearch
     private readonly Dictionary<int, Pair> _bestPairBySourcePoint = new();
     private readonly List<Point> _available = [];
     private readonly Graph _graph;
+    private readonly Shape _shape;
+    private readonly Func<Point, Shape.Part, Point?> _partPoint;
 
     public Point From { get; }
     public float Range { get; }
@@ -26,6 +31,7 @@ internal sealed class FollowerSearch
     public PathfindingSize Size { get; }
     public Follower Follower { get; }
     public Passage Passage { get; }
+    public Body? Body { get; }
 
     /// <summary>
     /// The points available to the source in the order found (cheapest first): those with a pair leaving the follower
@@ -34,9 +40,12 @@ internal sealed class FollowerSearch
     public IReadOnlyList<Point> Available => _available;
 
     private FollowerSearch(Graph graph, Point from, float range, LowHighGroundConnector connector, Team team,
-        PathfindingSize size, Follower follower, Passage passage)
+        PathfindingSize size, Follower follower, Passage passage, Body? body, Shape shape,
+        Func<Point, Shape.Part, Point?> partPoint)
     {
         _graph = graph;
+        _shape = shape;
+        _partPoint = partPoint;
         From = from;
         Range = range;
         Connector = connector;
@@ -44,30 +53,38 @@ internal sealed class FollowerSearch
         Size = size;
         Follower = follower;
         Passage = passage;
+        Body = body;
     }
 
-    /// <param name="getSteps">The source's steps from a point and what each costs.</param>
+    /// <param name="from">The searched point: the source's, or its body's footprint's corner.</param>
+    /// <param name="size">The searched size: the source's, or its body's.</param>
+    /// <param name="shape">The members standing in the searched footprint (the source alone without a body).</param>
+    /// <param name="partPoint">Where a member stands, of its own graph, when the footprint's corner is on the point
+    /// (null where it has no point).</param>
+    /// <param name="getSteps">The searched steps from a point and what each costs.</param>
     public static FollowerSearch Run(Graph graph, Point from, float range, LowHighGroundConnector connector,
-        Team team, PathfindingSize size, Follower follower, Passage passage, Func<Point, bool> followerCanStandOn,
+        Team team, PathfindingSize size, Follower follower, Passage passage, Body? body, Shape shape,
+        Func<Point, Shape.Part, Point?> partPoint, Func<Point, bool> followerCanStandOn,
         Func<Point, IEnumerable<(Point To, float Cost)>> getSteps)
     {
-        var search = new FollowerSearch(graph, from, range, connector, team, size, follower, passage);
+        var search = new FollowerSearch(graph, from, range, connector, team, size, follower, passage, body, shape,
+            partPoint);
         search.Run(followerCanStandOn, getSteps);
         return search;
     }
 
     public bool IsFor(Point from, float range, LowHighGroundConnector connector, Team team, PathfindingSize size,
-        Follower follower, Passage passage)
-        => From.Equals(from) && Range.Equals(range) && IsFor(connector, team, size, follower, passage);
+        Follower follower, Passage passage, Body? body)
+        => From.Equals(from) && Range.Equals(range) && IsFor(connector, team, size, follower, passage, body);
 
     public bool IsFor(LowHighGroundConnector connector, Team team, PathfindingSize size, Follower follower,
-        Passage passage)
+        Passage passage, Body? body)
         => Connector.Equals(connector) && Team.Equals(team) && Size.Equals(size) && Follower.Equals(follower)
-           && Passage.Equals(passage);
+           && Passage.Equals(passage) && Equals(Body, body);
 
     /// <summary>
-    /// The source's path to the point which leaves the follower where it can stand and may end, the cheapest such path
-    /// (not necessarily the cheapest path there), from its own point; empty when there is none.
+    /// The searched path to the point which leaves the follower where it can stand and may end, the cheapest such path
+    /// (not necessarily the cheapest path there), from the searched point; empty when there is none.
     /// </summary>
     public IList<Point> FindPath(Point to)
     {
@@ -133,6 +150,7 @@ internal sealed class FollowerSearch
             is false)
             return;
 
+        var source = _shape.SourceOf(Follower);
         var canStandOnByFollowerPoint = new Dictionary<int, bool>();
         var settled = new HashSet<Pair>();
         var queue = new PriorityQueue<Pair, float>();
@@ -145,11 +163,14 @@ internal sealed class FollowerSearch
             if (settled.Add(pair) is false)
                 continue;
 
-            var sourcePoint = _graph.GetPoint(pair.Source, Connector, Team, Size);
+            var searchedPoint = _graph.GetPoint(pair.Source, Connector, Team, Size);
             var followerPoint = _graph.GetPoint(pair.Follower, Connector, Follower.Team, Follower.Size);
+            if (_partPoint(searchedPoint, source) is not { } sourcePoint)
+                continue;
 
             if (_bestPairBySourcePoint.ContainsKey(pair.Source) is false
-                && Follower.MayEndAt(followerPoint, sourcePoint, Size))
+                && Members(searchedPoint) is { } members
+                && Follower.MayEndAt(followerPoint, members))
             {
                 if (canStandOnByFollowerPoint.TryGetValue(pair.Follower, out var canStandOn) is false)
                 {
@@ -160,16 +181,17 @@ internal sealed class FollowerSearch
                 if (canStandOn)
                 {
                     _bestPairBySourcePoint[pair.Source] = pair;
-                    _available.Add(sourcePoint);
+                    _available.Add(searchedPoint);
                 }
             }
 
-            foreach (var (to, stepCost) in getSteps(sourcePoint))
+            foreach (var (to, stepCost) in getSteps(searchedPoint))
             {
                 var nextCost = cost + stepCost;
                 if (nextCost > Range
-                    || Follower.LetsPass(followerPoint, to, Size, Team) is false
-                    || TryFollow(_graph, Follower, followerPoint, sourcePoint, to, Size, Connector,
+                    || _partPoint(to, source) is not { } sourceTo
+                    || LetsPass(followerPoint, to) is false
+                    || TryFollow(_graph, Follower, followerPoint, sourcePoint, sourceTo, source.Size, Connector,
                         out var nextFollowerPoint) is false)
                     continue;
 
@@ -183,4 +205,23 @@ internal sealed class FollowerSearch
             }
         }
     }
+
+    /// <summary>Where each member stands with the footprint's corner on the point; null where one has no point.</summary>
+    private List<(Point Point, PathfindingSize Size)>? Members(Point searchedPoint)
+    {
+        var members = new List<(Point, PathfindingSize)>();
+        foreach (var part in _shape.Parts)
+        {
+            if (_partPoint(searchedPoint, part) is not { } point)
+                return null;
+
+            members.Add((point, part.Size));
+        }
+
+        return members;
+    }
+
+    private bool LetsPass(Point followerPoint, Point searchedTo) => _shape.Parts
+        .All(part => _partPoint(searchedTo, part) is { } point
+                     && Follower.LetsPass(followerPoint, point, part.Size, part.Team));
 }

@@ -62,7 +62,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
             pair => pair.Value);
     public string DisplayName { get; private set; } = null!;
     public string Description { get; private set; } = string.Empty;
-    public string? SpriteLocation => Visual.Look.Image;
+    public string? SpriteLocation => FrontLook.Image;
     public bool CanBePlaced => Lifecycle.CanBePlaced;
     public bool HasCost => Lifecycle.HasCost;
     /// <summary>The view of the core entity's build progress (none once completed or without a cost).</summary>
@@ -87,6 +87,16 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     public IReadOnlyList<EntityModificationFlag> CurrentModificationFlags => Entity.ModificationFlags.ToList();
     
     protected EntityVisual Visual { get; private set; } = null!;
+
+    /// <summary>The look it has from its front side: the one a behaviour gives it, otherwise its own.</summary>
+    protected Look FrontLook => _behaviourLook?.EntityLook ?? Visual.Look;
+
+    /// <summary>The look it has from its back side: the one a behaviour gives it, otherwise its own.</summary>
+    protected Look BackLook => _behaviourLook?.EntityLook is { } front
+        ? _behaviourLook.EntityBackSide ?? front
+        : Visual.BackSide ?? Visual.Look;
+
+    private BehaviourVisual? _behaviourLook;
 
     protected IList<Tiles.TileInstance> CurrentTileDuringMovement = [];
 
@@ -153,6 +163,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     public Vector2 GetTopCenterOffset()
     {
+        var cling = Renderer.ClingOffset;
         const int quarterTileWidth = Constants.TileWidth / 4;
         const int halfTileWidth = Constants.TileWidth / 2;
         const int halfTileHeight = Constants.TileHeight / 2;
@@ -163,7 +174,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         var offsetFromY = (RelativeSize.Size.Y - 1) * new Vector2(quarterTileWidth * -1, halfTileHeight) +
                           RelativeSize.Start.Y * new Vector2(halfTileWidth * -1, halfTileHeight);
 
-        return new Vector2(0, spriteSize.Y * -1 - Renderer.YHighGroundOffset) + offsetFromX + offsetFromY;
+        return new Vector2(0, spriteSize.Y * -1 - Renderer.YHighGroundOffset) + offsetFromX + offsetFromY + cling;
     }
     
     public void SetTileHovered(bool to)
@@ -427,7 +438,36 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Renderer.SetIconVisibility(false);
     }
     
-    protected virtual void UpdateSprite() => Show(Visual.Look); // TODO fuse with UpdateVisuals?
+    protected virtual void UpdateSprite() => Show(FrontLook); // TODO fuse with UpdateVisuals?
+
+    /// <summary>
+    /// It takes the look the behaviour's visual gives its entity (<see cref="BehaviourVisual.EntityLook"/>), or its own
+    /// back (none).
+    /// </summary>
+    public void ShowBehaviourLook(BehaviourVisual? visual)
+    {
+        if (Equals(_behaviourLook, visual))
+            return;
+
+        _behaviourLook = visual;
+        UpdateSprite();
+        OnSpriteMoved();
+    }
+
+    /// <summary>
+    /// Its sprite is moved by the offset to cling to the other's, drawn in front of it (see
+    /// <see cref="BehaviourVisual.Clinging"/>), or back where it stands (none).
+    /// </summary>
+    public void ShowClinging(Vector2 offset, EntityNode? to)
+    {
+        Renderer.Cling(offset, to?.Renderer);
+        OnSpriteMoved();
+    }
+
+    /// <summary>Its sprite changed or moved where it stands: what is drawn around it follows.</summary>
+    protected virtual void OnSpriteMoved()
+    {
+    }
 
     protected void Show(Look look, bool isAnchorFlipped = false)
     {

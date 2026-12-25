@@ -8,13 +8,17 @@ namespace MultipurposePathfinding;
 /// for the mover too (a passage only adds); a point the graph has impassable is decided again for the passage
 /// (<paramref name="isImpassableForMover"/>), and a diagonal step next to a point decided otherwise is decided again by
 /// the corner rule, read with the mover's passability. A step costs what the graph would charge with the points'
-/// terrain as the mover sees it, by the same formula (<see cref="DijkstraMap.Dijkstra.GetStepsFrom"/>).
+/// terrain as the mover sees it, by the same formula (<see cref="DijkstraMap.Dijkstra.GetStepsFrom"/>). For a
+/// <see cref="Body"/>, every point is decided again (what its members pass isn't what the graph's team passes), and a
+/// step is taken only where every member can take its own.
 /// </summary>
 internal sealed class MoverSteps
 {
     private readonly Graph _graph;
     private readonly Configuration _config;
     private readonly Func<Point, bool> _isImpassableForMover;
+    private readonly bool _decidesEveryPoint;
+    private readonly Func<Point, Point, bool>? _allowsStep;
     private readonly Dictionary<int, bool> _impassableById = new();
 
     public LowHighGroundConnector Connector { get; }
@@ -22,9 +26,12 @@ internal sealed class MoverSteps
     public PathfindingSize Size { get; }
 
     /// <param name="isImpassableForMover">Whether the mover can't pass a point of the graph that the graph has
-    /// impassable.</param>
+    /// impassable (with <paramref name="decidesEveryPoint"/>, any point of the graph).</param>
+    /// <param name="decidesEveryPoint">Whether the points the graph has passable are decided again too.</param>
+    /// <param name="allowsStep">Whether the mover may take a step the graph has, on top of the graph's rules.</param>
     public MoverSteps(Graph graph, Configuration config, LowHighGroundConnector connector, Team team,
-        PathfindingSize size, Func<Point, bool> isImpassableForMover)
+        PathfindingSize size, Func<Point, bool> isImpassableForMover, bool decidesEveryPoint = false,
+        Func<Point, Point, bool>? allowsStep = null)
     {
         _graph = graph;
         _config = config;
@@ -32,12 +39,14 @@ internal sealed class MoverSteps
         Team = team;
         Size = size;
         _isImpassableForMover = isImpassableForMover;
+        _decidesEveryPoint = decidesEveryPoint;
+        _allowsStep = allowsStep;
     }
 
     /// <summary>Whether the mover can't pass the point (of its team's graph).</summary>
     public bool IsImpassable(Point point)
     {
-        if (point.IsImpassable is false)
+        if (point.IsImpassable is false && _decidesEveryPoint is false)
             return false;
 
         if (_impassableById.TryGetValue(point.Id, out var impassable) is false)
@@ -54,6 +63,12 @@ internal sealed class MoverSteps
     {
         foreach (var (to, cost) in _graph.GetSteps(from, Connector, Team, Size))
         {
+            if (_allowsStep?.Invoke(from, to) is false)
+            {
+                yield return (to, float.PositiveInfinity);
+                continue;
+            }
+
             if (DecidedOtherwise(from) is false && DecidedOtherwise(to) is false
                                                 && DiagonalDecidedOtherwise(from, to) is false)
             {
@@ -72,6 +87,9 @@ internal sealed class MoverSteps
     /// </summary>
     public float GetConnectionWeight(Point from, Point to)
     {
+        if (_allowsStep?.Invoke(from, to) is false)
+            return float.PositiveInfinity;
+
         if (DiagonalDecidedOtherwise(from, to) is false)
             return _graph.GetConnectionWeight(from, to, Connector, Team, Size);
 

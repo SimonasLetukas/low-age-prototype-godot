@@ -15,6 +15,7 @@ using Unit = LowAgeCore.Unit;
 using Doodad = LowAgeCore.Doodad;
 using Tether = LowAgeCore.Tether;
 using Passage = MultipurposePathfinding.Passage;
+using EntityModificationFlag = LowAgeData.EntityModificationFlag;
 
 /// <summary>
 /// Scenario section F (testing.md, "Scenario sections and names") (movement, map, vision and high ground), on the gameplay test
@@ -812,6 +813,502 @@ public class MovementAndVisionScenarios
         hauler.Passage.Should().Be(Passage.Units);
         Positions(peerA.Game.Movement.GetReach(hauler)).Should().OnlyContain(position => position.X < 2);
     }
+
+    /// <summary>Faction A's leech on the left, faction B's units on the right.</summary>
+    private const string LeechMap = """
+        ...........
+        ...00.11...
+        ...00.11...
+        ...........
+        ...........
+        """;
+
+    [Fact]
+    public void F21_ALeech_ShouldLeapOntoTheClosestTileOfTheUnitItSeizes_ItsAttackUsed_TheSameOnEveryPeer()
+    {
+        var session = Scenario([Leech], [Tusker]).WithMap(LeechMap).Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var tusker = Play.EntityOf<Unit>(peerA, B, Tusker);
+        var beside = tusker.PrimaryPosition + new Vector2Int(-1, 1);
+
+        Play.UntilInAction(session, leech);
+        Move(session, leech, beside).IsValid.Should().BeTrue();
+        var movement = leech.Movement.CurrentAmount;
+        Touch(session, leech, tusker);
+
+        foreach (var peer in session.Peers)
+        {
+            var seizing = Play.EntityOf<Unit>(peer, A, Leech);
+            var seized = Play.EntityOf<Unit>(peer, B, Tusker);
+            seizing.PrimaryPosition.Should().Be(beside + Vector2Int.Right, "the tusker's tile closest to it");
+            seized.PrimaryPosition.Should().Be(tusker.PrimaryPosition, "the seized unit stays where it was");
+            seized.Behaviours.OfType<Tether>().Single().Source.Should().Be(seizing);
+            seized.HasModificationFlag(EntityModificationFlag.BlocksEveryone).Should().BeTrue();
+            seizing.HasModificationFlag(EntityModificationFlag.BlocksEveryone).Should().BeTrue();
+            peer.Game.Map!.Grid.GetTile(seizing.PrimaryPosition, false)!.GetOccupants().Should()
+                .BeEquivalentTo(new[] { seizing, seized }, "the two stand on the same tile");
+            peer.Game.Movement.BodyOf(seizing).Members.Should().BeEquivalentTo(new[] { seizing, seized });
+            OccupationFindings(peer).Should().BeEmpty("the members of a body stand on one another's tiles");
+        }
+
+        leech.Movement.CurrentAmount.Should().Be(movement, "the leap spends nothing");
+        peerA.LocalPlayer.RequestAttack(leech, tusker, AttackType.Melee).IsValid.Should()
+            .BeFalse("its attack was used");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void F22_ABody_ShouldMoveOnTheLeechsTurn_ItsPreyAround_TheLeechKeepingItsSpot_EndingOnlyWhereItCanStand(
+        bool largerPrey)
+    {
+        var preyId = largerPrey ? Tusker : Fighter;
+        var session = Scenario([Leech], largerPrey ? [Tusker, Builder] : [Fighter, Builder]).WithMap(LeechMap).Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var prey = Play.EntityOf<Unit>(peerA, B, preyId);
+        SeizeBeside(session, leech, prey);
+        Play.EndTurnOf(session, leech);
+        Play.UntilInAction(session, leech);
+        var offset = prey.PrimaryPosition - leech.PrimaryPosition;
+        var preyMovement = prey.Movement.CurrentAmount;
+
+        var targets = peerA.Game.Movement.GetMoveTargets(leech);
+        var others = peerA.Game.Entities.All.OfType<Unit>().Where(unit => unit.Equals(leech) is false
+                                                                          && unit.Equals(prey) is false).ToList();
+        targets.Should().NotBeEmpty();
+        targets.Should().OnlyContain(target => others.All(other => MultipurposePathfinding.Follower.FootprintDistance(
+            target.Position + offset, prey.Size.X, other.PrimaryPosition, other.Size.X) > 0),
+            "the prey never ends on another unit");
+        var to = targets.Where(target => target.Position.Y == leech.PrimaryPosition.Y)
+            .MaxBy(target => target.Position.X)!.Position;
+        Move(session, leech, to).IsValid.Should().BeTrue();
+
+        foreach (var peer in session.Peers)
+        {
+            var seizing = Play.EntityOf<Unit>(peer, A, Leech);
+            var seized = Play.EntityOf<Unit>(peer, B, preyId);
+            seizing.PrimaryPosition.Should().Be(to);
+            seized.PrimaryPosition.Should().Be(to + offset, "it keeps the leech on the same spot of it");
+            seized.Movement.CurrentAmount.Should().Be(preyMovement, "carried, it spends nothing");
+            OccupationFindings(peer).Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public void F23_NoUnit_ShouldPassOrStopOnAnyTileOfABody_ItsMembersAlliesNeither_WhileAUnitPassingUnitsStillPasses()
+    {
+        var session = Scenario([Leech], [Tusker]).WithMap(LeechMap).Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var tusker = Play.EntityOf<Unit>(peerA, B, Tusker);
+        SeizeBeside(session, leech, tusker);
+        var pathfinding = peerA.Game.Map!.Pathfinding;
+
+        foreach (var position in tusker.OccupyingPositions)
+        {
+            var point = AnyPoint(peerA, tusker, position);
+            foreach (var team in new[] { A.Team, B.Team })
+            {
+                pathfinding.GetPointById(point.Id, LowHighGroundConnector.Default, team, 1).IsImpassable.Should()
+                    .BeTrue($"nobody passes {position}, the members' allies neither");
+                pathfinding.CanStandOn(point, LowHighGroundConnector.Default, team, 1).Should().BeFalse();
+            }
+        }
+
+        var beside = tusker.PrimaryPosition + new Vector2Int(-1, 0);
+        pathfinding.ClearCache();
+        Positions(pathfinding.GetAvailablePoints(beside, 10, false, LowHighGroundConnector.Default, A.Team, 1,
+                passage: Passage.Units)).Should().Contain(tusker.OccupyingPositions,
+            "a unit passing units passes a body that blocks everyone");
+    }
+
+    [Fact]
+    public void F24_AUnitLettingEveryoneThrough_ShouldBePassedByItsEnemies_AndStoppedOnByNone()
+    {
+        var session = Scenario([Fighter], [Tusker]).WithMap(LeechMap).Start();
+        var peerB = session.Peer(B);
+        var tusker = Play.EntityOf<Unit>(peerB, B, Tusker);
+        var point = AnyPoint(peerB, tusker);
+        var pathfinding = peerB.Game.Map!.Pathfinding;
+        pathfinding.GetPointById(point.Id, LowHighGroundConnector.Default, A.Team, 1).IsImpassable.Should()
+            .BeTrue("its enemies don't pass it yet");
+
+        peerB.LocalPlayer.UseInstant((LowAgeCore.Instant)tusker.GetAbility(Fade)!).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var faded = Play.EntityOf<Unit>(peer, B, Tusker);
+            faded.HasModificationFlag(EntityModificationFlag.BlocksNobody).Should().BeTrue();
+            foreach (var team in new[] { A.Team, B.Team })
+            {
+                peer.Game.Map!.Pathfinding.GetPointById(point.Id, LowHighGroundConnector.Default, team, 1)
+                    .IsImpassable.Should().BeFalse("everyone passes it once it fades");
+                peer.Game.Map!.Pathfinding.CanStandOn(point, LowHighGroundConnector.Default, team, 1).Should()
+                    .BeFalse("nobody stops on it");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void F25_ABody_ShouldBePushedTogether_WhicheverMemberIsHit(bool hittingTheLeech)
+    {
+        var session = (hittingTheLeech ? Scenario([Leech], [Tusker, Ram]) : Scenario([Leech, Ram], [Tusker]))
+            .WithMap(PushMap).Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var tusker = Play.EntityOf<Unit>(peerA, B, Tusker);
+        var ram = Play.EntityOf<Unit>(peerA, hittingTheLeech ? B : A, Ram);
+        SeizeBeside(session, leech, tusker);
+        var leechAt = leech.PrimaryPosition;
+        var tuskerAt = tusker.PrimaryPosition;
+        Play.UntilInAction(session, ram);
+        var aimedAt = leechAt + Vector2Int.Left;
+
+        var peer = session.Peer(ram.Player);
+        var shockwave = (Target)Play.EntityOf<Unit>(peer, ram.Player, Ram).GetAbility(Shockwave)!;
+        peer.LocalPlayer.UseTarget(shockwave, peer.Game.Map!.Grid.GetHighestTile(aimedAt), null).Message.Should()
+            .BeNullOrEmpty();
+        Play.EndTurnOf(session, ram);
+
+        foreach (var each in session.Peers)
+        {
+            var pushedLeech = Play.EntityOf<Unit>(each, A, Leech);
+            var pushedTusker = Play.EntityOf<Unit>(each, B, Tusker);
+            var delta = pushedLeech.PrimaryPosition - leechAt;
+            delta.Should().NotBe(Vector2Int.Zero, "the shockwave pushed the one it found");
+            (pushedTusker.PrimaryPosition - tuskerAt).Should().Be(delta, "the body goes as one");
+            OccupationFindings(each).Should().BeEmpty();
+        }
+    }
+
+    /// <summary>Faction A's start area on the left, faction B's on the right, room for a ram on either.</summary>
+    private const string PushMap = """
+        ..............
+        .000..111.....
+        .000..111.....
+        .000..111.....
+        ..............
+        ..............
+        """;
+
+    [Fact]
+    public void F26_ABody_ShouldClimbOntoHighGround_AndBothDropWhenItGoes_EachTakingItsFall()
+    {
+        var session = Scenario([Mound, Leech, Fighter], [Fighter]).WithMap(PushMap).Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var prey = Play.EntityOf<Unit>(peerA, B, Fighter);
+        var mound = Play.EntityOf<Structure>(peerA, A, Mound);
+        SeizeBeside(session, leech, prey);
+        Play.EndTurnOf(session, leech);
+
+        for (var turn = 0; turn < 4 && leech.IsOnHighGround is false; turn++)
+        {
+            Play.UntilInAction(session, leech);
+            var targets = peerA.Game.Movement.GetMoveTargets(leech)
+                .Where(point => point.Position.Equals(leech.PrimaryPosition) is false).ToList();
+            var target = targets.FirstOrDefault(point => point.IsHighGround)
+                         ?? targets.MinBy(point => Distance(point.Position, mound.PrimaryPosition + Vector2Int.One))!;
+            peerA.LocalPlayer.RequestMove(leech, target).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, leech);
+        }
+
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Unit>(peer, A, Leech).IsOnHighGround.Should().BeTrue("the body climbed the slope");
+            Play.EntityOf<Unit>(peer, B, Fighter).IsOnHighGround.Should().BeTrue("with the leech");
+        }
+
+        var healthBefore = (Leech: leech.Stats.Health!.CurrentAmount, Prey: prey.Stats.Health!.CurrentAmount);
+        var smite = (Target)Play.EntityOf<Unit>(peerA, A, Fighter).GetAbility(Smite)!;
+        Play.PlayActionPhase(session);
+        peerA.LocalPlayer.UseTarget(smite, null, mound).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var dropped = Play.EntityOf<Unit>(peer, A, Leech);
+            var droppedPrey = Play.EntityOf<Unit>(peer, B, Fighter);
+            peer.Game.Entities.GetById(mound.InstanceId).Should().BeNull();
+            dropped.IsOnHighGround.Should().BeFalse();
+            droppedPrey.IsOnHighGround.Should().BeFalse();
+            dropped.PrimaryPosition.Should().Be(droppedPrey.PrimaryPosition, "they drop together");
+            dropped.Stats.Health!.CurrentAmount.Should().Be(healthBefore.Leech - 3, "half its maximum health for its own fall");
+            droppedPrey.Stats.Health!.CurrentAmount.Should().Be(healthBefore.Prey - 5);
+            OccupationFindings(peer).Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public void F27_NeverThreeOnOneTile_AUnitSeizedOrSeizing_ShouldNotBeSeized_TheAttackStillMade()
+    {
+        var session = Scenario([Leech, Leech], [Tusker, Leech]).WithMap(LeechMap).Start();
+        var peerA = session.Peer(A);
+        var leeches = peerA.Game.Entities.All.OfType<Unit>()
+            .Where(unit => unit.Blueprint.Id.Equals(Leech) && unit.Player.Equals(A)).ToList();
+        var tusker = Play.EntityOf<Unit>(peerA, B, Tusker);
+        var theirLeech = Play.EntityOf<Unit>(peerA, B, Leech);
+        SeizeBeside(session, leeches[0], tusker);
+
+        SeizeBeside(session, leeches[1], tusker);
+        SeizeBeside(session, theirLeech, leeches[0]);
+
+        foreach (var peer in session.Peers)
+        {
+            var seized = Play.EntityOf<Unit>(peer, B, Tusker);
+            seized.Behaviours.OfType<Tether>().Should().ContainSingle("the second leech's touch seized nothing");
+            peer.Game.Movement.BodyOf(seized).Members.Should().HaveCount(2);
+            peer.Game.Entities.GetById(leeches[0].InstanceId)!.Behaviours.OfType<Tether>().Should()
+                .BeEmpty("a seizing leech isn't seized");
+            OccupationFindings(peer).Should().BeEmpty();
+        }
+
+        peerA.LocalPlayer.RequestAttack(leeches[1], tusker, AttackType.Melee).IsValid.Should()
+            .BeFalse("its touch was made");
+    }
+
+    [Fact]
+    public void F27_ASeizedLeech_ShouldSeizeNobody_TheAttackStillMade()
+    {
+        var session = Scenario([Leech, Fighter], [Leech]).WithMap(LeechMap).Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var theirLeech = Play.EntityOf<Unit>(peerA, B, Leech);
+        SeizeBeside(session, leech, theirLeech);
+
+        SeizeBeside(session, theirLeech, fighter);
+
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(fighter.InstanceId)!.Behaviours.OfType<Tether>().Should()
+                .BeEmpty("a seized leech seizes nobody");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void F28_AHauler_ShouldBeSeized_ByATouchOnItOrOnItsCart_TheLeechOnTheHauler_TheCartFollowingThePair(
+        bool touchingTheCart)
+    {
+        var session = Scenario([Hauler], [Leech, Leech]).WithMap(HaulerLeechMap).Start();
+        var peerB = session.Peer(B);
+        var hauler = Play.EntityOf<Unit>(peerB, A, Hauler);
+        var cart = CartOf(peerB, A);
+        var leeches = peerB.Game.Entities.All.OfType<Unit>().Where(unit => unit.Blueprint.Id.Equals(Leech)).ToList();
+        var leech = leeches[0];
+
+        HaulerMovesOffItsCart(session, hauler);
+        SeizeBeside(session, leech, hauler, touchingTheCart ? cart : hauler);
+
+        foreach (var peer in session.Peers)
+        {
+            var seizing = (Unit)peer.Game.Entities.GetById(leech.InstanceId)!;
+            var seized = Play.EntityOf<Unit>(peer, A, Hauler);
+            seizing.PrimaryPosition.Should().Be(seized.PrimaryPosition, "the leech stands on the hauler, not the cart");
+            seized.Behaviours.OfType<Tether>().Single().Source.Should().Be(seizing);
+            CartOf(peer, A).Behaviours.OfType<Tether>().Single().Source.Should().Be(seized, "it still follows the hauler");
+            OccupationFindings(peer).Should().BeEmpty();
+        }
+
+        SeizeBeside(session, leeches[1], hauler, cart);
+        foreach (var peer in session.Peers)
+            peer.Game.Movement.BodyOf(Play.EntityOf<Unit>(peer, A, Hauler)).Members.Should()
+                .HaveCount(2, "a touch on a seized hauler's cart seizes nothing");
+
+        Play.EndTurnOf(session, leeches[1]);
+        Play.UntilInAction(session, leech);
+        var cartAt = CartOf(peerB, A).PrimaryPosition;
+        var away = peerB.Game.Movement.GetMoveTargets(leech)
+            .MaxBy(target => Distance(target.Position, cartAt))!.Position;
+        Move(session, leech, away).IsValid.Should().BeTrue();
+        var path = session.Log.OfType<LowAgeCore.UnitMovedAlongPathEvent>().Last().Path.ToList();
+
+        foreach (var peer in session.Peers)
+        {
+            var seized = Play.EntityOf<Unit>(peer, A, Hauler);
+            seized.PrimaryPosition.Should().Be(away, "the pair moved as one");
+            MultipurposePathfinding.Follower.FootprintDistance(CartOf(peer, A).PrimaryPosition, 1,
+                seized.PrimaryPosition, 1).Should().Be(1, "the cart followed the hauler, within its leash");
+            OccupationFindings(peer).Should().BeEmpty();
+        }
+
+        path.Should().NotContain(AnyPoint(peerB, leech, cartAt).Id, "the pair doesn't pass over the cart");
+    }
+
+    [Fact]
+    public void F28_AHaulerSharingItsTileWithItsCart_ShouldBeSeized_TheCartMovingOffOnceThePairMoves()
+    {
+        var session = Scenario([Hauler], [Leech]).WithMap(HaulerLeechMap).Start();
+        var peerB = session.Peer(B);
+        var hauler = Play.EntityOf<Unit>(peerB, A, Hauler);
+        var leech = Play.EntityOf<Unit>(peerB, B, Leech);
+        CartOf(peerB, A).PrimaryPosition.Should().Be(hauler.PrimaryPosition, "the cart is born on the hauler's tile");
+
+        SeizeBeside(session, leech, hauler);
+
+        foreach (var peer in session.Peers)
+        {
+            var seized = Play.EntityOf<Unit>(peer, A, Hauler);
+            peer.Game.Entities.GetById(leech.InstanceId)!.PrimaryPosition.Should().Be(seized.PrimaryPosition,
+                "the leech lands on the hauler's tile, its cart still there too");
+            peer.Game.Movement.BodyOf(seized).Members.Should().HaveCount(2);
+            OccupationFindings(peer).Should().BeEmpty();
+        }
+
+        Play.EndTurnOf(session, leech);
+        Play.UntilInAction(session, leech);
+        var to = peerB.Game.Movement.GetMoveTargets(leech)
+            .First(point => point.Position.Equals(leech.PrimaryPosition) is false).Position;
+        Move(session, leech, to).IsValid.Should().BeTrue();
+
+        foreach (var peer in session.Peers)
+        {
+            var seized = Play.EntityOf<Unit>(peer, A, Hauler);
+            seized.PrimaryPosition.Should().Be(to);
+            MultipurposePathfinding.Follower.FootprintDistance(CartOf(peer, A).PrimaryPosition, 1,
+                seized.PrimaryPosition, 1).Should().Be(1, "the cart moved off the pair, within its leash");
+            OccupationFindings(peer).Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public void F28_APairDraggingACart_ShouldBePushedTogether_TheCartFollowingTheHauler()
+    {
+        var session = Scenario([Hauler, Ram], [Leech]).WithMap(PushMap).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        var leech = Play.EntityOf<Unit>(session.Peer(B), B, Leech);
+        var ram = Play.EntityOf<Unit>(peerA, A, Ram);
+        HaulerMovesOffItsCart(session, hauler);
+        SeizeBeside(session, leech, hauler);
+        Play.EndTurnOf(session, leech);
+        Play.UntilInAction(session, leech);
+        var awayFromTheRam = session.Peer(B).Game.Movement.GetMoveTargets(leech)
+            .MaxBy(point => Distance(point.Position, ram.PrimaryPosition))!.Position;
+        Move(session, leech, awayFromTheRam).IsValid.Should().BeTrue();
+        var haulerAt = hauler.PrimaryPosition;
+        var cartAt = CartOf(peerA, A).PrimaryPosition;
+        var away = new Vector2Int(Math.Sign(haulerAt.X - cartAt.X), Math.Sign(haulerAt.Y - cartAt.Y));
+        Play.UntilInAction(session, ram);
+
+        peerA.LocalPlayer.UseTarget((Target)ram.GetAbility(Shockwave)!, peerA.Game.Map!.Grid.GetHighestTile(cartAt),
+            null).Message.Should().BeNullOrEmpty();
+        Play.EndTurnOf(session, ram);
+
+        foreach (var peer in session.Peers)
+        {
+            var pushed = Play.EntityOf<Unit>(peer, A, Hauler);
+            pushed.PrimaryPosition.Should().Be(haulerAt + away, "the shockwave found the leech, and the pair went");
+            peer.Game.Entities.GetById(leech.InstanceId)!.PrimaryPosition.Should().Be(pushed.PrimaryPosition);
+            CartOf(peer, A).PrimaryPosition.Should().Be(haulerAt, "the cart followed the hauler onto the tile it left");
+            OccupationFindings(peer).Should().BeEmpty();
+        }
+    }
+
+    /// <summary>Faction A's hauler on the left, faction B's leeches on the right.</summary>
+    private const string HaulerLeechMap = """
+        ............
+        ...00..11...
+        ...00..11...
+        ............
+        ............
+        ............
+        """;
+
+    [Fact]
+    public void F29_AGameWithAPairAndAChain_ShouldContinueFromItsSave_TheBodyStillOne()
+    {
+        var session = Scenario([Hauler], [Leech]).WithMap(HaulerLeechMap).Start();
+        var peerB = session.Peer(B);
+        var hauler = Play.EntityOf<Unit>(peerB, A, Hauler);
+        var leech = Play.EntityOf<Unit>(peerB, B, Leech);
+        HaulerMovesOffItsCart(session, hauler);
+        SeizeBeside(session, leech, hauler);
+        Play.EndTurnOf(session, leech);
+        var save = LowAgeCore.Save.Of(peerB.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+
+        var continued = Scenario([Hauler], [Leech]).WithMap(HaulerLeechMap).Continuing(save).Start();
+        var peer = continued.Peer(B);
+        var continuedLeech = Play.EntityOf<Unit>(peer, B, Leech);
+        var continuedHauler = Play.EntityOf<Unit>(peer, A, Hauler);
+        continuedLeech.PrimaryPosition.Should().Be(continuedHauler.PrimaryPosition);
+        peer.Game.Movement.BodyOf(continuedLeech).Members.Should().HaveCount(2);
+
+        Play.UntilInAction(continued, continuedLeech);
+        var target = peer.Game.Movement.GetMoveTargets(continuedLeech)
+            .First(point => point.Position.Equals(continuedLeech.PrimaryPosition) is false).Position;
+        Move(continued, continuedLeech, target).IsValid.Should().BeTrue();
+        foreach (var each in continued.Peers)
+        {
+            Play.EntityOf<Unit>(each, A, Hauler).PrimaryPosition.Should().Be(target, "the pair still moves as one");
+            OccupationFindings(each).Should().BeEmpty();
+        }
+    }
+
+    /// <summary>
+    /// The hauler moves a tile right in its action, its cart staying on the tile it was born on (a tile behind it).
+    /// </summary>
+    private static void HaulerMovesOffItsCart(Session session, Unit hauler)
+    {
+        Play.UntilInAction(session, hauler);
+        Move(session, hauler, hauler.PrimaryPosition + Vector2Int.Right).IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, hauler);
+    }
+
+    /// <summary>
+    /// The leech moves beside the unit (to the closest tile it can reach and from which it reaches the one aimed at, the
+    /// unit itself by default) in its action and touches the one aimed at, within the turn and the next ones.
+    /// </summary>
+    private static void SeizeBeside(Session session, Unit leech, Unit prey, LowAgeCore.Entity? aimedAt = null)
+    {
+        aimedAt ??= prey;
+        var peer = session.Peer(leech.Player);
+        leech = (Unit)peer.Game.Entities.GetById(leech.InstanceId)!;
+        for (var turn = 0; turn < 5; turn++)
+        {
+            Play.UntilInAction(session, leech);
+            if (Beside(leech.PrimaryPosition))
+                break;
+
+            var targets = peer.Game.Movement.GetMoveTargets(leech).Where(point => point.IsLowGround).ToList();
+            var beside = targets.Where(point => Beside(point.Position))
+                .MinBy(point => Distance(point.Position, leech.PrimaryPosition));
+            if (beside is not null)
+            {
+                Move(session, leech, beside.Position).IsValid.Should().BeTrue();
+                break;
+            }
+
+            Move(session, leech, targets.MinBy(point => Distance(point.Position, aimedAt.PrimaryPosition))!.Position)
+                .IsValid.Should().BeTrue($"{leech} gets closer to {aimedAt}");
+            Play.EndTurnOf(session, leech);
+        }
+
+        Beside(leech.PrimaryPosition).Should().BeTrue($"{leech} got beside {aimedAt}");
+        peer.LocalPlayer.RequestAttack(leech, aimedAt, AttackType.Melee).Message.Should().BeNullOrEmpty();
+        session.Run();
+
+        bool Beside(Vector2Int position) => MultipurposePathfinding.Follower.FootprintDistance(position, leech.Size.X,
+            aimedAt.PrimaryPosition, aimedAt.Size.X) == 1;
+    }
+
+    /// <summary>The leech touches the unit in melee, its attack accepted.</summary>
+    private static void Touch(Session session, Unit leech, Unit prey)
+    {
+        session.Peer(leech.Player).LocalPlayer.RequestAttack(leech, prey, AttackType.Melee).Message.Should()
+            .BeNullOrEmpty();
+        session.Run();
+    }
+
+    private static IEnumerable<LowAgeRunner.BotFinding> OccupationFindings(Peer peer)
+        => LowAgeRunner.BotChecks.Check(peer.Game).Where(finding => finding.Kind.StartsWith("Occupation")
+                                                                    || finding.Kind.StartsWith("Position"));
 
     private static void GainResearch(Session session, Player player, ResearchId research)
     {

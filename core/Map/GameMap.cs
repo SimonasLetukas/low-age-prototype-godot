@@ -116,6 +116,8 @@ public class GameMap
             entity.AllowsConnectionBetweenPoints, entity.CanBeMovedOnAt);
         Pathfinding.AddOrUpdateEntity(pathfindingEntity);
         Pathfinding.UpdateAround(entity.InstanceId);
+        entity.PassRuleChanged -= OnPassRuleChanged;
+        entity.PassRuleChanged += OnPassRuleChanged;
 
         return occupied;
     }
@@ -130,6 +132,7 @@ public class GameMap
             return Grid.RemoveDoodad(doodad);
 
         var tiles = Grid.RemoveOccupation(entity);
+        entity.PassRuleChanged -= OnPassRuleChanged;
         if (entity is Structure structure)
             _seenStructures.RemoveWhere(seen => seen.Structure.Equals(structure));
 
@@ -137,6 +140,13 @@ public class GameMap
         Pathfinding.ClearCache();
 
         return tiles;
+    }
+
+    /// <summary>Who passes the entity changed: the pathfinding decides its points again.</summary>
+    private void OnPassRuleChanged(Entity entity)
+    {
+        Pathfinding.ClearCache();
+        Pathfinding.UpdateAround(entity.InstanceId);
     }
 
     /// <summary>The tiles currently held for entities coming there.</summary>
@@ -267,19 +277,22 @@ public class GameMap
 
     /// <summary>
     /// Moves a unit along a path of pathfinding points (as its owner chose them): it sees along the path, leaves its
-    /// tiles, moves (<see cref="Unit.Move"/>) and occupies its new tiles; what it drags along, if anything, follows it
-    /// (<see cref="IPathfinding.GetFollowerPoints"/>). Then the unit is reported as moved, with what it dragged
-    /// (<see cref="Unit.Dragging"/>): being dragged isn't a move of the dragged entity's own. The tiles each of them left
-    /// are the caller's to report (<see cref="UnitMove.ReportLeftTiles"/>), once the whole move is over.
+    /// tiles, moves (<see cref="Unit.Move"/>) and occupies its new tiles; the other members of its body follow it at their
+    /// offsets (<see cref="IPathfinding.GetBodyMemberPoints"/>) and what the body drags, if anything, follows the member
+    /// it is tethered to (<see cref="IPathfinding.GetFollowerPoints"/>). Then the unit is reported as moved, with what it
+    /// carried (<see cref="Unit.Dragging"/>): being carried isn't a move of the carried entity's own. The tiles each of
+    /// them left are the caller's to report (<see cref="UnitMove.ReportLeftTiles"/>), once the whole move is over.
     /// </summary>
+    /// <param name="body">The body the unit stands in, where it stands before the move (none: the unit alone).</param>
     /// <param name="pushed">A push (see <see cref="Movement.Push"/>): the unit spends nothing and is shown pushed.
     /// </param>
-    public UnitMove MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view, 
-        (Entity Entity, Follower Follower)? dragged = null, bool pushed = false)
+    public UnitMove MoveUnit(Unit unit, IEnumerable<int> pathPointIds, IMapView view, EntityBody? body = null,
+        bool pushed = false)
     {
         var path = pathPointIds
             .Select(id => Pathfinding.GetPointById(id, unit.Climbing, unit.Player.Team, unit.Size.X))
             .ToList();
+        var carried = body is null ? [] : Carried(unit, body, path);
 
         var passed = Grid.GetDilated(path, unit.Size.X).ToList();
         AddVision(unit, passed.Select(tile => new VisionSource(tile.Position, tile.IsHighGroundTile)), view);
@@ -304,7 +317,10 @@ public class GameMap
 
         view.ShowOccupation(unit, AddOccupation(unit));
 
-        var draggedAlong = dragged is ({ } entity, { } follower) ? Drag(entity, follower, path, unit, view) : null;
+        var draggedAlong = carried
+            .Select(each => Drag(each.Entity, each.Tiles, view))
+            .OfType<(Entity Entity, IReadOnlyList<Tile> Tiles)>()
+            .ToList();
 
         unit.CompleteMove(movementSpent, passed, draggedAlong);
 
@@ -312,24 +328,36 @@ public class GameMap
     }
 
     /// <summary>
-    /// The entity follows the unit's path by the follow, spending nothing (<see cref="Entity.MoveAlong"/>): it leaves
-    /// its tiles, moves along its points (an actor seeing along them) and occupies (or covers) its new tiles; nothing
-    /// when it stays where it is (it is only shown waiting, in step with the unit, whose move may go on in another
-    /// part).
+    /// What the unit carries along the path: the other members of its body, each at its offset, then what the body
+    /// drags, by the follow of the member it is tethered to; each with its tiles at every step.
     /// </summary>
-    private (Entity Entity, IReadOnlyList<Tile> Tiles)? Drag(Entity entity, Follower follower, IList<Point> path, 
-        Unit unit, IMapView view)
+    private List<(Entity Entity, IReadOnlyList<Tile> Tiles)> Carried(Unit unit, EntityBody body, IList<Point> path)
     {
-        var tiles = Pathfinding.GetFollowerPoints(path, unit.Size.X, follower, unit.Climbing)
-            .Select(Grid.GetTile)
-            .OfType<Tile>()
+        var carried = body.OthersThan(unit)
+            .Select(other => (other, (IReadOnlyList<Tile>)Pathfinding
+                .GetBodyMemberPoints(path, EntityBody.MemberOf(other, unit))
+                .Select(Grid.GetTile).OfType<Tile>().ToList()))
             .ToList();
+        if (body.Dragged?.Owner is { } dragged && body.Follower(Grid) is { } follower)
+            carried.Add((dragged, Pathfinding.GetFollowerPoints(path, unit.Size.X, follower, unit.Climbing, 
+                    body.For(unit))
+                .Select(Grid.GetTile).OfType<Tile>().ToList()));
+        return carried;
+    }
+
+    /// <summary>
+    /// The entity is carried along its tiles, spending nothing (<see cref="Entity.MoveAlong"/>): it leaves its tiles,
+    /// moves along them (an actor seeing along them) and occupies (or covers) its new tiles; nothing when it stays where
+    /// it is (it is only shown waiting, in step with the unit, whose move may go on in another part).
+    /// </summary>
+    private (Entity Entity, IReadOnlyList<Tile> Tiles)? Drag(Entity entity, IReadOnlyList<Tile> tiles, IMapView view)
+    {
         if (tiles.Count < 2)
             return null;
 
         if (tiles.All(tile => tile.Equals(tiles[0])))
         {
-            view.ShowDragged(entity, tiles);
+            view.ShowDragged(entity, tiles.ToList());
             return null;
         }
 
@@ -338,7 +366,7 @@ public class GameMap
                 .Select(tile => new VisionSource(tile.Position, tile.IsHighGroundTile)), view);
         view.HideOccupation(entity, RemoveOccupation(entity));
         entity.MoveAlong(tiles);
-        view.ShowDragged(entity, tiles);
+        view.ShowDragged(entity, tiles.ToList());
         view.ShowOccupation(entity, AddOccupation(entity));
         return (entity, tiles);
     }

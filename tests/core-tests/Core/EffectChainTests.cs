@@ -35,6 +35,13 @@ public class EffectChainTests
             return new LowAgeCore.Doodad(blueprint, player, Guid.NewGuid());
         }
 
+        public LowAgeCore.ValidationResult CanTether(Data.Tether tether, LowAgeCore.Entity owner,
+            LowAgeCore.Entity source) => LowAgeCore.ValidationResult.Valid;
+
+        public void JoinTether(Data.Tether tether, LowAgeCore.Entity owner, LowAgeCore.Entity source)
+        {
+        }
+
         public void Reserve(LowAgeCore.Reservation reservation) => Log.Add($"reserve {reservation.Tile.Position}");
 
         public void Release(LowAgeCore.Reservation reservation) => Log.Add($"release {reservation.Tile.Position}");

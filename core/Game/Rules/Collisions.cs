@@ -94,13 +94,13 @@ public sealed class Collisions
     private void OnEntityPlaced(Entity entity) => CollideAll(afterAction: false, [], entity as Doodad);
 
     /// <summary>
-    /// The unit moved over the tiles it passed; what it dragged, over its footprint at each of its steps.
+    /// The unit moved over the tiles it passed; what it carried, over its footprint at each of its steps.
     /// </summary>
     private void OnUnitMoved(Unit unit, float movementSpent, IReadOnlyList<Tile> passed)
-        => CollideAll(afterAction: false, unit.Dragging is var (dragged, draggedOver)
-            ? [new Move(unit, passed), new Move(dragged, draggedOver
-                .SelectMany(tile => _world.RequiredMap.Grid.GetFootprint(tile, dragged.Size)).Distinct().ToList())]
-            : [new Move(unit, passed)]);
+        => CollideAll(afterAction: false, [new Move(unit, passed), ..unit.Dragging
+            .Select(dragged => new Move(dragged.Entity, dragged.Tiles
+                .SelectMany(tile => _world.RequiredMap.Grid.GetFootprint(tile, dragged.Entity.Size)).Distinct()
+                .ToList()))]);
 
     private void OnAfterActionEnded(Actor actor) => CollideAll(afterAction: true, []);
 
