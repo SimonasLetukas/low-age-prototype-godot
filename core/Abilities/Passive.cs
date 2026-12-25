@@ -329,22 +329,25 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         }
     }
 
-    /// <summary>How many periodic activations a unit's move triggers (entering or leaving the search area).</summary>
+    /// <summary>
+    /// How many periodic activations a unit's move triggers: one when it or anything it carried along
+    /// (<see cref="Unit.Dragging"/>: a body's other member, a dragged unit) entered the search area, one when any of
+    /// them left it (each activation searches the whole area again).
+    /// </summary>
     private int CountOnUnitMoved(Unit unit)
     {
         if (CanBeTriggered is false || GetPeriodicSearchEffect() is not { } search)
             return 0;
 
+        var moved = unit.Dragging.Select(carried => carried.Entity).Prepend(unit).ToList();
         var activations = 0;
         if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnEnter))
-            && TrackedEntities.Contains(unit) is false
-            && search.FoundTargets.Contains(unit)
+            && moved.Any(entity => TrackedEntities.Contains(entity) is false && search.FoundTargets.Contains(entity))
             && search.Validate().IsValid)
             activations++;
 
         if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.RemovedOnExit))
-            && TrackedEntities.Contains(unit)
-            && search.FoundTargets.Contains(unit) is false
+            && moved.Any(entity => TrackedEntities.Contains(entity) && search.FoundTargets.Contains(entity) is false)
             && search.Validate().IsValid)
             activations++;
 

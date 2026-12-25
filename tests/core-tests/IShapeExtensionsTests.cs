@@ -1254,6 +1254,179 @@ namespace LowAgeTests
             circle.ToPositions(centerPoint, mapSize, actorSize).Should().BeEquivalentTo(expectedPositions);
         }
 
+        /*
+        Custom areas turning with their actor (written for its default rotation, as offsets from its first tile), around
+        an actor whose first tile is at (10, 10): o its first tile, w the rest of it, x the area.
+         */
+        public static IEnumerable<object[]> GetExpectedPositionsByTurnedCustomShape()
+        {
+            /* a 1x1 actor, BottomRight
+            oxx
+            .x.
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(1, 0), new Vector2Int(2, 1)), new Area(new Vector2Int(1, 1), new Vector2Int(1, 1))]),
+                IsometricRotation.BottomRight,
+                new Vector2Int(1, 1),
+                new[] { new Vector2Int(11, 10), new Vector2Int(11, 11), new Vector2Int(12, 10) }
+            };
+
+            /* a 1x1 actor, BottomLeft
+            .o
+            xx
+            .x
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(1, 0), new Vector2Int(2, 1)), new Area(new Vector2Int(1, 1), new Vector2Int(1, 1))]),
+                IsometricRotation.BottomLeft,
+                new Vector2Int(1, 1),
+                new[] { new Vector2Int(9, 11), new Vector2Int(10, 11), new Vector2Int(10, 12) }
+            };
+
+            /* a 1x1 actor, TopLeft
+            .x.
+            xxo
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(1, 0), new Vector2Int(2, 1)), new Area(new Vector2Int(1, 1), new Vector2Int(1, 1))]),
+                IsometricRotation.TopLeft,
+                new Vector2Int(1, 1),
+                new[] { new Vector2Int(8, 10), new Vector2Int(9, 9), new Vector2Int(9, 10) }
+            };
+
+            /* a 1x1 actor, TopRight
+            x.
+            xx
+            o.
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(1, 0), new Vector2Int(2, 1)), new Area(new Vector2Int(1, 1), new Vector2Int(1, 1))]),
+                IsometricRotation.TopRight,
+                new Vector2Int(1, 1),
+                new[] { new Vector2Int(10, 8), new Vector2Int(10, 9), new Vector2Int(11, 9) }
+            };
+
+            /* a 2x1 actor, BottomRight
+            xx.
+            xow
+            xx.
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(-1, -1), new Vector2Int(2, 3))]),
+                IsometricRotation.BottomRight,
+                new Vector2Int(2, 1),
+                new[] { new Vector2Int(9, 9), new Vector2Int(9, 10), new Vector2Int(9, 11), new Vector2Int(10, 9), new Vector2Int(10, 10), new Vector2Int(10, 11) }
+            };
+
+            /* a 2x1 actor, BottomLeft
+            xxx
+            xox
+            .w.
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(-1, -1), new Vector2Int(2, 3))]),
+                IsometricRotation.BottomLeft,
+                new Vector2Int(1, 2),
+                new[] { new Vector2Int(9, 9), new Vector2Int(9, 10), new Vector2Int(10, 9), new Vector2Int(10, 10), new Vector2Int(11, 9), new Vector2Int(11, 10) }
+            };
+
+            /* a 2x1 actor, TopLeft
+            .xx
+            owx
+            .xx
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(-1, -1), new Vector2Int(2, 3))]),
+                IsometricRotation.TopLeft,
+                new Vector2Int(2, 1),
+                new[] { new Vector2Int(11, 9), new Vector2Int(11, 10), new Vector2Int(11, 11), new Vector2Int(12, 9), new Vector2Int(12, 10), new Vector2Int(12, 11) }
+            };
+
+            /* a 2x1 actor, TopRight
+            .o.
+            xwx
+            xxx
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(-1, -1), new Vector2Int(2, 3))]),
+                IsometricRotation.TopRight,
+                new Vector2Int(1, 2),
+                new[] { new Vector2Int(9, 11), new Vector2Int(9, 12), new Vector2Int(10, 11), new Vector2Int(10, 12), new Vector2Int(11, 11), new Vector2Int(11, 12) }
+            };
+
+            /* a 3x2 actor, BottomRight
+            owwx
+            wwwx
+            x...
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(3, 0), new Vector2Int(1, 2)), new Area(new Vector2Int(0, 2), new Vector2Int(1, 1))]),
+                IsometricRotation.BottomRight,
+                new Vector2Int(3, 2),
+                new[] { new Vector2Int(10, 12), new Vector2Int(13, 10), new Vector2Int(13, 11) }
+            };
+
+            /* a 3x2 actor, BottomLeft
+            xow
+            .ww
+            .ww
+            .xx
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(3, 0), new Vector2Int(1, 2)), new Area(new Vector2Int(0, 2), new Vector2Int(1, 1))]),
+                IsometricRotation.BottomLeft,
+                new Vector2Int(2, 3),
+                new[] { new Vector2Int(9, 10), new Vector2Int(10, 13), new Vector2Int(11, 13) }
+            };
+
+            /* a 3x2 actor, TopLeft
+            ...x
+            xoww
+            xwww
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(3, 0), new Vector2Int(1, 2)), new Area(new Vector2Int(0, 2), new Vector2Int(1, 1))]),
+                IsometricRotation.TopLeft,
+                new Vector2Int(3, 2),
+                new[] { new Vector2Int(9, 10), new Vector2Int(9, 11), new Vector2Int(12, 9) }
+            };
+
+            /* a 3x2 actor, TopRight
+            xx.
+            ow.
+            ww.
+            wwx
+             */
+            yield return new object[]
+            {
+                new Custom([new Area(new Vector2Int(3, 0), new Vector2Int(1, 2)), new Area(new Vector2Int(0, 2), new Vector2Int(1, 1))]),
+                IsometricRotation.TopRight,
+                new Vector2Int(2, 3),
+                new[] { new Vector2Int(10, 9), new Vector2Int(11, 9), new Vector2Int(12, 12) }
+            };
+
+        }
+
+        [Theory]
+        [MemberData(nameof(GetExpectedPositionsByTurnedCustomShape))]
+        public void ToPositions_ShouldTurnCustomAreasWithTheActor_AboutItsFootprint(Custom custom,
+            IsometricRotation rotation, Vector2Int actorSize, Vector2Int[] expectedPositions)
+        {
+            custom.ToPositions(new Vector2Int(10, 10), new Vector2Int(30, 30), actorSize, rotation)
+                .Should().BeEquivalentTo(expectedPositions);
+        }
+
         //   0123456
         // 0 _ooo___    a 3x3 entity at (1, 1): each side's line, as wide as it, aimed at any tile beyond the side
         // 1 oxxxo__

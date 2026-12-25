@@ -279,8 +279,8 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Revelators.BuildingStructure,
-                        //AbilityId.Barricade.ProtectiveShield,
-                        //AbilityId.Barricade.Caltrops,
+                        AbilityId.Barricade.ProtectiveShield,
+                        AbilityId.Barricade.Caltrops,
                         //AbilityId.Barricade.Decompose
                     },
                     size: new Vector2Int(x: 2, y: 1)),

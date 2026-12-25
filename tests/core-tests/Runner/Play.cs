@@ -88,6 +88,12 @@ public static class Play
         => peer.Game.Entities.All.OfType<T>().Single(entity => entity.Player.Equals(owner)
                                                                && entity.Blueprint.Id.Equals(blueprint));
 
+    /// <summary>The player's entity of the blueprint at the position (when it has several), as the peer sees it.</summary>
+    public static T EntityOf<T>(Peer peer, Player owner, EntityId blueprint, LowAgeCommon.Vector2Int at) where T : Entity
+        => peer.Game.Entities.All.OfType<T>().Single(entity => entity.Player.Equals(owner)
+                                                               && entity.Blueprint.Id.Equals(blueprint)
+                                                               && entity.PrimaryPosition.Equals(at));
+
     /// <summary>How much of the resource the player has stockpiled, as the peer sees it.</summary>
     public static int Stockpile(Peer peer, Player player, ResourceId resource)
         => peer.Game.Resources.GetCurrentPlayerStockpile(player)
