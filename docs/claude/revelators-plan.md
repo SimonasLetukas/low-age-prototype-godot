@@ -1,7 +1,7 @@
 # Plan: the rest of the Revelators' structures and abilities
 
-Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix in #199, step 1 in #200; step 2 next. Builds
-on the Parasite plan, merged (#192 to #198).**
+Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix in #199, step 1 in #200, step 2 in its PR
+(depends on #200); step 3 next. Builds on the Parasite plan, merged (#192 to #198).**
 
 ## Goal
 
@@ -45,7 +45,7 @@ way").
   (#194) as the model for a new command; `RealContentTests` asking that a choice in the data is acted on (#196), the
   model for this plan's content checks.
 - Scenario numbers continue after theirs (C14, D8, E11, F29, G9, H27, I19, J3, K6): this plan's scenarios start at
-  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28: the next are I21 and H29).
+  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28, step 2 I21: the next are I22 and H29).
 
 ## Where things stand (on `main`, the Parasite plan merged)
 
@@ -156,9 +156,11 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
    interrupt it.
 6. **Icons** (agreed) from the concept art's icon sheets for the new abilities and buffs (Caltrops has one), shown
    before committing.
-7. **Starting entities for testing** (agreed): a Barricade (step 2) and an Outpost (step 4) join the Revelators'
-   starting entities, so the bot games play them from the first turn. The Obelisk stays a build (as a starting entity
-   it needs Celestium next to it, or it is left out).
+7. **Starting entities for testing** (agreed): an Outpost (step 4) joins the Revelators' starting entities, so the bot
+   games play it from the first turn. The Obelisk stays a build (as a starting entity it needs Celestium next to it, or
+   it is left out). **The Barricade stays a build too** (the user, 2026-12-25): as a starting entity, the units placed
+   next to its spikes were hurt when setup turn 0's action phase started (5, doubled by the early population
+   overflow), killing the Slave and the Gorger.
 8. **The weapon exchange** (the user): three abilities on the Shack (3 melee → 1 ranged, 2 ranged → 1 special, 1
    special → 2 melee). Queued in a planning phase, an exchange reserves its input weapons; the Shack works on it through
    the action phase; at its end the output is given, or waits until there is free storage, as the weapon producers do;
@@ -327,10 +329,14 @@ and a content check refuses them.
      area as drawn (decision 2) and no other; a turned Barricade's sides turned with it; units on high ground never; a
      continued save.
    - Gameplay test blueprint: a rotatable 2×1 structure with an aura at one end and spikes at the other.
-   - The Barricade among the Revelators' starting entities (decision 7). `BotChecks`: an aura's buff on exactly the
-     units in its area it accepts, if it stays cheap.
+   - `BotChecks`: an aura's buff on exactly the units in its area it accepts, if it stays cheap.
    - Smoke save `barricade.save`; the icons; looked at in the game in each rotation (the areas with the sprites, a
      picture in the PR).
+   - **Done:** as designed. Found: the data's two areas had their sizes the other way round (fixed to the user's
+     sketch); auras missed carried units (fixed). Decided on the way: the Barricade stays a build (decision 7); the
+     round plank shield icon for Protective Shield (drawn after the concept art's wooden shield). Not done: the
+     `BotChecks` invariant (left for the review step: the I21 scenarios check the aura on every peer); the bots built
+     no Barricade in the step's bot run (it is no starting entity), so the scenarios and the smoke save cover it.
 3. **Toggle, RemoveBehaviour and Decompose** (core, events, bots, engine, data, visual data, smoke save). Design 3;
    decisions 3, 6.
    - Scenarios (H): switched on in the planning phase, hurt by 15 at each action phase's start from that turn; switched
