@@ -1270,7 +1270,7 @@ public class BehaviourScenarios
     }
 
     [Fact]
-    public void I22_AUnitLeavingTheFormation_ShouldLoseItsBuff_AndOneLeftAloneLoseItOnceTheMoversActionEnds()
+    public void I22_AUnitLeavingTheFormation_ShouldLoseItsBuff_AndOneItLeftAloneTooAtOnce()
     {
         var session = RowScenario();
         Play.Turn(session);
@@ -1291,12 +1291,9 @@ public class BehaviourScenarios
         Play.UntilInAction(session, middle);
         Move(session, middle, new Vector2Int(5, 2));
         foreach (var peer in session.Peers)
-            InFormation(Seen(peer, middle)).Should().Be(0, "the one it left stops buffing it at once");
-
-        Play.EndTurnOf(session, middle);
-        foreach (var peer in session.Peers)
         {
-            InFormation(HopliteAt(peer, 4, 0)).Should().Be(0, "its own search drops the one it left when its action ends");
+            InFormation(Seen(peer, middle)).Should().Be(0, "the one it left stops buffing it at once");
+            InFormation(HopliteAt(peer, 4, 0)).Should().Be(0, "its own formation leaves the one it left at once too");
             HopliteAt(peer, 4, 0).Stats.RangedArmour!.MaxAmount.Should().Be(1);
         }
     }
@@ -1455,6 +1452,81 @@ public class BehaviourScenarios
         Move(continued, end, new Vector2Int(7, 2));
         foreach (var peer in continued.Peers)
             InFormation(Seen(peer, end)).Should().Be(0, "the formation goes on acting in the continued game");
+    }
+
+    #endregion
+
+    #region Auras acting on a move as it happens (before the doodads it enters act)
+
+    /// <summary>Faction A's archer at (3, 0); faction B's hoplites at (3, 2) and (4, 2).</summary>
+    private const string PuddleFormationField = """
+        ...0....
+        ........
+        ...11...
+        ........
+        ........
+        """;
+
+    private static LowAgeRunner.Session PuddleFormationScenario() => Scenario([Archer], [Hoplite, Hoplite])
+        .WithMap(PuddleFormationField)
+        .WithOptions(new GameOptions(UseLineOfSight: false, ResearchEnabled: true, DeterministicInitiative: true))
+        .Start();
+
+    /// <summary>On every peer: whether the unit was in formation each time it was muddied.</summary>
+    private static List<bool> InFormationWhenMuddied(LowAgeRunner.Session session, Unit unit)
+    {
+        var seen = new List<bool>();
+        foreach (var peer in session.Peers)
+        {
+            var peersUnit = Seen(peer, unit);
+            peersUnit.BehaviourAttached += behaviour =>
+            {
+                if (behaviour.Blueprint.Id.Equals(Muddied))
+                    seen.Add(InFormation(peersUnit) > 0);
+            };
+        }
+
+        return seen;
+    }
+
+    [Fact]
+    public void I23_AUnitLeavingAnAuraOntoADoodad_ShouldBeOutOfTheAuraWhenTheDoodadActs_OnEveryPeer()
+    {
+        var session = PuddleFormationScenario();
+        Play.Turn(session);
+        var leaving = HopliteAt(session.Peer(B), 4, 2);
+        var muddied = InFormationWhenMuddied(session, leaving);
+
+        Spill(session, A, new Vector2Int(5, 3));
+        Play.UntilInAction(session, leaving);
+        Move(session, leaving, new Vector2Int(5, 3));
+
+        muddied.Should().HaveCount(session.Peers.Count, "muddied as it stepped into the puddle, on every peer")
+            .And.OnlyContain(inFormation => inFormation == false, "it left the formation before the puddle acted");
+        foreach (var peer in session.Peers)
+            InFormation(HopliteAt(peer, 3, 2)).Should().Be(0, "the one it left is alone at once");
+    }
+
+    [Fact]
+    public void I23_AUnitEnteringAnAuraOntoADoodad_ShouldBeInTheAuraWhenTheDoodadActs_OnEveryPeer()
+    {
+        var session = PuddleFormationScenario();
+        Play.Turn(session);
+        var entering = HopliteAt(session.Peer(B), 4, 2);
+        Play.UntilInAction(session, entering);
+        Move(session, entering, new Vector2Int(6, 2));
+        Play.PlayActionPhase(session);
+        foreach (var peer in session.Peers)
+            InFormation(Seen(peer, entering)).Should().Be(0, "apart");
+        Play.PlayActionPhase(session);
+
+        var muddied = InFormationWhenMuddied(session, entering);
+        Spill(session, A, new Vector2Int(4, 3));
+        Play.UntilInAction(session, entering);
+        Move(session, entering, new Vector2Int(4, 3));
+
+        muddied.Should().HaveCount(session.Peers.Count, "muddied as it stepped into the puddle, on every peer")
+            .And.OnlyContain(inFormation => inFormation, "it was in formation (a corner) before the puddle acted");
     }
 
     #endregion

@@ -1,7 +1,7 @@
 # Plan: the UEE's Horrior and Surfer abilities
 
-Status: **decided (the user, 2026-12-25); step 1 in its PR (depends on #211); step 2 next. Builds on the open PRs
-(below).**
+Status: **decided (the user, 2026-12-25); step 1 in #213 (depends on #211), step 2 in its PR (depends on #213); step 3
+next. Builds on the open PRs (below).**
 
 ## Goal
 
@@ -295,6 +295,12 @@ Named shortcut: replacing structures waits until structures can be created (refu
 2. **Auras acting on a move as it happens** (core). Design 2.
    - Scenarios as design 2 lists them; the formation's I22 scenarios updated (the one left loses its buff at once).
    - Gameplay test blueprint: the palisade's aura and a puddle-like doodad hurting on entering (existing concepts).
+   - **Done:** the core `Auras` (a game rule subscribed to moves before `Collisions`) has every passive look at each part
+     of a move, in an order every peer shares, and `Passive.OnUnitMoved` runs the periodic search at once when someone
+     came into or left its area (its whole area when its owner moved); the passive no longer hears of moves itself nor
+     requests an execution for them. Scenarios I23 (the hoplite's formation and the archer's puddle, which acts on
+     entering: leaving onto it, entering onto it) and the updated I22 (the one left alone loses its buff at once) fail
+     on the old code. The hoplite's initiative went to 3, below the archer's.
 3. **Dismount; blocking on-death behaviours; a defeat setting nothing off** (core, data, visual data, smoke save).
    Design 3; decisions 4, 5, 6, 8, 9.
    - Core tests: a buff lasting until death runs no final effects when its owner's destruction blocks on-death

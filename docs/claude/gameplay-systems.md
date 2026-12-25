@@ -139,9 +139,11 @@ and when what it applies comes and goes) run for the units on it, however they g
 larger unit by its own level (decided): looked at once every applied event is over (`HighGroundCollisions`), never in a
 dry run; leaving takes back
 what that high ground's chain applied, and the other high grounds a unit still stands on apply theirs again, so two
-give one non-stacking buff (scenarios F30). A periodic search acting on entering or leaving (an aura) judges every
-entity a move carried along (`Unit.Dragging`: a body's other member, a hitched unit) as well as the mover, as doodads
-do (scenario I21).
+give one non-stacking buff (scenarios F30). A periodic search acting on entering or leaving (an aura) acts on a move as
+it happens (`Auras`, decided): on every peer while the move applies, without a game event, after each part of the
+move and before the doodads entered act, so a unit stepping out of an aura onto Pyre's flames is burnt without it.
+It judges every entity the move carried along (`Unit.Dragging`: a body's other member, a hitched unit) as well as
+the mover, and its whole area when its owner moved (scenarios I21 to I23).
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.

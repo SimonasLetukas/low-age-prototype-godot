@@ -301,7 +301,7 @@ public static class GameplayTestBlueprint
         [
             new CombatStat(8, true, StatType.Health), new CombatStat(1, false, StatType.MeleeArmour),
             new CombatStat(1, false, StatType.RangedArmour), new CombatStat(3, true, StatType.Movement),
-            new CombatStat(4, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
+            new CombatStat(3, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Spear", 2, AttackType.Melee, 1, 1)
         ], FactionId.Uee, [ActorAttribute.Armoured], [InProduction, Formation]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies

@@ -120,6 +120,7 @@ public class Game : IGameSession
     public Movement Movement { get; }
     public Combat Combat { get; }
     public Destruction Destruction { get; }
+    public Auras Auras { get; }
     public Collisions Collisions { get; }
     public HighGroundCollisions HighGroundCollisions { get; }
 
@@ -198,12 +199,14 @@ public class Game : IGameSession
 
         // Created in this order on purpose: handlers of the same notification run in subscription order (an added
         // unit's movement is restored before it is attached, then its cancellation is tracked; a placed entity is on
-        // its tiles before doodads collide with it; vision is seen anew after collisions and before the phase's income)
+        // its tiles before doodads collide with it; auras act on a move before the doodads it entered; vision is seen
+        // anew after collisions and before the phase's income)
         Initiative = new Initiative(world);
         Movement = new Movement(world, () => Collisions);
         Entities.Added += OnEntityAdded;
         Destruction = new Destruction(world);
         Placement = new Placement(world);
+        Auras = new Auras(world, TrackedEntitiesByPassive);
         Collisions = new Collisions(world);
         HighGroundCollisions = new HighGroundCollisions(world);
         Vision = new Vision(world);
