@@ -1633,17 +1633,15 @@ namespace LowAgeData.Collections
                     id: EffectId.Horrior.MountApplyBehaviour,
                     behavioursToApply: new List<BehaviourId>
                     {
-                        BehaviourId.Horrior.MountWait
+                        BehaviourId.Horrior.MountWait,
+                        BehaviourId.Horrior.MountingBuff
                     },
                     target: Location.Self),
 
                 new CreateEntity(
                     id: EffectId.Horrior.MountCreateEntity,
-                    entityToCreate: UnitId.Surfer),
-
-                new Destroy(
-                    id: EffectId.Horrior.MountDestroy,
-                    target: Location.Self),
+                    entityToCreate: UnitId.Surfer,
+                    replaces: true),
 
                 new ApplyBehaviour(
                     id: EffectId.Marksman.CriticalMarkApplyBehaviour,

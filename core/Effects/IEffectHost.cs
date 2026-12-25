@@ -35,10 +35,17 @@ public interface IEffectHost
 
     /// <summary>
     /// Whether a unit of the blueprint and the player, climbing so, could be created on the tile (see
-    /// <see cref="GameMap.CanStandOn(Data.Unit, MultipurposePathfinding.LowHighGroundConnector, Player, Tile)"/>).
+    /// <see cref="GameMap.CanStandOn(Data.Unit, MultipurposePathfinding.LowHighGroundConnector, Player, Tile,
+    /// Entity?)"/>),
+    /// as if the entity it would replace, if any, weren't there.
     /// </summary>
     bool CanCreateUnitOn(Data.Unit blueprint, MultipurposePathfinding.LowHighGroundConnector climbing, Player player,
-        Tile tile);
+        Tile tile, Entity? replacing = null);
+
+    /// <summary>
+    /// The entity took another's place: everyone is told (<see cref="EntityRegistry.EntityReplaced"/>).
+    /// </summary>
+    void AnnounceReplacement(Entity replaced, Entity by);
 
     /// <summary>Turns the actor's ability into another (see <see cref="Actor.ReplaceAbility"/>).</summary>
     void ReplaceAbility(Actor actor, Ability replaced, Data.Ability by);

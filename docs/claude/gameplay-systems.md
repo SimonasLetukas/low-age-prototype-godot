@@ -128,7 +128,11 @@ leaves its tiles before its behaviours end, so one lasting until death can creat
 Dismount; nothing where its tile is taken, e.g. by a Parasite freed onto it). A creation that can't happen as it
 executes tells its player why (decided): an effect type says what its refusal tells (`Effect.RefusalToTell`, a
 creation's), the code executing effects tells it (`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer
-alike, no game event) and the client shows its own player's as a validation error. What it doesn't create yet: "Known
+alike, no game event) and the client shows its own player's as a validation error. A replacing creation
+(`CreateEntity.Replaces`, e.g. the Horrior's Mount) puts a unit in the place of the entity it is created on: it may stand
+there as if that entity weren't (the pathfinding's ignored entities), which leaves without its on-death behaviours as the
+unit appears; everyone is told (`EntityRegistry.EntityReplaced`: the client keeps the selection on the new unit, the
+event log writes one entry); where it can't stand, nothing happens (the player is told). What it doesn't create yet: "Known
 gaps".
 
 `ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place (the same button),
@@ -324,8 +328,8 @@ Not implemented yet (content or rules to add when needed):
 - **"Already working on this"** can't show for builders whose build takes their action: the action check runs first
   ("Ability action is not available.").
 - **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
-- **Creating beyond the Mummy's needs**: a unit on its creator's tiles replacing it (the creator destroyed by a later
-  effect of the same chain: the UEE's Mount and core upgrades), structures, `CreateEntity.BehaviourOwner`;
+- **Creating beyond the Mummy's needs**: structures (also a structure replacing another, the UEE's core upgrades,
+  which could then replace as units do), `CreateEntity.BehaviourOwner`;
   while aiming a creating ability, showing only the tiles the unit could appear on; holding a waiting creation's tile
   (a reservation), if losing it to a placement feels wrong in play.
 - **Tethers and shared damage beyond the grasp's needs**: letting go (the data has no way to), a body dragging more

@@ -240,6 +240,7 @@ namespace LowAgeData
         {
             public static BehaviourId ExpertFormationBuff => new BehaviourId($"{nameof(Horrior)}{nameof(ExpertFormationBuff)}".ToKebabCase(), true);
             public static BehaviourId MountWait => new BehaviourId($"{nameof(Horrior)}{nameof(MountWait)}".ToKebabCase(), true);
+            public static BehaviourId MountingBuff => new BehaviourId($"{nameof(Horrior)}{nameof(MountingBuff)}".ToKebabCase(), true);
             public static BehaviourId MountBuff => new BehaviourId($"{nameof(Horrior)}{nameof(MountBuff)}".ToKebabCase(), true);
         }
 

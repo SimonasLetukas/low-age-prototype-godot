@@ -1256,7 +1256,8 @@
         ],
         "abilities": [
           "ability-shared-unit-in-production",
-          "ability-horrior-expert-formation"
+          "ability-horrior-expert-formation",
+          "ability-horrior-mount"
         ],
         "displayName": "Horrior",
         "description": ""
@@ -6936,7 +6937,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Mount",
-      "description": "Spend 3 turns mounting (unable to act) and at the start of the fourth planning phase transform into Surfer."
+      "description": "Spend 4 turns mounting, unable to act and with passive abilities disabled, then transform into Surfer at the start of the fifth planning phase."
     },
     {
       "$type": "Passive",
@@ -8355,6 +8356,7 @@
       "entityToCreate": "structure-fusion-core",
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -8440,6 +8442,7 @@
       "entityToCreate": "structure-celestium-core",
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -9820,6 +9823,7 @@
         "behaviour-shaman-wondrous-goo-feature-wait"
       ],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Point",
       "validators": [
         {
@@ -9933,6 +9937,7 @@
         "behaviour-pyre-cargo-destroy-buff"
       ],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -9951,6 +9956,7 @@
         "behaviour-pyre-wall-of-flames-buff"
       ],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Point",
       "validators": []
     },
@@ -10134,6 +10140,7 @@
       "entityToCreate": "unit-roach",
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Point",
       "validators": []
     },
@@ -10398,7 +10405,8 @@
       "$type": "ApplyBehaviour",
       "id": "effect-horrior-mount-apply-behaviour",
       "behavioursToApply": [
-        "behaviour-horrior-mount-wait"
+        "behaviour-horrior-mount-wait",
+        "behaviour-horrior-mounting-buff"
       ],
       "filters": [],
       "behaviourOwner": null,
@@ -10413,13 +10421,7 @@
       "entityToCreate": "unit-surfer",
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
-      "$type": "Destroy",
-      "id": "effect-horrior-mount-destroy",
-      "blocksBehaviours": false,
+      "replaces": true,
       "target": "Location.Self",
       "validators": []
     },
@@ -10497,6 +10499,7 @@
       "entityToCreate": "unit-horrior",
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -11024,6 +11027,7 @@
         "behaviour-cannon-heat-up-danger-zone-buff"
       ],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Point",
       "validators": []
     },
@@ -11341,6 +11345,7 @@
         "behaviour-radar-resonating-sweep-buff"
       ],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Point",
       "validators": []
     },
@@ -11441,6 +11446,7 @@
         "behaviour-radar-radio-location-feature-buff"
       ],
       "behaviourOwner": "Location.Origin",
+      "replaces": false,
       "target": "Location.Entity",
       "validators": []
     },
@@ -11553,6 +11559,7 @@
         "behaviour-vessel-fortify-destroy-buff"
       ],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -11679,6 +11686,7 @@
         "behaviour-omen-rendition-buff-timer"
       ],
       "behaviourOwner": null,
+      "replaces": false,
       "target": "Location.Point",
       "validators": []
     },
@@ -14640,6 +14648,46 @@
     },
     {
       "$type": "Buff",
+      "id": "behaviour-horrior-mounting-buff",
+      "modificationFlags": [
+        "EntityModificationFlag.FullyDisabled"
+      ],
+      "initialModifications": [],
+      "initialEffects": [],
+      "finalModifications": [],
+      "finalEffects": [],
+      "restoreChangesOnEnd": false,
+      "displayName": "Mounting Buff",
+      "description": "This unit is mounting: it can't act and its passive abilities are disabled until it transforms into Surfer.",
+      "endsAt": "EndsAt.Death",
+      "alignment": "Alignment.Neutral",
+      "canStack": false,
+      "canResetDuration": false,
+      "triggers": [
+        {
+          "event": "Event.EntityBehaviourEnded",
+          "validators": [
+            {
+              "conditions": [
+                {
+                  "$type": "BehaviourCondition",
+                  "conditionedBehaviour": "behaviour-horrior-mount-wait",
+                  "behaviourOwner": "Location.Self",
+                  "conditionFlag": "ConditionFlag.DoesNotExist"
+                }
+              ],
+              "filters": []
+            }
+          ]
+        }
+      ],
+      "removeOnConditionsMet": true,
+      "conditionalEffects": [],
+      "ownerAllowed": false,
+      "hasSameInstanceForAllOwners": false
+    },
+    {
+      "$type": "Buff",
       "id": "behaviour-horrior-mount-buff",
       "modificationFlags": [],
       "initialModifications": [],
@@ -14647,12 +14695,10 @@
         "effect-horrior-mount-create-entity"
       ],
       "finalModifications": [],
-      "finalEffects": [
-        "effect-horrior-mount-destroy"
-      ],
+      "finalEffects": [],
       "restoreChangesOnEnd": false,
       "displayName": "Mount Buff",
-      "description": "",
+      "description": "This unit transforms into Surfer, which takes its place.",
       "endsAt": "EndsAt.Instant",
       "alignment": "Alignment.Neutral",
       "canStack": false,

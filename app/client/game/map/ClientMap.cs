@@ -62,6 +62,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		Entities.NewPositionOccupied += OnEntitiesNewPositionOccupied;
 		_tileMap.FinishedInitialInitializing += OnTileMapFinishedInitialInitializing;
 		Game.Entities.EntityDestroyed += OnCoreEntityDestroyed;
+		Game.Entities.EntityReplaced += OnCoreEntityReplaced;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
 	}
 
@@ -71,6 +72,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		Entities.NewPositionOccupied -= OnEntitiesNewPositionOccupied;
 		_tileMap.FinishedInitialInitializing -= OnTileMapFinishedInitialInitializing;
 		Game.Entities.EntityDestroyed -= OnCoreEntityDestroyed;
+		Game.Entities.EntityReplaced -= OnCoreEntityReplaced;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
 		
 		base._ExitTree();
@@ -808,11 +810,30 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	private void OnCoreEntityDestroyed(Core.Entity entity, Core.Entity? source, bool triggersOnDeathBehaviours) 
 	    => OnEntityDestroyed(entity.ToNode(), source?.ToNode(), triggersOnDeathBehaviours);
 
+	/// <summary>
+	/// The selected entity deselected as it was destroyed, if any (a replacement may take its selection).
+	/// </summary>
+	private Core.Entity? _deselectedAsDestroyed;
+
 	private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
 	{
-		if (Entities.IsEntitySelected(entity))
-			HandleDeselecting();
+		if (Entities.IsEntitySelected(entity) is false)
+			return;
 
+		HandleDeselecting();
+		_deselectedAsDestroyed = entity.Entity;
+	}
+
+	/// <summary>
+	/// An entity that took the place of the one selected (e.g. a unit turning into another) is selected instead.
+	/// </summary>
+	private void OnCoreEntityReplaced(Core.Entity replaced, Core.Entity by)
+	{
+		if (replaced.Equals(_deselectedAsDestroyed) is false)
+			return;
+
+		_deselectedAsDestroyed = null;
+		ExecuteEntitySelection(by.ToNode());
 	}
 
 	internal void OnMouseLeftReleasedWithoutDrag()

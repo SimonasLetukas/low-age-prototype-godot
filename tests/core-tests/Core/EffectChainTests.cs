@@ -51,8 +51,11 @@ public class EffectChainTests
         public LowAgeCore.Unit CreateUnit(Data.Unit blueprint, Player player, LowAgeCore.Tile tile,
             EffectChain createdBy) => throw new NotSupportedException();
 
+        public void AnnounceReplacement(LowAgeCore.Entity replaced, LowAgeCore.Entity by)
+            => Log.Add($"replaced {replaced.Blueprint.Id} by {by.Blueprint.Id}");
+
         public bool CanCreateUnitOn(Data.Unit blueprint, LowHighGroundConnector climbing, Player player,
-            LowAgeCore.Tile tile)
+            LowAgeCore.Tile tile, LowAgeCore.Entity? replacing = null)
         {
             Log.Add($"can create {blueprint.Id} at {tile.Position} climbing {climbing}");
             return true;

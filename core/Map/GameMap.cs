@@ -259,11 +259,15 @@ public class GameMap
 
     /// <summary>
     /// Whether a unit of the blueprint's size and the player's team, climbing so, could stand on the tile while it is
-    /// not on the map yet (where an effect would create it; see <see cref="CanStandOn(Unit, Tile)"/>).
+    /// not on the map yet (where an effect would create it; see <see cref="CanStandOn(Unit, Tile)"/>), as if the entity
+    /// ignored, if any, weren't there (the one it would replace).
     /// </summary>
-    public bool CanStandOn(Data.Unit blueprint, LowHighGroundConnector climbing, Player player, Tile tile)
+    public bool CanStandOn(Data.Unit blueprint, LowHighGroundConnector climbing, Player player, Tile tile,
+        Entity? ignoring = null)
         => tile.Point is { } point
-           && Pathfinding.CanStandOn(point, climbing, player.Team, blueprint.Size)
+           && (ignoring is null
+               ? Pathfinding.CanStandOn(point, climbing, player.Team, blueprint.Size)
+               : Pathfinding.CanStandOn(point, climbing, player.Team, blueprint.Size, [ignoring.InstanceId]))
            && Pathfinding.GetPointById(point.Id, climbing, player.Team, blueprint.Size).IsImpassable is false;
 
     /// <summary>

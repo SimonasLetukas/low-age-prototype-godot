@@ -1,7 +1,8 @@
 # Plan: the UEE's Horrior and Surfer abilities
 
 Status: **decided (the user, 2026-12-25); step 1 in #213 (depends on #211), step 2 in #214 (depends on #213), step 3 in
-#215 (depends on #214), step 4 in its PR (depends on #215); step 5 next. Builds on the open PRs (below).**
+#215 (depends on #214), step 4 in #216 (depends on #215), step 5 in its
+PR (depends on #216); step 6 next. Builds on the open PRs (below).**
 
 ## Goal
 
@@ -365,6 +366,16 @@ Named shortcut: replacing structures waits until structures can be created (refu
      comes four turns later: the scenarios cover it).
    - Mount's icons; smoke save `mount.save`; looked at in the game (the mounting, the disabled buttons, the
      descriptions, the Surfer appearing and selected, the message when it can't).
+   - **Done:** `CreateEntity.Replaces` (data; the core validates with the pathfinding's ignored entities, destroys the
+     replaced entity without its on-death behaviours, creates the unit and announces `EntityRegistry.EntityReplaced`);
+     content check `EveryReplacingCreation_ShouldCreateAUnitOnAnEntity`; pathfinding `ReplacementTests` (no pathfinding
+     code changed). Mount's data as designed (`MountingBuff`, the destroy gone). Found and fixed: a wait whose completion
+     destroyed its owner completed twice (ended again by the owner's destruction while completing: two Surfers);
+     a wait now ends once. The client selects the replacing unit when the replaced one was selected; the event log
+     writes "X became Y". The icon: the concept art's running figure riding a drawn hoverboard (the user). Gameplay
+     test blueprint: the rider's Alight. Scenarios H33 (the whole turning, killed meanwhile, silenced, a leech on its
+     tile with the refusal told, a continued game) and L7. Not covered by a scenario: a larger unit replacing a smaller
+     one (the pathfinding tests cover where it may stand), pushed or on high ground while turning (any creation's rules).
 6. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
    against rule 6. Above all:
    - the replacement for any unit size, level, player and target entity;

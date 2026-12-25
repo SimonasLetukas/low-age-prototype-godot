@@ -451,7 +451,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Horrior.ExpertFormation,
-                        //AbilityId.Horrior.Mount
+                        AbilityId.Horrior.Mount
                     }),
 
                 new Unit(

@@ -1601,7 +1601,7 @@
       "id": "ability-horrior-mount",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_mount.png"
       }
     },
     {
@@ -2476,14 +2476,21 @@
       "id": "behaviour-horrior-mount-wait",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_mount.png"
+      }
+    },
+    {
+      "id": "behaviour-horrior-mounting-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_mount.png"
       }
     },
     {
       "id": "behaviour-horrior-mount-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_mount.png"
       }
     },
     {

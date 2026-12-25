@@ -118,6 +118,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Reemerge = new("test-reemerge");
     public static readonly AbilityId Fuse = new("test-fuse");
     public static readonly AbilityId Daze = new("test-daze");
+    public static readonly AbilityId Alight = new("test-alight");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
@@ -176,6 +177,9 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Reemerging = new("test-reemerging");
     public static readonly BehaviourId Fused = new("test-fused");
     public static readonly BehaviourId Dazed = new("test-dazed");
+    public static readonly BehaviourId AlightingWait = new("test-alighting-wait");
+    public static readonly BehaviourId Alighting = new("test-alighting");
+    public static readonly BehaviourId Alit = new("test-alit");
     public static readonly BehaviourId Greedy = new("test-greedy");
     public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
     public static readonly BehaviourId CoreBuff = new("test-core-buff");
@@ -312,9 +316,10 @@ public static class GameplayTestBlueprint
             new CombatStat(3, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Spear", 2, AttackType.Melee, 1, 1)
         ], FactionId.Uee, [ActorAttribute.Armoured], [InProduction, Formation]),
-        // Faction B's fragile rider: when it dies, a hoplite reemerges on its tile (like the Surfer's Dismount)
+        // Faction B's fragile rider: when it dies, a hoplite reemerges on its tile (like the Surfer's Dismount); it can
+        // alight, turning into a hoplite in its place after a wait, unable to act meanwhile (like the Horrior's Mount)
         TestBlueprints.Unit(Rider.ToString(), health: 2, movement: 6, initiative: 5, vision: 5, meleeAttack: 1,
-            abilities: [InProduction, Reemerge]),
+            abilities: [InProduction, Reemerge, Alight]),
         // Faction A's sapper: it blows up when it dies, hurting every unit next to it, and its melee attack blows it up
         // (like the Gorger's Fanatic Detonation)
         TestBlueprints.Unit(Sapper.ToString(), health: 4, movement: 3, initiative: 3, vision: 4, meleeAttack: 1,
@@ -460,6 +465,7 @@ public static class GameplayTestBlueprint
             [new EffectId("test-reinforce-apply")], loops: true),
         new Data.Target(Hush, TurnPhase.Action, "Hush", "", new Circle(30), [new EffectId("test-hex-apply")]),
         new Data.Target(Daze, TurnPhase.Action, "Daze", "", new Circle(30), [new EffectId("test-dazed-apply")]),
+        new Data.Instant(Alight, TurnPhase.Planning, "Alight", "", [new EffectId("test-alighting-apply")]),
         new Data.Passive(Dread, "Dread", "", periodicSearchEffect: new EffectId("test-dread-search")),
         new Data.Target(Mend, TurnPhase.Action, "Mend", "", new Circle(3), [new EffectId("test-mend")]),
         new Data.Target(Hex, TurnPhase.Planning, "Hex", "", new Circle(5), [new EffectId("test-hex-apply")]),
@@ -597,6 +603,9 @@ public static class GameplayTestBlueprint
         new Data.CreateEntity(new EffectId("test-reemerge-create"), Hoplite),
         new Data.ApplyBehaviour(new EffectId("test-fused-apply"), [Fused], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-dazed-apply"), [Dazed], target: Location.Entity, filters: Enemies),
+        new Data.ApplyBehaviour(new EffectId("test-alighting-apply"), [AlightingWait, Alighting], target: Location.Self),
+        // A hoplite takes the rider's place (the rider leaves without dying: it doesn't reemerge)
+        new Data.CreateEntity(new EffectId("test-alight-create"), Hoplite, replaces: true),
         new Data.Destroy(new EffectId("test-fuse-destroy"), target: Location.Origin),
         // High ground's collision search: every unit on it, of every player (like the shared high ground search)
         new Data.Search(new EffectId("test-elevated-search"), new Circle(0), SearchHeight.OnlyHighGround,
@@ -820,6 +829,15 @@ public static class GameplayTestBlueprint
         new Data.Buff(Dazed, "Dazed", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
             endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false, canResetDuration: true,
             alignment: Alignment.Negative),
+        // The alighting rider's wait: when it completes (at the second planning phase's start), it turns
+        new Data.Wait(AlightingWait, "Alighting", "", EndsAt.StartOf.Second.Planning, Alit),
+        // Fully disabled for as long as the wait lasts, however it ends
+        new Data.Buff(Alighting, "Alighting", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
+            endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Neutral,
+            triggers: [new Trigger(Event.EntityBehaviourEnded, [new Data.Validator([new BehaviourCondition(
+                ConditionFlag.DoesNotExist, AlightingWait, behaviourOwner: Location.Self)])])],
+            removeOnConditionsMet: true),
+        new Data.Buff(Alit, "Alit", "", initialEffects: [new EffectId("test-alight-create")], endsAt: EndsAt.Instant),
         // Lasts until death: then it blasts every unit next to it
         new Data.Buff(Fused, "Fused", "", finalEffects: [new EffectId("test-blast-search")], endsAt: EndsAt.Death,
             canStack: false, canResetDuration: false, alignment: Alignment.Neutral),

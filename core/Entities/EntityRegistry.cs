@@ -29,6 +29,12 @@ public class EntityRegistry
     /// <summary>An entity of the game was placed on the map.</summary>
     public event Action<Entity> EntityPlaced = delegate { };
 
+    /// <summary>An entity took another's place (the replaced one, then the one replacing it), e.g. a unit turning into
+    /// another (<see cref="Data.CreateEntity.Replaces"/>): the replaced one was destroyed, the other created.</summary>
+    public event Action<Entity, Entity> EntityReplaced = delegate { };
+
+    internal void RaiseEntityReplaced(Entity replaced, Entity by) => EntityReplaced(replaced, by);
+
     /// <summary>A unit of the game moved (spending the given movement, over the given tiles: see
     /// <see cref="Unit.Moved"/>).</summary>
     public event Action<Unit, float, IReadOnlyList<Tile>> UnitMoved = delegate { };
