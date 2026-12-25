@@ -8,6 +8,8 @@ namespace LowAgeVisualData;
 /// and the back side horizontally.
 /// </param>
 /// <param name="Flattened">
-/// The entity in the flattened view. A structure without one shows its icon on its foundation there.
+/// The entity in the flattened view: a structure's part that isn't walkable, its anchor set like the front look's (the
+/// centre of the whole unrotated structure); in the other rotations that part stays on its own tiles, mirrored like the
+/// front and back sides. A structure without one shows its icon on its foundation there.
 /// </param>
 public sealed record EntityVisual(EntityId Id, Look Look, Look? BackSide = null, Look? Flattened = null);

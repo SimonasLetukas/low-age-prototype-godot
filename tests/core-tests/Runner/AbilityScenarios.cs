@@ -1567,6 +1567,35 @@ public class AbilityScenarios
         """;
 
     [Fact]
+    public void H30_ATargetWhoseOwnEffectsDestroyItsTarget_ShouldStayQueuedAsExecuted_UntilTheActionPhaseEnds()
+    {
+        var session = Scenario([Leader, Builder], [Fighter]).WithMap("""
+            00..11
+            00..11
+            """).Start();
+        var peerB = session.Peer(B);
+        var smite = (Target)Play.Own(peerB, Fighter).GetAbility(Smite)!;
+        var builder = Play.EntityOf<Actor>(peerB, A, Builder);
+        peerB.LocalPlayer.UseTarget(smite, null, builder).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(builder.InstanceId).Should().BeNull("smitten");
+            var fighter = Play.EntityOf<Actor>(peer, B, Fighter);
+            var peerSmite = (Target)fighter.GetAbility(Smite)!;
+            peerSmite.FocusQueue.Should().ContainSingle(focus => peerSmite.HasExecuted(focus),
+                "an executed focus stays queued, its fighter still working on it");
+            peer.Game.Turns.CurrentInitiativeQueue.Should().NotContain(fighter, "its action went to the smite");
+            BotChecks.Check(peer.Game).Where(finding => finding.Kind.StartsWith("References")).Should().BeEmpty();
+        }
+
+        Play.PlayActionPhase(session);
+        foreach (var peer in session.Peers)
+            ((Target)Play.EntityOf<Actor>(peer, B, Fighter).GetAbility(Smite)!).FocusQueue.Should().BeEmpty();
+    }
+
+    [Fact]
     public void H27_AHatchPlannedWhenTheResearchCompletes_ShouldHappenAsPlanned_ThenTheFartherOneTakesItsPlace()
     {
         var session = Scenario([Spawner, GameplayTestBlueprint.Core], [Fighter]).WithMap(SpawnerAndCore).Start();
