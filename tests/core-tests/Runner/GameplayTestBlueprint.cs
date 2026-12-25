@@ -101,6 +101,8 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Scorch = new("test-scorch");
     public static readonly AbilityId Goad = new("test-goad");
     public static readonly AbilityId Tend = new("test-tend");
+    public static readonly AbilityId Reinforce = new("test-reinforce");
+    public static readonly AbilityId Hush = new("test-hush");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
@@ -146,6 +148,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Crippled = new("test-crippled");
     public static readonly BehaviourId Plagued = new("test-plagued");
     public static readonly BehaviourId Bound = new("test-bound");
+    public static readonly BehaviourId Reinforced = new("test-reinforced");
     public static readonly BehaviourId Greedy = new("test-greedy");
     public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
     public static readonly BehaviourId CoreBuff = new("test-core-buff");
@@ -188,9 +191,10 @@ public static class GameplayTestBlueprint
 
     private static IEnumerable<Data.Unit> Units() =>
     [
-        // Builder: builds structures with helpers, and tends one (heals it every turn, like a repair)
+        // Builder: builds structures with helpers, tends one (heals it every turn), and reinforces one (its buff gives at
+        // the next planning phase's start, taken back if the builder is interrupted or destroyed: like the Slave's Repair)
         TestBlueprints.Unit(Builder.ToString(), health: 6, movement: 4, initiative: 2, vision: 5, meleeAttack: 1,
-            abilities: [InProduction, Construct, Tend]),
+            abilities: [InProduction, Construct, Tend, Reinforce]),
         // Melee unit with a self-buff, an extra attack, an on-hit passive and a destroying planning ability
         TestBlueprints.Unit(Fighter.ToString(), health: 10, movement: 3, initiative: 5, vision: 6, meleeAttack: 3,
             abilities: [InProduction, Rally, Focus, Frenzy, Venom, Smite]),
@@ -207,9 +211,10 @@ public static class GameplayTestBlueprint
             new CombatStat(4, false, StatType.Vision, minAmount: 1), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace, Quake, Shove], 2),
         // Its action ends with a blast hurting every unit next to it, its own player's too; or it scorches only the
-        // enemies next to it; in the planning phase it goads a unit into attacking in its action
+        // enemies next to it; in the planning phase it goads a unit into attacking in its action; in its action it hushes
+        // an enemy (silences it)
         TestBlueprints.Unit(Bomber.ToString(), health: 4, movement: 2, initiative: 3, vision: 4, meleeAttack: 1,
-            abilities: [InProduction, Blast, Scorch, Goad]),
+            abilities: [InProduction, Blast, Scorch, Goad, Hush]),
         // Climbs down from any high ground, at an extra cost, and up onto adjacent high ground (arriving at the end of
         // the action phase), once its player has the research (like Camou)
         TestBlueprints.Unit(Scout.ToString(), health: 6, movement: 4, initiative: 4, vision: 5, meleeAttack: 1,
@@ -377,6 +382,9 @@ public static class GameplayTestBlueprint
         new Data.Target(Goad, TurnPhase.Planning, "Goad", "", new Circle(6), [new EffectId("test-goad-apply")]),
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
+        new Data.Target(Reinforce, TurnPhase.Planning, "Reinforce", "", new Circle(30),
+            [new EffectId("test-reinforce-apply")], loops: true),
+        new Data.Target(Hush, TurnPhase.Action, "Hush", "", new Circle(30), [new EffectId("test-hex-apply")]),
         new Data.Passive(Dread, "Dread", "", periodicSearchEffect: new EffectId("test-dread-search")),
         new Data.Target(Mend, TurnPhase.Action, "Mend", "", new Circle(3), [new EffectId("test-mend")]),
         new Data.Target(Hex, TurnPhase.Planning, "Hex", "", new Circle(5), [new EffectId("test-hex-apply")]),
@@ -481,6 +489,7 @@ public static class GameplayTestBlueprint
         new Data.ModifyAbility(new EffectId("test-awe"), Dread, DreadWide),
         new Data.Heal(new EffectId("test-mend"), StatType.Health, new Data.Amount(4), target: Location.Entity),
         new Data.ApplyBehaviour(new EffectId("test-hex-apply"), [Hexed], target: Location.Entity, filters: Enemies),
+        new Data.ApplyBehaviour(new EffectId("test-reinforce-apply"), [Reinforced], target: Location.Entity),
         new Data.ApplyBehaviour(new EffectId("test-cripple-apply"), [Crippled], target: Location.Entity, filters: Enemies),
         new Data.ModifyPlayer(new EffectId("test-tithe"), Location.Self,
             resourceModifications: [new ResourceModification(5, Material)]),
@@ -650,6 +659,12 @@ public static class GameplayTestBlueprint
             canResetDuration: false, alignment: Alignment.Negative,
             triggers: [new Trigger(Event.EntityStartedActionPhase)],
             conditionalEffects: [new EffectId("test-plague-damage"), new EffectId("test-plague-spread")]),
+        // Triggers: ends without its final change when its origin is interrupted or destroyed
+        new Data.Buff(Reinforced, "Reinforced", "",
+            finalModifications: [new StatModification(Change.AddMax, 1, StatType.Health)],
+            endsAt: EndsAt.StartOf.Next.Planning, canStack: true, canResetDuration: false,
+            triggers: [new Trigger(Event.OriginIsInterrupted), new Trigger(Event.OriginIsDestroyed)],
+            removeOnConditionsMet: true),
         // Trigger: ends when its origin is destroyed
         new Data.Buff(Bound, "Bound", "", endsAt: EndsAt.Death, canStack: false,
             triggers: [new Trigger(Event.OriginIsDestroyed)], removeOnConditionsMet: true),

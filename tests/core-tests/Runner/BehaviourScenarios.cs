@@ -1017,5 +1017,67 @@ public class BehaviourScenarios
         }
     }
 
+    private const string ReinforceField = """
+        00..11
+        00..11
+        """;
+
+    [Fact]
+    public void I20_ABuffEndingWhenItsOriginIsInterrupted_ShouldGoWithoutItsFinalChange_WhenItsOriginIsSilenced()
+    {
+        var session = Scenario([Builder, Bomber, Archer, Marker]).WithMap(ReinforceField).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var builder = Play.Own(peerA, Builder);
+        var reinforce = (Target)builder.GetAbility(Reinforce)!;
+        var marker = Play.EntityOf<Actor>(peerA, A, Marker);
+        peerA.LocalPlayer.UseTarget(reinforce, null, marker).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Actor>(peer, A, Marker).Behaviours
+                .Should().Contain(behaviour => behaviour.Blueprint.Id.Equals(Reinforced));
+
+        var bomber = Play.Own(peerB, Bomber);
+        Play.UntilInAction(session, bomber);
+        peerB.LocalPlayer.UseTarget((Target)bomber.GetAbility(Hush)!, null, Play.EntityOf<Unit>(peerB, A, Builder))
+            .IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, bomber);
+
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Actor>(peer, A, Builder).AbilitiesDisabled.Should().BeTrue("hushed");
+            Play.EntityOf<Actor>(peer, A, Marker).Behaviours.Should()
+                .NotContain(behaviour => behaviour.Blueprint.Id.Equals(Reinforced), "its origin was interrupted");
+        }
+
+        reinforce.FocusQueue.Should().BeEmpty("silencing cancels the looping reinforcement");
+        Play.PlayActionPhase(session);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Actor>(peer, A, Marker).Stats.Health!.MaxAmount.Should().Be(5, "the reinforcement never landed");
+    }
+
+    [Fact]
+    public void I20_ABuffEndingWhenItsOriginIsInterrupted_ShouldStayWhenItsOriginIsOnlyDamaged()
+    {
+        var session = Scenario([Builder, Bomber, Archer, Marker]).WithMap(ReinforceField).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var builder = Play.Own(peerA, Builder);
+        peerA.LocalPlayer.UseTarget((Target)builder.GetAbility(Reinforce)!, null, Play.EntityOf<Actor>(peerA, A, Marker))
+            .IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        var archer = Play.Own(peerB, Archer);
+        Play.UntilInAction(session, archer);
+        peerB.LocalPlayer.UseTarget((Target)archer.GetAbility(Pierce)!, null, Play.EntityOf<Unit>(peerB, A, Builder))
+            .IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, archer);
+        Play.EntityOf<Actor>(peerA, A, Builder).Stats.Health!.CurrentAmount.Should().BeLessThan(6, "pierced");
+        Play.PlayActionPhase(session);
+
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Actor>(peer, A, Marker).Stats.Health!.MaxAmount.Should().Be(6, "damage doesn't interrupt");
+    }
+
     private static Unit Seen(LowAgeRunner.Peer peer, Unit unit) => (Unit)peer.Game.Entities.GetById(unit.InstanceId)!;
 }

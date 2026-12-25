@@ -1135,7 +1135,8 @@ namespace LowAgeData.Collections
                     alignment: Alignment.Positive,
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.OriginIsInterrupted)
+                        new Trigger(@event: Event.OriginIsInterrupted),
+                        new Trigger(@event: Event.OriginIsDestroyed)
                     },
                     removeOnConditionsMet: true),
 
