@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Reflection;
 using FluentAssertions;
 using LowAgeVisualData;
+using Newtonsoft.Json.Linq;
 
 namespace LowAgeTests.Core;
 
@@ -55,6 +56,53 @@ public class RealVisualsTests
             .BeEquivalentTo(Content.Researches.Select(research => research.Id));
         Visuals.Resources.Select(visual => visual.Id).Should()
             .BeEquivalentTo(Content.Resources.Select(resource => resource.Id));
+    }
+
+    [Fact]
+    public void WhatTheRevelatorsShow_ShouldHaveIconsOfItsOwn_NotThePlaceholder()
+    {
+        var reached = ReachedFrom(FactionId.Revelators.ToString());
+        var placeholder = Icon.Placeholder;
+
+        Visuals.Abilities
+            .Where(visual => reached.Contains(visual.Id.ToString()) && visual.Look.Equals(placeholder))
+            .Where(visual => Content.Abilities.Single(ability => ability.Id.Equals(visual.Id)).HasButton)
+            .Select(visual => visual.Id.ToString())
+            .Should().BeEmpty("every Revelators ability with a button has its icon");
+        Visuals.Behaviours
+            .Where(visual => reached.Contains(visual.Id.ToString()) && visual.Look.Equals(placeholder))
+            .Select(visual => visual.Id.ToString())
+            .Should().BeEmpty("every behaviour the Revelators' content applies has its icon");
+    }
+
+    /// <summary>
+    /// The ids of every ability, effect and behaviour the faction's entities reach in the content, through any field
+    /// that names one.
+    /// </summary>
+    private static HashSet<string> ReachedFrom(string faction)
+    {
+        var content = JObject.Parse(RealContent.Json);
+        var definitions = new[] { "abilities", "effects", "behaviours" }
+            .SelectMany(kind => content[kind]!.Children<JObject>())
+            .ToLookup(definition => definition["id"]!.Value<string>()!);
+        var reached = new HashSet<string>();
+        var toVisit = new Queue<JObject>(content["entities"]!.Children<JProperty>()
+            .SelectMany(kind => kind.Value.Children<JObject>())
+            .Where(entity => entity["originalFaction"]?.Value<string>() == faction));
+
+        while (toVisit.Count > 0)
+        {
+            foreach (var value in toVisit.Dequeue().DescendantsAndSelf().OfType<JValue>()
+                         .Where(value => value.Type == JTokenType.String))
+            {
+                var id = value.Value<string>()!;
+                if (definitions.Contains(id) && reached.Add(id))
+                    foreach (var definition in definitions[id])
+                        toVisit.Enqueue(definition);
+            }
+        }
+
+        return reached;
     }
 
     [Fact]
