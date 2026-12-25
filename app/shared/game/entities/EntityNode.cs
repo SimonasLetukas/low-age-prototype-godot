@@ -480,7 +480,11 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     {
     }
 
-    protected void Show(Look look, bool isAnchorFlipped = false)
+    /// <summary>
+    /// Draws the entity with the look: a sprite's anchor (the look's own, or the one given for it) stands at the centre
+    /// of the entity's area, mirrored with the sprite when it is flipped.
+    /// </summary>
+    protected void Show(Look look, bool isAnchorFlipped = false, Vector2? anchor = null)
     {
         switch (look)
         {
@@ -490,10 +494,10 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
                 break;
             case Sprite sprite:
                 Renderer.SetSprite(sprite, InstanceId.GetHashCode());
-                var anchor = sprite.Anchor.ToGodotVector2();
+                var spriteAnchor = anchor ?? sprite.Anchor.ToGodotVector2();
                 Renderer.UpdateSpriteOffset(EntitySize, isAnchorFlipped 
-                    ? new Vector2(Renderer.SpriteSize.X - anchor.X, anchor.Y) 
-                    : anchor);
+                    ? new Vector2(Renderer.SpriteSize.X - spriteAnchor.X, spriteAnchor.Y) 
+                    : spriteAnchor);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(look), look, "An entity can't be drawn with this look.");

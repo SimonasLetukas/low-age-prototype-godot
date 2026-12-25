@@ -83,4 +83,5 @@ Run `/verify`, then finish by CLAUDE.md's definition of done:
 - **bot upkeep**: new content of an existing type needs nothing (the bot games play the real `data.json`); a new
   ability type or player command does. In the bot games' `report.md`, a new ability that crashes, desyncs or breaks a
   check shows up, and "Checks run" shows whether the bots exercised it;
-- commit (`Implemented X's Y ability; ...`) on a feature branch, push and open the PR.
+- commit (`Implemented X's Y ability; ...`) on a feature branch, push and open the PR, then remove its worktree
+  (CLAUDE.md, Workflow).

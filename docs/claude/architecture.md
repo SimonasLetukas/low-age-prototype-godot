@@ -152,8 +152,29 @@ on them, then vision is seen anew.
 `ClientGame` owns and wires (in `ConnectSignals`/`DisconnectSignals`):
 `ClientMap` (`map/`: `Tiles`, `Entities`, pathfinding, fog/shadowcasting, focused tile, placement), `Camera`,
 `Mouse` (Godot signals — engine boundary), `Interface` (`interface/`: entity panel, ability buttons, initiative,
-resources, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
+resources, research, notifications, selection, turn panel, info text). UI talks to the map via C# events wired in `ClientGame`; rules notify UI
 through the core domain events (UI looks them up with `GetGameContext()`) and `ClientState`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
+
+Panels that show the local player's state at all times:
+- **Initiative** (`InitiativePanel`, always shown): in the action phase the initiative queue, its first actor
+  outlined; in the planning phase the player's actors that could start a planning ability
+  (`LocalPlayer.ActorsWithPlanningAbilities`), none outlined. A click selects the actor (again: deselects it), a
+  double click leaves it selected and moves the camera to it (not to an unrevealed one).
+- The mouse wheel zooms the map only while the mouse isn't on the interface (`Interface.MouseEntered`, like the
+  map's clicks) and the interface didn't use it (`Camera._UnhandledInput`), so panels scroll without zooming.
+- **Research** (`ResearchPanel`, below the resources in one container, so it follows the faction's number of resource
+  rows): every research of the player (`Game.ResearchProgress`), greyed out until researched, the turns left while in
+  progress, the description on hover.
+- **Notifications** (`NotificationPanel`, left, above the hovering panel): the core `EventLog` (started by
+  `ClientGame` before the game's first event, `Game.StartEventLog`) records what the player saw happen; its news
+  (`EventLogEntry.IsNews`: nothing the player just commanded, `ICommandEvent`, nor a minor detail, a phase start, a
+  doodad or a saved game's past; finished research and builds completed in a later phase are reminders, so news)
+  comes in as toasts that linger 10 seconds (longer while hovered); the logs button shows the whole log (its last 500
+  lines) in their place. Details on hover. Backgrounds are scaled 4× like the rest of the interface, text is not. Decided: every player's happenings are
+  logged alike, only what the player saw; a toast only for what the player did not just do themselves (a finished
+  research is a reminder, so it is news).
+  The panels that follow state without one notification for it (research, planning actors) look at it four times a
+  second.
 
 What the map draws beside the entities: `MapPreviews` (ability previews, data-pipeline.md "Previews") and `MapArrows`
 (arrows to targets and reservations), both driven by `ClientMap` from the same selection and core state; the previews
