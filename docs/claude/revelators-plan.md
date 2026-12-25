@@ -22,6 +22,8 @@ exchange, new content from a Trello card:
 5. **The Shack's weapon exchange** (new; the user, 2026-12-24): three abilities, 3 melee → 1 ranged, 2 ranged → 1
    special and 1 special → 2 melee weapons. Queued, it reserves its input; the output arrives when the action phase
    ends, or waits for free storage as the weapon producers do; meanwhile the Shack can't queue another.
+6. **No placeholder icons left** (the user, 2026-12-25): every icon of the Revelators' units, structures, abilities,
+   behaviours and research a player sees comes from the concept art, none the placeholder.
 
 Built generic (rule 6): an area of any shape turning with any actor, a toggle of any effects, removing any behaviour,
 any high ground's collision effects for any unit, an income given a limited number of times, a behaviour ending when
@@ -360,16 +362,35 @@ and a content check refuses them.
      the exchanges in the bots' report.
    - Smoke save `weapon-exchange.save`; the icons; looked at in the game (the disabled buttons, the income on the
      Shack, the resource panel).
-6. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change (steps 1
-   to 5) read against rule 6. Above all: custom areas for any actor, size and rotation; the toggle for any effects,
+6. **No placeholder icons left** (visual data, a visual check). Decision 6 for the icons; the user, 2026-12-25.
+   - **Where things stand** (on #200's branch): the placeholder (`Icon.Placeholder`) is the Build icon
+     (`icon_ability_build.png`), so it can't be told apart from a deliberate Build icon. Every Revelators unit and
+     structure has a sprite of its own and every research an icon of its own. Still on the placeholder, of the
+     abilities and behaviours their entities reach: 16 abilities (the Citadel's Executive Stash, Ascendable, High
+     Ground and Promote Goons; the Outpost's Ascendable and High Ground; the Shack's Accommodation; the Smith's,
+     Fletcher's and Alchemy's weapon production; the Depot's Weapon Storage; the Workshop's Research; the Slave's
+     Build; the shared Passive, Scraps and Celestium Income) and 17 behaviours (their incomes, the ascendables and
+     high grounds, the buildables of the Hut, the Obelisk, a building structure and a unit in production). Steps 2 to
+     5 add their own icons (decision 6), so the list is taken again when this step starts.
+   - First: which of them a player sees (a behaviour without a panel icon, or an ability without a button, needs
+     none), and whether the Build abilities keep the Build icon; the placeholder gets an image of its own (a plain
+     marker), so a deliberate Build icon and a missing one differ.
+   - The icons from the concept art's icon sheets, shown to the user before committing (several may share one, as
+     the Discharge and its debuff do).
+   - **Visual check** (`RealVisualsTests`): no ability or behaviour of the Revelators' content that a player sees
+     uses the placeholder (their entities' abilities followed through effects and behaviours); the UEE left out until
+     its milestone.
+   - Looked at in the game: the Citadel's, a production structure's and a building's panels.
+7. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change (steps 1
+   to 6) read against rule 6. Above all: custom areas for any actor, size and rotation; the toggle for any effects,
    phase and owner; `RemoveBehaviour`'s fields; the high ground's collision effects for any search and any way on or
    off; the limited income for any resources; a behaviour ending with any other; refunds for every ability type; the
    content checks; nothing naming the Barricade's, the Obelisk's or the Shack's content. Recorded here.
-7. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (custom areas turning,
+8. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (custom areas turning,
    toggles, removing behaviours, the high ground's collision effects, limited incomes, a behaviour ending with another,
-   flags only on buffs and why, refunds,
-   the decided rules, adjacency with corners among them), testing.md (the blueprint's new concepts) and architecture.md
-   if a process changed; delete this plan and its references; trim the context files.
+   flags only on buffs and why, refunds, the decided rules, adjacency with corners among them), testing.md (the
+   blueprint's new concepts), visual-identity.md (the placeholder icon and the visual check) and architecture.md if a
+   process changed; delete this plan and its references; trim the context files.
 
 Each step is verified on its own (`/verify` with the bot report read, the smoke test, `/look-at-the-game` for what it
 draws) and lists in its PR the manual verification steps and the scenarios covering them.
