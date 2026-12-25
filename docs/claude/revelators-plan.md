@@ -1,7 +1,7 @@
 # Plan: the rest of the Revelators' structures and abilities
 
 Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix in #199, step 1 in #200, step 2 in #203, step 3
-in its PR (depends on #203); step 4 next. Builds on the Parasite plan, merged (#192 to #198).**
+in #204, step 4 in its PR (depends on #204); step 5 next. Builds on the Parasite plan, merged (#192 to #198).**
 
 ## Goal
 
@@ -45,7 +45,8 @@ way").
   (#194) as the model for a new command; `RealContentTests` asking that a choice in the data is acted on (#196), the
   model for this plan's content checks.
 - Scenario numbers continue after theirs (C14, D8, E11, F29, G9, H27, I19, J3, K6): this plan's scenarios start at
-  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28, step 2 I21, step 3 H29: the next are I22 and H30).
+  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28, step 2 I21, step 3 H29, step 4 F30: the next are D9, F31,
+  H30 and I22).
 
 ## Where things stand (on `main`, the Parasite plan merged)
 
@@ -360,6 +361,10 @@ and a content check refuses them.
      on it, by its level; an enemy's unit on it too; two high grounds, one buff; a continued save.
    - The Outpost among the Revelators' starting entities (decision 7); `BotChecks`' invariant; looked at in the game
      (the buff, the farther reach).
+   - **Done:** as designed, looked at after every applied event (`HighGroundCollisions`), so every way on or off is
+     covered without hooking each; the smoke save `high-ground.save`. Scenarios F30 cover climbing and stepping down,
+     an enemy's high ground, a destroyed high ground and a continued save; dragged, pushed, teleported and created
+     units are covered by the same after-event look rather than a scenario each.
 5. **The weapon exchange** (core, data, visual data, smoke save). Design 5; decisions 6, 8, 9.
    - Scenarios (D from D9): queued, the input leaves the stockpile at once and comes back when cancelled in that
      planning phase; the output given at the next planning phase's start, once; the Shack's planning abilities disabled

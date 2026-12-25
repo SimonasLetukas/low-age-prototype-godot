@@ -155,6 +155,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Bound = new("test-bound");
     public static readonly BehaviourId Weakened = new("test-weakened");
     public static readonly BehaviourId Guarded = new("test-guarded");
+    public static readonly BehaviourId Elevated = new("test-elevated");
     public static readonly BehaviourId Rotting = new("test-rotting");
     public static readonly BehaviourId Furious = new("test-furious");
     public static readonly BehaviourId Greedy = new("test-greedy");
@@ -526,6 +527,13 @@ public static class GameplayTestBlueprint
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnActionPhaseStart, SearchTriggerFlag.RemovedOnExit],
             [new EffectId("test-guarded-apply")], Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-guarded-apply"), [Guarded]),
+        // High ground's collision search: every unit on it, of every player (like the shared high ground search)
+        new Data.Search(new EffectId("test-elevated-search"), new Circle(0), SearchHeight.OnlyHighGround,
+            [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
+                new SpecificFlag(FilterFlag.Ally), new SpecificFlag(FilterFlag.Enemy)]), new SpecificFlag(FilterFlag.Unit)],
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.RemovedOnExit], [new EffectId("test-elevated-apply")],
+            Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-elevated-apply"), [Elevated]),
         new Data.ApplyBehaviour(new EffectId("test-rotting-apply"), [Rotting], target: Location.Self),
         new Data.RemoveBehaviour(new EffectId("test-rotting-remove"), [Rotting], target: Location.Self),
         new Data.Damage(new EffectId("test-rotting-damage"), DamageType.Pure, new Data.Amount(4), target: Location.Self),
@@ -715,6 +723,14 @@ public static class GameplayTestBlueprint
             initialModifications: [new StatModification(Change.AddMax, 1, StatType.Movement)],
             finalEffects: [new EffectId("test-bound-apply-self")], endsAt: EndsAt.Death, canStack: false,
             alignment: Alignment.Positive, restoreChangesOnEnd: true),
+        // On high ground: +1 vision and +1 ranged attack distance, until it leaves it (like the High Ground Buff)
+        new Data.Buff(Elevated, "Elevated", "",
+            initialModifications:
+            [
+                new AttackModification(Change.AddMax, 1, AttackType.Ranged, AttackAttribute.MaxDistance),
+                new StatModification(Change.AddMax, 1, StatType.Vision)
+            ],
+            canStack: false, canResetDuration: false, alignment: Alignment.Positive, restoreChangesOnEnd: true),
         // Raised ranged armour while in an aura (removed on leaving it)
         new Data.Buff(Guarded, "Guarded", "",
             initialModifications: [new StatModification(Change.AddMax, 2, StatType.RangedArmour)],
@@ -745,13 +761,13 @@ public static class GameplayTestBlueprint
         new Data.Income(ShrineIncome, "Shrine", "", [new ResourceModification(1, Morale)]),
         // High ground, with an ascendable path closing for enemies
         new Data.HighGround(TowerHighGround, "Heights", "",
-            [new Area(new Vector2Int(0, 0), new Vector2Int(2, 2))]),
+            [new Area(new Vector2Int(0, 0), new Vector2Int(2, 2))], [new EffectId("test-elevated-search")]),
         new Data.Ascendable(TowerAscendable, "Path", "",
             [new Area(new Vector2Int(0, 2), new Vector2Int(1, 1))],
             closingEnabled: true),
         // High ground, with an ascendable path from the walkable side that never closes
         new Data.HighGround(MoundHighGround, "Mound", "",
-            [new Area(new Vector2Int(0, 0), new Vector2Int(2, 3))]),
+            [new Area(new Vector2Int(0, 0), new Vector2Int(2, 3))], [new EffectId("test-elevated-search")]),
         new Data.Ascendable(MoundAscendable, "Slope", "",
             [new Area(new Vector2Int(1, 1), new Vector2Int(1, 1))],
             closingEnabled: false),

@@ -398,6 +398,105 @@ public class MovementAndVisionScenarios
         _ = fighterB;
     }
 
+    /// <summary>Each faction's mound and archer; A's archer near B's mound.</summary>
+    private const string MoundField = """
+        ..............
+        ..............
+        ..0000........
+        ..0000........
+        ..0000.1111...
+        .......1111...
+        .......1111...
+        ..............
+        ..............
+        ..............
+        """;
+
+    /// <summary>The unit walks onto the high ground of the other player's mound (over its turns' actions).</summary>
+    private static void ClimbEnemyMound(Session session, Unit unit)
+    {
+        var peer = session.Peer(unit.Player);
+        var mound = peer.Game.Entities.All.OfType<Structure>()
+            .Single(structure => structure.Blueprint.Id.Equals(Mound) && structure.Player.Equals(unit.Player) is false);
+        var moundTiles = mound.OccupyingPositions.ToHashSet();
+        for (var turn = 0; turn < 6 && (unit.IsOnHighGround && moundTiles.Contains(unit.PrimaryPosition)) is false; turn++)
+        {
+            Play.UntilInAction(session, unit);
+            var targets = peer.Game.Movement.GetMoveTargets(unit).ToList();
+            var target = targets.FirstOrDefault(point => point.IsHighGround && moundTiles.Contains(point.Position))
+                         ?? targets.MinBy(point => Distance(point.Position, mound.PrimaryPosition + Vector2Int.One))!;
+            peer.LocalPlayer.RequestMove(unit, target).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, unit);
+        }
+
+        unit.IsOnHighGround.Should().BeTrue("it climbed the enemy's mound");
+    }
+
+    private static bool IsElevated(Unit unit) => unit.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(Elevated));
+
+    [Fact]
+    public void F30_AUnitOnHighGround_ShouldGainItsBonus_OfAnyPlayersHighGround_AndLoseItWhenItStepsDown()
+    {
+        var session = Scenario([Mound, Archer]).WithMap(MoundField).Start();
+        var peerA = session.Peer(A);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        archer.Stats.RangedAttack!.MaximumDistance.Should().Be(4);
+        var vision = archer.Stats.Vision!.MaxAmount;
+
+        ClimbEnemyMound(session, archer);
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Archer);
+            IsElevated(seen).Should().BeTrue("on the enemy's high ground: it acts on every player's units");
+            seen.Stats.RangedAttack!.MaximumDistance.Should().Be(5, "+1 ranged distance");
+            seen.Stats.Vision!.MaxAmount.Should().Be(vision + 1, "+1 vision");
+        }
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = Scenario([Mound, Archer]).WithMap(MoundField).Continuing(save).Start();
+        var continuedArcher = Play.EntityOf<Unit>(continued.Peer(A), A, Archer);
+        IsElevated(continuedArcher).Should().BeTrue("in a continued game too");
+
+        Play.UntilInAction(continued, continuedArcher);
+        var down = continued.Peer(A).Game.Movement.GetMoveTargets(continuedArcher)
+            .First(point => point.IsLowGround);
+        continued.Peer(A).LocalPlayer.RequestMove(continuedArcher, down).Message.Should().BeNullOrEmpty();
+        continued.Run();
+        foreach (var peer in continued.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Archer);
+            IsElevated(seen).Should().BeFalse("it stepped down");
+            seen.Stats.RangedAttack!.MaximumDistance.Should().Be(4);
+            seen.Stats.Vision!.MaxAmount.Should().Be(vision);
+        }
+    }
+
+    [Fact]
+    public void F30_AUnitOnHighGround_ShouldLoseItsBonus_WhenTheHighGroundIsDestroyedUnderIt()
+    {
+        var session = Scenario([Mound, Archer, Fighter]).WithMap(MoundField).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        ClimbEnemyMound(session, archer);
+        Play.PlayActionPhase(session);
+        IsElevated(archer).Should().BeTrue();
+
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Fighter).GetAbility(Smite)!, null,
+            Play.Own(peerB, Mound)).IsValid.Should().BeTrue("B smites its own mound");
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.Should().NotContain(entity => entity.Blueprint.Id.Equals(Mound)
+                                                                 && entity.Player.Equals(B), "smitten");
+            var seen = Play.EntityOf<Unit>(peer, A, Archer);
+            seen.IsOnHighGround.Should().BeFalse("dropped");
+            IsElevated(seen).Should().BeFalse("no high ground under it");
+            seen.Stats.RangedAttack!.MaximumDistance.Should().Be(4);
+        }
+    }
+
     [Fact]
     public void F11_AUnitOnHighGround_ShouldSeeOverHighGround_WithLineOfSight()
     {

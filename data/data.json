@@ -134,6 +134,7 @@
       "startingEntities": [
         "structure-citadel",
         "structure-workshop",
+        "structure-outpost",
         "unit-leader",
         "unit-parasite",
         "unit-slave",

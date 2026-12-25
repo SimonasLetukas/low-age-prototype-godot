@@ -128,8 +128,13 @@ activation runs as planned), so the replacement waits while it holds such focuse
 action end that leaves it none. It is decided on what every peer knows: an activation its player's peer hasn't sent yet
 is cancelled and refunded (research completes when the planning phase ends, after its player's activations were sent, so
 content doesn't meet it). A passive taken off takes back what its periodic search applied; a new one is born with its
-owner. A periodic search acting on entering or leaving (an aura) judges every entity a move carried along
-(`Unit.Dragging`: a body's other member, a hitched unit) as well as the mover, as doodads do (scenario I21).
+owner. A high ground's collision effects (`HighGround.OnCollisionEffects`, by default the shared search giving the High
+Ground Buff) run for the units on it, however they got there or left, of every player, a larger unit by its own level
+(decided): looked at once every applied event is over (`HighGroundCollisions`), never in a dry run; leaving takes back
+what that high ground's chain applied, and the other high grounds a unit still stands on apply theirs again, so two
+give one non-stacking buff (scenarios F30). A periodic search acting on entering or leaving (an aura) judges every
+entity a move carried along (`Unit.Dragging`: a body's other member, a hitched unit) as well as the mover, as doodads
+do (scenario I21).
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.
@@ -277,9 +282,6 @@ efficiencies, progress steps).
 ## Known gaps and decided rules
 
 Not implemented yet (content or rules to add when needed):
-- **Collision effects** (`HighGround.OnCollisionEffects`, by default the shared high ground search) are never run, so
-  units on high ground don't get the High Ground Buff (+1 ranged distance and vision); the doodads' `Collisions` could
-  run them.
 - **Doodads beyond the goo's and the cargo's needs**: being attacked, stats copied from their source (the Cannon),
   periodic effects (the Vessel), revealing tiles (the Radar), and
   `SizeModification` on units and structures (their size is a pathfinding matter).
