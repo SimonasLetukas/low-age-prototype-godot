@@ -16,6 +16,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
 | [docs/claude/horrior-and-surfer-plan.md](docs/claude/horrior-and-surfer-plan.md) | Implementation plan (decided; steps 1 to 6 in their PRs, the clean-up next; builds on the open PRs): the UEE's Horrior and Surfer abilities: Expert Formation (an aura for a unit's own kind), Mount (a fully disabled actor, a unit taking another's place), Dismount (a unit reemerging when it dies, a creation that can't happen telling its player, a defeat setting nothing off) |
+| [docs/claude/marksman-and-mortar-plan.md](docs/claude/marksman-and-mortar-plan.md) | Implementation plan (proposed; builds on the open PRs): the UEE's Marksman and Mortar abilities: Critical Mark (being attacked as a trigger), Deadly Ammunition and Reload (ammunition, a shell as one area hit), Piercing Blast (an attack ignoring armour) |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,
