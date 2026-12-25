@@ -318,7 +318,8 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         foreach (var blueprint in content.Abilities.Join(abilityIds.Distinct(), ability => ability.Id, id => id,
                      (ability, _) => ability))
         {
-            if (blueprint is not (Data.Build or Data.Instant or Data.Passive or Data.Research or Data.Target))
+            if (blueprint is not (Data.Build or Data.Instant or Data.Passive or Data.Research or Data.Target
+                or Data.Toggle))
                 continue;
 
             var ability = Ability.Create(blueprint, services.Resources);

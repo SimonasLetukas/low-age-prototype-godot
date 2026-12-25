@@ -448,7 +448,7 @@ public class AbilityScenarios
         var peerA = session.Peer(A);
         var fighter = Play.Own(peerA, Fighter);
         fighter.Abilities.Select(ability => ability.Blueprint.Id).Where(id => id.Equals(InProduction) is false)
-            .Should().Equal([Rally, Focus, Frenzy, Venom, Smite], "in the blueprint's order");
+            .Should().Equal([Rally, Focus, Frenzy, Venom, Smite, Fury], "in the blueprint's order");
         var rally = (Instant)fighter.GetAbility(Rally)!;
 
         peerA.LocalPlayer.UseInstant(rally).IsValid.Should().BeTrue();
@@ -1833,6 +1833,156 @@ public class AbilityScenarios
 
     private static bool IsWeakened(Actor actor)
         => actor.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(Weakened));
+
+    #endregion
+
+    #region Toggles
+
+    private static LowAgeCore.Toggle ToggleOf(Peer peer, Player owner, EntityId entity, AbilityId ability)
+        => (LowAgeCore.Toggle)Play.EntityOf<Actor>(peer, owner, entity).GetAbility(ability)!;
+
+    private static bool Has(Actor actor, BehaviourId behaviour)
+        => actor.Behaviours.Any(each => each.Blueprint.Id.Equals(behaviour));
+
+    [Fact]
+    public void H29_AToggle_ShouldSwitchWhenThePlanningPhaseEnds_HurtingFromThatTurn_UntilSwitchedOff_AndCancelBeforeIt()
+    {
+        var session = Scenario([Palisade], [Fighter]).WithMap("0........1").Start();
+        var peerA = session.Peer(A);
+        var rot = ToggleOf(peerA, A, Palisade, Rot);
+
+        peerA.LocalPlayer.UseToggle(rot).IsValid.Should().BeTrue();
+        peerA.LocalPlayer.CancelActivations(rot).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            ToggleOf(peer, A, Palisade, Rot).IsOn.Should().BeFalse("its switch was cancelled");
+            Play.EntityOf<Actor>(peer, A, Palisade).Stats.Health!.CurrentAmount.Should().Be(20);
+        }
+
+        peerA.LocalPlayer.UseToggle(rot).Message.Should().NotBeNullOrEmpty("a planning toggle in the action phase");
+        Play.PlayActionPhase(session);
+
+        peerA.LocalPlayer.UseToggle(rot).IsValid.Should().BeTrue();
+        rot.IsOn.Should().BeFalse("it switches when the planning phase ends");
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            ToggleOf(peer, A, Palisade, Rot).IsOn.Should().BeTrue();
+            Play.EntityOf<Actor>(peer, A, Palisade).Stats.Health!.CurrentAmount.Should().Be(16, "hurt from that turn");
+        }
+
+        Play.PlayActionPhase(session);
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Actor>(peer, A, Palisade).Stats.Health!.CurrentAmount.Should().Be(12, "again");
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = Scenario([Palisade], [Fighter]).WithMap("0........1").Continuing(save).Start();
+        var continuedA = continued.Peer(A);
+        var continuedRot = ToggleOf(continuedA, A, Palisade, Rot);
+        continuedRot.IsOn.Should().BeTrue("the switch replays");
+        Play.PlayActionPhase(continued);
+
+        continuedA.LocalPlayer.UseToggle(continuedRot).IsValid.Should().BeTrue("switched off");
+        Play.EndPlanningPhase(continued);
+        foreach (var peer in continued.Peers)
+        {
+            ToggleOf(peer, A, Palisade, Rot).IsOn.Should().BeFalse();
+            Has(Play.EntityOf<Actor>(peer, A, Palisade), Rotting).Should().BeFalse("taken off");
+            Play.EntityOf<Actor>(peer, A, Palisade).Stats.Health!.CurrentAmount.Should().Be(12, "taken off unhurt");
+        }
+
+        Play.PlayActionPhase(continued);
+        Play.EndPlanningPhase(continued);
+        foreach (var peer in continued.Peers)
+            Play.EntityOf<Actor>(peer, A, Palisade).Stats.Health!.CurrentAmount.Should().Be(12, "no more");
+    }
+
+    [Fact]
+    public void H29_AToggleSwitchedOn_ShouldDestroyItsOwnerByItsDecay_AndTheGameGoesOn()
+    {
+        var session = Scenario([Palisade, Fighter], [Fighter]).WithMap("""
+            000........
+            000.......1
+            """).Start();
+        var peerA = session.Peer(A);
+        peerA.LocalPlayer.UseToggle(ToggleOf(peerA, A, Palisade, Rot)).IsValid.Should().BeTrue();
+        for (var turn = 0; turn < 6 && peerA.Game.Entities.All.Any(e => e.Blueprint.Id.Equals(Palisade)); turn++)
+            Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.Should().NotContain(entity => entity.Blueprint.Id.Equals(Palisade), "rotted away");
+            peer.Game.Defeat.IsDefeated(A).Should().BeFalse("its fighter goes on");
+        }
+    }
+
+    [Fact]
+    public void H29_AToggle_ShouldPayItsCostAndCooldownWhenSwitchedOnOnly_EndItsBuffAsItsDuration_AndStayOnWhenSilenced()
+    {
+        var session = Scenario([Fighter], [Leader]).WithMap("0....1").Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var fury = ToggleOf(peerA, A, Fighter, Fury);
+        var material = Play.Stockpile(peerA, A, Material);
+
+        peerA.LocalPlayer.UseToggle(fury).IsValid.Should().BeTrue();
+        Play.Stockpile(peerA, A, Material).Should().Be(material - 2, "switching on costs, paid now");
+        peerA.LocalPlayer.CancelActivations(fury).IsValid.Should().BeTrue();
+        Play.Stockpile(peerA, A, Material).Should().Be(material, "refunded");
+
+        peerA.LocalPlayer.UseToggle(fury).IsValid.Should().BeTrue();
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+        {
+            ToggleOf(peer, A, Fighter, Fury).IsOn.Should().BeTrue();
+            Play.Stockpile(peer, A, Material).Should().Be(material - 2, "paid once, not refunded once switched");
+            Has(Play.EntityOf<Actor>(peer, A, Fighter), Furious).Should().BeTrue();
+        }
+
+        // Silenced while on: it stays on, and nothing can switch it meanwhile
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Leader).GetAbility(Hex)!, null,
+            Play.EntityOf<Unit>(peerB, A, Fighter)).IsValid.Should().BeTrue();
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Actor>(peer, A, Fighter).AbilitiesDisabled.Should().BeTrue("hexed");
+            ToggleOf(peer, A, Fighter, Fury).IsOn.Should().BeTrue("silenced, it stays on");
+            Has(Play.EntityOf<Actor>(peer, A, Fighter), Furious).Should().BeTrue();
+        }
+        peerA.LocalPlayer.UseToggle(fury).IsValid.Should().BeFalse("silenced");
+        Play.Turn(session);
+
+        var before = Play.Stockpile(peerA, A, Material);
+        peerA.LocalPlayer.UseToggle(fury).IsValid.Should().BeTrue("switching off: no cooldown, no cost");
+        Play.Stockpile(peerA, A, Material).Should().Be(before);
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            var fighter = Play.EntityOf<Actor>(peer, A, Fighter);
+            ToggleOf(peer, A, Fighter, Fury).IsOn.Should().BeFalse();
+            Has(fighter, Furious).Should().BeFalse();
+            Has(fighter, Bound).Should().BeTrue("ended as if its duration ran out: its final effect");
+        }
+    }
+
+    [Fact]
+    public void H29_AToggle_ShouldWaitForItsCooldownToSwitchOnAgain()
+    {
+        var session = Scenario([Fighter], [Fighter]).WithMap("0....1").Start();
+        var peerA = session.Peer(A);
+        var fury = ToggleOf(peerA, A, Fighter, Fury);
+        peerA.LocalPlayer.UseToggle(fury).IsValid.Should().BeTrue();
+        Play.Turn(session);
+        peerA.LocalPlayer.UseToggle(fury).IsValid.Should().BeTrue("switched off at once");
+        Play.Turn(session);
+
+        peerA.LocalPlayer.UseToggle(fury).Message.Should().StartWith("Ability cannot be activated until cooldown",
+            "on again only once the cooldown is over");
+        Play.Turn(session);
+        peerA.LocalPlayer.UseToggle(fury).IsValid.Should().BeTrue("the cooldown is over");
+    }
 
     #endregion
 }

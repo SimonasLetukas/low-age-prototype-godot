@@ -111,6 +111,28 @@ public class RealContentTests
     }
 
     [Fact]
+    public void EveryToggle_ShouldReadBothDescriptionsFromTheContent()
+    {
+        var raw = Newtonsoft.Json.Linq.JObject.Parse(RealContent.Json)["abilities"]!
+            .Where(ability => (string?)ability["$type"] == nameof(Data.Toggle))
+            .ToDictionary(ability => (string)ability["id"]!);
+
+        raw.Should().NotBeEmpty("otherwise nothing is checked");
+        foreach (var toggle in Content.Abilities.OfType<Data.Toggle>())
+        {
+            toggle.Description.Should().Be((string?)raw[toggle.Id.ToString()]["description"], $"{toggle.Id} switching on");
+            toggle.DeactivationDescription.Should()
+                .Be((string?)raw[toggle.Id.ToString()]["deactivationDescription"], $"{toggle.Id} switching off");
+        }
+    }
+
+    [Fact]
+    public void NoBehaviourRemoval_ShouldNameTheBehavioursOwner()
+        => Content.Effects.OfType<Data.RemoveBehaviour>().Where(removal => removal.BehaviourOwner is not null)
+            .Select(removal => removal.Id.ToString()).Should()
+            .BeEmpty("a removal of only one owner's behaviour isn't implemented (RemoveBehaviour.BehaviourOwner)");
+
+    [Fact]
     public void EveryVision_ShouldStayAtLeastOne_HoweverMuchIsSubtracted()
         => Actors.SelectMany(actor => actor.Statistics).OfType<Data.CombatStat>()
             .Where(stat => stat.CombatType.Equals(StatType.Vision))

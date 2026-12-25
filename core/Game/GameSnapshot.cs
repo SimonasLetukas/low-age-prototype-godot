@@ -6,13 +6,13 @@ namespace LowAgeCore;
 /// <summary>
 /// A deterministic description of a game's state as JSON (sorted and rounded, so the same state gives the same text):
 /// turn, phase, actor in action, initiative queue, players (resources, research, defeat), entities (owner, state,
-/// position, stats, actions, behaviours, abilities, work, build progress) and reserved tiles. Used to compare peers and
-/// replays.
+/// position, stats, actions, behaviours, abilities with their toggles' modes, work, build progress) and reserved
+/// tiles. Used to compare peers and replays.
 /// </summary>
 public static class GameSnapshot
 {
     /// <summary>Bump it whenever the format changes.</summary>
-    public const int FormatVersion = 2;
+    public const int FormatVersion = 3;
 
     /// <param name="sharedOnly">
     /// Leave out what only a player's own peer knows: during the planning phase the ability action, "working on"
@@ -120,7 +120,8 @@ public static class GameSnapshot
                 {
                     Id = ability.Blueprint.Id.ToString(),
                     Cooldown = ability.Cooldown.HasCompleted() ? null : ability.Cooldown.GetText(),
-                    ability.Disabled
+                    ability.Disabled,
+                    On = ability is Toggle toggle ? toggle.IsOn : (bool?)null
                 })
                 .OrderBy(ability => ability.Id)
                 .ToList(),

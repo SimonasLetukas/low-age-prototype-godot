@@ -214,6 +214,14 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
         ? ability.Activate(new InstantRequest { IsRequeued = false, UseConsumableResources = true }).Result
         : CannotUseNow;
 
+    /// <summary>
+    /// Switches a toggle the other way (on when it is off, paying its consumable cost now), when it can be used; the
+    /// switch happens when its focus executes.
+    /// </summary>
+    public ValidationResult UseToggle(Toggle ability) => CanUse(ability)
+        ? ability.Activate(new ToggleRequest { IsRequeued = false, UseConsumableResources = true }).Result
+        : CannotUseNow;
+
     /// <summary>Cancels every activation of an active ability, when it can be used.</summary>
     public ValidationResult CancelActivations(Ability ability)
     {

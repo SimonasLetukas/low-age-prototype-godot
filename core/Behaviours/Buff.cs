@@ -12,8 +12,6 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
     public static IEnumerable<SizeModification> SizeChangesOf(Data.Buff blueprint)
         => blueprint.InitialModifications.OfType<SizeModification>();
 
-    private bool _isEnding;
-
     public Buff(Data.Buff blueprint) : base(blueprint)
     {
         Blueprint = blueprint;
@@ -38,10 +36,10 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
     /// </summary>
     public override void End(bool triggersOnDeathBehaviours)
     {
-        if (IsBeingDestroyed || _isEnding)
+        if (IsBeingDestroyed || IsEnding)
             return;
 
-        _isEnding = true; // Its final effects can destroy its owner, which ends it again
+        IsEnding = true; // Its final effects can destroy its owner, which ends it again
 
         Withdraw();
 

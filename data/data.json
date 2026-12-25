@@ -2853,7 +2853,8 @@
         "abilities": [
           "ability-shared-revelators-building-structure",
           "ability-barricade-protective-shield",
-          "ability-barricade-caltrops"
+          "ability-barricade-caltrops",
+          "ability-barricade-decompose"
         ],
         "displayName": "Barricade",
         "description": "Barricade helps to defend against ranged attacks and acts as an obstacle for melee units."

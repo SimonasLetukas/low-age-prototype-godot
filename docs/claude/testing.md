@@ -163,9 +163,9 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
   `phantom-menace.save` (Pyre moving through enemy units), `mummy-and-roach.save` (Roaches spawned next to the
   Mummy and 4 tiles away, decaying and spitting, with research played), `parasite.save` (the Parasite seizing a
   Marksman, which attacks its own Horrior, is moved away and skipped, and dies of hits shared with the Parasite),
-  `celestium-discharge.save` (a Slave building an Obelisk on Celestium, which discharges, weakening the Slave) and
+  `celestium-discharge.save` (a Slave building an Obelisk on Celestium, which discharges, weakening the Slave),
   `barricade.save` (a Slave building two Barricades turned differently, a unit by one's shield, another by its
-  spikes).
+  spikes) and `decompose.save` (a Barricade's Decompose switched on for two action phases, then off).
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets

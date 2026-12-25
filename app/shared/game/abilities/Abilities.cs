@@ -68,6 +68,7 @@ public partial class Abilities : Node2D
         Data.Passive passiveBlueprint => PassiveNode.InstantiateAsChild(ability, passiveBlueprint, this, Parent),
         Data.Research researchBlueprint => ResearchNode.InstantiateAsChild(ability, researchBlueprint, this, Parent),
         Data.Target targetBlueprint => TargetNode.InstantiateAsChild(ability, targetBlueprint, this, Parent),
+        Data.Toggle toggleBlueprint => ToggleNode.InstantiateAsChild(ability, toggleBlueprint, this, Parent),
         _ => null
     };
 

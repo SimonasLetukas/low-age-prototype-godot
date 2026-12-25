@@ -25,6 +25,12 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     public bool IsBeingDestroyed { get; private set; }
 
     /// <summary>
+    /// The behaviour is ending (running its effects of ending): like a destroyed one, it no longer counts as there for a
+    /// behaviour of its kind added meanwhile (e.g. one its final effects apply again, renewing it).
+    /// </summary>
+    public bool IsEnding { get; protected set; }
+
+    /// <summary>
     /// Effect chain that applied the behaviour (none for behaviours added on build).
     /// </summary>
     public EffectChain? History { get; set; }
@@ -183,6 +189,18 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 
     public void Remove() => End(true);
 
+    /// <summary>
+    /// Takes the behaviour off without its effects of ending (as its trigger does): what it changed is given back
+    /// (<see cref="Withdraw"/>), its final modifications and effects don't happen.
+    /// </summary>
+    public void TakeOff()
+    {
+        if (IsBeingDestroyed)
+            return;
+
+        Destroy();
+    }
+
     public void OnDurationEnded()
     {
         if (IsBeingDestroyed)
@@ -247,7 +265,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// </summary>
     public AddedOutcome OnBehaviourAdded(Behaviour added)
     {
-        if (IsBeingDestroyed)
+        if (IsBeingDestroyed || IsEnding)
             return AddedOutcome.Ignored;
 
         if (ReferenceEquals(added, this) || added.Blueprint.Id.Equals(Blueprint.Id) is false)

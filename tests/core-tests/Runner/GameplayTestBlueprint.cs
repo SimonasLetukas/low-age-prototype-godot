@@ -106,6 +106,8 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Pulse = new("test-pulse");
     public static readonly AbilityId Guard = new("test-guard");
     public static readonly AbilityId Spikes = new("test-spikes");
+    public static readonly AbilityId Rot = new("test-rot");
+    public static readonly AbilityId Fury = new("test-fury");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
@@ -153,6 +155,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Bound = new("test-bound");
     public static readonly BehaviourId Weakened = new("test-weakened");
     public static readonly BehaviourId Guarded = new("test-guarded");
+    public static readonly BehaviourId Rotting = new("test-rotting");
+    public static readonly BehaviourId Furious = new("test-furious");
     public static readonly BehaviourId Greedy = new("test-greedy");
     public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
     public static readonly BehaviourId CoreBuff = new("test-core-buff");
@@ -198,9 +202,10 @@ public static class GameplayTestBlueprint
         // Builder: builds structures with helpers, and tends one (heals it every turn, like a repair)
         TestBlueprints.Unit(Builder.ToString(), health: 6, movement: 4, initiative: 2, vision: 5, meleeAttack: 1,
             abilities: [InProduction, Construct, Tend]),
-        // Melee unit with a self-buff, an extra attack, an on-hit passive and a destroying planning ability
+        // Melee unit with a self-buff, an extra attack, an on-hit passive, a destroying planning ability and a toggle with
+        // a cost and a cooldown, whose buff ends as if its duration ran out when switched off
         TestBlueprints.Unit(Fighter.ToString(), health: 10, movement: 3, initiative: 5, vision: 6, meleeAttack: 3,
-            abilities: [InProduction, Rally, Focus, Frenzy, Venom, Smite]),
+            abilities: [InProduction, Rally, Focus, Frenzy, Venom, Smite, Fury]),
         // Ranged unit with targeted damage (flat with a bonus, health-scaled, a special damage type), spills puddles
         TestBlueprints.Unit(Archer.ToString(), health: 6, movement: 3, initiative: 4, vision: 7, rangedAttack: 2,
             rangedDistance: 4, abilities: [InProduction, Strike, Drain, Pierce, Spill]),
@@ -314,9 +319,10 @@ public static class GameplayTestBlueprint
         new(Beacon, "Beacon", "", StructureStats(20, 4), FactionId.Revelators, [ActorAttribute.Structure], [Pulse],
             size: new Vector2Int(2, 2)),
         // Rotatable 2×1, placed at once like the marker: an aura around its first tile's end and spikes around the
-        // other end, both custom areas turning with it (like the Barricade's Protective Shield and Caltrops)
+        // other end, both custom areas turning with it (like the Barricade's Protective Shield and Caltrops); switched on,
+        // it rots, hurting itself at each action phase's start until switched off (like the Barricade's Decompose)
         new(Palisade, "Palisade", "", StructureStats(20, 2), FactionId.Revelators, [ActorAttribute.Structure],
-            [MarkerBuilding, Guard, Spikes], size: new Vector2Int(2, 1))
+            [MarkerBuilding, Guard, Spikes, Rot], size: new Vector2Int(2, 1))
     ];
 
     private static IEnumerable<Data.Doodad> Doodads() =>
@@ -394,6 +400,11 @@ public static class GameplayTestBlueprint
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
         new Data.Passive(Guard, "Guard", "", periodicSearchEffect: new EffectId("test-guard-search")),
+        new Data.Toggle(Rot, TurnPhase.Planning, "Rot", "Start rotting", [new EffectId("test-rotting-apply")],
+            [new EffectId("test-rotting-remove")], deactivationDescription: "Stop rotting"),
+        new Data.Toggle(Fury, TurnPhase.Planning, "Fury", "Get furious", [new EffectId("test-furious-apply")],
+            [new EffectId("test-furious-end")], cooldown: EndsAt.EndOf.Second.ActionPhase,
+            cost: [new Payment(Material, 2)]),
         new Data.Passive(Spikes, "Spikes", "", periodicSearchEffect: new EffectId("test-spikes-search")),
         new Data.Instant(Pulse, TurnPhase.Planning, "Pulse", "",
             [new EffectId("test-pulse-far"), new EffectId("test-pulse-near")], cooldown: EndsAt.EndOf.Second.ActionPhase),
@@ -515,6 +526,12 @@ public static class GameplayTestBlueprint
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnActionPhaseStart, SearchTriggerFlag.RemovedOnExit],
             [new EffectId("test-guarded-apply")], Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-guarded-apply"), [Guarded]),
+        new Data.ApplyBehaviour(new EffectId("test-rotting-apply"), [Rotting], target: Location.Self),
+        new Data.RemoveBehaviour(new EffectId("test-rotting-remove"), [Rotting], target: Location.Self),
+        new Data.Damage(new EffectId("test-rotting-damage"), DamageType.Pure, new Data.Amount(4), target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-furious-apply"), [Furious], target: Location.Self),
+        new Data.RemoveBehaviour(new EffectId("test-furious-end"), [Furious], target: Location.Self, treatAsDeath: true),
+        new Data.ApplyBehaviour(new EffectId("test-bound-apply-self"), [Bound], target: Location.Self),
         new Data.Search(new EffectId("test-spikes-search"),
             new Custom([new Area(new Vector2Int(1, -1), new Vector2Int(2, 3))]), SearchHeight.OnlyLowGround,
             AnyoneButSelf, [SearchTriggerFlag.AppliedOnActionPhaseStart], [new EffectId("test-spikes-damage")],
@@ -689,6 +706,15 @@ public static class GameplayTestBlueprint
             canResetDuration: false, alignment: Alignment.Negative,
             triggers: [new Trigger(Event.EntityStartedActionPhase)],
             conditionalEffects: [new EffectId("test-plague-damage"), new EffectId("test-plague-spread")]),
+        // Renews itself at each action phase's start, hurting its owner each time (taken off, it neither hurts nor renews)
+        new Data.Buff(Rotting, "Rotting", "", finalEffects: [new EffectId("test-rotting-damage"),
+                new EffectId("test-rotting-apply")], endsAt: EndsAt.StartOf.Next.ActionPhase, canStack: false,
+            canResetDuration: true, alignment: Alignment.Negative),
+        // Lasts until death; ended (as if its duration ran out) it binds its owner (its final effect)
+        new Data.Buff(Furious, "Furious", "",
+            initialModifications: [new StatModification(Change.AddMax, 1, StatType.Movement)],
+            finalEffects: [new EffectId("test-bound-apply-self")], endsAt: EndsAt.Death, canStack: false,
+            alignment: Alignment.Positive, restoreChangesOnEnd: true),
         // Raised ranged armour while in an aura (removed on leaving it)
         new Data.Buff(Guarded, "Guarded", "",
             initialModifications: [new StatModification(Change.AddMax, 2, StatType.RangedArmour)],
