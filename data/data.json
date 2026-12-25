@@ -13726,6 +13726,10 @@
         {
           "event": "Event.OriginIsInterrupted",
           "validators": []
+        },
+        {
+          "event": "Event.OriginIsDestroyed",
+          "validators": []
         }
       ],
       "removeOnConditionsMet": true,

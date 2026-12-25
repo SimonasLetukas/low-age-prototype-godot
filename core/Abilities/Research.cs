@@ -136,6 +136,16 @@ public class Research : ActiveAbility<ResearchRequest, ResearchFocus>, IClassFro
         ResearchId = focus.ResearchId
     };
 
+    /// <summary>
+    /// The turns the focused research still needs with the player's current stockpile and income
+    /// (<see cref="int.MaxValue"/> when it would never finish).
+    /// </summary>
+    public int TurnsLeft(ResearchFocus focus) => Services.Resources.SimulateProductionLength(
+        GetCost(focus.ResearchId),
+        Services.Resources.GetCurrentPlayerStockpile(Owner.Player),
+        focus.NonConsumableResourcesPaidSoFar,
+        1f);
+
     public IList<Payment> GetCost(ResearchId researchId) => Selection
         .FirstOrDefault(s => s.Name.Equals(researchId))?.Cost ?? [];
 }

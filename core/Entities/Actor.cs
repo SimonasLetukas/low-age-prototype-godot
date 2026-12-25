@@ -35,6 +35,11 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// </summary>
     public event Action<Ability, Ability> AbilityReplaced = delegate { };
 
+    /// <summary>
+    /// The actor was interrupted: a change of its flags disabled at least one of its abilities that wasn't disabled.
+    /// </summary>
+    public event Action<Actor> Interrupted = delegate { };
+
     public IReadOnlyList<Ability> Abilities => _abilities;
 
     /// <summary>Abilities the actor is working on (with a queued focus).</summary>
@@ -273,22 +278,30 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     }
 
     /// <summary>
-    /// While being built, the actor grows its vitals with its creation progress and completes with it.
-    /// </summary>
-    /// <summary>
     /// The actor's flags, re-evaluated on every change: abilities disabled as <see cref="Disables"/> says (disabling
-    /// cancels their activations), attacks with <see cref="EntityModificationFlag.CannotAttack"/>, moves with
-    /// <see cref="EntityModificationFlag.MovementDisabled"/>.
+    /// cancels their activations; disabling one raises <see cref="Interrupted"/>), attacks with
+    /// <see cref="EntityModificationFlag.CannotAttack"/>, moves with <see cref="EntityModificationFlag.MovementDisabled"/>.
     /// </summary>
     protected override void OnModificationFlagsChanged()
     {
+        var interrupted = false;
         foreach (var ability in _abilities)
+        {
+            var wasDisabled = ability.Disabled;
             ability.SetDisabled(Disables(ability));
+            interrupted |= wasDisabled is false && ability.Disabled;
+        }
 
         ActionEconomy.AttacksDisabled = HasModificationFlag(EntityModificationFlag.CannotAttack);
         ActionEconomy.MovementDisabled = HasModificationFlag(EntityModificationFlag.MovementDisabled);
+
+        if (interrupted)
+            Interrupted(this);
     }
 
+    /// <summary>
+    /// While being built, the actor grows its vitals with its creation progress and completes with it.
+    /// </summary>
     protected override void OnCreationProgressChanged(Buildable<Ability>? previous, Buildable<Ability>? current)
     {
         if (previous is not null)
