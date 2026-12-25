@@ -127,13 +127,13 @@ decided: a build passes none, and it handles help, cost and progress), and its i
 leaves its tiles before its behaviours end, so one lasting until death can create another where it died (the Surfer's
 Dismount; nothing where its tile is taken, e.g. by a Parasite freed onto it). A creation that can't happen as it
 executes tells its player why (decided): an effect type says what its refusal tells (`Effect.RefusalToTell`, a
-creation's), the code executing effects tells it (`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer
-alike, no game event) and the client shows its own player's as a validation error. A replacing creation
-(`CreateEntity.Replaces`, e.g. the Horrior's Mount) puts a unit in the place of the entity it is created on: it may stand
-there as if that entity weren't (the pathfinding's ignored entities), which leaves without its on-death behaviours as the
-unit appears; everyone is told (`EntityRegistry.EntityReplaced`: the client keeps the selection on the new unit, the
-event log writes one entry); where it can't stand, nothing happens (the player is told). What it doesn't create yet: "Known
-gaps".
+creation's when it creates a unit: a doodad left out, as a flame where one burns, is no news), the code executing
+effects tells it (`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer alike, no game event) and the
+client shows its own player's as a validation error. A replacing creation (`CreateEntity.Replaces`, e.g. the Horrior's
+Mount) puts a unit in the place of the entity it is created on: it may stand there as if that entity weren't (the
+pathfinding's ignored entities), which leaves without its on-death behaviours as the unit appears; everyone is told
+(`EntityRegistry.EntityReplaced`: the client keeps the selection on the new unit, the event log writes one entry); where
+it can't stand, nothing happens (the player is told). What it doesn't create yet: "Known gaps".
 
 `ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place (the same button),
 with what is left of its cooldown (at most the new one's own: a modification neither resets nor starts one); what the

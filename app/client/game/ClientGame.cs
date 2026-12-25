@@ -21,6 +21,8 @@ public partial class ClientGame : GameNode, IGameHost
     private Camera _camera = null!;
     private Mouse _mouse = null!;
     private Interface _interface = null!;
+    /// <summary>Whether it listens to the effects' refusals (once the map exists).</summary>
+    private bool _listensToRefusals;
 
     /// <summary>The AI seats this client plays, as the game's host (none: not the host, or no AI seat).</summary>
     private AiSeatHost? _aiSeats;
@@ -341,8 +343,6 @@ public partial class ClientGame : GameNode, IGameHost
 
         Initialized = true;
     }
-
-    private bool _listensToRefusals;
 
     /// <summary>
     /// An effect of this player's couldn't happen as it was to execute (e.g. a creation whose tile was taken): the

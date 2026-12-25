@@ -1,8 +1,8 @@
 # Plan: the UEE's Horrior and Surfer abilities
 
 Status: **decided (the user, 2026-12-25); step 1 in #213 (depends on #211), step 2 in #214 (depends on #213), step 3 in
-#215 (depends on #214), step 4 in #216 (depends on #215), step 5 in its
-PR (depends on #216); step 6 next. Builds on the open PRs (below).**
+#215 (depends on #214), step 4 in #216 (depends on #215), step 5 in
+#217 (depends on #216), step 6 in its PR (depends on #217); step 7 next. Builds on the open PRs (below).**
 
 ## Goal
 
@@ -386,6 +386,21 @@ Named shortcut: replacing structures waits until structures can be created (refu
    - the content checks.
 
    Recorded here.
+   - **Found and fixed:** a refused creation told its player even for a doodad, so Pyre walking back over its own
+     flames (one a tile) would have been told "Flames couldn't be created" on every such tile. A creation now tells
+     its refusal only when it creates a unit, the thing a player waits for (`CreateEntity.RefusalToTell`; core test
+     `ARefusedCreation_ShouldTellItsPlayerWhy_OnlyWhenItCreatesAUnit`, failing on the old code). Small: `ClientGame`'s
+     refusal field moved up with its fields.
+   - **Checked and kept:** no code names the Horrior's or the Surfer's content (core, engine, runner, AI); the
+     replacement works on any target entity, size, level and player (it ignores only the replaced entity; a unit
+     replacing a larger entity appears on its primary tile, as any creation on an entity); `FullyDisabled` for units
+     and structures in either phase (C16); a unit reemerging is any buff lasting until death creating anything; the
+     blocking and the defeat for any behaviour lasting until death; auras for any periodic search acting on entering or
+     leaving, in an order every peer shares, on every way of moving (moves, drags, pushes, teleports raise the move);
+     a wait ending once, any next behaviour; the event log's and the selection's replacement for any entities; the
+     content checks (the replacing creation; the mounting buff naming its wait, checked by the Revelators'
+     waiting-behaviour check). The research gating Mount stays as the data says (reachable with research played once
+     the Armoury and the core upgrades come, "Later").
 7. **Clean-up** (always last, `/implementation-plan`): what lasts goes into the permanent docs:
    - gameplay-systems.md: `FullyDisabled` among the flags with rules, the replacement in `CreateEntity`'s paragraph
      and its known gap trimmed, the blocking, and the decided rules (a defeat setting nothing off among them);

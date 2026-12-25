@@ -72,10 +72,13 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         return true;
     }
 
-    /// <summary>What wasn't created, and why.</summary>
-    public override string? RefusalToTell(ValidationResult refusal)
-        => $"{(DoodadToCreate?.DisplayName ?? UnitToCreate?.DisplayName ?? Blueprint.EntityToCreate.ToString())} " +
-           $"couldn't be created: {refusal.Message}";
+    /// <summary>
+    /// The unit that wasn't created, and why: a player waits for a unit to appear. A doodad left out is no news (e.g.
+    /// where one that can't stack lies already, as Pyre's flames on a tile it walks back over).
+    /// </summary>
+    public override string? RefusalToTell(ValidationResult refusal) => UnitToCreate is { } unit
+        ? $"{unit.DisplayName} couldn't be created: {refusal.Message}"
+        : null;
 
     protected override ValidationResult ValidateOwnRules()
     {
