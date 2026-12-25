@@ -212,7 +212,10 @@ calculated for the source's pathfinding, a way of sharing area damage only with 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
 `Actor.Disables`), `CannotAttack` and `MovementDisabled` (the action economy), `CanAttackAnyTeam`
-(`Combat.ValidateAttack`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`, `BlocksNobody`.
+(`Combat.ValidateAttack`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`, `BlocksNobody`, and
+`FullyDisabled` (`Actor.FullyDisabled`: the first, the attack and move ones, and its actor sits out the action phase:
+skipped in the initiative order, its action ended at once when disabled after it was rolled). A disabled passive
+executes nothing, also what it requested before (`Passive.Execute`).
 `MustExecuteAttack` also makes its actor attack a unit while it has a legal attack (`LocalPlayer.LegalAttacks`: in the
 reach of its melee or ranged attack, seen, any team its rules allow), its action skipped when it has neither a legal
 attack nor a move (architecture.md, "Turn and phase flow"). A buff takes its flags and its initial modifications back

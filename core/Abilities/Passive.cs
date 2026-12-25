@@ -162,11 +162,15 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     }
 
     /// <summary>
-    /// Executes the focused effect (when it still validates); after its periodic search, updates the tracked
-    /// entities (removing the search's behaviours from those no longer found).
+    /// Executes the focused effect (when it still validates and the passive isn't disabled: an execution requested
+    /// before it was disabled does nothing when it arrives); after its periodic search, updates the tracked entities
+    /// (removing the search's behaviours from those no longer found).
     /// </summary>
     public void Execute(PassiveFocus focus)
     {
+        if (Disabled)
+            return;
+
         var effect = GetEffect(TargetsOf(focus), focus.EffectToExecute);
         var validationResult = AbilityValidator
             .With([new AbilityValidator.EffectsValidatorsPass { Effects = [effect] }])

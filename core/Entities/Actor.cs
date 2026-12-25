@@ -53,7 +53,18 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     private AbilityServices? _services;
 
     public bool CannotBeHealed => HasModificationFlag(EntityModificationFlag.CannotBeHealed);
-    public bool AbilitiesDisabled => HasModificationFlag(EntityModificationFlag.AbilitiesDisabled);
+    /// <summary>
+    /// Every ability of the actor is disabled, its passives included (<see cref="EntityModificationFlag.AbilitiesDisabled"/>,
+    /// or <see cref="FullyDisabled"/>).
+    /// </summary>
+    public bool AbilitiesDisabled => HasModificationFlag(EntityModificationFlag.AbilitiesDisabled) || FullyDisabled;
+
+    /// <summary>
+    /// The actor can't act (<see cref="EntityModificationFlag.FullyDisabled"/>): every ability disabled, no attack and no
+    /// move of its own (it can still be moved, pushed or dragged), and it sits out the action phase
+    /// (<see cref="Initiative"/>, <see cref="LocalPlayer.HasNothingToDo"/>).
+    /// </summary>
+    public bool FullyDisabled => HasModificationFlag(EntityModificationFlag.FullyDisabled);
 
     /// <summary>Its attacks may target any team (<see cref="EntityModificationFlag.CanAttackAnyTeam"/>).</summary>
     public bool CanAttackAnyTeam => HasModificationFlag(EntityModificationFlag.CanAttackAnyTeam);
@@ -280,7 +291,8 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// <summary>
     /// The actor's flags, re-evaluated on every change: abilities disabled as <see cref="Disables"/> says (disabling
     /// cancels their activations; disabling one raises <see cref="Interrupted"/>), attacks with
-    /// <see cref="EntityModificationFlag.CannotAttack"/>, moves with <see cref="EntityModificationFlag.MovementDisabled"/>.
+    /// <see cref="EntityModificationFlag.CannotAttack"/>, moves with <see cref="EntityModificationFlag.MovementDisabled"/>,
+    /// both with <see cref="FullyDisabled"/>.
     /// </summary>
     protected override void OnModificationFlagsChanged()
     {
@@ -292,8 +304,8 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             interrupted |= wasDisabled is false && ability.Disabled;
         }
 
-        ActionEconomy.AttacksDisabled = HasModificationFlag(EntityModificationFlag.CannotAttack);
-        ActionEconomy.MovementDisabled = HasModificationFlag(EntityModificationFlag.MovementDisabled);
+        ActionEconomy.AttacksDisabled = HasModificationFlag(EntityModificationFlag.CannotAttack) || FullyDisabled;
+        ActionEconomy.MovementDisabled = HasModificationFlag(EntityModificationFlag.MovementDisabled) || FullyDisabled;
 
         if (interrupted)
             Interrupted(this);

@@ -390,7 +390,9 @@ public class Game : IGameSession
             SaveDue();
     }
 
-    /// <summary>An actor that must attack and has nothing it may do has its action ended by its player's peer.</summary>
+    /// <summary>
+    /// An actor that may do nothing (fully disabled, or it must attack and can't) has its action ended by its player's peer.
+    /// </summary>
     private void OnAfterInitiativeActionStarted(Actor actor) => LocalPlayer?.EndActionWithNothingToDo();
 
     /// <summary>An added entity listens to the game.</summary>

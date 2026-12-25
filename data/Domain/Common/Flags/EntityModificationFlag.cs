@@ -46,8 +46,9 @@ namespace LowAgeData
         public static EntityModificationFlag OnlyVisibleInFogOfWar => new(EntityModificationFlags.OnlyVisibleInFogOfWar);
             
         /// <summary>
-        /// Includes <see cref="MovementDisabled"/>, <see cref="CannotAttack"/>, <see cref="AbilitiesDisabled"/>.
-        /// Action turn is always skipped.
+        /// The actor can't act: <see cref="AbilitiesDisabled"/> (passives too), <see cref="CannotAttack"/> and
+        /// <see cref="MovementDisabled"/>, and it sits out the action phase (skipped in its initiative order; disabled
+        /// during it, its action ends as soon as it starts).
         /// </summary>
         public static EntityModificationFlag FullyDisabled => new(EntityModificationFlags.FullyDisabled);
 

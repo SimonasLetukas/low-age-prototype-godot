@@ -117,6 +117,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Formation = new("test-formation");
     public static readonly AbilityId Reemerge = new("test-reemerge");
     public static readonly AbilityId Fuse = new("test-fuse");
+    public static readonly AbilityId Daze = new("test-daze");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
@@ -174,6 +175,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId InFormation = new("test-in-formation");
     public static readonly BehaviourId Reemerging = new("test-reemerging");
     public static readonly BehaviourId Fused = new("test-fused");
+    public static readonly BehaviourId Dazed = new("test-dazed");
     public static readonly BehaviourId Greedy = new("test-greedy");
     public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
     public static readonly BehaviourId CoreBuff = new("test-core-buff");
@@ -242,9 +244,9 @@ public static class GameplayTestBlueprint
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace, Quake, Shove], 2),
         // Its action ends with a blast hurting every unit next to it, its own player's too; or it scorches only the
         // enemies next to it; in the planning phase it goads a unit into attacking in its action; in its action it hushes
-        // an enemy (silences it)
+        // an enemy (silences it) or dazes one (fully disables it, like the UEE's mounting Horrior or idle machines)
         TestBlueprints.Unit(Bomber.ToString(), health: 4, movement: 2, initiative: 3, vision: 4, meleeAttack: 1,
-            abilities: [InProduction, Blast, Scorch, Goad, Hush]),
+            abilities: [InProduction, Blast, Scorch, Goad, Hush, Daze]),
         // Climbs down from any high ground, at an extra cost, and up onto adjacent high ground (arriving at the end of
         // the action phase), once its player has the research (like Camou)
         TestBlueprints.Unit(Scout.ToString(), health: 6, movement: 4, initiative: 4, vision: 5, meleeAttack: 1,
@@ -457,6 +459,7 @@ public static class GameplayTestBlueprint
         new Data.Target(Reinforce, TurnPhase.Planning, "Reinforce", "", new Circle(30),
             [new EffectId("test-reinforce-apply")], loops: true),
         new Data.Target(Hush, TurnPhase.Action, "Hush", "", new Circle(30), [new EffectId("test-hex-apply")]),
+        new Data.Target(Daze, TurnPhase.Action, "Daze", "", new Circle(30), [new EffectId("test-dazed-apply")]),
         new Data.Passive(Dread, "Dread", "", periodicSearchEffect: new EffectId("test-dread-search")),
         new Data.Target(Mend, TurnPhase.Action, "Mend", "", new Circle(3), [new EffectId("test-mend")]),
         new Data.Target(Hex, TurnPhase.Planning, "Hex", "", new Circle(5), [new EffectId("test-hex-apply")]),
@@ -593,6 +596,7 @@ public static class GameplayTestBlueprint
         // On the initiator by default: the hoplite reemerges on the rider's tile
         new Data.CreateEntity(new EffectId("test-reemerge-create"), Hoplite),
         new Data.ApplyBehaviour(new EffectId("test-fused-apply"), [Fused], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-dazed-apply"), [Dazed], target: Location.Entity, filters: Enemies),
         new Data.Destroy(new EffectId("test-fuse-destroy"), target: Location.Origin),
         // High ground's collision search: every unit on it, of every player (like the shared high ground search)
         new Data.Search(new EffectId("test-elevated-search"), new Circle(0), SearchHeight.OnlyHighGround,
@@ -811,6 +815,11 @@ public static class GameplayTestBlueprint
         // Lasts until death: then a hoplite reemerges on its tile (nothing when its death blocks on-death behaviours)
         new Data.Buff(Reemerging, "Reemerging", "", finalEffects: [new EffectId("test-reemerge-create")],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
+        // Fully disabled (no ability, attack or move of its own, the action phase sat out) until the end of the next
+        // action phase
+        new Data.Buff(Dazed, "Dazed", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
+            endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false, canResetDuration: true,
+            alignment: Alignment.Negative),
         // Lasts until death: then it blasts every unit next to it
         new Data.Buff(Fused, "Fused", "", finalEffects: [new EffectId("test-blast-search")], endsAt: EndsAt.Death,
             canStack: false, canResetDuration: false, alignment: Alignment.Neutral),

@@ -1,7 +1,7 @@
 # Plan: the UEE's Horrior and Surfer abilities
 
 Status: **decided (the user, 2026-12-25); step 1 in #213 (depends on #211), step 2 in #214 (depends on #213), step 3 in
-its PR (depends on #214); step 4 next. Builds on the open PRs (below).**
+#215 (depends on #214), step 4 in its PR (depends on #215); step 5 next. Builds on the open PRs (below).**
 
 ## Goal
 
@@ -338,6 +338,13 @@ Named shortcut: replacing structures waits until structures can be created (refu
      - a continued save.
    - Gameplay test blueprint: a stun (a buff with the flag).
    - `BotChecks`: the actor in action is never fully disabled.
+   - **Done:** as designed; `Actor.FullyDisabled` (abilities, attacks and moves, one place), the initiative order skips
+     it and `LocalPlayer.HasNothingToDo` ends its action when it was disabled after the order was rolled.
+     `BotChecks`: an actor fully disabled when the action phase started never gets an action in it (the "no actions"
+     check skips a fully disabled actor, whose action ends at once). Found and fixed: a passive's execution requested
+     before it was disabled still ran when it arrived (a dazed hoplite kept buffing its neighbour); a disabled passive
+     now executes nothing. Gameplay test blueprint: the bomber's Daze. Scenarios C16 (sitting out a phase and back, a
+     unit dazed before its turn, the planning-phase actors, a structure, a continued game).
 5. **Mount** (core, pathfinding test, data, engine, visual data, smoke save). Design 5; decisions 2, 3, 5, 7, 9.
    - The pathfinding test (rule 8). Core tests: a replacing creation is validated as if the replaced entity weren't
      there, executed as its removal without on-death behaviours and a creation on its primary tile, and refused

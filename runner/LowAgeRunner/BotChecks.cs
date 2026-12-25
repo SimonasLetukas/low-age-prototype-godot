@@ -19,7 +19,7 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// their leash), references to
 /// entities that are gone, abilities and behaviours, the high ground's bonus on exactly the units on it, defeat. With what the peer saw before and the event it just applied
 /// (<see cref="After"/>, one instance per peer's game): turns and phases only move forward, the actor whose action
-/// starts can act, players see their own entities at sync points, and nothing changes once the game is over.
+/// starts can act (one fully disabled when the phase started never does), players see their own entities at sync points, and nothing changes once the game is over.
 /// </para>
 /// <para>
 /// Not checked on purpose: a behaviour applied by an entity that is gone (its effect chain's origin) can outlive it
@@ -39,6 +39,9 @@ public sealed class BotChecks(Game game)
 
     /// <summary>The entities in the game after the event before.</summary>
     private HashSet<Guid> _inGameBefore = [];
+
+    /// <summary>The actors fully disabled when the action phase going on started (none in a planning phase).</summary>
+    private HashSet<Guid> _fullyDisabledAtPhaseStart = [];
 
     public static IEnumerable<BotFinding> Check(Game game) => Resources(game)
         .Concat(Vitals(game))
@@ -494,6 +497,10 @@ public sealed class BotChecks(Game game)
                 $"({PhaseName(last.Phase)} phase), after {applied.GetType().Name}");
         _lastTurn = now;
 
+        if (applied is ActionPhaseStartedEvent)
+            _fullyDisabledAtPhaseStart = game.Entities.All.OfType<Actor>().Where(actor => actor.FullyDisabled)
+                .Select(actor => actor.InstanceId).ToHashSet();
+
         // An action starts right after these events, unless the game is over
         if (applied is not (ActionPhaseStartedEvent or ActionEndedResponseEvent) || game.Defeat.IsGameOver
                                                                                   || turns.ActorInAction is not { } actor)
@@ -509,12 +516,17 @@ public sealed class BotChecks(Game game)
                 $"{actor.InstanceId}/action", "its action starts, but it " + (InGame(game, actor) is false
                     ? "isn't in the game"
                     : actor.Lifecycle.IsCompleted is false ? "isn't complete" : "has no health"));
+        else if (_fullyDisabledAtPhaseStart.Contains(actor.InstanceId))
+            yield return new BotFinding("Turn flow: a fully disabled actor got an action", Describe(actor),
+                $"{actor.InstanceId}/fully disabled", "it was fully disabled when the action phase started, so it sits " +
+                                                      "it out, but its action started");
         else if (game.LocalPlayer is { } local && local.Owns(actor) && game.LoadingSavedGame is false
                  && local.HasNothingToDo(actor) && turns.IsEndRequested is false)
             yield return new BotFinding("Turn flow: an action with nothing to do wasn't ended", Describe(actor),
                 $"{actor.InstanceId}/not skipped",
-                "it must attack and has neither a legal attack nor a move, but its player's peer didn't end its action");
-        else if (actor.ActionEconomy.NumberOfPossibleActions == 0)
+                "it may do nothing (fully disabled, or it must attack and has neither a legal attack nor a move), but " +
+                "its player's peer didn't end its action");
+        else if (actor.ActionEconomy.NumberOfPossibleActions == 0 && actor.FullyDisabled is false)
             yield return new BotFinding("Turn flow: the actor whose action starts has no actions", Describe(actor),
                 $"{actor.InstanceId}/no actions",
                 "its action starts, but it can't move, attack or use an ability action" +
