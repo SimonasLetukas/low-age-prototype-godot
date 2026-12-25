@@ -19,8 +19,11 @@ these rules are replaced from scratch.
 - **Tiles**: 16×8 px each, one image per look in `assets/sprites/tiles/`, arranged as data-pipeline.md "Tile images"
   describes (the user's tile pattern is the standard `Edges` layout). Drawn tiles the game doesn't use are kept out of
   it, in the concept art folder (`unused map tiles.png`).
-- **Icons**: `assets/icons/icon_ability_*.png` for abilities/behaviours; `Icon.Placeholder` in the visual data is
-  acceptable.
+- **Icons**: `assets/icons/icon_*.png`, 32×32 white silhouettes, details cut out as see-through (the game tints a
+  behaviour's by its alignment); a resource's icon is its sprite as a silhouette (`icon_resource_*`), two of them for
+  an income of two, an exchange its input, an arrow and its output. `Icon.Placeholder` (a question mark in a dashed
+  frame, so it differs from a deliberate Build icon) stands in for content not drawn yet, but not for anything the
+  Revelators show (`RealVisualsTests`); the UEE's wait for their milestone.
 - **UI colours**: behaviour alignment uses red (negative) / green (positive) modulation (TODO: take from palette).
 
 ## From an image to what the game draws

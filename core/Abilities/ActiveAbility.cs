@@ -136,6 +136,12 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     protected bool IsPaidByEveryPeer(TFocus focus) => Lifecycle.IsPaidByEveryPeer(focus);
 
     /// <summary>
+    /// Whether the queued focus has executed: it stays queued, spent, until its phase's clean-up (its owner still
+    /// working on it), even when its own effects destroyed its target.
+    /// </summary>
+    public bool HasExecuted(TFocus focus) => Lifecycle.HasExecuted(focus);
+
+    /// <summary>
     /// Listens to phase and action ends and destroyed entities, sends its execution requests through the game, then
     /// its cooldown counts down.
     /// </summary>

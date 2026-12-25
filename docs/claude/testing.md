@@ -101,7 +101,9 @@ ability) is played in its unresearched form first; the report's header says "res
 `LOWAGE_BOT_SEEDS="<seed>:<weights seed>,…"` replays just those games and writes their saves (`game-<seed>.save`,
 loadable in the game); `LOWAGE_BOT_FIXED=1` plays the same games every run, to compare a change's signals on equal
 games. Without them: `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter
-"FullyQualifiedName!~BotGames"`.
+"FullyQualifiedName!~BotGames"`. The Revelators' starting entities include structures so the bots play them from the
+first turn (the Outpost, the Shack; changes for testing that stay); the Obelisk (it needs Celestium next to it) and the
+Barricade (its spikes hurt the units placed next to it at setup) stay builds.
 - **What is checked**, on every peer after every event: rule invariants (`BotChecks`), the bots' commands against
   their contracts (`CommandContracts`: an accepted command takes effect on every peer, a refusal says why), liveness
   (`Liveness`), every relayed event surviving a serialization round trip; per game: consistent peers, progress,
@@ -162,13 +164,9 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
   `human-vs-ai-uee-game-end.save`, `wondrous-goo.save`, `wall-of-flames.save` (Pyre dragging its cargo) and
   `phantom-menace.save` (Pyre moving through enemy units), `mummy-and-roach.save` (Roaches spawned next to the
   Mummy and 4 tiles away, decaying and spitting, with research played), `parasite.save` (the Parasite seizing a
-  Marksman, which attacks its own Horrior, is moved away and skipped, and dies of hits shared with the Parasite),
-  `celestium-discharge.save` (a Slave building an Obelisk on Celestium, which discharges, weakening the Slave),
-  `barricade.save` (a Slave building two Barricades turned differently, a unit by one's shield, another by its
-  spikes), `decompose.save` (a Barricade's Decompose switched on for two action phases, then off),
-  `high-ground.save` (a Quickdraw climbing its Citadel, given the High Ground Buff; the Outpost a starting entity) and
-  `weapon-exchange.save` (the Shack exchanging 3 Melee Weapons for a Ranged Weapon, which arrives when the action phase
-  ends).
+  Marksman, which attacks its own Horrior, is moved away and skipped, and dies of hits shared with the Parasite) and
+  one for each Revelators structure's ability: `celestium-discharge.save`, `barricade.save` (two Barricades turned
+  differently), `decompose.save`, `high-ground.save` (a Quickdraw on its Citadel) and `weapon-exchange.save`.
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets

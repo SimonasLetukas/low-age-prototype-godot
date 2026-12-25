@@ -135,8 +135,9 @@ is cancelled and refunded (research completes when the planning phase ends, afte
 content doesn't meet it). A passive taken off takes back what its periodic search applied; a new one is born with its
 owner. A high ground's collision searches (`HighGround.OnCollisionSearchEffects`, by default the shared search giving
 the High Ground Buff; searches only, a content check refusing other effects: a search says who is on the high ground
-and when what it applies comes and goes) run for the units on it, however they got there or left, of every player, a larger unit by its own level
-(decided): looked at once every applied event is over (`HighGroundCollisions`), never in a dry run; leaving takes back
+and when what it applies comes and goes) run for the units on it, however they got there or left, of every player, a
+larger unit by its own level (decided): looked at once every applied event is over (`HighGroundCollisions`), never in a
+dry run; leaving takes back
 what that high ground's chain applied, and the other high grounds a unit still stands on apply theirs again, so two
 give one non-stacking buff (scenarios F30). A periodic search acting on entering or leaving (an aura) judges every
 entity a move carried along (`Unit.Dragging`: a body's other member, a hitched unit) as well as the mover, as doodads
@@ -278,9 +279,9 @@ efficiencies, progress steps).
   non-consumable (e.g. population) resources; payment can be spread over turns. The core `Game` starts each phase's
   income and executes the income effects. Access via `Context.Resources`. An `Income` with `Payouts` ends once the
   ledger has paid it that many times (`IResourceService.IncomePaidOut`; a planning phase it waits for storage doesn't
-  count): the Shack's weapon exchanges give their output once, their shared buff (`PlanningAbilitiesDisabled`) ending on
-  `EntityBehaviourEnded` when its validators find none of the exchanges' incomes left (one validator per income, all
-  must pass); the buff names every exchange's income, data that must agree (scenarios D10).
+  count), e.g. the Shack's exchanges' outputs, given once (scenarios D10). A behaviour waiting for others to be gone
+  (`EntityBehaviourEnded` and `DoesNotExist` conditions, one validator each, all must pass) names every behaviour
+  applied with it, which a content check makes sure of.
 - Research (core, `core/Researches`): `ResearchState` — per-player research acquired + research definitions, and
   `ResearchGained` when a player gains research (while an event applies, on every peer); access via
   `Context.Research`. Whether research is played is a session option (`IGameOptions.ResearchEnabled`, the starting
@@ -410,6 +411,28 @@ Decided (by the user):
 - A player who loses loses all their entities, destroyed in the same order on every peer (by instance id).
 - Once the game is over, its turns stop where the loss came: no action or phase starts after it (the peers ignore
   the server's turn events, e.g. the end of the action a key unit died in).
+- Celestium Discharge (the Obelisk): its heals are `Heal` effects, so a unit that can't be healed (crippled) isn't;
+  every unit around is healed, of any player ("all nearby units"), the adjacent ones more and weakened.
+- The Barricade's sides are the user's drawing (its two custom areas: each end's column and the one beyond it, three
+  rows, none in both), turning with it.
+- Toggles (Decompose): a switch executes when the planning phase ends, as every planning ability does (so the opponent
+  learns of it then), as its owner's planned action; silenced, a switched-on toggle stays on (what it applied stays),
+  a pending switch is cancelled and refunded.
+- Flags stay on buffs: a buff changes its actor's state and stats; flags on other behaviours would blur which
+  behaviour does which job (taken further, one behaviour holding everything). So the Shack's exchange disables the
+  Shack through a buff that ends with the exchange's income, waiting for it (`EntityBehaviourEnded` and the income's
+  absence) rather than the income removing it, which would miss an income removed another way.
+- The weapon exchange (the Shack): the input is taken when it is queued and refunded only if cancelled in that planning
+  phase; the output comes at the next planning phase's start with the incomes, or waits for storage by the producers'
+  rule (the most valuable kind first, then the smallest provider); the Shack destroyed while it waits, nothing arrives;
+  silenced, it still arrives (silencing stops abilities, not what they started).
+- The high ground's bonus comes from each high ground's collision searches, not from the attack and vision rules (a
+  rule there would hard-code the default and ignore a high ground's own searches, as the Watchtower's).
+- Open: the UEE's high grounds' own effects (Watchtower, Bastion) and any toggles of theirs come with the UEE's
+  content; the Revelators' empty descriptions (the faction, the Citadel, Leader, Pyre, Big Bad Bull, Mummy, Roach,
+  Parasite) are the user's to write; the Trello card "Research should consume caster's action" (no description): the
+  Workshop's research already takes its action (`AbilityValidator.ActorHasEnoughAction`), so what is wrong is the
+  user's to say.
 - Open: validation knows every entity, so a creation (or a move, a placement) aimed at a tile with a unit its player
   doesn't see is refused, which tells them something is there. Kept so unless the user wants a rule for what
   validation may reveal.
