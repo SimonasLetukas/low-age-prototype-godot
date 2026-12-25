@@ -241,7 +241,9 @@ efficiencies, progress steps).
   (always passes).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
-  `OriginIsDestroyed`, `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`,
+  `OriginIsDestroyed`, `OriginIsInterrupted` (an ability of the chain's origin disabled by a change of its flags:
+  silenced, stunned, its phase's abilities disabled; `Actor.Interrupted`; not damage, and not its destruction, which is
+  `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`,
   `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
   or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
   tile, so a `Point` effect lands there), `EntityBehaviourEnded` (any behaviour of the entity ended or was taken off,
