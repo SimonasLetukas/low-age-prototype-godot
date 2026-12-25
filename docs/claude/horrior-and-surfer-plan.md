@@ -1,6 +1,6 @@
 # Plan: the UEE's Horrior and Surfer abilities
 
-Status: **proposed (2026-12-25), to agree with the user (the open questions). Builds on the open PRs (below).**
+Status: **decided (the user, 2026-12-25); step 1 next. Builds on the open PRs (below).**
 
 ## Goal
 
@@ -8,8 +8,9 @@ Every ability of the UEE's Horrior and Surfer does what its description says (to
 content for UEE"), on every peer, in saves and replays, played by the bots, covered by runner scenarios:
 
 1. **Expert Formation** (Horrior, passive): +2 ranged armour while at least one other Horrior is adjacent.
-2. **Mount** (Horrior, planning-phase instant, research Hoverboard Reignition): three turns mounting, unable to act,
-   then at the start of the fourth planning phase it turns into a Surfer.
+2. **Mount** (Horrior, planning-phase instant, research Hoverboard Reignition): four turns mounting, unable to act
+   and its passives disabled, then at the start of the fifth planning phase it turns into a Surfer (the data's
+   duration; its description changes to match, decision 2).
 3. **Dismount** (Surfer, passive): upon death, it reemerges as a Horrior.
 
 Built generic (rule 6): an aura for a unit's own kind; a unit taking the place of the entity it is created on; a
@@ -78,8 +79,9 @@ is its owner's planned action, so the Horrior sits out that turn's action phase.
   completes at the fifth turn's start, four turns of mounting. The description's three turns, "the start of the fourth
   planning phase" counting the one it is used in, is `StartOf.Third.Planning` (`EndsAt`'s summary).
 - **"Unable to act" isn't in the data:** a wait carries no flags (flags stay on buffs, decided: gameplay-systems.md).
-  The data's `FullyDisabled` is the flag for it ("Includes MovementDisabled, CannotAttack, AbilitiesDisabled. Action turn
-  is always skipped."; the UEE's machines' buffs set it too), but **no rule reads it**: an actor with it acts as usual.
+  The data's `FullyDisabled` is the flag for it ("Includes MovementDisabled, CannotAttack, AbilitiesDisabled. Action
+  turn is always skipped."; the UEE's machines' buffs set it too), but **no rule reads it**: an actor with it acts as
+  usual.
 - **The Surfer is never created:** a unit is created only where a unit of its size could stand (`CreateEntity`,
   `GameMap.CanStandOn`), and the Horrior stands there. The final effect then destroys the Horrior, so **a mount makes
   the Horrior vanish.** This is gameplay-systems.md's known gap "a unit on its creator's tiles replacing it". The
@@ -122,7 +124,13 @@ first), so the Horrior can be created where the Surfer died (step 2's scenarios 
   (fresh, with full health; created during an action phase, it acts from the next one); it can mount again. It
   reemerges after any death that runs on-death behaviours: an attack, a damage effect, a collision, a fall, a hit
   shared through a body. Where its tile is taken (a Parasite holding the Surfer, freed onto its tile), nothing
-  reemerges, as with any creation where the unit can't stand (decided).
+  reemerges, as with any creation where the unit can't stand (decided), and its player is told why.
+- **A creation that can't happen tells its player why** (decision 5): when a creation no longer validates as it
+  executes (no Horrior reemerging, no Surfer replacing a Horrior, a hatch whose tile was taken by then too), its
+  player sees its validation message as a validation error (`ClientState.RaiseValidationError`), naming what wasn't
+  created. Each effect type says whether its refusal at execution is told (a creation's is), and the code executing
+  effects (a behaviour's, an ability's) raises a core notification for the effect's player when one is refused. It is
+  the same on every peer, so it needs no game event; validating for a preview or an activation tells nothing.
 - **Blocking on-death behaviours blocks buffs lasting until death too:** a destruction without on-death behaviours
   (`Destroy.BlocksBehaviours`, the defeat, the replacement of design 4) no longer ends such a buff as completed with
   its final effects. The Gorger's detonation stops blocking behaviours (data), so it still explodes as described, on
@@ -155,7 +163,9 @@ first), so the Horrior can be created where the Surfer died (step 2's scenarios 
   fitting test class (not `PathfindingPipelineTests`) proves that a unit of another size and team can stand where an
   entity stands, ignoring that entity, but not where a third entity stands.
 - **Mount's data:**
-  - the wait becomes `StartOf.Third.Planning` (the description's three turns);
+  - the wait stays `StartOf.Fourth.Planning` (four turns, decision 2), and the descriptions say so (wording in the
+    step's PR): Mount's, e.g. "Spend 4 turns mounting, unable to act and with passive abilities disabled, then turn
+    into Surfer at the start of the fifth planning phase.", and the mounting buff's (decisions 2 and 3);
   - a mounting buff with `FullyDisabled` is applied with the wait and ends when the wait ends (`EntityBehaviourEnded`,
     with the wait `DoesNotExist`), so a shortened wait (the Engineer's Repair, later) shortens it too;
   - the instant buff's creation replaces the Horrior, and the separate destroy goes;
@@ -164,12 +174,13 @@ first), so the Horrior can be created where the Surfer died (step 2's scenarios 
 - **How a mount goes:**
   - turn 1: Mount is queued in the planning phase (the Horrior's planned action) and executes when that phase ends.
     The Horrior sits out the action phase: its own flags don't give the action back (#209);
-  - turns 2 and 3: fully disabled, it sits them out;
-  - turn 4: when the planning phase starts, the wait completes and the Surfer replaces the Horrior on its tile, acting
+  - turns 2 to 4: fully disabled, it sits them out;
+  - turn 5: when the planning phase starts, the wait completes and the Surfer replaces the Horrior on its tile, acting
     that turn.
 
   Killed meanwhile, no Surfer comes. Pushed or dragged meanwhile, the Surfer appears where the Horrior ends up. Where
-  the Surfer can't stand (a Parasite holding the tile), nothing happens: the Horrior stays, free again.
+  the Surfer can't stand (a Parasite holding the tile), nothing happens: the Horrior stays, free again, and its
+  player is told why (design 2).
 - **Engine:** if the Horrior was selected, the Surfer is selected instead (the core announces the replacement, an
   `EntityRegistry` event). The event log (#202) says the Horrior became a Surfer, rather than that it was destroyed.
 
@@ -196,7 +207,11 @@ Named shortcut: replacing structures waits until structures can be created (refu
 - **Flags on the wait:** flags stay on buffs (decided: gameplay-systems.md).
 - **A mounting buff lasting until death, or as long as the wait:** a shortened wait, or one ending another way, would
   leave it on. Ending with the wait keeps the two from disagreeing.
-- **The mount as a planned action held for three turns** (as a long research holds its structure): the data's wait is
+- **Three turns, as the old description said** (the wait shortened): the data's four turns stay, the description
+  changes (decision 2).
+- **Keeping a mounting Horrior's passives** (separate flags, and a skip for an actor whose flags leave it nothing to
+  do): `FullyDisabled` is the data's flag for it (decision 3).
+- **The mount as a planned action held for its turns** (as a long research holds its structure): the data's wait is
   the timer the Engineer's Repair shortens, and only its player's peer requeues a held focus.
 - **A skip for any actor with nothing to do:** decided as `MustExecuteAttack`'s alone. A fully disabled actor's skip
   needs no judgement, since its flags forbid everything.
@@ -207,30 +222,33 @@ Named shortcut: replacing structures waits until structures can be created (refu
 - **Creations refused for a defeated player** (instead of nothing set off): narrower, so a defeated player's other
   on-death effects (the Gorger's explosion) would still outlive the defeat.
 
-## Open questions (a recommendation each)
+## Decisions (the user, 2026-12-25)
 
-1. **Expert Formation:** the owner excluded, the bonus also from each planning phase's start, and "Ranged Armour"
-   (recommended: the first two are fixes). Adjacency at any level, as the data's search height says?
-2. **Mount's duration:** three turns as the description says (the wait becomes `StartOf.Third.Planning`,
-   recommended), or four as the data says (and the description changes)?
-3. **"Unable to act":** `FullyDisabled` (recommended: the flag the data has for it, which the machines need too). Its
-   passives are off too, so a mounting Horrior gives no formation bonus but still gets it. Or the separate flags,
-   keeping its passives, plus a skip for an actor whose flags leave it nothing to do?
-4. **What the new unit keeps:** nothing (recommended, as the data creates a new unit): a mounting Horrior's damage and
-   statuses go, and a Surfer's death brings back a full-health Horrior, so mounting and losing the Surfer heals the
-   Horrior in full. Carrying health over is new content (the data has no way to say it).
-5. **Where the new unit can't stand** (a Parasite holding the tile): nothing happens (recommended, as any creation where
-   the unit can't stand). The Horrior stays, free again, and no Horrior reemerges for that Surfer.
-6. **A defeat sets nothing off** (recommended): with the blocking fix, and the Gorger's detonation no longer blocking.
-   Or are creations refused for a defeated player instead?
-7. **Mount isn't interruptible**, as the data says (no trigger): only the Horrior's death stops it?
-8. **Starting entities for testing:** a second Horrior (step 1) and a Surfer (step 2) join the UEE's, so the bot
-   games play them from the first turn.
-9. **Icons** from the concept art's icon sheets, shown before committing. The Surfer is selected when its Horrior was.
+1. **Expert Formation** (agreed as proposed): the owner excluded, the bonus also from each planning phase's start, and
+   "Ranged Armour". Adjacent at any level (the highest tile at each position), corners included.
+2. **Mount lasts four turns**, as the data says (the user); the descriptions change to match: it turns into a Surfer at
+   the start of the fifth planning phase.
+3. **"Unable to act" is `FullyDisabled`** (agreed): its passives are off too, so a mounting Horrior gives no formation
+   bonus but still gets it. The descriptions say so (the user).
+4. **The new unit keeps nothing** (agreed): a mounting Horrior's damage and statuses go, and a Surfer's death brings
+   back a full-health Horrior.
+5. **Where the new unit can't stand, nothing happens, and its player sees why** (the user): a validation error message
+   (design 2). The Horrior stays, free again, and no Horrior reemerges for that Surfer.
+6. **A defeat sets nothing off** (agreed): its entities are destroyed without their on-death behaviours, with the
+   blocking fix and the Gorger's detonation no longer blocking.
+7. **Mount can't be interrupted** (agreed): only the Horrior's death stops it.
+8. **Starting entities for testing** (agreed): a second Horrior (step 1) and a Surfer (step 2) join the UEE's.
+9. **Icons** (the user): from the concept art's icon sheets and from the game's own icon files (`assets/icons/`),
+   shown before committing. The Surfer is selected when its Horrior was (agreed).
+
+## Open questions
+
+1. **Names and descriptions:** proposed in each step's PR (the replacement's field, e.g. `Replaces`; Mount's and the
+   mounting buff's descriptions; the refusal message), the user's to change.
 
 ## Steps (one PR each)
 
-1. **Expert Formation** (data, visual data, smoke save). Design 1; questions 1, 8, 9.
+1. **Expert Formation** (data, visual data, smoke save). Design 1; decisions 1, 8, 9.
    - Scenarios (I from I22):
      - two Horriors side by side get +2 ranged armour each, and a lone one gets nothing;
      - three in a row: the middle one gets +2, once;
@@ -242,25 +260,27 @@ Named shortcut: replacing structures waits until structures can be created (refu
      - a continued save.
    - Gameplay test blueprint: a formation (a passive buffing the adjacent units of its own kind, its player's and
      allies', never itself).
-   - A second Horrior among the UEE's starting entities (question 8). The visual check (`RealVisualsTests`, as the
+   - A second Horrior among the UEE's starting entities (decision 8). The visual check (`RealVisualsTests`, as the
      Revelators') covers the Horrior and the Surfer, following their abilities, so each ability's icons come with it.
    - Smoke save `expert-formation.save`; looked at in the game (the buff in the panel, the armour).
 2. **Dismount; blocking on-death behaviours; a defeat setting nothing off** (core, data, visual data, smoke save).
-   Design 2; questions 4, 5, 6, 8, 9.
+   Design 2; decisions 4, 5, 6, 8, 9.
    - Core tests: a buff lasting until death runs no final effects when its owner's destruction blocks on-death
      behaviours (fails on the old code), and runs them otherwise.
    - Scenarios (H from H32, J from J4):
      - a Surfer killed by an attack, a damage effect or a fall reemerges as a Horrior on its tile and level, of its
        player, with full health, acting from the next action phase when created in one;
-     - seized by a leech: nothing reemerges; destroyed with on-death behaviours blocked: none;
+     - seized by a leech: nothing reemerges, and its player (only) is told why; destroyed with on-death behaviours
+       blocked: none;
+     - a hatch whose tile was taken by then tells its player why too;
      - the Gorger explodes once, on its melee attack, through its detonation and when killed (passing before and after
        the fix);
      - J4: a defeated player's Surfer doesn't reemerge, and none of their entities is left;
      - a continued save.
    - Gameplay test blueprint: a unit reemerging as another when it dies.
-   - A Surfer among the UEE's starting entities (question 8); Dismount's icons; smoke save `dismount.save`; looked at
-     in the game (the Horrior appearing where the Surfer died).
-3. **Fully disabled actors** (core, runner). Design 3; question 3.
+   - A Surfer among the UEE's starting entities (decision 8); Dismount's icons; smoke save `dismount.save`; looked at
+     in the game (the Horrior appearing where the Surfer died, the message when it can't).
+3. **Fully disabled actors** (core, runner). Design 3; decision 3.
    - Scenarios (C from C16):
      - a fully disabled unit neither moves, attacks nor uses abilities (its aura gone) and sits out the action phase
        while the others act;
@@ -272,26 +292,26 @@ Named shortcut: replacing structures waits until structures can be created (refu
      - a continued save.
    - Gameplay test blueprint: a stun (a buff with the flag).
    - `BotChecks`: the actor in action is never fully disabled.
-4. **Mount** (core, pathfinding test, data, engine, visual data, smoke save). Design 4; questions 2, 3, 5, 7, 9.
+4. **Mount** (core, pathfinding test, data, engine, visual data, smoke save). Design 4; decisions 2, 3, 5, 7, 9.
    - The pathfinding test (rule 8). Core tests: a replacing creation is validated as if the replaced entity weren't
      there, executed as its removal without on-death behaviours and a creation on its primary tile, and refused
      (nothing removed) where the new unit can't stand; the content check.
    - Scenarios (H):
-     - queued in a planning phase, the Horrior sits out three action phases unable to act; at the fourth planning
+     - queued in a planning phase, the Horrior sits out four action phases unable to act; at the fifth planning
        phase's start a Surfer stands on its tile and acts that turn, on every peer;
      - killed while mounting: no Surfer;
      - pushed or dragged: the Surfer appears where the Horrior ends up;
      - on high ground: the Surfer appears up there, with the bonus;
-     - a leech holding its tile: nothing happens, and the Horrior is free again;
+     - a leech holding its tile: nothing happens, the Horrior is free again, and its player is told why;
      - silenced or seized while mounting: it goes on;
      - the replaced unit's on-death behaviours don't run;
      - a larger unit replaces a smaller one where it fits (blueprint);
      - a save continued mid-mount.
    - Gameplay test blueprint: a unit turning into another after a wait, fully disabled meanwhile.
    - Bots: Mount is an instant (`RandomBot.Use`), so it shows as accepted in the report; no new contract (its outcome
-     comes three turns later: the scenarios cover it).
-   - Mount's icons; smoke save `mount.save`; looked at in the game (the mounting, the disabled buttons, the Surfer
-     appearing and selected).
+     comes four turns later: the scenarios cover it).
+   - Mount's icons; smoke save `mount.save`; looked at in the game (the mounting, the disabled buttons, the
+     descriptions, the Surfer appearing and selected, the message when it can't).
 5. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
    against rule 6. Above all:
    - the replacement for any unit size, level, player and target entity;
@@ -317,7 +337,8 @@ draws) and lists in its PR the manual verification steps and the scenarios cover
 
 - **Expert Formation's search finds its owner** (every Horrior has the bonus, even alone): fixed in step 1.
 - **Expert Formation's bonus is missing at each action phase's start:** fixed in step 1.
-- **Mount's wait is a turn longer than its description:** step 4 (question 2).
+- **Mount's wait is a turn longer than its description:** the description changes to the data's four turns (decision
+  2), in step 4.
 - **A mount makes the Horrior vanish** (the Surfer can't be created where the Horrior stands, which is then
   destroyed): step 4.
 - **Blocking on-death behaviours doesn't block a buff lasting until death** (the Gorger explodes only through this
