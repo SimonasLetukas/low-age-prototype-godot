@@ -16,7 +16,7 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     public event Action<TFocus> FocusRemoved = delegate { };
 
     public IList<TFocus> FocusQueue { get; } = new List<TFocus>();
-    public bool IsActivated => FocusQueue.Any();
+    public override bool IsActivated => FocusQueue.Any();
 
     public override bool HoldsSharedFoci => FocusQueue.Any(IsPaidByEveryPeer);
 

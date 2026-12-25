@@ -12,6 +12,7 @@ public partial class Interface : CanvasLayer
     public event Action NextTurnClicked = delegate { };
     public event Action<ActorNode?> InitiativePanelActorHovered = delegate { };
     public event Action<ActorNode?> InitiativePanelActorSelected = delegate { };
+    public event Action<ActorNode> InitiativePanelActorDoubleClicked = delegate { };
     public event Action<IAbilityNode> AbilitySelected = delegate { };
     public event Action AbilityDeselected = delegate { };
     public event Action<EntityNode> CandidatePlacementCancelled = delegate { };
@@ -56,6 +57,7 @@ public partial class Interface : CanvasLayer
         _turnPanel.NextTurnClicked += OnTurnPanelNextTurnClicked;
         _initiativePanel.ActorHovered += OnInitiativePanelActorHovered;
         _initiativePanel.ActorSelected += OnInitiativePanelActorSelected;
+        _initiativePanel.ActorDoubleClicked += OnInitiativePanelActorDoubleClicked;
     }
     
     public override void _ExitTree()
@@ -71,6 +73,7 @@ public partial class Interface : CanvasLayer
         _turnPanel.NextTurnClicked -= OnTurnPanelNextTurnClicked;
         _initiativePanel.ActorHovered -= OnInitiativePanelActorHovered;
         _initiativePanel.ActorSelected -= OnInitiativePanelActorSelected;
+        _initiativePanel.ActorDoubleClicked -= OnInitiativePanelActorDoubleClicked;
         
         base._ExitTree();
     }
@@ -164,4 +167,6 @@ public partial class Interface : CanvasLayer
     private void OnInitiativePanelActorHovered(ActorNode? actor) => InitiativePanelActorHovered(actor);
     
     private void OnInitiativePanelActorSelected(ActorNode? actor) => InitiativePanelActorSelected(actor);
+
+    private void OnInitiativePanelActorDoubleClicked(ActorNode actor) => InitiativePanelActorDoubleClicked(actor);
 }

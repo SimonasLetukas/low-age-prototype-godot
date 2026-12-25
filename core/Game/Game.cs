@@ -130,10 +130,20 @@ public class Game : IGameSession
     public AbilityExecution AbilityExecution { get; }
     public Defeat Defeat { get; }
 
+    /// <summary>Where each research of a player stands.</summary>
+    public ResearchProgress ResearchProgress { get; }
+
+    /// <summary>
+    /// The happenings this peer's player saw, once <see cref="StartEventLog"/> started it (a game without a perspective
+    /// has none).
+    /// </summary>
+    public EventLog? EventLog { get; private set; }
+
     /// <summary>This peer's player's statistics, published per turn.</summary>
     public Metrics Metrics { get; }
 
     private readonly GameOptionsInUse _options;
+    private readonly GameWorld _world;
     private EffectContext? _effects;
     private AbilityServices? _abilityServices;
     private Func<IList<Actor>>? _getActorsSortedByInitiative;
@@ -167,7 +177,7 @@ public class Game : IGameSession
             Map = () => Map ?? throw new InvalidOperationException("The game has no map yet."),
             Request = SendRequest
         };
-        var world = new GameWorld
+        var world = _world = new GameWorld
         {
             Content = content,
             Players = players,
@@ -202,6 +212,7 @@ public class Game : IGameSession
         AbilityExecution = new AbilityExecution(world);
         Defeat = new Defeat(world);
         Areas = new Areas(world);
+        ResearchProgress = new ResearchProgress(world);
         Metrics = new Metrics(world); // last: it only observes, after the rules
         LocalPlayer = perspective is null ? null : new LocalPlayer(perspective, world, Placement,
             Movement, Combat, Defeat, Vision);
@@ -248,13 +259,32 @@ public class Game : IGameSession
     /// <returns>False when the event is not applied by a game (e.g. requests only the server handles).</returns>
     public bool Apply(IGameEvent gameEvent, IGameHost host)
     {
-        var applied = ApplyToRules(gameEvent, host);
-        if (applied)
+        EventLog?.BeginEvent(gameEvent);
+        try
         {
-            HighGroundCollisions.Update();
-            Defeat.CheckEntitiesLeft();
+            var applied = ApplyToRules(gameEvent, host);
+            if (applied)
+            {
+                HighGroundCollisions.Update();
+                Defeat.CheckEntitiesLeft();
+            }
+            return applied;
         }
-        return applied;
+        finally
+        {
+            EventLog?.EndEvent();
+        }
+    }
+
+    /// <summary>
+    /// Starts logging what this peer's player sees happen (<see cref="EventLog"/>), before the game's first event; a
+    /// game without a perspective logs nothing.
+    /// </summary>
+    public EventLog? StartEventLog()
+    {
+        if (EventLog is null && Perspective is not null)
+            EventLog = new EventLog(_world, Perspective, Vision, AbilityExecution);
+        return EventLog;
     }
 
     private bool ApplyToRules(IGameEvent gameEvent, IGameHost host)

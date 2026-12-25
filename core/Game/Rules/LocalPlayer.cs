@@ -55,6 +55,31 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
                || ability.Owner.Equals(turns.ActorInAction);
     }
 
+    /// <summary>
+    /// In the planning phase, the player's actors that could start something now and work on nothing yet: completed,
+    /// with no ability activated nor worked on, and with a planning ability that is ready
+    /// (<see cref="Ability.IsReady"/>) and, when it takes the actor's action, an ability action left. Passives are not
+    /// started by the player. Ordered as the game's entities are; none in the action phase or once the game is over.
+    /// </summary>
+    public IList<Actor> ActorsWithPlanningAbilities()
+    {
+        if (defeat.IsGameOver || turns.CurrentPhase.Equals(TurnPhase.Planning) is false)
+            return [];
+
+        return world.Entities.All
+            .OfType<Actor>()
+            .Where(actor => actor.Player.Equals(Player)
+                            && actor.Lifecycle.IsCompleted
+                            && actor.WorkingOn.Count == 0
+                            && actor.Abilities.Any(ability => ability.IsActivated) is false
+                            && actor.Abilities.Any(ability => ability is not Passive
+                                                              && ability.Blueprint.TurnPhase.Equals(TurnPhase.Planning)
+                                                              && ability.IsReady
+                                                              && (ability.CasterConsumesAction is false
+                                                                  || actor.ActionEconomy.CanUseAbilityAction)))
+            .ToList();
+    }
+
     /// <inheritdoc cref="Placement.PlaceCandidate"/>
     public bool PlaceCandidate(Entity entity) => placement.PlaceCandidate(entity);
 

@@ -29,6 +29,15 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     /// </summary>
     public bool IsPlannedAction => CasterConsumesAction && Blueprint.TurnPhase.Equals(TurnPhase.Planning);
 
+    /// <summary>Whether the ability has a focus queued (an ability without focuses: never).</summary>
+    public virtual bool IsActivated => false;
+
+    /// <summary>
+    /// Whether nothing of the ability itself keeps it from being used: it is not disabled, its cooldown is over and
+    /// its owner's player has the research it needs.
+    /// </summary>
+    public bool IsReady => Disabled is false && Cooldown.HasCompleted() && MissingResearch().Count == 0;
+
     /// <summary>
     /// The core ability for a blueprint (types whose rules are not core yet get the base ability).
     /// </summary>
