@@ -68,7 +68,7 @@ map, vision and high ground (`MovementAndVisionScenarios`), G combat and damage 
 (`AbilityScenarios`), I behaviours (`BehaviourScenarios`), J game end (`GameEndScenarios`), K AI seats
 (`AiSeatScenarios`: AI seats one human peer hosts, `ScenarioBuilder.WithAiSeatsHostedBy`, ticked by
 `Session.RunWithAiSeats` and compared with the peers at every sync point; `ScenarioBuilder.Continuing` continues a
-save). A (session, tooling) and B (saves) have no classes: the session itself, `SaveTests` and the bot games' save
+save), L the event log (`EventLogScenarios`: each peer's `Game.StartEventLog` before `Session.Start`). A (session, tooling) and B (saves) have no classes: the session itself, `SaveTests` and the bot games' save
 replays cover them. A new manual verification step of a feature becomes a test in its section, with the next free
 number or the ID of the step it extends (CLAUDE.md, definition of done, step 6).
 

@@ -306,6 +306,20 @@ public partial class InfoDisplay : MarginContainer
     
     public void SetDescription(string text) => _valueDescription = text;
 
+    /// <summary>
+    /// Shows the ability text (or description) whole up to the height given, scrolling beyond it.
+    /// </summary>
+    /// <returns>The height it takes.</returns>
+    public int FitAbilityText(int maxHeight)
+    {
+        var contentHeight = _abilityText.GetContentHeight();
+        var scrolls = contentHeight > maxHeight;
+        _abilityText.FitContent = scrolls is false;
+        _abilityText.ScrollActive = scrolls;
+        _abilityText.CustomMinimumSize = new Vector2(_abilityText.CustomMinimumSize.X, scrolls ? maxHeight : 0);
+        return Math.Min(contentHeight, maxHeight);
+    }
+
     public void ResetAttacks()
     {
         _hasMeleeAttack = false;

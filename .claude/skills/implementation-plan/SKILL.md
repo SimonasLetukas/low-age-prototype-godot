@@ -13,8 +13,9 @@ description: How to run a multi-step implementation plan in The Low Age (several
   implementing; record their decisions with the date.
 - Check every design against "No hard-coded solutions" (CLAUDE.md, rule 6): say what still works when only the data
   changes, and name any shortcut as one, with what it would take to replace it.
-- Work through the steps in the agreed order, one PR each (a step built on an open PR branches from it, and its PR
-  says "Depends on #n"). Keep the plan's status current in each PR: what was done, what was decided, bugs found along
+- Work through the steps in the agreed order, one PR each (a step built on an open PR branches from its pushed branch,
+  `origin/<branch>`, and its PR says "Depends on #n"). Once a step's PR is open, remove its worktree (CLAUDE.md,
+  Workflow), so the user can check out its commits. Keep the plan's status current in each PR: what was done, what was decided, bugs found along
   the way (fixed, or registered and listed), follow-ups.
 - Everything a step learns that outlives the plan (how a system works, rules, decisions with their reason, open
   points) belongs in the permanent docs; the plan only tracks the effort.

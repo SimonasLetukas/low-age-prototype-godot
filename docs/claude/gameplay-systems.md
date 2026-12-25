@@ -234,7 +234,9 @@ efficiencies, progress steps).
   (always passes).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
-  `OriginIsDestroyed`, `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`,
+  `OriginIsDestroyed`, `OriginIsInterrupted` (an ability of the chain's origin disabled by a change of its flags:
+  silenced, stunned, its phase's abilities disabled; `Actor.Interrupted`; not damage, and not its destruction, which is
+  `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`,
   `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
   or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
   tile, so a `Point` effect lands there), ... (see `data/Domain/Logic/Event.cs`).
@@ -312,6 +314,9 @@ Not implemented yet (content or rules to add when needed):
   player.
 - **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit, a preview of
   where pushed units go, previewing more than damage (heals, buffs).
+- **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
+  `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): not looked
+  into yet.
 
 Decided (by the user):
 - Starting entities grow around their start area and may reach past it.

@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" uid="uid://dp1nuutqxoubu" path="res://app/shared/theme/Theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://st2nym48tdk3" path="res://app/client/game/interface/panels/research/ResearchPanel.cs" id="2_script"]
+
+[node name="ResearchPanel" type="GridContainer"]
+custom_minimum_size = Vector2(0, 40)
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 1
+theme = ExtResource("1_theme")
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 6
+script = ExtResource("2_script")

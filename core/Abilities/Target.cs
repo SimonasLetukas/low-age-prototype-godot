@@ -171,6 +171,8 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         if (validationResult.IsValid is false)
             return;
 
+        _executed.RemoveWhere(executed => FocusQueue.Any(queued => ReferenceEquals(queued, executed)) is false);
+        _executed.Add(focus);
         _executing = focus;
         try
         {
@@ -187,6 +189,16 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
 
     /// <summary>The focus whose effects are running (its own effects destroying its target don't cancel it).</summary>
     private TargetFocus? _executing;
+
+    /// <summary>The foci whose effects ran (some may have left the queue since).</summary>
+    private readonly HashSet<TargetFocus> _executed = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// Whether the queued focus has executed: it stays queued until the action phase ends (its actor still working on
+    /// it), even when its own effects destroyed its target.
+    /// </summary>
+    public bool HasExecuted(TargetFocus focus) => _executed.Contains(focus)
+                                                  && FocusQueue.Any(queued => ReferenceEquals(queued, focus));
 
     /// <summary>
     /// The damage the ability would do aimed at the targets, as it is now: its effects run as a dry run (see

@@ -560,4 +560,23 @@ public class TurnFlowScenarios
         int Skips(Session played) => played.Log.OfType<ActionEndedRequestEvent>()
             .Count(end => end.ActorInAction == tusker.InstanceId);
     }
+
+    [Fact]
+    public void C15_ActorsThatCouldStartAPlanningAbility_ShouldBeListedInThePlanningPhase_UntilTheyWorkOnOne()
+    {
+        var session = ScenarioWhereFactionBKeepsAStructure().Start();
+        var peer = Uee(session);
+        var core = Play.Own(peer, GameplayTestBlueprint.Core);
+        var listed = peer.LocalPlayer.ActorsWithPlanningAbilities();
+        listed.Should().Contain(core, "its research is a planning ability");
+        listed.Should().OnlyContain(actor => actor.Player.Equals(CoreTestData.Uee));
+
+        var study = (LowAgeCore.Research)core.GetAbility(GameplayTestBlueprint.Study)!;
+        peer.LocalPlayer.Research(study, GameplayTestBlueprint.Masonry).IsValid.Should().BeTrue();
+        peer.LocalPlayer.ActorsWithPlanningAbilities().Should().NotContain(core, "it works on its research");
+
+        Play.EndPlanningPhase(session);
+        peer.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Action);
+        peer.LocalPlayer.ActorsWithPlanningAbilities().Should().BeEmpty("the action phase has its initiative queue");
+    }
 }
