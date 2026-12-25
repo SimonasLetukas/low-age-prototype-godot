@@ -165,7 +165,8 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
   Marksman, which attacks its own Horrior, is moved away and skipped, and dies of hits shared with the Parasite),
   `celestium-discharge.save` (a Slave building an Obelisk on Celestium, which discharges, weakening the Slave),
   `barricade.save` (a Slave building two Barricades turned differently, a unit by one's shield, another by its
-  spikes) and `decompose.save` (a Barricade's Decompose switched on for two action phases, then off).
+  spikes), `decompose.save` (a Barricade's Decompose switched on for two action phases, then off) and
+  `high-ground.save` (a Quickdraw climbing its Citadel, given the High Ground Buff; the Outpost a starting entity).
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets

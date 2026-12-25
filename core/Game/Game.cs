@@ -121,6 +121,7 @@ public class Game : IGameSession
     public Combat Combat { get; }
     public Destruction Destruction { get; }
     public Collisions Collisions { get; }
+    public HighGroundCollisions HighGroundCollisions { get; }
 
     /// <summary>What entities, shapes and searches would cover (for showing what abilities and behaviours do).</summary>
     public Areas Areas { get; }
@@ -204,6 +205,7 @@ public class Game : IGameSession
         Destruction = new Destruction(world);
         Placement = new Placement(world);
         Collisions = new Collisions(world);
+        HighGroundCollisions = new HighGroundCollisions(world);
         Vision = new Vision(world);
         PhaseIncome = new PhaseIncome(world);
         Combat = new Combat(world);
@@ -250,7 +252,8 @@ public class Game : IGameSession
 
     /// <summary>
     /// Applies a game event to this game (every peer applies the same events in the same order): each rule component
-    /// applies its part; the host shows the results. Then this peer's player loses if none of their entities is left
+    /// applies its part; the host shows the results. Then high ground acts on who came onto or left it
+    /// (<see cref="LowAgeCore.HighGroundCollisions"/>), and this peer's player loses if none of their entities is left
     /// on the map (<see cref="LowAgeCore.Defeat.CheckEntitiesLeft"/>).
     /// </summary>
     /// <returns>False when the event is not applied by a game (e.g. requests only the server handles).</returns>
@@ -261,7 +264,10 @@ public class Game : IGameSession
         {
             var applied = ApplyToRules(gameEvent, host);
             if (applied)
+            {
+                HighGroundCollisions.Update();
                 Defeat.CheckEntitiesLeft();
+            }
             return applied;
         }
         finally

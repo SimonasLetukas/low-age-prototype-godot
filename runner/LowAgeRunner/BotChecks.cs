@@ -17,7 +17,7 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// Rule invariants checked on a peer's game after every event it applies (the game should never be in such a state).
 /// The state alone (<see cref="Check"/>): resources, vitals, action economy, occupation and position (followers within
 /// their leash), references to
-/// entities that are gone, abilities and behaviours, defeat. With what the peer saw before and the event it just applied
+/// entities that are gone, abilities and behaviours, the high ground's bonus on exactly the units on it, defeat. With what the peer saw before and the event it just applied
 /// (<see cref="After"/>, one instance per peer's game): turns and phases only move forward, the actor whose action
 /// starts can act, players see their own entities at sync points, and nothing changes once the game is over.
 /// </para>
@@ -47,6 +47,7 @@ public sealed class BotChecks(Game game)
         .Concat(Reservations(game))
         .Concat(References(game))
         .Concat(AbilitiesAndBehaviours(game))
+        .Concat(HighGroundBonus(game))
         .Concat(DefeatedPlayers(game));
 
     /// <summary>
@@ -71,6 +72,57 @@ public sealed class BotChecks(Game game)
     private static bool CanBeInDeficit(Game game, Data.ResourceId resourceId)
         => game.Content.Resources.FirstOrDefault(resource => resource.Id.Equals(resourceId)) is
             { HasBank: false, NegativeIncomeEffects.Count: > 0 };
+
+    /// <summary>
+    /// What a high ground's collision searches apply (their behaviours) is on exactly the units they find: each found unit
+    /// has them, and a unit with one a high ground's search applied is found by a high ground with that search.
+    /// </summary>
+    private static IEnumerable<BotFinding> HighGroundBonus(Game game)
+    {
+        var searchesFinding = new Dictionary<Unit, HashSet<Data.EffectId>>();
+        var applies = new Dictionary<Data.EffectId, IList<Data.BehaviourId>>();
+        foreach (var highGround in game.Entities.All
+                     .Where(entity => entity.Lifecycle.State is EntityLifecycleState.Placed
+                                          or EntityLifecycleState.Completed
+                                      && entity.Lifecycle.IsBeingDestroyed is false)
+                     .SelectMany(entity => entity.Behaviours.OfType<HighGround>()))
+        foreach (var effectId in highGround.Blueprint.OnCollisionEffects)
+        {
+            if (new EffectChain(game.Effects, effectId, [highGround.Owner], highGround.Owner.Player, highGround.Owner)
+                    .Last is not Search search)
+                continue;
+
+            applies[search.Id] = search.Blueprint.Effects
+                .Select(id => game.Content.Effects.FirstOrDefault(effect => effect.Id.Equals(id)))
+                .OfType<Data.ApplyBehaviour>().SelectMany(apply => apply.BehavioursToApply).ToList();
+            foreach (var unit in search.FoundTargets.OfType<Unit>())
+            {
+                if (searchesFinding.TryGetValue(unit, out var searches) is false)
+                    searchesFinding[unit] = searches = [];
+                searches.Add(search.Id);
+            }
+        }
+
+        foreach (var (unit, searches) in searchesFinding.Where(pair => pair.Key.Lifecycle.IsBeingDestroyed is false))
+        foreach (var missing in searches.SelectMany(search => applies[search])
+                     .Where(behaviour => unit.Behaviours.Any(each => each.Blueprint.Id.Equals(behaviour)) is false))
+            yield return new BotFinding("High ground: a unit on it without its bonus", Describe(unit),
+                $"{unit.InstanceId}/high ground/{missing}", $"its high ground's search finds it, but it lacks {missing}");
+
+        foreach (var unit in game.Entities.All.OfType<Unit>().Where(unit => unit.Lifecycle.IsBeingDestroyed is false))
+        foreach (var behaviour in unit.Behaviours.Where(behaviour => behaviour.History is { } history
+                                                                     && applies.ContainsKey(history.First.Id)
+                                                                     && history.OriginEntityOrNull?.Behaviours
+                                                                         .OfType<HighGround>().Any() is true))
+        {
+            if (searchesFinding.GetValueOrDefault(unit)?.Contains(behaviour.History!.First.Id) is true)
+                continue;
+
+            yield return new BotFinding("High ground: a unit off it with its bonus", Describe(unit),
+                $"{unit.InstanceId}/off high ground/{behaviour.Blueprint.Id}",
+                $"it has {behaviour.Blueprint.Id} from a high ground whose search doesn't find it");
+        }
+    }
 
     private static IEnumerable<BotFinding> Resources(Game game)
     {

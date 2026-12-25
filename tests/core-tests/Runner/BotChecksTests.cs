@@ -67,6 +67,53 @@ public class BotChecksTests
     }
 
     [Fact]
+    public void ABrokenHighGroundBonus_ShouldBeFound()
+    {
+        var session = Scenario([Mound, Archer]).WithMap("""
+            ..............
+            ..0000........
+            ..0000........
+            ..0000.1111...
+            .......1111...
+            .......1111...
+            ..............
+            """).Start();
+        var peerA = session.Peer(A);
+        var game = peerA.Game;
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var mound = game.Entities.All.OfType<LowAgeCore.Structure>()
+            .Single(structure => structure.Blueprint.Id.Equals(Mound) && structure.Player.Equals(B));
+        var search = (LowAgeCore.Search)new EffectChain(game.Effects, new EffectId("test-elevated-search"), [mound], B,
+            mound).Last;
+
+        search.Validate().IsValid.Should().BeTrue();
+        search.ExecuteOn([archer]);
+        BotChecks.Check(game).Select(finding => finding.Kind).Should()
+            .Contain("High ground: a unit off it with its bonus", "the archer stands on low ground");
+
+        archer.Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(Elevated)).TakeOff();
+        var moundTiles = mound.OccupyingPositions.ToHashSet();
+        for (var turn = 0; turn < 6 && (archer.IsOnHighGround && moundTiles.Contains(archer.PrimaryPosition)) is false;
+             turn++)
+        {
+            Play.UntilInAction(session, archer);
+            var targets = game.Movement.GetMoveTargets(archer).ToList();
+            var target = targets.FirstOrDefault(point => point.IsHighGround && moundTiles.Contains(point.Position))
+                         ?? targets.MinBy(point => Math.Abs(point.Position.X - mound.PrimaryPosition.X - 1)
+                                                   + Math.Abs(point.Position.Y - mound.PrimaryPosition.Y - 1))!;
+            peerA.LocalPlayer.RequestMove(archer, target);
+            session.Run();
+            Play.EndTurnOf(session, archer);
+        }
+
+        BotChecks.Check(game).Where(finding => finding.Kind.StartsWith("High ground")).Should()
+            .BeEmpty("on the mound with its bonus");
+        archer.Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(Elevated)).TakeOff();
+        BotChecks.Check(game).Select(finding => finding.Kind).Should()
+            .Contain("High ground: a unit on it without its bonus");
+    }
+
+    [Fact]
     public void BrokenDoodads_ShouldEachBeFound()
     {
         var session = Start();
