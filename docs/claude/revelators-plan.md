@@ -1,7 +1,7 @@
 # Plan: the rest of the Revelators' structures and abilities
 
 Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix in #199, step 1 in #200, step 2 in #203, step 3
-in #204, step 4 in #205, step 5 in #206, step 6 in its PR (depends on #206); step 7 next. Builds on the Parasite plan, merged (#192 to
+in #204, step 4 in #205, step 5 in #206, step 6 in #208, step 7 in its PR (depends on #208); step 8 next. Builds on the Parasite plan, merged (#192 to
 #198).**
 
 ## Goal
@@ -422,6 +422,38 @@ and a content check refuses them.
    phase and owner; `RemoveBehaviour`'s fields; the high ground's collision effects for any search and any way on or
    off; the limited income for any resources; a behaviour ending with any other; refunds for every ability type; the
    content checks; nothing naming the Barricade's, the Obelisk's or the Shack's content. Recorded here.
+   - **Found and fixed:**
+     - **Disabling an ability gave back an action already spent** (the item "disabling it gives no action back" of
+       design 5): disabling cancelled every focus, executed ones too, so its owner stopped working on it and was back
+       in the action phase's initiative (a Fighter's Rally executed, then hexed). Disabling now cancels only the focuses
+       still to execute (and a looping ability's, ending its loop); an executed one stays queued until its phase's
+       clean-up (`ActiveAbilityLifecycle.HasExecuted`). Scenario H31 fails on the old code. It reaches every ability
+       type; a self-disabling exchange on a unit (only data changed) would have given the unit an action-phase turn.
+     - **The high ground's collision effects were searches only, silently** (`HighGroundCollisions.SearchesOf` dropped
+       any other effect, though the data's summary allowed "different effects"). Decided (the user, 2026-12-25): refused
+       and explicit, the property renamed `HighGround.OnCollisionSearchEffects`, its summary saying why a search (who is
+       on it, when what it applies comes and goes; its own effects can be any), and content check
+       `EveryHighGroundsCollisionEffect_ShouldBeASearch`.
+     - **The custom areas' rotation count** duplicated `CountTo` (as `HighGroundProvider` uses it): replaced.
+     - **Data that must agree, checked:** the exchanges' shared buff names every exchange's income. Content check
+       `ABehaviourWaitingForTheOnesAppliedWithIt_ShouldNameEachOfThem`: any behaviour ending on `EntityBehaviourEnded`
+       when its `DoesNotExist` conditions pass must name every behaviour applied with it (it fails with one income
+       left out).
+   - **Checked and kept:** custom areas for any size and rotation (unit tests on 1×1, 2×1 and 3×2 in each rotation); an
+     aura judging whatever a move carries; the toggle for any effects, phase, cost and cooldown; `RemoveBehaviour`'s
+     filters and both ways of removing (`BehaviourOwner` the named shortcut, refused by a content check); an income
+     given any number of times for any resources, counted only in a phase's income; a behaviour ending with any other
+     (`EntityBehaviourEnded`, validated with its owner as the initiator); refunds alike for every ability type (only
+     what not every peer has paid); the content checks (current amounts, both toggle descriptions, removal owners); no
+     code naming this plan's content (none found in core, engine, runner or AI); the Repair fix (#199: any ability
+     disabled by any flag interrupts its chains).
+   - **Considered and left out:** `BotChecks`' aura invariant (step 2): an aura's activations are requested by its
+     owner's peer and arrive as later events, so what it tracks lags a fresh search between a move and its activation;
+     a check after every event would flag that lag (it needs the bots' sync points). The I21 scenarios check the aura
+     on every peer.
+   - **For the clean-up:** #207 (from `main`) adds `Target.HasExecuted` for `BotChecks`; with this step's
+     `ActiveAbilityLifecycle.HasExecuted` (every ability type) both merged, keep the lifecycle's and let `BotChecks`
+     use it.
 8. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (custom areas turning,
    toggles, removing behaviours, the high ground's collision effects, limited incomes, a behaviour ending with another,
    flags only on buffs and why, refunds, the decided rules, adjacency with corners among them), testing.md (the

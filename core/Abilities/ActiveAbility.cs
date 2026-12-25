@@ -60,12 +60,16 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     /// <summary>Cancels the focus of the request (if queued), refunding what applies.</summary>
     public abstract void CancelActivation(TRequest request);
 
+    /// <summary>
+    /// Disabled, its focuses still to execute are cancelled (refunded); an executed one stays spent until its phase's
+    /// clean-up (see <see cref="ActiveAbilityLifecycle{TRequest,TFocus}.CancelPendingActivations"/>).
+    /// </summary>
     public override void SetDisabled(bool disabled)
     {
         base.SetDisabled(disabled);
 
         if (Disabled)
-            CancelActivations();
+            Lifecycle.CancelPendingActivations();
     }
 
     public abstract ValidationResult ValidateActivation(TRequest request);

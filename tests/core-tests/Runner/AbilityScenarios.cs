@@ -1845,6 +1845,32 @@ public class AbilityScenarios
         => actor.Behaviours.Any(each => each.Blueprint.Id.Equals(behaviour));
 
     [Fact]
+    public void H31_AnAbilityDisabledAfterItExecuted_ShouldStaySpent_ItsActorKeepingOutOfTheActionPhase()
+    {
+        // The rally executes before the hex lands (both when the planning phase ends), so the hex disables an
+        // executed ability
+        var session = Scenario([Fighter, Builder], [Leader, Builder]).WithMap("""
+            00..11
+            00..11
+            00..11
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        peerA.LocalPlayer.UseInstant((Instant)Play.Own(peerA, Fighter).GetAbility(Rally)!).IsValid.Should().BeTrue();
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Leader).GetAbility(Hex)!, null,
+            Play.EntityOf<Actor>(peerB, A, Fighter)).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var fighter = Play.EntityOf<Actor>(peer, A, Fighter);
+            fighter.Behaviours.Select(behaviour => behaviour.Blueprint.Id).Should().Contain(Hexed);
+            fighter.WorkingOn.Should().NotBeEmpty("its rally executed: it stays spent until the action phase ends");
+            peer.Game.Turns.CurrentInitiativeQueue.Should().NotContain(fighter, "its action went to the rally");
+        }
+    }
+
+    [Fact]
     public void H29_AToggle_ShouldSwitchWhenThePlanningPhaseEnds_HurtingFromThatTurn_UntilSwitchedOff_AndCancelBeforeIt()
     {
         var session = Scenario([Palisade], [Fighter]).WithMap("0........1").Start();

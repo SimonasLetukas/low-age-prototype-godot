@@ -84,7 +84,7 @@ public sealed class BotChecks(Game game)
                                           or EntityLifecycleState.Completed
                                       && entity.Lifecycle.IsBeingDestroyed is false)
                      .SelectMany(entity => entity.Behaviours.OfType<HighGround>()))
-        foreach (var effectId in highGround.Blueprint.OnCollisionEffects)
+        foreach (var effectId in highGround.Blueprint.OnCollisionSearchEffects)
         {
             if (new EffectChain(game.Effects, effectId, [highGround.Owner], highGround.Owner.Player, highGround.Owner)
                     .Last is not Search search)

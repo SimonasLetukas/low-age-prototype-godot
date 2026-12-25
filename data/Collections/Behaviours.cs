@@ -988,7 +988,7 @@ namespace LowAgeData.Collections
                     {
                         new Area(size: new Vector2Int(x: 1, y: 1))
                     },
-                    onCollisionEffects: new List<EffectId>
+                    onCollisionSearchEffects: new List<EffectId>
                     {
                         EffectId.Watchtower.VantagePointSearch
                     }),
@@ -1029,7 +1029,7 @@ namespace LowAgeData.Collections
                     {
                         new Area(size: new Vector2Int(x: 2, y: 2))
                     },
-                    onCollisionEffects: new List<EffectId>
+                    onCollisionSearchEffects: new List<EffectId>
                     {
                         EffectId.Bastion.BattlementSearch
                     }),

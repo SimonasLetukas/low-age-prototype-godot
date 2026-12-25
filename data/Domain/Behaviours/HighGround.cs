@@ -14,7 +14,7 @@ namespace LowAgeData
             string displayName, 
             string description,
             IList<Area> highGroundAreas,
-            IList<EffectId>? onCollisionEffects = null) 
+            IList<EffectId>? onCollisionSearchEffects = null) 
             : base(
                 id, 
                 displayName, 
@@ -26,7 +26,7 @@ namespace LowAgeData
                 ? throw new ArgumentOutOfRangeException(nameof(highGroundAreas), 
                     $"Must contain at least one {nameof(highGroundAreas)} element")
                 : highGroundAreas;
-            OnCollisionEffects = onCollisionEffects ?? new List<EffectId>
+            OnCollisionSearchEffects = onCollisionSearchEffects ?? new List<EffectId>
             {
                 EffectId.Shared.HighGroundSearch
             };
@@ -39,9 +39,12 @@ namespace LowAgeData
         public IList<Area> HighGroundAreas { get; }
         
         /// <summary>
-        /// By default, all units gain +1 Ranged Distance when on high ground, but
-        /// <see cref="OnCollisionEffects"/> could also be used to add different effects.
+        /// The searches run from the high ground's owner for the units on it (by default
+        /// <see cref="EffectId.Shared.HighGroundSearch"/>: all units gain +1 Ranged Distance). Each must be a
+        /// <see cref="Search"/> (a content check refuses other effects): its shape, height and filters say who is on the
+        /// high ground, its trigger flags when what it applies comes (<see cref="SearchTriggerFlag.AppliedOnEnter"/>) and
+        /// goes (<see cref="SearchTriggerFlag.RemovedOnExit"/>); its own effects can be any.
         /// </summary>
-        public IList<EffectId> OnCollisionEffects { get; }
+        public IList<EffectId> OnCollisionSearchEffects { get; }
     }
 }

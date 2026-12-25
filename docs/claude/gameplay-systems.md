@@ -88,7 +88,10 @@ that, e.g. because its owner died earlier in the planned actions or when its pla
 then skipped everywhere), refunds what its activation paid, so no peer has paid it; a build's entity already placed
 stays, unpaid. A focus every peer has paid is never refunded: cleaned up when the action phase ends, or its ability
 disabled after it executed (silenced, or by its own effect, as the Shack's exchanges disable the Shack's planning
-abilities), its cost is spent (scenarios D9).
+abilities), its cost is spent (scenarios D9). Disabling an ability cancels only the focuses still to execute (and a
+looping ability's, ending its loop): an executed one stays queued until its phase's clean-up
+(`ActiveAbilityLifecycle.HasExecuted`), so its owner keeps working on it and an action spent in the planning phase
+isn't given back for the action phase (scenario H31).
 
 The core `AbilityValidator` (`core/Abilities`) provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`,
 `ActorHasEnoughAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
@@ -130,8 +133,9 @@ activation runs as planned), so the replacement waits while it holds such focuse
 action end that leaves it none. It is decided on what every peer knows: an activation its player's peer hasn't sent yet
 is cancelled and refunded (research completes when the planning phase ends, after its player's activations were sent, so
 content doesn't meet it). A passive taken off takes back what its periodic search applied; a new one is born with its
-owner. A high ground's collision effects (`HighGround.OnCollisionEffects`, by default the shared search giving the High
-Ground Buff) run for the units on it, however they got there or left, of every player, a larger unit by its own level
+owner. A high ground's collision searches (`HighGround.OnCollisionSearchEffects`, by default the shared search giving
+the High Ground Buff; searches only, a content check refusing other effects: a search says who is on the high ground
+and when what it applies comes and goes) run for the units on it, however they got there or left, of every player, a larger unit by its own level
 (decided): looked at once every applied event is over (`HighGroundCollisions`), never in a dry run; leaving takes back
 what that high ground's chain applied, and the other high grounds a unit still stands on apply theirs again, so two
 give one non-stacking buff (scenarios F30). A periodic search acting on entering or leaving (an aura) judges every

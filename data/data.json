@@ -12412,7 +12412,7 @@
           }
         }
       ],
-      "onCollisionEffects": [
+      "onCollisionSearchEffects": [
         "effect-shared-high-ground-search"
       ],
       "displayName": "High Ground High Ground",
@@ -12811,7 +12811,7 @@
           }
         }
       ],
-      "onCollisionEffects": [
+      "onCollisionSearchEffects": [
         "effect-shared-high-ground-search"
       ],
       "displayName": "High Ground High Ground",
@@ -13474,7 +13474,7 @@
           }
         }
       ],
-      "onCollisionEffects": [
+      "onCollisionSearchEffects": [
         "effect-shared-high-ground-search"
       ],
       "displayName": "High Ground High Ground",
@@ -13542,7 +13542,7 @@
           }
         }
       ],
-      "onCollisionEffects": [
+      "onCollisionSearchEffects": [
         "effect-shared-high-ground-search"
       ],
       "displayName": "High Ground High Ground",
@@ -13637,7 +13637,7 @@
           }
         }
       ],
-      "onCollisionEffects": [
+      "onCollisionSearchEffects": [
         "effect-watchtower-vantage-point-search"
       ],
       "displayName": "Vantage Point High Ground",
@@ -13711,7 +13711,7 @@
           }
         }
       ],
-      "onCollisionEffects": [
+      "onCollisionSearchEffects": [
         "effect-bastion-battlement-search"
       ],
       "displayName": "Battlement High Ground",
