@@ -8,8 +8,9 @@ using LowAgeCommon.Extensions;
 /// <summary>
 /// The actors of the phase: in the action phase the initiative queue, its first actor outlined as the one in action; in
 /// the planning phase the local player's actors that could start a planning ability
-/// (<see cref="Core.LocalPlayer.ActorsWithPlanningAbilities"/>), none of them outlined. Clicking an actor selects it,
-/// double-clicking it also moves the camera to it.
+/// (<see cref="Core.LocalPlayer.ActorsWithPlanningAbilities"/>), none of them outlined. Always shown, empty when there
+/// is nobody. Clicking an actor selects it (again: deselects it), double-clicking it selects it and moves the camera
+/// to it.
 /// </summary>
 public partial class InitiativePanel : Control
 {
@@ -17,18 +18,14 @@ public partial class InitiativePanel : Control
 	public event Action<ActorNode?> ActorSelected = delegate { };
 	public event Action<ActorNode> ActorDoubleClicked = delegate { };
 	
-	private const float PanelMoveDuration = 0.05f;
-	
 	// Planning abilities become available or not through rules that raise no single notification (an activation in
 	// the planning phase stays on this peer), so in the planning phase the panel looks at them a few times a second
 	private const double PlanningRefreshSeconds = 0.25;
 	
-	private NinePatchRect _background = null!;
 	private HBoxContainer _container = null!;
 	private Control _outline = null!;
 	private double _sincePlanningRefresh = PlanningRefreshSeconds;
 
-	private bool _hidden = false;
 	private IList<ActorNode> _currentInitiativeQueue = [];
 	private ActorNode? _currentlySelectedActor;
 	private InitiativeButton? _currentlyHoveringButton;
@@ -40,12 +37,10 @@ public partial class InitiativePanel : Control
 	{
 		base._Ready();
 		
-		_background = GetNode<NinePatchRect>("Background");
 		_container = GetNode<HBoxContainer>($"{nameof(ScrollContainer)}/{nameof(MarginContainer)}/{nameof(HBoxContainer)}");
 		_outline = GetNode<Control>($"{nameof(ScrollContainer)}/{nameof(MarginContainer)}/Outline");
 		
 		Reset();
-		HidePanel();
 
 		_turnFlow = this.GetGameContext().TurnFlow;
 
@@ -120,24 +115,12 @@ public partial class InitiativePanel : Control
 		_currentInitiativeQueue = actors;
 		_outline.Visible = firstActorInAction;
 		
-		if (_currentInitiativeQueue.IsEmpty())
-		{
-			if (_hidden is false)
-				HidePanel();
-			return;
-		}
-		
 		Reset();
 		Populate();
 		
 		if (_currentlySelectedActor is not null 
 		    && _buttonsByActor.TryGetValue(_currentlySelectedActor, out var selectedButton))
 			selectedButton.SetSelected(true);
-
-		if (_hidden)
-		{
-			ShowPanel();
-		}
 	}
 
 	private void Populate()
@@ -173,33 +156,18 @@ public partial class InitiativePanel : Control
 
 	private void OnInitiativeButtonHovering(bool flag, ActorNode actor) => ActorHovered(flag ? actor : null);
 
-	private void OnInitiativeButtonDoubleClicked(ActorNode actor) => ActorDoubleClicked(actor);
-
-	private void HidePanel()
+	/// <summary>
+	/// A double click leaves the actor selected: its first click may have just deselected it.
+	/// </summary>
+	private void OnInitiativeButtonDoubleClicked(ActorNode actor)
 	{
-		_currentlySelectedActor = null;
-		_hidden = true;
-		
-		var tween = CreateTween();
-		tween.TweenProperty(this, "offset_top", -_background.Size.Y * 4, PanelMoveDuration)
-			.FromCurrent()
-			.SetTrans(Tween.TransitionType.Quad);
+		if (actor.Equals(_currentlySelectedActor) is false)
+		{
+			_currentlySelectedActor = actor;
+			ActorSelected(actor);
+		}
 
-		var tweenHide = CreateTween();
-		tweenHide.TweenProperty(this, "visible", false, PanelMoveDuration)
-			.FromCurrent()
-			.SetDelay(PanelMoveDuration);
-	}
-
-	private void ShowPanel()
-	{
-		Visible = true;
-		_hidden = false;
-		
-		var tween = CreateTween();
-		tween.TweenProperty(this, "offset_top", 0, PanelMoveDuration)
-			.FromCurrent()
-			.SetTrans(Tween.TransitionType.Quad);
+		ActorDoubleClicked(actor);
 	}
 
 	private void Reset()

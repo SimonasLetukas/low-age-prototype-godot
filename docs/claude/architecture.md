@@ -154,9 +154,12 @@ resources, research, notifications, selection, turn panel, info text). UI talks 
 through the core domain events (UI looks them up with `GetGameContext()`) and `ClientState`. `Entities` owns all `EntityNode`s and turns ability execution requests into game events.
 
 Panels that show the local player's state at all times:
-- **Initiative** (`InitiativePanel`): in the action phase the initiative queue, its first actor outlined; in the
-  planning phase the player's actors that could start a planning ability (`LocalPlayer.ActorsWithPlanningAbilities`),
-  none outlined. A click selects the actor, a double click also moves the camera to it (not to an unrevealed one).
+- **Initiative** (`InitiativePanel`, always shown): in the action phase the initiative queue, its first actor
+  outlined; in the planning phase the player's actors that could start a planning ability
+  (`LocalPlayer.ActorsWithPlanningAbilities`), none outlined. A click selects the actor (again: deselects it), a
+  double click leaves it selected and moves the camera to it (not to an unrevealed one).
+- The mouse wheel zooms the map only while the mouse isn't on the interface (`Interface.MouseEntered`, like the
+  map's clicks) and the interface didn't use it (`Camera._UnhandledInput`), so panels scroll without zooming.
 - **Research** (`ResearchPanel`, below the resources in one container, so it follows the faction's number of resource
   rows): every research of the player (`Game.ResearchProgress`), greyed out until researched, the turns left while in
   progress, the description on hover.

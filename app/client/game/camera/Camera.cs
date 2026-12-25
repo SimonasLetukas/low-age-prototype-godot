@@ -26,6 +26,7 @@ public partial class Camera : Camera2D
     private bool _cameraIsMoving = false;
     
     private TurnFlow<Core.Actor> _turnFlow = null!;
+    private bool _mouseIsOnUi;
 
     public override void _Ready()
     {
@@ -59,9 +60,6 @@ public partial class Camera : Camera2D
     public override void _Process(double delta)
     {
         var deltaF = (float)delta;
-        if (ZoomedIn()) ZoomIn();
-        if (ZoomedOut()) ZoomOut(deltaF);
-
         if (_cameraIsMoving)
         {
             return;
@@ -93,6 +91,10 @@ public partial class Camera : Camera2D
 
     internal void OnMouseTakingControl(bool flag) => _cameraIsMoving = flag;
 
+    internal void OnInterfaceMouseEntered() => _mouseIsOnUi = true;
+
+    internal void OnInterfaceMouseExited() => _mouseIsOnUi = false;
+
     private void SetLimits()
     {
         _limitLeft = HorizontalLimitMargin * -1;
@@ -101,22 +103,21 @@ public partial class Camera : Camera2D
         _limitBottom = _mapHeightPixels + VerticalLimitMargin;
     }
     
-    private bool ZoomedIn()
+    /// <summary>
+    /// The zoom follows the wheel only over the map: not while the mouse is on the interface, nor when the interface used
+    /// the wheel (e.g. to scroll a panel).
+    /// </summary>
+    public override void _UnhandledInput(InputEvent inputEvent)
     {
-        if (_currentZoomLevel is ZoomLevel.VeryClose) 
-            return false;
-        if (Input.IsActionJustReleased("ui_zoom_in") is false) 
-            return false;
-        return true;
-    }
+        base._UnhandledInput(inputEvent);
 
-    private bool ZoomedOut()
-    {
-        if (_currentZoomLevel is LastZoomLevel) 
-            return false;
-        if (Input.IsActionJustReleased("ui_zoom_out") is false) 
-            return false;
-        return true;
+        if (_mouseIsOnUi)
+            return;
+
+        if (inputEvent.IsActionPressed("ui_zoom_in") && _currentZoomLevel is not ZoomLevel.VeryClose)
+            ZoomIn();
+        else if (inputEvent.IsActionPressed("ui_zoom_out") && _currentZoomLevel is not LastZoomLevel)
+            ZoomOut((float)GetProcessDeltaTime());
     }
 
     private void ZoomIn()
