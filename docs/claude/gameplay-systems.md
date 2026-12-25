@@ -118,22 +118,22 @@ chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (de
 its primary tile, on its level, only where a unit of its size and player could stand, climbing as the effect's initial
 behaviours make it climb (`GameMap.CanStandOn` for a unit not on the map yet); it is placed and born at once (no cost,
 help or progress, unlike a build), its creation token after every placed entity's (initiative ties then go by instance
-id), and created during an action phase it acts from the next one (decided). It needs no path from its creator (a
-leap, high ground included), and the aimed tile isn't held while a planned creation waits: taken by then (a placement
+id), and created during an action phase it acts from the next one (decided). It needs no path from its creator (a leap,
+high ground included), and the aimed tile isn't held while a planned creation waits: taken by then (a placement
 confirmed at the planning phase's end, an earlier creation), nothing is created and no cooldown starts, as for any
 execution whose effects no longer validate (decided). What it creates keeps the creating chain (`Entity.CreatedBy`,
-decided: a build passes none, and it handles help, cost and progress), and its initial behaviours continue it (a
-`Wait` with a next behaviour times what happens to it); the unit's own abilities start chains of their own. A unit dying
-leaves its tiles before its behaviours end, so one lasting until death can create another where it died (the Surfer's
-Dismount; nothing where its tile is taken, e.g. by a Parasite freed onto it). A creation that can't happen as it
-executes tells its player why (decided): an effect type says what its refusal tells (`Effect.RefusalToTell`, a
-creation's when it creates a unit: a doodad left out, as a flame where one burns, is no news), the code executing
-effects tells it (`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer alike, no game event) and the
-client shows its own player's as a validation error. A replacing creation (`CreateEntity.Replaces`, e.g. the Horrior's
-Mount) puts a unit in the place of the entity it is created on: it may stand there as if that entity weren't (the
-pathfinding's ignored entities), which leaves without its on-death behaviours as the unit appears; everyone is told
-(`EntityRegistry.EntityReplaced`: the client keeps the selection on the new unit, the event log writes one entry); where
-it can't stand, nothing happens (the player is told). What it doesn't create yet: "Known gaps".
+decided: a build passes none, and it handles help, cost and progress), and its initial behaviours continue it (a `Wait`
+with a next behaviour times what happens to it); the unit's own abilities start chains of their own. A unit dying leaves
+its tiles before its behaviours end, so one lasting until death can create another where it died (the Surfer's Dismount;
+nothing where its tile is taken, e.g. by a Parasite freed onto it). A creation that can't happen as it executes tells
+its player why (decided): an effect type says what its refusal tells (`Effect.RefusalToTell`, a creation's when it
+creates a unit: a doodad left out, as a flame where one burns, is no news), the code executing effects tells it
+(`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer alike, no game event) and the client shows its
+own player's as a validation error. A replacing creation (`CreateEntity.Replaces`, e.g. the Horrior's Mount) puts a unit
+in the place of the entity it is created on: it may stand there as if that entity weren't (the pathfinding's ignored
+entities), which leaves without its on-death behaviours as the unit appears, fresh (it keeps nothing of it, decided);
+everyone is told (`EntityRegistry.EntityReplaced`: the client keeps the selection on the new unit, the event log writes
+one entry); where it can't stand, nothing happens (the player is told). What it doesn't create yet: "Known gaps".
 
 `ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place (the same button),
 with what is left of its cooldown (at most the new one's own: a modification neither resets nor starts one); what the
@@ -237,8 +237,8 @@ The core `Behaviour` owns its duration (`EndsAt`, shown by `EndsAtNode`), stacki
 `RemoveOnConditionsMet`, and its lifecycle: created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`,
 listening to the game itself (`Behaviour.Listen`), doing its game work when it starts (`StartInGame`: income, extra
 attacks, high ground) and undoing it when it leaves the game (`LeaveGame`), ended by `End`. `Buff` adds initial and
-final modifications and effects (a buff ending no longer counts as there for one of its kind added meanwhile, so its
-final effects can apply it again: a buff renewing itself, `Behaviour.IsEnding`); taken off without its ending
+final modifications and effects (a buff that is ending doesn't count as there for one of its kind added meanwhile, so
+its final effects can apply it again: a buff renewing itself, `Behaviour.IsEnding`); taken off without its ending
 (`Behaviour.TakeOff`: its trigger, `RemoveBehaviour`) it gives back what it changed. A destruction blocking on-death
 behaviours (`Destroy.BlocksBehaviours`) blocks a buff lasting until death too: it ends with the death, not as a
 completed duration. `Wait` completes only when its
@@ -316,6 +316,8 @@ Not implemented yet (content or rules to add when needed):
 - **Doodads beyond the goo's and the cargo's needs**: being attacked, stats copied from their source (the Cannon),
   periodic effects (the Vessel), revealing tiles (the Radar), and
   `SizeModification` on units and structures (their size is a pathfinding matter).
+- **Duration modifications** (`DurationModification`) aren't applied (`ModificationApplier`): the Engineer's Repair
+  taking a turn off a mounting Horrior's wait (its mounting buff ends with the wait, so it would shorten too).
 - **Entity conditions** aren't evaluated (see "Logic" above).
 - **Behaviours of one owner each** (`Behaviour.OwnerAllowed`, set by the UEE's Ballista aim and Vessel absorbent field)
   aren't kept apart by owner, and a removal of one owner's behaviour (`RemoveBehaviour.BehaviourOwner`) isn't
