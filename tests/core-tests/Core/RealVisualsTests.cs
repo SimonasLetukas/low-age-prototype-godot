@@ -233,11 +233,17 @@ public class RealVisualsTests
     }
 
     [Fact]
-    public void EveryClingingPlace_ShouldBelongToATether()
+    public void EveryClingingPlace_ShouldBelongToATetherHoldingTheTwoOnTheSameTiles()
     {
         foreach (var visual in Visuals.Behaviours.Where(visual => visual.Clinging is not null))
-            Content.Behaviours.Single(behaviour => behaviour.Id.Equals(visual.Id)).Should()
-                .BeOfType<Data.Tether>("only a tether brings one entity onto another's tiles");
+        {
+            var behaviour = Content.Behaviours.Single(behaviour => behaviour.Id.Equals(visual.Id));
+            behaviour.Should().BeOfType<Data.Tether>("only a tether brings one entity onto another's tiles");
+            var tether = (Data.Tether)behaviour;
+            (tether.MaximumLeashRange == 0 && tether.CalculatedForSourcePathfinding).Should().BeTrue(
+                $"{tether.Id}'s clinging place needs the two on the same tiles: a leash of 0, calculated for its " +
+                "source's pathfinding");
+        }
     }
 
     private static IEnumerable<Sprite> Sprites => Visuals.Entities

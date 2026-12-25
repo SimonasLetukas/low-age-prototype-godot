@@ -79,6 +79,18 @@ public class RealContentTests
     }
 
     [Fact]
+    public void EveryTethersChoices_ShouldBeOnesItActsOn()
+    {
+        foreach (var tether in Content.Behaviours.OfType<Data.Tether>())
+        {
+            (tether.Joining.Equals(Location.Self) || tether.CalculatedForSourcePathfinding).Should().BeTrue(
+                $"{tether.Id} names who joins, which only a tether calculated for its source's pathfinding does");
+            (tether.SharesAreaOfEffect.Equals(AreaOfEffectSharing.Never) || tether.SharedDamage).Should().BeTrue(
+                $"{tether.Id} says how it shares an area's damage, which only a tether sharing damage does");
+        }
+    }
+
+    [Fact]
     public void EveryVision_ShouldStayAtLeastOne_HoweverMuchIsSubtracted()
         => Actors.SelectMany(actor => actor.Statistics).OfType<Data.CombatStat>()
             .Where(stat => stat.CombatType.Equals(StatType.Vision))
