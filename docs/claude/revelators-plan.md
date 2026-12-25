@@ -1,7 +1,7 @@
 # Plan: the rest of the Revelators' structures and abilities
 
-Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix first (a `fix/` PR of its own), then step 1.
-Builds on the Parasite plan, merged (#192 to #198).**
+Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix in #199, step 1 in #200, step 2 in its PR
+(depends on #200); step 3 next. Builds on the Parasite plan, merged (#192 to #198).**
 
 ## Goal
 
@@ -22,6 +22,8 @@ exchange, new content from a Trello card:
 5. **The Shack's weapon exchange** (new; the user, 2026-12-24): three abilities, 3 melee → 1 ranged, 2 ranged → 1
    special and 1 special → 2 melee weapons. Queued, it reserves its input; the output arrives when the action phase
    ends, or waits for free storage as the weapon producers do; meanwhile the Shack can't queue another.
+6. **No placeholder icons left** (the user, 2026-12-25): every icon of the Revelators' units, structures, abilities,
+   behaviours and research a player sees comes from the concept art, none the placeholder.
 
 Built generic (rule 6): an area of any shape turning with any actor, a toggle of any effects, removing any behaviour,
 any high ground's collision effects for any unit, an income given a limited number of times, a behaviour ending when
@@ -43,7 +45,7 @@ way").
   (#194) as the model for a new command; `RealContentTests` asking that a choice in the data is acted on (#196), the
   model for this plan's content checks.
 - Scenario numbers continue after theirs (C14, D8, E11, F29, G9, H27, I19, J3, K6): this plan's scenarios start at
-  D9, F30, H28 and I20.
+  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28, step 2 I21: the next are I22 and H29).
 
 ## Where things stand (on `main`, the Parasite plan merged)
 
@@ -154,9 +156,11 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
    interrupt it.
 6. **Icons** (agreed) from the concept art's icon sheets for the new abilities and buffs (Caltrops has one), shown
    before committing.
-7. **Starting entities for testing** (agreed): a Barricade (step 2) and an Outpost (step 4) join the Revelators'
-   starting entities, so the bot games play them from the first turn. The Obelisk stays a build (as a starting entity
-   it needs Celestium next to it, or it is left out).
+7. **Starting entities for testing** (agreed): an Outpost (step 4) joins the Revelators' starting entities, so the bot
+   games play it from the first turn. The Obelisk stays a build (as a starting entity it needs Celestium next to it, or
+   it is left out). **The Barricade stays a build too** (the user, 2026-12-25): as a starting entity, the units placed
+   next to its spikes were hurt when setup turn 0's action phase started (5, doubled by the early population
+   overflow), killing the Slave and the Gorger.
 8. **The weapon exchange** (the user): three abilities on the Shack (3 melee → 1 ranged, 2 ranged → 1 special, 1
    special → 2 melee). Queued in a planning phase, an exchange reserves its input weapons; the Shack works on it through
    the action phase; at its end the output is given, or waits until there is free storage, as the weapon producers do;
@@ -313,6 +317,11 @@ and a content check refuses them.
    - Gameplay test blueprint: a structure whose planning-phase instant heals around it and weakens the adjacent units.
    - Bots: the instant accepted in the report; the Obelisk built in the bot games (its signals).
    - Smoke save `celestium-discharge.save`; the icons; looked at in the game.
+   - **Done (#200):** as designed, and the starburst for the ability and its debuff (the user). Found: the debuff
+     lasted one action too long (durations count the action going on as "This": 3 actions are `EndOf.Second.Action`,
+     now in `EndsAt`'s summary); the content check also caught three UEE buffs changing current amounts of stats
+     without one (the Cannon's and Radar's vision, the Vessel's Fortify armour), fixed. Follow-up: the bots rarely
+     build an Obelisk (it needs Celestium next to a builder), so the bot report lists the Discharge as never tried.
 2. **The Barricade's shield and caltrops** (core, data, visual data, smoke save). Design 2; decisions 2, 6, 7.
    - Core tests: custom areas in each rotation for several sizes. Scenarios (I from I20): a unit around the shield end
      gains +2 ranged armour and loses it when it leaves, also when carried there (a body, a hitched unit); a unit around
@@ -320,10 +329,14 @@ and a content check refuses them.
      area as drawn (decision 2) and no other; a turned Barricade's sides turned with it; units on high ground never; a
      continued save.
    - Gameplay test blueprint: a rotatable 2×1 structure with an aura at one end and spikes at the other.
-   - The Barricade among the Revelators' starting entities (decision 7). `BotChecks`: an aura's buff on exactly the
-     units in its area it accepts, if it stays cheap.
+   - `BotChecks`: an aura's buff on exactly the units in its area it accepts, if it stays cheap.
    - Smoke save `barricade.save`; the icons; looked at in the game in each rotation (the areas with the sprites, a
      picture in the PR).
+   - **Done:** as designed. Found: the data's two areas had their sizes the other way round (fixed to the user's
+     sketch); auras missed carried units (fixed). Decided on the way: the Barricade stays a build (decision 7); the
+     round plank shield icon for Protective Shield (drawn after the concept art's wooden shield). Not done: the
+     `BotChecks` invariant (left for the review step: the I21 scenarios check the aura on every peer); the bots built
+     no Barricade in the step's bot run (it is no starting entity), so the scenarios and the smoke save cover it.
 3. **Toggle, RemoveBehaviour and Decompose** (core, events, bots, engine, data, visual data, smoke save). Design 3;
    decisions 3, 6.
    - Scenarios (H): switched on in the planning phase, hurt by 15 at each action phase's start from that turn; switched
@@ -355,30 +368,44 @@ and a content check refuses them.
      the exchanges in the bots' report.
    - Smoke save `weapon-exchange.save`; the icons; looked at in the game (the disabled buttons, the income on the
      Shack, the resource panel).
-6. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change (steps 1
-   to 5) read against rule 6. Above all: custom areas for any actor, size and rotation; the toggle for any effects,
+6. **No placeholder icons left** (visual data, a visual check). Decision 6 for the icons; the user, 2026-12-25.
+   - **Where things stand** (on #200's branch): the placeholder (`Icon.Placeholder`) is the Build icon
+     (`icon_ability_build.png`), so it can't be told apart from a deliberate Build icon. Every Revelators unit and
+     structure has a sprite of its own and every research an icon of its own. Still on the placeholder, of the
+     abilities and behaviours their entities reach: 16 abilities (the Citadel's Executive Stash, Ascendable, High
+     Ground and Promote Goons; the Outpost's Ascendable and High Ground; the Shack's Accommodation; the Smith's,
+     Fletcher's and Alchemy's weapon production; the Depot's Weapon Storage; the Workshop's Research; the Slave's
+     Build; the shared Passive, Scraps and Celestium Income) and 17 behaviours (their incomes, the ascendables and
+     high grounds, the buildables of the Hut, the Obelisk, a building structure and a unit in production). Steps 2 to
+     5 add their own icons (decision 6), so the list is taken again when this step starts.
+   - First: which of them a player sees (a behaviour without a panel icon, or an ability without a button, needs
+     none), and whether the Build abilities keep the Build icon; the placeholder gets an image of its own (a plain
+     marker), so a deliberate Build icon and a missing one differ.
+   - The icons from the concept art's icon sheets, shown to the user before committing (several may share one, as
+     the Discharge and its debuff do).
+   - **Visual check** (`RealVisualsTests`): no ability or behaviour of the Revelators' content that a player sees
+     uses the placeholder (their entities' abilities followed through effects and behaviours); the UEE left out until
+     its milestone.
+   - Looked at in the game: the Citadel's, a production structure's and a building's panels.
+7. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change (steps 1
+   to 6) read against rule 6. Above all: custom areas for any actor, size and rotation; the toggle for any effects,
    phase and owner; `RemoveBehaviour`'s fields; the high ground's collision effects for any search and any way on or
    off; the limited income for any resources; a behaviour ending with any other; refunds for every ability type; the
    content checks; nothing naming the Barricade's, the Obelisk's or the Shack's content. Recorded here.
-7. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (custom areas turning,
+8. **Clean-up** (always last, `/implementation-plan`): what lasts into gameplay-systems.md (custom areas turning,
    toggles, removing behaviours, the high ground's collision effects, limited incomes, a behaviour ending with another,
-   flags only on buffs and why, refunds,
-   the decided rules, adjacency with corners among them), testing.md (the blueprint's new concepts) and architecture.md
-   if a process changed; delete this plan and its references; trim the context files.
+   flags only on buffs and why, refunds, the decided rules, adjacency with corners among them), testing.md (the
+   blueprint's new concepts), visual-identity.md (the placeholder icon and the visual check) and architecture.md if a
+   process changed; delete this plan and its references; trim the context files.
 
 Each step is verified on its own (`/verify` with the bot report read, the smoke test, `/look-at-the-game` for what it
 draws) and lists in its PR the manual verification steps and the scenarios covering them.
 
 ## Bugs found along the way
 
-- **The Slave's Repair can't be interrupted** (decision 5: a `fix/` PR of its own, not a plan step). Repair is a
-  looping planned action (the Slave sits out the action phase; its focus is queued again right after it executes,
-  until the structure is whole or the player cancels it in a planning phase); its buff on the structure gives +1
-  health at the next planning phase's start and is removed when its origin is interrupted (`OriginIsInterrupted`,
-  `removeOnConditionsMet`). The core never raises that event (`TriggerHandler`), so a Slave silenced, possessed or
-  killed during the action phase still gives its +1 (silencing it does stop the repairs after). The fix raises it when
-  the repair's Slave stops working on it while the buff lasts (silenced, possessed, destroyed), not when it is damaged;
-  I scenarios for each, and two Slaves with one stopped. The UEE's Engineer uses the same event.
+- **The Slave's Repair can't be interrupted** (decision 5): fixed in #199, outside the plan's steps.
+  `OriginIsInterrupted` is raised when a change of flags disables an ability of the chain's origin (silenced, stunned,
+  its phase's abilities disabled), not on damage; the Repair's buff also ends when its Slave is destroyed.
 - **A cost made only of consumable resources is refunded after it was paid** ("Where things stand", the weapon
   exchange): fixed in step 5 (design 5), the exchange being the first real content it reaches.
 

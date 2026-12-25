@@ -25,7 +25,7 @@ public static class ShapeExtensions
                 positions = GetPositionsForCircle(circle, centerPoint, pointSize);
                 break;
             case Custom custom:
-                positions = GetPositionsForCustom(custom, centerPoint, pointRotation);
+                positions = GetPositionsForCustom(custom, centerPoint, pointSize, pointRotation);
                 break;
             case Line line:
                 positions = GetPositionsForLine(line, centerPoint, pointSize, pointRotation);
@@ -135,10 +135,19 @@ public static class ShapeExtensions
         return positions;
     }
 
-    private static List<Vector2Int> GetPositionsForCustom(Custom custom, Vector2Int centerPoint, 
-        IsometricRotation? actorRotation = null)
+    /// <summary>
+    /// The custom areas around an entity: written as offsets from its first tile in its default rotation
+    /// (<see cref="IsometricRotation.BottomRight"/>), they turn with it, a quarter turn clockwise for each step of its
+    /// rotation, about its footprint as the footprint itself turns (a tile (x, y) of a W×H footprint goes to
+    /// (H − 1 − y, x)), so they keep their place around it whatever its size and rotation.
+    /// </summary>
+    private static List<Vector2Int> GetPositionsForCustom(Custom custom, Vector2Int centerPoint,
+        Vector2Int? actorSize = null, IsometricRotation? actorRotation = null)
     {
-        // TODO implement rotation, be careful about non-symmetrical custom areas -- add unit tests
+        var turns = TurnsClockwise(actorRotation ?? IsometricRotation.BottomRight);
+        var size = actorSize ?? Vector2Int.One;
+        var unrotatedSize = turns % 2 == 0 ? size : new Vector2Int(size.Y, size.X);
+
         var positions = new HashSet<Vector2Int>();
         foreach (var area in custom.Areas)
         {
@@ -146,12 +155,33 @@ public static class ShapeExtensions
             {
                 for (var y = area.Start.Y; y < area.Size.Y + area.Start.Y; y++)
                 {
-                    positions.Add(new Vector2Int(centerPoint.X + x, centerPoint.Y + y));
+                    var offset = Turned(new Vector2Int(x, y), unrotatedSize, turns);
+                    positions.Add(new Vector2Int(centerPoint.X + offset.X, centerPoint.Y + offset.Y));
                 }
             }
         }
         
         return positions.ToList();
+    }
+
+    private static int TurnsClockwise(IsometricRotation rotation)
+    {
+        var turns = 0;
+        for (var current = IsometricRotation.BottomRight; current != rotation; current = current.RotatedClockwise())
+            turns++;
+
+        return turns;
+    }
+
+    private static Vector2Int Turned(Vector2Int offset, Vector2Int size, int turns)
+    {
+        for (var turn = 0; turn < turns; turn++)
+        {
+            offset = new Vector2Int(size.Y - 1 - offset.Y, offset.X);
+            size = new Vector2Int(size.Y, size.X);
+        }
+
+        return offset;
     }
     
     private static List<Vector2Int> GetPositionsForLine(Line line, Vector2Int centerPoint, 

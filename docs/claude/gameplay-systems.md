@@ -128,7 +128,8 @@ activation runs as planned), so the replacement waits while it holds such focuse
 action end that leaves it none. It is decided on what every peer knows: an activation its player's peer hasn't sent yet
 is cancelled and refunded (research completes when the planning phase ends, after its player's activations were sent, so
 content doesn't meet it). A passive taken off takes back what its periodic search applied; a new one is born with its
-owner.
+owner. A periodic search acting on entering or leaving (an aura) judges every entity a move carried along
+(`Unit.Dragging`: a body's other member, a hitched unit) as well as the mover, as doodads do (scenario I21).
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.
@@ -242,6 +243,10 @@ its `NextBehaviour`). Views: `BehaviourNode` (`Alignment` colours it), `Buildabl
 - data `EndsAt` → core `EndsAt` (shown by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
   planning phases, action phases or the owner's actions, until death, or instant (once attached to the game,
   `EndsAt.Attach`); `GetText()` for UI.
+- Shapes (`ShapeExtensions`): a circle around an entity's footprint is "bubbly" (radius 1 has the corners: adjacent
+  always includes them, decided); custom areas are offsets from the entity's first tile written for its default
+  rotation, and turn with it about its footprint (a tile (x, y) of a W×H footprint goes to (H − 1 − y, x) a quarter
+  turn), so they keep their place around a rotated structure of any size (the Barricade's shield and spikes ends).
 - data `Amount` → core `Amount` (adapted by `AmountNode`, which picks the actor for a location) — numeric values
   that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
 - Stat minimums: a combat stat's maximum and current amount never go below its `MinAmount` (0 by default, 1 for

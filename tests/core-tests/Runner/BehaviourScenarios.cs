@@ -1017,6 +1017,158 @@ public class BehaviourScenarios
         }
     }
 
+    #region Custom areas around a rotatable structure (the palisade: an aura at one end, spikes at the other)
+
+    /// <summary>Faction A's builder (0, 0), drover (0, 1) and fighters (0, 2) and (1, 0); faction B far away.</summary>
+    private const string PalisadeField = """
+        000.........
+        000.........
+        000.........
+        ............
+        ............
+        ............
+        .........111
+        .........111
+        """;
+
+    private static readonly Vector2Int PalisadeAt = new(2, 2);
+
+    private static LowAgeRunner.Session PalisadeScenario()
+        => Scenario([Builder, Drover, Fighter, Fighter], [Fighter]).WithMap(PalisadeField).Start();
+
+    /// <summary>
+    /// A's builder walks to (2, 4) (from where it reaches every turned palisade's tiles, away from the other units' ways), then
+    /// places a palisade at (2, 2), turned clockwise the number of times (placed at once).
+    /// </summary>
+    private static void BuildPalisade(LowAgeRunner.Session session, int turns)
+    {
+        var peerA = session.Peer(A);
+        var builder = Play.EntityOf<Unit>(peerA, A, Builder);
+        var spot = new Vector2Int(2, 4);
+        for (var turn = 0; turn < 3 && builder.PrimaryPosition.Equals(spot) is false; turn++)
+        {
+            Play.UntilInAction(session, builder);
+            Move(session, builder, peerA.Game.Movement.GetMoveTargets(builder).Where(point => point.IsLowGround)
+                .MinBy(point => Math.Abs(point.Position.X - spot.X) + Math.Abs(point.Position.Y - spot.Y))!.Position);
+            Play.PlayActionPhase(session);
+        }
+
+        builder.PrimaryPosition.Should().Be(spot);
+
+        var construct = (LowAgeCore.Build)Play.Own(peerA, Builder).GetAbility(Construct)!;
+        var preview = peerA.LocalPlayer.BeginPlacement(construct, Palisade);
+        for (var turn = 0; turn < turns; turn++)
+            preview.Rotate();
+        preview.MoveTo(PalisadeAt).Should().BeTrue("the palisade fits there");
+        peerA.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+        session.Run();
+    }
+
+    private static HashSet<Vector2Int> Tiles(int x0, int y0, int x1, int y1)
+        => (from x in Enumerable.Range(x0, x1 - x0 + 1) from y in Enumerable.Range(y0, y1 - y0 + 1)
+            select new Vector2Int(x, y)).ToHashSet();
+
+    public static IEnumerable<object[]> PalisadeAreasByTurns() =>
+    [
+        // Unturned (2×1 at (2, 2)): the aura around the first tile, the spikes around the second
+        [0, Tiles(1, 1, 2, 3), Tiles(3, 1, 4, 3)],
+        // A quarter turn (1×2): the aura above, the spikes below
+        [1, Tiles(1, 1, 3, 2), Tiles(1, 3, 3, 4)],
+        // Half a turn: the ends swapped
+        [2, Tiles(3, 1, 4, 3), Tiles(1, 1, 2, 3)],
+        // Three quarters: the aura below, the spikes above
+        [3, Tiles(1, 3, 3, 4), Tiles(1, 1, 3, 2)]
+    ];
+
+    [Theory]
+    [MemberData(nameof(PalisadeAreasByTurns))]
+    public void I21_ATurnedStructuresCustomAreas_ShouldTurnWithIt_OnEveryPeer(int turns, HashSet<Vector2Int> aura,
+        HashSet<Vector2Int> spikes)
+    {
+        var session = PalisadeScenario();
+        BuildPalisade(session, turns);
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var palisade = Play.EntityOf<Actor>(peer, A, Palisade);
+            ((LowAgeCore.Passive)palisade.GetAbility(Guard)!).GetTargetPositions().Should().BeEquivalentTo(aura);
+            ((LowAgeCore.Passive)palisade.GetAbility(Spikes)!).GetTargetPositions().Should().BeEquivalentTo(spikes);
+        }
+
+        var fighter = Play.EntityOf<Unit>(session.Peer(A), A, Fighter, new Vector2Int(0, 2));
+        Play.UntilInAction(session, fighter);
+        Move(session, fighter, new Vector2Int(1, 2));
+        foreach (var peer in session.Peers)
+            IsGuarded(Seen(peer, fighter)).Should().Be(aura.Contains(new Vector2Int(1, 2)), "only in the aura");
+    }
+
+    [Fact]
+    public void I21_AUnitInAStructuresAura_ShouldBeGuardedUntilItLeaves_AndAUnitByItsSpikesHurtAtEachActionPhaseStart()
+    {
+        var session = PalisadeScenario();
+        BuildPalisade(session, 0);
+        var peerA = session.Peer(A);
+        var guarded = Play.EntityOf<Unit>(peerA, A, Fighter, new Vector2Int(0, 2));
+        var spiked = Play.EntityOf<Unit>(peerA, A, Fighter, new Vector2Int(1, 0));
+
+        Play.UntilInAction(session, guarded);
+        Move(session, guarded, new Vector2Int(1, 2));
+        foreach (var peer in session.Peers)
+            IsGuarded(Seen(peer, guarded)).Should().BeTrue("guarded as it enters");
+
+        Play.UntilInAction(session, spiked);
+        Move(session, spiked, new Vector2Int(3, 1));
+        Play.PlayActionPhase(session);
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            Seen(peer, spiked).Stats.Health!.CurrentAmount.Should().Be(8, "spiked when the action phase starts");
+            IsGuarded(Seen(peer, spiked)).Should().BeFalse("by the spikes, not the aura");
+            Seen(peer, guarded).Stats.Health!.CurrentAmount.Should().Be(10);
+        }
+
+        var save = LowAgeCore.Save.Of(peerA.Game, LowAgeRunner.SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+        var continued = Scenario([Builder, Drover, Fighter, Fighter], [Fighter]).WithMap(PalisadeField)
+            .Continuing(save).Start();
+        var continuedGuarded = Seen(continued.Peer(A), guarded);
+        IsGuarded(continuedGuarded).Should().BeTrue("still in the aura in the continued game");
+        Play.UntilInAction(continued, continuedGuarded);
+        Move(continued, continuedGuarded, new Vector2Int(0, 2));
+        foreach (var peer in continued.Peers)
+            IsGuarded(Seen(peer, guarded)).Should().BeFalse("it left the aura");
+
+        Play.PlayActionPhase(continued);
+        Play.EndPlanningPhase(continued);
+        foreach (var peer in continued.Peers)
+            Seen(peer, spiked).Stats.Health!.CurrentAmount.Should().Be(6, "spiked again");
+    }
+
+    [Fact]
+    public void I21_AUnitCarriedIntoAnAura_ShouldBeGuardedAtOnce()
+    {
+        var session = PalisadeScenario();
+        var peerA = session.Peer(A);
+        var drover = Play.EntityOf<Unit>(peerA, A, Drover, new Vector2Int(0, 1));
+        var hitched = Play.EntityOf<Unit>(peerA, A, Fighter, new Vector2Int(0, 2));
+        BuildPalisade(session, 0);
+        peerA.LocalPlayer.UseTarget((Target)drover.GetAbility(Hitch)!, null, hitched).IsValid.Should().BeTrue();
+
+        Play.UntilInAction(session, drover);
+        Move(session, drover, new Vector2Int(3, 1));
+        foreach (var peer in session.Peers)
+        {
+            Seen(peer, hitched).PrimaryPosition.Should().Be(new Vector2Int(2, 1), "dragged a tile behind, into the aura");
+            IsGuarded(Seen(peer, hitched)).Should().BeTrue("carried in, guarded at once");
+            IsGuarded(Seen(peer, drover)).Should().BeFalse("the drover stands by the spikes");
+        }
+    }
+
+    private static bool IsGuarded(Unit unit) => unit.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(Guarded));
+
+    #endregion
+
     private const string ReinforceField = """
         00..11
         00..11

@@ -315,8 +315,8 @@ namespace LowAgeData.Collections
                     id: EffectId.Barricade.ProtectiveShieldSearch,
                     shape: new Custom(areas: new List<Area>
                     {
-                        new Area(start: new Vector2Int(x: -1,y: -1), 
-                            size: new Vector2Int (x: 3, y: 2))
+                        new Area(start: new Vector2Int(x: -1, y: -1), 
+                            size: new Vector2Int(x: 2, y: 3))
                     }),
                     height: SearchHeight.OnlyLowGround,
                     filters: new List<IFilterItem>
@@ -355,8 +355,8 @@ namespace LowAgeData.Collections
                     id: EffectId.Barricade.CaltropsSearch,
                     shape: new Custom(areas: new List<Area>
                     {
-                        new Area(start: new Vector2Int(x: 1,y: -1), 
-                            size: new Vector2Int (x: 3, y: 2))
+                        new Area(start: new Vector2Int(x: 1, y: -1), 
+                            size: new Vector2Int(x: 2, y: 3))
                     }),
                     height: SearchHeight.OnlyLowGround,
                     filters: new List<IFilterItem>
