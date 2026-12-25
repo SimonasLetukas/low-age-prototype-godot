@@ -6,6 +6,8 @@ namespace LowAgeData
     [JsonConverter(typeof(AttacksJsonConverter))]
     public class AttackType : EnumValueObject<AttackType, AttackType.AttacksEnum>
     {
+        public string ToDisplayValue() => Value.ToString();
+
         public static AttackType Melee => new(AttacksEnum.Melee);
         public static AttackType Ranged => new(AttacksEnum.Ranged);
 

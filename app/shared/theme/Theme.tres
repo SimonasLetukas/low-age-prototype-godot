@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=24 format=3 uid="uid://dp1nuutqxoubu"]
+[gd_resource type="Theme" load_steps=26 format=3 uid="uid://dp1nuutqxoubu"]
 
 [ext_resource type="FontFile" uid="uid://d0w7npripgnag" path="res://assets/fonts/Karla-Regular.ttf" id="1"]
 [ext_resource type="Texture2D" uid="uid://dhlym7w4676g2" path="res://assets/sprites/interface/small-panel-smaller-inverted-x4.png" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://dv475wcs5rrlr" path="res://assets/sprites/interface/panel-clicked-28x28.png" id="3_gu4fq"]
 [ext_resource type="FontFile" uid="uid://cgipi4wcusibp" path="res://assets/fonts/Karla-Italic.ttf" id="3_ihu48"]
 [ext_resource type="Texture2D" uid="uid://clatd4ysqtpf7" path="res://assets/sprites/interface/h-scrollbar-x4.png" id="4_aqogd"]
+[ext_resource type="Texture2D" uid="uid://cq8o6oekoioxk" path="res://assets/sprites/interface/v-scrollbar-x4.png" id="5_vscroll"]
 
 [sub_resource type="FontFile" id="1"]
 fallbacks = Array[Font]([ExtResource("1")])
@@ -65,6 +66,16 @@ texture_margin_bottom = 4.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 region_rect = Rect2(0, 0, 412, 8)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_vscroll"]
+texture = ExtResource("5_vscroll")
+texture_margin_left = 4.0
+texture_margin_top = 8.0
+texture_margin_right = 4.0
+texture_margin_bottom = 8.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+region_rect = Rect2(0, 0, 8, 412)
 
 [sub_resource type="StyleBoxLine" id="StyleBoxLine_ewky6"]
 color = Color(0.878431, 0.819608, 0.74902, 0.588235)
@@ -329,3 +340,14 @@ TooltipLabel/constants/shadow_offset_x = 2
 TooltipLabel/constants/shadow_offset_y = 0
 TooltipLabel/fonts/font = SubResource("4")
 TooltipPanel/styles/panel = SubResource("5")
+VScrollBar/icons/decrement = null
+VScrollBar/icons/decrement_highlight = null
+VScrollBar/icons/decrement_pressed = null
+VScrollBar/icons/increment = null
+VScrollBar/icons/increment_highlight = null
+VScrollBar/icons/increment_pressed = null
+VScrollBar/styles/grabber = SubResource("StyleBoxTexture_mfot4")
+VScrollBar/styles/grabber_highlight = SubResource("StyleBoxTexture_vpgdc")
+VScrollBar/styles/grabber_pressed = SubResource("StyleBoxTexture_h74ap")
+VScrollBar/styles/scroll = SubResource("StyleBoxTexture_vscroll")
+VScrollBar/styles/scroll_focus = SubResource("StyleBoxTexture_vscroll")
