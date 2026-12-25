@@ -6,8 +6,9 @@ namespace LowAgeCore;
 /// <summary>
 /// Raises <see cref="Triggered"/> when its <see cref="Event"/> happens (and, for some events, its validators pass): the
 /// start of an action or planning phase or of the listening entity's action, a tile the listening entity left on a move
-/// (with that tile), the destruction of the chain's origin or source entity, or an update of the listened player's
-/// stockpile. The caller forwards those notifications.
+/// (with that tile), the destruction of the chain's origin or source entity, the interruption of the chain's origin (an
+/// ability of it disabled: <see cref="Actor.Interrupted"/>), or an update of the listened player's stockpile. The caller
+/// forwards those notifications.
 /// </summary>
 public sealed class TriggerHandler
 {
@@ -45,6 +46,7 @@ public sealed class TriggerHandler
     {
         _validationHandler.With(effectHistorySource, resultSearch);
         _effectHistoryListener = effectHistorySource;
+        ListenToOrigin();
         return this;
     }
 
@@ -52,8 +54,11 @@ public sealed class TriggerHandler
 
     private Entity? _entity;
 
+    private Actor? _origin;
+
     /// <summary>
-    /// Listens to phase starts, the entity's action starts, destroyed entities and resource updates of the game.
+    /// Listens to phase starts, the entity's action starts, destroyed entities and resource updates of the game, and to
+    /// the chain's origin being interrupted.
     /// </summary>
     public void Listen(GameNotifications notifications, Entity entity)
     {
@@ -64,6 +69,7 @@ public sealed class TriggerHandler
         notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
         notifications.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
         entity.LeftTile += OnEntityLeftTile;
+        ListenToOrigin();
     }
 
     public void StopListening()
@@ -77,7 +83,20 @@ public sealed class TriggerHandler
         _notifications.Resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
         if (_entity is not null)
             _entity.LeftTile -= OnEntityLeftTile;
+        if (_origin is not null)
+            _origin.Interrupted -= OnOriginInterrupted;
+        _origin = null;
         _notifications = null;
+    }
+
+    private void ListenToOrigin()
+    {
+        if (_notifications is null || _origin is not null || _event.Equals(Event.OriginIsInterrupted) is false
+            || _effectHistoryListener?.OriginEntityOrNull is not Actor origin)
+            return;
+
+        _origin = origin;
+        _origin.Interrupted += OnOriginInterrupted;
     }
 
     private void OnTurnWhenPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
@@ -127,6 +146,18 @@ public sealed class TriggerHandler
                               && entity.Equals(_effectHistoryListener?.SourceEntityOrNull);
 
         if ((gotOriginEntity || gotSourceEntity) is false)
+            return;
+
+        if (_validationHandler.Handle().IsValid is false)
+            return;
+
+        Triggered(null);
+    }
+
+    /// <summary>The chain's origin was interrupted (see <see cref="Actor.Interrupted"/>).</summary>
+    public void OnOriginInterrupted(Actor origin)
+    {
+        if (_event.Equals(Event.OriginIsInterrupted) is false)
             return;
 
         if (_validationHandler.Handle().IsValid is false)
