@@ -282,8 +282,8 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
   storage invariant ("more stored than the storage holds") covers the output.
 - **Done:** as designed; the Shack among the Revelators' starting entities. Scenarios D9 (the gameplay test blueprint's
   Market: two exchanges sharing one buff) cover queuing, cancelling, the input spent once executed, the output given
-  once, waiting for storage with the exchanges disabled, and the exchanger destroyed while it waits; silenced is not a
-  scenario (the income doesn't depend on abilities). The refund fix covers `Instant`, `Target` and `Research`: without
+  once, waiting for storage with the exchanges disabled, and the exchanger destroyed or silenced while it waits. The
+  refund fix covers `Instant`, `Target` and `Research`: without
   it, the exchange's own buff refunded the input. The smoke save `weapon-exchange.save`. The exchanges' icons are
   placeholders until step 6.
 

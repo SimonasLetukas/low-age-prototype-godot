@@ -261,6 +261,38 @@ public class ResourceAndResearchScenarios
     }
 
     [Fact]
+    public void D9_AnExchangesOutput_ShouldArrive_WhenTheExchangerIsSilencedWhileItWaits()
+    {
+        var session = ExchangeScenario([Market, Hall], [Leader]).WithMap("""
+            00..11
+            00..11
+            00..11
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        peerA.LocalPlayer.UseInstant((Instant)Play.Own(peerA, Market).GetAbility(Haggle)!).IsValid.Should().BeTrue();
+        Play.Turn(session);
+        Play.Stockpile(peerA, A, Weapons).Should().Be(4, "the shelf is full: the output waits");
+
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Leader).GetAbility(Hex)!, null,
+            Play.EntityOf<Actor>(peerB, A, Market)).Message.Should().BeNullOrEmpty();
+        var train = (Build)Play.Own(peerA, Hall).GetAbility(Train)!;
+        var preview = peerA.LocalPlayer.BeginPlacement(train, Fighter);
+        _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
+        peerA.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var market = Play.EntityOf<Actor>(peer, A, Market);
+            BehavioursOf(market).Should().Contain(Hexed, "silenced while its output waited");
+            Play.Stockpile(peer, A, Weapons).Should().Be(4, "a weapon went to the fighter, the output took its place");
+            BehavioursOf(market).Should().NotContain([HaggleIncome, Bartering],
+                "silencing stops abilities, not what they started");
+        }
+    }
+
+    [Fact]
     public void D9_AnExchangesOutput_ShouldNotArrive_WhenTheExchangerIsDestroyedWhileItWaits()
     {
         var session = ExchangeScenario([Market], [Fighter]).WithMap("""
