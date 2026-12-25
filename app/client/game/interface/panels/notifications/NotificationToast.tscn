@@ -1,0 +1,39 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" uid="uid://ovkptno1xlpa" path="res://app/client/game/interface/panels/notifications/NotificationToast.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://c8yg71tnayeuw" path="res://assets/sprites/interface/panel.png" id="2_panel"]
+[ext_resource type="PackedScene" uid="uid://dax8eksfbotqw" path="res://app/client/game/interface/shared/Text.tscn" id="3_text"]
+
+[node name="NotificationToast" type="Control"]
+custom_minimum_size = Vector2(360, 36)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 360.0
+offset_bottom = 36.0
+script = ExtResource("1_script")
+
+[node name="Background" type="NinePatchRect" parent="."]
+layout_mode = 0
+offset_right = 90.0
+offset_bottom = 9.0
+scale = Vector2(4, 4)
+mouse_filter = 2
+texture = ExtResource("2_panel")
+patch_margin_left = 2
+patch_margin_top = 2
+patch_margin_right = 2
+patch_margin_bottom = 2
+
+[node name="Text" parent="." instance=ExtResource("3_text")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 9.0
+offset_right = -12.0
+offset_bottom = -5.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+text = ""

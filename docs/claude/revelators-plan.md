@@ -46,7 +46,7 @@ way").
   (#194) as the model for a new command; `RealContentTests` asking that a choice in the data is acted on (#196), the
   model for this plan's content checks.
 - Scenario numbers continue after theirs (C14, D8, E11, F29, G9, H27, I19, J3, K6): this plan's scenarios start at
-  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28, step 2 I21, step 3 H29, step 4 F30, step 5 D9: the next are D10, F31,
+  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28, step 2 I21, step 3 H29, step 4 F30, step 5 D10 (#202 took D9): the next are D11, F31,
   H30 and I22).
 
 ## Where things stand (on `main`, the Parasite plan merged)
@@ -280,7 +280,7 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
   No new game event (a trigger event is data, not an `IGameEvent`), so no save version bump.
 - **Bots:** they use instants already (`RandomBot.Use`), so they exchange when they have the weapons; `BotChecks`'
   storage invariant ("more stored than the storage holds") covers the output.
-- **Done:** as designed; the Shack among the Revelators' starting entities. Scenarios D9 (the gameplay test blueprint's
+- **Done:** as designed; the Shack among the Revelators' starting entities. Scenarios D10 (the gameplay test blueprint's
   Market: two exchanges sharing one buff) cover queuing, cancelling, the input spent once executed, the output given
   once, waiting for storage with the exchanges disabled, and the exchanger destroyed or silenced while it waits. The
   refund fix covers `Instant`, `Target` and `Research`: without
@@ -373,7 +373,7 @@ and a content check refuses them.
      an enemy's high ground, a destroyed high ground and a continued save; dragged, pushed, teleported and created
      units are covered by the same after-event look rather than a scenario each.
 5. **The weapon exchange** (core, data, visual data, smoke save). Design 5; decisions 6, 8, 9.
-   - Scenarios (D from D9): queued, the input leaves the stockpile at once and comes back when cancelled in that
+   - Scenarios (D from D10): queued, the input leaves the stockpile at once and comes back when cancelled in that
      planning phase; the output given at the next planning phase's start, once; the Shack's planning abilities disabled
      from the planning phase's end until it arrives; the storage short: it waits and arrives when there is room, the
      producers' rule deciding who waits; the Shack destroyed while it waits: nothing arrives; silenced: it arrives; a
