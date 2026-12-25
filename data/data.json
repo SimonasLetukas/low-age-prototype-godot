@@ -170,6 +170,7 @@
       "startingEntities": [
         "structure-battery-core",
         "unit-marksman",
+        "unit-horrior",
         "unit-horrior"
       ],
       "bonusStartingResources": [
@@ -1253,7 +1254,8 @@
           "ActorAttribute.Biological"
         ],
         "abilities": [
-          "ability-shared-unit-in-production"
+          "ability-shared-unit-in-production",
+          "ability-horrior-expert-formation"
         ],
         "displayName": "Horrior",
         "description": ""
@@ -6915,7 +6917,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Expert Formation",
-      "description": "Gains +2 Range Armour if at least one other Horrior is adjacent."
+      "description": "Gains +2 Ranged Armour if at least one other Horrior is adjacent."
     },
     {
       "$type": "Instant",
@@ -10350,11 +10352,23 @@
         {
           "$type": "SpecificEntity",
           "value": "unit-horrior"
+        },
+        {
+          "$type": "FilterGroup",
+          "policy": "Exclude",
+          "quantifier": "Any",
+          "filters": [
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Self"
+            }
+          ]
         }
       ],
       "triggerFlags": [
         "SearchTriggerFlag.AppliedOnEnter",
         "SearchTriggerFlag.AppliedOnEveryAction",
+        "SearchTriggerFlag.AppliedOnPlanningPhaseStart",
         "SearchTriggerFlag.RemovedOnExit"
       ],
       "effects": [
@@ -14595,7 +14609,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": true,
       "displayName": "Expert Formation Buff",
-      "description": "Range Armour for this unit is increased by 2 because it is in formation with an adjacent Horrior.",
+      "description": "Ranged Armour for this unit is increased by 2 because it is in formation with an adjacent Horrior.",
       "endsAt": "EndsAt.EndOfThisActionPhase",
       "alignment": "Alignment.Positive",
       "canStack": false,

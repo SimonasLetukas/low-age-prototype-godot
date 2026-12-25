@@ -450,7 +450,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.UnitInProduction,
-                        //AbilityId.Horrior.ExpertFormation,
+                        AbilityId.Horrior.ExpertFormation,
                         //AbilityId.Horrior.Mount
                     }),
 

@@ -63,6 +63,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Spawner = new("test-spawner");
     public static readonly UnitId Leech = new("test-leech");
     public static readonly UnitId Tusker = new("test-tusker");
+    public static readonly UnitId Hoplite = new("test-hoplite");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -111,6 +112,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Fury = new("test-fury");
     public static readonly AbilityId Reinforce = new("test-reinforce");
     public static readonly AbilityId Hush = new("test-hush");
+    public static readonly AbilityId Formation = new("test-formation");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
@@ -165,6 +167,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Rotting = new("test-rotting");
     public static readonly BehaviourId Furious = new("test-furious");
     public static readonly BehaviourId Reinforced = new("test-reinforced");
+    public static readonly BehaviourId InFormation = new("test-in-formation");
     public static readonly BehaviourId Greedy = new("test-greedy");
     public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
     public static readonly BehaviourId CoreBuff = new("test-core-buff");
@@ -292,6 +295,15 @@ public static class GameplayTestBlueprint
             new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Gore", 2, AttackType.Melee, 1, 1)
         ], FactionId.Uee, [], [InProduction, Fade], size: 2),
+        // Faction B's formation fighter: armoured, more so while another hoplite of its player or an ally stands next to
+        // it, corners included, at any level (like the Horrior's Expert Formation)
+        new Data.Unit(Hoplite, "Hoplite", "",
+        [
+            new CombatStat(8, true, StatType.Health), new CombatStat(1, false, StatType.MeleeArmour),
+            new CombatStat(1, false, StatType.RangedArmour), new CombatStat(3, true, StatType.Movement),
+            new CombatStat(4, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
+            new AttackStat("Spear", 2, AttackType.Melee, 1, 1)
+        ], FactionId.Uee, [ActorAttribute.Armoured], [InProduction, Formation]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -417,6 +429,7 @@ public static class GameplayTestBlueprint
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
         new Data.Passive(Guard, "Guard", "", periodicSearchEffect: new EffectId("test-guard-search")),
+        new Data.Passive(Formation, "Formation", "", periodicSearchEffect: new EffectId("test-formation-search")),
         new Data.Toggle(Rot, TurnPhase.Planning, "Rot", "Start rotting", [new EffectId("test-rotting-apply")],
             [new EffectId("test-rotting-remove")], deactivationDescription: "Stop rotting"),
         new Data.Toggle(Fury, TurnPhase.Planning, "Fury", "Get furious", [new EffectId("test-furious-apply")],
@@ -551,6 +564,15 @@ public static class GameplayTestBlueprint
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnActionPhaseStart, SearchTriggerFlag.RemovedOnExit],
             [new EffectId("test-guarded-apply")], Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-guarded-apply"), [Guarded]),
+        // The hoplites of its player and allies next to it, never itself, at the highest level of each tile
+        new Data.Search(new EffectId("test-formation-search"), new Circle(1), SearchHeight.HighestPossible,
+            [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
+                new SpecificFlag(FilterFlag.Ally)]), new SpecificEntity(Hoplite),
+                new FilterGroup(Policy.Exclude, Quantifier.Any, [new SpecificFlag(FilterFlag.Self)])],
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnEveryAction,
+                SearchTriggerFlag.AppliedOnPlanningPhaseStart, SearchTriggerFlag.RemovedOnExit],
+            [new EffectId("test-in-formation-apply")], Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-in-formation-apply"), [InFormation]),
         // High ground's collision search: every unit on it, of every player (like the shared high ground search)
         new Data.Search(new EffectId("test-elevated-search"), new Circle(0), SearchHeight.OnlyHighGround,
             [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
@@ -759,6 +781,12 @@ public static class GameplayTestBlueprint
                 new StatModification(Change.AddMax, 1, StatType.Vision)
             ],
             canStack: false, canResetDuration: false, alignment: Alignment.Positive, restoreChangesOnEnd: true),
+        // Raised ranged armour while in formation, from each planning phase to the end of that turn's action phase,
+        // renewed after every action (not stacking)
+        new Data.Buff(InFormation, "In Formation", "",
+            initialModifications: [new StatModification(Change.AddMax, 2, StatType.RangedArmour)],
+            endsAt: EndsAt.EndOf.This.ActionPhase, canStack: false, canResetDuration: true,
+            alignment: Alignment.Positive, restoreChangesOnEnd: true),
         // Raised ranged armour while in an aura (removed on leaving it)
         new Data.Buff(Guarded, "Guarded", "",
             initialModifications: [new StatModification(Change.AddMax, 2, StatType.RangedArmour)],

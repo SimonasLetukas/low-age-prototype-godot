@@ -1,6 +1,7 @@
 # Plan: the UEE's Horrior and Surfer abilities
 
-Status: **decided (the user, 2026-12-25); step 1 next. Builds on the open PRs (below).**
+Status: **decided (the user, 2026-12-25); step 1 in its PR (depends on #211); step 2 next. Builds on the open PRs
+(below).**
 
 ## Goal
 
@@ -117,7 +118,27 @@ first), so the Horrior can be created where the Surfer died (step 2's scenarios 
 - "Ranged Armour" in both descriptions.
 - Data only: the core already handles all of it.
 
-### 2. Dismount, blocking on-death behaviours, a defeat setting nothing off (core, data)
+### 2. Auras acting on a move as it happens (core)
+
+Decided (the user, 2026-12-25): a bug to fix. An aura's entering and leaving (a passive's periodic search with
+`AppliedOnEnter` or `RemovedOnExit`) are requested by its owner's peer once the move is over and land as later events,
+and its owner's own move is looked at only when its action ends. So a unit leaving an aura of melee armour onto Pyre's
+flames is burnt as if still in it, and one entering it onto them as if not yet.
+
+- An aura's entering and leaving are looked at on every peer while the move applies, as a doodad's collision effects
+  are, without an execution event: at the end of each part of the move (each ending where a doodad acting on entering
+  is entered, `Movement.Apply`), before that part's doodads act. It applies to who came into its area and takes back
+  from who left it (its tracking, `IsTrackedByAnotherPassive`, unchanged); when what moved is its owner or carries it,
+  its whole area is looked at anew.
+- Every way of moving: a move, what it drags, a push, a teleport; its other flags (phase starts, actions) stay as they
+  are.
+- Saves: an execution an old save holds still applies (a search applying what is already there changes nothing), so no
+  event changes shape; checked by replaying the smoke saves.
+- Scenarios (I): a unit leaving an armour aura onto a doodad hurting on entering takes the full damage, one entering it
+  onto one the reduced damage; the aura's owner moving away takes it off the one it left at once; a formation's pair
+  stepping apart; every peer the same; a continued save.
+
+### 3. Dismount, blocking on-death behaviours, a defeat setting nothing off (core, data)
 
 - **Data:** Dismount on the Surfer.
 - **The reemerging Horrior:** created where the Surfer died, on its level, for its player, as an effect creates a unit
@@ -132,13 +153,13 @@ first), so the Horrior can be created where the Surfer died (step 2's scenarios 
   effects (a behaviour's, an ability's) raises a core notification for the effect's player when one is refused. It is
   the same on every peer, so it needs no game event; validating for a preview or an activation tells nothing.
 - **Blocking on-death behaviours blocks buffs lasting until death too:** a destruction without on-death behaviours
-  (`Destroy.BlocksBehaviours`, the defeat, the replacement of design 4) no longer ends such a buff as completed with
+  (`Destroy.BlocksBehaviours`, the defeat, the replacement of design 5) no longer ends such a buff as completed with
   its final effects. The Gorger's detonation stops blocking behaviours (data), so it still explodes as described, on
   its melee attack, through its Fanatic Detonation and when killed (a scenario before and after the fix).
 - **A defeated player's entities set nothing off:** the defeat destroys them without their on-death behaviours. No
   Horrior reemerges for a player who has lost, and no explosion or creation outlives the defeat.
 
-### 3. Fully disabled actors (core)
+### 4. Fully disabled actors (core)
 
 - `FullyDisabled` works as its summary says: every ability of its actor is disabled (passives too), the actor neither
   attacks nor moves on its own (it can still be moved, pushed or dragged), and it sits out the action phase. It is
@@ -150,7 +171,7 @@ first), so the Horrior can be created where the Surfer died (step 2's scenarios 
 - `BotChecks`: the actor in action is never fully disabled.
 - The UEE's machines' buffs set it too; their content waits for its own plan.
 
-### 4. Mount: a unit taking another's place (core, pathfinding test, data, engine)
+### 5. Mount: a unit taking another's place (core, pathfinding test, data, engine)
 
 - **`CreateEntity` replacing its target** (data and core; the field's name, e.g. `Replaces`, to agree): the created
   unit takes the place of the entity it is created on (an entity target, by default the initiator). It is validated
@@ -180,7 +201,7 @@ first), so the Horrior can be created where the Surfer died (step 2's scenarios 
 
   Killed meanwhile, no Surfer comes. Pushed or dragged meanwhile, the Surfer appears where the Horrior ends up. Where
   the Surfer can't stand (a Parasite holding the tile), nothing happens: the Horrior stays, free again, and its
-  player is told why (design 2).
+  player is told why (design 3).
 - **Engine:** if the Horrior was selected, the Surfer is selected instead (the core announces the replacement, an
   `EntityRegistry` event). The event log (#202) says the Horrior became a Surfer, rather than that it was destroyed.
 
@@ -233,11 +254,11 @@ Named shortcut: replacing structures waits until structures can be created (refu
 4. **The new unit keeps nothing** (agreed): a mounting Horrior's damage and statuses go, and a Surfer's death brings
    back a full-health Horrior.
 5. **Where the new unit can't stand, nothing happens, and its player sees why** (the user): a validation error message
-   (design 2). The Horrior stays, free again, and no Horrior reemerges for that Surfer.
+   (design 3). The Horrior stays, free again, and no Horrior reemerges for that Surfer.
 6. **A defeat sets nothing off** (agreed): its entities are destroyed without their on-death behaviours, with the
    blocking fix and the Gorger's detonation no longer blocking.
 7. **Mount can't be interrupted** (agreed): only the Horrior's death stops it.
-8. **Starting entities for testing** (agreed): a second Horrior (step 1) and a Surfer (step 2) join the UEE's.
+8. **Starting entities for testing** (agreed): a second Horrior (step 1) and a Surfer (step 3) join the UEE's.
 9. **Icons** (the user): from the concept art's icon sheets and from the game's own icon files (`assets/icons/`),
    shown before committing. The Surfer is selected when its Horrior was (agreed).
 
@@ -263,8 +284,19 @@ Named shortcut: replacing structures waits until structures can be created (refu
    - A second Horrior among the UEE's starting entities (decision 8). The visual check (`RealVisualsTests`, as the
      Revelators') covers the Horrior and the Surfer, following their abilities, so each ability's icons come with it.
    - Smoke save `expert-formation.save`; looked at in the game (the buff in the panel, the armour).
-2. **Dismount; blocking on-death behaviours; a defeat setting nothing off** (core, data, visual data, smoke save).
-   Design 2; decisions 4, 5, 6, 8, 9.
+   - **Done:** as designed, on #211's branch with #199, #201 and #202 merged in (#199 met the chain in the trigger
+     handler and the test blueprint, #202 in `Game.Apply`: both kept). The blueprint's hoplite and its formation; the
+     visual check covers the done UEE entities (the Horrior and the Surfer). Scenarios I22 (seven, each failing
+     without the two data fixes) cover side by side, three in a row, corners, an enemy's hoplite, leaving and stepping
+     apart, a silenced one, a death, high ground next to low ground and a continued save. The icon: the concept art's
+     pair of figures behind a shield (the user). Found: an aura's entering and leaving land only after the move, and its
+     owner's own move only when its action ends (the bug below, step 2). Not covered: an allied player's unit (the
+     runner's sessions have no allied players; the filter is the generic one).
+2. **Auras acting on a move as it happens** (core). Design 2.
+   - Scenarios as design 2 lists them; the formation's I22 scenarios updated (the one left loses its buff at once).
+   - Gameplay test blueprint: the palisade's aura and a puddle-like doodad hurting on entering (existing concepts).
+3. **Dismount; blocking on-death behaviours; a defeat setting nothing off** (core, data, visual data, smoke save).
+   Design 3; decisions 4, 5, 6, 8, 9.
    - Core tests: a buff lasting until death runs no final effects when its owner's destruction blocks on-death
      behaviours (fails on the old code), and runs them otherwise.
    - Scenarios (H from H32, J from J4):
@@ -280,7 +312,7 @@ Named shortcut: replacing structures waits until structures can be created (refu
    - Gameplay test blueprint: a unit reemerging as another when it dies.
    - A Surfer among the UEE's starting entities (decision 8); Dismount's icons; smoke save `dismount.save`; looked at
      in the game (the Horrior appearing where the Surfer died, the message when it can't).
-3. **Fully disabled actors** (core, runner). Design 3; decision 3.
+4. **Fully disabled actors** (core, runner). Design 4; decision 3.
    - Scenarios (C from C16):
      - a fully disabled unit neither moves, attacks nor uses abilities (its aura gone) and sits out the action phase
        while the others act;
@@ -292,7 +324,7 @@ Named shortcut: replacing structures waits until structures can be created (refu
      - a continued save.
    - Gameplay test blueprint: a stun (a buff with the flag).
    - `BotChecks`: the actor in action is never fully disabled.
-4. **Mount** (core, pathfinding test, data, engine, visual data, smoke save). Design 4; decisions 2, 3, 5, 7, 9.
+5. **Mount** (core, pathfinding test, data, engine, visual data, smoke save). Design 5; decisions 2, 3, 5, 7, 9.
    - The pathfinding test (rule 8). Core tests: a replacing creation is validated as if the replaced entity weren't
      there, executed as its removal without on-death behaviours and a creation on its primary tile, and refused
      (nothing removed) where the new unit can't stand; the content check.
@@ -312,7 +344,7 @@ Named shortcut: replacing structures waits until structures can be created (refu
      comes four turns later: the scenarios cover it).
    - Mount's icons; smoke save `mount.save`; looked at in the game (the mounting, the disabled buttons, the
      descriptions, the Surfer appearing and selected, the message when it can't).
-5. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
+6. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
    against rule 6. Above all:
    - the replacement for any unit size, level, player and target entity;
    - `FullyDisabled` for any actor and phase;
@@ -322,7 +354,7 @@ Named shortcut: replacing structures waits until structures can be created (refu
    - the content checks.
 
    Recorded here.
-6. **Clean-up** (always last, `/implementation-plan`): what lasts goes into the permanent docs:
+7. **Clean-up** (always last, `/implementation-plan`): what lasts goes into the permanent docs:
    - gameplay-systems.md: `FullyDisabled` among the flags with rules, the replacement in `CreateEntity`'s paragraph
      and its known gap trimmed, the blocking, and the decided rules (a defeat setting nothing off among them);
    - testing.md: the blueprint's new concepts and the smoke saves;
@@ -344,6 +376,8 @@ draws) and lists in its PR the manual verification steps and the scenarios cover
 - **Blocking on-death behaviours doesn't block a buff lasting until death** (the Gorger explodes only through this
   bug): step 2.
 - **A defeated player's Surfer would reemerge** (the defeat runs on-death behaviours): step 2.
+- **An aura's entering and leaving land after the move** (and its owner's own move after its action): a unit
+  leaving an aura onto a doodad is hurt as if still in it. Step 2.
 - **Two open PRs share scenario D9** (#202's research panel, #206's exchanges): to renumber when they meet, outside
   this plan.
 

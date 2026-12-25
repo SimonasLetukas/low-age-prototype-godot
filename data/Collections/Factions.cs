@@ -58,6 +58,7 @@ namespace LowAgeData.Collections
                         StructureId.BatteryCore,
                         UnitId.Marksman,
                         UnitId.Horrior,
+                        UnitId.Horrior,
                     },
                     bonusStartingResources: new List<Payment>
                     {

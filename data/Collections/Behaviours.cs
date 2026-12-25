@@ -1590,7 +1590,7 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Horrior.ExpertFormationBuff,
                     displayName: nameof(BehaviourId.Horrior.ExpertFormationBuff).CamelCaseToWords(),
                     description:
-                    "Range Armour for this unit is increased by 2 because it is in formation with an adjacent Horrior.",
+                    "Ranged Armour for this unit is increased by 2 because it is in formation with an adjacent Horrior.",
                     modificationFlags: null,
                     initialModifications: new List<Modification>
                     {

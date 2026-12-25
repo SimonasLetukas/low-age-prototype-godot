@@ -1418,7 +1418,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Horrior.ExpertFormation,
                     displayName: nameof(AbilityId.Horrior.ExpertFormation).CamelCaseToWords(),
-                    description: "Gains +2 Range Armour if at least one other Horrior is adjacent.",
+                    description: "Gains +2 Ranged Armour if at least one other Horrior is adjacent.",
                     hasButton: true,
                     periodicSearchEffect: EffectId.Horrior.ExpertFormationSearch),
 
