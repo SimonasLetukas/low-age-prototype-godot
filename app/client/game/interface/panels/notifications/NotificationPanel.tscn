@@ -1,0 +1,98 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Theme" uid="uid://dp1nuutqxoubu" path="res://app/shared/theme/Theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://bsjbc03e6dyka" path="res://app/client/game/interface/panels/notifications/NotificationPanel.cs" id="2_script"]
+[ext_resource type="Texture2D" uid="uid://c8yg71tnayeuw" path="res://assets/sprites/interface/panel.png" id="3_panel"]
+
+[node name="NotificationPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -360.0
+offset_right = 8.0
+offset_bottom = -360.0
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Toasts" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_right = 360.0
+grow_vertical = 0
+mouse_filter = 1
+theme_override_constants/separation = 4
+alignment = 2
+
+[node name="Logs" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -180.0
+offset_right = 360.0
+grow_vertical = 0
+mouse_filter = 1
+
+[node name="Background" type="NinePatchRect" parent="Logs"]
+layout_mode = 0
+offset_right = 90.0
+offset_bottom = 45.0
+scale = Vector2(4, 4)
+mouse_filter = 1
+texture = ExtResource("3_panel")
+patch_margin_left = 2
+patch_margin_top = 2
+patch_margin_right = 2
+patch_margin_bottom = 2
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Logs"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Logs/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="LogsButtonBackground" type="NinePatchRect" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = 4.0
+offset_right = 20.0
+offset_bottom = 13.0
+scale = Vector2(4, 4)
+mouse_filter = 2
+texture = ExtResource("3_panel")
+patch_margin_left = 2
+patch_margin_top = 2
+patch_margin_right = 2
+patch_margin_bottom = 2
+
+[node name="LogsButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = 4.0
+offset_right = 80.0
+offset_bottom = 40.0
+grow_vertical = 0
+text = "Logs"
+flat = true

@@ -42,12 +42,7 @@ public partial class ResearchNode : ActiveAbilityNode<ResearchRequest, ResearchF
             return string.Empty;
 
         var cost = Research.GetCost(focus.ResearchId);
-        var playerStockpile = Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player);
-        var remainingUpdateCount = Context.Resources.SimulateProductionLength(
-            cost,
-            playerStockpile,
-            focus.NonConsumableResourcesPaidSoFar,
-            1f);
+        var remainingUpdateCount = Research.TurnsLeft(focus);
         var remainingUpdateText = remainingUpdateCount == int.MaxValue ? "too many" : remainingUpdateCount.ToString();
         
         var actualPlayerIncome = Context.Resources.GetActualPlayerIncome(OwnerActor.Player, 1f, 1);

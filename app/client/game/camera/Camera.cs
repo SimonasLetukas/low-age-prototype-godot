@@ -215,16 +215,22 @@ public partial class Camera : Camera2D
         return false;
     }
 
+    /// <summary>Moves the camera to the node.</summary>
+    public void FocusOn(Node2D node)
+    {
+        var tween = CreateTween();
+        tween.TweenProperty(this, "global_position", node.GlobalPosition, 0.1f)
+            .FromCurrent()
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.InOut);
+    }
+
     private void OnActionStarted(ActorNode actor)
     {
         if (actor.Context.Game.LocalPlayer!.Owns(actor.Entity) is false)
             return;
 
-        var tween = CreateTween();
-        tween.TweenProperty(this, "global_position", actor.GlobalPosition, 0.1f)
-            .FromCurrent()
-            .SetTrans(Tween.TransitionType.Quad)
-            .SetEase(Tween.EaseType.InOut);
+        FocusOn(actor);
     }
 
     private enum ZoomLevel

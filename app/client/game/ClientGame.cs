@@ -85,6 +85,7 @@ public partial class ClientGame : GameNode, IGameHost
 
     protected override GameContext CreateContext(Core.Game game)
     {
+        game.StartEventLog();
         var map = GetNode<ClientMap>(nameof(Map));
         return new GameContext
         {
@@ -120,6 +121,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.NextTurnClicked += OnNextTurnClicked;
         _interface.InitiativePanelActorHovered += _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected += _map.OnInitiativePanelActorSelected;
+        _interface.InitiativePanelActorDoubleClicked += OnInitiativePanelActorDoubleClicked;
         _interface.AbilitySelected += _map.OnInterfaceAbilitySelected;
         _interface.AbilityDeselected += _map.OnInterfaceAbilityDeselected;
         _interface.CandidatePlacementCancelled += _map.Entities.OnCandidatePlacementCancelled;
@@ -135,6 +137,13 @@ public partial class ClientGame : GameNode, IGameHost
         
     }
 
+    /// <summary>The camera goes to an actor double-clicked in the initiative panel, unless the player can't see it.</summary>
+    private void OnInitiativePanelActorDoubleClicked(ActorNode actor)
+    {
+        if (actor.IsRevealed())
+            _camera.FocusOn(actor);
+    }
+
     private void DisconnectSignals()
     {
         _interface.MouseEntered -= _mouse.OnInterfaceMouseEntered;
@@ -145,6 +154,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.NextTurnClicked -= OnNextTurnClicked;
         _interface.InitiativePanelActorHovered -= _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected -= _map.OnInitiativePanelActorSelected;
+        _interface.InitiativePanelActorDoubleClicked -= OnInitiativePanelActorDoubleClicked;
         _interface.AbilitySelected -= _map.OnInterfaceAbilitySelected;
         _interface.AbilityDeselected -= _map.OnInterfaceAbilityDeselected;
         _interface.CandidatePlacementCancelled -= _map.Entities.OnCandidatePlacementCancelled;
