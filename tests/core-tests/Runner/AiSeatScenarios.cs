@@ -151,6 +151,69 @@ public class AiSeatScenarios
         ticks.Should().BeLessThanOrEqualTo(2, "its 30 steps request nothing to wait for: they don't take a tick each");
     }
 
+    [Fact]
+    public void K6_AnAiSeatsPreyWithNothingToDo_ShouldHaveItsActionEndedByTheSeatsOwnGame_ItsBotNeverEndingIt()
+    {
+        var ai = Ai;
+        var session = new ScenarioBuilder(GameplayTestBlueprint.Content([GameplayTestBlueprint.Leech],
+                [GameplayTestBlueprint.Tusker]))
+            .WithPlayers(Human, ai)
+            .WithOptions(new GameOptions(UseLineOfSight: false))
+            .WithMap("""
+                ...........
+                ...00.11...
+                ...00.11...
+                ...........
+                ...........
+                """)
+            .WithAiSeatsHostedBy(Human, (_, game) => new NeverEndingActions(game))
+            .Start();
+        var human = session.Peer(Human);
+        var leech = human.Game.Entities.All.OfType<LowAgeCore.Unit>()
+            .Single(unit => unit.Blueprint.Id.Equals(GameplayTestBlueprint.Leech));
+        var tusker = human.Game.Entities.All.OfType<LowAgeCore.Unit>()
+            .Single(unit => unit.Blueprint.Id.Equals(GameplayTestBlueprint.Tusker));
+        human.LocalPlayer.EndTurn();
+        session.RunWithAiSeats();
+        human.Game.Turns.ActorInAction.Should().Be(leech, "the leech acts first");
+
+        var beside = human.Game.Movement.GetMoveTargets(leech).Where(point => point.IsLowGround
+                && Follower.FootprintDistance(point.Position, 1, tusker.PrimaryPosition, tusker.Size.X) == 1)
+            .MinBy(point => Math.Abs(point.Position.X - leech.PrimaryPosition.X));
+        human.LocalPlayer.RequestMove(leech, beside!).IsValid.Should().BeTrue();
+        session.RunWithAiSeats();
+        human.LocalPlayer.RequestAttack(leech, tusker, AttackType.Melee).Message.Should().BeNullOrEmpty();
+        session.RunWithAiSeats();
+        tusker.Behaviours.OfType<LowAgeCore.Tether>().Should().ContainSingle("the tusker is seized");
+        human.LocalPlayer.EndTurn();
+        session.RunWithAiSeats();
+
+        session.Log.OfType<ActionEndedRequestEvent>().Count(end => end.ActorInAction == tusker.InstanceId).Should()
+            .Be(1, "the seat's own game ended the action of its unit, which had nothing to do; its bot never ends one");
+        human.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "the action phase went on to its end");
+    }
+
+    /// <summary>Ends its planning phases, never an action: it waits through them.</summary>
+    private sealed class NeverEndingActions(Game game) : IAiDecisions
+    {
+        public Dictionary<string, int> Accepted { get; } = [];
+        public Dictionary<string, Dictionary<string, int>> Refused { get; } = [];
+        public event Action<AiCommand> Issuing = delegate { };
+        public event Action<AiCommand, ValidationResult> Issued = delegate { };
+
+        public IEnumerable<AiStep> PlanPlanningPhase()
+        {
+            game.LocalPlayer!.EndTurn();
+            yield break;
+        }
+
+        public IEnumerable<AiStep> Act(LowAgeCore.Actor actor)
+        {
+            for (var step = 0; step < 1000; step++)
+                yield return AiStep.Wait;
+        }
+    }
+
     /// <summary>
     /// Plans that many steps giving no command, then ends the planning phase; acts by ending the action.
     /// </summary>

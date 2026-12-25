@@ -936,20 +936,21 @@ public class BehaviourScenarios
             : tusker.OccupyingPositions.MaxBy(position => Distance(position, leech.PrimaryPosition));
         var leechHealth = leech.Stats.Health!.CurrentAmount;
         var tuskerHealth = tusker.Stats.Health!.CurrentAmount;
+        var tuskerHurt = new List<(Guid To, float LeechHealth)>();
+        peerA.Game.Entities.FinalDamageDone += (to, _, _, _) =>
+            tuskerHurt.Add((to.InstanceId, Seen(peerA, leech).Stats.Health!.CurrentAmount));
         Spill(session, A, spilledOn);
-        Play.UntilInAction(session, tusker);
         foreach (var peer in session.Peers)
         {
             IsMuddied(Seen(peer, leech)).Should().BeTrue(onTheLeechsTile
                 ? "the puddle landed on it" : "the puddle reached only the tusker's far tile, shared with its leech");
             IsMuddied(Seen(peer, tusker)).Should().BeTrue();
             Seen(peer, leech).Behaviours.Count(behaviour => behaviour.Blueprint.Id.Equals(Muddied)).Should().Be(1);
-            Seen(peer, tusker).Stats.Health!.CurrentAmount.Should().Be(tuskerHealth - 1, "its own mud, at its start");
-            Seen(peer, leech).Stats.Health!.CurrentAmount.Should().Be(leechHealth, "what the mud left isn't shared");
         }
 
-        Play.EndTurnOf(session, tusker);
         Play.UntilInAction(session, leech);
+        tuskerHurt.First().Should().Be((tusker.InstanceId, leechHealth),
+            "the tusker's own mud, when its action started (skipped, it can neither attack nor move), not shared");
         foreach (var peer in session.Peers)
         {
             Seen(peer, leech).Stats.Health!.CurrentAmount.Should().Be(leechHealth - 1, "its own mud, at its start");

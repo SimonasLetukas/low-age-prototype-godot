@@ -14,7 +14,8 @@ namespace LowAgeRunner;
 /// <item>a move ends on its target on every peer, with the path's cost spent, and goes through an enemy unit only when
 /// its unit passes units (<see cref="Unit.Passage"/>);</item>
 /// <item>an attack lands on every peer (its target takes damage from it, possibly intercepted) and uses the attacker's
-/// attack action;</item>
+/// attack action, a forced attack (an actor that must attack) on any team's unit too;</item>
+/// <item>an actor that must attack can't end its action while it has a legal attack ("This unit must attack.");</item>
 /// <item>an ability is queued, then executed or requeued, never dropped without a reason (its owner, the entity it
 /// builds or targets gone, its player cancelling it, or the ability replaced before the activation was sent);</item>
 /// <item>an executed ability that creates an entity (a doodad, a unit) puts it on its tile on every peer, unless its
@@ -158,7 +159,7 @@ public sealed class CommandContracts
                 case "move":
                     CheckMove(pending);
                     break;
-                case "attack" or "attack ally":
+                case "attack" or "attack ally" or "forced attack":
                     CheckAttack(pending);
                     break;
                 case "research" or "instant" or "target" or "target tile" or "help" or "help abandoned" or "build"
@@ -220,6 +221,17 @@ public sealed class CommandContracts
     {
         var before = _before!;
         _before = null;
+        if (command.Kind == "end forced")
+        {
+            Count("an action that must attack doesn't end while it can");
+            if (result.IsValid || result.Message != "This unit must attack.")
+                Found(peer, new BotFinding("Command: an action that must attack ended", BotChecks.Describe(command.Actor),
+                    $"{command.Actor?.InstanceId}/end forced", result.IsValid
+                        ? "its action ended while it had a legal attack"
+                        : $"refused for another reason: {result.Message}"));
+            return;
+        }
+
         if (result.IsValid is false)
         {
             Count("refusals have a message");
@@ -229,7 +241,8 @@ public sealed class CommandContracts
             return;
         }
 
-        if (command is { Target: Doodad { AimedAt: not Actor }, Kind: "attack" or "attack ally" or "target" })
+        if (command is { Target: Doodad { AimedAt: not Actor }, Kind: "attack" or "attack ally" or "forced attack"
+                or "target" })
             Found(peer, new BotFinding("Command: a doodad was targeted", BotChecks.Describe(command.Target!),
                 $"{command.Target!.InstanceId}/targeted", $"the {command.Kind} command on it was accepted"));
 

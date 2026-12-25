@@ -35,7 +35,7 @@ public partial class TurnPanel : Control
 		_turnFlow.WhenInitiativeActionStarted += OnCoreWhenActionStarted;
 	}
 
-	private void OnActionStarted(ActorNode actor) => SetTurnButtonDisable(_localPlayer.CanEndTurn().IsValid is false);
+	private void OnActionStarted(ActorNode actor) => SetTurnButtonDisable(_localPlayer.HoldsTheTurn().IsValid is false);
 
 	public override void _ExitTree()
 	{
@@ -55,7 +55,7 @@ public partial class TurnPanel : Control
 	public void OnWhenPhaseStarted(int turn, TurnPhase phase)
 	{
 		_currentPhase = phase;
-		SetTurnButtonDisable(_localPlayer.CanEndTurn().IsValid is false); // in the action phase, until an action starts
+		SetTurnButtonDisable(_localPlayer.HoldsTheTurn().IsValid is false); // in the action phase, until an action starts
 		
 		SetTurnCounter(turn);
 		SetPhaseLabel(phase);

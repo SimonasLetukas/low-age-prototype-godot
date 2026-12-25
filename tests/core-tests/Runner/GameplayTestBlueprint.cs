@@ -99,6 +99,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Plague = new("test-plague");
     public static readonly AbilityId Blast = new("test-blast");
     public static readonly AbilityId Scorch = new("test-scorch");
+    public static readonly AbilityId Goad = new("test-goad");
     public static readonly AbilityId Tend = new("test-tend");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
@@ -173,6 +174,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Latched = new("test-latched");
     public static readonly BehaviourId Latching = new("test-latching");
     public static readonly BehaviourId Faded = new("test-faded");
+    public static readonly BehaviourId Goaded = new("test-goaded");
     public static readonly BehaviourId HallBuildable = new("test-hall-buildable");
     public static readonly BehaviourId TowerBuildable = new("test-tower-buildable");
     public static readonly BehaviourId MineBuildable = new("test-mine-buildable");
@@ -205,9 +207,9 @@ public static class GameplayTestBlueprint
             new CombatStat(4, false, StatType.Vision, minAmount: 1), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace, Quake, Shove], 2),
         // Its action ends with a blast hurting every unit next to it, its own player's too; or it scorches only the
-        // enemies next to it
+        // enemies next to it; in the planning phase it goads a unit into attacking in its action
         TestBlueprints.Unit(Bomber.ToString(), health: 4, movement: 2, initiative: 3, vision: 4, meleeAttack: 1,
-            abilities: [InProduction, Blast, Scorch]),
+            abilities: [InProduction, Blast, Scorch, Goad]),
         // Climbs down from any high ground, at an extra cost, and up onto adjacent high ground (arriving at the end of
         // the action phase), once its player has the research (like Camou)
         TestBlueprints.Unit(Scout.ToString(), health: 6, movement: 4, initiative: 4, vision: 5, meleeAttack: 1,
@@ -372,6 +374,7 @@ public static class GameplayTestBlueprint
             [new EffectId("test-shockwave-search")]),
         new Data.Instant(Blast, TurnPhase.Action, "Blast", "", [new EffectId("test-blast-search")]),
         new Data.Instant(Scorch, TurnPhase.Action, "Scorch", "", [new EffectId("test-scorch-search")]),
+        new Data.Target(Goad, TurnPhase.Planning, "Goad", "", new Circle(6), [new EffectId("test-goad-apply")]),
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
         new Data.Passive(Dread, "Dread", "", periodicSearchEffect: new EffectId("test-dread-search")),
@@ -548,6 +551,7 @@ public static class GameplayTestBlueprint
         // From the seized unit's buff: the leech, who started the chain
         new Data.ApplyBehaviour(new EffectId("test-latching-apply"), [Latching], target: Location.Origin),
         new Data.ApplyBehaviour(new EffectId("test-fade-apply"), [Faded], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-goad-apply"), [Goaded], target: Location.Entity),
         new Data.Damage(new EffectId("test-decay-damage"), DamageType.Pure, new Data.Amount(1)),
         // On the initiator by default: the cart is created on the hauler's tile
         new Data.CreateEntity(new EffectId("test-cart-create"), Cart, [CartTether, CartFate, CartTrail]),
@@ -704,6 +708,9 @@ public static class GameplayTestBlueprint
             initialModifications: [new StatCopyModification(Change.SetMax, Location.Source, 0, StatType.Movement)],
             endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Positive,
             triggers: [new Trigger(Event.SourceIsDestroyed)], removeOnConditionsMet: true, restoreChangesOnEnd: true),
+        // Until the action phase ends, the unit must attack in its action (like the possessed unit, but free to move)
+        new Data.Buff(Goaded, "Goaded", "", modificationFlags: [EntityModificationFlag.MustExecuteAttack],
+            endsAt: EndsAt.EndOf.This.ActionPhase, canStack: false, alignment: Alignment.Negative),
         // Every unit passes through it
         new Data.Buff(Faded, "Faded", "", modificationFlags: [EntityModificationFlag.BlocksNobody], endsAt: EndsAt.Death,
             canStack: false, alignment: Alignment.Positive),

@@ -205,6 +205,7 @@ public class Game : IGameSession
             Movement, Combat, Defeat, Vision);
 
         Turns.WhenPhaseStarted += OnWhenPhaseStarted;
+        Turns.AfterInitiativeActionStarted += OnAfterInitiativeActionStarted;
 
         // The turn flow's requests and acknowledgements are this peer's requests too
         Turns.PlanningPhaseEndRequested += SendRequest;
@@ -272,6 +273,7 @@ public class Game : IGameSession
 
             case UnitMovedAlongPathEvent unitMoved:
                 Movement.Apply(unitMoved, host);
+                LocalPlayer?.EndActionWithNothingToDo();
                 return true;
 
             case AbilityExecutionRequestedEvent abilityExecutionRequested:
@@ -280,6 +282,7 @@ public class Game : IGameSession
 
             case EntityAttackedEvent entityAttacked:
                 Combat.Apply(entityAttacked);
+                LocalPlayer?.EndActionWithNothingToDo();
                 return true;
 
             case EntityPlacedResponseEvent entityPlaced:
@@ -347,6 +350,9 @@ public class Game : IGameSession
         if (phase.Equals(TurnPhase.Planning) && LoadingSavedGame is false)
             SaveDue();
     }
+
+    /// <summary>An actor that must attack and has nothing it may do has its action ended by its player's peer.</summary>
+    private void OnAfterInitiativeActionStarted(Actor actor) => LocalPlayer?.EndActionWithNothingToDo();
 
     /// <summary>An added entity listens to the game.</summary>
     private void OnEntityAdded(Entity entity) => entity.Attach(Notifications);

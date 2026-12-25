@@ -50,17 +50,29 @@ public static class Play
             if (game.Turns.ActorInAction is { } inAction && inAction.Equals(actor))
                 return;
 
-            session.Peer(game.Turns.ActorInAction!.Player).LocalPlayer.EndTurn();
-            session.Run();
+            EndAction(session, game.Turns.ActorInAction!);
         }
 
         throw new InvalidOperationException($"{actor.Blueprint.Id} never got in action.");
     }
 
-    /// <summary>The actor's owner ends its action.</summary>
-    public static void EndTurnOf(Session session, Actor actor)
+    /// <summary>The actor's owner ends its action (see <see cref="EndAction"/>).</summary>
+    public static void EndTurnOf(Session session, Actor actor) => EndAction(session, actor);
+
+    /// <summary>
+    /// The actor's owner ends its action; an actor that must attack makes its first legal attack first, as its player
+    /// would have to (<see cref="LocalPlayer.LegalAttacks"/>), its action then ending at once or by the request.
+    /// </summary>
+    private static void EndAction(Session session, Actor actor)
     {
-        session.Peer(actor.Player).LocalPlayer.EndTurn();
+        var player = session.Peer(actor.Player).LocalPlayer;
+        if (LocalPlayer.MustAttack(actor) && player.LegalAttacks(actor).FirstOrDefault() is ({ } target, var type))
+        {
+            player.RequestAttack(actor, target, type);
+            session.Run();
+        }
+
+        player.EndTurn();
         session.Run();
     }
 

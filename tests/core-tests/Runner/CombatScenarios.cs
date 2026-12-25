@@ -762,6 +762,15 @@ public class CombatScenarios
         Play.EndTurnOf(session, Play.EntityOf<Unit>(session.Peer(A), A, Leech));
 
         var fighter = Play.EntityOf<Unit>(peerB, B, Archer);
+        Play.UntilInAction(session, fighter);
+        var outOfItsReach = peerB.Game.Movement.GetMoveTargets(fighter).Where(point =>
+                MultipurposePathfinding.Follower.FootprintDistance(point.Position, 1, tusker.PrimaryPosition, 2) >= 2
+                && Distance(point.Position, leech.PrimaryPosition) <= 3)
+            .MinBy(point => Distance(point.Position, fighter.PrimaryPosition));
+        outOfItsReach.Should().NotBeNull("the archer can stand out of the seized tusker's reach");
+        peerB.LocalPlayer.RequestMove(fighter, outOfItsReach!).IsValid.Should().BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, fighter);
         for (var turn = 0; turn < 8 && peerB.Game.Entities.GetById(leech.InstanceId) is not null; turn++)
         {
             Play.UntilInAction(session, fighter);

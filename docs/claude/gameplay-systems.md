@@ -186,13 +186,16 @@ area's hit (`Damage.AreaOfEffect`, a fall) and lingering effect (`ApplyBehaviour
 On a leash of 0 between two entities that occupy space, the two stand as one body (architecture.md, "Movement and
 occupation"); starting out of its leash, the one its `Joining` names comes within it at once, and it doesn't take hold
 of an entity following another source, from one held in a body, or where the one coming can't stand (the whole
-application refused). Not implemented yet (the Parasite plan's next steps): the possessed unit's forced attack and its
-skipped action.
+application refused).
 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
 `Actor.Disables`), `CannotAttack` and `MovementDisabled` (the action economy), `CanAttackAnyTeam`
-(`Combat.ValidateAttack`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`, `BlocksNobody`. A buff takes
+(`Combat.ValidateAttack`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`, `BlocksNobody`.
+`MustExecuteAttack` also makes its actor attack (`LocalPlayer`): its action can't end while it has a legal attack
+(`LegalAttacks`: a unit in the reach of its melee or ranged attack, seen, any team its rules allow), and its player's peer
+ends it at once when it has neither a legal attack nor a move (decided: a skip scoped to the flag, not for every
+unit). A buff takes
 its flags and its initial modifications back however it stops, removed by its trigger too (`Behaviour.Withdraw`); a
 `StatCopyModification` is resolved when its buff starts (`ModificationApplier.Resolve`) and given back as applied.
 

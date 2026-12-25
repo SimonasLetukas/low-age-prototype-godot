@@ -428,4 +428,136 @@ public class TurnFlowScenarios
         started.Should().Equal([revelators.Game.Turns.ActorInAction],
             "the hall's production started no action: only the first played action did");
     }
+
+    private const string PreyMap = """
+        ...........
+        ...00.11...
+        ...00.11...
+        ...........
+        ...........
+        """;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void C14_APreySeeingAUnitInItsReach_ShouldNotEndItsAction_UntilItAttacks_ThenItEndsAtOnce(bool ranged)
+    {
+        var preyId = ranged ? Gameplay.Archer : Gameplay.Fighter;
+        var session = Gameplay.Scenario([Gameplay.Leech], [preyId, Gameplay.Builder]).WithMap(PreyMap).Start();
+        var peerB = Uee(session);
+        var prey = Play.EntityOf<Unit>(peerB, CoreTestData.Uee, preyId);
+        var builder = Play.EntityOf<Unit>(peerB, CoreTestData.Uee, Gameplay.Builder);
+        MovementAndVisionScenarios.SeizeBeside(session,
+            Play.EntityOf<Unit>(Revelators(session), CoreTestData.Revelators, Gameplay.Leech),
+            Play.EntityOf<Unit>(Revelators(session), CoreTestData.Uee, preyId));
+
+        Play.UntilInAction(session, prey);
+        var legal = peerB.LocalPlayer.LegalAttacks(prey);
+        legal.Should().Contain(attack => attack.Target.Equals(builder), "its own player's unit, started next to it");
+        legal.Should().OnlyContain(attack => attack.AttackType.Equals(ranged ? AttackType.Ranged : AttackType.Melee));
+        peerB.LocalPlayer.EndTurn().Message.Should().Be("This unit must attack.");
+        prey.Abilities.Where(ability => ability.Blueprint.TurnPhase.Equals(TurnPhase.Action)).All(ability => ability.Disabled)
+            .Should().BeTrue("its action may hold only attacks");
+
+        for (var attacks = 0; attacks < 3 && peerB.Game.Turns.ActorInAction == prey; attacks++)
+        {
+            var (target, type) = peerB.LocalPlayer.LegalAttacks(prey).First();
+            peerB.LocalPlayer.RequestAttack(prey, target, type).Message.Should().BeNullOrEmpty();
+            session.Run();
+        }
+
+        foreach (var peer in session.Peers)
+            peer.Game.Turns.ActorInAction.Should().NotBe(prey,
+                "its attacks made (the fighter's frenzy gives it two), nothing left: its action ended");
+        session.Log.OfType<ActionEndedRequestEvent>().Count(end => end.ActorInAction == prey.InstanceId).Should()
+            .Be(1, "the end was requested once");
+    }
+
+    [Fact]
+    public void C14_APreyWithNothingInItsReach_ShouldHaveItsActionSkippedAtOnce_OnEveryPeer()
+    {
+        var session = Gameplay.Scenario([Gameplay.Leech], [Gameplay.Tusker]).WithMap(PreyMap).Start();
+        var peerA = Revelators(session);
+        var leech = Play.EntityOf<Unit>(peerA, CoreTestData.Revelators, Gameplay.Leech);
+        var tusker = Play.EntityOf<Unit>(peerA, CoreTestData.Uee, Gameplay.Tusker);
+        MovementAndVisionScenarios.SeizeBeside(session, leech, tusker);
+        var started = new List<Guid>();
+        peerA.Game.Turns.WhenInitiativeActionStarted += actor => started.Add(actor.InstanceId);
+
+        Play.EndTurnOf(session, leech);
+
+        started.Should().Contain(tusker.InstanceId, "its action started");
+        foreach (var peer in session.Peers)
+            peer.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning,
+                "the tusker, the last to act, had nothing to attack and nowhere to move: its action ended at once");
+        session.Log.OfType<ActionEndedRequestEvent>().Count(end => end.ActorInAction == tusker.InstanceId).Should()
+            .Be(1, "its player's peer requested the end, once");
+    }
+
+    [Fact]
+    public void C14_AUnitThatMustAttackButMayMove_ShouldNotBeSkipped_AndItsActionShouldEndOnceItAttacked()
+    {
+        var session = Gameplay.Scenario([Gameplay.Bomber, Gameplay.Builder], [Gameplay.Fighter]).WithMap(PreyMap)
+            .Start();
+        var peerA = Revelators(session);
+        var peerB = Uee(session);
+        var bomber = Play.EntityOf<Unit>(peerA, CoreTestData.Revelators, Gameplay.Bomber);
+        var fighter = Play.EntityOf<Unit>(peerB, CoreTestData.Uee, Gameplay.Fighter);
+        peerA.LocalPlayer.UseTarget((Target)bomber.GetAbility(Gameplay.Goad)!, null,
+            Play.EntityOf<Unit>(peerA, CoreTestData.Uee, Gameplay.Fighter)).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        Play.UntilInAction(session, fighter);
+        LowAgeCore.LocalPlayer.MustAttack(fighter).Should().BeTrue("it was goaded");
+        peerB.LocalPlayer.LegalAttacks(fighter).Should().BeEmpty("nothing is in its reach yet");
+        peerB.Game.Turns.ActorInAction.Should().Be(fighter, "it can still move: not skipped");
+
+        var beside = peerB.Game.Movement.GetMoveTargets(fighter).Where(point => point.IsLowGround
+                && MultipurposePathfinding.Follower.FootprintDistance(point.Position, 1,
+                    Play.EntityOf<Unit>(peerB, CoreTestData.Revelators, Gameplay.Bomber).PrimaryPosition, 1) == 1)
+            .MinBy(point => Math.Abs(point.Position.X - fighter.PrimaryPosition.X));
+        peerB.LocalPlayer.RequestMove(fighter, beside!).IsValid.Should().BeTrue();
+        session.Run();
+        peerB.Game.Turns.ActorInAction.Should().Be(fighter, "after its move, it can attack");
+        peerB.LocalPlayer.EndTurn().Message.Should().Be("This unit must attack.");
+
+        for (var attacks = 0; attacks < 3 && peerB.Game.Turns.ActorInAction == fighter; attacks++)
+        {
+            peerB.LocalPlayer.EndTurn().Message.Should().Be("This unit must attack.", "while it has an attack left");
+            var (target, type) = peerB.LocalPlayer.LegalAttacks(fighter).First();
+            peerB.LocalPlayer.RequestAttack(fighter, target, type).Message.Should().BeNullOrEmpty();
+            session.Run();
+        }
+
+        foreach (var peer in session.Peers)
+            peer.Game.Turns.ActorInAction.Should().NotBe(fighter, "no attack or move left: its action ended at once");
+    }
+
+    [Fact]
+    public void C14_AGameContinuedPastASkippedAction_ShouldNotRequestTheEndAgain_AndSkipItsNextAction()
+    {
+        var session = Gameplay.Scenario([Gameplay.Leech], [Gameplay.Tusker]).WithMap(PreyMap).Start();
+        var peerA = Revelators(session);
+        var leech = Play.EntityOf<Unit>(peerA, CoreTestData.Revelators, Gameplay.Leech);
+        var tusker = Play.EntityOf<Unit>(peerA, CoreTestData.Uee, Gameplay.Tusker);
+        MovementAndVisionScenarios.SeizeBeside(session, leech, tusker);
+        Play.EndTurnOf(session, leech);
+        session.Log.OfType<ActionEndedRequestEvent>().Count(end => end.ActorInAction == tusker.InstanceId).Should()
+            .Be(1, "skipped");
+        var save = LowAgeCore.Save.FromJson(LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "",
+            DateTimeOffset.UnixEpoch).ToJson());
+
+        var continued = Gameplay.Scenario([Gameplay.Leech], [Gameplay.Tusker]).WithMap(PreyMap).Continuing(save)
+            .Start();
+        continued.Run();
+        var atStart = Skips(continued);
+        continued.Peers.Should().OnlyContain(peer => peer.Game.Turns.CurrentPhase.Equals(TurnPhase.Planning));
+        Skips(continued).Should().Be(atStart, "loading the save requested nothing");
+
+        Play.Turn(continued);
+        Skips(continued).Should().Be(atStart + 1, "its next action was skipped, once");
+
+        int Skips(Session played) => played.Log.OfType<ActionEndedRequestEvent>()
+            .Count(end => end.ActorInAction == tusker.InstanceId);
+    }
 }
