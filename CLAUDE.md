@@ -14,6 +14,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/data-pipeline.md](docs/claude/data-pipeline.md) | Adding or changing content or its visuals in `data/`, regenerating `data.json` and `visual.json` |
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
+| [docs/claude/horrior-and-surfer-plan.md](docs/claude/horrior-and-surfer-plan.md) | Implementation plan (proposed, to agree; builds on the open PRs): the UEE's Horrior and Surfer abilities: Expert Formation (an aura for a unit's own kind), Mount (a fully disabled actor, a unit taking another's place), Dismount (a unit reemerging when it dies, a defeat setting nothing off) |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
