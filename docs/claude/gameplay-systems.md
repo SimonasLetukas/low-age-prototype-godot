@@ -301,6 +301,9 @@ Not implemented yet (content or rules to add when needed):
   player.
 - **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit, a preview of
   where pushed units go, previewing more than damage (heals, buffs).
+- **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
+  `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): not looked
+  into yet.
 
 Decided (by the user):
 - Starting entities grow around their start area and may reach past it.
