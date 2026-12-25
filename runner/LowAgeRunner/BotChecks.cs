@@ -24,8 +24,8 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// <para>
 /// Not checked on purpose: a behaviour applied by an entity that is gone (its effect chain's origin) can outlive it
 /// (e.g. damage over time), so behaviour origins are no reference that must stay in the game; nor is an executed
-/// target's focus, which stays queued until the action phase ends (<see cref="Target.HasExecuted"/>) even when its own
-/// effects destroyed its target.
+/// target's focus, which stays queued until its phase's clean-up
+/// (<see cref="ActiveAbility{TRequest,TFocus}.HasExecuted"/>) even when its own effects destroyed its target.
 /// </para>
 /// See docs/claude/testing.md, bot games.
 /// </summary>
