@@ -29,6 +29,9 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// <summary>A behaviour was taken off the entity without ending (e.g. its buildable on completion).</summary>
     public event Action<Behaviour> BehaviourDetached = delegate { };
 
+    /// <summary>A behaviour of the entity ended or was taken off, once it has left the entity.</summary>
+    public event Action<Behaviour> BehaviourEnded = delegate { };
+
     /// <summary>A behaviour was put on the entity (before it is stacked and started).</summary>
     public event Action<Behaviour> BehaviourAttached = delegate { };
 
@@ -476,7 +479,12 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         }
     }
 
-    public void RemoveBehaviour(Behaviour behaviour) => _behaviours.Remove(behaviour);
+    /// <summary>The behaviour leaves the entity as it stops (see <see cref="BehaviourEnded"/>).</summary>
+    public void RemoveBehaviour(Behaviour behaviour)
+    {
+        if (_behaviours.Remove(behaviour))
+            BehaviourEnded(behaviour);
+    }
 
     /// <summary>
     /// Destroys the entity once; later calls are ignored.

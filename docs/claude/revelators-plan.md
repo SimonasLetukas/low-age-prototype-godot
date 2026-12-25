@@ -1,7 +1,8 @@
 # Plan: the rest of the Revelators' structures and abilities
 
 Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix in #199, step 1 in #200, step 2 in #203, step 3
-in #204, step 4 in its PR (depends on #204); step 5 next. Builds on the Parasite plan, merged (#192 to #198).**
+in #204, step 4 in #205, step 5 in its PR (depends on #205); step 6 next. Builds on the Parasite plan, merged (#192 to
+#198).**
 
 ## Goal
 
@@ -45,7 +46,7 @@ way").
   (#194) as the model for a new command; `RealContentTests` asking that a choice in the data is acted on (#196), the
   model for this plan's content checks.
 - Scenario numbers continue after theirs (C14, D8, E11, F29, G9, H27, I19, J3, K6): this plan's scenarios start at
-  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28, step 2 I21, step 3 H29, step 4 F30: the next are D9, F31,
+  D9, F30, H28 and I20 (the Repair fix took I20, step 1 H28, step 2 I21, step 3 H29, step 4 F30, step 5 D9: the next are D10, F31,
   H30 and I22).
 
 ## Where things stand (on `main`, the Parasite plan merged)
@@ -279,6 +280,12 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
   No new game event (a trigger event is data, not an `IGameEvent`), so no save version bump.
 - **Bots:** they use instants already (`RandomBot.Use`), so they exchange when they have the weapons; `BotChecks`'
   storage invariant ("more stored than the storage holds") covers the output.
+- **Done:** as designed; the Shack among the Revelators' starting entities. Scenarios D9 (the gameplay test blueprint's
+  Market: two exchanges sharing one buff) cover queuing, cancelling, the input spent once executed, the output given
+  once, waiting for storage with the exchanges disabled, and the exchanger destroyed while it waits; silenced is not a
+  scenario (the income doesn't depend on abilities). The refund fix covers `Instant`, `Target` and `Research`: without
+  it, the exchange's own buff refunded the input. The smoke save `weapon-exchange.save`. The exchanges' icons are
+  placeholders until step 6.
 
 ### What still works when only the data changes (rule 6)
 

@@ -6,8 +6,8 @@ namespace LowAgeCore;
 /// <summary>
 /// Raises <see cref="Triggered"/> when its <see cref="Event"/> happens (and, for some events, its validators pass): the
 /// start of an action or planning phase or of the listening entity's action, a tile the listening entity left on a move
-/// (with that tile), the destruction of the chain's origin or source entity, or an update of the listened player's
-/// stockpile. The caller forwards those notifications.
+/// (with that tile), the destruction of the chain's origin or source entity, a behaviour of the listening entity
+/// ending, or an update of the listened player's stockpile. The caller forwards those notifications.
 /// </summary>
 public sealed class TriggerHandler
 {
@@ -64,6 +64,7 @@ public sealed class TriggerHandler
         notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
         notifications.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
         entity.LeftTile += OnEntityLeftTile;
+        entity.BehaviourEnded += OnEntityBehaviourEnded;
     }
 
     public void StopListening()
@@ -76,7 +77,10 @@ public sealed class TriggerHandler
         _notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
         _notifications.Resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
         if (_entity is not null)
+        {
             _entity.LeftTile -= OnEntityLeftTile;
+            _entity.BehaviourEnded -= OnEntityBehaviourEnded;
+        }
         _notifications = null;
     }
 
@@ -127,6 +131,18 @@ public sealed class TriggerHandler
                               && entity.Equals(_effectHistoryListener?.SourceEntityOrNull);
 
         if ((gotOriginEntity || gotSourceEntity) is false)
+            return;
+
+        if (_validationHandler.Handle().IsValid is false)
+            return;
+
+        Triggered(null);
+    }
+
+    /// <summary>A behaviour of the listening entity ended or was taken off.</summary>
+    public void OnEntityBehaviourEnded(Behaviour behaviour)
+    {
+        if (_event.Equals(Event.EntityBehaviourEnded) is false)
             return;
 
         if (_validationHandler.Handle().IsValid is false)

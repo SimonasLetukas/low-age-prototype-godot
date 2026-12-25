@@ -19,6 +19,10 @@ public sealed class ResourceLedger : IResourceService
     public event Action<Player, IList<Payment>> ResourcesGained = delegate { };
     public event Action<Player, IList<Payment>, bool> ResourcesSpent = delegate { };
     public event Action<IncomeProvider, IList<Payment>> IncomeProviderPaymentUpdated = delegate { };
+    public event Action<IncomeProvider> IncomePaidOut = delegate { };
+
+    /// <summary>The providers that gave their resources in the phase's income, told once it is over.</summary>
+    private readonly List<IncomeProvider> _paidOut = [];
     
     /// <summary>
     /// An income effect of a stockpiled resource should be executed for the player (see <see cref="StartActionPhase"/>).
@@ -236,8 +240,10 @@ public sealed class ResourceLedger : IResourceService
         return stockpile;
     }
     
+    /// <param name="isPayout">The phase's income (the providers that gave are paid out), not a recount on a provider's
+    /// change.</param>
     private IReadOnlyDictionary<ResourceId, int> GetUpdatedStockpileAfterIncome(IEnumerable<IncomeProvider> providers, 
-        IReadOnlyDictionary<ResourceId, int> stockpile, IEnumerable<ResourceId>? targetResources = null)
+        IReadOnlyDictionary<ResourceId, int> stockpile, bool isPayout, IEnumerable<ResourceId>? targetResources = null)
     {
         var paymentsByProviders = providers
             .ToDictionary(p => p, p => _currentPaymentByIncomeProvider[p]);
@@ -255,6 +261,8 @@ public sealed class ResourceLedger : IResourceService
         
         foreach (var usedIncomeProvider in usedIncomeProviders.Keys)
         {
+            if (isPayout)
+                _paidOut.Add(usedIncomeProvider);
             _currentPaymentByIncomeProvider[usedIncomeProvider] = usedIncomeProvider.OverflowPayment
                 ? ResourceCalculator.SubtractResources(
                     _currentPaymentByIncomeProvider[usedIncomeProvider]
@@ -288,9 +296,17 @@ public sealed class ResourceLedger : IResourceService
         var affectedProviders = FilterProvidersByResources(providers ?? [], resources);
         
         _resourcesStockpiledByPlayer[player] = GetUpdatedStockpileAfterIncome(
-            affectedProviders, _resourcesStockpiledByPlayer[player], resources);
+            affectedProviders, _resourcesStockpiledByPlayer[player], false, resources);
 
         RaisePlayerResourcesUpdated(player);
+    }
+
+    private void RaisePaidOut()
+    {
+        var paidOut = _paidOut.ToList();
+        _paidOut.Clear();
+        foreach (var provider in paidOut)
+            IncomePaidOut(provider);
     }
     
     private static HashSet<IncomeProvider> FilterProvidersByResources(IList<IncomeProvider> providers, 
@@ -333,13 +349,15 @@ public sealed class ResourceLedger : IResourceService
                 providers, _resourcesStockpiledByPlayer[player]);
             
             _resourcesStockpiledByPlayer[player] = GetUpdatedStockpileAfterIncome(
-                providers, _resourcesStockpiledByPlayer[player]);
+                providers, _resourcesStockpiledByPlayer[player], true);
 
             RaisePlayerResourcesUpdated(player);
         }
 
         if (turn == 1)
             AddPlayerStartingResources();
+
+        RaisePaidOut();
     }
 
     /// <summary>

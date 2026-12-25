@@ -1122,6 +1122,27 @@
       }
     },
     {
+      "id": "ability-shack-exchange-for-ranged-weapon",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-shack-exchange-for-special-weapon",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "ability-shack-exchange-for-melee-weapons",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
       "id": "ability-smith-melee-weapon-production",
       "look": {
         "$type": "Icon",
@@ -1894,6 +1915,34 @@
     },
     {
       "id": "behaviour-shack-accommodation-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shack-exchange-for-ranged-weapon-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shack-exchange-for-special-weapon-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shack-exchange-for-melee-weapons-income",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_build.png"
+      }
+    },
+    {
+      "id": "behaviour-shack-exchanging-buff",
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_ability_build.png"

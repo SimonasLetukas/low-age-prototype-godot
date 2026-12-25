@@ -92,8 +92,9 @@ public class Research : ActiveAbility<ResearchRequest, ResearchFocus>, IClassFro
         var focus = FocusQueue.FirstOrDefault();
         if (focus is not null)
         {
-            // What its activation paid: the selected research's consumable cost (not the ability's own)
-            if (focus.NonConsumableResourcesPaidSoFar.Any() is false)
+            // What its activation paid: the selected research's consumable cost (not the ability's own), once executed
+            // paid for good
+            if (IsPaidByEveryPeer(focus) is false && focus.Reservation.ReservedConsumableResources.Any())
                 RefundResources(focus.Reservation.ReservedConsumableResources);
 
             RemoveFocus(focus);

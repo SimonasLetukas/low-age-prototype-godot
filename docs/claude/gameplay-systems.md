@@ -86,7 +86,9 @@ Who pays: the activating player's peer pays the reservation when it activates; e
 pays it when the execution arrives (`ActiveAbilityLifecycle.IsPaidByEveryPeer` from then on). A focus cancelled before
 that, e.g. because its owner died earlier in the planned actions or when its planned action started (its execution is
 then skipped everywhere), refunds what its activation paid, so no peer has paid it; a build's entity already placed
-stays, unpaid.
+stays, unpaid. A focus every peer has paid is never refunded: cleaned up when the action phase ends, or its ability
+disabled after it executed (silenced, or by its own effect, as the Shack's exchanges disable the Shack's planning
+abilities), its cost is spent (scenarios D9).
 
 The core `AbilityValidator` (`core/Abilities`) provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`,
 `ActorHasEnoughAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
@@ -237,7 +239,9 @@ efficiencies, progress steps).
   `OriginIsDestroyed`, `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`,
   `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
   or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
-  tile, so a `Point` effect lands there), ... (see `data/Domain/Logic/Event.cs`).
+  tile, so a `Point` effect lands there), `EntityBehaviourEnded` (any behaviour of the entity ended or was taken off,
+  once it has left: `Entity.BehaviourEnded`, so a `BehaviourCondition` no longer finds it), ... (see
+  `data/Domain/Logic/Event.cs`).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
   core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`). An entity standing for an
   actor (`Entity.AimedAt`) is judged as that actor (decided: Pyre's cargo is Pyre for all purposes).
@@ -266,7 +270,11 @@ efficiencies, progress steps).
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
   income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
   non-consumable (e.g. population) resources; payment can be spread over turns. The core `Game` starts each phase's
-  income and executes the income effects. Access via `Context.Resources`.
+  income and executes the income effects. Access via `Context.Resources`. An `Income` with `Payouts` ends once the
+  ledger has paid it that many times (`IResourceService.IncomePaidOut`; a planning phase it waits for storage doesn't
+  count): the Shack's weapon exchanges give their output once, their shared buff (`PlanningAbilitiesDisabled`) ending on
+  `EntityBehaviourEnded` when its validators find none of the exchanges' incomes left (one validator per income, all
+  must pass); the buff names every exchange's income, data that must agree (scenarios D9).
 - Research (core, `core/Researches`): `ResearchState` — per-player research acquired + research definitions, and
   `ResearchGained` when a player gains research (while an event applies, on every peer); access via
   `Context.Research`. Whether research is played is a session option (`IGameOptions.ResearchEnabled`, the starting

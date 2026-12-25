@@ -106,8 +106,8 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         {
             UnmarkTargeted(request.Tile, request.Entity);
 
-            if (focus.NonConsumableResourcesPaidSoFar.Any() is false)
-                RefundResources(ConsumableCost);
+            if (IsPaidByEveryPeer(focus) is false && focus.Reservation.ReservedConsumableResources.Any())
+                RefundResources(focus.Reservation.ReservedConsumableResources);
 
             RemoveFocus(focus);
         }

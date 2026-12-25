@@ -38,6 +38,12 @@ namespace LowAgeData
         public static Event EntityMaskChanged => new Event(Events.EntityMaskChanged);
         public static Event PlayerResourcesStockpileUpdated => new Event(Events.PlayerResourcesStockpileUpdated);
 
+        /// <summary>
+        /// Triggers when any behaviour of the <see cref="Entity"/> ends or is taken off, once it has left it (so a
+        /// condition no longer finds it there), e.g. to end a behaviour once another is gone.
+        /// </summary>
+        public static Event EntityBehaviourEnded => new Event(Events.EntityBehaviourEnded);
+
         private Event(Events @enum) : base(@enum) { }
 
         private Event(string? from) : base(from) { }
@@ -57,7 +63,8 @@ namespace LowAgeData
             EntityStartedActionPhase,
             EntityStartedAction,
             EntityMaskChanged,
-            PlayerResourcesStockpileUpdated
+            PlayerResourcesStockpileUpdated,
+            EntityBehaviourEnded
         }
         
         private class EventJsonConverter : JsonConverter

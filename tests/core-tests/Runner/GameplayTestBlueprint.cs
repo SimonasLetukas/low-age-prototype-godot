@@ -73,6 +73,7 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Marker = new("test-marker");
     public static readonly StructureId Beacon = new("test-beacon");
     public static readonly StructureId Palisade = new("test-palisade");
+    public static readonly StructureId Market = new("test-market");
 
     public static readonly DoodadId Puddle = new("test-puddle");
     public static readonly DoodadId Cart = new("test-cart");
@@ -131,6 +132,9 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Awe = new("test-awe");
     public static readonly AbilityId Latch = new("test-latch");
     public static readonly AbilityId Fade = new("test-fade");
+    public static readonly AbilityId Shelf = new("test-shelf");
+    public static readonly AbilityId Barter = new("test-barter");
+    public static readonly AbilityId Haggle = new("test-haggle");
     public static readonly AbilityId HallBuilding = new("test-hall-building");
     public static readonly AbilityId TowerBuilding = new("test-tower-building");
     public static readonly AbilityId MineBuilding = new("test-mine-building");
@@ -162,6 +166,10 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
     public static readonly BehaviourId CoreBuff = new("test-core-buff");
     public static readonly BehaviourId StashIncome = new("test-stash-income");
+    public static readonly BehaviourId ShelfIncome = new("test-shelf-income");
+    public static readonly BehaviourId BarterIncome = new("test-barter-income");
+    public static readonly BehaviourId HaggleIncome = new("test-haggle-income");
+    public static readonly BehaviourId Bartering = new("test-bartering");
     public static readonly BehaviourId CoreIncome = new("test-core-income");
     public static readonly BehaviourId MineIncome = new("test-mine-income");
     public static readonly BehaviourId ShrineIncome = new("test-shrine-income");
@@ -323,7 +331,10 @@ public static class GameplayTestBlueprint
         // other end, both custom areas turning with it (like the Barricade's Protective Shield and Caltrops); switched on,
         // it rots, hurting itself at each action phase's start until switched off (like the Barricade's Decompose)
         new(Palisade, "Palisade", "", StructureStats(20, 2), FactionId.Revelators, [ActorAttribute.Structure],
-            [MarkerBuilding, Guard, Spikes, Rot], size: new Vector2Int(2, 1))
+            [MarkerBuilding, Guard, Spikes, Rot], size: new Vector2Int(2, 1)),
+        // Holds 4 stored resources and exchanges them, one exchange at a time (like the Shack's weapon exchange)
+        new(Market, "Market", "", StructureStats(20, 2), FactionId.Revelators, [ActorAttribute.Structure],
+            [Shelf, Barter, Haggle], size: new Vector2Int(1, 1))
     ];
 
     private static IEnumerable<Data.Doodad> Doodads() =>
@@ -449,6 +460,11 @@ public static class GameplayTestBlueprint
         new Data.Passive(Latch, "Latch", "", onHitEffects: [new EffectId("test-latch-apply")],
             onHitAttackTypes: [AttackType.Melee]),
         new Data.Instant(Fade, TurnPhase.Planning, "Fade", "", [new EffectId("test-fade-apply")]),
+        new Data.Passive(Shelf, "Shelf", "", onBirthEffects: [new EffectId("test-shelf-apply")]),
+        new Data.Instant(Barter, TurnPhase.Planning, "Barter", "", [new EffectId("test-barter-apply")],
+            cost: [new Payment(Weapons, 2)]),
+        new Data.Instant(Haggle, TurnPhase.Planning, "Haggle", "", [new EffectId("test-haggle-apply")],
+            cost: [new Payment(Material, 3)]),
         new Data.Passive(DreadWide, "Dread", "", periodicSearchEffect: new EffectId("test-dread-wide-search")),
         // Moving through units, research-gated like Grapple
         new Data.Passive(Phase, "Phase", "", researchNeeded: [Smoke], onBirthEffects: [new EffectId("test-phase-apply")]),
@@ -579,6 +595,9 @@ public static class GameplayTestBlueprint
         new Data.ModifyPlayer(new EffectId("test-lose"), Location.Self,
             modifyFlags: [PlayerModificationFlag.GameLost]),
         new Data.ApplyBehaviour(new EffectId("test-stash-apply"), [StashIncome], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-shelf-apply"), [ShelfIncome], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-barter-apply"), [BarterIncome, Bartering], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-haggle-apply"), [HaggleIncome, Bartering], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-core-apply"), [CoreBuff, CoreIncome], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-heights-apply"), [TowerHighGround], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-path-apply"), [TowerAscendable], target: Location.Self),
@@ -759,6 +778,22 @@ public static class GameplayTestBlueprint
         new Data.Income(MineIncome, "Mine", "", [new ResourceModification(2, Weapons)], diminishingReturn: 1,
             cost: [new Payment(Material, 2)]),
         new Data.Income(ShrineIncome, "Shrine", "", [new ResourceModification(1, Morale)]),
+        // An exchange's output: given once, waiting for storage; the exchange's buff ends once no output is left
+        new Data.Income(ShelfIncome, "Shelf", "", [new ResourceModification(4, Storage)]),
+        new Data.Income(BarterIncome, "Barter", "", [new ResourceModification(5, Material)],
+            waitForAvailableStorage: true, payouts: 1),
+        new Data.Income(HaggleIncome, "Haggle", "", [new ResourceModification(1, Weapons)],
+            waitForAvailableStorage: true, payouts: 1),
+        new Data.Buff(Bartering, "Bartering", "", modificationFlags: [EntityModificationFlag.PlanningAbilitiesDisabled],
+            endsAt: EndsAt.Death, canStack: false,
+            triggers:
+            [
+                new Trigger(Event.EntityBehaviourEnded,
+                [
+                    new Validator([new BehaviourCondition(ConditionFlag.DoesNotExist, BarterIncome, Location.Self)]),
+                    new Validator([new BehaviourCondition(ConditionFlag.DoesNotExist, HaggleIncome, Location.Self)])
+                ])
+            ], removeOnConditionsMet: true),
         // High ground, with an ascendable path closing for enemies
         new Data.HighGround(TowerHighGround, "Heights", "",
             [new Area(new Vector2Int(0, 0), new Vector2Int(2, 2))], [new EffectId("test-elevated-search")]),

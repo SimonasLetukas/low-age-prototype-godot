@@ -59,6 +59,10 @@ namespace LowAgeData
         public static class Shack
         {
             public static BehaviourId AccommodationIncome => new BehaviourId($"{nameof(Shack)}{nameof(AccommodationIncome)}".ToKebabCase(), true);
+            public static BehaviourId ExchangeForRangedWeaponIncome => new BehaviourId($"{nameof(Shack)}{nameof(ExchangeForRangedWeaponIncome)}".ToKebabCase(), true);
+            public static BehaviourId ExchangeForSpecialWeaponIncome => new BehaviourId($"{nameof(Shack)}{nameof(ExchangeForSpecialWeaponIncome)}".ToKebabCase(), true);
+            public static BehaviourId ExchangeForMeleeWeaponsIncome => new BehaviourId($"{nameof(Shack)}{nameof(ExchangeForMeleeWeaponsIncome)}".ToKebabCase(), true);
+            public static BehaviourId ExchangingBuff => new BehaviourId($"{nameof(Shack)}{nameof(ExchangingBuff)}".ToKebabCase(), true);
         }
         
         public static class Smith
