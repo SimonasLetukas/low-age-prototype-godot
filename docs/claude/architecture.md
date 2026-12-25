@@ -124,6 +124,13 @@ Turn 0 is initialization only. Then per turn:
    (`UnitMovedAlongPathEvent`), attacks (`EntityAttackedEvent`), uses abilities. *Next* → `ActionEndedRequestEvent` →
    each client resolves action end (`ActionEndResolvedEvent`) → server, once all resolved and ability acks complete,
    emits `ActionEndedResponseEvent` → next actor. Empty queue → next planning phase.
+   An actor that must attack (`MustExecuteAttack`, gameplay-systems.md) can't end its action while it has a legal
+   attack (`LocalPlayer.CanEndTurn` refuses with the reason; whether the turn is the player's to end at all is
+   `HoldsTheTurn`, which drives *Next*), and its player's peer ends it at once, as *Next* does, when it has neither a
+   legal attack nor a move (`LocalPlayer.EndActionWithNothingToDo`, run by `Game` after the action starts and after
+   each move and attack it applies, never while a save loads, whose events hold the request; `TurnFlow.IsEndRequested`
+   tells it was asked). Checked only then, as during such an action only its own moves and attacks change what it may
+   do (its abilities are disabled, its on-hit effects come before its attack, planned actions run before).
 
 The core turn flow (`Context.TurnFlow`) raises two events at each start and end of a phase and an action: `When...`
 (`WhenPhaseStarted`, `WhenPhaseEnded`, `WhenActionStarted`, `WhenActionEnded`), the hooks most rules (cooldowns,
@@ -162,6 +169,12 @@ How entities are drawn and pointed at:
 - **Hovering** prefers actors: the top actor (or occupying doodad drawn as a sprite) by its sprite, else the tile's
   last occupant, else the tile's last doodad (none while aiming an attack or an ability); the views' list of what is on
   a tile (`Tiles.TileInstance.GetEntities`) has its doodads, then its occupants.
+- **A behaviour's look** (data-pipeline.md, "Visual data"): an entity whose behaviour switches its look is drawn with
+  it as its own sprite (hovered by its opaque pixels, selected, outlined and sorted as itself), its own look back when
+  the behaviour ends; it follows the behaviours, so a loaded save shows it. A clinging one is drawn in front of its host
+  (`EntityRenderer.Cling`) at the host's top centre (`TopCentrePixel`), and the members of a body show every member's
+  health bars while any of them is hovered or selected (`ActorNode`). Decided: a switched look, not a mark, as a mark
+  isn't the unit and couldn't be hovered or selected as it.
 - **Standing for an actor** (`Core.Entity.AimedAt`, `Entities.StandsFor`): such an entity stays the hovered one (an
   attack on it is in range where it is), outlined with its actor; clicking it selects the actor; the reach shown and
   the hovering panel take it as the actor (the panel names first the one whose stats it shows).
@@ -213,7 +226,11 @@ footprint is searched at its size and costs, each step one every member can take
 and it drags the follower of a member. Whichever member moves or is pushed, the body goes; `GameMap.MoveUnit` carries
 the members and the follower. A tether starting out of its leash brings the one its data names within it
 (`Movement.JoinTether`), and its own rules (`Movement.CanTether`) refuse the effect applying it. Who passes a unit is
-its pass rule (`Unit.CanBeMovedThroughAt`: the flags `BlocksEveryone`, `BlocksNobody`), decided again when they change.
+its pass rule (`Unit.CanBeMovedThroughAt`: the flags `BlocksEveryone`, `BlocksNobody`), decided again when they change
+(clearing the whole pathfinding cache, `GameMap.OnPassRuleChanged`: flags change rarely). Decided: the body is what a
+leash of 0 between two that occupy space means, so it is the tether's rule; who may pass it is the data's (the flags,
+not a tether property, which no pair-less content would use). A body drags one follower (the first by instance id), and
+a follower has no follower of its own: no content needs more.
 
 Passages: a mover may pass more than its team does (a `Passage`; the content's one: through units). Each entity's pass
 rule is given the mover's passage and decides; no entity blocks a mover for having one, and standing never depends on it.
@@ -264,7 +281,7 @@ local player sees the entity or the tile (`MapArrows`, the hovering in `ClientMa
 The complex scenarios of `PathfindingPipelineTests` (rule 8) are the user's, from their Google Sheet (link and legend
 in the class): no new test goes there. A new pathfinding test goes in another test class, a feature's own (e.g.
 `BodyTests`) or a fitting one (`FollowerTests`, `PassageTests`, `PushTests`), its scenario drawn in a comment next to
-the test method (decided by the user, 2026-12-24: no CSV blocks).
+the test method (decided: no CSV blocks).
 
 ## AI player (`ai/LowAgeAI`)
 
@@ -330,7 +347,8 @@ data (blueprints, IDs) ◄── core (state + rules + domain events) ◄── 
 - **Determinism:** rules iterate in a fixed order (the registry's creation order, or by instance id where peers create
   entities at different moments, e.g. a defeat); phase and action starts run synchronously (the engine may defer views
   only); a destroyed entity leaves the registry at once (its view is freed later); nothing in the rules depends on
-  frames.
+  frames. What a bot chooses from never follows instance ids, which differ between two games of one seed (the bot
+  games' determinism check): `LocalPlayer.LegalAttacks` comes in the order of the attack's tiles.
 - **The engine** (`app/`): `EntityNode` & co. are views the core's events create and update (they also pace reveals
   with animations); `ClientMap`, `Tiles` and `Entities` keep input, selection, overlays, the placement preview and
   drawing; `ClientGame` forwards received events to the core's queue, sends requests, hosts AI seats and writes saves;
