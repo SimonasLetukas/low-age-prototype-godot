@@ -133,6 +133,45 @@ public class RealContentTests
             .BeEmpty("a removal of only one owner's behaviour isn't implemented (RemoveBehaviour.BehaviourOwner)");
 
     [Fact]
+    public void EveryHighGroundsCollisionEffect_ShouldBeASearch()
+    {
+        var searches = Content.Effects.OfType<Data.Search>().Select(search => search.Id).ToHashSet();
+        Content.Behaviours.OfType<Data.HighGround>()
+            .SelectMany(highGround => highGround.OnCollisionSearchEffects
+                .Where(id => searches.Contains(id) is false)
+                .Select(id => $"{highGround.Id}: {id}"))
+            .Should().BeEmpty("a high ground's search says who is on it and when what it applies comes and goes");
+    }
+
+    [Fact]
+    public void ABehaviourWaitingForTheOnesAppliedWithIt_ShouldNameEachOfThem()
+    {
+        // A behaviour that ends once some behaviours are gone from its owner (when any of its behaviours ends, its
+        // validators finding none of them there) must name every behaviour applied with it: one it doesn't name, still
+        // there, wouldn't keep it (e.g. the Shack's exchanges' shared buff, waiting for each exchange's income)
+        var behaviours = Content.Behaviours.GroupBy(behaviour => behaviour.Id).ToDictionary(group => group.Key,
+            group => group.First());
+        var missing = new List<string>();
+        foreach (var apply in Content.Effects.OfType<Data.ApplyBehaviour>())
+        foreach (var waiting in apply.BehavioursToApply.Select(id => behaviours[id]))
+        {
+            var awaited = waiting.Triggers.Where(trigger => trigger.Event.Equals(Event.EntityBehaviourEnded))
+                .SelectMany(trigger => trigger.Validators).SelectMany(validator => validator.Conditions)
+                .OfType<Data.BehaviourCondition>()
+                .Where(condition => condition.ConditionFlag.Equals(ConditionFlag.DoesNotExist))
+                .Select(condition => condition.ConditionedBehaviour).ToHashSet();
+            if (awaited.Count == 0)
+                continue;
+
+            missing.AddRange(apply.BehavioursToApply
+                .Where(id => id.Equals(waiting.Id) is false && awaited.Contains(id) is false)
+                .Select(id => $"{waiting.Id} doesn't wait for {id} ({apply.Id})"));
+        }
+
+        missing.Should().BeEmpty();
+    }
+
+    [Fact]
     public void EveryVision_ShouldStayAtLeastOne_HoweverMuchIsSubtracted()
         => Actors.SelectMany(actor => actor.Statistics).OfType<Data.CombatStat>()
             .Where(stat => stat.CombatType.Equals(StatType.Vision))

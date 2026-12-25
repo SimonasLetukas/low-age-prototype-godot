@@ -2,8 +2,8 @@ namespace LowAgeCore;
 
 /// <summary>
 /// <para>
-/// What high ground does to the units on it: each <see cref="HighGround"/>'s collision effects
-/// (<see cref="Data.HighGround.OnCollisionEffects"/>, searches) run from its owner, on the entities each search finds
+/// What high ground does to the units on it: each <see cref="HighGround"/>'s collision searches
+/// (<see cref="Data.HighGround.OnCollisionSearchEffects"/>) run from its owner, on the entities each search finds
 /// (its shape, height and filters decide who is on that high ground), as its trigger flags say:
 /// <see cref="SearchTriggerFlag.AppliedOnEnter"/> on those newly found, however they got there (moved, dragged or
 /// carried, pushed, teleported, created, placed); <see cref="SearchTriggerFlag.RemovedOnExit"/> takes what the search
@@ -84,7 +84,7 @@ public sealed class HighGroundCollisions(GameWorld world)
     }
 
     /// <summary>The high ground's collision searches, each a chain started by its owner.</summary>
-    private List<Search> SearchesOf(HighGround highGround) => highGround.Blueprint.OnCollisionEffects
+    private List<Search> SearchesOf(HighGround highGround) => highGround.Blueprint.OnCollisionSearchEffects
         .Select(effectId => new EffectChain(world.GetEffects(), effectId, [highGround.Owner], highGround.Owner.Player,
             highGround.Owner).Last)
         .OfType<Search>()

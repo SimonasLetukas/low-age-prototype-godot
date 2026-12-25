@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon;
+using LowAgeCommon.Extensions;
 
 namespace LowAgeCore;
 
@@ -144,7 +145,7 @@ public static class ShapeExtensions
     private static List<Vector2Int> GetPositionsForCustom(Custom custom, Vector2Int centerPoint,
         Vector2Int? actorSize = null, IsometricRotation? actorRotation = null)
     {
-        var turns = TurnsClockwise(actorRotation ?? IsometricRotation.BottomRight);
+        var turns = IsometricRotation.BottomRight.CountTo(actorRotation ?? IsometricRotation.BottomRight);
         var size = actorSize ?? Vector2Int.One;
         var unrotatedSize = turns % 2 == 0 ? size : new Vector2Int(size.Y, size.X);
 
@@ -162,15 +163,6 @@ public static class ShapeExtensions
         }
         
         return positions.ToList();
-    }
-
-    private static int TurnsClockwise(IsometricRotation rotation)
-    {
-        var turns = 0;
-        for (var current = IsometricRotation.BottomRight; current != rotation; current = current.RotatedClockwise())
-            turns++;
-
-        return turns;
     }
 
     private static Vector2Int Turned(Vector2Int offset, Vector2Int size, int turns)

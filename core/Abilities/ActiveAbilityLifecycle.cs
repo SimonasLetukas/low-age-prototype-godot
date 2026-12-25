@@ -49,6 +49,24 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
     }
 
     /// <summary>
+    /// Cancels the focuses still to execute (and a looping ability's, ending its loop); an executed one stays queued,
+    /// spent, until its phase's clean-up (its owner keeps working on it, so its action isn't given back).
+    /// </summary>
+    public void CancelPendingActivations()
+    {
+        foreach (var focus in FocusQueue.Where(focus => Loops || HasExecuted(focus) is false).ToList())
+            _host.CancelActivation(_host.ToActivationRequest(focus, false));
+
+        ActivationsCancelled();
+    }
+
+    /// <summary>Whether the queued focus has executed in its phase (it stays queued until the phase's clean-up).</summary>
+    public bool HasExecuted(TFocus focus) => _executed.Any(executed => ReferenceEquals(executed, focus));
+
+    /// <summary>The queued focuses that executed (until requeued or removed).</summary>
+    private readonly List<TFocus> _executed = [];
+
+    /// <summary>
     /// The local player's focuses are sent for execution; focuses of other players are dropped (their owners send
     /// them).
     /// </summary>
@@ -81,6 +99,7 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
         }
 
         _host.ExecuteFocus(focus);
+        _executed.Add(focus);
 
         if (Loops)
             Requeue(focus);
@@ -102,6 +121,7 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
     {
         FocusQueue.Remove(focus);
         _paidByEveryPeer.Remove(focus);
+        _executed.RemoveAll(executed => ReferenceEquals(executed, focus));
 
         if (FocusQueue.Any() is false)
             _host.StopWorkingOn();
@@ -171,6 +191,7 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
 
         focus.Reservation = _host.HandleReservation(request);
         _paidByEveryPeer.Remove(focus);
+        _executed.RemoveAll(executed => ReferenceEquals(executed, focus));
         focus.Requeued = false;
     }
 
