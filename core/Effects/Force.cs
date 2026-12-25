@@ -148,13 +148,8 @@ public class Force : Effect, IClassFromBlueprint<Data.Force>
             if (chain.ValidateLast().IsValid is false)
                 continue;
 
-            if (chain.Last is Damage damage)
-            {
-                damagedByEffect.TryAdd(effectId, []);
-                damage.Execute(damagedByEffect[effectId]);
-            }
-            else
-                chain.ExecuteLast();
+            damagedByEffect.TryAdd(effectId, []);
+            chain.ExecuteLast(damagedByEffect[effectId]);
         }
     }
 

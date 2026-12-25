@@ -179,12 +179,22 @@ the source's pathfinding (false isn't implemented), its owner is the source's fo
 occupation"): the source is offered only moves leaving it where it may end, and drags it (never a structure). Its owner
 stands for its source (decided): with `ExtendsSelection` what is aimed at it is aimed at the source (`Entity.AimedAt`:
 targeting, range where the owner is, the source's armour, attributes, on-hit effects and preview, a target ability's
-effects); with `SharedDamage` damage done to it is done to the source (`Entity.TakesDamageAs`: each actor once per
-effect, its fall unless the source fell too); other effects reaching it stay on it. On a leash of 0 between two
-entities that occupy space, the two stand as one body (architecture.md, "Movement and occupation"); starting out of its
-leash, the one its `Joining` names comes within it at once, and it doesn't take hold of an entity following another
-source, from one held in a body, or where the one coming can't stand (the whole application refused). Not implemented
-yet (the Parasite plan's next steps): two actors sharing damage, the possessed unit's forced attack.
+effects); with `SharedDamage` a hit on either hurts the other too (`DamageSharing`, `Entity.HitReaches`: the one hit
+first, each as if hit itself, along a chain each actor once; attacks, damage effects, falls and the previews), an
+area's hit (`Damage.AreaOfEffect`, a fall) and lingering effect (`ApplyBehaviour.AreaOfEffect`) shared as
+`SharesAreaOfEffect` says, a hit dealt by what such an effect left never shared; other effects reaching it stay on it.
+On a leash of 0 between two entities that occupy space, the two stand as one body (architecture.md, "Movement and
+occupation"); starting out of its leash, the one its `Joining` names comes within it at once, and it doesn't take hold
+of an entity following another source, from one held in a body, or where the one coming can't stand (the whole
+application refused). Not implemented yet (the Parasite plan's next steps): the possessed unit's forced attack and its
+skipped action.
+
+Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
+`PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
+`Actor.Disables`), `CannotAttack` and `MovementDisabled` (the action economy), `CanAttackAnyTeam`
+(`Combat.ValidateAttack`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`, `BlocksNobody`. A buff takes
+its flags and its initial modifications back however it stops, removed by its trigger too (`Behaviour.Withdraw`); a
+`StatCopyModification` is resolved when its buff starts (`ModificationApplier.Resolve`) and given back as applied.
 
 Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
 the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).

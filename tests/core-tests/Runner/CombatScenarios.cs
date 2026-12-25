@@ -711,4 +711,199 @@ public class CombatScenarios
 
     private static float Distance(LowAgeCommon.Vector2Int a, LowAgeCommon.Vector2Int b)
         => MathF.Sqrt(MathF.Pow(a.X - b.X, 2) + MathF.Pow(a.Y - b.Y, 2));
+
+    private const string PairMap = """
+        ............
+        ...00...11..
+        ...00...11..
+        ............
+        ............
+        """;
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void G9_AnAttackOnEitherOfAPair_ShouldHurtBoth_TheOneHitFirst_EachAsHitItself_AsPreviewed_OnEveryPeer(
+        bool onTheLeech)
+    {
+        var session = Scenario([Leech, Fighter], [Tusker, Fighter]).WithMap(PairMap).Start();
+        var peerA = session.Peer(A);
+        var (leech, tusker) = Seized(session);
+        Play.EndTurnOf(session, Play.EntityOf<Unit>(peerA, A, Leech));
+
+        var attacker = onTheLeech ? B : A;
+        var peer = session.Peer(attacker);
+        var fighter = Play.EntityOf<Unit>(peer, attacker, Fighter);
+        var hit = (Unit)peer.Game.Entities.GetById(onTheLeech ? leech.InstanceId : tusker.InstanceId)!;
+        var other = onTheLeech ? tusker : leech;
+        Approach(session, fighter, hit);
+        var preview = hit.PreviewAttack(fighter, AttackType.Melee);
+        preview.Select(each => each.Actor.InstanceId).Should().Equal([hit.InstanceId, other.InstanceId],
+            "the one hit first, then the one sharing its damage");
+        preview.Select(each => each.Damage).Should().Equal([4, 4], "3 melee and 1 from its venom, each as hit itself");
+        var before = Healths(peerA, hit, other);
+        peer.LocalPlayer.RequestAttack(fighter, hit, AttackType.Melee).Message.Should().BeNullOrEmpty();
+        session.Run();
+
+        foreach (var each in session.Peers)
+        {
+            Healths(each, hit, other).Should().Equal([before[0] - 4, before[1] - 4], "each hurt once, nothing back");
+            Poisoned(each, hit).Should().BeTrue("the other on-hit effects stay on the one hit");
+            Poisoned(each, other).Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public void G9_TheOneSharingTheDamage_ShouldStillBeHurt_WhenTheOneHitDiesOfIt_AndBeFreed()
+    {
+        var session = Scenario([Leech], [Tusker, Archer]).WithMap(PairMap).Start();
+        var peerB = session.Peer(B);
+        var (leech, tusker) = Seized(session);
+        Play.EndTurnOf(session, Play.EntityOf<Unit>(session.Peer(A), A, Leech));
+
+        var fighter = Play.EntityOf<Unit>(peerB, B, Archer);
+        for (var turn = 0; turn < 8 && peerB.Game.Entities.GetById(leech.InstanceId) is not null; turn++)
+        {
+            Play.UntilInAction(session, fighter);
+            if (peerB.Game.Combat.ValidateAttack(fighter, peerB.Game.Entities.GetById(leech.InstanceId)!,
+                    AttackType.Ranged).IsValid is false)
+            {
+                var closer = peerB.Game.Movement.GetMoveTargets(fighter)
+                    .MinBy(point => Distance(point.Position, leech.PrimaryPosition));
+                peerB.LocalPlayer.RequestMove(fighter, closer!).IsValid.Should().BeTrue();
+                session.Run();
+                Play.EndTurnOf(session, fighter);
+                continue;
+            }
+
+            var tuskerBefore = Healths(peerB, tusker)[0];
+            var preview = ((Unit)peerB.Game.Entities.GetById(leech.InstanceId)!).PreviewAttack(fighter, AttackType.Ranged);
+            peerB.LocalPlayer.RequestAttack(fighter, peerB.Game.Entities.GetById(leech.InstanceId)!, AttackType.Ranged)
+                .Message.Should().BeNullOrEmpty();
+            session.Run();
+            foreach (var peer in session.Peers)
+                Healths(peer, tusker)[0].Should().Be(tuskerBefore - preview[1].Damage,
+                    "the tusker is hurt by every hit on its leech, the last one too");
+            Play.EndTurnOf(session, fighter);
+        }
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(leech.InstanceId).Should().BeNull("the leech died of the hits");
+            var freed = Play.EntityOf<Unit>(peer, B, Tusker);
+            freed.Behaviours.Should().BeEmpty("the tether and its buff end with the leech");
+            freed.HasModificationFlag(EntityModificationFlag.MovementDisabled).Should().BeFalse();
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void G9_AnAreaReachingBothOfAPair_ShouldHurtEachOnce_AndOneFindingOnlyOne_ShouldHurtTheOtherThroughIt(
+        bool enemiesOnly)
+    {
+        var session = Scenario([Leech, Bomber], [Tusker]).WithMap(PairMap).Start();
+        var peerA = session.Peer(A);
+        var (leech, tusker) = Seized(session);
+        Play.EndTurnOf(session, Play.EntityOf<Unit>(peerA, A, Leech));
+
+        var bomber = Play.EntityOf<Unit>(peerA, A, Bomber);
+        Approach(session, bomber, Play.EntityOf<Unit>(peerA, A, Leech));
+        var before = Healths(peerA, leech, tusker);
+        peerA.LocalPlayer.UseInstant((Instant)bomber.GetAbility(enemiesOnly ? Scorch : Blast)!).IsValid.Should()
+            .BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, bomber);
+
+        foreach (var peer in session.Peers)
+            Healths(peer, leech, tusker).Should().Equal([before[0] - 3, before[1] - 3], enemiesOnly
+                ? "the scorch finds only the tusker, the leech hurt through it"
+                : "the blast finds both, each hurt once, nothing shared");
+    }
+
+    [Fact]
+    public void G9_AnAreaOverALargerPreysOtherTiles_ShouldHurtTheLeechThroughIt()
+    {
+        var session = Scenario([Leech, Brute], [Tusker]).WithMap(PairMap).Start();
+        var peerA = session.Peer(A);
+        var (leech, tusker) = Seized(session);
+        Play.EndTurnOf(session, Play.EntityOf<Unit>(peerA, A, Leech));
+
+        var held = Play.EntityOf<Unit>(peerA, B, Tusker);
+        var leechAt = Play.EntityOf<Unit>(peerA, A, Leech).PrimaryPosition;
+        var far = held.OccupyingPositions.MaxBy(position => Distance(position, leechAt));
+        var aimed = far + new LowAgeCommon.Vector2Int(Math.Sign(far.X - leechAt.X), Math.Sign(far.Y - leechAt.Y));
+        var tile = peerA.Game.Map!.Grid.GetTile(aimed, false)!;
+        var quake = (Target)Play.EntityOf<Unit>(peerA, A, Brute).GetAbility(Quake)!;
+        var brute = Play.EntityOf<Unit>(peerA, A, Brute);
+        for (var turn = 0; turn < 5; turn++)
+        {
+            Play.UntilInAction(session, brute);
+            if (quake.IsWithinTargetArea(tile, null))
+                break;
+
+            var closer = peerA.Game.Movement.GetMoveTargets(brute).MinBy(point => Distance(point.Position, aimed));
+            closer.Should().NotBeNull("the brute can get closer");
+            peerA.LocalPlayer.RequestMove(brute, closer!).IsValid.Should().BeTrue();
+            session.Run();
+            Play.EndTurnOf(session, brute);
+        }
+
+        var before = Healths(peerA, leech, tusker);
+        peerA.LocalPlayer.UseTarget(quake, tile, null).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, brute);
+
+        foreach (var peer in session.Peers)
+            Healths(peer, leech, tusker).Should().Equal([before[0] - 3, before[1] - 3],
+                "the quake finds only the tusker's far tile, the leech hurt through it");
+    }
+
+    /// <summary>A's leech seizes B's tusker; both as seen from A's peer.</summary>
+    private static (Unit Leech, Unit Tusker) Seized(Session session)
+    {
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var tusker = Play.EntityOf<Unit>(peerA, B, Tusker);
+        MovementAndVisionScenarios.SeizeBeside(session, leech, tusker);
+        return (leech, tusker);
+    }
+
+    /// <summary>
+    /// The unit, in its action, gets beside the entity (on a tile next to one of its tiles), over its next actions if
+    /// need be; it ends in its action there.
+    /// </summary>
+    internal static void Approach(Session session, Unit unit, LowAgeCore.Entity entity)
+    {
+        var peer = session.Peer(unit.Player);
+        for (var turn = 0; turn < 5; turn++)
+        {
+            Play.UntilInAction(session, unit);
+            if (IsBeside(unit.PrimaryPosition))
+                return;
+
+            var targets = peer.Game.Movement.GetMoveTargets(unit).ToList();
+            var beside = targets.Where(point => IsBeside(point.Position))
+                .MinBy(point => Distance(point.Position, unit.PrimaryPosition));
+            var next = beside ?? targets.MinBy(point => Distance(point.Position, entity.PrimaryPosition));
+            next.Should().NotBeNull($"{unit} can get closer to {entity}");
+            peer.LocalPlayer.RequestMove(unit, next!).IsValid.Should().BeTrue();
+            session.Run();
+            if (beside is not null)
+                return;
+
+            Play.EndTurnOf(session, unit);
+        }
+
+        IsBeside(unit.PrimaryPosition).Should().BeTrue($"{unit} got beside {entity}");
+
+        bool IsBeside(LowAgeCommon.Vector2Int position) => MultipurposePathfinding.Follower.FootprintDistance(position,
+            unit.Size.X, entity.PrimaryPosition, entity.Size.X) == 1;
+    }
+
+    private static float[] Healths(Peer peer, params Unit[] units) => units
+        .Select(unit => ((Unit)peer.Game.Entities.GetById(unit.InstanceId)!).Stats.Health!.CurrentAmount).ToArray();
+
+    private static bool Poisoned(Peer peer, Unit unit) => peer.Game.Entities.GetById(unit.InstanceId)!.Behaviours
+        .Any(behaviour => behaviour.Blueprint.Id.Equals(Poison));
 }

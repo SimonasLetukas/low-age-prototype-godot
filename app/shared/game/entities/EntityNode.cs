@@ -385,6 +385,17 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         => Entity.AimedAt is Core.Actor target && source.Entity is Core.Actor attacker
             ? target.ReceiveAttack(attacker, attackType, isSimulation)
             : (0, false);
+
+    /// <summary>
+    /// The preview of an attack from the source on this entity, on each actor it would hurt (what it stands for, then
+    /// those sharing its damage), see <see cref="Core.Actor.PreviewAttack"/>.
+    /// </summary>
+    public IReadOnlyList<(EntityNode Entity, int Damage, bool IsLethal)> PreviewAttack(EntityNode source,
+        AttackType attackType)
+        => Entity.AimedAt is Core.Actor target && source.Entity is Core.Actor attacker
+            ? target.PreviewAttack(attacker, attackType)
+                .Select(preview => (preview.Actor.ToNode(), preview.Damage, preview.IsLethal)).ToList()
+            : [];
     
     public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true) 
         => Entity.Destroy(source?.Entity, triggersOnDeathBehaviours);

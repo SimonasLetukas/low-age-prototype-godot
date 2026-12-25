@@ -1082,8 +1082,17 @@ public class MovementAndVisionScenarios
         var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
         var theirLeech = Play.EntityOf<Unit>(peerA, B, Leech);
         SeizeBeside(session, leech, theirLeech);
+        Play.EndTurnOf(session, leech);
+        Play.UntilInAction(session, leech);
+        var besideFighter = peerA.Game.Movement.GetMoveTargets(leech)
+            .Where(point => point.IsLowGround && MultipurposePathfinding.Follower.FootprintDistance(point.Position, 1,
+                fighter.PrimaryPosition, 1) == 1)
+            .MinBy(point => Distance(point.Position, leech.PrimaryPosition));
+        Move(session, leech, besideFighter!.Position).IsValid.Should().BeTrue("the leech moves the pair");
+        Play.EndTurnOf(session, leech);
 
-        SeizeBeside(session, theirLeech, fighter);
+        Play.UntilInAction(session, theirLeech);
+        Touch(session, theirLeech, fighter);
 
         foreach (var peer in session.Peers)
             peer.Game.Entities.GetById(fighter.InstanceId)!.Behaviours.OfType<Tether>().Should()
@@ -1116,10 +1125,20 @@ public class MovementAndVisionScenarios
             OccupationFindings(peer).Should().BeEmpty();
         }
 
+        var preview = ((Unit)cart.AimedAt).PreviewAttack(leeches[1], AttackType.Melee);
+        preview.Select(each => each.Actor.InstanceId).Should().Equal([hauler.InstanceId, leech.InstanceId],
+            "a hit on the cart is the hauler's, shared with the leech on it");
+        var before = (Hauler: hauler.Stats.Health!.CurrentAmount, Leech: leech.Stats.Health!.CurrentAmount);
         SeizeBeside(session, leeches[1], hauler, cart);
         foreach (var peer in session.Peers)
+        {
             peer.Game.Movement.BodyOf(Play.EntityOf<Unit>(peer, A, Hauler)).Members.Should()
                 .HaveCount(2, "a touch on a seized hauler's cart seizes nothing");
+            Play.EntityOf<Unit>(peer, A, Hauler).Stats.Health!.CurrentAmount.Should()
+                .Be(before.Hauler - preview[0].Damage, "the touch on the cart lands on the hauler, once");
+            ((Unit)peer.Game.Entities.GetById(leech.InstanceId)!).Stats.Health!.CurrentAmount.Should()
+                .Be(before.Leech - preview[1].Damage, "and on the leech through it, once");
+        }
 
         Play.EndTurnOf(session, leeches[1]);
         Play.UntilInAction(session, leech);
@@ -1265,7 +1284,7 @@ public class MovementAndVisionScenarios
     /// The leech moves beside the unit (to the closest tile it can reach and from which it reaches the one aimed at, the
     /// unit itself by default) in its action and touches the one aimed at, within the turn and the next ones.
     /// </summary>
-    private static void SeizeBeside(Session session, Unit leech, Unit prey, LowAgeCore.Entity? aimedAt = null)
+    internal static void SeizeBeside(Session session, Unit leech, Unit prey, LowAgeCore.Entity? aimedAt = null)
     {
         aimedAt ??= prey;
         var peer = session.Peer(leech.Player);
@@ -1299,7 +1318,7 @@ public class MovementAndVisionScenarios
     }
 
     /// <summary>The leech touches the unit in melee, its attack accepted.</summary>
-    private static void Touch(Session session, Unit leech, Unit prey)
+    internal static void Touch(Session session, Unit leech, Unit prey)
     {
         session.Peer(leech.Player).LocalPlayer.RequestAttack(leech, prey, AttackType.Melee).Message.Should()
             .BeNullOrEmpty();
@@ -1320,7 +1339,7 @@ public class MovementAndVisionScenarios
         peer.Game.Research.GetResearchByPlayer(player).Should().Contain(research);
     }
 
-    private static LowAgeCore.ValidationResult Move(Session session, Unit unit, Vector2Int to)
+    internal static LowAgeCore.ValidationResult Move(Session session, Unit unit, Vector2Int to)
     {
         var peer = session.Peer(unit.Player);
         var target = peer.Game.Movement.GetMoveTargets(unit).FirstOrDefault(point => point.Position.Equals(to)

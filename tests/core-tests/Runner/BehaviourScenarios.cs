@@ -916,4 +916,105 @@ public class BehaviourScenarios
         peer.LocalPlayer.RequestMove(unit, target!).Message.Should().BeNullOrEmpty();
         session.Run();
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void I19_APuddleReachingEitherOfAPair_ShouldMuddyBothOnce_EachHurtAtTheStartOfItsOwnAction_NothingShared(
+        bool onTheLeechsTile)
+    {
+        var session = Scenario([Leech, Archer], [Tusker]).WithMap(MudField).Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var tusker = Play.EntityOf<Unit>(peerA, B, Tusker);
+        MovementAndVisionScenarios.SeizeBeside(session, leech, tusker);
+        OnEveryPeer(session, tusker).Should().OnlyContain(seen => seen.GetAbility(Fade)!.Disabled,
+            "a seized unit uses no planning-phase ability");
+
+        var spilledOn = onTheLeechsTile
+            ? leech.PrimaryPosition
+            : tusker.OccupyingPositions.MaxBy(position => Distance(position, leech.PrimaryPosition));
+        var leechHealth = leech.Stats.Health!.CurrentAmount;
+        var tuskerHealth = tusker.Stats.Health!.CurrentAmount;
+        Spill(session, A, spilledOn);
+        Play.UntilInAction(session, tusker);
+        foreach (var peer in session.Peers)
+        {
+            IsMuddied(Seen(peer, leech)).Should().BeTrue(onTheLeechsTile
+                ? "the puddle landed on it" : "the puddle reached only the tusker's far tile, shared with its leech");
+            IsMuddied(Seen(peer, tusker)).Should().BeTrue();
+            Seen(peer, leech).Behaviours.Count(behaviour => behaviour.Blueprint.Id.Equals(Muddied)).Should().Be(1);
+            Seen(peer, tusker).Stats.Health!.CurrentAmount.Should().Be(tuskerHealth - 1, "its own mud, at its start");
+            Seen(peer, leech).Stats.Health!.CurrentAmount.Should().Be(leechHealth, "what the mud left isn't shared");
+        }
+
+        Play.EndTurnOf(session, tusker);
+        Play.UntilInAction(session, leech);
+        foreach (var peer in session.Peers)
+        {
+            Seen(peer, leech).Stats.Health!.CurrentAmount.Should().Be(leechHealth - 1, "its own mud, at its start");
+            Seen(peer, tusker).Stats.Health!.CurrentAmount.Should().Be(tuskerHealth - 1);
+        }
+    }
+
+    [Fact]
+    public void I19_ALeech_ShouldOnlyMoveWithItsPreysMovement_ThePreyAttackingAnyTeamButNotMove_EachFreeAfter()
+    {
+        var session = Scenario([Leech, Archer], [Bomber, Builder]).WithMap(MudField).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var bomber = Play.EntityOf<Unit>(peerA, B, Bomber);
+        MovementAndVisionScenarios.SeizeBeside(session, leech, bomber);
+
+        foreach (var peer in session.Peers)
+        {
+            var seizing = Seen(peer, leech);
+            var seized = Seen(peer, bomber);
+            seizing.Movement.MaxAmount.Should().Be(2, "the bomber's maximum movement, copied");
+            seizing.ActionEconomy.AttacksDisabled.Should().BeTrue("the leech can't attack");
+            seizing.GetAbility(Latch)!.Disabled.Should().BeTrue("nor use abilities, its passives included");
+            seized.ActionEconomy.MovementDisabled.Should().BeTrue("the seized unit doesn't move");
+            seized.GetAbility(Blast)!.Disabled.Should().BeTrue("nor uses an action-phase ability");
+        }
+
+        Play.EndTurnOf(session, Play.EntityOf<Unit>(peerA, A, Leech));
+        var theirBomber = Play.EntityOf<Unit>(peerB, B, Bomber);
+        var builder = Play.EntityOf<Unit>(peerB, B, Builder);
+        CombatScenarios.Approach(session, builder, theirBomber);
+        Play.EndTurnOf(session, builder);
+        Play.UntilInAction(session, theirBomber);
+        theirBomber.ActionEconomy.CanMove.Should().BeFalse("it doesn't move in its action");
+        peerB.LocalPlayer.RequestAttack(theirBomber, Play.EntityOf<Unit>(peerB, A, Leech), AttackType.Melee).IsValid
+            .Should().BeFalse("it never attacks the leech on it");
+        var builderHealth = builder.Stats.Health!.CurrentAmount;
+        peerB.LocalPlayer.RequestAttack(theirBomber, builder, AttackType.Melee).Message.Should()
+            .BeNullOrEmpty("it attacks any team, its own player's units too");
+        session.Run();
+        OnEveryPeer(session, builder).Should().OnlyContain(seen => seen.Stats.Health!.CurrentAmount < builderHealth);
+        Play.EndTurnOf(session, theirBomber);
+
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        for (var turn = 0; turn < 8 && peerA.Game.Entities.GetById(bomber.InstanceId) is not null; turn++)
+        {
+            Play.UntilInAction(session, archer);
+            var target = peerA.Game.Entities.GetById(bomber.InstanceId)!;
+            if (peerA.Game.Combat.ValidateAttack(archer, target, AttackType.Ranged).IsValid)
+                peerA.LocalPlayer.RequestAttack(archer, target, AttackType.Ranged).IsValid.Should().BeTrue();
+            session.Run();
+            Play.EndTurnOf(session, archer);
+        }
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(bomber.InstanceId).Should().BeNull("the archer killed the bomber");
+            var freed = Seen(peer, leech);
+            freed.Behaviours.Should().BeEmpty();
+            freed.Movement.MaxAmount.Should().Be(4, "its own movement, given back");
+            freed.ActionEconomy.AttacksDisabled.Should().BeFalse();
+            freed.GetAbility(Latch)!.Disabled.Should().BeFalse();
+        }
+    }
+
+    private static Unit Seen(LowAgeRunner.Peer peer, Unit unit) => (Unit)peer.Game.Entities.GetById(unit.InstanceId)!;
 }

@@ -238,6 +238,15 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         .OfType<Actor>().FirstOrDefault();
 
     /// <summary>
+    /// The actors a hit on the entity hurts, in the order they are hurt: itself if it is an actor, then those the tethers
+    /// sharing damage reach from it (<see cref="DamageSharing"/>).
+    /// </summary>
+    /// <param name="areaReached">For a hit of an area, the actors it has reached so far, which this adds to; none for a
+    /// single hit.</param>
+    public IReadOnlyList<Actor> HitReaches(ISet<Actor>? areaReached = null)
+        => DamageSharing.Reached(this, _notifications?.Entities.All ?? [], areaReached);
+
+    /// <summary>
     /// Whose actions a duration counted in actions counts on this entity: its own (see <see cref="Doodad"/> for an entity
     /// that doesn't act).
     /// </summary>

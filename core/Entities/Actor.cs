@@ -50,6 +50,30 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     public bool CannotBeHealed => HasModificationFlag(EntityModificationFlag.CannotBeHealed);
     public bool AbilitiesDisabled => HasModificationFlag(EntityModificationFlag.AbilitiesDisabled);
 
+    /// <summary>Its attacks may target any team (<see cref="EntityModificationFlag.CanAttackAnyTeam"/>).</summary>
+    public bool CanAttackAnyTeam => HasModificationFlag(EntityModificationFlag.CanAttackAnyTeam);
+
+    /// <summary>
+    /// Whether the actor's flags disable the ability: every ability with
+    /// <see cref="EntityModificationFlag.AbilitiesDisabled"/>; one of the planning phase with
+    /// <see cref="EntityModificationFlag.PlanningAbilitiesDisabled"/>; one of the action phase with
+    /// <see cref="EntityModificationFlag.ActionAbilitiesDisabled"/> or <see cref="EntityModificationFlag.MustExecuteAttack"/>
+    /// (its action may hold only attacks and moves). Passives, of a phase of their own, only by the first.
+    /// </summary>
+    public bool Disables(Ability ability)
+    {
+        if (AbilitiesDisabled)
+            return true;
+
+        var phase = ability.Blueprint.TurnPhase;
+        if (phase.Equals(TurnPhase.Planning))
+            return HasModificationFlag(EntityModificationFlag.PlanningAbilitiesDisabled);
+
+        return phase.Equals(TurnPhase.Action)
+               && (HasModificationFlag(EntityModificationFlag.ActionAbilitiesDisabled)
+                   || HasModificationFlag(EntityModificationFlag.MustExecuteAttack));
+    }
+
     /// <summary>
     /// The ability limits of the <see cref="ActionEconomy"/> (one ability action per phase when the actor has
     /// abilities for that phase) are configured by the owner once the actor's abilities exist.
@@ -160,7 +184,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             AbilityReplaced(replaced, ability);
             if (_services.Notifications is not null)
                 ability.JoinOwner();
-            ability.SetDisabled(AbilitiesDisabled);
+            ability.SetDisabled(Disables(ability));
         }
 
         if (_replacements.Count == 0 && _services?.Notifications is { } notifications)
@@ -252,13 +276,17 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// While being built, the actor grows its vitals with its creation progress and completes with it.
     /// </summary>
     /// <summary>
-    /// Abilities are disabled while the actor has the "abilities disabled" flag (re-evaluated on every flag change;
-    /// disabling cancels their activations).
+    /// The actor's flags, re-evaluated on every change: abilities disabled as <see cref="Disables"/> says (disabling
+    /// cancels their activations), attacks with <see cref="EntityModificationFlag.CannotAttack"/>, moves with
+    /// <see cref="EntityModificationFlag.MovementDisabled"/>.
     /// </summary>
     protected override void OnModificationFlagsChanged()
     {
         foreach (var ability in _abilities)
-            ability.SetDisabled(AbilitiesDisabled);
+            ability.SetDisabled(Disables(ability));
+
+        ActionEconomy.AttacksDisabled = HasModificationFlag(EntityModificationFlag.CannotAttack);
+        ActionEconomy.MovementDisabled = HasModificationFlag(EntityModificationFlag.MovementDisabled);
     }
 
     protected override void OnCreationProgressChanged(Buildable<Ability>? previous, Buildable<Ability>? current)
@@ -380,7 +408,10 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// A preview (simulation) runs the same pipeline but leaves the actor as it was: damage interceptions it uses are
     /// given back afterwards and don't end their behaviours.
     /// </remarks>
-    public (int Damage, bool IsLethal) ReceiveAttack(Actor attacker, AttackType attackType, bool isSimulation)
+    /// <param name="hit">In a preview, the actor the attack hits, whose damage this one shares (the attacker's on-hit
+    /// effects are validated on it); by default this one.</param>
+    public (int Damage, bool IsLethal) ReceiveAttack(Actor attacker, AttackType attackType, bool isSimulation,
+        Actor? hit = null)
     {
         if (isSimulation is false)
             return AbsorbDamage(attacker, GetAttackDamage(attacker, attackType, false).Amount, false, false);
@@ -390,7 +421,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             .ToList();
         try
         {
-            var simulatedOnHitDamage = attacker.SimulateOnHitDamage(attackType, this);
+            var simulatedOnHitDamage = attacker.SimulateOnHitDamage(attackType, hit ?? this, this);
             var (attackDamage, _) = GetAttackDamage(attacker, attackType, true);
             return AbsorbDamage(attacker, attackDamage + simulatedOnHitDamage, false, true);
         }
@@ -414,12 +445,24 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     }
 
     /// <summary>
-    /// Extra damage this actor's passive on-hit effects would deal to the target with an attack of the type (for
-    /// attack previews).
+    /// The preview of an attack of the type from the attacker on this actor, for each actor it would hurt: this one and
+    /// those sharing its damage (<see cref="Entity.HitReaches"/>), in that order, each with its attack damage and the
+    /// attacker's on-hit damage resolved against itself, and whether that would destroy it.
     /// </summary>
-    public int SimulateOnHitDamage(AttackType attackType, Actor target) => Abilities.OfType<Passive>()
+    public IReadOnlyList<(Actor Actor, int Damage, bool IsLethal)> PreviewAttack(Actor attacker, AttackType attackType)
+        => HitReaches()
+            .Select(actor => (actor, actor.ReceiveAttack(attacker, attackType, true, this)))
+            .Select(pair => (pair.actor, pair.Item2.Damage, pair.Item2.IsLethal))
+            .ToList();
+
+    /// <summary>
+    /// Extra damage this actor's passive on-hit effects would deal with an attack of the type on the target (for
+    /// attack previews): those valid on it, resolved against the actor hurt (the target by default, or an actor sharing
+    /// its damage).
+    /// </summary>
+    public int SimulateOnHitDamage(AttackType attackType, Actor target, Actor? hurt = null) => Abilities.OfType<Passive>()
         .Select(passive => passive.GetValidOnHitDamageEffects(attackType, target))
-        .Sum(damageEffects => damageEffects.Sum(damageEffect => damageEffect.ApplyDamage(this, target, true)));
+        .Sum(damageEffects => damageEffects.Sum(damageEffect => damageEffect.ApplyDamage(this, hurt ?? target, true)));
 
     /// <summary>
     /// Damage of a type from a source: resolved, intercepted and reduced by armour, then absorbed.

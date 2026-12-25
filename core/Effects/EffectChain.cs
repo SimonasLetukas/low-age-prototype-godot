@@ -83,6 +83,26 @@ public class EffectChain : IEffectHistory
         Chain.LastOrDefault()?.Execute();
     }
 
+    /// <summary>
+    /// Executes the latest effect as one of the runs of an area, with the record of the actors it has reached
+    /// (<see cref="Effect.Execute(ISet{Actor})"/>); in a dry run, only if it acts in one.
+    /// </summary>
+    public void ExecuteLast(ISet<Actor> areaReached)
+    {
+        if (DryRun is not null && Last.ActsInDryRun is false)
+            return;
+
+        Chain.LastOrDefault()?.Execute(areaReached);
+    }
+
+    /// <summary>
+    /// Whether the chain runs from what an area's lingering effect left (an application marked
+    /// <see cref="Data.ApplyBehaviour.AreaOfEffect"/> before its latest effect, at any depth): a hit it deals is its
+    /// target's own, never shared (<see cref="DamageSharing"/>).
+    /// </summary>
+    public bool LeftByAreaOfEffect => Chain.SkipLast(1)
+        .Any(effect => effect is ApplyBehaviour { Blueprint.AreaOfEffect: true });
+
     Player IEffectHistory.LastInitiatorPlayer => Last.InitiatorPlayer;
     IList<ITarget> IEffectHistory.LastFoundTargets => Last.FoundTargets;
 

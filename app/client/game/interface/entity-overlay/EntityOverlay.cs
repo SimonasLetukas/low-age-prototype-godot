@@ -52,12 +52,24 @@ public partial class EntityOverlay : Control
 	/// <summary>The labels of the damage the ability being aimed would do, one above each actor it would damage.</summary>
 	private readonly List<Control> _abilityDamage = [];
 
-	private void OnAbilityDamagePreviewed(IReadOnlyList<(EntityNode Entity, int Damage, bool IsLethal)> previews)
-	{
-		foreach (var label in _abilityDamage)
-			label.QueueFree();
-		_abilityDamage.Clear();
+	/// <summary>The labels of an attack's damage on the actors sharing its target's damage, one above each.</summary>
+	private readonly List<Control> _sharedDamage = [];
 
+	private void OnAbilityDamagePreviewed(IReadOnlyList<(EntityNode Entity, int Damage, bool IsLethal)> previews)
+		=> ShowLabels(_abilityDamage, previews);
+
+	/// <summary>How far a label is put above another it would cover (actors standing on one another's tiles).</summary>
+	private const float LabelSpacing = 8f;
+
+	/// <param name="taken">Where labels are shown already: a label that would cover one goes above it.</param>
+	private void ShowLabels(List<Control> labels, IEnumerable<(EntityNode Entity, int Damage, bool IsLethal)> previews,
+		IEnumerable<Vector2>? taken = null)
+	{
+		foreach (var label in labels)
+			label.QueueFree();
+		labels.Clear();
+
+		var placed = taken?.ToList() ?? [];
 		foreach (var (entity, damage, isLethal) in previews)
 		{
 			var holder = new Control { TopLevel = true, MouseFilter = MouseFilterEnum.Ignore };
@@ -66,8 +78,13 @@ public partial class EntityOverlay : Control
 			holder.AddChild(display);
 			SetDamage(display, damage, isLethal);
 			display.Visible = true;
-			holder.GlobalPosition = AboveOf(entity);
-			_abilityDamage.Add(holder);
+			var position = AboveOf(entity);
+			while (placed.Any(other => Mathf.Abs(other.X - position.X) < LabelSpacing * 2
+			                           && Mathf.Abs(other.Y - position.Y) < LabelSpacing))
+				position.Y -= LabelSpacing;
+			placed.Add(position);
+			holder.GlobalPosition = position;
+			labels.Add(holder);
 		}
 	}
 
@@ -83,10 +100,15 @@ public partial class EntityOverlay : Control
 		_targetInstanceId = target.InstanceId;
 		_sourceInstanceId = source.InstanceId;
 
-		var (damage, isLethal) = target.ReceiveAttack(source, attackType, true);
+		var previews = target.PreviewAttack(source, attackType);
+		if (previews.Count == 0)
+			return;
+
+		var (hit, damage, isLethal) = previews[0];
 		SetDamage(damage, isLethal);
-		SetPosition(target);
+		SetPosition(hit);
 		_damageCalculationDisplay.Visible = true;
+		ShowLabels(_sharedDamage, previews.Skip(1).Where(preview => preview.Entity.IsRevealed()), [GlobalPosition]);
 	}
 	
 	private void OnNewTileFocused(Vector2Int mapPosition, Terrain terrain, IList<EntityNode>? entities)
@@ -95,6 +117,7 @@ public partial class EntityOverlay : Control
 			return;
 		
 		_damageCalculationDisplay.Visible = false;
+		ShowLabels(_sharedDamage, []);
 		_targetInstanceId = Guid.Empty;
 		_sourceInstanceId = Guid.Empty;
 	}

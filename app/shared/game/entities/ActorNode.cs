@@ -32,7 +32,6 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
     public AttackStat? RangedAttack => StatBlock.RangedAttack;
 
     public bool CannotBeHealed => Actor.CannotBeHealed;
-    public bool AbilitiesDisabled => Actor.AbilitiesDisabled;
     
     public Core.Actor Actor => (Core.Actor)Entity;
     public ActionEconomy ActionEconomy => Actor.ActionEconomy;
