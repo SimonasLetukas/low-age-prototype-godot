@@ -1,7 +1,7 @@
 # Plan: the rest of the Revelators' structures and abilities
 
-Status: **decided (the user, 2026-12-24 and 25) but how the exchange's buff ends with its income (open question);
-step 1 next. Builds on the Parasite plan, merged (#192 to #198).**
+Status: **decided (the user, 2026-12-24 and 25); the Slave's Repair fix first (a `fix/` PR of its own), then step 1.
+Builds on the Parasite plan, merged (#192 to #198).**
 
 ## Goal
 
@@ -164,7 +164,17 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
 9. **The weapon exchange's details** (the user, 2026-12-25):
    - **Flags stay on buffs:** a buff changes its actor's state and stats; spreading that into other behaviours would
      blur which behaviour is for which job, and taken further would end in one behaviour holding everything. So the
-     exchange's flag is on a buff, which ends when the exchange's income has given its output (open question).
+     exchange's flag is on a buff, which ends when the exchange's income has given its output.
+   - **The buff waits for the income** (agreed as recommended): it ends on a new trigger event, one of its entity's
+     behaviours ended (`EntityBehaviourEnded`), when its validators find the income gone from the Shack
+     (`BehaviourCondition`, `DoesNotExist`, on its owner: a behaviour's trigger validates with its owner as the
+     initiator), `removeOnConditionsMet`. It ends however the income goes (paid out, removed, its owner destroyed), and
+     the income knows nothing of it. Not chosen: the income removing the buff when it pays out (it misses an income
+     removed another way).
+   - **One buff for the three exchanges** (the user): each exchange applies its own income and the same buff (not
+     stacking), whose three validators (all must pass) each find one of the three incomes absent (a validator's
+     conditions: any must pass). Data only; the buff names every exchange's income, data that must agree (the content
+     check sees only that the names exist).
    - **Cancelling, losing, silencing** (agreed as proposed): an exchange can be cancelled (and is refunded) only in the
      planning phase it was queued in; after that its input is spent. The Shack destroyed while it waits: nothing
      arrives. Silenced: it still arrives (silencing stops abilities, not what they started).
@@ -174,15 +184,7 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
 
 ## Open questions
 
-1. **How the exchange's buff ends with its income** (design 5). Recommended: the buff waits for the income. It ends on a
-   new trigger event, one of its entity's behaviours ended (`EntityBehaviourEnded`), when its validator finds the
-   income gone from the Shack (`BehaviourCondition`, `DoesNotExist`, on its owner: a behaviour's trigger validates with
-   its owner as the initiator), `removeOnConditionsMet`. It ends however the income goes (paid out, removed, its
-   owner destroyed), and the income knows nothing of it. The alternative: the income removes the buff when it pays
-   out, a new trigger event (its income paid out) running `RemoveBehaviour` (step 3) as its conditional effect; it
-   misses an income removed another way. Either way the buff names the income, or the income the buff: data that must
-   agree, which a content check can't see beyond the names existing.
-2. **Names and descriptions:** proposed in step 5's PR (e.g. "Exchange For Ranged Weapon"), the user's to change.
+1. **Names and descriptions:** proposed in step 5's PR (e.g. "Exchange For Ranged Weapon"), the user's to change.
 
 ## Design
 
@@ -247,7 +249,8 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
 
 - **Data**, per exchange: an `Instant` on the Shack (planning phase; its cost the input weapons; one effect applying
   the exchange's two behaviours to the Shack): an `Income` giving the output once, waiting for available storage, and
-  a `Buff` with `PlanningAbilitiesDisabled` lasting until the income has ended (open question 1).
+  the exchanges' shared `Buff` with `PlanningAbilitiesDisabled` lasting until no exchange's income is left (decision
+  9).
 - **How a turn goes:** queued in the planning phase, the input leaves the stockpile (and its storage) and the Shack's
   action is taken (the exchange is its planned action); cancelled in that phase, both come back. When the planning
   phase ends, the instant executes on every peer: the income is on the Shack, its planning abilities disabled. When
@@ -259,7 +262,7 @@ too); the Watchtower and the Bastion have effects of their own, with the UEE's c
 - **An income given a limited number of times** (`Income`, data and core): how many times it gives before it ends
   (unlimited by default); a time it waits for storage doesn't count. The ledger tells an income it was paid out, and
   the behaviour ends once it has given them all, on every peer (each peer's ledger pays it).
-- **A buff ending with the income** (open question 1, recommended): a trigger event raised on an entity whenever one of
+- **A buff ending with the income** (decision 9): a trigger event raised on an entity whenever one of
   its behaviours ends or is removed (`EntityBehaviourEnded`; core `TriggerHandler`, after the behaviour has left its
   owner, so a validator no longer finds it); the exchange's buff ends on it once its validator finds no income. A
   buff with that trigger ending doesn't raise it for itself in a loop (it has left by then).
@@ -338,8 +341,7 @@ and a content check refuses them.
      on it, by its level; an enemy's unit on it too; two high grounds, one buff; a continued save.
    - The Outpost among the Revelators' starting entities (decision 7); `BotChecks`' invariant; looked at in the game
      (the buff, the farther reach).
-5. **The weapon exchange** (core, data, visual data, smoke save). Design 5; decisions 6, 8, 9; open question 1
-   answered first.
+5. **The weapon exchange** (core, data, visual data, smoke save). Design 5; decisions 6, 8, 9.
    - Scenarios (D from D9): queued, the input leaves the stockpile at once and comes back when cancelled in that
      planning phase; the output given at the next planning phase's start, once; the Shack's planning abilities disabled
      from the planning phase's end until it arrives; the storage short: it waits and arrives when there is room, the
@@ -347,8 +349,8 @@ and a content check refuses them.
      cost of consumable resources only not refunded when the turn ends (an instant, a target, a research); a continued
      save. Core tests: an income given a limited number of times; a buff ending when another behaviour ends (paid out,
      removed, its owner destroyed).
-   - Gameplay test blueprint: a structure whose planning-phase instant exchanges one resource for a stored one, given
-     once, waiting for storage, its planning abilities disabled while it waits.
+   - Gameplay test blueprint: a structure whose planning-phase instants exchange a resource for a stored one, given
+     once, waiting for storage, one buff shared by two exchanges disabling its planning abilities while one waits.
    - A Shack among the Revelators' starting entities (decision 9), with their 4 starting melee weapons to exchange;
      the exchanges in the bots' report.
    - Smoke save `weapon-exchange.save`; the icons; looked at in the game (the disabled buttons, the income on the
