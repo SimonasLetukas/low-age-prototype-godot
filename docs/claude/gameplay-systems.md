@@ -186,18 +186,18 @@ area's hit (`Damage.AreaOfEffect`, a fall) and lingering effect (`ApplyBehaviour
 On a leash of 0 between two entities that occupy space, the two stand as one body (architecture.md, "Movement and
 occupation"); starting out of its leash, the one its `Joining` names comes within it at once, and it doesn't take hold
 of an entity following another source, from one held in a body, or where the one coming can't stand (the whole
-application refused).
+application refused). `RealContentTests` checks that a tether's choices are ones it acts on (`Joining` only when
+calculated for the source's pathfinding, a way of sharing area damage only with `SharedDamage`).
 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
 `Actor.Disables`), `CannotAttack` and `MovementDisabled` (the action economy), `CanAttackAnyTeam`
 (`Combat.ValidateAttack`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`, `BlocksNobody`.
-`MustExecuteAttack` also makes its actor attack (`LocalPlayer`): its action can't end while it has a legal attack
-(`LegalAttacks`: a unit in the reach of its melee or ranged attack, seen, any team its rules allow), and its player's peer
-ends it at once when it has neither a legal attack nor a move (decided: a skip scoped to the flag, not for every
-unit). A buff takes
-its flags and its initial modifications back however it stops, removed by its trigger too (`Behaviour.Withdraw`); a
-`StatCopyModification` is resolved when its buff starts (`ModificationApplier.Resolve`) and given back as applied.
+`MustExecuteAttack` also makes its actor attack a unit while it has a legal attack (`LocalPlayer.LegalAttacks`: in the
+reach of its melee or ranged attack, seen, any team its rules allow), its action skipped when it has neither a legal
+attack nor a move (architecture.md, "Turn and phase flow"). A buff takes its flags and its initial modifications back
+however it stops, removed by its trigger too (`Behaviour.Withdraw`); a `StatCopyModification` is resolved when its buff
+starts (`ModificationApplier.Resolve`) and given back as applied.
 
 Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
 the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).
@@ -288,6 +288,15 @@ Not implemented yet (content or rules to add when needed):
   effect of the same chain: the UEE's Mount, Dismount and core upgrades), structures, `CreateEntity.BehaviourOwner`;
   while aiming a creating ability, showing only the tiles the unit could appear on; holding a waiting creation's tile
   (a reservation), if losing it to a placement feels wrong in play.
+- **Tethers and shared damage beyond the grasp's needs**: letting go (the data has no way to), a body dragging more
+  than one follower or a follower's own follower, an entity with two sources, a stat copy following its source's later
+  changes; an area's lingering effect shared with the one it missed skips the effect's filters and validators (its
+  behaviours' stacking decides); the area mark isn't carried into the actor's own pipeline (`ReceiveAttack`,
+  `ReceiveDamage`), and attacks can't hit an area yet (the Mortar's shell would be one area hit; the Vessel's
+  Absorbent Field would read the mark, sharing `Always`).
+- **A skip for every actor with nothing to do**: decided as `MustExecuteAttack`'s alone (its decision area is small);
+  for any unit it needs a check intelligent enough to judge whether a move or an ability is worth something to its
+  player.
 - **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit, a preview of
   where pushed units go, previewing more than damage (heals, buffs).
 
@@ -325,6 +334,26 @@ Decided (by the user):
   (1, 2, 3…; pure damage, so armour doesn't reduce it, an interception does: a population deficit doubles it), so a
   Roach of 5 health dies at the end of its third action. A behaviour whose start destroys its owner ends there
   (`Entity.ApplyBehaviour`).
+- Paralysing Grasp (the Parasite): its melee touch (1 damage: an attack never deals less than 1 after armour, so the
+  data says what happens) seizes the enemy unit it is aimed at, Pyre through its cargo too. The Parasite comes onto the
+  seized unit's tile closest to where it stood, spending nothing, the two then one body (architecture.md, "Movement and
+  occupation") that no unit passes or stops on (`BlocksEveryone` on both buffs, so a larger host's other tiles too);
+  what the host drags follows the pair. Never three on one tile: the grasp's data refuses a target that is possessed
+  or possessing and a possessed Parasite's touch, and a tether never takes hold of an entity following another source
+  (two sources would pull it apart). Damage: the one hit is hurt first, then the other, each as if hit itself (its
+  armour, attributes, interceptions, shields), both decided when the hit lands, so the first one's death doesn't spare
+  the second (when both die, in that order); other on-hit effects stay on the one hit. An area reaching both hurts each
+  once, one reaching only one (by its filters, or by its shape: a larger host's tiles without the Parasite's) hurts the
+  other through it (`WhenMissed`, as Pyre's cargo's). An area's lingering effect (the goo, the disease) is shared when
+  the area applies it, and the damage it deals later is each one's own: shared when it hurts, whom the area reached
+  would no longer be known, so one stay in the goo would hurt twice. Whether a hit is an area's is marked in the data,
+  not deduced: a debuff's later damage can't be told from a single hit's by its chain, and a damage type of its own
+  would change armour and interceptions. On its turn the Parasite only moves the pair, with the host's maximum movement
+  as copied when the grasp took hold. The host keeps its passives (so not `AbilitiesDisabled`), uses no planning-phase
+  ability, and in its action must attack a unit of any team in its melee or ranged reach (never the Parasite on it),
+  its action skipped when it has none. "Enemy to all players" means only these rules: otherwise each stays its own
+  player's (filters, auras, vision, panels). Neither lets go until the other dies; the survivor is then free where it
+  stands, its own look back.
 - An ability that takes the ability action (e.g. Corrosive Spit) counts as a ranged attack for the action economy (no
   other attack in that action, none after moving more than a tile, no move after it), but isn't an attack for what
   reacts to attacks (on-hit passives, being-attacked triggers), and gets no high ground bonus distance.
@@ -343,7 +372,7 @@ Decided (by the user):
   Revelators unit takes 1); a deficit (more units than supported population) makes the units take double damage, from
   the next action phase's start for as long as it lasts (its behaviour goes once the stockpile is updated with
   enough population, e.g. at a planning phase's start), so also during planned actions.
-- Losing (decided, 2026-12-24, for every faction): a player loses when an effect says so (their lose condition, e.g.
+- Losing (decided, for every faction): a player loses when an effect says so (their lose condition, e.g.
   the Leader's All For One) or when none of their entities is left on the map (units, structures and doodads alike;
   candidates aren't on the map), once they have had one. The player's own peer asks for the loss once (one
   `GameLostEvent`, also when both happen together), checked after each event it applied so an entity replaced within

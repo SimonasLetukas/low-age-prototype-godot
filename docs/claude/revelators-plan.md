@@ -1,14 +1,14 @@
 # Plan: the rest of the Revelators' structures and abilities
 
-Status: **decided (the user, 2026-12-24) but the weapon exchange's open questions; step 1 next. Builds on the open
-Parasite PRs #192 to #196.**
+Status: **decided (the user, 2026-12-24) but the weapon exchange's open questions; step 1 next. Builds on the
+Parasite plan, merged (#192 to #198).**
 
 ## Goal
 
 Every Revelators structure and ability in the data does what its description says (the Trello milestone "All content
-for Revelators"), on every peer, in saves and replays, played by the bots, covered by runner scenarios. With the open
-PRs every Revelators unit has all of its abilities; what is left is on the structures, plus the weapon exchange, new
-content from a Trello card:
+for Revelators"), on every peer, in saves and replays, played by the bots, covered by runner scenarios. With the
+Parasite plan every Revelators unit has all of its abilities; what is left is on the structures, plus the weapon
+exchange, new content from a Trello card:
 
 1. **The Obelisk's Celestium Discharge** (commented out): heals the units around the Obelisk, the adjacent ones more,
    but weakened for 3 actions.
@@ -29,16 +29,13 @@ any high ground's collision effects for any unit, an income given a limited numb
 The Slave's Repair's interruption, first listed here, is a bug fix outside the plan's steps ("Bugs found along the
 way").
 
-## Based on the open PRs
+## Based on the Parasite plan
 
-- The open PRs are the Parasite plan's steps 1 to 5, stacked: #192 → #193 → #194 → #195 → #196
-  (`feature/parasite-review`). With #195 the Parasite's Paralysing Grasp, the last commented-out unit ability, is on.
-  The Parasite plan's clean-up (its step 6) is still to come; it can go in parallel with this plan (they share only
-  CLAUDE.md's doc table and gameplay-systems.md's "Known gaps").
-- This plan's steps branch from `feature/parasite-review` while #196 is open ("Depends on #196"), each from the
-  previous step's branch (all regenerate `data.json` and touch the same docs and test files), and from `main` once the
-  chain is merged.
-- What they bring that this plan uses: the area marks (Caltrops' damage is already marked `AreaOfEffect`, #193);
+- The Parasite plan is merged (#192 to #198, its clean-up included): the Parasite's Paralysing Grasp, the last
+  commented-out unit ability, is on.
+- This plan's steps branch from `main`, each from the previous step's branch (all regenerate `data.json` and touch the
+  same docs and test files).
+- What it brings that this plan uses: the area marks (Caltrops' damage is already marked `AreaOfEffect`, #193);
   `Behaviour.Withdraw`, which gives back a buff's flags and changes when it is removed before it ends (#193; used by
   `RemoveBehaviour` and by flags on any behaviour); `PlanningAbilitiesDisabled` (#193), the exchange's flag; bodies,
   whose carried member an aura must notice (#192, design 2); the forced attack's bot case, contract and statistics
@@ -47,7 +44,7 @@ way").
 - Scenario numbers continue after theirs (C14, D8, E11, F29, G9, H27, I19, J3, K6): this plan's scenarios start at
   D9, F30, H28 and I20.
 
-## Where things stand (on `feature/parasite-review`)
+## Where things stand (on `main`, the Parasite plan merged)
 
 | Revelators entity | State |
 |---|---|

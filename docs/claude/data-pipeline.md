@@ -63,6 +63,10 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
 - A behaviour's visual can have a **mark**: what its entity shows while the behaviour lasts, a tint (an HTML colour and
   a strength; the entity shader multiplies it in) and/or an overlay sprite above or below the entity's sprite. Of
   several marks on one entity the latest shows.
+- A behaviour's visual can switch its entity's **look** while it lasts (`EntityLook`, `EntityBackSide`; the latest of
+  several shows). A tether's visual can give a **clinging place** (`Clinging`): a pixel of the one that came placed on
+  an offset from the top centre of what its host's sprite shows, so it fits a host of any size; only for a tether
+  holding the two on the same tiles (`RealVisualsTests`).
 - A tether's visual can have a **link**: a line drawn from a pixel of its entity's sprite to a pixel of its source's,
   each mirrored with its sprite, in front of whichever of the two is further back, following both while they move
   (`TetherNode`). While neither moves, each end can turn towards or away from the other (`LinkFacing`).
