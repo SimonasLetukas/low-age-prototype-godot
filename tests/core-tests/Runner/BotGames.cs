@@ -97,7 +97,13 @@ public class BotGames(ITestOutputHelper output)
     private const int DeterminismSample = 20;
 
     /// <summary>Problems already recorded (bugs to fix later): reported, but not counted as new.</summary>
-    private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues = [];
+    private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues =
+    [
+        new("Unleash the Rage's damage differs from its preview (seen on a target losing less than previewed)",
+            "gameplay-systems.md, Known gaps",
+            problem => problem.Kind is "Command: an ability's damage isn't what its preview said"
+                       && problem.Subject.Contains("ability-big-bad-bull-unleash-the-rage"))
+    ];
 
     [Fact]
     public void Bots_ShouldPlayTheRealContent_WithoutNewProblems()

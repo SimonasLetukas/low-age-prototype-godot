@@ -88,7 +88,7 @@ that, e.g. because its owner died earlier in the planned actions or when its pla
 then skipped everywhere), refunds what its activation paid, so no peer has paid it; a build's entity already placed
 stays, unpaid. A focus every peer has paid is never refunded: cleaned up when the action phase ends, or its ability
 disabled after it executed (silenced, or by its own effect, as the Shack's exchanges disable the Shack's planning
-abilities), its cost is spent (scenarios D9). Disabling an ability cancels only the focuses still to execute (and a
+abilities), its cost is spent (scenarios D10). Disabling an ability cancels only the focuses still to execute (and a
 looping ability's, ending its loop): an executed one stays queued until its phase's clean-up
 (`ActiveAbilityLifecycle.HasExecuted`), so its owner keeps working on it and an action spent in the planning phase
 isn't given back for the action phase (scenario H31).
@@ -240,7 +240,9 @@ efficiencies, progress steps).
   (always passes).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
-  `OriginIsDestroyed`, `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`,
+  `OriginIsDestroyed`, `OriginIsInterrupted` (an ability of the chain's origin disabled by a change of its flags:
+  silenced, stunned, its phase's abilities disabled; `Actor.Interrupted`; not damage, and not its destruction, which is
+  `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`,
   `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
   or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
   tile, so a `Point` effect lands there), `EntityBehaviourEnded` (any behaviour of the entity ended or was taken off,
@@ -278,7 +280,7 @@ efficiencies, progress steps).
   ledger has paid it that many times (`IResourceService.IncomePaidOut`; a planning phase it waits for storage doesn't
   count): the Shack's weapon exchanges give their output once, their shared buff (`PlanningAbilitiesDisabled`) ending on
   `EntityBehaviourEnded` when its validators find none of the exchanges' incomes left (one validator per income, all
-  must pass); the buff names every exchange's income, data that must agree (scenarios D9).
+  must pass); the buff names every exchange's income, data that must agree (scenarios D10).
 - Research (core, `core/Researches`): `ResearchState` — per-player research acquired + research definitions, and
   `ResearchGained` when a player gains research (while an event applies, on every peer); access via
   `Context.Research`. Whether research is played is a session option (`IGameOptions.ResearchEnabled`, the starting
@@ -324,6 +326,9 @@ Not implemented yet (content or rules to add when needed):
   player.
 - **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit, a preview of
   where pushed units go, previewing more than damage (heals, buffs).
+- **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
+  `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): not looked
+  into yet.
 
 Decided (by the user):
 - Starting entities grow around their start area and may reach past it.

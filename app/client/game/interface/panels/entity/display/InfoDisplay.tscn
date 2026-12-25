@@ -406,6 +406,7 @@ size_flags_vertical = 3
 theme_override_constants/margin_left = 4
 
 [node name="Text" parent="VBoxContainer/AbilityDescription" instance=ExtResource("21_m7hgs")]
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 
 [node name="ActorAttributes" type="MarginContainer" parent="VBoxContainer"]
