@@ -2298,7 +2298,8 @@
         ],
         "abilities": [
           "ability-obelisk-building",
-          "ability-shared-celestium-income"
+          "ability-shared-celestium-income",
+          "ability-obelisk-celestium-discharge"
         ],
         "displayName": "Obelisk",
         "description": "Obelisk provides Celestium income and should be built on top of Celestium resources"
@@ -7827,7 +7828,7 @@
       ],
       "triggerFlags": [],
       "effects": [
-        "effect-obelisk-celestium-discharge-apply-behaviour-long"
+        "effect-obelisk-celestium-discharge-heal-long"
       ],
       "location": "Location.Origin",
       "usedForValidator": false,
@@ -7835,15 +7836,16 @@
       "validators": []
     },
     {
-      "$type": "ApplyBehaviour",
-      "id": "effect-obelisk-celestium-discharge-apply-behaviour-long",
-      "behavioursToApply": [
-        "behaviour-obelisk-celestium-discharge-buff-long"
-      ],
+      "$type": "Heal",
+      "id": "effect-obelisk-celestium-discharge-heal-long",
+      "statType": "StatType.Health",
+      "amount": {
+        "flat": 5,
+        "multiplier": null,
+        "multiplierOf": null,
+        "multiplyTarget": "Location.Inherited"
+      },
       "filters": [],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
       "target": "Location.Inherited",
       "validators": []
     },
@@ -7857,7 +7859,7 @@
       "behaviourOwner": null,
       "waitForInitialEffects": false,
       "areaOfEffect": false,
-      "target": "Location.Self",
+      "target": "Location.Inherited",
       "validators": []
     },
     {
@@ -7896,7 +7898,8 @@
       ],
       "triggerFlags": [],
       "effects": [
-        "effect-obelisk-celestium-discharge-apply-behaviour-short"
+        "effect-obelisk-celestium-discharge-heal-short",
+        "effect-obelisk-celestium-discharge-apply-behaviour-negative"
       ],
       "location": "Location.Origin",
       "usedForValidator": false,
@@ -7904,15 +7907,16 @@
       "validators": []
     },
     {
-      "$type": "ApplyBehaviour",
-      "id": "effect-obelisk-celestium-discharge-apply-behaviour-short",
-      "behavioursToApply": [
-        "behaviour-obelisk-celestium-discharge-buff-short"
-      ],
+      "$type": "Heal",
+      "id": "effect-obelisk-celestium-discharge-heal-short",
+      "statType": "StatType.Health",
+      "amount": {
+        "flat": 15,
+        "multiplier": null,
+        "multiplierOf": null,
+        "multiplyTarget": "Location.Inherited"
+      },
       "filters": [],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
       "target": "Location.Inherited",
       "validators": []
     },
@@ -12310,83 +12314,25 @@
     },
     {
       "$type": "Buff",
-      "id": "behaviour-obelisk-celestium-discharge-buff-long",
-      "modificationFlags": [],
-      "initialModifications": [
-        {
-          "$type": "StatModification",
-          "statType": "StatType.Health",
-          "change": "Change.AddCurrent",
-          "amount": 5.0
-        }
-      ],
-      "initialEffects": [],
-      "finalModifications": [],
-      "finalEffects": [],
-      "restoreChangesOnEnd": false,
-      "displayName": "Celestium Discharge Buff Long",
-      "description": "",
-      "endsAt": "EndsAt.Instant",
-      "alignment": "Alignment.Positive",
-      "canStack": false,
-      "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
-      "$type": "Buff",
-      "id": "behaviour-obelisk-celestium-discharge-buff-short",
-      "modificationFlags": [],
-      "initialModifications": [
-        {
-          "$type": "StatModification",
-          "statType": "StatType.Health",
-          "change": "Change.AddCurrent",
-          "amount": 15.0
-        }
-      ],
-      "initialEffects": [
-        "effect-obelisk-celestium-discharge-apply-behaviour-negative"
-      ],
-      "finalModifications": [],
-      "finalEffects": [],
-      "restoreChangesOnEnd": false,
-      "displayName": "Celestium Discharge Buff Short",
-      "description": "",
-      "endsAt": "EndsAt.Instant",
-      "alignment": "Alignment.Positive",
-      "canStack": false,
-      "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
-      "$type": "Buff",
       "id": "behaviour-obelisk-celestium-discharge-buff-negative",
       "modificationFlags": [],
       "initialModifications": [
         {
           "$type": "StatModification",
           "statType": "StatType.Vision",
-          "change": "Change.SubtractCurrent",
+          "change": "Change.SubtractMax",
           "amount": 3.0
         },
         {
           "$type": "StatModification",
           "statType": "StatType.MeleeArmour",
-          "change": "Change.SubtractCurrent",
+          "change": "Change.SubtractMax",
           "amount": 3.0
         },
         {
           "$type": "StatModification",
           "statType": "StatType.RangedArmour",
-          "change": "Change.SubtractCurrent",
+          "change": "Change.SubtractMax",
           "amount": 3.0
         }
       ],
@@ -12396,7 +12342,7 @@
       "restoreChangesOnEnd": true,
       "displayName": "Celestium Discharge Buff Negative",
       "description": "This unit has its vision, Melee and Range Armour all reduced by 3 for 3 actions.",
-      "endsAt": "EndsAt.EndOfThirdAction",
+      "endsAt": "EndsAt.EndOfSecondAction",
       "alignment": "Alignment.Negative",
       "canStack": false,
       "canResetDuration": true,
@@ -15008,7 +14954,7 @@
         {
           "$type": "StatModification",
           "statType": "StatType.Vision",
-          "change": "Change.SetCurrent",
+          "change": "Change.SetMax",
           "amount": 1.0
         }
       ],
@@ -15204,7 +15150,7 @@
         {
           "$type": "StatModification",
           "statType": "StatType.Vision",
-          "change": "Change.SetCurrent",
+          "change": "Change.SetMax",
           "amount": 1.0
         }
       ],
@@ -15385,13 +15331,13 @@
         {
           "$type": "StatModification",
           "statType": "StatType.MeleeArmour",
-          "change": "Change.AddCurrent",
+          "change": "Change.AddMax",
           "amount": 3.0
         },
         {
           "$type": "StatModification",
           "statType": "StatType.RangedArmour",
-          "change": "Change.AddCurrent",
+          "change": "Change.AddMax",
           "amount": 3.0
         }
       ],

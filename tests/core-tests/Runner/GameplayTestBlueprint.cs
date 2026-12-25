@@ -71,6 +71,7 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Mine = new("test-mine");
     public static readonly StructureId Shrine = new("test-shrine");
     public static readonly StructureId Marker = new("test-marker");
+    public static readonly StructureId Beacon = new("test-beacon");
 
     public static readonly DoodadId Puddle = new("test-puddle");
     public static readonly DoodadId Cart = new("test-cart");
@@ -101,6 +102,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Scorch = new("test-scorch");
     public static readonly AbilityId Goad = new("test-goad");
     public static readonly AbilityId Tend = new("test-tend");
+    public static readonly AbilityId Pulse = new("test-pulse");
     public static readonly AbilityId Reinforce = new("test-reinforce");
     public static readonly AbilityId Hush = new("test-hush");
     public static readonly AbilityId Champion = new("test-champion");
@@ -148,6 +150,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Crippled = new("test-crippled");
     public static readonly BehaviourId Plagued = new("test-plagued");
     public static readonly BehaviourId Bound = new("test-bound");
+    public static readonly BehaviourId Weakened = new("test-weakened");
     public static readonly BehaviourId Reinforced = new("test-reinforced");
     public static readonly BehaviourId Greedy = new("test-greedy");
     public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
@@ -306,7 +309,11 @@ public static class GameplayTestBlueprint
         // Without a build time (only a consumable cost): complete at once; carries the dread aura too (an aura owner
         // that isn't a key entity)
         new(Marker, "Marker", "", StructureStats(5, 1), FactionId.Uee,
-            [ActorAttribute.Structure], [MarkerBuilding, Dread], size: new Vector2Int(1, 1))
+            [ActorAttribute.Structure], [MarkerBuilding, Dread], size: new Vector2Int(1, 1)),
+        // Its planning-phase instant heals the units around it, the adjacent ones more but weakened (like the Obelisk's
+        // Celestium Discharge)
+        new(Beacon, "Beacon", "", StructureStats(20, 4), FactionId.Revelators, [ActorAttribute.Structure], [Pulse],
+            size: new Vector2Int(2, 2))
     ];
 
     private static IEnumerable<Data.Doodad> Doodads() =>
@@ -382,6 +389,8 @@ public static class GameplayTestBlueprint
         new Data.Target(Goad, TurnPhase.Planning, "Goad", "", new Circle(6), [new EffectId("test-goad-apply")]),
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
+        new Data.Instant(Pulse, TurnPhase.Planning, "Pulse", "",
+            [new EffectId("test-pulse-far"), new EffectId("test-pulse-near")], cooldown: EndsAt.EndOf.Second.ActionPhase),
         new Data.Target(Reinforce, TurnPhase.Planning, "Reinforce", "", new Circle(30),
             [new EffectId("test-reinforce-apply")], loops: true),
         new Data.Target(Hush, TurnPhase.Action, "Hush", "", new Circle(30), [new EffectId("test-hex-apply")]),
@@ -489,6 +498,14 @@ public static class GameplayTestBlueprint
         new Data.ModifyAbility(new EffectId("test-awe"), Dread, DreadWide),
         new Data.Heal(new EffectId("test-mend"), StatType.Health, new Data.Amount(4), target: Location.Entity),
         new Data.ApplyBehaviour(new EffectId("test-hex-apply"), [Hexed], target: Location.Entity, filters: Enemies),
+        new Data.Search(new EffectId("test-pulse-far"), new Circle(4, 1), SearchHeight.All, AnyoneButSelf,
+            effects: [new EffectId("test-pulse-heal-far")], target: Location.Origin),
+        new Data.Heal(new EffectId("test-pulse-heal-far"), StatType.Health, new Data.Amount(2)),
+        new Data.Search(new EffectId("test-pulse-near"), new Circle(1, 0), SearchHeight.All, AnyoneButSelf,
+            effects: [new EffectId("test-pulse-heal-near"), new EffectId("test-weakened-apply")],
+            target: Location.Origin),
+        new Data.Heal(new EffectId("test-pulse-heal-near"), StatType.Health, new Data.Amount(4)),
+        new Data.ApplyBehaviour(new EffectId("test-weakened-apply"), [Weakened]),
         new Data.ApplyBehaviour(new EffectId("test-reinforce-apply"), [Reinforced], target: Location.Entity),
         new Data.ApplyBehaviour(new EffectId("test-cripple-apply"), [Crippled], target: Location.Entity, filters: Enemies),
         new Data.ModifyPlayer(new EffectId("test-tithe"), Location.Self,
@@ -659,6 +676,13 @@ public static class GameplayTestBlueprint
             canResetDuration: false, alignment: Alignment.Negative,
             triggers: [new Trigger(Event.EntityStartedActionPhase)],
             conditionalEffects: [new EffectId("test-plague-damage"), new EffectId("test-plague-spread")]),
+        // Lowers maximums (vision, melee armour) for its owner's next two actions when applied in the planning phase
+        // (the end of the action going on counts as the first), reset when applied again
+        new Data.Buff(Weakened, "Weakened", "",
+            initialModifications: [new StatModification(Change.SubtractMax, 1, StatType.Vision),
+                new StatModification(Change.SubtractMax, 1, StatType.MeleeArmour)],
+            endsAt: EndsAt.EndOf.Next.Action, canStack: false, canResetDuration: true,
+            alignment: Alignment.Negative, restoreChangesOnEnd: true),
         // Triggers: ends without its final change when its origin is interrupted or destroyed
         new Data.Buff(Reinforced, "Reinforced", "",
             finalModifications: [new StatModification(Change.AddMax, 1, StatType.Health)],

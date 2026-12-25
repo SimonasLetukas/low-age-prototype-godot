@@ -53,9 +53,9 @@ namespace LowAgeData
         public static class Obelisk
         {
             public static EffectId CelestiumDischargeSearchLong => new EffectId($"{nameof(Obelisk)}{nameof(CelestiumDischargeSearchLong)}".ToKebabCase(), true);
-            public static EffectId CelestiumDischargeApplyBehaviourLong => new EffectId($"{nameof(Obelisk)}{nameof(CelestiumDischargeApplyBehaviourLong)}".ToKebabCase(), true);
+            public static EffectId CelestiumDischargeHealLong => new EffectId($"{nameof(Obelisk)}{nameof(CelestiumDischargeHealLong)}".ToKebabCase(), true);
             public static EffectId CelestiumDischargeSearchShort => new EffectId($"{nameof(Obelisk)}{nameof(CelestiumDischargeSearchShort)}".ToKebabCase(), true);
-            public static EffectId CelestiumDischargeApplyBehaviourShort => new EffectId($"{nameof(Obelisk)}{nameof(CelestiumDischargeApplyBehaviourShort)}".ToKebabCase(), true);
+            public static EffectId CelestiumDischargeHealShort => new EffectId($"{nameof(Obelisk)}{nameof(CelestiumDischargeHealShort)}".ToKebabCase(), true);
             public static EffectId CelestiumDischargeApplyBehaviourNegative => new EffectId($"{nameof(Obelisk)}{nameof(CelestiumDischargeApplyBehaviourNegative)}".ToKebabCase(), true);
         }
 
