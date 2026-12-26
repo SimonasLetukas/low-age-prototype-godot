@@ -89,14 +89,12 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     protected EntityVisual Visual { get; private set; } = null!;
 
     /// <summary>The look it has from its front side: the one a behaviour gives it, otherwise its own.</summary>
-    protected Look FrontLook => _behaviourLook?.EntityLook ?? Visual.Look;
+    protected Look FrontLook => _behaviourLook?.Front ?? Visual.Look;
 
     /// <summary>The look it has from its back side: the one a behaviour gives it, otherwise its own.</summary>
-    protected Look BackLook => _behaviourLook?.EntityLook is { } front
-        ? _behaviourLook.EntityBackSide ?? front
-        : Visual.BackSide ?? Visual.Look;
+    protected Look BackLook => _behaviourLook?.Back ?? Visual.BackSide ?? Visual.Look;
 
-    private BehaviourVisual? _behaviourLook;
+    private (Look Front, Look Back)? _behaviourLook;
 
     protected IList<Tiles.TileInstance> CurrentTileDuringMovement = [];
 
@@ -452,15 +450,15 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     protected virtual void UpdateSprite() => Show(FrontLook); // TODO fuse with UpdateVisuals?
 
     /// <summary>
-    /// It takes the look the behaviour's visual gives its entity (<see cref="BehaviourVisual.EntityLook"/>), or its own
-    /// back (none).
+    /// It takes the look a behaviour gives it, from its front and its back side (see
+    /// <see cref="BehaviourVisual.EntityLookAt"/>), or its own back (none).
     /// </summary>
-    public void ShowBehaviourLook(BehaviourVisual? visual)
+    public void ShowBehaviourLook((Look Front, Look Back)? look)
     {
-        if (Equals(_behaviourLook, visual))
+        if (Equals(_behaviourLook, look))
             return;
 
-        _behaviourLook = visual;
+        _behaviourLook = look;
         UpdateSprite();
         OnSpriteMoved();
     }

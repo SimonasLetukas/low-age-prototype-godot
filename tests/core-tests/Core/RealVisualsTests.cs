@@ -176,7 +176,9 @@ public class RealVisualsTests
     {
         var entityLooks = Visuals.Entities
             .SelectMany(visual => new[] { visual.Look, visual.BackSide, visual.Flattened })
-            .Concat(Visuals.Behaviours.SelectMany(visual => new[] { visual.EntityLook, visual.EntityBackSide }));
+            .Concat(Visuals.Behaviours.SelectMany(visual => new[] { visual.EntityLook, visual.EntityBackSide }))
+            .Concat(Visuals.Behaviours.SelectMany(visual => (visual.EntityLooksByCount ?? [])
+                .SelectMany(counted => new[] { counted.Look, counted.BackSide })));
         var icons = Visuals.Abilities.Select(visual => visual.Look)
             .Concat(Visuals.Behaviours.Select(visual => visual.Look))
             .Concat(Visuals.Researches.Select(visual => visual.Look))
@@ -311,6 +313,8 @@ public class RealVisualsTests
     private static IEnumerable<Sprite> Sprites => Visuals.Entities
         .SelectMany(visual => new[] { visual.Look, visual.BackSide, visual.Flattened })
         .Concat(Visuals.Behaviours.SelectMany(visual => new[] { visual.EntityLook, visual.EntityBackSide }))
+        .Concat(Visuals.Behaviours.SelectMany(visual => (visual.EntityLooksByCount ?? [])
+            .SelectMany(counted => new[] { counted.Look, counted.BackSide })))
         .Concat(Visuals.Behaviours.Select(visual => visual.Mark?.Overlay?.Sprite))
         .OfType<Sprite>();
 
