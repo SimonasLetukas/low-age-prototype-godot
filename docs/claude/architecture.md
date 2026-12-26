@@ -172,10 +172,10 @@ Panels that show the local player's state at all times:
   (`EventLogEntry.IsNews`: nothing the player just commanded, `ICommandEvent`, nor a minor detail, a phase start, a
   doodad or a saved game's past; finished research and builds completed in a later phase are reminders, so news)
   comes in as toasts that linger 10 seconds (longer while hovered); the logs button shows the whole log (its last 500
-  lines) in their place. Details on hover. Backgrounds are scaled 4× like the rest of the interface, text is not. Decided: every player's happenings are
-  logged alike, only what the player saw; a toast only for what the player did not just do themselves (a finished
-  research is a reminder, so it is news); no entry for a doodad appearing or going (the ability making it is logged)
-  nor for a placement cancelled before it entered the game.
+  lines) in their place. Details on hover. Backgrounds are scaled 4× like the rest of the interface, text is not.
+  Decided: every player's happenings are logged alike, only what the player saw; a toast only for what the player did
+  not just do themselves (a finished research is a reminder, so it is news); no entry for a doodad appearing or going
+  (the ability making it is logged) nor for a placement cancelled before it entered the game.
   The panels that follow state without one notification for it (research, planning actors) look at it four times a
   second.
 

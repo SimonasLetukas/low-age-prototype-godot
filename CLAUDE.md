@@ -155,9 +155,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   a worktree can't be checked out anywhere else, and the user checks out the PR's commits to verify them. Retry later
   if build servers still hold its files; never delete a worktree's folder by hand. A later piece of work built on the
   PR branches from its pushed branch (`origin/<branch>`) in a new worktree.
-- Work that needs several PRs follows an implementation plan (`/implementation-plan`), whose last two steps are always
-  a review of the whole change for hard-coded solutions (rule 6), then the clean-up that moves what lasts into the
-  permanent docs, deletes the plan and trims the context files.
+- Work that needs several PRs follows an implementation plan (`/implementation-plan`).
 - Commit messages: one line of semicolon-separated items in past tense, e.g.
   `Implemented Camou's Silent Assassin ability; Fixed issue with ...; Leader's X duration increased ...`.
 - Editing `.tscn` by hand is allowed: load the `/godot-editing` skill first. Never invent uids: after adding `.cs` files

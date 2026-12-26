@@ -204,11 +204,8 @@ Status effects / traits attached to entities. The core creates them (`Behaviour.
 |---|---|
 | `Ammunition`, `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Tether`, `Wait` | `Counter`, `MaskProvider`, `MovementBlock` |
 
-`Ammunition` (its summary): the attack types its actor has too little for leave no attack action of them
-(`ActionEconomy.AttackTypesOutOfAmmunition`: the overlay, the available actions, the bots and the refusal "Out of
-ammunition." follow); each attack of its types uses it and runs its on-hit effects on the target after the attack's own
-hit (left out when `ApplyOriginalAttackToTarget` is off), then the target's being-attacked reactions follow. Decided:
-the attack and what its ammunition sets off are one area hit (`EffectChain.ReachedByAttack`: an area's damage counts
+`Ammunition` (its summary; out of it, an actor has no attack action of its types:
+`ActionEconomy.AttackTypesOutOfAmmunition`). Decided: the attack and what its ammunition sets off are one area hit (`EffectChain.ReachedByAttack`: an area's damage counts
 the actors the attack's hit reached), so each actor is hurt once whatever its size or tethers, while a single hit among
 the effects still adds to the target. Its effects run on every peer as the attack applies (not requested by its
 owner's peer, as a passive's on-hit effects are), so they follow the attack's hit. Its count (`Behaviour.Count`: stacks,
@@ -283,9 +280,8 @@ efficiencies, progress steps).
   silenced, stunned, its phase's abilities disabled; `Actor.Interrupted`; not damage, and not its destruction, which is
   `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked` (an attack
   aimed at the entity, once its hit landed, unless it destroyed it: `Entity.Attacked`; its validators look at the
-  attacker; decided: a hit shared through another entity, an area's or an ability's damage is no attack on it, so
-  Critical Mark is consumed only by an attack aimed at the marked unit, by another kind than the Marksman from the
-  marked unit's enemies (with three or more teams, any of them): to be watched in play, easy to widen),
+  attacker; decided: a hit shared through another entity, an area's or an ability's damage is no attack on it, so none
+  consumes Critical Mark: to be watched in play, easy to widen),
   `EntityStartedAction`, `EntityStartedActionPhase`,
   `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
   or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
@@ -335,8 +331,6 @@ efficiencies, progress steps).
   player's "Research enabled" setting, off by default): without it nothing is locked by research, neither abilities
   (`Ability.MissingResearch`) nor selection items (`MissingResearchFor`), so a research-gated passive gives its
   on-birth effects at birth.
-- Map/tiles: `ClientMap`, `Tiles` (`TileInstance` implements `ITargetable`), multi-level (high ground / ascendables),
-  `pathfinding/` libraries, fog of war via shadowcasting.
 - High ground and larger units: a larger unit may stand partly on an ascendable high ground (from either level) and
   then reaches entities on both; on a high ground without an ascendable it must stand fully on it. The pathfinding
   decides (architecture.md, "Movement and occupation", also for the open question of a larger unit's elevation).
@@ -501,12 +495,3 @@ Decided (by the user):
   validation may reveal.
 - Open: when a storage structure is destroyed in a running game, should the stockpile above the remaining storage be
   lost? (Today it stays.)
-
-## Typical "add content" outcomes
-
-1. New unit/structure/ability using only implemented types → **data-only change** (+ its visuals in
-   `data/visual/`, images, regenerate).
-2. Needs a new flag/condition/event/filter → data + handler `switch` case.
-3. Needs a not-yet-implemented effect/behaviour/ability type → new runtime class + `switch` registration (+ UI if it
-   has a button/selection) + possibly a new game event.
-Use the `/add-content` skill for the checklist.
