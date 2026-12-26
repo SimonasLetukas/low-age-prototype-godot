@@ -69,11 +69,12 @@ public sealed class Movement
         GetAvailableMoves(unit));
 
     /// <summary>
-    /// How far the unit can get within its reach (its full movement, whatever is left of it): the points it could
-    /// stand on, e.g. for the preview shown when hovering it.
+    /// How far the unit can get with the movement it has left (all of it while planning: movement is restored at the
+    /// start of each phase), whether or not it may move now: the points it could stand on, e.g. for the preview shown
+    /// when hovering it. Unlike <see cref="GetAvailableMoves"/>, it leaves the prepared path search alone.
     /// </summary>
     public IList<MultipurposePathfinding.Point> GetReach(Unit unit) => WhereItCanStand(unit, 
-        Search(unit, unit.Reach, true));
+        Search(unit, unit.Movement.CurrentAmount, true));
 
     /// <summary>The points (e.g. reachable ones) where the unit can stand.</summary>
     public IList<MultipurposePathfinding.Point> WhereItCanStand(Unit unit, 
