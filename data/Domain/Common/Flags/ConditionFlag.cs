@@ -20,6 +20,10 @@ namespace LowAgeData
 
         public static ConditionFlag TargetIsCompleted => new ConditionFlag(ConditionFlags.TargetIsCompleted);
         public static ConditionFlag TargetDoesNotHaveFullHealth => new ConditionFlag(ConditionFlags.TargetDoesNotHaveFullHealth);
+        /// <summary>
+        /// No target is an actor, nor stands for one (an entity aimed at as an actor, e.g. Pyre's cargo, counts as that
+        /// actor, as filters judge it).
+        /// </summary>
         public static ConditionFlag NoActorTargetsFound => new ConditionFlag(ConditionFlags.NoActorTargetsFound);
         public static ConditionFlag TargetIsLowGround => new ConditionFlag(ConditionFlags.TargetIsLowGround);
         public static ConditionFlag TargetIsHighGround => new ConditionFlag(ConditionFlags.TargetIsHighGround);

@@ -23,6 +23,8 @@ public class ValidationHandler
     private readonly Blueprint _content;
     private Player? _playerSource;
     private IList<ITarget>? _targetSource = null;
+    private Func<IList<ITarget>>? _currentTargets;
+    private bool _targetsGivenForOnce;
     private IEffectHistory? _effectHistorySource;
     private Entity? _initiator;
     private Func<ResultValidator, IList<ITarget>?>? _resultSearch;
@@ -45,6 +47,16 @@ public class ValidationHandler
     public ValidationHandler With(IEnumerable<ITarget> targetSource)
     {
         _targetSource = targetSource.ToList();
+        return this;
+    }
+
+    /// <summary>
+    /// The targets as they are at each validation (e.g. a behaviour owner's tiles, wherever it stands then), in place
+    /// of targets given once.
+    /// </summary>
+    public ValidationHandler With(Func<IList<ITarget>> currentTargets)
+    {
+        _currentTargets = currentTargets;
         return this;
     }
 
@@ -77,6 +89,7 @@ public class ValidationHandler
     {
         var given = _targetSource;
         _targetSource = targets.ToList();
+        _targetsGivenForOnce = true;
         try
         {
             return Handle();
@@ -84,11 +97,15 @@ public class ValidationHandler
         finally
         {
             _targetSource = given;
+            _targetsGivenForOnce = false;
         }
     }
 
     public ValidationResult Handle()
     {
+        if (_currentTargets is not null && _targetsGivenForOnce is false)
+            _targetSource = _currentTargets();
+
         foreach (var validator in _validators) // ALL
         {
             if (validator is ResultValidator resultValidator)
@@ -367,7 +384,7 @@ public class ValidationHandler
                     : ValidationResult.Invalid("Target has full health."),
             
             _ when conditionFlag.Equals(ConditionFlag.NoActorTargetsFound) 
-                => targetSource.Any(t => t is Actor) 
+                => targetSource.Any(t => t is Entity { AimedAt: Actor }) 
                     ? ValidationResult.Invalid("Found forbidden targets.")
                     : ValidationResult.Valid,
             

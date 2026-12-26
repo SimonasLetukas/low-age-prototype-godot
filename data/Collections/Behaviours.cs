@@ -1788,7 +1788,8 @@ namespace LowAgeData.Collections
                     endsAt: EndsAt.Death,
                     canStack: false,
                     canResetDuration: null,
-                    alignment: Alignment.Positive),
+                    alignment: Alignment.Positive,
+                    restoreChangesOnEnd: true),
 
                 new Buff(
                     id: BehaviourId.Hawk.LeadershipBuff,

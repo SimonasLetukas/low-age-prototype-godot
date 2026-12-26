@@ -274,7 +274,8 @@ efficiencies, progress steps).
   from the initiator and player it was given: for a trigger, its behaviour's owner and that owner's player); a validator
   whose filters accept none fails. Multiple validators on an item = **all** must pass. A `ResultValidator`'s conditions
   look at what its search finds; in a trigger the search runs from the behaviour's owner (its `Self`), its `Source`
-  whoever applied the behaviour (`EffectChain.SearchResult`).
+  whoever applied the behaviour (`EffectChain.SearchResult`). A trigger's validators look at the owner's tiles as they
+  are at each validation, wherever it stands then.
 - `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
   `ResourceCondition`, `TileCondition`, `MaskCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
   `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent: `Validate(...).With(targets).With(history,
