@@ -542,6 +542,18 @@ public class MovementAndVisionScenarios
     }
 
     [Fact]
+    public void F31_AVisionBuffTakenOff_ShouldGiveItsVisionBack()
+    {
+        var session = LookoutScenario().Start();
+        var captain = Play.EntityOf<Unit>(session.Peer(A), A, Captain);
+        captain.Stats.Vision!.MaxAmount.Should().Be(6);
+
+        captain.Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(Watchful)).TakeOff();
+
+        captain.Stats.Vision.MaxAmount.Should().Be(3, "its own vision, the buff's 3 given back");
+    }
+
+    [Fact]
     public void F31_AUnitWithAVisionBuff_ShouldSeeOneTileMoreOnHighGround()
     {
         var session = Scenario([Mound, Captain]).WithMap(MoundField).Start();
