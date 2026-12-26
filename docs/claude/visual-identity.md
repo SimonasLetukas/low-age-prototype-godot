@@ -23,7 +23,9 @@ these rules are replaced from scratch.
   behaviour's by its alignment); a resource's icon is its sprite as a silhouette (`icon_resource_*`), two of them for
   an income of two, an exchange its input, an arrow and its output. `Icon.Placeholder` (a question mark in a dashed
   frame, so it differs from a deliberate Build icon) stands in for content not drawn yet, but not for anything the
-  Revelators show (`RealVisualsTests`); the UEE's wait for their milestone.
+  Revelators show (`RealVisualsTests`); the UEE's wait for their milestone. An ability's icon is cut from the concept
+  art's icon sheets (`icons *.png`: 50 px cells, scaled to 30 px in the 32×32 frame, white above half brightness),
+  candidates shown to the user to pick before it is committed (decided).
 - **UI colours**: behaviour alignment uses red (negative) / green (positive) modulation (TODO: take from palette).
 
 ## From an image to what the game draws
