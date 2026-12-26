@@ -275,7 +275,7 @@ public class EventLogScenarios
         => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
     [Fact]
-    public void L7_AUnitTurningIntoAnother_ShouldBeOneEntry_NotADestructionAndAnAppearance()
+    public void L9_AUnitTurningIntoAnother_ShouldBeOneEntry_NotADestructionAndAnAppearance()
     {
         var session = Logged(Scenario([Fighter], [Rider]).WithMap("0...1"));
         Play.Turn(session);

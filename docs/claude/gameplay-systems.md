@@ -427,7 +427,9 @@ Decided (by the user):
   (architecture.md, "Movement and occupation").
 - Line of sight (the `UseLineOfSight` option): mountains, missing tiles and high ground block the view of what
   stands on the ground; a unit standing on high ground (any, an enemy's too) sees over all high ground
-  (`VisionSource.OnHighGround`, `TileGrid.AddVision`).
+  (`VisionSource.OnHighGround`, `TileGrid.AddVision`). A high-ground tile is seen with the ground below it, so who
+  stands on a remembered structure is seen only while its ground is, and the reach shown when hovering a unit is its
+  movement left (all of it while planning) (`Movement.GetReach`).
 - Population is a balance, not a stock: the sum of its incomes every turn (shacks and the Citadel give, every
   Revelators unit takes 1); a deficit (more units than supported population) makes the units take double damage, from
   the next action phase's start for as long as it lasts (its behaviour goes once the stockpile is updated with
