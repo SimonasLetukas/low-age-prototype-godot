@@ -67,6 +67,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Rider = new("test-rider");
     public static readonly UnitId Sapper = new("test-sapper");
     public static readonly UnitId Spotter = new("test-spotter");
+    public static readonly UnitId Captain = new("test-captain");
     public static readonly UnitId Grenadier = new("test-grenadier");
 
     public static readonly StructureId Core = new("test-core");
@@ -122,6 +123,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Daze = new("test-daze");
     public static readonly AbilityId Alight = new("test-alight");
     public static readonly AbilityId Spot = new("test-spot");
+    public static readonly AbilityId Lookout = new("test-lookout");
     public static readonly AbilityId Shells = new("test-shells");
     public static readonly AbilityId Rearm = new("test-rearm");
     public static readonly AbilityId Shrapnel = new("test-shrapnel");
@@ -188,6 +190,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Alighting = new("test-alighting");
     public static readonly BehaviourId Alit = new("test-alit");
     public static readonly BehaviourId Spotted = new("test-spotted");
+    public static readonly BehaviourId Watchful = new("test-watchful");
     public static readonly BehaviourId ShellsAmmunition = new("test-shells-ammunition");
     public static readonly BehaviourId Rearmed = new("test-rearmed");
     public static readonly BehaviourId ShrapnelBuff = new("test-shrapnel-buff");
@@ -340,6 +343,9 @@ public static class GameplayTestBlueprint
         // Marksman's Critical Mark)
         TestBlueprints.Unit(Spotter.ToString(), health: 6, movement: 3, initiative: 6, vision: 7, meleeAttack: 1,
             rangedAttack: 2, rangedDistance: 4, abilities: [InProduction, Spot]),
+        // Faction B's captain: sees farther from its birth on (like the Hawk's Tactical Goggles)
+        TestBlueprints.Unit(Captain.ToString(), health: 6, movement: 4, initiative: 5, vision: 3, meleeAttack: 1,
+            abilities: [InProduction, Lookout]),
         // Faction B's grenadier: two shells for its ranged attacks, each one hitting its target and splashing every unit
         // of any player on its tiles or next to them, as one area hit; no ranged attack without a shell; its action can
         // go to reloading (like the Mortar's Deadly Ammunition and Reload); once its player has the research, its ranged
@@ -478,6 +484,7 @@ public static class GameplayTestBlueprint
             onHitAttackTypes: [AttackType.Melee], onBirthEffects: [new EffectId("test-fused-apply")]),
         new Data.Passive(Spot, "Spot", "", onHitEffects: [new EffectId("test-spotted-apply")],
             onHitAttackTypes: [AttackType.Ranged]),
+        new Data.Passive(Lookout, "Lookout", "", onBirthEffects: [new EffectId("test-watchful-apply")]),
         new Data.Passive(Shells, "Shells", "", onBirthEffects: [new EffectId("test-shells-apply")]),
         new Data.Instant(Rearm, TurnPhase.Action, "Rearm", "", [new EffectId("test-rearming-apply")]),
         new Data.Passive(Shrapnel, "Shrapnel", "", researchNeeded: [Piercing],
@@ -633,6 +640,7 @@ public static class GameplayTestBlueprint
             [new EffectId("test-in-formation-apply")], Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-in-formation-apply"), [InFormation]),
         new Data.ApplyBehaviour(new EffectId("test-reemerging-apply"), [Reemerging], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-watchful-apply"), [Watchful], target: Location.Self),
         // On the initiator by default: the hoplite reemerges on the rider's tile
         new Data.CreateEntity(new EffectId("test-reemerge-create"), Hoplite),
         new Data.ApplyBehaviour(new EffectId("test-fused-apply"), [Fused], target: Location.Self),
@@ -864,6 +872,10 @@ public static class GameplayTestBlueprint
             initialModifications: [new StatModification(Change.AddMax, 2, StatType.RangedArmour)],
             endsAt: EndsAt.EndOf.This.ActionPhase, canStack: false, canResetDuration: true,
             alignment: Alignment.Positive, restoreChangesOnEnd: true),
+        // +3 vision until death
+        new Data.Buff(Watchful, "Watchful", "",
+            initialModifications: [new StatModification(Change.AddMax, 3, StatType.Vision)],
+            endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Positive),
         // Lasts until death: then a hoplite reemerges on its tile (nothing when its death blocks on-death behaviours)
         new Data.Buff(Reemerging, "Reemerging", "", finalEffects: [new EffectId("test-reemerge-create")],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
