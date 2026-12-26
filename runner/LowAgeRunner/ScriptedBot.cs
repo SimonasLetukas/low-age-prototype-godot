@@ -98,6 +98,10 @@ public sealed class ScriptedBot(Game game, IReadOnlyList<ScriptedCommand> comman
                 Issue(new AiCommand(command.Kind) { Actor = actor, Ability = ability },
                     () => Player.UseInstant(instant));
                 return;
+            case "toggle" when ability is Toggle toggle:
+                Issue(new AiCommand(command.Kind) { Actor = actor, Ability = ability },
+                    () => Player.UseToggle(toggle));
+                return;
             case "target" when ability is Target targeted:
                 Issue(new AiCommand(command.Kind) { Actor = actor, Ability = ability, Target = target },
                     () => Player.UseTarget(targeted, null, target));

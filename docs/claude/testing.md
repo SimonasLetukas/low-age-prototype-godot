@@ -170,8 +170,9 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
   UEE, `expert-formation.save` (two Horriors in formation; replay as player 1), `dismount.save` (a Shaman killing a
   Surfer, a Horrior reemerging on its tile), `mount.save` (a Horrior mounting for four turns, a Surfer taking its
   place), `critical-mark.save` (a Marksman marking a Big Bad Bull, a Surfer's attack consuming the mark),
-  `deadly-ammunition.save` (a Mortar's two shells into the Revelators' units, a reload and a third) and
-  `tactical-goggles.save` (a Hawk walking out, seeing the Revelators' units 8 tiles away).
+  `deadly-ammunition.save` (a Mortar's two shells into the Revelators' units, a reload and a third),
+  `tactical-goggles.save` (a Hawk walking out, seeing the Revelators' units 8 tiles away) and `leadership.save` (a Hawk
+  leading a Marksman, which steps away and loses the bonus).
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets

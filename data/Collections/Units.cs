@@ -604,7 +604,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Hawk.TacticalGoggles,
-                        //AbilityId.Hawk.Leadership,
+                        AbilityId.Hawk.Leadership,
                         //AbilityId.Hawk.HealthKit
                     }),
 

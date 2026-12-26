@@ -338,6 +338,7 @@ namespace LowAgeData
         {
             public static EffectId TacticalGogglesApplyBehaviour => new EffectId($"{nameof(Hawk)}{nameof(TacticalGogglesApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId LeadershipApplyBehaviour => new EffectId($"{nameof(Hawk)}{nameof(LeadershipApplyBehaviour)}".ToKebabCase(), true);
+            public static EffectId LeadershipSourceSearch => new EffectId($"{nameof(Hawk)}{nameof(LeadershipSourceSearch)}".ToKebabCase(), true);
             public static EffectId HealthKitApplyBehaviour => new EffectId($"{nameof(Hawk)}{nameof(HealthKitApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId HealthKitSearch => new EffectId($"{nameof(Hawk)}{nameof(HealthKitSearch)}".ToKebabCase(), true);
             public static EffectId HealthKitHealApplyBehaviour => new EffectId($"{nameof(Hawk)}{nameof(HealthKitHealApplyBehaviour)}".ToKebabCase(), true);

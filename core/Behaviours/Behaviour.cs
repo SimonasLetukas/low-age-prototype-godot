@@ -164,7 +164,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
             triggerHandler
                 .With(Owner.Player)
                 .With(highestTiles)
-                .With(Applied!, validator => History!.SearchResult(validator, highestTiles));
+                .With(Applied!, validator => History!.SearchResult(validator, highestTiles, Owner, Owner.Player));
 
             triggerHandler.Triggered += OnTriggered;
             _triggerHandlers.Add(triggerHandler);
@@ -248,6 +248,22 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         if (Blueprint.RemoveOnConditionsMet)
             Destroy();
     }
+
+    /// <summary>Its triggers hear that a game event is over (<see cref="GameEventTriggers"/>).</summary>
+    public void OnGameEventApplied()
+    {
+        foreach (var triggerHandler in _triggerHandlers.ToList())
+        {
+            if (IsBeingDestroyed)
+                return;
+
+            triggerHandler.OnGameEventApplied();
+        }
+    }
+
+    /// <summary>Whether a trigger of it would fire on a game event being over, as the game is now.</summary>
+    public bool WouldTriggerOnGameEventApplied
+        => IsBeingDestroyed is false && _triggerHandlers.Any(handler => handler.WouldFireOnGameEventApplied);
 
     /// <summary>
     /// The damage its reaction to its owner being attacked by the attacker would deal to the actor hurt (for attack

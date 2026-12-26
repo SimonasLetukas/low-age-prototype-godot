@@ -136,13 +136,15 @@ public class EffectChain : IEffectHistory
     IList<ITarget> IEffectHistory.LastFoundTargets => Last.FoundTargets;
 
     /// <summary>
-    /// Runs a result validator's search effect from the latest effect of this chain; null when that effect is no
-    /// search used for validators.
+    /// Runs a result validator's search effect from the latest effect of this chain, initiated by the latest effect's
+    /// initiator unless another is given (a trigger's: its behaviour's owner, so the search's self is that owner and
+    /// its source whoever applied the behaviour); null when that effect is no search used for validators.
     /// </summary>
-    public IList<ITarget>? SearchResult(ResultValidator validator, IList<ITarget> targets)
+    public IList<ITarget>? SearchResult(ResultValidator validator, IList<ITarget> targets,
+        Entity? initiatorEntity = null, Player? initiatorPlayer = null)
     {
-        var effect = new EffectChain(this, validator.SearchEffect, targets, Last.InitiatorPlayer,
-            Last.InitiatorEntity).Last;
+        var effect = new EffectChain(this, validator.SearchEffect, targets, initiatorPlayer ?? Last.InitiatorPlayer,
+            initiatorEntity ?? Last.InitiatorEntity).Last;
 
         if (effect is not Search searchEffect || searchEffect.UsedForValidator is false)
             return null;

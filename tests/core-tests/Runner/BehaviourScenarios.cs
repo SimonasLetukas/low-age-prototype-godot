@@ -185,8 +185,9 @@ public class BehaviourScenarios
         var session = Scenario([Leader, Fighter]).WithMap("00..11").Start();
         var peerA = session.Peer(A);
         var fighter = Play.Own(peerA, Fighter);
-        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Leader).GetAbility(Hex)!, null, fighter).IsValid
-            .Should().BeTrue("the target is in range; the filter applies to the effect");
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Leader).GetAbility(Hex)!, null, fighter).Message
+            .Should().Be(LowAgeCore.AbilityValidator.EffectsFindTargets.NothingToActOn.Message,
+                "in range, but its only effect's filter takes enemies: it would do nothing");
         Play.EndPlanningPhase(session);
         foreach (var peer in session.Peers)
             Play.EntityOf<Actor>(peer, A, Fighter).Behaviours.Should()
@@ -1838,6 +1839,230 @@ public class BehaviourScenarios
             IsSpotted(peer, hoplite).Should().BeFalse("consumed in the continued game");
             Seen(peer, hoplite).Stats.Health!.CurrentAmount.Should().Be(health - 3);
         }
+    }
+
+    #endregion
+
+    #region Leadership (I25)
+
+    private static LowAgeRunner.ScenarioBuilder LeadScenario(IList<EntityId> a, IList<EntityId> b, string map)
+        => Scenario(a, b).WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false,
+            ResearchEnabled: true)).WithMap(map);
+
+    /// <summary>
+    /// Faction A's two units at (1, 0) and (1, 1), next to each other; faction B's at (6, 1): 5 tiles from either (one
+    /// tile beyond a ranged attack of 4).
+    /// </summary>
+    private const string LeadRow = """
+        .0......
+        .0....1.
+        ........
+        """;
+
+    /// <summary>
+    /// Faction A's three units at (0, 0), (1, 0) and (0, 1), each next to the others; faction B's at (6, 1).
+    /// </summary>
+    private const string LeadCorner = """
+        00......
+        0.....1.
+        ........
+        """;
+
+    private static Actor SeenActor(LowAgeRunner.Peer peer, LowAgeCore.Entity entity)
+        => (Actor)peer.Game.Entities.GetById(entity.InstanceId)!;
+
+    private static bool IsLed(LowAgeRunner.Peer peer, LowAgeCore.Entity unit)
+        => SeenActor(peer, unit).Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(Inspired));
+
+    /// <summary>On every peer, the unit is led (its ranged attack reaching one tile beyond its own 4) or not.</summary>
+    private static void ShouldBeLed(LowAgeRunner.Session session, LowAgeCore.Entity unit, bool led, string because)
+    {
+        foreach (var peer in session.Peers)
+        {
+            IsLed(peer, unit).Should().Be(led, because);
+            SeenActor(peer, unit).Stats.RangedAttack!.MaximumDistance.Should().Be(led ? 5 : 4, because);
+        }
+    }
+
+    /// <summary>In its action, the captain leads the unit (accepted), then its action ends.</summary>
+    private static void Lead(LowAgeRunner.Session session, Actor captain, Actor led)
+    {
+        Play.UntilInAction(session, captain);
+        var peer = session.Peer(captain.Player);
+        peer.LocalPlayer.UseTarget((Target)captain.GetAbility(Inspire)!, null, led).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, captain);
+    }
+
+    private static bool AreNextToEachOther(Vector2Int first, Vector2Int second)
+        => Math.Max(Math.Abs(first.X - second.X), Math.Abs(first.Y - second.Y)) <= 1;
+
+    [Fact]
+    public void I25_ALedUnit_ShouldReachOneTileFarther_InItsNextAction_ThenNot_OnEveryPeer_AlsoInAContinuedGame()
+    {
+        var session = LeadScenario([Captain, Archer], [Fighter], LeadRow).Start();
+        var peerA = session.Peer(A);
+        var captain = Play.Own(peerA, Captain);
+        var archer = Play.Own(peerA, Archer);
+        ShouldBeLed(session, archer, false, "not led yet");
+
+        Play.UntilInAction(session, captain);
+        peerA.LocalPlayer.UseTarget((Target)captain.GetAbility(Inspire)!, null, archer).Message
+            .Should().BeNullOrEmpty();
+        session.Run();
+        captain.ActionEconomy.CanMove.Should().BeFalse("leading is its action");
+        captain.ActionEconomy.CanMeleeAttack.Should().BeFalse("leading is its action");
+        Play.EndTurnOf(session, captain);
+        ShouldBeLed(session, archer, true, "led by the captain next to it");
+
+        var save = LowAgeCore.Save.Of(peerA.Game, LowAgeRunner.SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+        var continued = LeadScenario([Captain, Archer], [Fighter], LeadRow).Continuing(save).Start();
+        var continuedPeer = continued.Peer(A);
+        var continuedArcher = Play.Own(continuedPeer, Archer);
+        var fighter = Play.EntityOf<Unit>(continuedPeer, B, Fighter);
+        ShouldBeLed(continued, continuedArcher, true, "in the continued game too");
+
+        Play.UntilInAction(continued, continuedArcher);
+        continuedPeer.LocalPlayer.LegalAttacks(continuedArcher)
+            .Should().Contain((fighter, AttackType.Ranged), "5 tiles away: one tile beyond its own reach");
+        var health = fighter.Stats.Health!.CurrentAmount;
+        Attack(continued, continuedArcher, fighter, AttackType.Ranged);
+        foreach (var peer in continued.Peers)
+            SeenActor(peer, fighter).Stats.Health!.CurrentAmount.Should().BeLessThan(health);
+
+        Play.EndTurnOf(continued, continuedArcher);
+        ShouldBeLed(continued, continuedArcher, false, "the bonus ends with its next action");
+    }
+
+    [Fact]
+    public void I25_AUnitLedAfterItsAction_ShouldReachFartherInTheNextActionPhase_ASpotterMarkingFromThere()
+    {
+        var session = LeadScenario([Captain, Spotter], [Fighter], LeadRow).Start();
+        var peerA = session.Peer(A);
+        var spotter = Play.Own(peerA, Spotter);
+        var fighter = Play.EntityOf<Unit>(peerA, B, Fighter);
+        Lead(session, Play.Own(peerA, Captain), spotter); // the spotter acts first: its action is over already
+
+        Play.PlayActionPhase(session);
+        ShouldBeLed(session, spotter, true, "until the end of its next action, in the next action phase");
+
+        Play.UntilInAction(session, spotter);
+        Attack(session, spotter, fighter, AttackType.Ranged);
+        foreach (var peer in session.Peers)
+            IsSpotted(peer, fighter).Should().BeTrue("its hit from one tile farther marks as any");
+
+        Play.EndTurnOf(session, spotter);
+        ShouldBeLed(session, spotter, false, "its next action ended");
+    }
+
+    [Fact]
+    public void I25_ALead_ShouldStay_WhileTheLedUnitMovesStayingAdjacent_AndBeLost_WhenItStepsAway()
+    {
+        var session = LeadScenario([Captain, Archer], [Fighter], LeadRow).Start();
+        var peerA = session.Peer(A);
+        var captain = Play.Own(peerA, Captain);
+        var archer = (Unit)Play.Own(peerA, Archer);
+        Lead(session, captain, archer);
+
+        Play.UntilInAction(session, archer);
+        var alongside = peerA.Game.Movement.GetMoveTargets(archer).First(point => point.IsLowGround
+            && point.Position.Equals(archer.PrimaryPosition) is false
+            && AreNextToEachOther(point.Position, captain.PrimaryPosition));
+        peerA.LocalPlayer.RequestMove(archer, alongside).Message.Should().BeNullOrEmpty();
+        session.Run();
+        ShouldBeLed(session, archer, true, "it moved, still next to the captain");
+
+        var away = peerA.Game.Movement.GetMoveTargets(archer).First(point => point.IsLowGround
+            && AreNextToEachOther(point.Position, captain.PrimaryPosition) is false);
+        peerA.LocalPlayer.RequestMove(archer, away).Message.Should().BeNullOrEmpty();
+        session.Run();
+        ShouldBeLed(session, archer, false, "it stepped away from the captain");
+    }
+
+    [Fact]
+    public void I25_ALead_ShouldBeLost_WhenTheLeaderIsDestroyed_BeforeTheLedUnitsAction()
+    {
+        var session = LeadScenario([Captain, Spotter, Fighter], [Fighter], LeadCorner).Start();
+        var peerA = session.Peer(A);
+        var captain = Play.Own(peerA, Captain);
+        var spotter = Play.Own(peerA, Spotter);
+        Lead(session, captain, spotter);
+        Play.PlayActionPhase(session);
+        ShouldBeLed(session, spotter, true, "led until its next action ends");
+
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null, captain).Message
+            .Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(captain.InstanceId).Should().BeNull("smitten");
+        ShouldBeLed(session, spotter, false, "its leader is no longer on the map");
+    }
+
+    [Fact]
+    public void I25_ASilencedLeader_ShouldNotLead_ButItsLeadStays()
+    {
+        var session = LeadScenario([Captain, Spotter], [Leader], LeadRow).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var captain = Play.Own(peerA, Captain);
+        var spotter = Play.Own(peerA, Spotter);
+        Lead(session, captain, spotter);
+        Play.PlayActionPhase(session);
+
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Leader).GetAbility(Hex)!, null,
+            peerB.Game.Entities.GetById(captain.InstanceId)).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            SeenActor(peer, captain).Behaviours.Should().Contain(behaviour => behaviour.Blueprint.Id.Equals(Hexed));
+        ShouldBeLed(session, spotter, true, "silencing stops abilities, not what they started");
+
+        Play.UntilInAction(session, captain);
+        peerA.LocalPlayer.UseTarget((Target)captain.GetAbility(Inspire)!, null, spotter).IsValid
+            .Should().BeFalse("a silenced captain can't lead");
+    }
+
+    [Fact]
+    public void I25_ASecondLead_ShouldChangeNothing()
+    {
+        var session = LeadScenario([Captain, Captain, Spotter], [Fighter], LeadCorner).Start();
+        var peerA = session.Peer(A);
+        var captains = peerA.Game.Entities.All.OfType<Actor>()
+            .Where(actor => actor.Player.Equals(A) && actor.Blueprint.Id.Equals(Captain)).ToList();
+        var spotter = Play.Own(peerA, Spotter);
+        Play.UntilInAction(session, captains[0]);
+        var first = peerA.Game.Turns.ActorInAction!;
+        Lead(session, first, spotter);
+        Lead(session, captains.Single(captain => captain.Equals(first) is false), spotter);
+
+        ShouldBeLed(session, spotter, true, "led once: 5, not 6");
+        foreach (var peer in session.Peers)
+            SeenActor(peer, spotter).Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(Inspired))
+                .Applied!.SourceEntityOrNull!.InstanceId.Should().Be(first.InstanceId, "the first lead stays");
+    }
+
+    [Fact]
+    public void I25_ALedGrenadiersShell_ShouldReachOneTileFarther_SplashingAroundIt()
+    {
+        var session = LeadScenario([Captain, Grenadier], [Fighter, Fighter], """
+            .0....1.
+            .0....1.
+            ........
+            """).Start();
+        var peerA = session.Peer(A);
+        var grenadier = Play.Own(peerA, Grenadier);
+        var fighters = peerA.Game.Entities.All.OfType<Unit>().Where(unit => unit.Player.Equals(B)).ToList();
+        Lead(session, Play.Own(peerA, Captain), grenadier); // the grenadier acts first: its action is over already
+        Play.PlayActionPhase(session);
+
+        Play.UntilInAction(session, grenadier);
+        var health = fighters.ToDictionary(fighter => fighter.InstanceId,
+            fighter => fighter.Stats.Health!.CurrentAmount);
+        Attack(session, grenadier, fighters.MinBy(fighter => fighter.PrimaryPosition.Y)!, AttackType.Ranged);
+        foreach (var peer in session.Peers)
+        foreach (var fighter in fighters)
+            SeenActor(peer, fighter).Stats.Health!.CurrentAmount
+                .Should().BeLessThan(health[fighter.InstanceId], "the shell's target and the unit next to it");
     }
 
     #endregion

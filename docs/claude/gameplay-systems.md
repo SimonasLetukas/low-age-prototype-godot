@@ -95,9 +95,14 @@ isn't given back for the action phase (scenario H31).
 
 The core `AbilityValidator` (`core/Abilities`) provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`,
 `ActorHasEnoughAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
-`HelpApplicableAndAllowed<THelper>`); add new checks there when they only need core types. Checks that still need
-entity nodes or effect chains are in the app's `AbilityValidatorNode` (`BuildableEntityCanBePlaced`,
-`EffectsValidatorsPass`). `AbilityReservationResult` (what an activation reserved) is core too.
+`HelpApplicableAndAllowed<THelper>`, `BuildableEntityCanBePlaced`, `EffectsFindTargets`, `EffectsValidatorsPass`); add
+new checks there. `AbilityReservationResult` (what an activation reserved) is core too.
+
+**An aim an ability would do nothing to is refused** (decided): a targeted ability aimed at an entity none of its
+effects finds a target for (each effect's filters rejecting it, and none acting on another target, e.g. its owner) is
+refused with the reason, as it is activated and again as it executes (`AbilityValidator.EffectsFindTargets`), so its
+owner keeps its action; "none of its effects", not its first, as the Engineer's Repair has one effect per kind of
+target. An ability aimed at a tile isn't checked so.
 
 ## Effects (core: `core/Effects`)
 
@@ -263,7 +268,9 @@ efficiencies, progress steps).
 
 - `Validator` = list of `Condition`s (**any** passes) + filters, which narrow the targets its conditions look at (judged
   from the initiator and player it was given: for a trigger, its behaviour's owner and that owner's player); a validator
-  whose filters accept none fails. Multiple validators on an item = **all** must pass.
+  whose filters accept none fails. Multiple validators on an item = **all** must pass. A `ResultValidator`'s conditions
+  look at what its search finds; in a trigger the search runs from the behaviour's owner (its `Self`), its `Source`
+  whoever applied the behaviour (`EffectChain.SearchResult`).
 - `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
   `ResourceCondition`, `TileCondition`, `MaskCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
   `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent: `Validate(...).With(targets).With(history,
@@ -277,7 +284,10 @@ efficiencies, progress steps).
   `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked` (an attack
   aimed at the entity, once its hit landed, unless it destroyed it: `Entity.Attacked`; its validators look at the
   attacker; decided: a hit shared through another entity, an area's or an ability's damage is no attack on it),
-  `EntityStartedAction`, `EntityStartedActionPhase`,
+  `GameEventApplied` (once every applied event is over, as the high ground is looked at, by `GameEventTriggers`: fires
+  when its validators pass, once each time they come to pass; e.g. Leadership's buff, lost when its result validator's
+  search, a circle of radius 1 around the led unit on both levels filtered to its `Source`, no longer finds an actor,
+  however they came apart), `EntityStartedAction`, `EntityStartedActionPhase`,
   `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
   or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
   tile, so a `Point` effect lands there), `EntityBehaviourEnded` (any behaviour of the entity ended or was taken off,
