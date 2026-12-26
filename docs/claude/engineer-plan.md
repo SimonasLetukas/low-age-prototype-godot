@@ -1,7 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26), but for three designs to confirm: how an Engineer leaves the game
-(decision 6), an attack overridden by an ability (decision 8) and how an aim is lost (decision 9).** Builds on the
+Status: **agreed with the user (2026-12-26), but for the points marked "to confirm" in "Decisions".** Builds on the
 clean-ups of the Marksman and Mortar plan (#230) and the Hawk plan (#235), both open: see "Dependencies on open work".
 
 ## Goal
@@ -17,12 +16,12 @@ saves and replays, played by the bots, covered by runner scenarios:
      blocking enemies until an enemy holds it.
    - **Watchtower** (Vantage Point): +2 vision, +1 Distance and +1 Range Damage to the units on top.
    - **Bastion** (Battlement): +1 Range Armour, +1 vision and +1 Distance to all units on top.
-2. **The Engineer**:
-   - **Assemble Machine** (planning, its action): a Cannon, a Ballista (only onto a Watchtower or a Bastion) or a Radar
-     on an adjacent tile; Engineers help, up to the number operating the machine, each adding its player's production.
-   - **Operate** (action): an adjacent built machine that isn't fully operated gains the Engineer as an operator.
-   - **Repair** (planning, its action): at the next planning phase's start an adjacent structure or machine gains 2
-     Health, a mounting Horrior mounts a turn sooner; repairs stack; interrupted, nothing happens.
+2. **The Engineer**, working on what its melee attack reaches:
+   - **Assemble Machine** (planning, its action): a Cannon, a Ballista (only onto a Watchtower or a Bastion) or a Radar;
+     Engineers help, up to the number operating the machine, each adding its player's production.
+   - **Operate** (action): a built machine that isn't fully operated gains the Engineer as an operator.
+   - **Repair** (planning, its action): at the next planning phase's start a structure or machine gains 2 Health, a
+     mounting Horrior mounts a turn sooner; repairs stack; interrupted, nothing happens.
 3. **The machines**, functional only once fully operated (the Cannon and the Vessel by 3 Engineers, the Ballista and the
    Radar by 1):
    - **Cannon** (Heat Up): instead of a ranged attack, a tile in Distance is revealed to the Cannon's side and marked
@@ -30,15 +29,14 @@ saves and replays, played by the bots, covered by runner scenarios:
    - **Ballista** (Add On, Aim): built only onto a tower; attacking a new target takes an action of aiming (a dotted
      line to it), then that target can be attacked each action while it stays in Attack Distance.
    - **Radar** (Resonating Sweep, Radio Location): a tile within 15 and its neighbours revealed until the next planning
-     phase; with the research Celestium Coated Materials, the enemy units within 15 shown as red dots in the fog,
-     refreshed each planning phase.
+     phase; with the research Celestium Coated Materials, the enemy units within 15 shown as red dots in the fog, in
+     both phases, updated at each planning phase's start.
    - **Vessel**: its Machine only (its abilities come later).
 
-Built generic (rule 6), each type contributing its part for any content: entity conditions; counters and the effect
-modifying them; duration modifications; an attack overridden by an ability; a condition on an attack's distance;
-behaviours kept apart by their owner; an entity leaving the game without dying; entities giving their chain's player
-vision, seen only by allies or only in the fog; a closing path's lock, opened by enemies standing on its structure alone
-and closed again by its side alone.
+Built generic (rule 6), each type contributing its part for any content: entity conditions; an ability's area as its
+owner's attack reach; counters and the effect modifying them; duration modifications; a destroy that isn't a death; an
+ability type standing in for its actor's attacks; a condition on an attack's distance; behaviours kept apart by their
+owner; entities giving their chain's player vision, seen only by allies or only in the fog; a closing path's lock.
 
 Not in it: power (every UEE structure's and the Radar's Power Dependency, the Battery Core's grid, the Power Pole:
 `MaskProvider`, `MaskCondition`, the `EntityMaskChanged` trigger; a plan of its own); dragging a line of walls (the
@@ -60,13 +58,11 @@ write); `Produce`.
 - **The Hawk plan** (steps 1 to 4 merged, its clean-up in #235): nothing waits for it in code. This plan uses what
   Leadership brought: the refusal of an aim none of a targeted ability's effects finds
   (`AbilityValidator.EffectsFindTargets`: Repair's three effects, Operate's filters), and the `GameEventApplied`
-  trigger with a trigger's search centred on the behaviour's owner (the Ballista's aim). "Adjacent" is its decided
-  shape: tiles touching, corners included, on both levels, as the Engineer's circles of radius 1. In play: Health Kit
-  heals Engineers and machines next to the Hawk (a `Heal`: unlike a repair, not a crippled machine); a led Ballista or
-  Cannon reaches a tile farther, their overriding abilities too (decision 8); a Marksman or a Mortar gets a
-  Watchtower's bonus. In files (conflicts only when worked on side by side): the UEE's starting entities
-  (`Factions.cs`), the gameplay test blueprint, the icon lists, gameplay-systems.md, testing.md, `data.json`,
-  `visual.json`.
+  trigger with a trigger's search centred on the behaviour's owner (the Ballista's aim). In play: Health Kit heals
+  Engineers and machines next to the Hawk (a `Heal`: unlike a repair, not a crippled machine); a led Ballista or Cannon
+  reaches a tile farther, their attack overrides too (design 6); a Marksman or a Mortar gets a Watchtower's bonus. In
+  files (conflicts only when worked on side by side): the UEE's starting entities (`Factions.cs`), the gameplay test
+  blueprint, the icon lists, gameplay-systems.md, testing.md, `data.json`, `visual.json`.
 - **Order** (decision 14): this plan's steps start once both clean-ups are merged.
 - **Scenario numbers:** the next free ones in each section when a step starts; on this branch D12, E12, F32, G12, H36
   and I27.
@@ -75,7 +71,7 @@ write); `Produce`.
 
 | | State |
 |---|---|
-| Engineer | Among nobody's starting entities (trained at the Factory, whose Train is commented out); its three abilities commented out. 8 health, 4 shields, 1 melee and 1 ranged armour, 8 movement, initiative 11, vision 5, a melee crowbar (1, +5 against Mechanical); light, biological. Drawn |
+| Engineer | Among nobody's starting entities (trained at the Factory, whose Train is commented out); its three abilities commented out. 8 health, 4 shields, 1 melee and 1 ranged armour, 8 movement, initiative 11, vision 5, a melee crowbar (distance 1, 1 damage, +5 against Mechanical); light, biological. Drawn |
 | Machines | Units, all mechanical and drawn, their abilities commented out (the Vessel keeps the shared unit in production). Cannon: 2×2, movement 1, a ranged 20 (distance 1–10, +20 against Structure). Ballista: 1×1, movement 0, a ranged 9 (1–9, +6 against Giant); its sprite (18×10) is named 2x2. Radar: 1×1, movement 0, no attack. Vessel: 2×2, movement 6, a melee 2 (+8 against Mechanical), giant |
 | Fortifications | Built by the Battery Core on low ground its player sees (the power condition always passes); the Bastion needs the Celestium Core Upgrade with research played. The Wall's high ground, the Stairs' path, Vantage Point and Battlement are commented out; the Gate's three abilities are on. Drawn, with heights per level (the Gate's sprite is the first of nine frames, open to closed) |
 | Icons | Placeholders for every ability and behaviour here |
@@ -93,14 +89,16 @@ data. But:
   rest being ranged attack modifications.
 - Neither tower has a path up of its own: units come up from stairs, a gate or walls next to it.
 - **The Gate** works as the Outpost's closing path: only its owner's allies enter it from the low ground, anyone comes
-  down onto it from the high ground. It never opens (`Ascendable.Opened` is a TODO), and its Entrance (`MovementBlock`)
-  does nothing (not implemented).
+  down onto it from the high ground. It never opens (`Ascendable.Opened` is a TODO meant for "the ascendable
+  positions"; the data's `ClosingEnabled` summary speaks of its path's areas), and its Entrance (`MovementBlock`) does
+  nothing (not implemented).
 - Dragging walls (`Buildable.CanBeDragged`) isn't read anywhere (not in this plan).
 
 **The Engineer.**
 - **Assemble Machine** works as data for the Cannon and the Radar (a build, its help, progress and planned action are
-  implemented: the Slave's builds). But **the Ballista can be placed nowhere**: its placement condition
-  (`EntityCondition`: on a Watchtower or a Bastion) isn't evaluated, so it always fails. A unit candidate on a
+  implemented: the Slave's builds). Its placement area is a circle of radius 1: positions, not levels, so from the
+  ground next to a tower it would reach the tower's top. And **the Ballista can be placed nowhere**: its placement
+  condition (`EntityCondition`: on a Watchtower or a Bastion) isn't evaluated, so it always fails. A unit candidate on a
   structure's high ground is otherwise handled (placement on the highest tiles, the unit's standing check).
 - **Operate** applies an instant buff to the machine that adds 1 to its counter (`ModifyCounter`), then destroys the
   Engineer. But **`Counter` and `ModifyCounter` aren't implemented**: nothing counts, the machine's disabling buff never
@@ -134,7 +132,8 @@ data. But:
   is text only (the placement condition is its rule).
 - **Resonating Sweep** creates a 3×3 doodad giving its vision to the Radar's player until the next planning phase
   (not implemented, as for Heat Up). **Radio Location's** periodic search effect is an `ApplyBehaviour`, not a search
-  (the data's own TODO), and the red dots' flags (`OnlyVisibleToAllies`, `OnlyVisibleInFogOfWar`) aren't implemented.
+  (the data's own TODO), its dots last only the planning phase, and their flags (`OnlyVisibleToAllies`,
+  `OnlyVisibleInFogOfWar`) aren't implemented.
 - Found for the Vessel's abilities (not in this plan): Absorbent Field needs an interception's sharing
   (`InterceptDamage.ShareWith`, `AmountShared`, `ReduceByTheSharedAmount`) and one interception per Vessel; Fortify
   needs doodads' periodic effects, and its buff ends at its unit's own next action, not at the Vessel's.
@@ -156,45 +155,63 @@ data. But:
   the flattened view).
 - **Bots:** no new type; the Battery Core builds these already.
 
-### 2. The Gate's lock (pathfinding, core, data, visual data)
+### 2. The Gate's lock (data, pathfinding, core, visual data)
 
-Decided (decision 3):
-- **The lock:** a closing path is locked or open. Locked (as it starts), it lets only its owner's allies (its owner
-  included) enter it from the low ground; open, every team. It opens when units of its owner's enemies stand on its
-  structure and no unit of its owner's side does, and stays open after they leave, until units of its side stand on it
-  with no enemy: then it locks again. A mix of both, or nobody, changes nothing. "On its structure" is the structure's
-  whole footprint at every level (its high ground and its path, the low ground under the Gate being the Gate itself),
-  what stands for a unit counting as that unit; the core knows the units on each of those tiles, so the full footprint
-  costs nothing more than the path alone.
-- **The pathfinding first** (rule 8): a closing path's connections for the teams it locks out follow its state when it
-  changes (rarely, as a pass rule change does); tests in a class of their own (`GateTests`), each scenario drawn:
-  locked, opened, still open once its enemies left, locked again.
-- **The core:** the state is rules state on the path's `Ascendable` (`Opened`), looked at once every applied event is
-  over (as the high ground's collisions are: `Game.Apply`), the same on every peer, never in a dry run, in the snapshot;
-  the map is told when it changes. The Outpost's path follows the same rule (being 1×1, a mix can't happen there).
-- **The Entrance:** its movement block leaves the data (the passive stays as the rule's text, as the Ballista's Add On;
-  `MovementBlock` stays unimplemented, refused by a content check); the Gate's descriptions say the lock (proposed in
-  the step's PR).
+Decided (decision 3), designed so:
+- **Data:** no new field; the rule is `Data.Ascendable.ClosingEnabled`'s, its summary rewritten to say it: "If true,
+  the path has a lock. Locked (as it starts), only the owner's allies (the owner included) come onto the path from the
+  low ground; open, everyone does. Who stands on the owner's whole footprint decides it (any of its tiles, at any
+  level: the path and the owner's high ground): only units of the owner's enemies open it, only units of the owner's
+  side lock it again, both or nobody change nothing." So the area is the owner's footprint (the Gate's 1×4) for any
+  structure with a closing path, written in the data's summary rather than left implicit. The Gate's descriptions say
+  the lock to players; the Entrance's movement block leaves the data (its passive stays as the rule's text, as the
+  Ballista's Add On; `MovementBlock` stays unimplemented, refused by a content check).
+- **The core:** the lock is rules state on the core `Ascendable` (`Opened`, false at first). A game rule (as
+  `HighGroundCollisions` and `GameEventTriggers`, in `Game.Apply` once every applied event is over) looks at each
+  closing path on the map, by its owners' instance ids, on every peer, never in a dry run, also while a save loads: it
+  takes the units standing on the owner's footprint (each position's high-ground tile: the low ground there is the
+  structure itself; an occupying doodad standing for a unit counts as that unit), splits them by team against the
+  owner's (its allies, its own included, and its enemies), and sets `Opened` to true when there are only enemies, to
+  false when there are only its side, leaving it otherwise. A change tells the map (the pathfinding, the views: the
+  Gate's look); the snapshot has the state, so peers parting on it are caught at the sync points.
+- **The pathfinding first** (rule 8): it asks an entity whether a connection is allowed
+  (`AllowsConnectionBetweenPoints`, the core `Ascendable` answering by `Opened`) when it builds the connections, so a
+  changed answer needs the entity's connections built again for every team, as the core asks it when the lock changes
+  (rarely: as a pass rule change). Tests in a class of their own (`GateTests`), each scenario drawn: locked, enemies
+  can't come in from the low ground; opened, they can; locked again, they can't; its side always can; a larger mover.
+- **How it goes:** own and allied units pass through the Gate's middle and go up from it; enemies can't come in from the
+  low ground; an enemy unit that came onto the Gate from the walls, alone, opens it, and it stays open for everyone
+  after that unit has gone, until own or allied units stand on it alone; while both sides stand on it, it stays as it
+  was.
+  The Outpost's path follows the same rule (being 1×1, both sides can't stand on it at once).
 - **Visuals** (decision 12): the Gate drawn locked or open from its nine frames (frame 8 locked, frame 0 open), the
   frames between played as the change if the visual data can play a sequence once (today a sprite's frames loop),
   otherwise the two end frames; icons.
 
 ### 3. The Engineer; Assemble Machine (core, data, visual data)
 
+- **An area that is an attack's reach** (core, data, generic): a shape of its own (proposed `AttackReach`, naming an
+  attack type): the tiles its owner's attack of that type reaches, as that attack would, by level (a melee one along
+  the paths its team can pass, so nothing on high ground from below without a path up, both levels from a path's step;
+  a ranged one within its distances), with the attack's modifications. For an ability's area around its owner (a
+  build's placement area, a targeted ability's area; a content check refuses it elsewhere); the core checks it tile by
+  tile (`Actor.GetAttackTargetTiles`), placements already being tile by tile.
 - **`EntityCondition`** (core, generic): `Exists` / `DoesNotExist` counts the entities of its blueprint among its
   targets against `AmountOfEntitiesRequired`: for a tile, those occupying it at its level and, for a high-ground tile,
   the one providing it; for an entity, itself. So the Ballista's tiles must be a Watchtower's or a Bastion's high
   ground.
-- **Data:** Assemble Machine on the Engineer, the Assembling passives on the Cannon, the Ballista and the Radar; three
-  Engineers and a Watchtower among the UEE's starting entities (decision 13).
-- **How it goes:** in the planning phase an Engineer places a machine on adjacent tiles (the Cannon and the Radar on
-  unoccupied low ground without mountains, the Ballista onto a Watchtower's or a Bastion's high ground next to it) and
-  builds it as its planned action (sitting out the action phase) each turn until complete: its Scraps at once, its
-  Celestium from its player's production each turn. Other Engineers next to it help, each adding that production, up
-  to the machine's limit (the Cannon 3, the Ballista and the Radar 1). The Ballista stands on its tower with the tower's
-  bonus, and falls with it. An Engineer on the ground next to a Watchtower assembles, operates and repairs the Ballista
-  on it (its placement area and its targets are the tiles around it, whatever their level), so a Watchtower alone
-  serves the Ballista; stairs, a gate or walls next to a tower are only for other units to climb it.
+- **Data:** Assemble Machine on the Engineer, its placement area its melee reach (`AttackReach(Melee)`: the user's
+  decision 13); the Assembling passives on the Cannon, the Ballista and the Radar; three Engineers, a Watchtower and a
+  Gate among the UEE's starting entities (decision 13).
+- **How it goes:** in the planning phase an Engineer places a machine on tiles its crowbar reaches (the Cannon and the
+  Radar on unoccupied low ground without mountains; the Ballista onto a Watchtower's or a Bastion's high ground, so
+  the Engineer stands up there next to it: on a wall or a gate next to the tower, or on the top step of stairs leading
+  to it) and builds it as its planned action (sitting out the action phase) each turn until complete: its Scraps at
+  once, its Celestium from its player's production each turn. Other Engineers reaching it help, each adding that
+  production, up to the machine's limit (the Cannon 3, the Ballista and the Radar 1). The Ballista stands on its tower
+  with the tower's bonus, and falls with it.
+- **Bots:** a Ballista needs a way up next to a tower, and starting entities are placed apart, so the bot games will
+  rarely see one (the Battery Core builds stairs and walls at random); scenarios and the smoke save cover it.
 - Until step 4 a built machine acts as a plain unit (its Machine passive comes with Operate); its own abilities come in
   their steps.
 
@@ -208,20 +225,18 @@ Decided (decision 3):
 - **`ModifyCounter`** (core effect, generic): adds to, subtracts from or sets the named counters on its targets, within
   0 and their maximum (reaching the trigger amount runs the counter's effects); other changes refused by a content
   check.
-- **Leaving the game** (core, data; decision 6, to confirm): `Destroy` gains a field of its own (proposed
-  `LeavesTheGame`, false by default): its entity leaves the game rather than dying. Its on-death behaviours don't run
-  (as with `BlocksBehaviours`), nobody is credited with a kill (`Metrics`), and the event log writes that it left, with
-  the ability of its chain ("Engineer left the game (Operate)"), not "destroyed by Cannon". The core: `Entity.Destroy`
-  is told it is a leave, the registry's destroyed notification carries it (as it carries whether on-death behaviours
-  run), the metrics and the event log read it. For any content making an entity leave without dying (boarding,
-  sacrificing itself into a structure).
+- **A destroy that isn't a death** (core, data, generic; decision 6): `Destroy.IgnoreOnDeath` (false by default): its
+  entity leaves the game without dying, so nothing that reacts to a death happens. Its on-death behaviours don't run (as
+  with `BlocksBehaviours`), nobody is credited with a kill (`Metrics`), and the event log writes that it left, with the
+  ability of its chain ("Engineer left the game (Operate)"), not "destroyed by Cannon". `Entity.Destroy` is told so, and
+  the registry's destroyed notification carries it (as it carries whether on-death behaviours run).
 - **Data:** the Machine passives on (the Cannon, the Ballista, the Radar, the Vessel; a Vessel among the UEE's starting
   entities, decision 13); counters triggering at, and counting up to, the operators their descriptions name (decision
-  2); Operate on, aimed only at a machine that still has its disabling buff (it is born with it and the counter's effect
-  removes it, so: built and not fully operated), in place of the three validators naming the assembling buildables; the
-  Engineer's destroy leaving the game.
+  2); Operate on, its area the Engineer's melee reach (decision 13, to confirm), aimed only at a machine that still has
+  its disabling buff (it is born with it and the counter's effect removes it, so: built and not fully operated), in
+  place of the three validators naming the assembling buildables; the Engineer's destroy `IgnoreOnDeath`.
 - **How it goes:** a built machine is fully disabled, its box counting its operators (1 of 3); in its action an Engineer
-  next to it operates it: the count goes up and the Engineer leaves the game; at the machine's number the machine
+  reaching it operates it: the count goes up and the Engineer leaves the game; at the machine's number the machine
   works, from the next action phase (the initiative order was rolled without it). A fully operated machine, or one
   being assembled, is refused with the reason, the Engineer keeping its action. Operators stay with their machine (the
   data has no way out) and go with it.
@@ -233,76 +248,71 @@ Decided (decision 3):
   left, as if its duration ran out (a wait then applies its next behaviour); a behaviour lasting until death, or an
   instant one, is unchanged.
 - **Data** (decisions 2, 7): a repair adds 2 Health and ends with the Engineer's death too; a stat change, as the
-  Slave's, not a heal.
-- **How it goes:** in the planning phase an Engineer aims Repair at an adjacent own or allied structure or machine that
-  isn't at full health, or an own or allied mounting Horrior (anything else refused, with the reason), as its planned
-  action; at the next planning phase's start the structure or machine gains 2 Health up to its maximum, and the Horrior
-  mounts a turn sooner; each Engineer's repair adds its own; silenced, stunned or killed before then, nothing. A
-  scenario pins the order at that planning phase's start, where the wait counts down and the repair ends at once.
+  Slave's, not a heal; its area the Engineer's melee reach (decision 13, to confirm).
+- **How it goes:** in the planning phase an Engineer aims Repair at an own or allied structure or machine it reaches
+  that isn't at full health, or an own or allied mounting Horrior (anything else refused, with the reason), as its
+  planned action; at the next planning phase's start the structure or machine gains 2 Health up to its maximum, and the
+  Horrior mounts a turn sooner; each Engineer's repair adds its own; silenced, stunned or killed before then, nothing.
+  A scenario pins the order at that planning phase's start, where the wait counts down and the repair ends at once.
 
-### 6. The Ballista: an attack overridden by an ability; Aim (core, client, data, visual data)
+### 6. The Ballista: an attack override; Aim (core, client, data, visual data)
 
-- **An attack overridden by an ability** (core, generic; decision 8, to confirm):
-  - **The list of attack types:** the ability stands in for each attack type it lists. An attack of such a type (the
-    client's attack, `LocalPlayer.RequestAttack`, `LegalAttacks`, so also `MustExecuteAttack`) uses the ability
-    instead, as the attack action, with the ability's validators, cooldown and research; each use stands in for one
-    attack, the one the attack command names (as for plain attacks), so with two types listed, an attack of either.
-  - **Its reach** is the attack it stands in for: that attack's minimum and maximum distance with all their
-    modifications (the high ground, a tower, Leadership), checked as that attack is (a ranged one ignoring paths, a
-    melee one needing a path). An actor without an attack of a listed type can't use it for that type (a content check
-    warns when the actors carrying it lack one).
-  - **`TargetArea`:** an overriding ability's own area would be a second reach disagreeing with the first, so the data
-    makes it optional: required for a plain targeted ability, refused for an overriding one (the data's constructor
-    says so). Heat Up's and Aim's areas leave the data: their reach becomes their ranged attack's (1–10 and 1–9) and
-    its bonuses. Kept as a limit instead, a tower's or Leadership's bonus wouldn't count, against "in Distance".
-  - **Aimed at tiles** (Heat Up: its first effect targets a tile): the attack is aimed at a tile within the reach, a
-    command of its own (`LocalPlayer`; its bot case, weight and contract); `LegalAttacks` lists entities only, so a
-    tile-aimed override gives a `MustExecuteAttack` actor no legal attack.
-  - **`FallbackToAttack`:** where the ability can't be used (its validators, cooldown, research), the plain attack is
-    made instead; neither of the plan's abilities uses it, a test-content scenario covers it.
-  - No button: the panel describes it as a passive's; the attack overlay is the attack's.
-  - Today only Heat Up and Aim list attack types, so nothing else changes.
+- **An attack override** (core, data, client, generic; decision 8, the user's idea): an ability type of its own
+  (proposed `AttackOverride`; `SpecialAttack` the other candidate; not `AttackModification`, a modification type's name
+  already), in place of `Target.OverridesAttacks`:
+  - **Data:** a list of the attacks it replaces, each an attack type and the effects run instead of that attack;
+    `FallbackToAttack`, research, cooldown and cost as abilities have; no turn phase (attacks are the action phase's),
+    no target area, no button to use (the panel describes it, as a passive's).
+  - **Using it** is attacking: the player attacks as with any unit (the attack overlay, the cursor; the client already
+    takes melee where both attacks reach a tile), and the attack of a replaced type runs that type's effects on the
+    target instead, an entity or, when the effects aim at a tile, a tile; its reach is that attack's, with all its
+    modifications (the high ground, a tower, Leadership); it spends that attack's action, as the attack would.
+    `LegalAttacks` (so `MustExecuteAttack`) lists its targets; an attack aimed at a tile is a command of its own.
+  - **Checked** as an ability (research, cooldown, cost, its effects' validators, one of them finding the target:
+    `EffectsFindTargets`), executed as a targeted ability is (as its action ends); not an attack for what reacts to
+    attacks (on-hit passives, being-attacked triggers), as every ability (to confirm); with `FallbackToAttack`, the
+    plain attack where it can't be used.
+  - **Data conversion:** Heat Up and Aim become attack overrides of the ranged attack (their effects, no area);
+    `Target.OverridesAttacks` and `FallbackToAttack` leave the data (no content uses them then).
+  - **Saves:** a new focus type (the target and the attack type it replaced); if that counts as a change of the
+    execution event's shape, `Save.CurrentGameVersion` bumps, with its tag.
+  - **Bots:** a new ability type: the bots' attacks go through it (`LegalAttacks`), the tile-aimed attack is a command
+    with its case, weight and contract.
+  - **Diagram:** the abilities diagram gets the type (rule 7).
 - **A condition on an attack's distance** (core, data, generic; decision 9): a condition of its own (proposed
   `AttackDistanceCondition`: an attack type and whose attack, e.g. `Location.Origin`) passes while its targets are
-  within that attack's distance (`Exists`) or out of it (`DoesNotExist`), measured as that attack's reach is
-  (`Actor.GetAttackTargetTiles`: its maximum and minimum distance with their modifications).
+  within that attack's distance (`Exists`) or out of it (`DoesNotExist`), measured as that attack's reach is.
 - **Behaviours kept apart by their owner** (core, generic: `OwnerAllowed`, `HasSameInstanceForAllOwners`,
   `ApplyBehaviour.BehaviourOwner`): one instance per owner on an entity, each with its own stacking and duration; a
   condition naming an owner finds that owner's instance; `RemoveBehaviour.BehaviourOwner` implemented (its content check
   lifted).
-- **Aim** (data; decision 9, to confirm): the aim buff's triggers are `GameEventApplied` with the attack distance
-  condition (out of the origin's ranged attack distance) and the Ballista's destruction. Why after every event rather
-  than after the target's own move: the two come apart in more ways than that move. The target is pushed (Unleash the
-  Rage), teleported, or carried by what drags it; and the Ballista's own distance shrinks: its tower destroyed (it falls
-  and loses the tower's +1), a Leadership bonus ending, the Ballista pushed. Looked at only after the target's own
-  moves, an aim would survive all of these: back in reach the Ballista would hit without aiming again, and meanwhile the
-  target's box and the dotted line would show an aim on a target out of reach. `GameEventApplied` (Leadership's,
-  already there) is looked at once every applied event is over and catches every one of them, at the cost of one
-  distance check per aim after each event (a game has a few aims).
+- **Aim** (data, decision 9): the aim buff's triggers are `GameEventApplied` with the attack distance condition (out
+  of the origin's ranged Attack Distance) and the Ballista's destruction: looked at once every applied event is over,
+  because the two come apart in more ways than the target's own move (pushed, teleported, carried; the Ballista's
+  distance shrinking: its tower destroyed, a Leadership bonus ending, the Ballista pushed), at the cost of one distance
+  check per aim after each event.
 - **How it goes:** a functional Ballista's ranged attack is Aim: on a new target its action only aims (a dotted line
   from the Ballista to the target, seen by both players while they see either end), each later action on that target
   hits it (9, +6 against giants; on a Watchtower 1 more, and from a tile farther), until the target is out of its Attack
   Distance or the Ballista dies; two Ballistas aim at one unit each on its own.
 - **Visuals:** the dotted line, a behaviour's visual drawing a line from the behaviour's owner to its entity (decision
   12); icons.
-- **Bots:** an attack that is an ability goes through the attack command; a tile-aimed one (step 7) is a command with
-  its own case, weight and contract.
 
-### 7. The Cannon: Heat Up (core, data, visual data)
+### 7. The Cannon: Heat Up (core, client, data, visual data)
 
 - **An entity giving its chain's player vision** (core, generic: `ProvidesVisionToOriginPlayer`): while it has the
   flag, an entity's vision counts for its chain origin's player too; a doodad gets its stats from its source when
   `StatsCopiedFromSource` (then its buff sets its vision to 1).
 - **Data** (decisions 2, 10): the Cannon's wait becomes a buff disabling its abilities, attacks and moves until the end
   of its next action; the zone's search takes structures too; its conditional effects remove the Cannon's wait (the
-  slip); its target area leaves the data (design 6).
-- **How it goes:** a functional Cannon's ranged attack is Heat Up: aimed at a tile in its Attack Distance (10, more
-  with a bonus), the tile and its neighbours are seen by the Cannon's player until the blast, and enemies see the zone
-  where they see its tile; the Cannon's next action is spent heating up (nothing else possible), and at its end
-  everything on the tile (units and structures of any player, on both levels) takes the Cannon's ranged damage (20, +20
-  against structures) less its armour; the Cannon silenced or destroyed meanwhile, no blast, and the zone goes.
+  slip).
+- **How it goes:** a functional Cannon's ranged attack is Heat Up, aimed at a tile (the attack override's tile-aimed
+  attack): a tile in its Attack Distance (10, more with a bonus); the tile and its neighbours are seen by the Cannon's
+  player until the blast, and enemies see the zone where they see its tile; the Cannon's next action is spent heating
+  up (nothing else possible), and at its end everything on the tile (units and structures of any player, on both
+  levels) takes the Cannon's ranged damage (20, +20 against structures) less its armour; the Cannon silenced or
+  destroyed meanwhile, no blast, and the zone goes.
 - **Visuals:** the zone's look (decision 12), icons.
-- **Bots:** the tile-aimed attack's command (design 6).
 
 ### 8. The Radar (core, data, visual data)
 
@@ -311,22 +321,26 @@ Decided (decision 3):
   one looking (drawn above the fog there).
 - **Data** (decisions 2, 11): Radio Location's periodic search a `Search` (the enemy units within 15, both levels) at
   each planning phase's start (`AppliedOnPlanningPhaseStart`, as Health Kit's), putting a red dot on each, the earlier
-  dots gone; its description says the dots are refreshed each planning phase.
+  dots gone; the dots last until the next refresh (through the action phase); its description says they are updated at
+  the start of each planning phase (proposed: "Enemy units in 15 Distance are shown as red dots in the fog of war,
+  updated at the start of each planning phase.").
 - **How it goes:** Resonating Sweep: a tile within 15 and its neighbours seen by the Radar's player until the next
   planning phase (the sweep's doodad gives vision, design 7). Radio Location (with its research): at each planning
-  phase's start a red dot on every enemy unit within 15, seen by the Radar's player and allies only where that unit is
-  in the fog, for that planning phase.
+  phase's start a red dot on every enemy unit within 15, seen by the Radar's player and allies only where it is in the
+  fog, where that unit stood then, through both phases until the next update.
 - **Visuals:** the sweep's and the dots' looks, icons.
 
 ### What still works when only the data changes (rule 6)
 
 - an entity condition for any blueprint, amount and target (tiles of either level, entities);
+- an area that is any attack's reach, for any ability's owner, with the attack's modifications;
 - a counter of any maximum, trigger, multiples, self-removal and duration, modified by any effect, running any effects;
 - a duration modification of any behaviour by any amount, its duration counted in phases or in actions;
-- an attack of any listed type overridden by any targeted ability (at entities or tiles), with or without a fallback,
-  its reach the overridden attack's with all its modifications; an attack distance condition for any attack type and
+- any entity leaving the game through a destroy that ignores death;
+- an attack override for any attack types, each its own effects (at entities or tiles), with or without a fallback,
+  its reach the replaced attack's with all its modifications; an attack distance condition for any attack type and
   attacker;
-- behaviours kept apart by owner, for any behaviour and owner; any entity leaving the game through a destroy saying so;
+- behaviours kept apart by owner, for any behaviour and owner;
 - vision given to its chain's player by any entity with the flag, of any size and vision; the visibility flags for any
   entity;
 - the lock for any closing path, owner and structure size (the Outpost's too).
@@ -336,22 +350,27 @@ content needs them (registered as known gaps in gameplay-systems.md).
 
 ### Considered and not chosen
 
+- **A targeted ability overriding attacks** (the data's `Target.OverridesAttacks`): it works for the Ballista and the
+  Cannon (a ranged attack aimed at a target runs the ability, its reach the attack's), but its one list of effects
+  serves every listed attack type (an override of melee and ranged would do the same either way), and its own target
+  area would be a second reach to refuse; the attack override (design 6) gives each type its effects and has no area.
 - **A movement block for the Gate's Entrance:** enemies blocked from the passage on both levels; the lock already does
   the Gate's job, and the block would need team-only filters in the pathfinding (it builds graphs per team) for a second
   rule over the same tiles.
-- **The lock judged on the path alone:** the user's rule takes the structure's whole footprint; the core knows the units
-  on every tile of it, so the path alone would save nothing.
+- **The lock judged on the path alone, or a data field choosing its area:** the user's rule takes the owner's whole
+  footprint for any closing path, so the data's summary says it; the core knows the units on every tile of it.
 - **The aim lost only after the target's own move** (the data's `EntityFinishedMoving`): pushes, teleports, carrying
-  and a shrinking Ballista distance would keep it (design 6).
+  and a shrinking Ballista distance would keep it.
 - **The aim's distance as the data's 9 tiles:** a Ballista on a Watchtower reaches 10, and the description says "Attack
   Distance".
-- **An overriding ability aimed within its own area, or within both:** the descriptions say "in Distance", and a
-  tower's or Leadership's bonus wouldn't count.
+- **The Engineer's areas as circles of radius 1:** positions without levels, so it would build onto a tower's top from
+  the ground below (the user: it walks up first).
 - **The Cannon acting in its heating action** (the data as written): "instead of the next Cannon's action" says it
   doesn't.
 - **Operators kept as units inside their machine:** the data has no way out, and a machine's death would have to place
   them.
-- **A plan per machine:** they share the Engineer's operating and the override; one plan reviews them together.
+- **A starting layout placing entities next to each other** (a Watchtower with stairs, for the bots' Ballistas): a
+  feature of its own, not needed while scenarios and the smoke save cover the Ballista.
 
 ## Decisions (agreed with the user, 2026-12-26)
 
@@ -361,31 +380,39 @@ content needs them (registered as known gaps in gameplay-systems.md).
    the Slave's); Heat Up's interruption removing the Cannon's wait (not a machine buff on the zone); Radio Location's
    periodic search a `Search` (its TODO).
 3. **The Gate's lock:** opened while only enemies stand on the Gate, staying open for everyone until only its side
-   stands on it; a mix changes nothing; the structure's whole footprint counts (design 2). The Entrance's movement block
-   dropped.
+   stands on it; a mix changes nothing; the owner's whole footprint counts, as the data's `ClosingEnabled` summary will
+   say (design 2). The Entrance's movement block dropped.
 4. **Vantage Point** for every unit on top: a melee unit, without a ranged attack, gets the vision only.
 5. **Dragging walls:** not in this plan (shift-clicking is good enough for now).
-6. **An operating Engineer** leaves the game without dying. Proposed data (to confirm): `Destroy.LeavesTheGame`
-   (design 4).
+6. **An operating Engineer** leaves the game without dying: `Destroy.IgnoreOnDeath` (the user's name).
 7. **Repair** as a stat change, as the Slave's: a crippled machine is repaired, nothing in the event log.
-8. **An overriding ability** aimed within the overridden attack's reach. Proposed (to confirm): each use stands in for
-   the attack the command names, its reach that attack's; `TargetArea` refused for an overriding ability (design 6).
-9. **The aim** kept while the target is in the Ballista's Attack Distance (its ranged attack's, with its modifications).
-   Proposed (to confirm): looked at after every event (`GameEventApplied`), with the reasons in design 6.
+8. **Attacks replaced by an ability:** an ability type of its own, each replaced attack type with its effects, no
+   target area, its reach the replaced attack's (the user's idea, design 6). To confirm: its name (`AttackOverride`
+   proposed), and that a use isn't an attack for what reacts to attacks (as any ability).
+9. **The aim** kept while the target is in the Ballista's Attack Distance (its ranged attack's, with its
+   modifications), looked at after every event.
 10. **Heat Up:** the Cannon's next action spent heating up; the blast hitting structures too; the zone seen by enemies
     only where they see its tile.
-11. **The Radar's dots:** refreshed each planning phase, its description saying so; shown for that planning phase, as
-    the data has them.
+11. **The Radar's dots:** shown in both phases, updated only at each planning phase's start, its description saying
+    so.
 12. **Visuals:** icons from the concept art's icon sheets and `assets/icons/`, shown before committing; the dotted line
     (seen by both players while they see the Ballista or its target), the danger zone, the sweep and the red dots drawn
     as each step proposes; the Gate's look by its lock, if possible.
-13. **Starting entities for testing:** three Engineers and a Watchtower (step 3), a Vessel (step 4). A Watchtower alone
-    serves the Ballista (design 3). Proposed: a Gate too (step 2), a path up of its own, so the bots climb from the
-    first turn; stairs next to walls and towers come from scenarios and smoke saves (starting entities are placed
-    apart, and a layout of adjacent ones would be a feature of its own).
+13. **The Engineer's reach and starting entities:** it builds on the tiles its melee attack reaches (the user), so it
+    walks up next to a tower to put a Ballista on it; to confirm: Operate and Repair alike (an Engineer on the ground
+    then can't operate or repair the Ballista on its tower). Three Engineers, a Watchtower (step 3), a Gate (step 2)
+    and a Vessel (step 4) join the UEE's starting entities; a starting layout is not proposed (design 3, "Bots").
 14. **Order:** after both clean-ups.
 15. **Names and messages:** proposed in each step's PR (refusals, boxes, the Gate's and Radio Location's
     descriptions), the user's to change.
+16. **A larger entity's level** (to confirm): today an entity is on high ground or not by its primary tile alone
+    (architecture.md's open question), whatever its size: the high ground's buff and the towers', vision over high
+    ground, falling with damage when the provider goes, its sprite's height, "low ground only" checks and searches
+    centred on it all follow that one tile, so a unit with one of four (or nine) tiles on a path's step can count as
+    on high ground, and one mostly up as on the low ground, by its facing. Proposed: settled in this plan for every size
+    above 1 (the 2×2 Cannon and Vessel meet it on stairs and gates), as a step after the walls: an entity is on high
+    ground when at least half its tiles are, its primary tile breaking a tie; where it stands in the pathfinding
+    (its point's level) stays as it is. Otherwise left open.
 
 ## Steps (one PR each)
 
@@ -398,29 +425,35 @@ content needs them (registered as known gaps in gameplay-systems.md).
      closing), the lookout (1×1 high ground whose collision search gives its own buff: vision, ranged distance and
      damage), the keep (2×2, its own buff: ranged armour, vision, distance).
    - Icons; smoke save `fortifications.save`; looked at in the game.
-2. **The Gate's lock** (pathfinding, core, data, visual data, smoke save). Design 2; decisions 3, 12, 13.
-   - Pathfinding tests (`GateTests`): locked to enemies from the low ground; open for every team; a larger mover.
+2. **A larger entity's level** (pathfinding where its point is concerned, core; only if decision 16 agrees). Tests and
+   scenarios (F): a 2×2 and a 3×3 partly on a path's step, by their share of tiles up (the buff, vision, a fall, the
+   sprite's height); docs: architecture.md's open question settled.
+3. **The Gate's lock** (data, pathfinding, core, visual data, smoke save). Design 2; decisions 3, 12, 13.
+   - Pathfinding tests (`GateTests`): locked to enemies from the low ground; opened for every team; locked again; its
+     side always; a larger mover.
    - Core tests: the lock's state from who stands on the footprint (enemies alone, its side alone, a mix, nobody, what
-     stands for a unit), the same after a continued save.
+     stands for a unit), the same in a dry run (nothing changes) and after a continued save.
    - Scenarios (F): own and allied units pass through and go up while enemies can't; an enemy coming down from the walls
      onto the Gate opens it, its allies passing after it has left; an own unit alone on it locks it again; a mix changes
      nothing; the Outpost alike; a continued save.
    - Gameplay test blueprint: the gatehouse's lock (the existing closing high ground).
-   - Docs: architecture.md's "Movement and occupation" (the lock), the Ascendable summaries.
-   - Icons and the Gate's look by its lock; a Gate among the UEE's starting entities (if agreed); smoke save
-     `gate.save`; looked at in the game.
-3. **The Engineer; Assemble Machine** (core, data, visual data, smoke save). Design 3; decisions 12, 13.
-   - Core tests: `EntityCondition` (a tile's occupants, a high ground's provider, amounts, `DoesNotExist`, entities).
+   - Docs: the `ClosingEnabled` and `Ascendable` summaries, architecture.md's "Movement and occupation" (the lock).
+   - Icons and the Gate's look by its lock; a Gate among the UEE's starting entities; smoke save `gate.save`; looked at
+     in the game.
+4. **The Engineer; Assemble Machine** (core, data, visual data, smoke save). Design 3; decisions 12, 13.
+   - Core tests: `EntityCondition` (a tile's occupants, a high ground's provider, amounts, `DoesNotExist`, entities);
+     the attack reach area (melee by level and path, ranged by distance, modifications).
    - Scenarios (E): a Cannon built over turns by an Engineer helped by two more (a fourth refused), each sitting out the
-     action phases; a Radar by one; a Ballista only onto a Watchtower or a Bastion next to it (refused on the ground),
-     by an Engineer on the ground, standing there with the tower's bonus, falling with it; a continued save.
-   - Gameplay test blueprint: the mechanic (assembles machines on adjacent tiles, helped up to each machine's limit),
-     the turret (built only onto a tower).
+     action phases; a Radar by one; a Ballista only onto a Watchtower or a Bastion, by an Engineer standing up next to
+     it (refused from the ground below, refused on the ground), standing there with the tower's bonus, falling with it;
+     a continued save.
+   - Gameplay test blueprint: the mechanic (assembles machines on what its melee reaches, helped up to each machine's
+     limit), the turret (built only onto a tower).
    - Bots: the report read with the Engineers in play (what it exposes is a real bug).
    - Icons; smoke save `assemble-machine.save`; looked at in the game (the Ballista on the Watchtower, its placement).
-4. **Machines and Operate** (core, data, smoke save). Design 4; decisions 1, 2, 6, 13.
+5. **Machines and Operate** (core, data, smoke save). Design 4; decisions 1, 2, 6, 13.
    - Core tests: `Counter` (trigger, multiples, maximum, self-removal, duration), `ModifyCounter` (add, subtract, set,
-     limits), a destroy leaving the game (no on-death behaviours, no kill, its log entry), the content checks.
+     limits), a destroy ignoring death (no on-death behaviours, no kill, its log entry), the content checks.
    - Scenarios (I, L): a built machine sits out the action phases until its operators came, then acts from the next one,
      each operator gone from the game and logged as leaving; a fully operated machine and one being assembled refused,
      the Engineer keeping its action; the Vessel operated by three; the box's count on every peer; a continued save.
@@ -429,7 +462,7 @@ content needs them (registered as known gaps in gameplay-systems.md).
      shows Operate never accepted; `BotChecks`: a counter's count within 0 and its maximum.
    - Docs: gameplay-systems.md's tables (`Counter`, `ModifyCounter`) and known gaps.
    - Icons; smoke save `operate.save`; looked at in the game (the count, the machine waking).
-5. **Repair** (core, data, smoke save). Design 5; decisions 2, 7.
+6. **Repair** (core, data, smoke save). Design 5; decisions 2, 7, 13.
    - Core tests: `DurationModification` (a wait shortened, ending at once at nothing left, counted in actions, lasting
      until death unchanged).
    - Scenarios (H, I): a structure and a machine gain 2 at the next planning phase's start, 4 with two Engineers, not
@@ -438,40 +471,40 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Gameplay test blueprint: the mechanic repairs (and shortens a waiting transformation).
    - Docs: the known gap of duration modifications gone.
    - Icons; smoke save `repair.save`.
-6. **The Ballista: an attack overridden by an ability; Aim** (core, client, data, visual data, smoke save). Design 6;
-   decisions 8, 9, 12.
-   - Core tests: the override's reach (each listed type, modifications, the fallback), the attack distance condition,
-     behaviours kept apart by owner (instances, conditions, removal).
-   - Scenarios (H, G): with test content, a unit whose ranged attack is an ability (at an entity within the attack's
-     reach with a bonus, its cooldown, a fallback, `MustExecuteAttack`); the Ballista's first action on a target aims,
-     the next ones hit, another target aims again; the aim lost by a move, a push or a teleport out of reach, by the
-     tower's destruction and by the Ballista's death; two Ballistas on one unit; from a Watchtower 10 tiles; a continued
-     save.
-   - Gameplay test blueprint: the turret's aim.
-   - Bots: the attack command through the ability, its contract; `BotChecks`: no two instances of one owner on an
+7. **The Ballista: an attack override; Aim** (core, client, data, visual data, smoke save). Design 6; decisions 8, 9,
+   12.
+   - Core tests: the attack override (each replaced type, its reach and modifications, the action spent, the fallback,
+     `LegalAttacks`), the attack distance condition, behaviours kept apart by owner (instances, conditions, removal).
+   - Scenarios (H, G): with test content, a unit whose melee and ranged attacks run different effects, within each
+     attack's reach with a bonus, its cooldown, a fallback, `MustExecuteAttack`; the Ballista's first action on a target
+     aims, the next ones hit, another target aims again; the aim lost by a move, a push or a teleport out of reach, by
+     the tower's destruction and by the Ballista's death; two Ballistas on one unit; from a Watchtower 10 tiles; a
+     continued save.
+   - Gameplay test blueprint: the turret's aim (an attack override).
+   - Bots: the new ability type through the attacks, its contract; `BotChecks`: no two instances of one owner on an
      entity.
-   - Docs: gameplay-systems.md (the override in Abilities, owners in Behaviours, the condition in Logic, known gaps),
+   - Docs: gameplay-systems.md (the type in Abilities, owners in Behaviours, the condition in Logic, known gaps),
      data-pipeline.md (the line), the abilities diagram.
-   - Icons; smoke save `aim.save`; looked at in the game (the overlay of an attack that is an ability, the dotted line).
-7. **The Cannon: Heat Up** (core, client, data, visual data, smoke save). Design 7; decisions 2, 10, 12.
+   - Icons; smoke save `aim.save`; looked at in the game (the attack override's overlay and cursor, the dotted line).
+8. **The Cannon: Heat Up** (core, client, data, visual data, smoke save). Design 7; decisions 2, 10, 12.
    - Core tests: vision given to the chain's player (a doodad, a unit; ended with the flag), stats copied from the
-     source; the tile-aimed attack command.
+     source; the tile-aimed attack.
    - Scenarios (H, F): the Cannon heats a tile 10 away, its player sees around it, its next action spent, then the
      units and structures on the tile (both levels) hurt; silenced or destroyed meanwhile, nothing; a led Cannon a tile
      farther; a continued save.
    - Gameplay test blueprint: the bombard (its ranged attack marks a tile and blasts it at the end of its next action).
    - Bots: the tile-aimed attack's case, weight and contract.
    - Icons and the zone's look; smoke save `heat-up.save`; looked at in the game.
-8. **The Radar** (core, data, visual data, smoke save). Design 8; decisions 2, 11, 12.
+9. **The Radar** (core, data, visual data, smoke save). Design 8; decisions 2, 11, 12.
    - Core tests: the visibility flags (allies only, fog only), on every peer.
    - Scenarios (F, D): the sweep's tiles seen until the next planning phase; dots on the enemy units within 15 in the
-     fog only, for the Radar's player and allies, refreshed at each planning phase's start; with research played, none
-     before the research; a continued save.
+     fog only, for the Radar's player and allies, through both phases, updated at each planning phase's start; with
+     research played, none before the research; a continued save.
    - Gameplay test blueprint: the sounder (sweeps a tile, dots the enemies in the fog).
    - Icons and looks; smoke save `radar.save`; looked at in the game (the dots above the fog).
-9. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
-   against rule 6. Above all: no code naming this plan's content; entity conditions, counters, duration modifications,
-   the override, the attack distance condition, owner-kept behaviours and the lock for any data (the lists above); two
-   numbers the descriptions tie with nothing checking them (a machine's helper limit and its operators).
-10. **The clean-up** (always last, `/implementation-plan`): what lasts moves into the permanent docs (with the findings
+10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
+    against rule 6. Above all: no code naming this plan's content; the areas, conditions, counters, duration
+    modifications, the attack override, owner-kept behaviours and the lock for any data (the lists above); two numbers
+    the descriptions tie with nothing checking them (a machine's helper limit and its operators).
+11. **The clean-up** (always last, `/implementation-plan`): what lasts moves into the permanent docs (with the findings
     for the Vessel's abilities as known gaps), the plan is deleted, the context files are trimmed.
