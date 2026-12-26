@@ -2293,4 +2293,94 @@ public class AbilityScenarios
     }
 
     #endregion
+
+    #region A reload (the grenadier's rearm, like the Mortar's Reload)
+
+    private static ScenarioBuilder RearmScenario(IList<EntityId> a, IList<EntityId> b)
+        => Scenario(a, b).WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false,
+            ResearchEnabled: true));
+
+    private static int ShellsOf(Peer peer, Unit grenadier) => ((Unit)peer.Game.Entities.GetById(grenadier.InstanceId)!)
+        .Behaviours.OfType<LowAgeCore.Ammunition>().Single().Amount;
+
+    /// <summary>The grenadier's ranged attack on the target, as its own peer sees them; then its action ends.</summary>
+    private static void Shoot(Session session, Unit grenadier, Unit target)
+    {
+        var peer = session.Peer(grenadier.Player);
+        Play.UntilInAction(session, grenadier);
+        peer.LocalPlayer.RequestAttack((Actor)peer.Game.Entities.GetById(grenadier.InstanceId)!,
+            peer.Game.Entities.GetById(target.InstanceId)!, AttackType.Ranged).IsValid.Should().BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, grenadier);
+    }
+
+    [Fact]
+    public void H34_ARearm_ShouldBringTheShellsBackWhenItsActionEnds_NotBefore_NothingElseAfterIt()
+    {
+        var session = RearmScenario([Fighter], [Grenadier]).WithMap("..0..\n.....\n..1..").Start();
+        var peerB = session.Peer(B);
+        var grenadier = Play.EntityOf<Unit>(peerB, B, Grenadier);
+        var fighter = Play.EntityOf<Unit>(peerB, A, Fighter);
+        Shoot(session, grenadier, fighter);
+        Shoot(session, grenadier, fighter);
+
+        Play.UntilInAction(session, grenadier);
+        peerB.LocalPlayer.UseInstant((Instant)grenadier.GetAbility(Rearm)!).IsValid.Should().BeTrue();
+        session.Run();
+        foreach (var peer in session.Peers)
+            ShellsOf(peer, grenadier).Should().Be(0, "the shells come back when the action ends, not before");
+        grenadier.ActionEconomy.RangedAttackActions.Should().Be(0);
+        grenadier.ActionEconomy.MeleeAttackActions.Should().Be(0, "the rearm took its action, as its player sees it");
+        grenadier.ActionEconomy.CanMove.Should().BeFalse();
+
+        Play.EndTurnOf(session, grenadier);
+        foreach (var peer in session.Peers)
+            ShellsOf(peer, grenadier).Should().Be(2, "back to full when its action ended");
+    }
+
+    [Fact]
+    public void H34_ARearmAtFull_ShouldChangeNothing()
+    {
+        var session = RearmScenario([Fighter], [Grenadier]).WithMap("..0..\n.....\n..1..").Start();
+        var peerB = session.Peer(B);
+        var grenadier = Play.EntityOf<Unit>(peerB, B, Grenadier);
+        Play.UntilInAction(session, grenadier);
+        peerB.LocalPlayer.UseInstant((Instant)grenadier.GetAbility(Rearm)!).IsValid.Should().BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, grenadier);
+
+        foreach (var peer in session.Peers)
+            ShellsOf(peer, grenadier).Should().Be(2, "it can't hold more than its two");
+    }
+
+    [Fact]
+    public void H34_AShellAimedAtAStructure_ShouldHurtIt_AndTheUnitsNextToIt()
+    {
+        var session = RearmScenario([Market, Fighter], [Grenadier]).WithMap("""
+            .......
+            ..00...
+            .......
+            ...1...
+            """).Start();
+        var peerB = session.Peer(B);
+        var grenadier = Play.EntityOf<Unit>(peerB, B, Grenadier);
+        var market = Play.EntityOf<Actor>(peerB, A, Market);
+        var fighter = Play.EntityOf<Unit>(peerB, A, Fighter);
+        var marketHealth = market.Stats.Health!.CurrentAmount;
+        var fighterHealth = fighter.Stats.Health!.CurrentAmount;
+
+        Play.UntilInAction(session, grenadier);
+        peerB.LocalPlayer.RequestAttack(grenadier, market, AttackType.Ranged).IsValid.Should().BeTrue();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            ((Actor)peer.Game.Entities.GetById(market.InstanceId)!).Stats.Health!.CurrentAmount.Should()
+                .BeLessThan(marketHealth, "the attack hits the structure");
+            ((Unit)peer.Game.Entities.GetById(fighter.InstanceId)!).Stats.Health!.CurrentAmount.Should()
+                .Be(fighterHealth - 3, "the splash hits the unit next to it");
+        }
+    }
+
+    #endregion
 }

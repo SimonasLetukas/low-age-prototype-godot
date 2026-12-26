@@ -66,6 +66,7 @@ public partial class Behaviours : Node2D
         {
             Data.Buildable => BuildableNode.InstantiateAsChild((Buildable<Core.Ability>)behaviour, this, Parent),
             Data.Income => IncomeNode.InstantiateAsChild((Core.Income)behaviour, this, Parent),
+            Data.Ammunition => AmmunitionNode.InstantiateAsChild((Core.Ammunition)behaviour, this, Parent),
             Data.Tether => TetherNode.InstantiateAsChild((Core.Tether)behaviour, this, Parent),
             _ => BehaviourNode.InstantiateAsChild(behaviour, this, Parent)
         };
@@ -74,7 +75,15 @@ public partial class Behaviours : Node2D
         ShowLatest();
     }
 
-    private void OnBehaviourStarted(Core.Behaviour behaviour) => _nodes[behaviour].OnStarted();
+    /// <summary>
+    /// The behaviour started: its view does its work, unless it already ended as it started (an instant buff applied by
+    /// an effect).
+    /// </summary>
+    private void OnBehaviourStarted(Core.Behaviour behaviour)
+    {
+        if (_nodes.TryGetValue(behaviour, out var node))
+            node.OnStarted();
+    }
 
     private void OnBehaviourEnded(Core.Behaviour behaviour)
     {

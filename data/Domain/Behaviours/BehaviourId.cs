@@ -257,7 +257,6 @@ namespace LowAgeData
         public static class Mortar
         {
             public static BehaviourId DeadlyAmmunitionAmmunition => new BehaviourId($"{nameof(Mortar)}{nameof(DeadlyAmmunitionAmmunition)}".ToKebabCase(), true);
-            public static BehaviourId ReloadWait => new BehaviourId($"{nameof(Mortar)}{nameof(ReloadWait)}".ToKebabCase(), true);
             public static BehaviourId ReloadBuff => new BehaviourId($"{nameof(Mortar)}{nameof(ReloadBuff)}".ToKebabCase(), true);
             public static BehaviourId PiercingBlastBuff => new BehaviourId($"{nameof(Mortar)}{nameof(PiercingBlastBuff)}".ToKebabCase(), true);
         }

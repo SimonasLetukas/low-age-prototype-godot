@@ -15,7 +15,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
-| [docs/claude/marksman-and-mortar-plan.md](docs/claude/marksman-and-mortar-plan.md) | Implementation plan (agreed; step 1 in its PR; builds on the open PRs): the UEE's Marksman and Mortar abilities: Critical Mark (being attacked as a trigger), Deadly Ammunition and Reload (ammunition, a shell as one area hit), the Mortar's look by its shells (a behaviour's look by its count), Piercing Blast (an attack ignoring armour) |
+| [docs/claude/marksman-and-mortar-plan.md](docs/claude/marksman-and-mortar-plan.md) | Implementation plan (agreed; step 1 merged, step 2 in its PR): the UEE's Marksman and Mortar abilities: Critical Mark (being attacked as a trigger), Deadly Ammunition and Reload (ammunition, a shell as one area hit), the Mortar's look by its shells (a behaviour's look by its count), Piercing Blast (an attack ignoring armour) |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,

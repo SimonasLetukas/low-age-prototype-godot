@@ -1731,15 +1731,7 @@ namespace LowAgeData.Collections
                     {
                         EffectId.Mortar.DeadlyAmmunitionSearch
                     },
-                    ammunitionRecoveredOnReload: 2,
-                    applyOriginalAttackToTarget: false),
-
-                new Wait(
-                    id: BehaviourId.Mortar.ReloadWait,
-                    displayName: nameof(BehaviourId.Mortar.ReloadWait).CamelCaseToWords(),
-                    description: "Mortar will reload its ammunition at the end of this action.",
-                    endsAt: EndsAt.EndOf.This.Action,
-                    nextBehaviour: BehaviourId.Mortar.ReloadBuff),
+                    ammunitionRecoveredOnReload: 2),
 
                 new Buff(
                     id: BehaviourId.Mortar.ReloadBuff,
