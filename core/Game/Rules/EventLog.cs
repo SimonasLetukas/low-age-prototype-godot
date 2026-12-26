@@ -6,7 +6,8 @@ namespace LowAgeCore;
 /// <summary>
 /// <para>
 /// The game's happenings as the perspective's player saw them, oldest first: phases starting, moves, attacks (with the
-/// damage they did), damage and heals from anything else, entities placed, completed and destroyed, abilities used
+/// damage they did), damage and heals from anything else, entities placed, completed and destroyed (doodads left out,
+/// and an entity cancelled while the player was still placing it or waiting as a candidate), abilities used
 /// (passives, a build's and a research's steps only through what they bring about), behaviours applied and ended,
 /// the player's research gained and resources running out, players defeated. A happening is logged when the player sees an entity
 /// it is about (or a tile a move passes), the player's own research and resources always, nothing of turn 0 (the
@@ -247,7 +248,7 @@ public sealed class EventLog
 
     private void OnEntityPlaced(Entity entity)
     {
-        if (Sees(entity) is false)
+        if (entity is Doodad || Sees(entity) is false)
             return;
 
         if (_applying > 0)
@@ -263,7 +264,8 @@ public sealed class EventLog
 
     private void OnEntityCompleted(Entity entity)
     {
-        if (entity.Lifecycle.IsCompleted is false || _placedNow.Contains(entity) || Sees(entity) is false)
+        if (entity is Doodad || entity.Lifecycle.IsCompleted is false || _placedNow.Contains(entity)
+            || Sees(entity) is false)
             return;
 
         var builtOverTime = _placedAt.TryGetValue(entity, out var placed) is false
@@ -275,7 +277,7 @@ public sealed class EventLog
 
     private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
     {
-        if (entity.Lifecycle.IsCandidate || Sees(entity) is false)
+        if (entity is Doodad || HasEnteredTheGame(entity) is false || Sees(entity) is false)
             return;
 
         var by = source is null || source.Equals(entity) ? string.Empty : $" by {NameOf(source)}";
@@ -283,6 +285,10 @@ public sealed class EventLog
             $"{Owned(entity)} was destroyed{by} at {entity.PrimaryPosition}.",
             source?.Player, source is null ? [entity] : [entity, source]);
     }
+
+    /// <summary>An entity still being placed or waiting as a candidate is the player's own plan, not yet in the game.</summary>
+    private static bool HasEnteredTheGame(Entity entity)
+        => entity.Lifecycle.State is EntityLifecycleState.Placed or EntityLifecycleState.Completed;
 
     private void OnAbilityExecuting(Ability ability, IAbilityFocus focus)
     {

@@ -20,9 +20,10 @@ public partial class EntityPanel : Control
     private bool _isSwitchingBetweenAbilities;
     private EntityNode? _selectedEntity;
     private Abilities? _selectedAbilities;
-    private int _biggestPreviousAbilityTextSize = 0;
-    // With the panel this tall less its ability text's height, the text ends just above the bottom of the screen
-    private const int YSizeForAbility = 809;
+    private int _biggestPreviousDisplayHeight = 0;
+    // With the panel this tall less the height of its info display's content, the content ends just above the bottom
+    // of the screen
+    private const int YSizeForAbility = 868;
     private const int YSizeForUnit = 738;
     private const int YSizeForStructure = 796;
     private const int YSizeForHiding = 1500;
@@ -137,7 +138,7 @@ public partial class EntityPanel : Control
             return;
         }
         
-        _biggestPreviousAbilityTextSize = 0;
+        _biggestPreviousDisplayHeight = 0;
         
         if (_selectedEntity is DoodadNode selectedDoodad)
         {
@@ -181,10 +182,10 @@ public partial class EntityPanel : Control
         Vector2 newSize;
         if (_isShowingAbility || _selectedEntity is DoodadNode)
         {
-            var abilityTextBoxSizeY = CalculateBiggestPreviousSize(
+            var displayHeight = CalculateBiggestPreviousSize(
                 _display.FitAbilityText(YSizeForAbility - YSizeForLongestAbility));
             
-            var newY = YSizeForAbility - abilityTextBoxSizeY;
+            var newY = YSizeForAbility - displayHeight;
             if (newY > YSizeForUnit) // TODO change check here if structure is selected
                 newY = YSizeForUnit;
 
@@ -213,14 +214,14 @@ public partial class EntityPanel : Control
     {
         if (_isSwitchingBetweenAbilities)
         {
-            if (currentSizeY <= _biggestPreviousAbilityTextSize) 
-                return _biggestPreviousAbilityTextSize;
+            if (currentSizeY <= _biggestPreviousDisplayHeight) 
+                return _biggestPreviousDisplayHeight;
             
-            _biggestPreviousAbilityTextSize = currentSizeY;
-            return _biggestPreviousAbilityTextSize;
+            _biggestPreviousDisplayHeight = currentSizeY;
+            return _biggestPreviousDisplayHeight;
         }
 
-        _biggestPreviousAbilityTextSize = currentSizeY;
+        _biggestPreviousDisplayHeight = currentSizeY;
         return currentSizeY;
     }
     
