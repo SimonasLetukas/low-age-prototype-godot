@@ -9,7 +9,8 @@ namespace LowAgeCore;
 /// damage they did), damage and heals from anything else, entities placed, completed and destroyed (doodads left out,
 /// and an entity cancelled while the player was still placing it or waiting as a candidate), abilities used
 /// (passives, a build's and a research's steps only through what they bring about), behaviours applied and ended,
-/// the player's research gained and resources running out, players defeated. A happening is logged when the player sees an entity
+/// the player's research gained and resources running out, players defeated; an entity replacing another as one
+/// entry. A happening is logged when the player sees an entity
 /// it is about (or a tile a move passes), the player's own research and resources always, nothing of turn 0 (the
 /// game's set-up).
 /// </para>
@@ -54,6 +55,7 @@ public sealed class EventLog
         world.Entities.ActorHealed += OnActorHealed;
         world.Entities.EntityPlaced += OnEntityPlaced;
         world.Entities.EntityDestroyed += OnEntityDestroyed;
+        world.Entities.EntityReplaced += OnEntityReplaced;
         world.Entities.Added += OnEntityAdded;
         world.Entities.Removed += OnEntityRemoved;
         world.Research.ResearchGained += OnResearchGained;
@@ -284,6 +286,22 @@ public sealed class EventLog
         Add(EventLogEntry.Kinds.Destroyed, $"{entity.Blueprint.DisplayName} destroyed{by}",
             $"{Owned(entity)} was destroyed{by} at {entity.PrimaryPosition}.",
             source?.Player, source is null ? [entity] : [entity, source]);
+    }
+
+    /// <summary>
+    /// An entity took another's place (e.g. a unit turning into another): one entry saying the one became the other, in
+    /// place of the replaced one's destruction and the other's appearance.
+    /// </summary>
+    private void OnEntityReplaced(Entity replaced, Entity by)
+    {
+        _pending.RemoveAll(entry =>
+            (entry.Kind is EventLogEntry.Kinds.Destroyed && replaced.Equals(entry.Entities.FirstOrDefault()))
+            || (entry.Kind is EventLogEntry.Kinds.Placed && by.Equals(entry.Entities.FirstOrDefault())));
+        if (Sees(by) is false)
+            return;
+
+        Add(EventLogEntry.Kinds.Placed, $"{replaced.Blueprint.DisplayName} became {by.Blueprint.DisplayName}",
+            $"{Owned(replaced)} became {by.Blueprint.DisplayName} at {by.PrimaryPosition}.", by.Player, [by]);
     }
 
     /// <summary>An entity still being placed or waiting as a candidate is the player's own plan, not yet in the game.</summary>

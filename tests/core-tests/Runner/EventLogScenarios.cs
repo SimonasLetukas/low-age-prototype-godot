@@ -273,4 +273,23 @@ public class EventLogScenarios
 
     private static int Distance(LowAgeCommon.Vector2Int a, LowAgeCommon.Vector2Int b)
         => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+
+    [Fact]
+    public void L9_AUnitTurningIntoAnother_ShouldBeOneEntry_NotADestructionAndAnAppearance()
+    {
+        var session = Logged(Scenario([Fighter], [Rider]).WithMap("0...1"));
+        Play.Turn(session);
+        var peerB = session.Peer(B);
+        peerB.LocalPlayer.UseInstant((LowAgeCore.Instant)Play.Own(peerB, Rider).GetAbility(Alight)!).IsValid.Should()
+            .BeTrue();
+        Play.Turn(session);
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            LogOf(peer).Should().ContainSingle(entry => entry.Brief == "test-rider became Hoplite");
+            LogOf(peer).Should().NotContain(entry => entry.Brief.StartsWith("test-rider destroyed")
+                                                     || entry.Brief == "Hoplite appeared");
+        }
+    }
 }

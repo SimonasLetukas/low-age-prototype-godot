@@ -39,6 +39,12 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
 
     public void UpdateFoundTargets() => FoundTargets = GetTargets(Blueprint.Target, InitialTarget, InitiatorEntity);
 
+    /// <summary>
+    /// What its player is told when it no longer validates as it is about to execute (none by default): e.g. a creation
+    /// whose tile was taken meanwhile, so the player learns why nothing appeared.
+    /// </summary>
+    public virtual string? RefusalToTell(ValidationResult refusal) => null;
+
     public ValidationResult Validate()
     {
         var foundTargets = FoundTargets;

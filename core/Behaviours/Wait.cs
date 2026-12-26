@@ -29,11 +29,16 @@ public class Wait : Behaviour, IClassFromBlueprint<Data.Wait>
 
     /// <summary>
     /// When it ends because its duration ran out, it completed first: it tells so, then its owner gets the next
-    /// behaviour (as applied by the wait's own chain).
+    /// behaviour (as applied by the wait's own chain). Once: what completing sets off can end it again (e.g. its owner
+    /// replaced by its next behaviour).
     /// </summary>
     public override void End(bool triggersOnDeathBehaviours)
     {
-        if (Duration.HasCompleted() && IsBeingDestroyed is false)
+        if (IsBeingDestroyed || IsEnding)
+            return;
+
+        IsEnding = true;
+        if (Duration.HasCompleted())
             Complete();
 
         base.End(triggersOnDeathBehaviours);

@@ -1590,7 +1590,7 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Horrior.ExpertFormationBuff,
                     displayName: nameof(BehaviourId.Horrior.ExpertFormationBuff).CamelCaseToWords(),
                     description:
-                    "Range Armour for this unit is increased by 2 because it is in formation with an adjacent Horrior.",
+                    "Ranged Armour for this unit is increased by 2 because it is in formation with an adjacent Horrior.",
                     modificationFlags: null,
                     initialModifications: new List<Modification>
                     {
@@ -1619,9 +1619,37 @@ namespace LowAgeData.Collections
                     nextBehaviour: BehaviourId.Horrior.MountBuff),
 
                 new Buff(
+                    id: BehaviourId.Horrior.MountingBuff,
+                    displayName: nameof(BehaviourId.Horrior.MountingBuff).CamelCaseToWords(),
+                    description: "This unit is mounting: it can't act and its passive abilities are disabled until it " +
+                                 "transforms into Surfer.",
+                    modificationFlags: new List<EntityModificationFlag>
+                    {
+                        EntityModificationFlag.FullyDisabled
+                    },
+                    endsAt: EndsAt.Death,
+                    canStack: false,
+                    canResetDuration: false,
+                    alignment: Alignment.Neutral,
+                    triggers: new List<Trigger>
+                    {
+                        new Trigger(@event: Event.EntityBehaviourEnded, validators: new List<Validator>
+                        {
+                            new Validator(conditions: new List<Condition>
+                            {
+                                new BehaviourCondition(
+                                    conditionFlag: ConditionFlag.DoesNotExist,
+                                    conditionedBehaviour: BehaviourId.Horrior.MountWait,
+                                    behaviourOwner: Location.Self)
+                            })
+                        })
+                    },
+                    removeOnConditionsMet: true),
+
+                new Buff(
                     id: BehaviourId.Horrior.MountBuff,
                     displayName: nameof(BehaviourId.Horrior.MountBuff).CamelCaseToWords(),
-                    description: "",
+                    description: "This unit transforms into Surfer, which takes its place.",
                     modificationFlags: null,
                     initialModifications: null,
                     initialEffects: new List<EffectId>
@@ -1629,10 +1657,7 @@ namespace LowAgeData.Collections
                         EffectId.Horrior.MountCreateEntity
                     },
                     finalModifications: null,
-                    finalEffects: new List<EffectId>
-                    {
-                        EffectId.Horrior.MountDestroy
-                    },
+                    finalEffects: null,
                     endsAt: EndsAt.Instant),
 
                 new Buff(

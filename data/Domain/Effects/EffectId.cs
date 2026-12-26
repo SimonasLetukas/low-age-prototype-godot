@@ -310,7 +310,6 @@ namespace LowAgeData
             public static EffectId ExpertFormationApplyBehaviour => new EffectId($"{nameof(Horrior)}{nameof(ExpertFormationApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId MountApplyBehaviour => new EffectId($"{nameof(Horrior)}{nameof(MountApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId MountCreateEntity => new EffectId($"{nameof(Horrior)}{nameof(MountCreateEntity)}".ToKebabCase(), true);
-            public static EffectId MountDestroy => new EffectId($"{nameof(Horrior)}{nameof(MountDestroy)}".ToKebabCase(), true);
         }
 
         public static class Marksman

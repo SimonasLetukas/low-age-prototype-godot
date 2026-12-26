@@ -1366,7 +1366,7 @@ public class AbilityScenarios
         """;
 
     [Fact]
-    public void H26_AHatchWhoseTileWasTakenByThen_ShouldCreateNothing_AndStartNoCooldown()
+    public void H26_AHatchWhoseTileWasTakenByThen_ShouldCreateNothing_StartNoCooldown_AndTellItsPlayerWhy()
     {
         var session = Scenario([Spawner], [Builder]).WithMap(SpawnerNextToABuilder).Start();
         var peerA = session.Peer(A);
@@ -1379,8 +1379,11 @@ public class AbilityScenarios
         var preview = peerB.LocalPlayer.BeginPlacement(construct, Marker);
         preview.MoveTo(at).Should().BeTrue("the tile isn't held while the hatch waits");
         peerB.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+        var told = RefusalsTold(session);
         Play.EndPlanningPhase(session);
 
+        told.Should().HaveCount(session.Peers.Count).And.OnlyContain(refusal => refusal.Player.Equals(A)
+            && refusal.Message.Equals("test-grub couldn't be created: There is something in the way already."));
         foreach (var peer in session.Peers)
         {
             GrubsOf(peer).Should().BeEmpty("the marker was placed there first, when the planning phase ended");
@@ -2037,6 +2040,256 @@ public class AbilityScenarios
             "on again only once the cooldown is over");
         Play.Turn(session);
         peerA.LocalPlayer.UseToggle(fury).IsValid.Should().BeTrue("the cooldown is over");
+    }
+
+    #endregion
+
+    #region A unit reemerging as another when it dies (the rider, like the Surfer's Dismount); blowing up (the sapper)
+
+    private static List<Unit> HoplitesOf(LowAgeRunner.Peer peer, Player player) => peer.Game.Entities.All.OfType<Unit>()
+        .Where(unit => unit.Blueprint.Id.Equals(Hoplite) && unit.Player.Equals(player)).ToList();
+
+    /// <summary>On every peer: the refusals its effects told (the player and the message).</summary>
+    private static List<(Player Player, string Message)> RefusalsTold(Session session)
+    {
+        var told = new List<(Player, string)>();
+        foreach (var peer in session.Peers)
+            peer.Game.Effects.RefusalTold += (player, message) => told.Add((player, message));
+        return told;
+    }
+
+    [Fact]
+    public void H32_AUnitThatDies_ShouldReemergeAsAnother_OnItsTile_ForItsPlayer_WithFullHealth()
+    {
+        var session = Scenario([Fighter], [Rider]).WithMap("0..1").Start();
+        var peerA = session.Peer(A);
+        var rider = Play.EntityOf<Unit>(peerA, B, Rider);
+        var at = rider.PrimaryPosition;
+        var told = RefusalsTold(session);
+
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null, rider).IsValid
+            .Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.Should().NotContain(entity => entity.Blueprint.Id.Equals(Rider));
+            var hoplite = HoplitesOf(peer, B).Should().ContainSingle("a hoplite reemerged for the rider's player").Subject;
+            hoplite.PrimaryPosition.Should().Be(at, "on the rider's tile");
+            hoplite.Stats.Health!.CurrentAmount.Should().Be(hoplite.Stats.Health.MaxAmount, "a new unit, fresh");
+        }
+
+        told.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void H32_ADeathBlockingOnDeathBehaviours_ShouldReemergeNothing()
+    {
+        var session = Scenario([Fighter], [Rider]).WithMap("0..1").Start();
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.All.OfType<Unit>().Single(unit => unit.Blueprint.Id.Equals(Rider))
+                .Destroy(null, triggersOnDeathBehaviours: false);
+
+        foreach (var peer in session.Peers)
+            HoplitesOf(peer, B).Should().BeEmpty("its buff lasting until death runs no final effect");
+    }
+
+    /// <summary>Faction A's leech and faction B's rider, side by side.</summary>
+    private const string LeechAndRiderField = """
+        ........
+        ..0..1..
+        ........
+        """;
+
+    [Fact]
+    public void H32_AUnitDyingWhereItsTileIsTaken_ShouldReemergeNothing_AndItsPlayerIsToldWhy()
+    {
+        var session = Scenario([Leech], [Rider]).WithMap(LeechAndRiderField).Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var rider = Play.EntityOf<Unit>(peerA, B, Rider);
+        MovementAndVisionScenarios.SeizeBeside(session, leech, rider);
+        foreach (var peer in session.Peers)
+            ((Unit)peer.Game.Entities.GetById(leech.InstanceId)!).PrimaryPosition.Should()
+                .Be(((Unit)peer.Game.Entities.GetById(rider.InstanceId)!).PrimaryPosition, "the leech is on its tile");
+
+        var told = RefusalsTold(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(rider.InstanceId)!.Destroy(null);
+
+        foreach (var peer in session.Peers)
+            HoplitesOf(peer, B).Should().BeEmpty("the freed leech stands on the rider's tile");
+        told.Should().HaveCount(session.Peers.Count, "every peer tells it alike").And.OnlyContain(refusal =>
+            refusal.Player.Equals(B) && refusal.Message.StartsWith("Hoplite couldn't be created"));
+    }
+
+    [Fact]
+    public void H32_AContinuedGame_ShouldStillReemergeTheUnit()
+    {
+        var session = Scenario([Fighter], [Rider]).WithMap("0..1").Start();
+        Play.Turn(session);
+        var save = LowAgeCore.Save.Of(session.Peer(A).Game, SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+        var continued = Scenario([Fighter], [Rider]).WithMap("0..1").Continuing(save).Start();
+        var peerA = continued.Peer(A);
+
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Unit>(peerA, B, Rider)).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(continued);
+
+        foreach (var peer in continued.Peers)
+            HoplitesOf(peer, B).Should().ContainSingle("its buff came with the continued game");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void H32_ASapper_ShouldBlowUpOnce_WhenItsMeleeAttackDestroysIt_OrWhenItIsKilled(bool byItsOwnAttack)
+    {
+        var session = Scenario([Sapper], [Fighter]).WithMap("01").Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var sapper = Play.EntityOf<Unit>(peerA, A, Sapper);
+        var fighter = Play.EntityOf<Unit>(peerA, B, Fighter);
+
+        if (byItsOwnAttack)
+        {
+            Play.UntilInAction(session, sapper);
+            peerA.LocalPlayer.RequestAttack(sapper, fighter, AttackType.Melee).Message.Should().BeNullOrEmpty();
+            session.Run();
+        }
+        else
+        {
+            peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Fighter).GetAbility(Smite)!, null,
+                Play.EntityOf<Unit>(peerB, A, Sapper)).IsValid.Should().BeTrue();
+            Play.EndPlanningPhase(session);
+        }
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.Should().NotContain(entity => entity.Blueprint.Id.Equals(Sapper));
+            peer.Game.Entities.GetById(fighter.InstanceId)!.As<Unit>().Stats.Health!.CurrentAmount.Should()
+                .Be(7, "its blast hurt once (3); its own attack's damage never lands, its on-hit effect blew it up first");
+        }
+    }
+
+    #endregion
+
+    #region A unit turning into another in its place (the rider alighting, like the Horrior's Mount)
+
+    private static Unit RiderOf(LowAgeRunner.Peer peer) => peer.Game.Entities.All.OfType<Unit>()
+        .Single(unit => unit.Blueprint.Id.Equals(Rider));
+
+    private static void Alights(Session session)
+    {
+        var peerB = session.Peer(B);
+        peerB.LocalPlayer.UseInstant((Instant)RiderOf(peerB).GetAbility(Alight)!).IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void H33_AUnitTurningIntoAnother_ShouldSitOutUnableToAct_ThenAnotherTakesItsPlace_OnEveryPeer()
+    {
+        var session = Scenario([Fighter], [Rider]).WithMap("0...1").Start();
+        Play.Turn(session);
+        var rider = RiderOf(session.Peer(B));
+        var at = rider.PrimaryPosition;
+        var started = new List<Guid>();
+        session.Peers[0].Game.Turns.AfterInitiativeActionStarted += actor => started.Add(actor.InstanceId);
+
+        Alights(session);
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            RiderOf(peer).FullyDisabled.Should().BeTrue("unable to act while it alights");
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+        started.Should().NotContain(rider.InstanceId, "it sits out both action phases it alights through");
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.Should().NotContain(entity => entity.Blueprint.Id.Equals(Rider));
+            HoplitesOf(peer, B).Should().ContainSingle("the hoplite took its place, and it didn't reemerge as one")
+                .Which.PrimaryPosition.Should().Be(at, "on its tile");
+        }
+
+        var hoplite = HoplitesOf(session.Peers[0], B).Single();
+        Play.Turn(session);
+        started.Should().Contain(hoplite.InstanceId, "it acts in the turn it appears");
+    }
+
+    [Fact]
+    public void H33_AUnitKilledWhileTurning_ShouldNeverTurn()
+    {
+        var session = Scenario([Fighter], [Rider]).WithMap("0...1").Start();
+        Play.Turn(session);
+        Alights(session);
+        Play.Turn(session);
+
+        var peerA = session.Peer(A);
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null, RiderOf(peerA))
+            .IsValid.Should().BeTrue();
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+            HoplitesOf(peer, B).Should().ContainSingle("only the one its death brought back: the turning never came");
+    }
+
+    [Fact]
+    public void H33_ASilencedUnitTurning_ShouldStillTurn()
+    {
+        var session = Scenario([Leader], [Rider]).WithMap("0...1").Start();
+        Play.Turn(session);
+        Alights(session);
+        Play.Turn(session);
+
+        var peerA = session.Peer(A);
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Leader).GetAbility(Hex)!, null, RiderOf(peerA))
+            .IsValid.Should().BeTrue();
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+            HoplitesOf(peer, B).Should().ContainSingle("silencing stops abilities, not what they started");
+    }
+
+    [Fact]
+    public void H33_WhereTheNewUnitCantStand_NothingShouldHappen_TheUnitFreeAgain_AndItsPlayerTold()
+    {
+        var session = Scenario([Leech], [Rider]).WithMap(LeechAndRiderField).Start();
+        Play.Turn(session);
+        Alights(session);
+        Play.EndPlanningPhase(session);
+        var peerA = session.Peer(A);
+        MovementAndVisionScenarios.SeizeBeside(session, Play.EntityOf<Unit>(peerA, A, Leech), RiderOf(peerA));
+        Play.PlayActionPhase(session);
+
+        var told = RefusalsTold(session);
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            HoplitesOf(peer, B).Should().BeEmpty("the leech holds the rider's tile");
+            RiderOf(peer).FullyDisabled.Should().BeFalse("free again: its alighting ended with its wait");
+        }
+
+        told.Should().HaveCount(session.Peers.Count).And.OnlyContain(refusal =>
+            refusal.Player.Equals(B) && refusal.Message.StartsWith("Hoplite couldn't be created"));
+    }
+
+    [Fact]
+    public void H33_AContinuedGame_ShouldStillTurnTheUnit()
+    {
+        var session = Scenario([Fighter], [Rider]).WithMap("0...1").Start();
+        Play.Turn(session);
+        Alights(session);
+        Play.Turn(session);
+        var save = LowAgeCore.Save.Of(session.Peer(B).Game, SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+
+        var continued = Scenario([Fighter], [Rider]).WithMap("0...1").Continuing(save).Start();
+        foreach (var peer in continued.Peers)
+            RiderOf(peer).FullyDisabled.Should().BeTrue("still alighting");
+        Play.Turn(continued);
+        foreach (var peer in continued.Peers)
+            HoplitesOf(peer, B).Should().ContainSingle();
     }
 
     #endregion

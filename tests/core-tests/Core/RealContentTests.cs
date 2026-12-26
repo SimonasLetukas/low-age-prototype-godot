@@ -133,6 +133,17 @@ public class RealContentTests
             .BeEmpty("a removal of only one owner's behaviour isn't implemented (RemoveBehaviour.BehaviourOwner)");
 
     [Fact]
+    public void EveryReplacingCreation_ShouldCreateAUnitOnAnEntity()
+    {
+        var units = Content.Entities.Units.Select(unit => unit.Id).ToHashSet();
+        Content.Effects.OfType<Data.CreateEntity>().Where(creation => creation.Replaces)
+            .Where(creation => units.Contains(creation.EntityToCreate) is false
+                               || creation.Target.Equals(Location.Point))
+            .Select(creation => creation.Id.ToString()).Should()
+            .BeEmpty("a creation replaces the entity it is created on, and only units can be created so");
+    }
+
+    [Fact]
     public void EveryHighGroundsCollisionEffect_ShouldBeASearch()
     {
         var searches = Content.Effects.OfType<Data.Search>().Select(search => search.Id).ToHashSet();

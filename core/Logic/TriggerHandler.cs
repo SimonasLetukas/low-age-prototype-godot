@@ -7,8 +7,8 @@ namespace LowAgeCore;
 /// Raises <see cref="Triggered"/> when its <see cref="Event"/> happens (and, for some events, its validators pass): the
 /// start of an action or planning phase or of the listening entity's action, a tile the listening entity left on a move
 /// (with that tile), the destruction of the chain's origin or source entity, the interruption of the chain's origin (an
-/// ability of it disabled: <see cref="Actor.Interrupted"/>), a behaviour of the listening entity ending, or an update of
-/// the listened player's stockpile. The caller forwards those notifications.
+/// ability of it disabled: <see cref="Actor.Interrupted"/>), a behaviour of the listening entity ending, or an update
+/// of the listened player's stockpile. The caller forwards those notifications.
 /// </summary>
 public sealed class TriggerHandler
 {
@@ -57,8 +57,8 @@ public sealed class TriggerHandler
     private Actor? _origin;
 
     /// <summary>
-    /// Listens to phase starts, the entity's action starts, destroyed entities and resource updates of the game, and to
-    /// the chain's origin being interrupted.
+    /// Listens to phase starts, the entity's action starts, destroyed entities and resource updates of the game, to the
+    /// tiles the entity leaves and its behaviours ending, and to the chain's origin being interrupted.
     /// </summary>
     public void Listen(GameNotifications notifications, Entity entity)
     {

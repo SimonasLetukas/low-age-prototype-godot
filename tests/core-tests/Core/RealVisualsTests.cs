@@ -60,26 +60,40 @@ public class RealVisualsTests
 
     [Fact]
     public void WhatTheRevelatorsShow_ShouldHaveIconsOfItsOwn_NotThePlaceholder()
+        => ShouldHaveIconsOfTheirOwn(ReachedFrom(entity => entity["originalFaction"]?.Value<string>()
+                                                          == FactionId.Revelators.ToString()), "the Revelators'");
+
+    /// <summary>The UEE's entities whose content is done; the others wait for the UEE's milestone.</summary>
+    private static readonly HashSet<string> DoneUeeEntities = [UnitId.Horrior.ToString(), UnitId.Surfer.ToString()];
+
+    [Fact]
+    public void WhatTheDoneUeeEntitiesShow_ShouldHaveIconsOfTheirOwn_NotThePlaceholder()
+        => ShouldHaveIconsOfTheirOwn(ReachedFrom(entity => DoneUeeEntities.Contains(entity["id"]!.Value<string>()!)),
+            "the done UEE entities'");
+
+    /// <summary>
+    /// No ability with a button and no behaviour among the ids reached uses the placeholder icon.
+    /// </summary>
+    private static void ShouldHaveIconsOfTheirOwn(HashSet<string> reached, string whose)
     {
-        var reached = ReachedFrom(FactionId.Revelators.ToString());
         var placeholder = Icon.Placeholder;
 
         Visuals.Abilities
             .Where(visual => reached.Contains(visual.Id.ToString()) && visual.Look.Equals(placeholder))
             .Where(visual => Content.Abilities.Single(ability => ability.Id.Equals(visual.Id)).HasButton)
             .Select(visual => visual.Id.ToString())
-            .Should().BeEmpty("every Revelators ability with a button has its icon");
+            .Should().BeEmpty($"every ability with a button of {whose} content has its icon");
         Visuals.Behaviours
             .Where(visual => reached.Contains(visual.Id.ToString()) && visual.Look.Equals(placeholder))
             .Select(visual => visual.Id.ToString())
-            .Should().BeEmpty("every behaviour the Revelators' content applies has its icon");
+            .Should().BeEmpty($"every behaviour {whose} content applies has its icon");
     }
 
     /// <summary>
-    /// The ids of every ability, effect and behaviour the faction's entities reach in the content, through any field
-    /// that names one.
+    /// The ids of every ability, effect and behaviour the chosen entities reach in the content, through any field that
+    /// names one.
     /// </summary>
-    private static HashSet<string> ReachedFrom(string faction)
+    private static HashSet<string> ReachedFrom(Func<JObject, bool> isChosen)
     {
         var content = JObject.Parse(RealContent.Json);
         var definitions = new[] { "abilities", "effects", "behaviours" }
@@ -88,7 +102,7 @@ public class RealVisualsTests
         var reached = new HashSet<string>();
         var toVisit = new Queue<JObject>(content["entities"]!.Children<JProperty>()
             .SelectMany(kind => kind.Value.Children<JObject>())
-            .Where(entity => entity["originalFaction"]?.Value<string>() == faction));
+            .Where(isChosen));
 
         while (toVisit.Count > 0)
         {

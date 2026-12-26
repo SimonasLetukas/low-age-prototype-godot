@@ -17,4 +17,12 @@ public sealed class EffectContext
     public event Action<Player> GameLost = delegate { };
 
     internal void RaiseGameLost(Player player) => GameLost(player);
+
+    /// <summary>
+    /// An effect about to execute no longer validated and tells its player why (<see cref="Effect.RefusalToTell"/>):
+    /// e.g. a creation whose tile was taken. Raised on every peer alike, without a game event.
+    /// </summary>
+    public event Action<Player, string> RefusalTold = delegate { };
+
+    internal void RaiseRefusalTold(Player player, string message) => RefusalTold(player, message);
 }

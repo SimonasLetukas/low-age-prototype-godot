@@ -1073,8 +1073,7 @@ namespace LowAgeData.Collections
 
                 new Destroy(
                     id: EffectId.Gorger.FanaticDetonationDestroy,
-                    target: Location.Origin,
-                    blocksBehaviours: true),
+                    target: Location.Origin),
 
                 new Search(
                     id: EffectId.Gorger.FanaticDetonationSearch,
@@ -1601,12 +1600,20 @@ namespace LowAgeData.Collections
                                 new SpecificFlag(value: FilterFlag.Player),
                                 new SpecificFlag(value: FilterFlag.Ally),
                             }),
-                        new SpecificEntity(value: UnitId.Horrior)
+                        new SpecificEntity(value: UnitId.Horrior),
+                        new FilterGroup(
+                            policy: Policy.Exclude,
+                            quantifier: Quantifier.Any,
+                            filters: new List<IFilterItem>
+                            {
+                                new SpecificFlag(value: FilterFlag.Self)
+                            })
                     },
                     triggerFlags: new List<SearchTriggerFlag>
                     {
                         SearchTriggerFlag.AppliedOnEnter,
                         SearchTriggerFlag.AppliedOnEveryAction,
+                        SearchTriggerFlag.AppliedOnPlanningPhaseStart,
                         SearchTriggerFlag.RemovedOnExit,
                     },
                     effects: new List<EffectId>
@@ -1626,17 +1633,15 @@ namespace LowAgeData.Collections
                     id: EffectId.Horrior.MountApplyBehaviour,
                     behavioursToApply: new List<BehaviourId>
                     {
-                        BehaviourId.Horrior.MountWait
+                        BehaviourId.Horrior.MountWait,
+                        BehaviourId.Horrior.MountingBuff
                     },
                     target: Location.Self),
 
                 new CreateEntity(
                     id: EffectId.Horrior.MountCreateEntity,
-                    entityToCreate: UnitId.Surfer),
-
-                new Destroy(
-                    id: EffectId.Horrior.MountDestroy,
-                    target: Location.Self),
+                    entityToCreate: UnitId.Surfer,
+                    replaces: true),
 
                 new ApplyBehaviour(
                     id: EffectId.Marksman.CriticalMarkApplyBehaviour,

@@ -13,9 +13,12 @@ namespace LowAgeCore;
 /// doesn't share its tile (<see cref="Doodad.CanShareTile"/>);</item>
 /// <item>a unit with its primary tile on the target tile (on its level) or on a target entity's primary tile, where a
 /// unit of its size and player could stand, climbing as the initial behaviours make it climb
-/// (<see cref="IEffectHost.CanCreateUnitOn"/>; so never on the entity itself).
+/// (<see cref="IEffectHost.CanCreateUnitOn"/>; so never on the entity itself, unless it replaces it).
 /// Unlike a built one it has no cost, help or progress: it is born at once.</item>
 /// </list>
+/// Replacing (<see cref="Data.CreateEntity.Replaces"/>), the unit may stand where its target entity stands as if that
+/// one weren't there; executed, the replaced entity is destroyed without its on-death behaviours, then the unit is
+/// created on its primary tile and everyone is told (<see cref="IEffectHost.AnnounceReplacement"/>).
 /// Creating structures is not implemented.
 /// </summary>
 public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
@@ -43,10 +46,17 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         Blueprint = blueprint;
     }
 
+    /// <summary>The entity a replacing creation takes the place of (none when it doesn't replace).</summary>
+    private Entity? Replaced => Blueprint.Replaces ? FoundTargets.OfType<Entity>().FirstOrDefault() : null;
+
     public override bool Execute()
     {
         if (IsValidated is false || TargetTile is not { } tile)
             return false;
+
+        var replaced = Replaced;
+        if (replaced is not null)
+            Context.Host.Destroy(replaced, History.SourceEntityOrNull, triggersOnDeathBehaviours: false);
 
         Entity created;
         if (DoodadToCreate is { } doodad)
@@ -57,8 +67,18 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
             return false;
 
         Context.Host.AddBehaviours(created, Blueprint.InitialEntityBehaviours, History);
+        if (replaced is not null)
+            Context.Host.AnnounceReplacement(replaced, created);
         return true;
     }
+
+    /// <summary>
+    /// The unit that wasn't created, and why: a player waits for a unit to appear. A doodad left out is no news (e.g.
+    /// where one that can't stack lies already, as Pyre's flames on a tile it walks back over).
+    /// </summary>
+    public override string? RefusalToTell(ValidationResult refusal) => UnitToCreate is { } unit
+        ? $"{unit.DisplayName} couldn't be created: {refusal.Message}"
+        : null;
 
     protected override ValidationResult ValidateOwnRules()
     {
@@ -70,7 +90,7 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 
         var fits = DoodadToCreate is { } doodad
             ? DoodadFits(doodad, tile)
-            : Context.Host.CanCreateUnitOn(UnitToCreate!, ClimbingOfCreated, InitiatorPlayer, tile);
+            : Context.Host.CanCreateUnitOn(UnitToCreate!, ClimbingOfCreated, InitiatorPlayer, tile, Replaced);
 
         return fits
             ? ValidationResult.Valid

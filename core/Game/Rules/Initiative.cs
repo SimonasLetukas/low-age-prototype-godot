@@ -2,7 +2,8 @@ namespace LowAgeCore;
 
 /// <summary>
 /// The action phase's initiative order: the core <see cref="InitiativeOrder"/> over the game's actors, skipping
-/// those working on a planning-phase ability that consumes their action.
+/// those working on a planning-phase ability that consumes their action and those fully disabled
+/// (<see cref="Actor.FullyDisabled"/>).
 /// </summary>
 public sealed class Initiative(GameWorld world)
 {
@@ -12,6 +13,7 @@ public sealed class Initiative(GameWorld world)
     public IList<Actor> GetActorsSortedByInitiative() => _order.Sort(
         world.Entities.All.OfType<Actor>(),
         actor => actor,
-        actor => actor.WorkingOn.Any(ability => ability.ConsumesAction && ability.Timing.Equals(TurnPhase.Planning)),
+        actor => actor.FullyDisabled
+                 || actor.WorkingOn.Any(ability => ability.ConsumesAction && ability.Timing.Equals(TurnPhase.Planning)),
         world.Options.DeterministicInitiative);
 }

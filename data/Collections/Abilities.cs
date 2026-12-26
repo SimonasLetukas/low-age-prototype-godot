@@ -1418,7 +1418,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Horrior.ExpertFormation,
                     displayName: nameof(AbilityId.Horrior.ExpertFormation).CamelCaseToWords(),
-                    description: "Gains +2 Range Armour if at least one other Horrior is adjacent.",
+                    description: "Gains +2 Ranged Armour if at least one other Horrior is adjacent.",
                     hasButton: true,
                     periodicSearchEffect: EffectId.Horrior.ExpertFormationSearch),
 
@@ -1427,8 +1427,8 @@ namespace LowAgeData.Collections
                     turnPhase: TurnPhase.Planning,
                     displayName: nameof(AbilityId.Horrior.Mount).CamelCaseToWords(),
                     description:
-                    "Spend 3 turns mounting (unable to act) and at the start of the fourth planning phase " +
-                    "transform into Surfer.",
+                    "Spend 4 turns mounting, unable to act and with passive abilities disabled, then transform " +
+                    "into Surfer at the start of the fifth planning phase.",
                     effects: new List<EffectId>
                     {
                         EffectId.Horrior.MountApplyBehaviour

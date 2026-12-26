@@ -579,4 +579,141 @@ public class TurnFlowScenarios
         peer.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Action);
         peer.LocalPlayer.ActorsWithPlanningAbilities().Should().BeEmpty("the action phase has its initiative queue");
     }
+
+    #region Fully disabled actors (the bomber's daze: no ability, attack or move of its own, the action phase sat out)
+
+    private static Player A => CoreTestData.Revelators;
+    private static Player B => CoreTestData.Uee;
+
+    private static readonly GameOptions DeterministicOptions =
+        new(UseLineOfSight: false, ResearchEnabled: true, DeterministicInitiative: true);
+
+    private static T Seen<T>(Peer peer, T entity) where T : LowAgeCore.Entity
+        => (T)peer.Game.Entities.GetById(entity.InstanceId)!;
+
+    private static int InFormation(Unit unit) => unit.Behaviours.Count(behaviour =>
+        behaviour.Blueprint.Id.Equals(Gameplay.InFormation));
+
+    /// <summary>The bomber, in its action this turn (or the next), dazes the entity (when its action ends).</summary>
+    private static void Daze(Session session, Unit bomber, LowAgeCore.Entity target)
+    {
+        var peer = session.Peer(bomber.Player);
+        Play.UntilInAction(session, bomber);
+        peer.LocalPlayer.UseTarget((Target)bomber.GetAbility(Gameplay.Daze)!, null, target).Message.Should()
+            .BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, bomber);
+    }
+
+    /// <summary>On the first peer: every actor whose action starts.</summary>
+    private static List<Actor> ActionsStarted(Session session)
+    {
+        var started = new List<Actor>();
+        session.Peers[0].Game.Turns.WhenActionStarted += actor => started.Add(actor);
+        return started;
+    }
+
+    /// <summary>Faction A's bomber at (0, 0); faction B's two hoplites at (2, 0) and (3, 0).</summary>
+    private const string DazeField = "0.11";
+
+    [Fact]
+    public void C16_AFullyDisabledUnit_ShouldDoNothing_AndSitOutTheNextActionPhase_ThenActAgain()
+    {
+        var session = Gameplay.Scenario([Gameplay.Bomber], [Gameplay.Hoplite, Gameplay.Hoplite]).WithMap(DazeField)
+            .Start();
+        var peerA = Revelators(session);
+        var bomber = Play.EntityOf<Unit>(peerA, A, Gameplay.Bomber);
+        var dazed = Play.EntityOf<Unit>(peerA, B, Gameplay.Hoplite, new LowAgeCommon.Vector2Int(2, 0));
+        var other = Play.EntityOf<Unit>(peerA, B, Gameplay.Hoplite, new LowAgeCommon.Vector2Int(3, 0));
+        Play.Turn(session);
+
+        Daze(session, bomber, dazed);
+        foreach (var peer in session.Peers)
+        {
+            var seen = Seen(peer, dazed);
+            seen.FullyDisabled.Should().BeTrue();
+            seen.AbilitiesDisabled.Should().BeTrue("its passives too");
+            seen.ActionEconomy.CanMove.Should().BeFalse();
+            seen.CanAttack(AttackType.Melee).Should().BeFalse();
+            InFormation(Seen(peer, other)).Should().Be(0, "its formation is off");
+            InFormation(seen).Should().Be(1, "it still gets the other's");
+        }
+
+        Play.PlayActionPhase(session);
+        var started = ActionsStarted(session);
+        Play.Turn(session);
+        started.Should().Contain(Seen(session.Peers[0], other)).And.NotContain(dazed, "it sits out the action phase it is dazed through");
+
+        started.Clear();
+        Play.Turn(session);
+        started.Should().Contain(dazed, "the daze ended with the previous action phase");
+        foreach (var peer in session.Peers)
+            Seen(peer, dazed).FullyDisabled.Should().BeFalse();
+    }
+
+    /// <summary>Faction A's bomber at (0, 0); faction B's builder at (2, 0) (acting after the bomber).</summary>
+    private const string BomberAndBuilderField = "0.1";
+
+    [Fact]
+    public void C16_AUnitFullyDisabledBeforeItsTurn_ShouldHaveItsActionEndedAtOnce_AndPlanNothing()
+    {
+        var session = Gameplay.Scenario([Gameplay.Bomber], [Gameplay.Builder]).WithMap(BomberAndBuilderField)
+            .WithOptions(DeterministicOptions).Start();
+        var peerA = Revelators(session);
+        var peerB = Uee(session);
+        var bomber = Play.EntityOf<Unit>(peerA, A, Gameplay.Bomber);
+        var builder = Play.EntityOf<Unit>(peerB, B, Gameplay.Builder);
+        Play.Turn(session);
+        peerB.LocalPlayer.ActorsWithPlanningAbilities().Should().Contain(builder);
+
+        var started = ActionsStarted(session);
+        Daze(session, bomber, builder);
+
+        started.Should().Contain(builder, "its action came after the bomber's");
+        foreach (var peer in session.Peers)
+            peer.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "its action ended at once, the phase with it");
+        Seen(peerB, builder).ActionEconomy.CanMove.Should().BeFalse();
+        peerB.LocalPlayer.ActorsWithPlanningAbilities().Should().NotContain(builder, "its planning abilities are off");
+    }
+
+    [Fact]
+    public void C16_AFullyDisabledStructure_ShouldHaveItsAbilitiesOff()
+    {
+        var session = Gameplay.Scenario([Gameplay.Bomber], [Gameplay.Builder, Gameplay.Core])
+            .WithMap("...0....\n........\n....1111\n....1111\n....1111").Start();
+        var peerA = Revelators(session);
+        var core = Play.EntityOf<Actor>(peerA, B, Gameplay.Core);
+        Play.Turn(session);
+        Daze(session, Play.EntityOf<Unit>(peerA, A, Gameplay.Bomber), core);
+
+        foreach (var peer in session.Peers)
+        {
+            Seen(peer, core).FullyDisabled.Should().BeTrue();
+            Seen(peer, core).Abilities.Should().OnlyContain(ability => ability.Disabled);
+        }
+    }
+
+    [Fact]
+    public void C16_AContinuedGame_ShouldKeepAUnitFullyDisabled_AndOutOfTheActionPhase()
+    {
+        var session = Gameplay.Scenario([Gameplay.Bomber], [Gameplay.Hoplite, Gameplay.Hoplite]).WithMap(DazeField)
+            .Start();
+        var peerA = Revelators(session);
+        var dazed = Play.EntityOf<Unit>(peerA, B, Gameplay.Hoplite, new LowAgeCommon.Vector2Int(2, 0));
+        Play.Turn(session);
+        Daze(session, Play.EntityOf<Unit>(peerA, A, Gameplay.Bomber), dazed);
+        Play.PlayActionPhase(session);
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = Gameplay.Scenario([Gameplay.Bomber], [Gameplay.Hoplite, Gameplay.Hoplite]).WithMap(DazeField)
+            .Continuing(save).Start();
+        foreach (var peer in continued.Peers)
+            Seen(peer, dazed).FullyDisabled.Should().BeTrue("in the continued game too");
+
+        var started = ActionsStarted(continued);
+        Play.Turn(continued);
+        started.Should().NotContain(dazed);
+    }
+
+    #endregion
 }

@@ -164,7 +164,17 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         }
     }
 
-    private void OnDurationCompleted(EndsAt duration) => OnDurationEnded();
+    /// <summary>
+    /// Its duration ran out; one lasting until its owner's death ends with the death itself (<see cref="OnEntityDestroyed"/>),
+    /// so a destruction blocking on-death behaviours keeps its final effects from running.
+    /// </summary>
+    private void OnDurationCompleted(EndsAt duration)
+    {
+        if (Owner.Lifecycle.IsBeingDestroyed)
+            return;
+
+        OnDurationEnded();
+    }
 
     private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
     {
@@ -325,8 +335,12 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         foreach (var effectId in effects)
         {
             var chain = new EffectChain(History!, effectId, at is null ? [Owner] : [at, Owner], Owner.Player, Owner);
-            if (chain.ValidateLast().IsValid is false)
+            var validation = chain.ValidateLast();
+            if (validation.IsValid is false)
+            {
+                chain.TellRefusal(validation);
                 continue;
+            }
 
             chain.ExecuteLast();
         }

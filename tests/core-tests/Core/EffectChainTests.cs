@@ -51,8 +51,11 @@ public class EffectChainTests
         public LowAgeCore.Unit CreateUnit(Data.Unit blueprint, Player player, LowAgeCore.Tile tile,
             EffectChain createdBy) => throw new NotSupportedException();
 
+        public void AnnounceReplacement(LowAgeCore.Entity replaced, LowAgeCore.Entity by)
+            => Log.Add($"replaced {replaced.Blueprint.Id} by {by.Blueprint.Id}");
+
         public bool CanCreateUnitOn(Data.Unit blueprint, LowHighGroundConnector climbing, Player player,
-            LowAgeCore.Tile tile)
+            LowAgeCore.Tile tile, LowAgeCore.Entity? replacing = null)
         {
             Log.Add($"can create {blueprint.Id} at {tile.Position} climbing {climbing}");
             return true;
@@ -86,6 +89,8 @@ public class EffectChainTests
     private static readonly Data.Buff Clinging = new(new BehaviourId("test-clinging"), "", "",
         initialModifications: [new ClimbingModification(null, 2)]);
     private static readonly Data.Unit Hatchling = TestBlueprints.Unit("test-hatchling");
+    private static readonly EffectId Scatter = new("test-scatter");
+    private static readonly Data.Doodad Spark = new(new DoodadId("test-spark"), "Spark", "", onlyOneCanExist: true);
 
     private readonly FakeHost _host = new();
     private readonly EntityRegistry _registry = new();
@@ -99,7 +104,7 @@ public class EffectChainTests
         {
             Behaviours = [Marked, Clinging],
             Abilities = [],
-            Entities = new EntityBlueprint { Units = [Hatchling], Structures = [], Doodads = [] },
+            Entities = new EntityBlueprint { Units = [Hatchling], Structures = [], Doodads = [Spark] },
             Tiles = TestContent.DefaultTiles,
             Effects =
             [
@@ -110,6 +115,7 @@ public class EffectChainTests
                 new Data.ApplyBehaviour(Mark, [Marked.Id], target: Location.Entity),
                 new Data.ModifyPlayer(Lose, Location.Self, [PlayerModificationFlag.GameLost]),
                 new Data.CreateEntity(Hatch, Hatchling.Id, [Marked.Id, Clinging.Id], target: Location.Point),
+                new Data.CreateEntity(Scatter, Spark.Id, target: Location.Point),
             ]
         };
         foreach (var position in IterateVector2Int.Positions(new Vector2Int(9, 9)))
@@ -161,6 +167,19 @@ public class EffectChainTests
 
         chain.ValidateLast().IsValid.Should().BeTrue();
         _host.Log.Should().Equal($"can create test-hatchling at {tile.Position} climbing Inf, 2");
+    }
+
+    [Fact]
+    public void ARefusedCreation_ShouldTellItsPlayerWhy_OnlyWhenItCreatesAUnit()
+    {
+        var initiator = Place(CoreTestData.Uee, 0, 0);
+        var tile = _grid.GetTile(new Vector2Int(1, 0), false)!;
+        var refusal = LowAgeCore.ValidationResult.Invalid("There is something in the way already.");
+
+        new EffectChain(_context, Hatch, [tile], CoreTestData.Uee, initiator).Last.RefusalToTell(refusal).Should()
+            .Be("test-hatchling couldn't be created: There is something in the way already.");
+        new EffectChain(_context, Scatter, [tile], CoreTestData.Uee, initiator).Last.RefusalToTell(refusal).Should()
+            .BeNull("a doodad left out (e.g. where one that can't stack lies, as Pyre's flames) is no news");
     }
 
     [Fact]

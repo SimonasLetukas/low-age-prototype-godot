@@ -1594,14 +1594,14 @@
       "id": "ability-horrior-expert-formation",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_expert_formation.png"
       }
     },
     {
       "id": "ability-horrior-mount",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_mount.png"
       }
     },
     {
@@ -1615,7 +1615,7 @@
       "id": "ability-surfer-dismount",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_dismount.png"
       }
     },
     {
@@ -2469,21 +2469,28 @@
       "id": "behaviour-horrior-expert-formation-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_expert_formation.png"
       }
     },
     {
       "id": "behaviour-horrior-mount-wait",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_mount.png"
+      }
+    },
+    {
+      "id": "behaviour-horrior-mounting-buff",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_ability_mount.png"
       }
     },
     {
       "id": "behaviour-horrior-mount-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_mount.png"
       }
     },
     {
@@ -2497,7 +2504,7 @@
       "id": "behaviour-surfer-dismount-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_dismount.png"
       }
     },
     {

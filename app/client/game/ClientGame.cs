@@ -21,6 +21,8 @@ public partial class ClientGame : GameNode, IGameHost
     private Camera _camera = null!;
     private Mouse _mouse = null!;
     private Interface _interface = null!;
+    /// <summary>Whether it listens to the effects' refusals (once the map exists).</summary>
+    private bool _listensToRefusals;
 
     /// <summary>The AI seats this client plays, as the game's host (none: not the host, or no AI seat).</summary>
     private AiSeatHost? _aiSeats;
@@ -171,6 +173,8 @@ public partial class ClientGame : GameNode, IGameHost
         Game.SaveDue -= SaveGame;
         
         Game.EventRequested -= RegisterNewGameEvent;
+        if (_listensToRefusals)
+            Game.Effects.RefusalTold -= OnRefusalTold;
 
     }
 
@@ -334,8 +338,20 @@ public partial class ClientGame : GameNode, IGameHost
     {
         Log.Info(nameof(ClientGame), nameof(OnMapFinishedInitializing), string.Empty);
         Game.ConfirmMapReady();
+        Game.Effects.RefusalTold += OnRefusalTold;
+        _listensToRefusals = true;
 
         Initialized = true;
+    }
+
+    /// <summary>
+    /// An effect of this player's couldn't happen as it was to execute (e.g. a creation whose tile was taken): the
+    /// player sees why, as a validation error (not while a save loads: its refusals are old news).
+    /// </summary>
+    private void OnRefusalTold(Player player, string message)
+    {
+        if (player.Equals(Game.Perspective) && LoadingSavedGame is false)
+            ClientState.Instance.RaiseValidationError(message);
     }
     
 }

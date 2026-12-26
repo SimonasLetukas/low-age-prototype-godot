@@ -450,8 +450,8 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.UnitInProduction,
-                        //AbilityId.Horrior.ExpertFormation,
-                        //AbilityId.Horrior.Mount
+                        AbilityId.Horrior.ExpertFormation,
+                        AbilityId.Horrior.Mount
                     }),
 
                 new Unit(
@@ -526,7 +526,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.UnitInProduction,
-                        //AbilityId.Surfer.Dismount
+                        AbilityId.Surfer.Dismount
                     }),
 
                 new Unit(

@@ -166,7 +166,10 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
   Mummy and 4 tiles away, decaying and spitting, with research played), `parasite.save` (the Parasite seizing a
   Marksman, which attacks its own Horrior, is moved away and skipped, and dies of hits shared with the Parasite) and
   one for each Revelators structure's ability: `celestium-discharge.save`, `barricade.save` (two Barricades turned
-  differently), `decompose.save`, `high-ground.save` (a Quickdraw on its Citadel) and `weapon-exchange.save`.
+  differently), `decompose.save`, `high-ground.save` (a Quickdraw on its Citadel) and `weapon-exchange.save`; for the
+  UEE, `expert-formation.save` (two Horriors in formation; replay as player 1), `dismount.save` (a Shaman killing a
+  Surfer, a Horrior reemerging on its tile) and `mount.save` (a Horrior mounting for four turns, a Surfer taking its
+  place).
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets

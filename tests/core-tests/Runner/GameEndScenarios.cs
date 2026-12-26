@@ -170,4 +170,22 @@ public class GameEndScenarios
             .Which.PlayerStableId.Should().Be(A.StableId);
         session.Peers.Should().OnlyContain(peer => peer.Game.Defeat.IsGameOver);
     }
+
+    [Fact]
+    public void J4_ADefeatedPlayersEntities_ShouldSetNothingOff()
+    {
+        var session = Scenario([Leader, Rider], [Fighter]).WithMap("00..11").Start();
+        var peerB = session.Peer(B);
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Actor>(peerB, A, Leader)).IsValid.Should().BeTrue();
+
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Defeat.IsDefeated(A).Should().BeTrue();
+            peer.Game.Entities.All.Should().NotContain(entity => entity.Player.Equals(A),
+                "the loser's rider went without reemerging: a defeat sets nothing off");
+        }
+    }
 }

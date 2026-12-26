@@ -5,7 +5,8 @@ namespace LowAgeCore;
 /// <summary>
 /// An ability that works on its own: on-hit effects when its owner attacks, on-birth effects, and a periodic search
 /// effect re-applied when its triggers fire (phases, actions, units entering or leaving its area). Only the owner's
-/// player activates it; every peer executes what that player requests.
+/// player activates it and every peer executes what that player requests, but for a move: units entering or leaving its
+/// area are looked at on every peer at once, while the move applies (<see cref="Auras"/>).
 /// </summary>
 public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 {
@@ -45,8 +46,9 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     public void UnregisterTracking() => Services.TrackedEntitiesByPassive.Remove(this);
 
     /// <summary>
-    /// Its cooldown counts down, its periodic search is tracked, then it listens to destroyed entities, moved units,
-    /// action ends, phase starts and ends, gained research, and sends its execution requests through the game.
+    /// Its cooldown counts down, its periodic search is tracked, then it listens to destroyed entities, action ends,
+    /// phase starts and ends, gained research, and sends its execution requests through the game (moves reach it
+    /// through <see cref="Auras"/>).
     /// </summary>
     public override void Attach()
     {
@@ -54,7 +56,6 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         Cooldown.Attach(notifications, Owner);
         RegisterTracking();
         notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
-        notifications.Entities.UnitMoved += OnRegistryUnitMoved;
         notifications.Turns.WhenActionEnded += OnWhenActionEnded;
         notifications.Turns.WhenPhaseStarted += OnTurnWhenPhaseStarted;
         notifications.Turns.WhenPhaseEnded += OnTurnWhenPhaseEnded;
@@ -84,7 +85,6 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
             return;
 
         notifications.Entities.EntityDestroyed -= OnRegistryEntityDestroyed;
-        notifications.Entities.UnitMoved -= OnRegistryUnitMoved;
         notifications.Turns.WhenActionEnded -= OnWhenActionEnded;
         notifications.Turns.WhenPhaseStarted -= OnTurnWhenPhaseStarted;
         notifications.Turns.WhenPhaseEnded -= OnTurnWhenPhaseEnded;
@@ -96,8 +96,6 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
     private void OnRegistryEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
         => OnEntityDestroyed(entity);
-
-    private void OnRegistryUnitMoved(Unit unit, float movementSpent, IReadOnlyList<Tile> passed) => OnUnitMoved(unit);
 
     private void OnTurnWhenPhaseStarted(int turn, TurnPhase phase) => OnPhaseStarted(phase);
 
@@ -164,18 +162,25 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     }
 
     /// <summary>
-    /// Executes the focused effect (when it still validates); after its periodic search, updates the tracked
-    /// entities (removing the search's behaviours from those no longer found).
+    /// Executes the focused effect (when it still validates and the passive isn't disabled: an execution requested
+    /// before it was disabled does nothing when it arrives); after its periodic search, updates the tracked entities
+    /// (removing the search's behaviours from those no longer found).
     /// </summary>
     public void Execute(PassiveFocus focus)
     {
+        if (Disabled)
+            return;
+
         var effect = GetEffect(TargetsOf(focus), focus.EffectToExecute);
         var validationResult = AbilityValidator
             .With([new AbilityValidator.EffectsValidatorsPass { Effects = [effect] }])
             .Validate();
 
         if (validationResult.IsValid is false)
+        {
+            effect.TellRefusal(validationResult);
             return;
+        }
 
         effect.ExecuteLast();
 
@@ -291,7 +296,32 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         OnActorBirth(Owner);
     }
 
-    public void OnUnitMoved(Unit unit) => ActivatePeriodic(CountOnUnitMoved(unit));
+    /// <summary>
+    /// A unit moved (a part of its move, with what it carried, see <see cref="Unit.Dragging"/>): when the periodic search
+    /// acts on entering and one of them came into its area, or acts on leaving and one of them left it (its whole area
+    /// when its owner moved or was carried), it runs at once, on this peer as on every other while the move applies
+    /// (<see cref="Auras"/>), and its tracked entities follow what it found.
+    /// </summary>
+    public void OnUnitMoved(Unit unit)
+    {
+        if (Disabled || Owner.Lifecycle.IsBeingDestroyed || PeriodicActivation is not var (targets, effect)
+            || GetPeriodicSearchEffect() is not { } search)
+            return;
+
+        var moved = unit.Dragging.Select(carried => carried.Entity).Prepend(unit).ToHashSet();
+        var wholeArea = moved.Contains(Owner);
+        var found = search.FoundTargets.OfType<Entity>().ToHashSet();
+        var entered = search.TriggerFlags.Any(flag => flag.Equals(SearchTriggerFlag.AppliedOnEnter))
+                      && found.Any(entity => TrackedEntities.Contains(entity) is false
+                                             && (wholeArea || moved.Contains(entity)));
+        var left = search.TriggerFlags.Any(flag => flag.Equals(SearchTriggerFlag.RemovedOnExit))
+                   && TrackedEntities.Any(entity => found.Contains(entity) is false
+                                                    && (wholeArea || moved.Contains(entity)));
+        if ((entered || left) is false || ValidateActivation(targets, effect).IsValid is false)
+            return;
+
+        Execute(CreateFocus(targets, effect));
+    }
 
     public void OnWhenActionEnded(Actor actor) => ActivatePeriodic(CountOnActionEnded(actor));
 
@@ -327,31 +357,6 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
             if (PeriodicActivation is { } activation)
                 ActivateAll([activation]);
         }
-    }
-
-    /// <summary>
-    /// How many periodic activations a unit's move triggers: one when it or anything it carried along
-    /// (<see cref="Unit.Dragging"/>: a body's other member, a dragged unit) entered the search area, one when any of
-    /// them left it (each activation searches the whole area again).
-    /// </summary>
-    private int CountOnUnitMoved(Unit unit)
-    {
-        if (CanBeTriggered is false || GetPeriodicSearchEffect() is not { } search)
-            return 0;
-
-        var moved = unit.Dragging.Select(carried => carried.Entity).Prepend(unit).ToList();
-        var activations = 0;
-        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.AppliedOnEnter))
-            && moved.Any(entity => TrackedEntities.Contains(entity) is false && search.FoundTargets.Contains(entity))
-            && search.Validate().IsValid)
-            activations++;
-
-        if (search.TriggerFlags.Any(t => t.Equals(SearchTriggerFlag.RemovedOnExit))
-            && moved.Any(entity => TrackedEntities.Contains(entity) && search.FoundTargets.Contains(entity) is false)
-            && search.Validate().IsValid)
-            activations++;
-
-        return activations;
     }
 
     /// <summary>How many periodic activations the end of an actor's action triggers.</summary>

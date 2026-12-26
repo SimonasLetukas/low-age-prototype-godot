@@ -118,13 +118,22 @@ chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (de
 its primary tile, on its level, only where a unit of its size and player could stand, climbing as the effect's initial
 behaviours make it climb (`GameMap.CanStandOn` for a unit not on the map yet); it is placed and born at once (no cost,
 help or progress, unlike a build), its creation token after every placed entity's (initiative ties then go by instance
-id), and created during an action phase it acts from the next one (decided). It needs no path from its creator (a
-leap, high ground included), and the aimed tile isn't held while a planned creation waits: taken by then (a placement
+id), and created during an action phase it acts from the next one (decided). It needs no path from its creator (a leap,
+high ground included), and the aimed tile isn't held while a planned creation waits: taken by then (a placement
 confirmed at the planning phase's end, an earlier creation), nothing is created and no cooldown starts, as for any
 execution whose effects no longer validate (decided). What it creates keeps the creating chain (`Entity.CreatedBy`,
-decided: a build passes none, and it handles help, cost and progress), and its initial behaviours continue it (a
-`Wait` with a next behaviour times what happens to it); the unit's own abilities start chains of their own. What it
-doesn't create yet: "Known gaps".
+decided: a build passes none, and it handles help, cost and progress), and its initial behaviours continue it (a `Wait`
+with a next behaviour times what happens to it); the unit's own abilities start chains of their own. A unit dying leaves
+its tiles before its behaviours end, so one lasting until death can create another where it died (the Surfer's Dismount;
+nothing where its tile is taken, e.g. by a Parasite freed onto it). A creation that can't happen as it executes tells
+its player why (decided): an effect type says what its refusal tells (`Effect.RefusalToTell`, a creation's when it
+creates a unit: a doodad left out, as a flame where one burns, is no news), the code executing effects tells it
+(`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer alike, no game event) and the client shows its
+own player's as a validation error. A replacing creation (`CreateEntity.Replaces`, e.g. the Horrior's Mount) puts a unit
+in the place of the entity it is created on: it may stand there as if that entity weren't (the pathfinding's ignored
+entities), which leaves without its on-death behaviours as the unit appears, fresh (it keeps nothing of it, decided);
+everyone is told (`EntityRegistry.EntityReplaced`: the client keeps the selection on the new unit, the event log writes
+one entry); where it can't stand, nothing happens (the player is told). What it doesn't create yet: "Known gaps".
 
 `ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place (the same button),
 with what is left of its cooldown (at most the new one's own: a modification neither resets nor starts one); what the
@@ -139,9 +148,11 @@ and when what it applies comes and goes) run for the units on it, however they g
 larger unit by its own level (decided): looked at once every applied event is over (`HighGroundCollisions`), never in a
 dry run; leaving takes back
 what that high ground's chain applied, and the other high grounds a unit still stands on apply theirs again, so two
-give one non-stacking buff (scenarios F30). A periodic search acting on entering or leaving (an aura) judges every
-entity a move carried along (`Unit.Dragging`: a body's other member, a hitched unit) as well as the mover, as doodads
-do (scenario I21).
+give one non-stacking buff (scenarios F30). A periodic search acting on entering or leaving (an aura) acts on a move as
+it happens (`Auras`, decided): on every peer while the move applies, without a game event, after each part of the
+move and before the doodads entered act, so a unit stepping out of an aura onto Pyre's flames is burnt without it.
+It judges every entity the move carried along (`Unit.Dragging`: a body's other member, a hitched unit) as well as
+the mover, and its whole area when its owner moved (scenarios I21 to I23).
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.
@@ -205,7 +216,10 @@ calculated for the source's pathfinding, a way of sharing area damage only with 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
 `Actor.Disables`), `CannotAttack` and `MovementDisabled` (the action economy), `CanAttackAnyTeam`
-(`Combat.ValidateAttack`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`, `BlocksNobody`.
+(`Combat.ValidateAttack`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`, `BlocksNobody`, and
+`FullyDisabled` (`Actor.FullyDisabled`: the first, the attack and move ones, and its actor sits out the action phase:
+skipped in the initiative order, its action ended at once when disabled after it was rolled). A disabled passive
+executes nothing, also what it requested before (`Passive.Execute`).
 `MustExecuteAttack` also makes its actor attack a unit while it has a legal attack (`LocalPlayer.LegalAttacks`: in the
 reach of its melee or ranged attack, seen, any team its rules allow), its action skipped when it has neither a legal
 attack nor a move (architecture.md, "Turn and phase flow"). A buff takes its flags and its initial modifications back
@@ -223,9 +237,11 @@ The core `Behaviour` owns its duration (`EndsAt`, shown by `EndsAtNode`), stacki
 `RemoveOnConditionsMet`, and its lifecycle: created by `Behaviour.Create`, put on an entity by `Entity.ApplyBehaviour`,
 listening to the game itself (`Behaviour.Listen`), doing its game work when it starts (`StartInGame`: income, extra
 attacks, high ground) and undoing it when it leaves the game (`LeaveGame`), ended by `End`. `Buff` adds initial and
-final modifications and effects (a buff ending no longer counts as there for one of its kind added meanwhile, so its
-final effects can apply it again: a buff renewing itself, `Behaviour.IsEnding`); taken off without its ending
-(`Behaviour.TakeOff`: its trigger, `RemoveBehaviour`) it gives back what it changed. `Wait` completes only when its
+final modifications and effects (a buff that is ending doesn't count as there for one of its kind added meanwhile, so
+its final effects can apply it again: a buff renewing itself, `Behaviour.IsEnding`); taken off without its ending
+(`Behaviour.TakeOff`: its trigger, `RemoveBehaviour`) it gives back what it changed. A destruction blocking on-death
+behaviours (`Destroy.BlocksBehaviours`) blocks a buff lasting until death too: it ends with the death, not as a
+completed duration. `Wait` completes only when its
 duration runs out (raising `Completed`, then applying its `NextBehaviour`). Views: `BehaviourNode` (`Alignment` colours
 it), `BuildableNode` (an entity's `CreationProgress`, over the core `Buildable<BuildNode>`: costs, helpers and their
 efficiencies, progress steps).
@@ -300,6 +316,8 @@ Not implemented yet (content or rules to add when needed):
 - **Doodads beyond the goo's and the cargo's needs**: being attacked, stats copied from their source (the Cannon),
   periodic effects (the Vessel), revealing tiles (the Radar), and
   `SizeModification` on units and structures (their size is a pathfinding matter).
+- **Duration modifications** (`DurationModification`) aren't applied (`ModificationApplier`): the Engineer's Repair
+  taking a turn off a mounting Horrior's wait (its mounting buff ends with the wait, so it would shorten too).
 - **Entity conditions** aren't evaluated (see "Logic" above).
 - **Behaviours of one owner each** (`Behaviour.OwnerAllowed`, set by the UEE's Ballista aim and Vessel absorbent field)
   aren't kept apart by owner, and a removal of one owner's behaviour (`RemoveBehaviour.BehaviourOwner`) isn't
@@ -312,8 +330,8 @@ Not implemented yet (content or rules to add when needed):
 - **"Already working on this"** can't show for builders whose build takes their action: the action check runs first
   ("Ability action is not available.").
 - **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
-- **Creating beyond the Mummy's needs**: a unit on its creator's tiles replacing it (the creator destroyed by a later
-  effect of the same chain: the UEE's Mount, Dismount and core upgrades), structures, `CreateEntity.BehaviourOwner`;
+- **Creating beyond the Mummy's needs**: structures (also a structure replacing another, the UEE's core upgrades,
+  which could then replace as units do), `CreateEntity.BehaviourOwner`;
   while aiming a creating ability, showing only the tiles the unit could appear on; holding a waiting creation's tile
   (a reservation), if losing it to a placement feels wrong in play.
 - **Tethers and shared damage beyond the grasp's needs**: letting go (the data has no way to), a body dragging more
@@ -410,7 +428,8 @@ Decided (by the user):
   candidates aren't on the map), once they have had one. The player's own peer asks for the loss once (one
   `GameLostEvent`, also when both happen together), checked after each event it applied so an entity replaced within
   one event doesn't count as none left (`Defeat.CheckEntitiesLeft`).
-- A player who loses loses all their entities, destroyed in the same order on every peer (by instance id).
+- A player who loses loses all their entities, destroyed in the same order on every peer (by instance id), without
+  their on-death behaviours: a defeat sets nothing off (no Horrior reemerging, no explosion outliving it).
 - Once the game is over, its turns stop where the loss came: no action or phase starts after it (the peers ignore
   the server's turn events, e.g. the end of the action a key unit died in).
 - Celestium Discharge (the Obelisk): its heals are `Heal` effects, so a unit that can't be healed (crippled) isn't;

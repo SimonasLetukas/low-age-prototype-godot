@@ -1231,5 +1231,305 @@ public class BehaviourScenarios
             Play.EntityOf<Actor>(peer, A, Marker).Stats.Health!.MaxAmount.Should().Be(6, "damage doesn't interrupt");
     }
 
+    #region A formation (the hoplite: an aura for its own kind, never itself)
+
+    /// <summary>Faction A's fighter at (1, 0); faction B's three hoplites in a row at (4, 0), (5, 0) and (6, 0).</summary>
+    private const string RowField = """
+        .0..111.
+        ........
+        ........
+        """;
+
+    private static LowAgeRunner.Session RowScenario() => Scenario([Fighter], [Hoplite, Hoplite, Hoplite])
+        .WithMap(RowField).Start();
+
+    private static Unit HopliteAt(LowAgeRunner.Peer peer, int x, int y)
+        => Play.EntityOf<Unit>(peer, B, Hoplite, new Vector2Int(x, y));
+
+    private static int InFormation(Unit unit) => unit.Behaviours.Count(behaviour => behaviour.Blueprint.Id.Equals(
+        GameplayTestBlueprint.InFormation));
+
+    [Fact]
+    public void I22_UnitsInFormation_ShouldEachBeBuffedOnce_FromThePlanningPhaseThroughTheActionPhase_OnEveryPeer()
+    {
+        var session = RowScenario();
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        foreach (var x in new[] { 4, 5, 6 })
+        {
+            InFormation(HopliteAt(peer, x, 0)).Should().Be(1, "next to another hoplite, buffed once however many");
+            HopliteAt(peer, x, 0).Stats.RangedArmour!.MaxAmount.Should().Be(3, "+2 from the planning phase's start");
+        }
+
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        foreach (var x in new[] { 4, 5, 6 })
+            HopliteAt(peer, x, 0).Stats.RangedArmour!.MaxAmount.Should()
+                .Be(3, "still buffed when the action phase starts, before any action ended");
+    }
+
+    [Fact]
+    public void I22_AUnitLeavingTheFormation_ShouldLoseItsBuff_AndOneItLeftAloneTooAtOnce()
+    {
+        var session = RowScenario();
+        Play.Turn(session);
+        var peerB = session.Peer(B);
+
+        var end = HopliteAt(peerB, 6, 0);
+        Play.UntilInAction(session, end);
+        Move(session, end, new Vector2Int(7, 2));
+        foreach (var peer in session.Peers)
+        {
+            InFormation(Seen(peer, end)).Should().Be(0, "alone once it left");
+            Seen(peer, end).Stats.RangedArmour!.MaxAmount.Should().Be(1);
+            InFormation(HopliteAt(peer, 5, 0)).Should().Be(1, "still next to (4, 0)");
+        }
+
+        Play.EndTurnOf(session, end);
+        var middle = HopliteAt(peerB, 5, 0);
+        Play.UntilInAction(session, middle);
+        Move(session, middle, new Vector2Int(5, 2));
+        foreach (var peer in session.Peers)
+        {
+            InFormation(Seen(peer, middle)).Should().Be(0, "the one it left stops buffing it at once");
+            InFormation(HopliteAt(peer, 4, 0)).Should().Be(0, "its own formation leaves the one it left at once too");
+            HopliteAt(peer, 4, 0).Stats.RangedArmour!.MaxAmount.Should().Be(1);
+        }
+    }
+
+    /// <summary>Faction A's hoplite at (3, 0); faction B's hoplites at (3, 1) and (4, 1).</summary>
+    private const string CornerField = """
+        ...0...
+        ...11..
+        .......
+        """;
+
+    [Fact]
+    public void I22_TheFormation_ShouldCountCorners_ButNotAnEnemysUnitsOfItsKind()
+    {
+        var session = Scenario([Hoplite], [Hoplite, Hoplite]).WithMap(CornerField).Start();
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+            InFormation(Play.EntityOf<Unit>(peer, A, Hoplite)).Should().Be(0, "its neighbours are enemies");
+
+        var stepping = HopliteAt(session.Peer(B), 4, 1);
+        Play.UntilInAction(session, stepping);
+        Move(session, stepping, new Vector2Int(4, 2));
+        Play.PlayActionPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            InFormation(HopliteAt(peer, 3, 1)).Should().Be(1, "a corner is adjacent");
+            InFormation(HopliteAt(peer, 4, 2)).Should().Be(1, "a corner is adjacent");
+            InFormation(Play.EntityOf<Unit>(peer, A, Hoplite)).Should().Be(0, "still only enemies next to it");
+        }
+    }
+
+    /// <summary>Faction A's leader at (0, 0) and fighter at (0, 1); faction B's hoplites at (2, 0) and (3, 0).</summary>
+    private const string PairField = """
+        0.11
+        0...
+        """;
+
+    [Fact]
+    public void I22_ASilencedUnit_ShouldGiveNoFormation_ButStillBeBuffedByTheOthers()
+    {
+        var session = Scenario([Leader, Fighter], [Hoplite, Hoplite]).WithMap(PairField).Start();
+        Play.Turn(session);
+        var peerA = session.Peer(A);
+
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Leader).GetAbility(Hex)!, null,
+            HopliteAt(peerA, 2, 0)).IsValid.Should().BeTrue();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            HopliteAt(peer, 2, 0).AbilitiesDisabled.Should().BeTrue("hexed");
+            InFormation(HopliteAt(peer, 2, 0)).Should().Be(1, "the other's formation still buffs it");
+            InFormation(HopliteAt(peer, 3, 0)).Should().Be(0, "a silenced hoplite gives no formation");
+        }
+    }
+
+    [Fact]
+    public void I22_TheFormation_ShouldEndForTheSurvivor_WhenTheOtherDies()
+    {
+        var session = Scenario([Leader, Fighter], [Hoplite, Hoplite]).WithMap(PairField).Start();
+        Play.Turn(session);
+        var peerA = session.Peer(A);
+        foreach (var peer in session.Peers)
+            InFormation(HopliteAt(peer, 3, 0)).Should().Be(1);
+
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null,
+            HopliteAt(peerA, 2, 0)).IsValid.Should().BeTrue("A smites a hoplite");
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.OfType<Unit>().Count(unit => unit.Blueprint.Id.Equals(Hoplite)).Should().Be(1);
+            InFormation(HopliteAt(peer, 3, 0)).Should().Be(0, "alone once the other died");
+        }
+    }
+
+    /// <summary>Faction B's mound and two hoplites; faction A's fighter far away.</summary>
+    private const string MoundPairField = """
+        ..............
+        .0............
+        ..............
+        .......1111...
+        .......1111...
+        .......1111...
+        ..............
+        ..............
+        """;
+
+    [Fact]
+    public void I22_TheFormation_ShouldHold_BetweenAUnitOnHighGroundAndOneNextToItBelow()
+    {
+        var session = Scenario([Fighter], [Mound, Hoplite, Hoplite]).WithMap(MoundPairField).Start();
+        var peerB = session.Peer(B);
+        var mound = Play.Own(peerB, Mound);
+        var moundTiles = mound.OccupyingPositions.ToHashSet();
+        var hoplites = peerB.Game.Entities.All.OfType<Unit>().Where(unit => unit.Blueprint.Id.Equals(Hoplite))
+            .OrderBy(unit => unit.InstanceId).ToList();
+        var (climber, below) = (hoplites[0], hoplites[1]);
+
+        static int Chebyshev(Vector2Int a, Vector2Int b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+        bool AtTheMoundsEdge(Vector2Int position) => moundTiles.Contains(position)
+            && moundTiles.Count(tile => Chebyshev(tile, position) <= 1) < 9;
+        for (var turn = 0; turn < 6 && (climber.IsOnHighGround && AtTheMoundsEdge(climber.PrimaryPosition)) is false;
+             turn++)
+        {
+            Play.UntilInAction(session, climber);
+            var targets = peerB.Game.Movement.GetMoveTargets(climber).ToList();
+            var target = targets.FirstOrDefault(point => point.IsHighGround && AtTheMoundsEdge(point.Position))
+                         ?? targets.MinBy(point => Chebyshev(point.Position, mound.PrimaryPosition))!;
+            peerB.LocalPlayer.RequestMove(climber, target).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, climber);
+        }
+
+        climber.IsOnHighGround.Should().BeTrue("it climbed its mound");
+        bool NextToTheClimberBelow(Vector2Int position) => moundTiles.Contains(position) is false
+                                                           && Chebyshev(position, climber.PrimaryPosition) == 1;
+        for (var turn = 0; turn < 6 && NextToTheClimberBelow(below.PrimaryPosition) is false; turn++)
+        {
+            Play.UntilInAction(session, below);
+            var targets = peerB.Game.Movement.GetMoveTargets(below)
+                .Where(point => point.IsLowGround && point.Position.Equals(below.PrimaryPosition) is false).ToList();
+            var target = targets.FirstOrDefault(point => NextToTheClimberBelow(point.Position))
+                         ?? targets.MinBy(point => Chebyshev(point.Position, climber.PrimaryPosition))!;
+            peerB.LocalPlayer.RequestMove(below, target).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, below);
+        }
+
+        NextToTheClimberBelow(below.PrimaryPosition).Should().BeTrue("it stands next to the climber, below it");
+        Play.PlayActionPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            Seen(peer, climber).IsOnHighGround.Should().BeTrue();
+            InFormation(Seen(peer, climber)).Should().Be(1, "the highest tile next to it holds the other");
+            InFormation(Seen(peer, below)).Should().Be(1, "the highest tile next to it holds the climber");
+        }
+    }
+
+    [Fact]
+    public void I22_AContinuedGame_ShouldKeepTheFormation_AndGoOnWithIt()
+    {
+        var session = RowScenario();
+        Play.Turn(session);
+        var save = LowAgeCore.Save.Of(session.Peer(B).Game, LowAgeRunner.SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+
+        var continued = Scenario([Fighter], [Hoplite, Hoplite, Hoplite]).WithMap(RowField).Continuing(save).Start();
+        foreach (var peer in continued.Peers)
+        foreach (var x in new[] { 4, 5, 6 })
+            InFormation(HopliteAt(peer, x, 0)).Should().Be(1, "in the continued game too");
+
+        var end = HopliteAt(continued.Peer(B), 6, 0);
+        Play.UntilInAction(continued, end);
+        Move(continued, end, new Vector2Int(7, 2));
+        foreach (var peer in continued.Peers)
+            InFormation(Seen(peer, end)).Should().Be(0, "the formation goes on acting in the continued game");
+    }
+
+    #endregion
+
+    #region Auras acting on a move as it happens (before the doodads it enters act)
+
+    /// <summary>Faction A's archer at (3, 0); faction B's hoplites at (3, 2) and (4, 2).</summary>
+    private const string PuddleFormationField = """
+        ...0....
+        ........
+        ...11...
+        ........
+        ........
+        """;
+
+    private static LowAgeRunner.Session PuddleFormationScenario() => Scenario([Archer], [Hoplite, Hoplite])
+        .WithMap(PuddleFormationField)
+        .WithOptions(new GameOptions(UseLineOfSight: false, ResearchEnabled: true, DeterministicInitiative: true))
+        .Start();
+
+    /// <summary>On every peer: whether the unit was in formation each time it was muddied.</summary>
+    private static List<bool> InFormationWhenMuddied(LowAgeRunner.Session session, Unit unit)
+    {
+        var seen = new List<bool>();
+        foreach (var peer in session.Peers)
+        {
+            var peersUnit = Seen(peer, unit);
+            peersUnit.BehaviourAttached += behaviour =>
+            {
+                if (behaviour.Blueprint.Id.Equals(Muddied))
+                    seen.Add(InFormation(peersUnit) > 0);
+            };
+        }
+
+        return seen;
+    }
+
+    [Fact]
+    public void I23_AUnitLeavingAnAuraOntoADoodad_ShouldBeOutOfTheAuraWhenTheDoodadActs_OnEveryPeer()
+    {
+        var session = PuddleFormationScenario();
+        Play.Turn(session);
+        var leaving = HopliteAt(session.Peer(B), 4, 2);
+        var muddied = InFormationWhenMuddied(session, leaving);
+
+        Spill(session, A, new Vector2Int(5, 3));
+        Play.UntilInAction(session, leaving);
+        Move(session, leaving, new Vector2Int(5, 3));
+
+        muddied.Should().HaveCount(session.Peers.Count, "muddied as it stepped into the puddle, on every peer")
+            .And.OnlyContain(inFormation => inFormation == false, "it left the formation before the puddle acted");
+        foreach (var peer in session.Peers)
+            InFormation(HopliteAt(peer, 3, 2)).Should().Be(0, "the one it left is alone at once");
+    }
+
+    [Fact]
+    public void I23_AUnitEnteringAnAuraOntoADoodad_ShouldBeInTheAuraWhenTheDoodadActs_OnEveryPeer()
+    {
+        var session = PuddleFormationScenario();
+        Play.Turn(session);
+        var entering = HopliteAt(session.Peer(B), 4, 2);
+        Play.UntilInAction(session, entering);
+        Move(session, entering, new Vector2Int(6, 2));
+        Play.PlayActionPhase(session);
+        foreach (var peer in session.Peers)
+            InFormation(Seen(peer, entering)).Should().Be(0, "apart");
+        Play.PlayActionPhase(session);
+
+        var muddied = InFormationWhenMuddied(session, entering);
+        Spill(session, A, new Vector2Int(4, 3));
+        Play.UntilInAction(session, entering);
+        Move(session, entering, new Vector2Int(4, 3));
+
+        muddied.Should().HaveCount(session.Peers.Count, "muddied as it stepped into the puddle, on every peer")
+            .And.OnlyContain(inFormation => inFormation, "it was in formation (a corner) before the puddle acted");
+    }
+
+    #endregion
+
     private static Unit Seen(LowAgeRunner.Peer peer, Unit unit) => (Unit)peer.Game.Entities.GetById(unit.InstanceId)!;
 }
