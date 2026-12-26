@@ -210,8 +210,13 @@ ammunition." follow); each attack of its types uses it and runs its on-hit effec
 hit (left out when `ApplyOriginalAttackToTarget` is off), then the target's being-attacked reactions follow. Decided:
 the attack and what its ammunition sets off are one area hit (`EffectChain.ReachedByAttack`: an area's damage counts
 the actors the attack's hit reached), so each actor is hurt once whatever its size or tethers, while a single hit among
-the effects still adds to the target. Its count (`Behaviour.Count`: stacks, or what an ammunition holds) shows in its
-box (`AmmunitionNode`) and the snapshot; the attack preview adds its effects' dry run.
+the effects still adds to the target. Its effects run on every peer as the attack applies (not requested by its
+owner's peer, as a passive's on-hit effects are), so they follow the attack's hit. Its count (`Behaviour.Count`: stacks,
+or what an ammunition holds) shows in its box (`AmmunitionNode`) and the snapshot; the attack preview adds its effects'
+dry run. The Mortar's shell (decided): its search covers the target's tiles and every tile next to them on both levels,
+so what stands above or below the target is hit too (with two levels, next in height is both; more levels would need a
+search height relative to the target's), every unit of any player but the Mortar, each by its own ranged armour; a
+reload at full changes nothing.
 
 `Tether` (its summary): its source comes from the chain that applied it, and it ends with its source. Calculated for
 the source's pathfinding (false isn't implemented), its owner is the source's follower (architecture.md, "Movement and
@@ -278,7 +283,9 @@ efficiencies, progress steps).
   silenced, stunned, its phase's abilities disabled; `Actor.Interrupted`; not damage, and not its destruction, which is
   `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked` (an attack
   aimed at the entity, once its hit landed, unless it destroyed it: `Entity.Attacked`; its validators look at the
-  attacker; decided: a hit shared through another entity, an area's or an ability's damage is no attack on it),
+  attacker; decided: a hit shared through another entity, an area's or an ability's damage is no attack on it, so
+  Critical Mark is consumed only by an attack aimed at the marked unit, by another kind than the Marksman from the
+  marked unit's enemies (with three or more teams, any of them): to be watched in play, easy to widen),
   `EntityStartedAction`, `EntityStartedActionPhase`,
   `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
   or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
@@ -368,6 +375,11 @@ Not implemented yet (content or rules to add when needed):
 - **An action-phase ability executes as its action ends**, after durations counted that end, so a behaviour it applies
   "until the end of this action" lasts to the end of its owner's next action (the Mortar's Reload applies its reload at
   once for that reason).
+- **An attack's area isn't drawn while aiming** (the Mortar's shell): the preview labels each unit it would hurt; draw
+  the area too (its tiles on both levels, as an ability's preview does) only if the labels prove not enough in play.
+- **The UEE's units and research come only from starting entities**: the Military Base's Train and the Armoury's
+  Research are commented out ("Later"), so their research (e.g. Explosive Shrapnel for Piercing Blast) is played only
+  with research off.
 - **`FilterFlag.Self`'s summary says the other flags never include the initiator, but `Player` does**
   (`FilterEvaluator`): searches that must spare their initiator exclude `Self` (the Mortar's shell does).
 - **A skip for every actor with nothing to do**: decided as `MustExecuteAttack`'s alone (its decision area is small);
