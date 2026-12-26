@@ -1,6 +1,6 @@
 # Plan: the UEE's Marksman and Mortar abilities
 
-Status: **agreed with the user (2026-12-25 and 2026-12-26); steps 1 to 3 merged, step 4 in its PR.**
+Status: **agreed with the user (2026-12-25 and 2026-12-26); steps 1 to 4 merged, step 5 (the review) in its PR.**
 
 ## Goal
 
@@ -377,5 +377,21 @@ The user's answers of 2026-12-25 and 2026-12-26.
    - the armour flag for any attack;
    - the look by count for any behaviour, counts and looks;
    - no code naming the Marksman's or the Mortar's content.
+   - **Done** (the diff from `main` before #222 to #228's merge: core, engine, runner, data, visual data). Found
+     and fixed: an attacked unit's reaction was previewed only when its conditional effect was itself a damage effect
+     (`Behaviour.SimulateAttackedDamage`); it now runs the reaction's conditional effects as a dry run, as the
+     ammunition's preview does, so any chain counts (a search, a longer chain), with a test that failed on the old
+     code (`AttackPreviewTests`); `Damage.DealtBy` private again (only that preview used it). Fixed on the way:
+     `Actor.RefreshAmmunition` had been put between `OnModificationFlagsChanged` and its summary; two summaries
+     rewrapped (`GameSnapshot`, `BotChecks`). Checked and kept: no code names the Marksman's or the Mortar's content;
+     the trigger, `TargetIsDifferentTypeThanOrigin` and a validator's filters work for any entity, attack type and
+     filters; the ammunition for any attack type (the action economy has the two there are), amount, use, refill and
+     on-hit chain, several on one actor; a reload finds its ammunition by the id it names (checked against the content:
+     `RealContentTests`); the one area hit for any target size and sharing (`EffectChain.ReachedByAttack`, the area's
+     own bookkeeping); the armour flag for any attack type, from a temporary modification or the base value; the look
+     by count for any behaviour's count, any counts, looks and back sides. Not part of this plan and kept: an
+     attacker's on-hit passives are previewed only through their own damage effects
+     (`Passive.GetValidOnHitDamageEffects`), the same shape as the reaction preview had; to be moved to a dry run when
+     content needs it.
 6. **The clean-up** (always last, `/implementation-plan`): what lasts moves into the permanent docs, the plan is
    deleted, the context files are trimmed.
