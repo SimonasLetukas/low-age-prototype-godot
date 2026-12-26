@@ -16,13 +16,12 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// <para>
 /// Rule invariants checked on a peer's game after every event it applies (the game should never be in such a state).
 /// The state alone (<see cref="Check"/>): resources, vitals, action economy (ammunition within 0 and its maximum, no
-/// attack action of its types without enough), occupation and position (followers within
-/// their leash), references to
+/// attack action of its types without enough), occupation and position (followers within their leash), references to
 /// entities that are gone, abilities and behaviours, the high ground's bonus on exactly the units on it, no behaviour
 /// kept that a trigger looking at the game once an event is over would remove, defeat. With what the peer saw before
-/// and the event it just applied
-/// (<see cref="After"/>, one instance per peer's game): turns and phases only move forward, the actor whose action
-/// starts can act (one fully disabled when the phase started never does), players see their own entities at sync points, and nothing changes once the game is over.
+/// and the event it just applied (<see cref="After"/>, one instance per peer's game): turns and phases only move
+/// forward, the actor whose action starts can act (one fully disabled when the phase started never does), players see
+/// their own entities at sync points, and nothing changes once the game is over.
 /// </para>
 /// <para>
 /// Not checked on purpose: a behaviour applied by an entity that is gone (its effect chain's origin) can outlive it

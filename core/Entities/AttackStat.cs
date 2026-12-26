@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace LowAgeCore;
 
 /// <summary>
-/// Runtime value of an <see cref="Data.AttackStat"/>: damage (max amount), distances and bonus damage, each modifiable.
+/// Runtime value of an <see cref="Data.AttackStat"/>: damage (max amount), distances and bonus damage, each modifiable,
+/// and the flags its modifications give it (<see cref="AttackModificationFlag"/>).
 /// </summary>
 public class AttackStat : Stat, IClassFromBlueprint<Data.AttackStat>
 {
@@ -27,11 +29,19 @@ public class AttackStat : Stat, IClassFromBlueprint<Data.AttackStat>
             .Where(m => m is AttackModification a && a.Attribute.Equals(AttackAttribute.BonusAmount)))
         .NewMax;
 
+    /// <summary>
+    /// Whether the attack ignores its target's armour against it: a modification of it carries
+    /// <see cref="AttackModificationFlag.IgnoreArmour"/>, for as long as the modification lasts (for good when applied
+    /// to the base value).
+    /// </summary>
+    public bool IgnoresArmour => Has(AttackModificationFlag.IgnoreArmour);
+
     public new Data.AttackStat Blueprint { get; }
 
     private int _baseMinimumDistance;
     private int _baseMaximumDistance;
     private int _baseBonusDamage;
+    private readonly List<AttackModificationFlag> _baseFlags = [];
 
     public AttackStat(Data.AttackStat blueprint) : base(blueprint)
     {
@@ -56,6 +66,7 @@ public class AttackStat : Stat, IClassFromBlueprint<Data.AttackStat>
 
         if (applyToBaseValue)
         {
+            _baseFlags.AddRange(attackModification.ModificationFlags);
             switch (attackModification.Attribute)
             {
                 case var _ when attackModification.Attribute.Equals(AttackAttribute.MaxAmount):
@@ -102,6 +113,9 @@ public class AttackStat : Stat, IClassFromBlueprint<Data.AttackStat>
 
         base.Remove(modification);
     }
+
+    private bool Has(AttackModificationFlag flag) => _baseFlags.Contains(flag)
+        || Modifications.OfType<AttackModification>().Any(modification => modification.ModificationFlags.Contains(flag));
 
     protected override float GetCurrent() => GetMax();
 

@@ -1491,7 +1491,7 @@ public class MovementAndVisionScenarios
         => LowAgeRunner.BotChecks.Check(peer.Game).Where(finding => finding.Kind.StartsWith("Occupation")
                                                                     || finding.Kind.StartsWith("Position"));
 
-    private static void GainResearch(Session session, Player player, ResearchId research)
+    internal static void GainResearch(Session session, Player player, ResearchId research)
     {
         var peer = session.Peer(player);
         var study = (Research)Play.Own(peer, GameplayTestBlueprint.Core).GetAbility(Study)!;

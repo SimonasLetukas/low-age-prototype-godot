@@ -1110,6 +1110,92 @@ public class CombatScenarios
             Shells(peer, grenadier).Should().Be(0);
     }
 
+    /// <summary>
+    /// Faction B's core at the top and its grenadier at (3, 5), two tiles from faction A's three hoplites in a row at
+    /// (2, 3) to (4, 3).
+    /// </summary>
+    private const string PiercingField = """
+        1111.....
+        1111.....
+        .........
+        ..000....
+        .........
+        ...1.....
+        """;
+
+    /// <summary>The grenadier's ranged damage against the unit's ranged armour.</summary>
+    private static int ByArmour(Unit unit) => Math.Max(3 - (unit.Stats.RangedArmour?.MaxAmount ?? 0), 1);
+
+    private static bool Pierces(Peer peer, Unit grenadier) => ((Unit)SeenBy(peer, grenadier)).Behaviours
+        .Any(behaviour => behaviour.Blueprint.Id.Equals(ShrapnelBuff));
+
+    [Fact]
+    public void G11_ResearchedWhileTheGrenadierLives_ItsShellsTarget_ShouldTakeTheAttackWithoutItsRangedArmour_TheUnitsNextToItWithTheirs_AsPreviewed()
+    {
+        var session = ShellScenario([Hoplite, Hoplite, Hoplite], [GameplayTestBlueprint.Core, Grenadier])
+            .WithMap(PiercingField).Start();
+        var peerB = session.Peer(B);
+        var grenadier = Play.EntityOf<Unit>(peerB, B, Grenadier);
+        var hoplites = peerB.Game.Entities.All.OfType<Unit>().Where(unit => unit.Player.Equals(A)).ToList();
+        var target = hoplites.Single(unit => unit.PrimaryPosition.Equals(new LowAgeCommon.Vector2Int(3, 3)));
+        target.Stats.RangedArmour!.MaxAmount.Should().BeGreaterThan(0);
+        foreach (var peer in session.Peers)
+            Pierces(peer, grenadier).Should().BeFalse("without the research");
+        target.PreviewAttack(grenadier, AttackType.Ranged).Single(entry => entry.Actor.Equals(target)).Damage
+            .Should().Be(ByArmour(target), "without the research its armour applies");
+
+        MovementAndVisionScenarios.GainResearch(session, B, Piercing);
+        foreach (var peer in session.Peers)
+        {
+            Pierces(peer, grenadier).Should().BeTrue("born before the research, it got the passive's buff when it came");
+            ((Unit)SeenBy(peer, grenadier)).Stats.RangedAttack!.IgnoresArmour.Should().BeTrue();
+        }
+
+        Play.UntilInAction(session, grenadier);
+        var preview = target.PreviewAttack(grenadier, AttackType.Ranged)
+            .ToDictionary(entry => entry.Actor.InstanceId, entry => entry.Damage);
+        var health = hoplites.ToDictionary(unit => unit.InstanceId, unit => unit.Stats.Health!.CurrentAmount);
+        Attack(session, grenadier, target, AttackType.Ranged).IsValid.Should().BeTrue();
+
+        foreach (var peer in session.Peers)
+        foreach (var hoplite in hoplites)
+        {
+            var expected = hoplite.Equals(target) ? 3 : ByArmour(hoplite);
+            ((Unit)SeenBy(peer, hoplite)).Stats.Health!.CurrentAmount.Should().Be(health[hoplite.InstanceId] - expected,
+                hoplite.Equals(target)
+                    ? "the attack ignores its target's ranged armour"
+                    : "the splash keeps each unit's own ranged armour");
+            preview[hoplite.InstanceId].Should().Be(expected, "as previewed");
+        }
+    }
+
+    [Fact]
+    public void G11_AContinuedGame_ShouldKeepTheArmourPiercingAttack()
+    {
+        var session = ShellScenario([Hoplite, Hoplite, Hoplite], [GameplayTestBlueprint.Core, Grenadier])
+            .WithMap(PiercingField).Start();
+        MovementAndVisionScenarios.GainResearch(session, B, Piercing);
+        var save = LowAgeCore.Save.Of(session.Peer(B).Game, SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+
+        var continued = ShellScenario([Hoplite, Hoplite, Hoplite], [GameplayTestBlueprint.Core, Grenadier])
+            .WithMap(PiercingField).Continuing(save).Start();
+        var peerB = continued.Peer(B);
+        var grenadier = Play.EntityOf<Unit>(peerB, B, Grenadier);
+        var target = peerB.Game.Entities.All.OfType<Unit>()
+            .Single(unit => unit.PrimaryPosition.Equals(new LowAgeCommon.Vector2Int(3, 3)));
+        var health = target.Stats.Health!.CurrentAmount;
+        Play.UntilInAction(continued, grenadier);
+        Attack(continued, grenadier, target, AttackType.Ranged).IsValid.Should().BeTrue();
+
+        foreach (var peer in continued.Peers)
+        {
+            Pierces(peer, grenadier).Should().BeTrue();
+            ((Unit)SeenBy(peer, target)).Stats.Health!.CurrentAmount.Should().Be(health - 3,
+                "its attack still ignores the ranged armour");
+        }
+    }
+
     #endregion
 
     private static float[] Healths(Peer peer, params Unit[] units) => units

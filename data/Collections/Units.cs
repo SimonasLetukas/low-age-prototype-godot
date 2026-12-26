@@ -569,7 +569,7 @@ namespace LowAgeData.Collections
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Mortar.DeadlyAmmunition,
                         AbilityId.Mortar.Reload,
-                        //AbilityId.Mortar.PiercingBlast
+                        AbilityId.Mortar.PiercingBlast
                     }),
 
                 new Unit(

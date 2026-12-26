@@ -267,27 +267,30 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 
     /// <summary>
     /// The damage its reaction to its owner being attacked by the attacker would deal to the actor hurt (for attack
-    /// previews): when a trigger of it would fire on that attack, its conditional damage effects, each valid and
-    /// reaching that actor (it or what shares their targets' damage).
+    /// previews): when a trigger of it would fire on that attack, what its conditional effects would deal that actor in
+    /// a dry run (<see cref="DryRun"/>), through any chain of effects.
     /// </summary>
     public int SimulateAttackedDamage(Actor attacker, Actor hurt)
     {
         if (IsBeingDestroyed || _triggerHandlers.Any(handler => handler.WouldFireOnAttackBy(attacker)) is false)
             return 0;
 
-        var damage = 0;
-        foreach (var effectId in Blueprint.ConditionalEffects)
+        var dryRun = new DryRun();
+        try
         {
-            var chain = new EffectChain(History!, effectId, [Owner], Owner.Player, Owner);
-            if (chain.Last is not Damage effect || chain.ValidateLast().IsValid is false
-                || effect.DealtBy is not { } source
-                || effect.FoundTargets.OfType<Entity>().Any(target => target.HitReaches().Contains(hurt)) is false)
-                continue;
-
-            damage += effect.ApplyDamage(source, hurt, true);
+            foreach (var effectId in Blueprint.ConditionalEffects)
+            {
+                var chain = new EffectChain(History!, effectId, [Owner], Owner.Player, Owner) { DryRun = dryRun };
+                if (chain.ValidateLast().IsValid)
+                    chain.ExecuteLast();
+            }
+        }
+        finally
+        {
+            dryRun.Restore();
         }
 
-        return damage;
+        return dryRun.Damage.TryGetValue(hurt, out var dealt) ? dealt.Damage : 0;
     }
 
     /// <summary>
