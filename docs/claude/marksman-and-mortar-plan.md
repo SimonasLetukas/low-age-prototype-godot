@@ -1,7 +1,7 @@
 # Plan: the UEE's Marksman and Mortar abilities
 
 Status: **agreed with the user (2026-12-25 and 2026-12-26); steps 1 to 5 merged (#222, #225, #226, #228, #229), the
-clean-up to do. The Hawk plan ([hawk-plan.md](hawk-plan.md)) builds on this one.**
+clean-up to do.**
 
 ## Goal
 
@@ -24,8 +24,8 @@ named ammunition; an attack ignoring armour; attack previews showing what an att
 count (its stacks, an ammunition's amount).
 
 Not in it: the UEE structures behind the units' training and the research (the Military Base's Train, the Armoury's
-Research: "Later"), the Hawk's Leadership (a ranged unit's +1 distance: the Hawk plan), the units' empty descriptions
-(the user's to write).
+Research: "Later"), the Hawk's Leadership (a ranged unit's +1 distance, implemented apart), the units' empty
+descriptions (the user's to write).
 
 ## Based on the open PRs
 
