@@ -1809,7 +1809,15 @@ namespace LowAgeData.Collections
                     alignment: Alignment.Positive,
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.SourceIsNotAdjacent)
+                        new Trigger(@event: Event.GameEventApplied, validators: new List<Validator>
+                        {
+                            new ResultValidator(
+                                searchEffect: EffectId.Hawk.LeadershipSourceSearch,
+                                conditions: new List<Condition>
+                                {
+                                    new Condition(conditionFlag: ConditionFlag.NoActorTargetsFound)
+                                })
+                        })
                     },
                     removeOnConditionsMet: true,
                     conditionalEffects: null,

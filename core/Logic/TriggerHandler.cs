@@ -8,7 +8,8 @@ namespace LowAgeCore;
 /// start of an action or planning phase or of the listening entity's action, a tile the listening entity left on a move
 /// (with that tile), an attack aimed at the listening entity (validated on the attacker), the destruction of the
 /// chain's origin or source entity, the interruption of the chain's origin (an ability of it disabled:
-/// <see cref="Actor.Interrupted"/>), a behaviour of the listening entity ending, or an update of the listened player's
+/// <see cref="Actor.Interrupted"/>), a game event being over (when its validators come to pass, see
+/// <see cref="GameEventTriggers"/>), a behaviour of the listening entity ending, or an update of the listened player's
 /// stockpile. The caller forwards those notifications.
 /// </summary>
 public sealed class TriggerHandler
@@ -184,6 +185,35 @@ public sealed class TriggerHandler
 
         Triggered(null);
     }
+
+    /// <summary>Whether it fired since its validators last failed (on a game event being over).</summary>
+    private bool _firedWhileValid;
+
+    /// <summary>
+    /// A game event is over (<see cref="GameEventTriggers"/>): fires when its validators pass and it hasn't fired since
+    /// they last failed.
+    /// </summary>
+    public void OnGameEventApplied()
+    {
+        if (_event.Equals(Event.GameEventApplied) is false)
+            return;
+
+        if (_validationHandler.Handle().IsValid is false)
+        {
+            _firedWhileValid = false;
+            return;
+        }
+
+        if (_firedWhileValid)
+            return;
+
+        _firedWhileValid = true;
+        Triggered(null);
+    }
+
+    /// <summary>Whether it would fire on a game event being over, as the game is now (its validators pass).</summary>
+    public bool WouldFireOnGameEventApplied
+        => _event.Equals(Event.GameEventApplied) && _validationHandler.Handle().IsValid;
 
     /// <summary>A behaviour of the listening entity ended or was taken off.</summary>
     public void OnEntityBehaviourEnded(Behaviour behaviour)

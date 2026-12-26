@@ -1627,7 +1627,8 @@
         ],
         "abilities": [
           "ability-shared-unit-in-production",
-          "ability-hawk-tactical-goggles"
+          "ability-hawk-tactical-goggles",
+          "ability-hawk-leadership"
         ],
         "displayName": "Hawk",
         "description": ""
@@ -10676,6 +10677,28 @@
       "validators": []
     },
     {
+      "$type": "Search",
+      "id": "effect-hawk-leadership-source-search",
+      "shape": {
+        "$type": "Circle",
+        "radius": 1,
+        "ignoreRadius": -1
+      },
+      "height": "SearchHeight.All",
+      "filters": [
+        {
+          "$type": "SpecificFlag",
+          "value": "FilterFlag.Source"
+        }
+      ],
+      "triggerFlags": [],
+      "effects": [],
+      "location": "Location.Self",
+      "usedForValidator": true,
+      "target": "Location.Self",
+      "validators": []
+    },
+    {
       "$type": "ApplyBehaviour",
       "id": "effect-hawk-health-kit-apply-behaviour",
       "behavioursToApply": [
@@ -14921,8 +14944,19 @@
       "canResetDuration": false,
       "triggers": [
         {
-          "event": "Event.SourceIsNotAdjacent",
-          "validators": []
+          "event": "Event.GameEventApplied",
+          "validators": [
+            {
+              "$type": "ResultValidator",
+              "searchEffect": "effect-hawk-leadership-source-search",
+              "conditions": [
+                {
+                  "conditionFlag": "ConditionFlag.NoActorTargetsFound"
+                }
+              ],
+              "filters": []
+            }
+          ]
         }
       ],
       "removeOnConditionsMet": true,

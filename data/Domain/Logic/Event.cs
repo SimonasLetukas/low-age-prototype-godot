@@ -17,7 +17,14 @@ namespace LowAgeData
         public static Event OriginIsInterrupted => new Event(Events.OriginIsInterrupted);
         public static Event OriginIsDestroyed => new Event(Events.OriginIsDestroyed);
         public static Event SourceIsDestroyed => new Event(Events.SourceIsDestroyed);
-        public static Event SourceIsNotAdjacent => new Event(Events.SourceIsNotAdjacent);
+        /// <summary>
+        /// Triggers once a game event is over, whatever it was (a move or a part of one, a push, a death, an
+        /// ability...), when the trigger's validators pass: once each time they come to pass, not again while they keep
+        /// passing. E.g. with a <see cref="ResultValidator"/> whose search around the <see cref="Entity"/> (its self,
+        /// in a trigger) no longer finds the <see cref="Location.Source"/>: a behaviour lost once whoever applied it is
+        /// out of the search's reach, however they came apart.
+        /// </summary>
+        public static Event GameEventApplied => new Event(Events.GameEventApplied);
         /// <summary>
         /// Triggers for each tile the <see cref="Entity"/> left on a move (its own, or being dragged along by a
         /// <see cref="Behaviours.Tether"/>), in order, once the move is done: effects aimed at a
@@ -58,7 +65,7 @@ namespace LowAgeData
             OriginIsInterrupted,
             OriginIsDestroyed,
             SourceIsDestroyed,
-            SourceIsNotAdjacent,
+            GameEventApplied,
             EntityLeftTile,
             EntityFinishedMoving,
             EntityIsAttacked,            

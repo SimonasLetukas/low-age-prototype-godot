@@ -56,6 +56,24 @@ public sealed class AbilityValidator
         }
     }
 
+    /// <summary>
+    /// An ability aimed at an entity does something there: one of its effects at least finds a target (the entity, when
+    /// its filters accept it, or any other target it acts on); otherwise it would do nothing. Nothing is checked for an
+    /// ability aimed at a tile.
+    /// </summary>
+    public sealed class EffectsFindTargets : IAbilityValidatorItem
+    {
+        public static ValidationResult NothingToActOn
+            => ValidationResult.Invalid("Not a valid target for this ability.");
+
+        public required Entity? AimedAt { get; init; }
+        public required IEnumerable<EffectChain> Effects { get; init; }
+
+        public ValidationResult Validate() => AimedAt is null || Effects.Any(chain => chain.Last.FoundTargets.Count > 0)
+            ? ValidationResult.Valid
+            : NothingToActOn;
+    }
+
     /// <summary>The entity aimed at, if any, is no doodad, or one that stands for an actor (see
     /// <see cref="LowAgeCore.Entity.AimedAt"/>).</summary>
     public sealed class EntityCanBeTargeted : IAbilityValidatorItem

@@ -123,6 +123,7 @@ public class Game : IGameSession
     public Auras Auras { get; }
     public Collisions Collisions { get; }
     public HighGroundCollisions HighGroundCollisions { get; }
+    public GameEventTriggers GameEventTriggers { get; }
 
     /// <summary>What entities, shapes and searches would cover (for showing what abilities and behaviours do).</summary>
     public Areas Areas { get; }
@@ -209,6 +210,7 @@ public class Game : IGameSession
         Auras = new Auras(world, TrackedEntitiesByPassive);
         Collisions = new Collisions(world);
         HighGroundCollisions = new HighGroundCollisions(world);
+        GameEventTriggers = new GameEventTriggers(world);
         Vision = new Vision(world);
         PhaseIncome = new PhaseIncome(world);
         Combat = new Combat(world);
@@ -256,7 +258,8 @@ public class Game : IGameSession
     /// <summary>
     /// Applies a game event to this game (every peer applies the same events in the same order): each rule component
     /// applies its part; the host shows the results. Then high ground acts on who came onto or left it
-    /// (<see cref="LowAgeCore.HighGroundCollisions"/>), and this peer's player loses if none of their entities is left
+    /// (<see cref="LowAgeCore.HighGroundCollisions"/>), the triggers looking at the game once an event is over do
+    /// (<see cref="LowAgeCore.GameEventTriggers"/>), and this peer's player loses if none of their entities is left
     /// on the map (<see cref="LowAgeCore.Defeat.CheckEntitiesLeft"/>).
     /// </summary>
     /// <returns>False when the event is not applied by a game (e.g. requests only the server handles).</returns>
@@ -269,6 +272,7 @@ public class Game : IGameSession
             if (applied)
             {
                 HighGroundCollisions.Update();
+                GameEventTriggers.Update();
                 Defeat.CheckEntitiesLeft();
             }
             return applied;

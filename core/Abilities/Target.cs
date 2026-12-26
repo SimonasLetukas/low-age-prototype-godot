@@ -66,6 +66,11 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
                 ConsumableCost = ConsumableCost,
                 Player = Owner.Player
             },
+            new AbilityValidator.EffectsFindTargets
+            {
+                AimedAt = request.Entity,
+                Effects = GetEffects(request.Tile, request.Entity)
+            },
             new AbilityValidator.EffectsValidatorsPass
             {
                 Effects = GetEffects(request.Tile, request.Entity)
@@ -152,7 +157,8 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
     }
 
     /// <summary>
-    /// Stops marking the targets, then executes the effects (when they still validate) and starts the cooldown.
+    /// Stops marking the targets, then executes the effects (when one still finds a target on an entity aimed at, and
+    /// they still validate: otherwise its player is told why) and starts the cooldown.
     /// </summary>
     public override void ExecuteFocus(TargetFocus focus)
     {
@@ -164,6 +170,13 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
 
         // After clearing the targeted-by marks: validation may check for this ability targeting
         var effects = GetEffects(tile, entity).ToList();
+        if (new AbilityValidator.EffectsFindTargets { AimedAt = entity, Effects = effects }.Validate()
+            is { IsValid: false } nothingToActOn)
+        {
+            Services.Effects().RaiseRefusalTold(Owner.Player, nothingToActOn.Message!);
+            return;
+        }
+
         var validationResult = AbilityValidator
             .With([new AbilityValidator.EffectsValidatorsPass { Effects = effects }])
             .Validate();
