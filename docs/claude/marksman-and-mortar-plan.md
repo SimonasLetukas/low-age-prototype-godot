@@ -1,6 +1,6 @@
 # Plan: the UEE's Marksman and Mortar abilities
 
-Status: **agreed with the user (2026-12-25 and 2026-12-26). Builds on the open PRs (below).**
+Status: **agreed with the user (2026-12-25 and 2026-12-26); step 1 in its PR. Builds on the open PRs (below).**
 
 ## Goal
 
@@ -41,6 +41,9 @@ write).
   as damage from the Marksman or the Mortar (the event log's existing kinds). Its merge into the chain conflicts in four
   files, all trivially (`EventLog.cs` keeps both sides' new methods; `TriggerHandler.cs`'s summary is only rewrapped;
   the chain's additions to the scenarios and the test blueprint stay).
+- **`main` moved on:** since the Revelators PRs were merged into `main` (2026-12-25), the chain (#213 to #220, so this
+  plan's PRs too) conflicts with it in `TriggerHandler.cs`, the behaviour scenarios and the test blueprint: `main` is
+  to be merged into the chain, from #213 on, before the chain is merged.
 - **Branching:** this plan's branch starts from #218's. Step 1 branches from #220's (the chain's tip), with #219 merged
   in if still open. Each later step branches from the previous one's branch. PRs go against `main` with "Depends on
   #n (merge in order)".
@@ -280,6 +283,21 @@ The user's answers of 2026-12-25 and 2026-12-26.
    - Docs: the trigger, the condition and a validator's filters in gameplay-systems.md.
    - Icons and the crosshair sprite (shown before committing); smoke save `critical-mark.save`; looked at in the game
      (the mark in the panel, the crosshair on the unit, the preview, the damage).
+   - **Done:** as designed, on #220's branch with #219 and this plan merged in (#219 met the chain in the event log,
+     the trigger handler's summary, the scenarios and the test blueprint: both sides kept). The trigger is
+     `Entity.Attacked`, raised by `Combat.Apply` once the hit landed unless it destroyed the target; a validator's
+     filters apply to result validators too, and can't be judged without a player and a chain (the validator fails);
+     the preview is `Entity.SimulateAttackedDamage` (with `Damage.DealtBy`, the actor a damage effect is dealt by). The
+     user's picks (2026-12-26): the scope icon from the concept art's sheet 8 (for the ability and the mark's box) and
+     the corner brackets as the crosshair, in the palette's reddest colour (it blends somewhat into rust-coloured
+     units, e.g. the Big Bad Bull). Gameplay test blueprint: the spotter. Scenarios I24 (ten): a ranged hit marking an
+     enemy unit, not a structure, nor a melee hit; another kind's melee or ranged attack consuming it, its damage after
+     the hit, dealt by the spotter, as previewed; another spotter's hit not consuming it and a later hit renewing it;
+     its end; an ability's damage and a hit shared through a body not consuming it; a hit killing the marked unit; a
+     silenced spotter; a continued save. Core tests: a validator's filters, the condition, a trigger validated on the
+     attacker. Smoke save `critical-mark.save`: a Marksman marking a Big Bad Bull, a Surfer's attack consuming the mark
+     (looked at in the game: the brackets while marked, the mark's box, both gone with it). Fixed on the way:
+     `Combat.Apply`'s summary was never closed.
 2. **Deadly Ammunition and Reload** (core, data, engine, runner, visual data, smoke save). Design 2; decisions 1, 3, 4,
    5, 6; open question 2.
    - Core tests: the ammunition's limit, use and on-hit effects, with and without the attack's own hit, two on one

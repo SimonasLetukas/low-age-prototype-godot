@@ -492,7 +492,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.UnitInProduction,
-                        //AbilityId.Marksman.CriticalMark
+                        AbilityId.Marksman.CriticalMark
                     }),
 
                 new Unit(

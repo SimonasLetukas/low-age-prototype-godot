@@ -1354,7 +1354,8 @@
           "ActorAttribute.Ranged"
         ],
         "abilities": [
-          "ability-shared-unit-in-production"
+          "ability-shared-unit-in-production",
+          "ability-marksman-critical-mark"
         ],
         "displayName": "Marksman",
         "description": ""
@@ -10467,16 +10468,7 @@
       "ignoresArmour": false,
       "ignoresShield": false,
       "areaOfEffect": false,
-      "filters": [
-        {
-          "$type": "SpecificFlag",
-          "value": "FilterFlag.Enemy"
-        },
-        {
-          "$type": "SpecificFlag",
-          "value": "FilterFlag.Unit"
-        }
-      ],
+      "filters": [],
       "target": "Location.Self",
       "validators": []
     },
@@ -14719,7 +14711,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": false,
       "displayName": "Critical Mark Buff",
-      "description": "Marksman has marked this target until the end of the next action phase. The mark is consumed dealing 5 Melee Damage, when an ally of Marksman attacks this unit.",
+      "description": "Marksman has marked this target until the end of the next action phase. The mark is consumed dealing 5 Melee Damage, when a non-Marksman ally of Marksman attacks this unit.",
       "endsAt": "EndsAt.EndOfNextActionPhase",
       "alignment": "Alignment.Negative",
       "canStack": false,

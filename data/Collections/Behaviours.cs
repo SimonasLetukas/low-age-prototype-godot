@@ -1664,7 +1664,8 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Marksman.CriticalMarkBuff,
                     displayName: nameof(BehaviourId.Marksman.CriticalMarkBuff).CamelCaseToWords(),
                     description: "Marksman has marked this target until the end of the next action phase. The mark " +
-                                 "is consumed dealing 5 Melee Damage, when an ally of Marksman attacks this unit.",
+                                 "is consumed dealing 5 Melee Damage, when a non-Marksman ally of Marksman attacks " +
+                                 "this unit.",
                     modificationFlags: null,
                     initialModifications: null,
                     initialEffects: null,
@@ -1683,7 +1684,7 @@ namespace LowAgeData.Collections
                                 {
                                     new Condition(conditionFlag: ConditionFlag.TargetIsDifferentTypeThanOrigin)
                                 },
-                                filters: new List<IFilterItem> // TODO not implemented
+                                filters: new List<IFilterItem>
                                 {
                                     new SpecificFlag(value: FilterFlag.Enemy),
                                     new SpecificFlag(value: FilterFlag.Unit)

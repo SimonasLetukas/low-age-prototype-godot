@@ -66,6 +66,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Hoplite = new("test-hoplite");
     public static readonly UnitId Rider = new("test-rider");
     public static readonly UnitId Sapper = new("test-sapper");
+    public static readonly UnitId Spotter = new("test-spotter");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -119,6 +120,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Fuse = new("test-fuse");
     public static readonly AbilityId Daze = new("test-daze");
     public static readonly AbilityId Alight = new("test-alight");
+    public static readonly AbilityId Spot = new("test-spot");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
@@ -180,6 +182,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId AlightingWait = new("test-alighting-wait");
     public static readonly BehaviourId Alighting = new("test-alighting");
     public static readonly BehaviourId Alit = new("test-alit");
+    public static readonly BehaviourId Spotted = new("test-spotted");
     public static readonly BehaviourId Greedy = new("test-greedy");
     public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
     public static readonly BehaviourId CoreBuff = new("test-core-buff");
@@ -324,6 +327,11 @@ public static class GameplayTestBlueprint
         // (like the Gorger's Fanatic Detonation)
         TestBlueprints.Unit(Sapper.ToString(), health: 4, movement: 3, initiative: 3, vision: 4, meleeAttack: 1,
             abilities: [InProduction, Fuse], faction: FactionId.Revelators),
+        // Faction B's spotter: its ranged hits mark the enemy units they hit; another kind of unit's attack on a marked
+        // unit, from the marked unit's enemies, consumes the mark for extra melee damage dealt by the spotter (like the
+        // Marksman's Critical Mark)
+        TestBlueprints.Unit(Spotter.ToString(), health: 6, movement: 3, initiative: 6, vision: 7, meleeAttack: 1,
+            rangedAttack: 2, rangedDistance: 4, abilities: [InProduction, Spot]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -453,6 +461,8 @@ public static class GameplayTestBlueprint
         new Data.Passive(Reemerge, "Reemerge", "", onBirthEffects: [new EffectId("test-reemerging-apply")]),
         new Data.Passive(Fuse, "Fuse", "", onHitEffects: [new EffectId("test-fuse-destroy")],
             onHitAttackTypes: [AttackType.Melee], onBirthEffects: [new EffectId("test-fused-apply")]),
+        new Data.Passive(Spot, "Spot", "", onHitEffects: [new EffectId("test-spotted-apply")],
+            onHitAttackTypes: [AttackType.Ranged]),
         new Data.Toggle(Rot, TurnPhase.Planning, "Rot", "Start rotting", [new EffectId("test-rotting-apply")],
             [new EffectId("test-rotting-remove")], deactivationDescription: "Stop rotting"),
         new Data.Toggle(Fury, TurnPhase.Planning, "Fury", "Get furious", [new EffectId("test-furious-apply")],
@@ -548,6 +558,11 @@ public static class GameplayTestBlueprint
         new Data.Damage(new EffectId("test-venom-damage"), DamageType.Pure, new Data.Amount(1),
             target: Location.Entity),
         new Data.ApplyBehaviour(new EffectId("test-venom-apply"), [Poison], target: Location.Entity),
+        // The spotter's mark goes on the enemy units it hits; consumed, it hurts the marked unit, dealt by the spotter
+        new Data.ApplyBehaviour(new EffectId("test-spotted-apply"), [Spotted], target: Location.Entity,
+            filters: [new SpecificFlag(FilterFlag.Enemy), new SpecificFlag(FilterFlag.Unit)]),
+        new Data.Damage(new EffectId("test-spotted-damage"), DamageType.Melee, new Data.Amount(3),
+            target: Location.Self),
         new Data.Destroy(new EffectId("test-smite"), target: Location.Entity),
         new Data.Damage(new EffectId("test-strike"), DamageType.Ranged, new Data.Amount(3),
             bonusTo: ActorAttribute.Armoured, bonusAmount: new Data.Amount(2), target: Location.Entity,
@@ -824,6 +839,14 @@ public static class GameplayTestBlueprint
         // Lasts until death: then a hoplite reemerges on its tile (nothing when its death blocks on-death behaviours)
         new Data.Buff(Reemerging, "Reemerging", "", finalEffects: [new EffectId("test-reemerge-create")],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),
+        // Marked until the end of the next action phase (renewed by another mark): an attack aimed at it by a unit of
+        // another kind than the one that marked it, from its enemies, consumes the mark for extra damage
+        new Data.Buff(Spotted, "Spotted", "", endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false,
+            canResetDuration: true, alignment: Alignment.Negative,
+            triggers: [new Trigger(Event.EntityIsAttacked, [new Data.Validator(
+                [new Condition(ConditionFlag.TargetIsDifferentTypeThanOrigin)],
+                [new SpecificFlag(FilterFlag.Enemy), new SpecificFlag(FilterFlag.Unit)])])],
+            removeOnConditionsMet: true, conditionalEffects: [new EffectId("test-spotted-damage")]),
         // Fully disabled (no ability, attack or move of its own, the action phase sat out) until the end of the next
         // action phase
         new Data.Buff(Dazed, "Dazed", "", modificationFlags: [EntityModificationFlag.FullyDisabled],

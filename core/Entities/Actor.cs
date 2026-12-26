@@ -428,7 +428,8 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     }
 
     /// <summary>
-    /// An attack of the given type from the attacker: its attack damage (in a preview, plus its on-hit damage).
+    /// An attack of the given type from the attacker: its attack damage (in a preview, plus its on-hit damage and what the
+    /// attacked target's reactions to it would deal, see <see cref="Entity.SimulateAttackedDamage"/>).
     /// </summary>
     /// <remarks>
     /// A preview (simulation) runs the same pipeline but leaves the actor as it was: damage interceptions it uses are
@@ -448,8 +449,9 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         try
         {
             var simulatedOnHitDamage = attacker.SimulateOnHitDamage(attackType, hit ?? this, this);
+            var simulatedReactionDamage = (hit ?? this).SimulateAttackedDamage(attacker, this);
             var (attackDamage, _) = GetAttackDamage(attacker, attackType, true);
-            return AbsorbDamage(attacker, attackDamage + simulatedOnHitDamage, false, true);
+            return AbsorbDamage(attacker, attackDamage + simulatedOnHitDamage + simulatedReactionDamage, false, true);
         }
         finally
         {
@@ -472,8 +474,9 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
 
     /// <summary>
     /// The preview of an attack of the type from the attacker on this actor, for each actor it would hurt: this one and
-    /// those sharing its damage (<see cref="Entity.HitReaches"/>), in that order, each with its attack damage and the
-    /// attacker's on-hit damage resolved against itself, and whether that would destroy it.
+    /// those sharing its damage (<see cref="Entity.HitReaches"/>), in that order, each with its attack damage, the
+    /// attacker's on-hit damage and what this actor's reactions to the attack would deal (e.g. a mark consumed), resolved
+    /// against itself, and whether that would destroy it.
     /// </summary>
     public IReadOnlyList<(Actor Actor, int Damage, bool IsLethal)> PreviewAttack(Actor attacker, AttackType attackType)
         => HitReaches()

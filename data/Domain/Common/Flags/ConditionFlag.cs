@@ -24,6 +24,10 @@ namespace LowAgeData
         public static ConditionFlag TargetIsLowGround => new ConditionFlag(ConditionFlags.TargetIsLowGround);
         public static ConditionFlag TargetIsHighGround => new ConditionFlag(ConditionFlags.TargetIsHighGround);
         public static ConditionFlag TargetIsUnoccupied => new ConditionFlag(ConditionFlags.TargetIsUnoccupied);
+        /// <summary>
+        /// Every target is an entity of another blueprint than the effect chain's origin (each judged as what it stands
+        /// for, see <see cref="Behaviours.Tether"/>), e.g. an attacker that isn't of the origin's kind.
+        /// </summary>
         public static ConditionFlag TargetIsDifferentTypeThanOrigin => new ConditionFlag(ConditionFlags.TargetIsDifferentTypeThanOrigin);
 
         private ConditionFlag(ConditionFlags @enum) : base(@enum) { }

@@ -42,6 +42,12 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
     /// <summary>In a dry run, it records the damage it would do.</summary>
     public override bool ActsInDryRun => true;
 
+    /// <summary>
+    /// The actor dealing its damage: the chain's source (or the initiator), or when that is no actor (a doodad) the
+    /// actor closest before it in the chain; none when there is no such actor.
+    /// </summary>
+    public Actor? DealtBy => (History.SourceEntityOrNull ?? InitiatorEntity) as Actor ?? History.ClosestActorBeforeOrNull;
+
     public override bool Execute() => Execute(new HashSet<Actor>());
 
     /// <summary>
@@ -54,8 +60,7 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
         if (IsValidated is false)
             return false;
 
-        var sourceEntity = History.SourceEntityOrNull ?? InitiatorEntity;
-        if ((sourceEntity as Actor ?? History.ClosestActorBeforeOrNull) is not { } sourceActor)
+        if (DealtBy is not { } sourceActor)
             return false;
 
         var dryRun = History.DryRun;
