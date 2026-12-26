@@ -65,8 +65,8 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   rules itself (turn events incl. cancelling rejected candidates, attacks, unit moves, seed/game id) and hands the
   parts that are not core yet to its `IGameHost` (`ClientGame`: the map's views, initialization extras, showing
   placed entities and a lost game, sending new events such as ability execution acknowledgements). Once an event is
-  applied, high ground acts on who came onto or left it (`HighGroundCollisions`) and the loss check runs
-  (`Defeat.CheckEntitiesLeft`). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
+  applied, high ground acts on who came onto or left it (`HighGroundCollisions`), the triggers looking at the game
+  once an event is over do (`GameEventTriggers`), and the loss check runs (`Defeat.CheckEntitiesLeft`). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
   **A new event type must be added to whichever needs it** (both, often).
 - Server-originated events (e.g. `MapCreatedEvent`, `EntityPlacedResponseEvent`, `ActionPhaseStartedEvent`) go through
   `ServerGame.OnRegisterServerEvent`, same pipeline.

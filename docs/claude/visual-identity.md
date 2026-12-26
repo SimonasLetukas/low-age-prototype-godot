@@ -23,11 +23,11 @@ these rules are replaced from scratch.
   behaviour's by its alignment); a resource's icon is its sprite as a silhouette (`icon_resource_*`), two of them for
   an income of two, an exchange its input, an arrow and its output. `Icon.Placeholder` (a question mark in a dashed
   frame, so it differs from a deliberate Build icon) stands in for content not drawn yet, but not for anything the
-  Revelators show (`RealVisualsTests`); the UEE's wait for their milestone. From the concept art's icon sheets
-  (`icons 1.png` to `icons 8.png`, 10×10 cells): crop a cell 2 px inside its border, resize it to 32×32 (Lanczos) and
-  keep the pixels of at least half brightness as white, the rest see-through. Show the user a few candidates, and
-  compare them with the panel's stat icons first: a sheet's shield is the Shields stat's icon, a shield struck by
-  arrows the Ranged Armour's.
+  Revelators show (`RealVisualsTests`); the UEE's wait for their milestone. An ability's icon is cut from the concept
+  art's icon sheets (`icons 1.png` to `icons 8.png`: 10×10 cells of 50 px, each scaled to 30 px in the 32×32 frame,
+  the pixels of at least half brightness white, the rest see-through), candidates shown to the user to pick before it
+  is committed (decided). Compare them with the panel's stat icons first: a sheet's shield is the Shields stat's icon,
+  a shield struck by arrows the Ranged Armour's.
 - **UI colours**: behaviour alignment uses red (negative) / green (positive) modulation (TODO: take from palette).
 
 ## From an image to what the game draws

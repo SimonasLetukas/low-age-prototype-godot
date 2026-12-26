@@ -15,7 +15,6 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
-| [docs/claude/hawk-plan.md](docs/claude/hawk-plan.md) | Implementation plan (agreed; builds on the Marksman and Mortar plan; steps 1 to 3 merged, the review in its PR): the UEE's Hawk abilities: Tactical Goggles (a vision buff), Leadership (a behaviour lost when its source is no longer adjacent, a targeted ability refusing an aim it would do nothing to), Health Kit (a heal around at each planning phase's start) |
 | [docs/claude/engineer-plan.md](docs/claude/engineer-plan.md) | Implementation plan (proposed; builds on the Hawk plan and #230): the UEE's Engineer (Assemble Machine, Operate, Repair), its machines (Cannon, Ballista, Radar, Vessel) and the fortifications the Ballista stands on (Wall, Stairs, Gate, Watchtower, Bastion): entity conditions, counters, duration modifications, attacks overridden by abilities, behaviours kept apart by owner, doodads giving vision, a gate opened by an enemy on it, dragging walls |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
