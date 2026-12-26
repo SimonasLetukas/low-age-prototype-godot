@@ -186,7 +186,7 @@ public class ResourceAndResearchScenarios
     }
 
     [Fact]
-    public void D9_AnExchange_ShouldTakeItsInputWhenQueued_RefundOnlyWhenCancelledThen_AndGiveItsOutputOnce()
+    public void D10_AnExchange_ShouldTakeItsInputWhenQueued_RefundOnlyWhenCancelledThen_AndGiveItsOutputOnce()
     {
         var session = ExchangeScenario().Start();
         var peerA = session.Peer(A);
@@ -228,7 +228,7 @@ public class ResourceAndResearchScenarios
     }
 
     [Fact]
-    public void D9_AnExchangesOutput_ShouldWaitForStorage_TheExchangesDisabledUntilItArrives()
+    public void D10_AnExchangesOutput_ShouldWaitForStorage_TheExchangesDisabledUntilItArrives()
     {
         var session = ExchangeScenario([Market, Hall]).Start();
         var peerA = session.Peer(A);
@@ -261,7 +261,7 @@ public class ResourceAndResearchScenarios
     }
 
     [Fact]
-    public void D9_AnExchangesOutput_ShouldArrive_WhenTheExchangerIsSilencedWhileItWaits()
+    public void D10_AnExchangesOutput_ShouldArrive_WhenTheExchangerIsSilencedWhileItWaits()
     {
         var session = ExchangeScenario([Market, Hall], [Leader]).WithMap("""
             00..11
@@ -293,7 +293,7 @@ public class ResourceAndResearchScenarios
     }
 
     [Fact]
-    public void D9_AnExchangesOutput_ShouldNotArrive_WhenTheExchangerIsDestroyedWhileItWaits()
+    public void D10_AnExchangesOutput_ShouldNotArrive_WhenTheExchangerIsDestroyedWhileItWaits()
     {
         var session = ExchangeScenario([Market], [Fighter]).WithMap("""
             00..11

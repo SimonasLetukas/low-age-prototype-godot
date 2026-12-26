@@ -88,7 +88,7 @@ that, e.g. because its owner died earlier in the planned actions or when its pla
 then skipped everywhere), refunds what its activation paid, so no peer has paid it; a build's entity already placed
 stays, unpaid. A focus every peer has paid is never refunded: cleaned up when the action phase ends, or its ability
 disabled after it executed (silenced, or by its own effect, as the Shack's exchanges disable the Shack's planning
-abilities), its cost is spent (scenarios D9). Disabling an ability cancels only the focuses still to execute (and a
+abilities), its cost is spent (scenarios D10). Disabling an ability cancels only the focuses still to execute (and a
 looping ability's, ending its loop): an executed one stays queued until its phase's clean-up
 (`ActiveAbilityLifecycle.HasExecuted`), so its owner keeps working on it and an action spent in the planning phase
 isn't given back for the action phase (scenario H31).
@@ -295,7 +295,7 @@ efficiencies, progress steps).
   non-consumable (e.g. population) resources; payment can be spread over turns. The core `Game` starts each phase's
   income and executes the income effects. Access via `Context.Resources`. An `Income` with `Payouts` ends once the
   ledger has paid it that many times (`IResourceService.IncomePaidOut`; a planning phase it waits for storage doesn't
-  count), e.g. the Shack's exchanges' outputs, given once (scenarios D9). A behaviour waiting for others to be gone
+  count), e.g. the Shack's exchanges' outputs, given once (scenarios D10). A behaviour waiting for others to be gone
   (`EntityBehaviourEnded` and `DoesNotExist` conditions, one validator each, all must pass) names every behaviour
   applied with it, which a content check makes sure of.
 - Research (core, `core/Researches`): `ResearchState` — per-player research acquired + research definitions, and

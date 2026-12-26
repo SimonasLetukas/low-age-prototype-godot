@@ -212,6 +212,59 @@ public class EventLogScenarios
             "faction A's player built it right now, without a build time");
     }
 
+    [Fact]
+    public void L7_APlacementCancelledWhilePlacingOrAsACandidate_ShouldLogNothing()
+    {
+        var session = Logged(Scenario([Leader, Builder]).WithMap(Yard));
+        var peerA = session.Peer(A);
+        var build = (Build)Play.Own(peerA, Builder).GetAbility(Construct)!;
+        var logged = LogOf(peerA).Count;
+
+        var placing = peerA.LocalPlayer.BeginPlacement(build, Mine);
+        _ = placing.PlacementArea.FirstOrDefault(tile => placing.MoveTo(tile.Position));
+        peerA.LocalPlayer.CancelPlacement(placing);
+        var candidate = peerA.LocalPlayer.BeginPlacement(build, Mine);
+        TryPlace(peerA, candidate).IsValid.Should().BeTrue();
+        peerA.LocalPlayer.CancelCandidate(candidate.Entity);
+        session.Run();
+
+        LogOf(peerA).Skip(logged).Should().BeEmpty("neither mine entered the game");
+    }
+
+    [Fact]
+    public void L8_Doodads_ShouldNotBeLoggedAppearingOrDestroyed_TheMoveLeavingThemShould()
+    {
+        var session = Logged(Scenario([Hauler]).WithMap("""
+            .........
+            .0.......
+            .........
+            .........
+            .......1.
+            """));
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        var target = peerA.Game.Movement.GetMoveTargets(hauler)
+            .First(point => point.Position.Equals(hauler.PrimaryPosition + new LowAgeCommon.Vector2Int(3, 0)));
+        peerA.LocalPlayer.RequestMove(hauler, target).IsValid.Should().BeTrue();
+        session.Run();
+        peerA.Game.Entities.All.OfType<LowAgeCore.Doodad>().Should().Contain(doodad => doodad.Blueprint.Id.Equals(Ember),
+            "the cart left embers behind");
+        for (var turn = 0; turn < 3 && peerA.Game.Entities.All.OfType<LowAgeCore.Doodad>()
+                 .Any(doodad => doodad.Blueprint.Id.Equals(Ember)); turn++)
+            Play.Turn(session);
+        peerA.Game.Entities.All.OfType<LowAgeCore.Doodad>().Should()
+            .NotContain(doodad => doodad.Blueprint.Id.Equals(Ember), "the embers faded");
+
+        foreach (var peer in session.Peers)
+        {
+            LogOf(peer).Where(entry => entry.Entities.FirstOrDefault() is LowAgeCore.Doodad)
+                .Select(entry => entry.Kind).Should().NotContain([Kinds.Placed, Kinds.Completed, Kinds.Destroyed]);
+            LogOf(peer).Where(entry => entry.Kind == Kinds.Moved).Select(entry => entry.Entities[0]).Should()
+                .Contain(hauler);
+        }
+    }
+
     private static ValidationResult TryPlace(Peer peer, PlacementPreview preview)
     {
         _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
