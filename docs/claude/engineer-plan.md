@@ -1,7 +1,8 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
 Status: **proposed (2026-12-26), to be agreed with the user.** Builds on the Marksman and Mortar plan's clean-up (#230,
-open) and the Hawk plan ([hawk-plan.md](hawk-plan.md), its step 3 in progress): see "Dependencies on open work".
+open) and the Hawk plan ([hawk-plan.md](hawk-plan.md), its review and clean-up to do): see "Dependencies on open
+work".
 
 ## Goal
 
@@ -48,26 +49,26 @@ write), `Produce`.
 ## Dependencies on open work
 
 - **#230** (the Marksman and Mortar plan's clean-up) is open and conflicts with `main`, where the Hawk plan's steps 1
-  and 2 were merged since. This plan's branch is #230's with `main` merged into it (resolved: CLAUDE.md's plan rows,
+  to 3 were merged since. This plan's branch is #230's with `main` merged into it (resolved: CLAUDE.md's plan rows,
   the trigger list in gameplay-systems.md, the smoke saves in testing.md, that plan deleted), so the plan reads the
   docs as #230 leaves them: the user's decisions in class summaries and `// Decided:` comments, indexed in
-  gameplay-systems.md. #230 merges first (its branch can take this branch's merge commit as it is), or with this
-  plan's PR.
-- **The Hawk plan:** steps 1 (Tactical Goggles) and 2 (Leadership) merged, step 3 (Health Kit) in progress, its review
-  and clean-up to do.
+  gameplay-systems.md (Health Kit's two decisions placed so: its content's comment and the `Heal` summary). #230
+  merges first (with `main` merged into it as here), or with this plan's PR.
+- **The Hawk plan:** steps 1 to 3 (Tactical Goggles, Leadership, Health Kit) merged, its review and clean-up to do.
   - **In code:** nothing waits for it. This plan uses what Leadership brought: the refusal of an aim none of a targeted
     ability's effects finds (`AbilityValidator.EffectsFindTargets`: Repair's three effects, Operate's filters), and the
     `GameEventApplied` trigger with a trigger's result search run from the behaviour's owner (the Ballista's aim).
   - **In decisions:** "adjacent" is that plan's: tiles touching, corners included, on both levels; the Engineer's
     circles of radius 1 have that shape.
-  - **In play:** Health Kit heals Engineers and machines next to the Hawk; a led Ballista or Cannon reaches a tile
-    farther (with decision 8 their overriding abilities too); a Marksman or a Mortar gets a Watchtower's bonus.
+  - **In play:** Health Kit heals Engineers and machines next to the Hawk (a `Heal`: unlike a repair, not a crippled
+    machine); a led Ballista or Cannon reaches a tile farther (with decision 8 their overriding abilities too); a
+    Marksman or a Mortar gets a Watchtower's bonus.
   - **In files** (conflicts only when worked on side by side): the UEE's starting entities (`Factions.cs`), the gameplay
     test blueprint, the icon lists, gameplay-systems.md, testing.md, CLAUDE.md's plan rows, `data.json`, `visual.json`.
   - **Order** (decision 14): this plan's steps follow the Hawk plan's clean-up, so each plan's review reads only its own
     change. Started earlier, a step branches from the latest open step's pushed branch and its PR says "Depends on #n".
-- **Scenario numbers:** the next free ones in each section when a step starts. On this branch E12, F32, G12, H36 and I26
-  are free; Health Kit takes I26 and D11.
+- **Scenario numbers:** the next free ones in each section when a step starts; on this branch D12, E12, F32, G12, H36
+  and I27.
 
 ## Where things stand (on this branch, 2026-12-26)
 

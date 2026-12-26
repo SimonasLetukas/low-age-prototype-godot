@@ -265,8 +265,6 @@ namespace LowAgeData
         {
             public static BehaviourId TacticalGogglesBuff => new BehaviourId($"{nameof(Hawk)}{nameof(TacticalGogglesBuff)}".ToKebabCase(), true);
             public static BehaviourId LeadershipBuff => new BehaviourId($"{nameof(Hawk)}{nameof(LeadershipBuff)}".ToKebabCase(), true);
-            public static BehaviourId HealthKitBuff => new BehaviourId($"{nameof(Hawk)}{nameof(HealthKitBuff)}".ToKebabCase(), true);
-            public static BehaviourId HealthKitHealBuff => new BehaviourId($"{nameof(Hawk)}{nameof(HealthKitHealBuff)}".ToKebabCase(), true);
         }
 
         public static class Engineer

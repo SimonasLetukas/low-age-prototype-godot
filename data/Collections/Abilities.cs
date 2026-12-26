@@ -1555,6 +1555,9 @@ namespace LowAgeData.Collections
                         EffectId.Hawk.LeadershipApplyBehaviour
                     }),
 
+                // Decided: its periodic search heals (a Heal) the own and allied units next to the Hawk on both levels, not the
+                // Hawk itself: a unit that can't be healed isn't, each heal is in the event log, a silenced Hawk heals nobody and
+                // its death heals nobody.
                 new Passive(
                     id: AbilityId.Hawk.HealthKit,
                     displayName: nameof(AbilityId.Hawk.HealthKit).CamelCaseToWords(),
@@ -1565,10 +1568,7 @@ namespace LowAgeData.Collections
                     {
                         ResearchId.Uee.MdPractice
                     },
-                    onBirthEffects: new List<EffectId>
-                    {
-                        EffectId.Hawk.HealthKitApplyBehaviour
-                    }),
+                    periodicSearchEffect: EffectId.Hawk.HealthKitSearch),
 
                 new Build(
                     id: AbilityId.Engineer.AssembleMachine,

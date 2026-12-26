@@ -207,8 +207,6 @@ public static class BehaviourVisualsCollection
                 new Icon("res://assets/icons/icon_ability_tactical_goggles.png")),
             new BehaviourVisual(BehaviourId.Hawk.LeadershipBuff,
                 new Icon("res://assets/icons/icon_ability_leadership.png")),
-            new BehaviourVisual(BehaviourId.Hawk.HealthKitBuff, Icon.Placeholder),
-            new BehaviourVisual(BehaviourId.Hawk.HealthKitHealBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Cannon.AssemblingBuildable, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Ballista.AssemblingBuildable, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Radar.AssemblingBuildable, Icon.Placeholder),

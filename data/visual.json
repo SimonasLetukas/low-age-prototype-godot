@@ -1657,7 +1657,7 @@
       "id": "ability-hawk-health-kit",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_health_kit.png"
       }
     },
     {
@@ -2599,20 +2599,6 @@
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_ability_leadership.png"
-      }
-    },
-    {
-      "id": "behaviour-hawk-health-kit-buff",
-      "look": {
-        "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
-      }
-    },
-    {
-      "id": "behaviour-hawk-health-kit-heal-buff",
-      "look": {
-        "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
       }
     },
     {

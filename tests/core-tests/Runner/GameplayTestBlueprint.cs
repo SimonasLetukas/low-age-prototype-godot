@@ -125,6 +125,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Spot = new("test-spot");
     public static readonly AbilityId Lookout = new("test-lookout");
     public static readonly AbilityId Inspire = new("test-inspire");
+    public static readonly AbilityId Aid = new("test-aid");
     public static readonly AbilityId Shells = new("test-shells");
     public static readonly AbilityId Rearm = new("test-rearm");
     public static readonly AbilityId Shrapnel = new("test-shrapnel");
@@ -167,6 +168,7 @@ public static class GameplayTestBlueprint
     public static readonly ResearchId Smoke = new("test-smoke");
     public static readonly ResearchId Brood = new("test-brood");
     public static readonly ResearchId Piercing = new("test-piercing");
+    public static readonly ResearchId Medicine = new("test-medicine");
 
     public static readonly BehaviourId RallyBuff = new("test-rally-buff");
     public static readonly BehaviourId FrenzyAttack = new("test-frenzy-attack");
@@ -348,9 +350,10 @@ public static class GameplayTestBlueprint
             rangedAttack: 2, rangedDistance: 4, abilities: [InProduction, Spot], attributes: [ActorAttribute.Ranged]),
         // Faction B's captain: sees farther from its birth on; in its action it can lead an adjacent ranged unit of its
         // player or an ally, whose ranged attack reaches one tile farther until the end of that unit's next action or
-        // until the two are no longer adjacent (like the Hawk's Tactical Goggles and Leadership)
+        // until the two are no longer adjacent; with medicine, at each planning phase's start it heals the units of its
+        // player and allies next to it (like the Hawk's Tactical Goggles, Leadership and Health Kit)
         TestBlueprints.Unit(Captain.ToString(), health: 6, movement: 4, initiative: 5, vision: 3, meleeAttack: 1,
-            abilities: [InProduction, Lookout, Inspire]),
+            abilities: [InProduction, Lookout, Inspire, Aid]),
         // Faction B's grenadier: two shells for its ranged attacks, each one hitting its target and splashing every unit
         // of any player on its tiles or next to them, as one area hit; no ranged attack without a shell; its action can
         // go to reloading (like the Mortar's Deadly Ammunition and Reload); once its player has the research, its ranged
@@ -455,7 +458,8 @@ public static class GameplayTestBlueprint
             new Selection<ResearchId>(Rope, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Smoke, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Brood, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
-            new Selection<ResearchId>(Piercing, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
+            new Selection<ResearchId>(Piercing, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
+            new Selection<ResearchId>(Medicine, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
         ]),
         new Data.Instant(Rally, TurnPhase.Planning, "Rally", "", [new EffectId("test-rally-apply")],
             cooldown: EndsAt.EndOf.Second.ActionPhase),
@@ -492,6 +496,8 @@ public static class GameplayTestBlueprint
             onHitAttackTypes: [AttackType.Ranged]),
         new Data.Passive(Lookout, "Lookout", "", onBirthEffects: [new EffectId("test-watchful-apply")]),
         new Data.Target(Inspire, TurnPhase.Action, "Inspire", "", new Circle(1), [new EffectId("test-inspired-apply")]),
+        new Data.Passive(Aid, "Aid", "", researchNeeded: [Medicine],
+            periodicSearchEffect: new EffectId("test-aid-search")),
         new Data.Passive(Shells, "Shells", "", onBirthEffects: [new EffectId("test-shells-apply")]),
         new Data.Instant(Rearm, TurnPhase.Action, "Rearm", "", [new EffectId("test-rearming-apply")]),
         new Data.Passive(Shrapnel, "Shrapnel", "", researchNeeded: [Piercing],
@@ -648,6 +654,13 @@ public static class GameplayTestBlueprint
         new Data.ApplyBehaviour(new EffectId("test-in-formation-apply"), [InFormation]),
         new Data.ApplyBehaviour(new EffectId("test-reemerging-apply"), [Reemerging], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-watchful-apply"), [Watchful], target: Location.Self),
+        // The units of its player and allies next to it, never itself, on both levels, at each planning phase's start
+        new Data.Search(new EffectId("test-aid-search"), new Circle(1), SearchHeight.All,
+            [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
+                new SpecificFlag(FilterFlag.Ally)]), new SpecificFlag(FilterFlag.Unit),
+                new FilterGroup(Policy.Exclude, Quantifier.Any, [new SpecificFlag(FilterFlag.Self)])],
+            [SearchTriggerFlag.AppliedOnPlanningPhaseStart], [new EffectId("test-aid-heal")], Location.Self),
+        new Data.Heal(new EffectId("test-aid-heal"), StatType.Health, new Data.Amount(1)),
         // Whoever applied the behaviour, if next to its owner (the search's self in a trigger), corners included, on
         // both levels
         new Data.Search(new EffectId("test-inspired-source-search"), new Circle(1), SearchHeight.All,
@@ -1129,7 +1142,8 @@ public static class GameplayTestBlueprint
             new ResearchDefinition(Rope, "Rope", "", FactionId.Uee),
             new ResearchDefinition(Smoke, "Smoke", "", FactionId.Uee),
             new ResearchDefinition(Brood, "Brood", "", FactionId.Uee),
-            new ResearchDefinition(Piercing, "Piercing", "", FactionId.Uee))
+            new ResearchDefinition(Piercing, "Piercing", "", FactionId.Uee),
+            new ResearchDefinition(Medicine, "Medicine", "", FactionId.Uee))
         .With(startingEntities is null
             ? [FactionA, FactionB]
             : [Starting(FactionA, startingEntities), 

@@ -405,9 +405,10 @@ lists them all):
   `Unit.Passage`. Melee needing a path: architecture.md, "Movement and occupation". Line of sight:
   `TileGrid.AddVision`, `Movement.GetReach`. Losing and the game's end: `Defeat`. Flags only on buffs: `Data.Buff`.
   The high ground's bonus: `HighGround`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
-  `Data.ApplyBehaviour.AreaOfEffect`.
+  `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
-  Celestium Discharge, the Barricade, the Shack's exchanges, population (the Revelators' deficit behaviour).
+  Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
+  behaviour).
 
 Open:
 - The UEE's high grounds' own effects (Watchtower, Bastion) and any toggles of theirs come with the UEE's

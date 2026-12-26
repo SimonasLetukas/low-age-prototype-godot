@@ -1628,7 +1628,8 @@
         "abilities": [
           "ability-shared-unit-in-production",
           "ability-hawk-tactical-goggles",
-          "ability-hawk-leadership"
+          "ability-hawk-leadership",
+          "ability-hawk-health-kit"
         ],
         "displayName": "Hawk",
         "description": ""
@@ -7093,12 +7094,10 @@
       "researchNeeded": [
         "research-uee-md-practice"
       ],
-      "periodicSearchEffect": null,
+      "periodicSearchEffect": "effect-hawk-health-kit-search",
       "onHitEffects": [],
       "onHitAttackTypes": [],
-      "onBirthEffects": [
-        "effect-hawk-health-kit-apply-behaviour"
-      ],
+      "onBirthEffects": [],
       "onBuildBehaviour": null,
       "hasButton": true,
       "loops": false,
@@ -10699,27 +10698,14 @@
       "validators": []
     },
     {
-      "$type": "ApplyBehaviour",
-      "id": "effect-hawk-health-kit-apply-behaviour",
-      "behavioursToApply": [
-        "behaviour-hawk-health-kit-buff"
-      ],
-      "filters": [],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
       "$type": "Search",
       "id": "effect-hawk-health-kit-search",
       "shape": {
         "$type": "Circle",
         "radius": 1,
-        "ignoreRadius": 0
+        "ignoreRadius": -1
       },
-      "height": "SearchHeight.HighestPossible",
+      "height": "SearchHeight.All",
       "filters": [
         {
           "$type": "FilterGroup",
@@ -10739,11 +10725,24 @@
         {
           "$type": "SpecificFlag",
           "value": "FilterFlag.Unit"
+        },
+        {
+          "$type": "FilterGroup",
+          "policy": "Exclude",
+          "quantifier": "Any",
+          "filters": [
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Self"
+            }
+          ]
         }
       ],
-      "triggerFlags": [],
+      "triggerFlags": [
+        "SearchTriggerFlag.AppliedOnPlanningPhaseStart"
+      ],
       "effects": [
-        "effect-hawk-health-kit-heal-apply-behaviour"
+        "effect-hawk-health-kit-heal"
       ],
       "location": "Location.Self",
       "usedForValidator": false,
@@ -10751,15 +10750,16 @@
       "validators": []
     },
     {
-      "$type": "ApplyBehaviour",
-      "id": "effect-hawk-health-kit-heal-apply-behaviour",
-      "behavioursToApply": [
-        "behaviour-hawk-health-kit-heal-buff"
-      ],
+      "$type": "Heal",
+      "id": "effect-hawk-health-kit-heal",
+      "statType": "StatType.Health",
+      "amount": {
+        "flat": 1,
+        "multiplier": null,
+        "multiplierOf": null,
+        "multiplyTarget": "Location.Inherited"
+      },
       "filters": [],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
       "target": "Location.Inherited",
       "validators": []
     },
@@ -14960,58 +14960,6 @@
         }
       ],
       "removeOnConditionsMet": true,
-      "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
-      "$type": "Buff",
-      "id": "behaviour-hawk-health-kit-buff",
-      "modificationFlags": [],
-      "initialModifications": [],
-      "initialEffects": [],
-      "finalModifications": [],
-      "finalEffects": [
-        "effect-hawk-health-kit-search",
-        "effect-hawk-health-kit-apply-behaviour"
-      ],
-      "restoreChangesOnEnd": false,
-      "displayName": "Health Kit Buff",
-      "description": "Restores 1 Health to all adjacent friendly units at the start of each planning phase.",
-      "endsAt": "EndsAt.StartOfNextPlanning",
-      "alignment": "Alignment.Positive",
-      "canStack": true,
-      "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
-      "$type": "Buff",
-      "id": "behaviour-hawk-health-kit-heal-buff",
-      "modificationFlags": [],
-      "initialModifications": [
-        {
-          "$type": "StatModification",
-          "statType": "StatType.Health",
-          "change": "Change.AddCurrent",
-          "amount": 1.0
-        }
-      ],
-      "initialEffects": [],
-      "finalModifications": [],
-      "finalEffects": [],
-      "restoreChangesOnEnd": false,
-      "displayName": "Health Kit Heal Buff",
-      "description": "Heals for 1 Health.",
-      "endsAt": "EndsAt.Instant",
-      "alignment": "Alignment.Positive",
-      "canStack": false,
-      "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
       "conditionalEffects": [],
       "ownerAllowed": false,
       "hasSameInstanceForAllOwners": false
