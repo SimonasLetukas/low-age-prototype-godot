@@ -6,8 +6,8 @@ namespace LowAgeCore;
 /// <summary>
 /// A deterministic description of a game's state as JSON (sorted and rounded, so the same state gives the same text):
 /// turn, phase, actor in action, initiative queue, players (resources, research, defeat), entities (owner, state,
-/// position, stats, actions, behaviours with their counts, abilities with their toggles' modes, work, build progress) and reserved
-/// tiles. Used to compare peers and replays.
+/// position, stats, actions, behaviours with their counts, abilities with their toggles' modes, work, build progress)
+/// and reserved tiles. Used to compare peers and replays.
 /// </summary>
 public static class GameSnapshot
 {

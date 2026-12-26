@@ -288,17 +288,18 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             passive.OnActorBirth(this);
     }
 
+    /// <summary>The attack types it has too little ammunition for follow its ammunition (<see cref="Ammunition"/>).</summary>
+    public void RefreshAmmunition() => ActionEconomy.AttackTypesOutOfAmmunition = Behaviours.OfType<Ammunition>()
+        .Where(ammunition => ammunition.IsBeingDestroyed is false && ammunition.IsShort)
+        .SelectMany(ammunition => ammunition.Blueprint.AmmunitionAttackTypes)
+        .ToHashSet();
+
     /// <summary>
     /// The actor's flags, re-evaluated on every change: abilities disabled as <see cref="Disables"/> says (disabling
     /// cancels their activations; disabling one raises <see cref="Interrupted"/>), attacks with
     /// <see cref="EntityModificationFlag.CannotAttack"/>, moves with <see cref="EntityModificationFlag.MovementDisabled"/>,
     /// both with <see cref="FullyDisabled"/>.
     /// </summary>
-    /// <summary>The attack types it has too little ammunition for follow its ammunition (<see cref="Ammunition"/>).</summary>
-    public void RefreshAmmunition() => ActionEconomy.AttackTypesOutOfAmmunition = Behaviours.OfType<Ammunition>()
-        .Where(ammunition => ammunition.IsBeingDestroyed is false && ammunition.IsShort)
-        .SelectMany(ammunition => ammunition.Blueprint.AmmunitionAttackTypes)
-        .ToHashSet();
 
     protected override void OnModificationFlagsChanged()
     {
@@ -624,7 +625,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         var damage = ActorStats.GetAttackDamage(attack, Attributes);
         var damageType = attackType.Equals(AttackType.Melee) ? DamageType.Melee : DamageType.Ranged;
 
-        var finalDamage = GetDamage(from, damage, damageType, false, isSimulation);
+        var finalDamage = GetDamage(from, damage, damageType, attack.IgnoresArmour, isSimulation);
 
         var currentVitals = (Stats.Shields?.CurrentAmount ?? 0) + (Stats.Health?.CurrentAmount ?? 0);
         var finalDamageAmount = finalDamage.Amount > currentVitals ? currentVitals : finalDamage.Amount;

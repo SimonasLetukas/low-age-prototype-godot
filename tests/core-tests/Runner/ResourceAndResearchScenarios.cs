@@ -422,7 +422,7 @@ public class ResourceAndResearchScenarios
         var peerB = session.Peer(B);
         var study = (Research)Play.Own(peerB, GameplayTestBlueprint.Core).GetAbility(Study)!;
         var before = peerB.Game.ResearchProgress.Of(B);
-        before.Select(status => status.Research.Id).Should().Equal([Sharpening, Masonry, Rope, Smoke, Brood]);
+        before.Select(status => status.Research.Id).Should().Equal([Sharpening, Masonry, Rope, Smoke, Brood, Piercing]);
         before.Should().OnlyContain(status => status.Status == ResearchStatus.State.NotResearched);
         peerB.Game.ResearchProgress.Of(A).Should().BeEmpty("faction A has no research of its own");
 

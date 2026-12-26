@@ -1,7 +1,7 @@
 # Plan: the UEE's Marksman and Mortar abilities
 
-Status: **agreed with the user (2026-12-25 and 2026-12-26); steps 1 to 3 merged (#222, #225, #226), as is everything
-they were based on (below). The Hawk plan ([hawk-plan.md](hawk-plan.md)) builds on this one.**
+Status: **agreed with the user (2026-12-25 and 2026-12-26); steps 1 to 5 merged (#222, #225, #226, #228, #229), the
+clean-up to do. The Hawk plan ([hawk-plan.md](hawk-plan.md)) builds on this one.**
 
 ## Goal
 
@@ -362,6 +362,16 @@ The user's answers of 2026-12-25 and 2026-12-26.
      - a continued save.
    - Gameplay test blueprint: the grenadier's armour-piercing shells (a research-gated buff).
    - Icons; smoke save `piercing-blast.save`; looked at in the game (the damage and its preview).
+   - **Done:** an `AttackModification`'s flags kept by `AttackStat` (temporary ones with the modification, those
+     applied to the base value for good: Piercing Blast's buff is never restored, so its flag would otherwise be
+     lost), `AttackStat.IgnoresArmour` read by the actor's attack damage (its hit and preview). Data: Piercing Blast on
+     the Mortar. Tests: `IgnoreArmourTests` (temporary and base modifications, removal, the other attack type, on-hit
+     damage keeping armour). Gameplay test blueprint: the grenadier's Shrapnel passive behind the Piercing research.
+     Scenarios G11 (two: researched while the grenadier lives, then its shell's target without its ranged armour and
+     the units next to it with theirs, as previewed; a continued save). Icon: a blast hole (concept art sheet 8; the cracked shield first tried is the Shields stat's icon).
+     Smoke save `piercing-blast.save` (real content, research off). In the real content every shell kills here (the
+     Revelators without population space take double damage), so the armour's difference shows in the scenarios and
+     the core tests, not in the save's numbers.
 5. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
    against rule 6. Above all:
    - the trigger, the condition and the filters for any content;
@@ -370,5 +380,21 @@ The user's answers of 2026-12-25 and 2026-12-26.
    - the armour flag for any attack;
    - the look by count for any behaviour, counts and looks;
    - no code naming the Marksman's or the Mortar's content.
+   - **Done** (the diff from `main` before #222 to #228's merge: core, engine, runner, data, visual data). Found
+     and fixed: an attacked unit's reaction was previewed only when its conditional effect was itself a damage effect
+     (`Behaviour.SimulateAttackedDamage`); it now runs the reaction's conditional effects as a dry run, as the
+     ammunition's preview does, so any chain counts (a search, a longer chain), with a test that failed on the old
+     code (`AttackPreviewTests`); `Damage.DealtBy` private again (only that preview used it). Fixed on the way:
+     `Actor.RefreshAmmunition` had been put between `OnModificationFlagsChanged` and its summary; two summaries
+     rewrapped (`GameSnapshot`, `BotChecks`). Checked and kept: no code names the Marksman's or the Mortar's content;
+     the trigger, `TargetIsDifferentTypeThanOrigin` and a validator's filters work for any entity, attack type and
+     filters; the ammunition for any attack type (the action economy has the two there are), amount, use, refill and
+     on-hit chain, several on one actor; a reload finds its ammunition by the id it names (checked against the content:
+     `RealContentTests`); the one area hit for any target size and sharing (`EffectChain.ReachedByAttack`, the area's
+     own bookkeeping); the armour flag for any attack type, from a temporary modification or the base value; the look
+     by count for any behaviour's count, any counts, looks and back sides. Not part of this plan and kept: an
+     attacker's on-hit passives are previewed only through their own damage effects
+     (`Passive.GetValidOnHitDamageEffects`), the same shape as the reaction preview had; to be moved to a dry run when
+     content needs it.
 6. **The clean-up** (always last, `/implementation-plan`): what lasts moves into the permanent docs, the plan is
    deleted, the context files are trimmed.
