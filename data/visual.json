@@ -1622,14 +1622,14 @@
       "id": "ability-mortar-deadly-ammunition",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_deadly_ammunition.png"
       }
     },
     {
       "id": "ability-mortar-reload",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_reload.png"
       }
     },
     {
@@ -2526,21 +2526,58 @@
       "id": "behaviour-mortar-deadly-ammunition-ammunition",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
-      }
-    },
-    {
-      "id": "behaviour-mortar-reload-wait",
-      "look": {
-        "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
-      }
+        "image": "res://assets/icons/icon_ability_deadly_ammunition.png"
+      },
+      "entityLooksByCount": [
+        {
+          "fromCount": 0,
+          "look": {
+            "$type": "Sprite",
+            "anchor": {
+              "x": 4,
+              "y": 21
+            },
+            "frames": 1,
+            "frameSeconds": 0.15,
+            "opacity": 1.0,
+            "image": "res://assets/sprites/units/uee/mortar 3 indexed 1x1.png"
+          }
+        },
+        {
+          "fromCount": 1,
+          "look": {
+            "$type": "Sprite",
+            "anchor": {
+              "x": 4,
+              "y": 21
+            },
+            "frames": 1,
+            "frameSeconds": 0.15,
+            "opacity": 1.0,
+            "image": "res://assets/sprites/units/uee/mortar 2 indexed 1x1.png"
+          }
+        },
+        {
+          "fromCount": 2,
+          "look": {
+            "$type": "Sprite",
+            "anchor": {
+              "x": 4,
+              "y": 21
+            },
+            "frames": 1,
+            "frameSeconds": 0.15,
+            "opacity": 1.0,
+            "image": "res://assets/sprites/units/uee/mortar 0 indexed 1x1.png"
+          }
+        }
+      ]
     },
     {
       "id": "behaviour-mortar-reload-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_reload.png"
       }
     },
     {

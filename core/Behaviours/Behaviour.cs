@@ -19,6 +19,12 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// <summary>The behaviour ended and left its owner.</summary>
     public event Action<Behaviour> Ended = delegate { };
 
+    /// <summary>Its <see cref="Count"/> changed.</summary>
+    public event Action<Behaviour> CountChanged = delegate { };
+
+    /// <summary>How much of it there is: its stacks (see <see cref="Stack"/>; types holding an amount say so).</summary>
+    public virtual int Count => _stack.Count;
+
     public Data.Behaviour Blueprint { get; }
     public EndsAt Duration { get; }
     public IReadOnlyCollection<Behaviour> Stack => _stack;
@@ -66,6 +72,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         Data.InterceptDamage interceptDamage => new InterceptDamage(interceptDamage),
         Data.Wait wait => new Wait(wait),
         Data.Tether tether => new Tether(tether),
+        Data.Ammunition ammunition => new Ammunition(ammunition),
         _ => null
     };
 
@@ -311,6 +318,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 
         _stack.Add(added);
         added.Destroyed += OnStackedBehaviourDestroyed;
+        RaiseCountChanged();
         return AddedOutcome.Stacked;
     }
 
@@ -388,7 +396,11 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     {
         _stack.Remove(stackedBehaviour);
         stackedBehaviour.Destroyed -= OnStackedBehaviourDestroyed;
+        RaiseCountChanged();
     }
+
+    /// <summary>Tells that its <see cref="Count"/> changed.</summary>
+    protected void RaiseCountChanged() => CountChanged(this);
 
     public enum AddedOutcome
     {

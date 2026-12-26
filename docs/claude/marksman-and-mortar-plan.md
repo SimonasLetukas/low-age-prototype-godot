@@ -1,7 +1,7 @@
 # Plan: the UEE's Marksman and Mortar abilities
 
-Status: **agreed with the user (2026-12-25 and 2026-12-26); step 1 merged (#222), as is everything it was based on
-(below). The Hawk plan ([hawk-plan.md](hawk-plan.md)) builds on this one.**
+Status: **agreed with the user (2026-12-25 and 2026-12-26); steps 1 to 3 merged (#222, #225, #226), as is everything
+they were based on (below). The Hawk plan ([hawk-plan.md](hawk-plan.md)) builds on this one.**
 
 ## Goal
 
@@ -326,12 +326,32 @@ The user's answers of 2026-12-25 and 2026-12-26.
      area closed.
    - Icons; smoke save `deadly-ammunition.save`; looked at in the game (the counter, the refusal, the splash's preview
      and damage, the reload).
+   - **Done:** on `main` after #222. `Ammunition` and `Reload` in the core, the action economy's attack types out of
+     ammunition, the shell as one area hit (`EffectChain.ReachedByAttack`), a behaviour's count (`Behaviour.Count`,
+     the box's counter, `AmmunitionNode`, the snapshot's format 4), the preview with the ammunition's dry run, the bots'
+     contract and invariants. Data, beyond the plan: **the Reload applies its reload at once** and the wait is gone,
+     because an action-phase instant executes as its action ends, after durations counted it, so "until the end of this
+     action" ran to the end of the next one (confirmed by the user 2026-12-26; the engine alternative, counting an action's
+     end for what its own ending applies, would change Cripple, Wondrous Goo and Degrading Carapace too); **the shell
+     spares the Mortar itself** (it hit itself shooting a 3×3 target from 2 tiles: `Player` includes the initiator,
+     unlike `FilterFlag.Self`'s summary). Fixed: an instant buff applied by an effect crashed the behaviour views
+     (`Behaviours.OnBehaviourStarted`). Icons: falling shells (concept art sheet 8) and power cells (sheet 4), shown to
+     the user. Gameplay test blueprint: the grenadier. Scenarios G10 (five) and H34 (three). Not covered: an ammunition
+     without the attack's own hit (no content), a seized Mortar without shells, units standing on a shelled
+     structure.
 3. **The Mortar's look by its shells** (visual data, engine). Design 3; decision 6.
    - Tests: the look chosen for a count (from a count up; below the lowest, the behaviour's own look or the entity's;
      past the highest, the highest's), back sides.
    - Docs: `BehaviourVisual`'s summary; data-pipeline.md if it lists what a behaviour's visual can give.
    - Looked at in the game (on `deadly-ammunition.save`): the Mortar's sprite after each shell, empty, and after a
      reload, from both sides.
+   - **Done:** depends on #225. `CountedLook` and `BehaviourVisual.EntityLooksByCount`, the look chosen by
+     `BehaviourVisual.EntityLookAt(count)` (`GivesEntityLook`); the entity's behaviour views show the latest look-giving
+     behaviour's look for its count and follow its `CountChanged`. Data: the Mortar's ammunition, `mortar 3` from 0,
+     `mortar 2` from 1, `mortar 0` from 2. Tests: `BehaviourVisualTests`, every counted look's image checked by
+     `RealVisualsTests`. Looked at in the game on `deadly-ammunition.save`: two shells, one, none, two after the
+     reload (a unit is drawn from one side only: "from both sides" applies to structures, whose back side the counted
+     looks carry).
 4. **Piercing Blast** (core, data, visual data, smoke save). Design 4.
    - Core tests: an attack with `IgnoreArmour` ignores its target's armour against it, its preview too, and not the
      damage of what it sets off.

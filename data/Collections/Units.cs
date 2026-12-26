@@ -567,8 +567,8 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.UnitInProduction,
-                        //AbilityId.Mortar.DeadlyAmmunition,
-                        //AbilityId.Mortar.Reload,
+                        AbilityId.Mortar.DeadlyAmmunition,
+                        AbilityId.Mortar.Reload,
                         //AbilityId.Mortar.PiercingBlast
                     }),
 

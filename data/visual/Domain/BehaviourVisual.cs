@@ -24,6 +24,31 @@ namespace LowAgeVisualData;
 /// </param>
 /// <param name="Clinging">For a tether whose entities stand on the same tiles: where the one that came sits on the other.
 /// </param>
+/// <param name="EntityLooksByCount">
+/// Looks its entity takes by the behaviour's count (its stacks, an ammunition's amount), each from its count up, in
+/// place of <see cref="EntityLook"/>, which its entity takes below the lowest (its own look when none is given); the
+/// look follows the count as it changes. Of several behaviours giving looks the latest one's shows, the one for its
+/// count.
+/// </param>
 public sealed record BehaviourVisual(BehaviourId Id, Look Look, IList<int>? HighGroundHeights = null,
     Mark? Mark = null, IList<PreviewArea>? Preview = null, Link? Link = null, Look? EntityLook = null,
-    Look? EntityBackSide = null, Clinging? Clinging = null);
+    Look? EntityBackSide = null, Clinging? Clinging = null, IList<CountedLook>? EntityLooksByCount = null)
+{
+    /// <summary>Whether the behaviour gives its entity a look at some count.</summary>
+    public bool GivesEntityLook() => EntityLook is not null || EntityLooksByCount is { Count: > 0 };
+
+    /// <summary>
+    /// The look the behaviour gives its entity at the count, from its front and its back side: the one of
+    /// <see cref="EntityLooksByCount"/> starting at the highest count up to it, otherwise <see cref="EntityLook"/>
+    /// (none: the entity keeps its own).
+    /// </summary>
+    public (Look Front, Look Back)? EntityLookAt(int count)
+    {
+        var counted = (EntityLooksByCount ?? [])
+            .Where(look => look.FromCount <= count)
+            .MaxBy(look => look.FromCount);
+        if (counted is not null)
+            return (counted.Look, counted.BackSide ?? counted.Look);
+        return EntityLook is null ? null : (EntityLook, EntityBackSide ?? EntityLook);
+    }
+}

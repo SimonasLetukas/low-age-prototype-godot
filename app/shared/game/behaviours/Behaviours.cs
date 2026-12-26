@@ -66,27 +66,41 @@ public partial class Behaviours : Node2D
         {
             Data.Buildable => BuildableNode.InstantiateAsChild((Buildable<Core.Ability>)behaviour, this, Parent),
             Data.Income => IncomeNode.InstantiateAsChild((Core.Income)behaviour, this, Parent),
+            Data.Ammunition => AmmunitionNode.InstantiateAsChild((Core.Ammunition)behaviour, this, Parent),
             Data.Tether => TetherNode.InstantiateAsChild((Core.Tether)behaviour, this, Parent),
             _ => BehaviourNode.InstantiateAsChild(behaviour, this, Parent)
         };
         _nodes[behaviour] = node;
         behaviour.Ended += OnBehaviourEnded;
+        behaviour.CountChanged += OnBehaviourCountChanged;
         ShowLatest();
     }
 
-    private void OnBehaviourStarted(Core.Behaviour behaviour) => _nodes[behaviour].OnStarted();
+    /// <summary>
+    /// The behaviour started: its view does its work, unless it already ended as it started (an instant buff applied by
+    /// an effect).
+    /// </summary>
+    private void OnBehaviourStarted(Core.Behaviour behaviour)
+    {
+        if (_nodes.TryGetValue(behaviour, out var node))
+            node.OnStarted();
+    }
 
     private void OnBehaviourEnded(Core.Behaviour behaviour)
     {
         behaviour.Ended -= OnBehaviourEnded;
+        behaviour.CountChanged -= OnBehaviourCountChanged;
         _nodes.Remove(behaviour);
         ShowLatest();
     }
+
+    private void OnBehaviourCountChanged(Core.Behaviour behaviour) => ShowLatest();
 
     /// <summary>The behaviour was taken off without ending: its view goes.</summary>
     private void OnBehaviourDetached(Core.Behaviour behaviour)
     {
         behaviour.Ended -= OnBehaviourEnded;
+        behaviour.CountChanged -= OnBehaviourCountChanged;
         if (_nodes.Remove(behaviour, out var node))
             node.QueueFree();
         ShowLatest();
@@ -94,15 +108,16 @@ public partial class Behaviours : Node2D
 
     /// <summary>
     /// The entity shows the mark of the latest of its behaviours that has one (see <see cref="LowAgeVisualData.Mark"/>)
-    /// and takes the look given by the latest that gives it one (see
-    /// <see cref="LowAgeVisualData.BehaviourVisual.EntityLook"/>).
+    /// and takes the look given by the latest that gives it one, the one for its count (see
+    /// <see cref="LowAgeVisualData.BehaviourVisual.EntityLookAt"/>).
     /// </summary>
     private void ShowLatest()
     {
-        var visuals = GetAll()
-            .Select(node => VisualData.Instance.Of(node.BlueprintId))
+        var shown = GetAll()
+            .Select(node => (Node: node, Visual: VisualData.Instance.Of(node.BlueprintId)))
             .ToList();
-        Parent.ShowMark(visuals.Select(visual => visual?.Mark).LastOrDefault(mark => mark is not null));
-        Parent.ShowBehaviourLook(visuals.LastOrDefault(visual => visual?.EntityLook is not null));
+        Parent.ShowMark(shown.Select(each => each.Visual?.Mark).LastOrDefault(mark => mark is not null));
+        var look = shown.LastOrDefault(each => each.Visual?.GivesEntityLook() is true);
+        Parent.ShowBehaviourLook(look.Visual?.EntityLookAt(look.Node.Behaviour.Count));
     }
 }

@@ -1686,7 +1686,7 @@ namespace LowAgeData.Collections
 
                 new Search(
                     id: EffectId.Mortar.DeadlyAmmunitionSearch,
-                    shape: new Circle(radius: 1, ignoreRadius: 0),
+                    shape: new Circle(radius: 1, ignoreRadius: -1),
                     height: SearchHeight.All,
                     filters: new List<IFilterItem>
                     {
@@ -1699,13 +1699,20 @@ namespace LowAgeData.Collections
                                 new SpecificFlag(value: FilterFlag.Ally),
                                 new SpecificFlag(value: FilterFlag.Enemy)
                             }),
-                        new SpecificFlag(value: FilterFlag.Unit)
+                        new SpecificFlag(value: FilterFlag.Unit),
+                        new FilterGroup(
+                            policy: Policy.Exclude,
+                            quantifier: Quantifier.Any,
+                            filters: new List<IFilterItem>
+                            {
+                                new SpecificFlag(value: FilterFlag.Self)
+                            })
                     },
                     effects: new List<EffectId>
                     {
                         EffectId.Mortar.DeadlyAmmunitionDamage
                     },
-                    target: Location.Inherited),
+                    target: Location.Entity),
 
                 new Damage(
                     id: EffectId.Mortar.DeadlyAmmunitionDamage,
@@ -1716,7 +1723,7 @@ namespace LowAgeData.Collections
                     id: EffectId.Mortar.ReloadApplyBehaviour,
                     behavioursToApply: new List<BehaviourId>
                     {
-                        BehaviourId.Mortar.ReloadWait
+                        BehaviourId.Mortar.ReloadBuff
                     },
                     target: Location.Self),
 

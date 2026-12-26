@@ -70,6 +70,13 @@ public class EffectChain : IEffectHistory
     /// </summary>
     public DryRun? DryRun { get; set; }
 
+    /// <summary>
+    /// When an attack's ammunition set the chain off (<see cref="Ammunition"/>): the actors the attack's own hit reached,
+    /// which an area's damage in it counts as reached, so the attack and its area are one hit; chains continuing it
+    /// carry it too. None otherwise.
+    /// </summary>
+    public IReadOnlySet<Actor>? ReachedByAttack { get; init; }
+
     public EffectChain(EffectContext context, EffectId effectId, IList<ITarget> initialTargets,
         Player initiatorPlayer, Entity? initiatorEntity)
     {
@@ -88,6 +95,7 @@ public class EffectChain : IEffectHistory
 
         Chain = previousEffects.Chain.ToList();
         DryRun = previousEffects.DryRun;
+        ReachedByAttack = previousEffects.ReachedByAttack;
         Chain.Add(effect);
         effect.UpdateFoundTargets();
     }
@@ -185,6 +193,7 @@ public class EffectChain : IEffectHistory
             Data.RemoveBehaviour removeBehaviour
                 => new RemoveBehaviour(removeBehaviour, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Search search => new Search(search, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.Reload reload => new Reload(reload, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Teleport teleport => new Teleport(teleport, this, initialTargets, initiatorPlayer, initiatorEntity),
             // Not implemented effect types yet; chains with them fail validation instead of executing.
             _ => null!

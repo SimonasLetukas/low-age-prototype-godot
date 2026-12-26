@@ -14,7 +14,8 @@ namespace LowAgeRunner;
 /// <item>a move ends on its target on every peer, with the path's cost spent, and goes through an enemy unit only when
 /// its unit passes units (<see cref="Unit.Passage"/>);</item>
 /// <item>an attack lands on every peer (its target takes damage from it, possibly intercepted) and uses the attacker's
-/// attack action, a forced attack (an actor that must attack) on any team's unit too;</item>
+/// attack action (all of them when that left too little ammunition for another), a forced attack (an actor that must
+/// attack) on any team's unit too, and uses the attacker's ammunition for its type on every peer;</item>
 /// <item>an actor that must attack can't end its action while it has a legal attack ("This unit must attack.");</item>
 /// <item>an attack whose on-hit effects tied the target to the attacker in one body (a grasp) brought the two onto the
 /// same tiles;</item>
@@ -90,7 +91,7 @@ public sealed class CommandContracts
     private sealed record Before(int LogIndex, Dictionary<Peer, int> DamageIndex, Dictionary<Peer, int> MoveIndex,
         IList<Payment> Stockpile,
         float Movement, int AttackActions, IList<Guid> Building, (Guid Id, int PointId)? Dragged, Entity? AimedAt,
-        Unit? EnemyPassed);
+        Unit? EnemyPassed, IList<int> Ammunition);
 
     /// <summary>The contract counted for each accepted move going through an enemy unit.</summary>
     public const string MovesThroughEnemyUnits = "moves through enemy units are by units passing units";
@@ -189,7 +190,10 @@ public sealed class CommandContracts
             actor is Unit unit ? unit.Movement.CurrentAmount : 0,
             actor is not null && command.AttackType is { } type ? AttackActions(actor, type) : 0,
             command.Ability is Build build ? build.FocusQueue.Select(focus => focus.EntityToBuildId).ToList() : [],
-            Dragged(peer, command), command.Target?.AimedAt, EnemyPassed(peer, command));
+            Dragged(peer, command), command.Target?.AimedAt, EnemyPassed(peer, command),
+            actor is not null && command.AttackType is { } attackType
+                ? Combat.AmmunitionsFor(actor, attackType).Select(ammunition => ammunition.Amount).ToList()
+                : []);
     }
 
     /// <summary>An enemy unit on a tile the move command's path goes through (not where it starts or ends), if any.</summary>
@@ -365,11 +369,25 @@ public sealed class CommandContracts
             if (peer.Game.Entities.GetById(sourceId) is not Actor source || source.Lifecycle.IsBeingDestroyed)
                 continue;
 
+            var ammunitions = Combat.AmmunitionsFor(source, command.AttackType!);
             var actions = AttackActions(source, command.AttackType!);
-            if (actions != before.AttackActions - 1)
+            var outOfAmmunition = ammunitions.Any(ammunition => ammunition.IsShort);
+            if (actions != (outOfAmmunition ? 0 : before.AttackActions - 1))
                 Found(peer, new BotFinding("Command: an attack didn't use the attacker's action",
                     BotChecks.Describe(source), $"{sourceId}/attack action",
                     $"{command.AttackType} attack actions went from {before.AttackActions} to {actions}"));
+
+            if (ammunitions.Count > 0 && ammunitions.Count == before.Ammunition.Count)
+            {
+                Count("attacks use the attacker's ammunition");
+                var expected = ammunitions.Zip(before.Ammunition, (ammunition, amount) =>
+                    Math.Max(0, amount - ammunition.Blueprint.AmmunitionAmountLostOnHit));
+                if (ammunitions.Select(ammunition => ammunition.Amount).SequenceEqual(expected) is false)
+                    Found(peer, new BotFinding("Command: an attack didn't use the attacker's ammunition",
+                        BotChecks.Describe(source), $"{sourceId}/ammunition",
+                        $"its ammunition went from {string.Join(", ", before.Ammunition)} to " +
+                        string.Join(", ", ammunitions.Select(ammunition => ammunition.Amount))));
+            }
 
             CheckSeized(peer, source, targetId);
         }
