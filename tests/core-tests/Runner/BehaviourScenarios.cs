@@ -2067,5 +2067,218 @@ public class BehaviourScenarios
 
     #endregion
 
+    #region Health Kit (I26)
+
+    /// <summary>
+    /// Faction B's core, captain and fighter at the top left; faction A's fighter, grenadier and bomber below.
+    /// </summary>
+    private const string AidField = """
+        11........
+        11........
+        11........
+        ..........
+        ..........
+        000.......
+        ..........
+        """;
+
+    internal static LowAgeRunner.ScenarioBuilder AidScenario() => Scenario([Fighter, Grenadier, Bomber],
+            [GameplayTestBlueprint.Core, Captain, Fighter])
+        .WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false, ResearchEnabled: true))
+        .WithMap(AidField);
+
+    /// <summary>
+    /// The captain, the fighter of its player and the enemy fighter, as faction B's peer sees them, once both fighters
+    /// walked next to the captain (each in its action), in the planning phase after.
+    /// </summary>
+    internal static (Actor Captain, Actor Own, Actor Enemy) GatherAroundTheCaptain(LowAgeRunner.Session session)
+    {
+        var peerB = session.Peer(B);
+        var captain = Play.EntityOf<Actor>(peerB, B, Captain);
+        foreach (var player in new[] { B, A })
+        {
+            var peer = session.Peer(player);
+            var fighter = Play.EntityOf<Unit>(peer, player, Fighter);
+            for (var turn = 0;
+                 turn < 4 && AreNextToEachOther(fighter.PrimaryPosition, captain.PrimaryPosition) is false; turn++)
+            {
+                Play.UntilInAction(session, fighter);
+                var toward = peer.Game.Movement.GetMoveTargets(fighter).Where(point => point.IsLowGround)
+                    .MinBy(point => Math.Max(Math.Abs(point.Position.X - captain.PrimaryPosition.X),
+                        Math.Abs(point.Position.Y - captain.PrimaryPosition.Y)))!;
+                peer.LocalPlayer.RequestMove(fighter, toward).Message.Should().BeNullOrEmpty();
+                session.Run();
+                Play.EndTurnOf(session, fighter);
+            }
+        }
+
+        if (peerB.Game.Turns.CurrentPhase.Equals(TurnPhase.Action))
+            Play.PlayActionPhase(session);
+        var own = Play.EntityOf<Actor>(peerB, B, Fighter);
+        var enemy = Play.EntityOf<Actor>(peerB, A, Fighter);
+        AreNextToEachOther(captain.PrimaryPosition, own.PrimaryPosition).Should().BeTrue();
+        AreNextToEachOther(captain.PrimaryPosition, enemy.PrimaryPosition).Should().BeTrue();
+        return (captain, own, enemy);
+    }
+
+    /// <summary>
+    /// In its action, faction A's grenadier shells the captain, hurting it and every unit next to it, then the action
+    /// phase is played out up to the next planning phase's start.
+    /// </summary>
+    internal static void ShellTheCaptain(LowAgeRunner.Session session)
+    {
+        var peerA = session.Peer(A);
+        var grenadier = Play.EntityOf<Unit>(peerA, A, Grenadier);
+        Play.UntilInAction(session, grenadier);
+        Attack(session, grenadier, Play.EntityOf<Actor>(peerA, B, Captain), AttackType.Ranged);
+        Play.EndTurnOf(session, grenadier);
+    }
+
+    internal static Dictionary<Guid, float> HealthOf(LowAgeRunner.Peer peer, params Actor[] actors)
+        => actors.ToDictionary(actor => actor.InstanceId, actor => SeenActor(peer, actor).Stats.Health!.CurrentAmount);
+
+    /// <summary>On every peer, each actor's health changed by the amount given since it was recorded.</summary>
+    internal static void HealthShouldBe(LowAgeRunner.Session session, Dictionary<Guid, float> before,
+        params (Actor Actor, int Change, string Because)[] expected)
+    {
+        foreach (var peer in session.Peers)
+        foreach (var (actor, change, because) in expected)
+            SeenActor(peer, actor).Stats.Health!.CurrentAmount.Should().Be(before[actor.InstanceId] + change, because);
+    }
+
+    [Fact]
+    public void I26_AtEachPlanningPhasesStart_ShouldHealTheOwnUnitsNextToIt_UpToTheirMaximum_NotEnemiesNorItself()
+    {
+        var session = AidScenario().Start();
+        var peerB = session.Peer(B);
+        var (captain, own, enemy) = GatherAroundTheCaptain(session);
+        MovementAndVisionScenarios.GainResearch(session, B, Medicine);
+        ShellTheCaptain(session);
+        var hurt = HealthOf(peerB, captain, own, enemy);
+        hurt[own.InstanceId].Should().BeLessThan(own.Stats.Health!.MaxAmount - 1, "the shell hurt it by more than 1");
+
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, hurt, (own, 1, "the fighter next to it heals 1"),
+            (captain, 0, "not itself"), (enemy, 0, "not an enemy"));
+
+        var save = LowAgeCore.Save.Of(peerB.Game, LowAgeRunner.SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+        var continued = AidScenario().Continuing(save).Start();
+        Play.Turn(continued);
+        HealthShouldBe(continued, hurt, (own, 2, "again at the next planning phase's start, in a continued game"),
+            (captain, 0, "not itself"), (enemy, 0, "not an enemy"));
+
+        for (var turn = 0; turn < 5; turn++)
+            Play.Turn(continued);
+        foreach (var peer in continued.Peers)
+            SeenActor(peer, own).Stats.Health!.CurrentAmount
+                .Should().Be(own.Stats.Health!.MaxAmount, "up to its maximum");
+    }
+
+    [Fact]
+    public void I26_WhenTheCaptainDies_ShouldHealNobody_NeitherThenNorAfter()
+    {
+        var session = AidScenario().Start();
+        var peerB = session.Peer(B);
+        var (captain, own, _) = GatherAroundTheCaptain(session);
+        MovementAndVisionScenarios.GainResearch(session, B, Medicine);
+        ShellTheCaptain(session);
+        Play.PlayActionPhase(session);
+        var healed = HealthOf(peerB, own);
+
+        peerB.LocalPlayer.UseTarget((Target)own.GetAbility(Smite)!, null, captain).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(captain.InstanceId).Should().BeNull("smitten");
+        HealthShouldBe(session, healed, (own, 0, "its death heals nobody"));
+
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, healed, (own, 0, "nor does anything after it"));
+    }
+
+    [Fact]
+    public void I26_AUnitNextToTheCaptainByWhatStandsForIt_ShouldBeHealedThroughIt_OnceWhenBothAre()
+    {
+        var session = Scenario([Fighter], [GameplayTestBlueprint.Core, Captain, Hauler])
+            .WithOptions(new GameOptions(AllowSameTeamCombat: true, DeterministicInitiative: true,
+                UseLineOfSight: false, ResearchEnabled: true))
+            .WithMap(AidField).Start();
+        var peerB = session.Peer(B);
+        var captain = (Unit)Play.EntityOf<Actor>(peerB, B, Captain);
+        var hauler = (Unit)Play.EntityOf<Actor>(peerB, B, Hauler);
+        LowAgeCore.Doodad Cart() => peerB.Game.Entities.All.OfType<LowAgeCore.Doodad>()
+            .Single(doodad => doodad.Blueprint.Id.Equals(GameplayTestBlueprint.Cart));
+        Cart().PrimaryPosition.Should().Be(hauler.PrimaryPosition, "the cart starts on its hauler's tile");
+
+        for (var turn = 0;
+             turn < 4 && AreNextToEachOther(captain.PrimaryPosition, hauler.PrimaryPosition) is false; turn++)
+        {
+            Play.UntilInAction(session, captain);
+            var toward = peerB.Game.Movement.GetMoveTargets(captain).Where(point => point.IsLowGround)
+                .MinBy(point => Math.Max(Math.Abs(point.Position.X - hauler.PrimaryPosition.X),
+                    Math.Abs(point.Position.Y - hauler.PrimaryPosition.Y)))!;
+            peerB.LocalPlayer.RequestMove(captain, toward).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, captain);
+        }
+
+        for (var hits = 0; hits < 2; hits++)
+        {
+            Play.UntilInAction(session, captain);
+            Attack(session, captain, hauler, AttackType.Melee);
+            Play.EndTurnOf(session, captain);
+        }
+
+        if (peerB.Game.Turns.CurrentPhase.Equals(TurnPhase.Action))
+            Play.PlayActionPhase(session);
+        var hurt = HealthOf(peerB, hauler);
+        hurt[hauler.InstanceId].Should().Be(hauler.Stats.Health!.MaxAmount - 2, "hit twice");
+        MovementAndVisionScenarios.GainResearch(session, B, Medicine);
+        HealthShouldBe(session, hurt, (hauler, 1, "found with its cart, healed once"));
+
+        Play.UntilInAction(session, hauler);
+        var cartTile = Cart().PrimaryPosition;
+        var besideTheCart = peerB.Game.Movement.GetMoveTargets(hauler).First(point => point.IsLowGround
+            && AreNextToEachOther(point.Position, cartTile) && point.Position.Equals(cartTile) is false
+            && AreNextToEachOther(point.Position, captain.PrimaryPosition) is false);
+        peerB.LocalPlayer.RequestMove(hauler, besideTheCart).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, hauler);
+        Cart().PrimaryPosition.Should().Be(cartTile, "the cart stays next to the captain");
+        AreNextToEachOther(hauler.PrimaryPosition, captain.PrimaryPosition).Should().BeFalse();
+
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, hurt, (hauler, 2, "next to the captain only by its cart, healed through it"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void I26_ASilencedCaptain_OrAUnitThatCantBeHealed_ShouldHealNobody(bool silenceTheCaptain)
+    {
+        var session = AidScenario().Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var (captain, own, _) = GatherAroundTheCaptain(session);
+        MovementAndVisionScenarios.GainResearch(session, B, Medicine);
+        ShellTheCaptain(session);
+
+        var bomber = Play.EntityOf<Unit>(peerA, A, Bomber);
+        Play.UntilInAction(session, bomber);
+        peerA.LocalPlayer.UseTarget((Target)bomber.GetAbility(Hush)!, null,
+                peerA.Game.Entities.GetById((silenceTheCaptain ? captain : own).InstanceId)).Message
+            .Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, bomber);
+        var hurt = HealthOf(peerB, own);
+
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, hurt, (own, 0, silenceTheCaptain
+            ? "a silenced captain heals nobody"
+            : "a unit that can't be healed isn't"));
+    }
+
+    #endregion
+
     private static Unit Seen(LowAgeRunner.Peer peer, Unit unit) => (Unit)peer.Game.Entities.GetById(unit.InstanceId)!;
 }

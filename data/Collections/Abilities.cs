@@ -1534,10 +1534,7 @@ namespace LowAgeData.Collections
                     {
                         ResearchId.Uee.MdPractice
                     },
-                    onBirthEffects: new List<EffectId>
-                    {
-                        EffectId.Hawk.HealthKitApplyBehaviour
-                    }),
+                    periodicSearchEffect: EffectId.Hawk.HealthKitSearch),
 
                 new Build(
                     id: AbilityId.Engineer.AssembleMachine,

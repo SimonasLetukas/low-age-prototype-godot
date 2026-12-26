@@ -3,7 +3,8 @@ using System.Collections.Generic;
 namespace LowAgeCore;
 
 /// <summary>
-/// Heals the health or shields of the actor targets by a flat amount.
+/// Heals the health or shields of the actors its targets are, or stand for (<see cref="Entity.AimedAt"/>, e.g. Pyre's
+/// cargo), by a flat amount: each actor once, also when it was found with what stands for it.
 /// </summary>
 public class Heal : Effect, IClassFromBlueprint<Data.Heal>
 {
@@ -16,14 +17,20 @@ public class Heal : Effect, IClassFromBlueprint<Data.Heal>
         Blueprint = blueprint;
     }
 
-    public override bool Execute()
+    public override bool Execute() => Execute(new HashSet<Actor>());
+
+    /// <summary>
+    /// Heals the actors its targets are or stand for, skipping those in the record (an actor it healed already over the
+    /// same search, e.g. found with what stands for it), which it adds to.
+    /// </summary>
+    public override bool Execute(ISet<Actor> areaReached)
     {
         if (IsValidated is false)
             return false;
 
         foreach (var target in FoundTargets)
         {
-            if (target is not Actor actor)
+            if (target is not Entity { AimedAt: Actor actor } || areaReached.Add(actor) is false)
                 continue;
 
             Context.Host.Heal(actor, Blueprint.Amount.Flat, Blueprint.StatType.Equals(StatType.Shields));

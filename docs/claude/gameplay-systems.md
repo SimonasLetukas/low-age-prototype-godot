@@ -476,6 +476,13 @@ Decided (by the user):
   the server's turn events, e.g. the end of the action a key unit died in).
 - Celestium Discharge (the Obelisk): its heals are `Heal` effects, so a unit that can't be healed (crippled) isn't;
   every unit around is healed, of any player ("all nearby units"), the adjacent ones more and weakened.
+- Health Kit (the Hawk): a passive's periodic search at each planning phase's start, healing (`Heal`) the own and
+  allied units next to the Hawk on both levels, not itself; so a unit that can't be healed isn't, each heal is in the
+  event log, a silenced Hawk heals nobody and its death heals nobody.
+- A heal reaches an actor through what stands for it (decided): `Heal` heals the actor a target is aimed at as
+  (`Entity.AimedAt`, Pyre's cargo standing for Pyre), as filters judge it, each actor once over one search even when
+  found with what stands for it (the search's record, as for damage); so Pyre next to the Hawk only by its cargo is
+  healed (the Obelisk's discharge alike).
 - The Barricade's sides are the user's drawing (its two custom areas: each end's column and the one beyond it, three
   rows, none in both), turning with it.
 - Toggles (Decompose): a switch executes when the planning phase ends, as every planning ability does (so the opponent

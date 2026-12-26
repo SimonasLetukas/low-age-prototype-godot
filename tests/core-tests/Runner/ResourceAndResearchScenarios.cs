@@ -422,7 +422,8 @@ public class ResourceAndResearchScenarios
         var peerB = session.Peer(B);
         var study = (Research)Play.Own(peerB, GameplayTestBlueprint.Core).GetAbility(Study)!;
         var before = peerB.Game.ResearchProgress.Of(B);
-        before.Select(status => status.Research.Id).Should().Equal([Sharpening, Masonry, Rope, Smoke, Brood, Piercing]);
+        before.Select(status => status.Research.Id).Should()
+            .Equal([Sharpening, Masonry, Rope, Smoke, Brood, Piercing, Medicine]);
         before.Should().OnlyContain(status => status.Status == ResearchStatus.State.NotResearched);
         peerB.Game.ResearchProgress.Of(A).Should().BeEmpty("faction A has no research of its own");
 
@@ -480,5 +481,22 @@ public class ResourceAndResearchScenarios
     {
         _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
         return peer.LocalPlayer.ConfirmPlacement(preview);
+    }
+
+    [Fact]
+    public void D11_AResearchGatedPeriodicHeal_ShouldHealNobodyUntilResearched_ThenFromTheNextPlanningPhase()
+    {
+        var session = BehaviourScenarios.AidScenario().Start();
+        var peerB = session.Peer(B);
+        var (_, own, _) = BehaviourScenarios.GatherAroundTheCaptain(session);
+        BehaviourScenarios.ShellTheCaptain(session);
+        var hurt = BehaviourScenarios.HealthOf(peerB, own);
+
+        Play.PlayActionPhase(session);
+        BehaviourScenarios.HealthShouldBe(session, hurt, (own, 0, "without the research, nobody is healed"));
+
+        MovementAndVisionScenarios.GainResearch(session, B, Medicine);
+        BehaviourScenarios.HealthShouldBe(session, hurt,
+            (own, 1, "researched as a planning phase ends: healed from the next planning phase's start"));
     }
 }

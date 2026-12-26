@@ -1780,18 +1780,10 @@ namespace LowAgeData.Collections
                     target: Location.Self,
                     usedForValidator: true),
 
-                new ApplyBehaviour(
-                    id: EffectId.Hawk.HealthKitApplyBehaviour,
-                    behavioursToApply: new List<BehaviourId>
-                    {
-                        BehaviourId.Hawk.HealthKitBuff
-                    },
-                    target: Location.Self),
-
                 new Search(
                     id: EffectId.Hawk.HealthKitSearch,
-                    shape: new Circle(radius: 1, ignoreRadius: 0),
-                    height: SearchHeight.HighestPossible,
+                    shape: new Circle(radius: 1),
+                    height: SearchHeight.All,
                     filters: new List<IFilterItem>
                     {
                         new FilterGroup(
@@ -1802,20 +1794,29 @@ namespace LowAgeData.Collections
                                 new SpecificFlag(value: FilterFlag.Player),
                                 new SpecificFlag(value: FilterFlag.Ally),
                             }),
-                        new SpecificFlag(value: FilterFlag.Unit)
+                        new SpecificFlag(value: FilterFlag.Unit),
+                        new FilterGroup(
+                            policy: Policy.Exclude,
+                            quantifier: Quantifier.Any,
+                            filters: new List<IFilterItem>
+                            {
+                                new SpecificFlag(value: FilterFlag.Self)
+                            })
+                    },
+                    triggerFlags: new List<SearchTriggerFlag>
+                    {
+                        SearchTriggerFlag.AppliedOnPlanningPhaseStart
                     },
                     effects: new List<EffectId>
                     {
-                        EffectId.Hawk.HealthKitHealApplyBehaviour
+                        EffectId.Hawk.HealthKitHeal
                     },
                     target: Location.Self),
 
-                new ApplyBehaviour(
-                    id: EffectId.Hawk.HealthKitHealApplyBehaviour,
-                    behavioursToApply: new List<BehaviourId>
-                    {
-                        BehaviourId.Hawk.HealthKitHealBuff
-                    }),
+                new Heal(
+                    id: EffectId.Hawk.HealthKitHeal,
+                    statType: StatType.Health,
+                    amount: new Amount(1)),
 
                 new ApplyBehaviour(
                     id: EffectId.Engineer.OperateApplyBehaviour,

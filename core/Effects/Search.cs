@@ -32,9 +32,9 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
     public override bool Execute() => ExecuteOn(FoundTargets);
 
     /// <summary>
-    /// Runs its effects on some of the targets it found; each of its damage effects damages an actor once, also when it
-    /// found the actor and a doodad sharing damage with it, and so do the damage effects its effects run (a push's
-    /// collision effects, see <see cref="EffectChain.DamagedByEffect"/>).
+    /// Runs its effects on some of the targets it found; each of its damage and heal effects acts on an actor once,
+    /// also when it found the actor and a doodad standing for it, and so do the damage effects its effects run (a
+    /// push's collision effects, see <see cref="EffectChain.DamagedByEffect"/>).
     /// </summary>
     /// <param name="damagedByEffect">The actors each of its effects damaged already (e.g. earlier on the same move, see
     /// <see cref="Collisions"/>), which it adds to; none by default.</param>
