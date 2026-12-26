@@ -1,6 +1,7 @@
 # Plan: the UEE's Marksman and Mortar abilities
 
-Status: **agreed with the user (2026-12-25 and 2026-12-26); steps 1 to 4 merged, step 5 (the review) in its PR.**
+Status: **agreed with the user (2026-12-25 and 2026-12-26); steps 1 to 5 merged (#222, #225, #226, #228, #229), the
+clean-up to do. The Hawk plan ([hawk-plan.md](hawk-plan.md)) builds on this one.**
 
 ## Goal
 
@@ -23,11 +24,13 @@ named ammunition; an attack ignoring armour; attack previews showing what an att
 count (its stacks, an ammunition's amount).
 
 Not in it: the UEE structures behind the units' training and the research (the Military Base's Train, the Armoury's
-Research: "Later"), the Hawk's Leadership (a ranged unit's +1 distance), the units' empty descriptions (the user's to
-write).
+Research: "Later"), the Hawk's Leadership (a ranged unit's +1 distance: the Hawk plan), the units' empty descriptions
+(the user's to write).
 
 ## Based on the open PRs
 
+- **All merged into `main`** (2026-12-26): the chain, #219, this plan (#221) and step 1 (#222), so step 2 branches from
+  `main`, and each later step from the previous one's branch while its PR is open.
 - **The Horrior and Surfer chain** (#211 the plan, #213 to #218 its steps, each on the previous one, and #220 its
   clean-up, docs only: it deletes that plan and its CLAUDE.md row, next to this plan's, a trivial conflict). What this
   plan uses from it:
