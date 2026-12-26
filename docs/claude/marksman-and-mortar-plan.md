@@ -1,7 +1,6 @@
 # Plan: the UEE's Marksman and Mortar abilities
 
-Status: **agreed with the user on 2026-12-25 (decisions 2 to 6); decision 1, the shell, is open again. Builds on the
-open PRs (below).**
+Status: **agreed with the user (2026-12-25 and 2026-12-26). Builds on the open PRs (below).**
 
 ## Goal
 
@@ -57,7 +56,7 @@ write).
 | Mortar | Among nobody's starting entities; its three abilities are commented out. Trained at the Military Base with the Fusion Core Upgrade |
 | Explosive Shrapnel (Piercing Blast's research) | Researched at the Armoury (its Research is commented out), needing the Celestium Core Upgrade. So Piercing Blast is played only without research: the session option's default and the bot games' default |
 | Icons | Placeholders for the four abilities and their five behaviours |
-| The Mortar's sprites | Four (`mortar 0` to `mortar 3 indexed 1x1.png`), differing only in the glow at the launcher's tip, which shrinks from `mortar 0` to none at `mortar 3` (its shells); the game draws `mortar 0` |
+| The Mortar's sprites | Four (`mortar 0` to `mortar 3 indexed 1x1.png`), drawn for three shells: the glow at the launcher's tip shrinks from `mortar 0` to none at `mortar 3`; the game draws `mortar 0` |
 
 Found by reading the four abilities' data against the core's handlers (each effect, behaviour, trigger, condition,
 filter and modification they reach). The Trello board has no card on these units and the design document nothing on
@@ -149,10 +148,13 @@ modification is kept (`AttackStat.Modifications`), and the armour applies.
   Reload on the Mortar; a Mortar among the UEE's starting entities (decision 5).
 - **How a shell goes:** the Mortar aims its ranged attack at a unit or a structure 2 to 5 tiles away. The target takes
   the attack (its ranged armour applies; a structure too, the Mortar's bonus being against Armoured), and every other
-  unit of any player on its tiles or next to them (corners included, both levels, so also units standing on a structure
-  it hits) takes the Mortar's ranged damage against its own attributes, minus its own ranged armour; each actor once; a
-  shell less. With none left the Mortar has no ranged attack (its melee one stays). Reloading is its action: the shells
-  are back when that action ends, not before.
+  unit of any player on its tiles or next to them (corners included, both levels) takes the Mortar's ranged damage
+  against its own attributes, minus its own ranged armour; each actor once; a shell less. With none left the Mortar has
+  no ranged attack (its melee one stays). Reloading is its action: the shells are back when that action ends, not
+  before.
+- **Heights:** what stands above or below the target (on its tiles, on the other level: units standing on a structure
+  it hits, a unit under or over a unit it hits) is next to it, as are both levels of the tiles around: the map has two
+  levels, so next in height is both (decided). Only the target itself is the attack's; the rest is the splash's.
 - **Silenced:** its ammunition and shells go on (a behaviour applied at birth: silencing stops abilities, not what
   they started), and it can't Reload.
 - **A behaviour's count** (core): its stacks, an ammunition's amount, told when it changes; its box's counter shows it
@@ -176,8 +178,8 @@ modification is kept (`AttackStat.Modifications`), and the armour applies.
   ammunition's amount). The latest behaviour giving a look still shows, the one for its current count, changing as the
   count does (a stack added or gone, a shell used or reloaded); below its lowest count, its `EntityLook` or the
   entity's own.
-- **Data:** the Mortar's ammunition: no shell `mortar 3`, one `mortar 2`, two `mortar 1`, three `mortar 0` (open
-  question 2); the Mortar's own look (buttons, boxes) stays `mortar 0`.
+- **Data** (decision 6): the Mortar's ammunition: no shell `mortar 3`, one `mortar 2`, from two (full) `mortar 0`;
+  `mortar 1` (drawn for two of three shells) unused. The Mortar's own look (buttons, boxes) stays `mortar 0`.
 
 ### 4. Piercing Blast (core, data)
 
@@ -218,19 +220,23 @@ No shortcut is planned.
   the attacker's on-hit effects stay on the one hit too.
 - **Today's attack preview** (the target and those sharing its damage only): the shell's other victims and the
   mark's damage would be unseen.
+- **The target's tiles left out of the area** (the data's ignore radius 0, which leaves out every tile of the target on
+  both levels): what stands above or below the target would be spared while the other level next to it is hit.
+- **A search height relative to the target's level** (its own and the next): with two levels it is both, as `All`; a
+  map with more levels would need it.
 - **Tinting the marked unit:** a crosshair says what the mark is (decision 6).
 - **The shells shown only in the panel:** the Mortar's sprites were drawn for them (decision 6).
 
 ## Decisions
 
-The user's answers of 2026-12-25.
+The user's answers of 2026-12-25 and 2026-12-26.
 
-1. **The shell — open again.** The user asked how the attack and the splash avoid hurting a 2×2 target twice and
-   proposed the attack as the splash. Proposed again (recommended): the main target takes the Mortar's attack, and the
-   attack's hit counts as the area's hit on it; the area is the target's tiles and every tile next to them, whatever
-   the target's size, on both levels; every other unit of any player in it (friendly fire, as the data's filters say)
-   takes full ranged damage by its own ranged armour; each actor once (design 2). The user's way and why not:
-   "Considered and not chosen".
+1. **The shell** (decided 2026-12-26, after the user asked how a 2×2 target avoids the attack and the splash both, and
+   proposed the attack as the splash): the main target takes the Mortar's attack, and the attack's hit counts as the
+   area's hit on it; the area is the target's tiles and every tile next to them, whatever the target's size, on both
+   levels, so what stands above or below the target is hit too (intended, as units standing on a structure it hits);
+   every other unit of any player in it (friendly fire, as the data's filters say) takes full ranged damage by its own
+   ranged armour; each actor once (design 2). The attack as the splash: "Considered and not chosen".
 2. **What consumes a mark** (decided): a melee or ranged attack aimed at the marked unit by a unit of another kind than
    the Marksman, from the marked unit's enemies (the data's filters, judged from the marked unit's side: the same as
    "an ally of the Marksman" with two teams; with three or more, another enemy's attack would consume it too). Not a
@@ -242,15 +248,16 @@ The user's answers of 2026-12-25.
 6. **Visuals** (decided): icons from the concept art's icon sheets and the game's own icon files (`assets/icons/`),
    shown before committing; the marked unit shows a red crosshair on it instead of a tint (design 1); the Mortar's
    sprites follow its shells, the look a behaviour gives its entity (the Parasite's) extended to looks by the
-   behaviour's count (design 3).
+   behaviour's count (design 3). The sprites were drawn for three shells (2026-12-26): full `mortar 0`, one shell
+   `mortar 2`, none `mortar 3`, `mortar 1` skipped.
 
 ## Open questions
 
 1. **Names and messages:** proposed in each step's PR (the refusal "Out of ammunition.", the ammunition box's
    description), the user's to change.
-2. **The Mortar's sprites by shells:** the glow at the tip has four sizes, from `mortar 0` to none at `mortar 3`, and
-   the Mortar holds two shells. Proposed: two `mortar 1`, one `mortar 2`, none `mortar 3`, and `mortar 0` for three
-   (unused while it holds two); the user's to correct.
+2. **The shell's area while aiming:** the preview labels every unit it would hurt, on both levels (decision 3); should
+   the area itself be drawn too (its tiles on both levels, as an ability's preview draws its areas)? Proposed: not
+   unless the labels turn out not to be enough in play.
 
 ## Steps (one PR each)
 
@@ -274,7 +281,7 @@ The user's answers of 2026-12-25.
    - Icons and the crosshair sprite (shown before committing); smoke save `critical-mark.save`; looked at in the game
      (the mark in the panel, the crosshair on the unit, the preview, the damage).
 2. **Deadly Ammunition and Reload** (core, data, engine, runner, visual data, smoke save). Design 2; decisions 1, 3, 4,
-   5, 6.
+   5, 6; open question 2.
    - Core tests: the ammunition's limit, use and on-hit effects, with and without the attack's own hit, two on one
      actor; the shell as one area hit (a single hit among its effects still hurting the target); `Reload`; the action
      economy without ammunition; a behaviour's count; the snapshot. Content checks: a reload names an ammunition; an
@@ -284,7 +291,8 @@ The user's answers of 2026-12-25.
        one still there, on every peer;
      - a shell hurts the target by its ranged armour and every unit next to it, of any player, on both levels, each by
        its own; a 2×2 target, a body, or a hauler with its cart next to the target is hurt once;
-     - a shell aimed at a structure hurts it, the units next to it and those standing on it;
+     - a shell aimed at a structure hurts it, the units next to it and those standing on it; one aimed at a unit on
+       high ground hurts the units next to it on both levels;
      - a seized Mortar without shells must melee, its action skipped without a target;
      - Reload: the shells are back at the end of the action, not before, no move or attack after it; at full, nothing
        changes;
@@ -296,7 +304,7 @@ The user's answers of 2026-12-25.
      area closed.
    - Icons; smoke save `deadly-ammunition.save`; looked at in the game (the counter, the refusal, the splash's preview
      and damage, the reload).
-3. **The Mortar's look by its shells** (visual data, engine). Design 3; decision 6, open question 2.
+3. **The Mortar's look by its shells** (visual data, engine). Design 3; decision 6.
    - Tests: the look chosen for a count (from a count up; below the lowest, the behaviour's own look or the entity's;
      past the highest, the highest's), back sides.
    - Docs: `BehaviourVisual`'s summary; data-pipeline.md if it lists what a behaviour's visual can give.
