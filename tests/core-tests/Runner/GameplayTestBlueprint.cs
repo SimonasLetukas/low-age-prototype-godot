@@ -124,6 +124,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Spot = new("test-spot");
     public static readonly AbilityId Shells = new("test-shells");
     public static readonly AbilityId Rearm = new("test-rearm");
+    public static readonly AbilityId Shrapnel = new("test-shrapnel");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
@@ -162,6 +163,7 @@ public static class GameplayTestBlueprint
     public static readonly ResearchId Rope = new("test-rope");
     public static readonly ResearchId Smoke = new("test-smoke");
     public static readonly ResearchId Brood = new("test-brood");
+    public static readonly ResearchId Piercing = new("test-piercing");
 
     public static readonly BehaviourId RallyBuff = new("test-rally-buff");
     public static readonly BehaviourId FrenzyAttack = new("test-frenzy-attack");
@@ -188,6 +190,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Spotted = new("test-spotted");
     public static readonly BehaviourId ShellsAmmunition = new("test-shells-ammunition");
     public static readonly BehaviourId Rearmed = new("test-rearmed");
+    public static readonly BehaviourId ShrapnelBuff = new("test-shrapnel-buff");
     public static readonly BehaviourId Greedy = new("test-greedy");
     public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
     public static readonly BehaviourId CoreBuff = new("test-core-buff");
@@ -339,9 +342,10 @@ public static class GameplayTestBlueprint
             rangedAttack: 2, rangedDistance: 4, abilities: [InProduction, Spot]),
         // Faction B's grenadier: two shells for its ranged attacks, each one hitting its target and splashing every unit
         // of any player on its tiles or next to them, as one area hit; no ranged attack without a shell; its action can
-        // go to reloading (like the Mortar's Deadly Ammunition and Reload). Acts first
+        // go to reloading (like the Mortar's Deadly Ammunition and Reload); once its player has the research, its ranged
+        // attacks ignore their target's armour (like Piercing Blast). Acts first
         TestBlueprints.Unit(Grenadier.ToString(), health: 8, movement: 3, initiative: 8, vision: 7, meleeAttack: 1,
-            rangedAttack: 3, rangedDistance: 4, abilities: [InProduction, Shells, Rearm]),
+            rangedAttack: 3, rangedDistance: 4, abilities: [InProduction, Shells, Rearm, Shrapnel]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -438,7 +442,8 @@ public static class GameplayTestBlueprint
             new Selection<ResearchId>(Masonry, cost: [new Payment(Essence, 30)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Rope, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Smoke, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
-            new Selection<ResearchId>(Brood, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
+            new Selection<ResearchId>(Brood, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
+            new Selection<ResearchId>(Piercing, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
         ]),
         new Data.Instant(Rally, TurnPhase.Planning, "Rally", "", [new EffectId("test-rally-apply")],
             cooldown: EndsAt.EndOf.Second.ActionPhase),
@@ -475,6 +480,8 @@ public static class GameplayTestBlueprint
             onHitAttackTypes: [AttackType.Ranged]),
         new Data.Passive(Shells, "Shells", "", onBirthEffects: [new EffectId("test-shells-apply")]),
         new Data.Instant(Rearm, TurnPhase.Action, "Rearm", "", [new EffectId("test-rearming-apply")]),
+        new Data.Passive(Shrapnel, "Shrapnel", "", researchNeeded: [Piercing],
+            onBirthEffects: [new EffectId("test-shrapnel-apply")]),
         new Data.Toggle(Rot, TurnPhase.Planning, "Rot", "Start rotting", [new EffectId("test-rotting-apply")],
             [new EffectId("test-rotting-remove")], deactivationDescription: "Stop rotting"),
         new Data.Toggle(Fury, TurnPhase.Planning, "Fury", "Get furious", [new EffectId("test-furious-apply")],
@@ -673,6 +680,7 @@ public static class GameplayTestBlueprint
         // Reloading takes the action; an action-phase instant executes as its action ends, so the shells are back then
         new Data.ApplyBehaviour(new EffectId("test-rearming-apply"), [Rearmed], target: Location.Self),
         new Data.Reload(new EffectId("test-rearm"), ShellsAmmunition, target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-shrapnel-apply"), [ShrapnelBuff], target: Location.Self),
         new Data.Search(new EffectId("test-scorch-search"), new Circle(1, 0), SearchHeight.All, Enemies,
             effects: [new EffectId("test-blast-damage")], target: Location.Self),
         // The units along the user's side facing the targeted tile, low ground only: its melee damage, then pushed a
@@ -879,6 +887,11 @@ public static class GameplayTestBlueprint
             ammunitionAttackTypes: [AttackType.Ranged], ammunitionAmountLostOnHit: 1,
             onHitEffects: [new EffectId("test-shells-search")], ammunitionRecoveredOnReload: 2),
         new Data.Buff(Rearmed, "Rearmed", "", initialEffects: [new EffectId("test-rearm")], endsAt: EndsAt.Instant),
+        // The grenadier's armour-piercing ranged attacks, for good (applied to the attack's base value, as Piercing
+        // Blast's)
+        new Data.Buff(ShrapnelBuff, "Shrapnel", "",
+            initialModifications: [new AttackModification(AttackType.Ranged, [AttackModificationFlag.IgnoreArmour])],
+            endsAt: EndsAt.Death),
         // Fully disabled for as long as the wait lasts, however it ends
         new Data.Buff(Alighting, "Alighting", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Neutral,
@@ -1077,7 +1090,8 @@ public static class GameplayTestBlueprint
             new ResearchDefinition(Masonry, "Masonry", "", FactionId.Uee),
             new ResearchDefinition(Rope, "Rope", "", FactionId.Uee),
             new ResearchDefinition(Smoke, "Smoke", "", FactionId.Uee),
-            new ResearchDefinition(Brood, "Brood", "", FactionId.Uee))
+            new ResearchDefinition(Brood, "Brood", "", FactionId.Uee),
+            new ResearchDefinition(Piercing, "Piercing", "", FactionId.Uee))
         .With(startingEntities is null
             ? [FactionA, FactionB]
             : [Starting(FactionA, startingEntities), 

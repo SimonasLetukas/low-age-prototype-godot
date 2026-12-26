@@ -1540,7 +1540,8 @@
         "abilities": [
           "ability-shared-unit-in-production",
           "ability-mortar-deadly-ammunition",
-          "ability-mortar-reload"
+          "ability-mortar-reload",
+          "ability-mortar-piercing-blast"
         ],
         "displayName": "Mortar",
         "description": ""

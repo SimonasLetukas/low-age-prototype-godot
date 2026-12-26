@@ -1,6 +1,6 @@
 # Plan: the UEE's Marksman and Mortar abilities
 
-Status: **agreed with the user (2026-12-25 and 2026-12-26); step 1 merged, step 2 in its PR (#225), step 3 in its PR, built on it.**
+Status: **agreed with the user (2026-12-25 and 2026-12-26); steps 1 to 3 merged, step 4 in its PR.**
 
 ## Goal
 
@@ -359,6 +359,16 @@ The user's answers of 2026-12-25 and 2026-12-26.
      - a continued save.
    - Gameplay test blueprint: the grenadier's armour-piercing shells (a research-gated buff).
    - Icons; smoke save `piercing-blast.save`; looked at in the game (the damage and its preview).
+   - **Done:** an `AttackModification`'s flags kept by `AttackStat` (temporary ones with the modification, those
+     applied to the base value for good: Piercing Blast's buff is never restored, so its flag would otherwise be
+     lost), `AttackStat.IgnoresArmour` read by the actor's attack damage (its hit and preview). Data: Piercing Blast on
+     the Mortar. Tests: `IgnoreArmourTests` (temporary and base modifications, removal, the other attack type, on-hit
+     damage keeping armour). Gameplay test blueprint: the grenadier's Shrapnel passive behind the Piercing research.
+     Scenarios G11 (two: researched while the grenadier lives, then its shell's target without its ranged armour and
+     the units next to it with theirs, as previewed; a continued save). Icon: a blast hole (concept art sheet 8; the cracked shield first tried is the Shields stat's icon).
+     Smoke save `piercing-blast.save` (real content, research off). In the real content every shell kills here (the
+     Revelators without population space take double damage), so the armour's difference shows in the scenarios and
+     the core tests, not in the save's numbers.
 5. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
    against rule 6. Above all:
    - the trigger, the condition and the filters for any content;

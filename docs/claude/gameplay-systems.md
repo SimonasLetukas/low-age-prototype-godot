@@ -308,6 +308,10 @@ efficiencies, progress steps).
   `ClimbingModification` (up and down extra cost, null = not allowed) in a buff's initial modifications makes the unit
   climb straight up or down where no ascendable leads (`Unit.Climbing`: the cheapest cost per direction of its buffs);
   melee reaches where it could climb. Graphs and movement cost: architecture.md, "Movement and occupation".
+  An `AttackModification`'s flags (`AttackModificationFlag`) stay with its attack while the modification lasts, for good
+  when applied to the base value (`AttackStat`): `IgnoreArmour` makes the attack's own hit and its preview ignore the
+  target's armour against it, not the damage of what the attack sets off (each damage effect's `IgnoresArmour`), as
+  the Mortar's Piercing Blast: the shell's target loses its ranged armour, the splash doesn't.
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
   income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
   non-consumable (e.g. population) resources; payment can be spread over turns. The core `Game` starts each phase's
