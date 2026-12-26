@@ -160,6 +160,8 @@ Panels that show the local player's state at all times:
   outlined; in the planning phase the player's actors that could start a planning ability
   (`LocalPlayer.ActorsWithPlanningAbilities`), none outlined. A click selects the actor (again: deselects it), a
   double click leaves it selected and moves the camera to it (not to an unrevealed one).
+- The camera moves to each actor starting its action that the local player sees (`LocalPlayer.Sees`: their own
+  always, another player's while visible).
 - The mouse wheel zooms the map only while the mouse isn't on the interface (`Interface.MouseEntered`, like the
   map's clicks) and the interface didn't use it (`Camera._UnhandledInput`), so panels scroll without zooming.
 - **Research** (`ResearchPanel`, below the resources in one container, so it follows the faction's number of resource
@@ -172,7 +174,8 @@ Panels that show the local player's state at all times:
   comes in as toasts that linger 10 seconds (longer while hovered); the logs button shows the whole log (its last 500
   lines) in their place. Details on hover. Backgrounds are scaled 4× like the rest of the interface, text is not. Decided: every player's happenings are
   logged alike, only what the player saw; a toast only for what the player did not just do themselves (a finished
-  research is a reminder, so it is news).
+  research is a reminder, so it is news); no entry for a doodad appearing or going (the ability making it is logged)
+  nor for a placement cancelled before it entered the game.
   The panels that follow state without one notification for it (research, planning actors) look at it four times a
   second.
 

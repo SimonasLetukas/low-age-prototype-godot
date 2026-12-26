@@ -226,9 +226,10 @@ public partial class Camera : Camera2D
             .SetEase(Tween.EaseType.InOut);
     }
 
+    /// <summary>The camera goes to the actor starting its action if the local player sees it (their own always).</summary>
     private void OnActionStarted(ActorNode actor)
     {
-        if (actor.Context.Game.LocalPlayer!.Owns(actor.Entity) is false)
+        if (actor.Context.Game.LocalPlayer!.Sees(actor.Entity) is false)
             return;
 
         FocusOn(actor);

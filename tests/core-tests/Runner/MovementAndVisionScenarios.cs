@@ -572,7 +572,7 @@ public class MovementAndVisionScenarios
     }
 
     [Fact]
-    public void F8_TheReach_ShouldBeWhereTheUnitCouldStandWithItsFullMovement_WhateverIsLeft()
+    public void F8_TheReach_ShouldBeWhereTheUnitCouldStandWithTheMovementLeft_AllOfItWhilePlanning()
     {
         var session = Scenario([Fighter]).WithMap("""
             0.......
@@ -581,17 +581,23 @@ public class MovementAndVisionScenarios
             .......1
             """).Start();
         var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
         var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var planningReach = Positions(peerB.Game.Movement.GetReach(Play.EntityOf<Unit>(peerB, A, Fighter)));
         Play.UntilInAction(session, fighter);
         var reach = Positions(peerA.Game.Movement.GetReach(fighter));
-        Positions(peerA.Game.Movement.GetMoveTargets(fighter)).Should().BeSubsetOf(reach);
+        reach.Should().BeEquivalentTo(planningReach, "nothing of its movement is spent yet");
+        Positions(peerA.Game.Movement.GetMoveTargets(fighter)).Should().BeEquivalentTo(reach);
 
         Move(session, fighter, new Vector2Int(1, 0)).IsValid.Should().BeTrue();
 
-        Positions(peerA.Game.Movement.GetMoveTargets(fighter)).Count.Should().BeLessThan(reach.Count,
-            "less movement is left");
-        Positions(peerA.Game.Movement.GetReach(fighter)).Count.Should().BeGreaterThan(
-            Positions(peerA.Game.Movement.GetMoveTargets(fighter)).Count, "the reach is the full movement's");
+        var left = Positions(peerB.Game.Movement.GetReach(Play.EntityOf<Unit>(peerB, A, Fighter)));
+        left.Count.Should().BeLessThan(reach.Count, "less movement is left, as the other player sees it too");
+        Positions(peerA.Game.Movement.GetReach(fighter)).Should().BeEquivalentTo(left);
+        Play.PlayActionPhase(session);
+        left.Should().NotContain(new Vector2Int(1, 3));
+        Positions(peerB.Game.Movement.GetReach(Play.EntityOf<Unit>(peerB, A, Fighter))).Should()
+            .Contain(new Vector2Int(1, 3), "its movement is restored for the next phase, 3 tiles from (1, 0)");
     }
 
     private const string HaulerMap = """

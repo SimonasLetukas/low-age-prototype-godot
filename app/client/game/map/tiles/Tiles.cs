@@ -387,7 +387,7 @@ public partial class Tiles : Node2D
         {
             GetInstance(revealedTile).OnRevealed();
 
-            if (isCurrentPlayer is false) 
+            if (isCurrentPlayer is false || revealedTile.IsHighGroundTile) 
                 continue;
             
             var position = revealedTile.Position.ToGodotVector2I();
