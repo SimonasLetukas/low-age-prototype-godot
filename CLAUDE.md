@@ -23,8 +23,9 @@ these docs).
 
 **Where knowledge goes.** A type's own rules are in its class's XML summary (`data/Domain`: what the data means; the
 core class: how it plays); the docs map how things fit together, what is implemented, cross-cutting rules, decisions and
-open points, without repeating the summaries; procedures are skills. "Decided" in the docs marks the user's decisions:
-change them only with the user.
+open points, without repeating the summaries; procedures are skills. A decision of the user's goes where it applies (a
+class summary, or a `// Decided:` comment at a content definition in `data/Collections`), marked "decided", and
+gameplay-systems.md indexes them: change them only with the user.
 
 ## Commands
 

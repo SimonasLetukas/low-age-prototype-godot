@@ -10,6 +10,10 @@ namespace LowAgeCore;
 /// entity something stopped (anything it couldn't stand on, its follower or its leash) gets the collision effects
 /// once, after the steps it took, each damage effect hurting each actor once within the search that runs this effect.
 /// In a dry run (<see cref="EffectChain.DryRun"/>) it plans the push instead and records where it would end.
+/// Decided: a pushed unit takes only steps it could take and stand at the end of (units of any team, structures,
+/// terrain, the map's edge, reservations, a ledge it can't climb down and its leash stop it: no falling), without a
+/// passage, dragging what is tethered and entering doodads like a move; its blocker gets nothing; damage comes first,
+/// and a unit it destroys isn't pushed.
 /// </summary>
 public class Force : Effect, IClassFromBlueprint<Data.Force>
 {

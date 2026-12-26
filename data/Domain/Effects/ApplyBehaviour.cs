@@ -42,7 +42,8 @@
         /// What it applies is an area's lingering effect on each one it reaches (e.g. a contamination left by a doodad's
         /// search): applied also to the actors a <see cref="Tether"/> sharing damage shares it with, as its
         /// <see cref="Tether.SharesAreaOfEffect"/> says, each once; a hit the applied behaviours deal later is their
-        /// owner's own, never shared. False by default.
+        /// owner's own, never shared (decided: by then whom the area reached is no longer known, so one stay in the goo
+        /// would hurt twice). False by default.
         /// </summary>
         public bool AreaOfEffect { get; }
     }

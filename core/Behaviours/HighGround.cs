@@ -4,7 +4,9 @@ using MultipurposePathfinding;
 namespace LowAgeCore;
 
 /// <summary>
-/// High ground on top of its owner, reachable from adjacent high ground.
+/// High ground on top of its owner, reachable from adjacent high ground. Its bonus comes from its collision searches
+/// (<see cref="Data.HighGround.OnCollisionSearchEffects"/>), not from the attack and vision rules (decided: a rule
+/// there would hard-code the default and ignore a high ground's own searches, as the Watchtower's).
 /// </summary>
 public class HighGround : HighGroundProvider, IClassFromBlueprint<Data.HighGround>
 {

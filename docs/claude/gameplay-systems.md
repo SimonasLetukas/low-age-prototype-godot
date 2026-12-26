@@ -385,113 +385,26 @@ Not implemented yet (content or rules to add when needed):
   `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): not looked
   into yet.
 
-Decided (by the user):
-- Starting entities grow around their start area and may reach past it.
-- Two players' starting entities claiming the same tiles are both cancelled, like any conflicting candidates; real
-  maps keep start areas apart.
-- An actor working on an action-taking planning ability sits out that turn's action phase (as designed): that ability
-  is its action of the turn (a **planned action**, `Ability.IsPlannedAction`). The action starts right before the
-  actor's first such execution of the turn (after the planning phase ended, in the order the server relays them), so
-  "at the start of its action" effects happen then (a muddied or contaminated builder is hurt when its build goes on);
-  an actor that dies of that start doesn't execute the ability. All planned actions end together, before the action
-  phase starts: durations counted in actions run out, passives triggering on actions trigger, doodads affect who stands
-  on them, as after any action. So a debuff counted in actions doesn't get stuck on an actor that plans every turn.
-- Wondrous Goo: a unit is contaminated while in goo (the goo lands or grows on it, it enters or passes over it, or it
-  stands in it when an action ends) until the end of its next action, taking the damage at that action's start;
-  walking out mid-action doesn't help that action. Every unit, own and allied included. Low ground only: a throw at a
-  high ground tile is refused, units on high ground are never contaminated. No throw onto a doodad
-  (`OnlyOneCanExist`), but growth may overlap; a unit in two goos is contaminated once (the debuff doesn't stack).
-- Wall of Flames (Pyre): the cargo, on a leash of 1, stands for Pyre for all purposes and goes with it; Pyre may
-  circle it, passes it but never stops on it. A flame hurts whoever moves onto or over it or starts an action on it
-  (Pyre too, once per flame also through its cargo), never as it appears, and goes at the start of Pyre's next action
-  or with Pyre. The tether is drawn as a line between them (the cargo's hook to Pyre's hand).
-- Pushes (`Force`, e.g. Big Bad Bull's Unleash the Rage): a pushed unit takes only steps it could take and stand at
-  the end of: units of any team, structures, terrain, the map's edge, reservations, a ledge it can't climb down (no
-  falling) and its leash stop it, and it gets the collision effects, its blocker nothing. What stands for a unit (Pyre's
-  cargo) is pushed like one; each damage effect hurts each actor once within one search, collision damage included. A
-  push spends nothing, has no passage, drags what is tethered and enters doodads like a move; damage comes first, and
-  a unit it destroys isn't pushed. Unleash the Rage hits every unit next to the aimed side of the Bull, of any player,
-  on low ground.
-- Spawn Roach (the Mummy): a planned action, so the Mummy sits out the action phase it spawns in, and the Roach acts in
-  it by its initiative. A spawn planned in the planning phase Humanflesh Rations completes in still happens as the plain
-  one; the farther spawn (Leap of Hunger) takes its place when that action phase ends.
-- Degrading Carapace (the Roach): at the end of each of its own actions it loses 1 health more than at the previous one
-  (1, 2, 3…; pure damage, so armour doesn't reduce it, an interception does: a population deficit doubles it), so a
-  Roach of 5 health dies at the end of its third action. A behaviour whose start destroys its owner ends there
-  (`Entity.ApplyBehaviour`).
-- Paralysing Grasp (the Parasite): its melee touch (1 damage: an attack never deals less than 1 after armour, so the
-  data says what happens) seizes the enemy unit it is aimed at, Pyre through its cargo too. The Parasite comes onto the
-  seized unit's tile closest to where it stood, spending nothing, the two then one body (architecture.md, "Movement and
-  occupation") that no unit passes or stops on (`BlocksEveryone` on both buffs, so a larger host's other tiles too);
-  what the host drags follows the pair. Never three on one tile: the grasp's data refuses a target that is possessed
-  or possessing and a possessed Parasite's touch, and a tether never takes hold of an entity following another source
-  (two sources would pull it apart). Damage: the one hit is hurt first, then the other, each as if hit itself (its
-  armour, attributes, interceptions, shields), both decided when the hit lands, so the first one's death doesn't spare
-  the second (when both die, in that order); other on-hit effects stay on the one hit. An area reaching both hurts each
-  once, one reaching only one (by its filters, or by its shape: a larger host's tiles without the Parasite's) hurts the
-  other through it (`WhenMissed`, as Pyre's cargo's). An area's lingering effect (the goo, the disease) is shared when
-  the area applies it, and the damage it deals later is each one's own: shared when it hurts, whom the area reached
-  would no longer be known, so one stay in the goo would hurt twice. Whether a hit is an area's is marked in the data,
-  not deduced: a debuff's later damage can't be told from a single hit's by its chain, and a damage type of its own
-  would change armour and interceptions. On its turn the Parasite only moves the pair, with the host's maximum movement
-  as copied when the grasp took hold. The host keeps its passives (so not `AbilitiesDisabled`), uses no planning-phase
-  ability, and in its action must attack a unit of any team in its melee or ranged reach (never the Parasite on it),
-  its action skipped when it has none. "Enemy to all players" means only these rules: otherwise each stays its own
-  player's (filters, auras, vision, panels). Neither lets go until the other dies; the survivor is then free where it
-  stands, its own look back.
-- An ability that takes the ability action (e.g. Corrosive Spit) counts as a ranged attack for the action economy (no
-  other attack in that action, none after moving more than a tile, no move after it), but isn't an attack for what
-  reacts to attacks (on-hit passives, being-attacked triggers), and gets no high ground bonus distance.
-- Passing units (any unit with `MovesThroughEnemyUnits`, e.g. Pyre once its player has Questionable Cargo): it passes
-  every unit of every team, occupying doodads unless they stand for a structure and reservations held for a unit (also
-  blocking ones), never stopping on any of them; structures and closing gates judge it by its team. Passing costs only
-  the terrain's movement, its melee reaches past units, and what it drags lands only where it can stand (so not right
-  past a line of units it went through). How it is searched: architecture.md, "Movement and occupation".
-- Melee needs a path to its target, also for a distance over 1 (through what it can pass); only ranged attacks
-  ignore paths. A unit on high ground without a path down can't melee the low ground next to it
-  (architecture.md, "Movement and occupation").
-- Line of sight (the `UseLineOfSight` option): mountains, missing tiles and high ground block the view of what
-  stands on the ground; a unit standing on high ground (any, an enemy's too) sees over all high ground
-  (`VisionSource.OnHighGround`, `TileGrid.AddVision`). A high-ground tile is seen with the ground below it, so who
-  stands on a remembered structure is seen only while its ground is, and the reach shown when hovering a unit is its
-  movement left (all of it while planning) (`Movement.GetReach`).
-- Population is a balance, not a stock: the sum of its incomes every turn (shacks and the Citadel give, every
-  Revelators unit takes 1); a deficit (more units than supported population) makes the units take double damage, from
-  the next action phase's start for as long as it lasts (its behaviour goes once the stockpile is updated with
-  enough population, e.g. at a planning phase's start), so also during planned actions.
-- Losing (decided, for every faction): a player loses when an effect says so (their lose condition, e.g.
-  the Leader's All For One) or when none of their entities is left on the map (units, structures and doodads alike;
-  candidates aren't on the map), once they have had one. The player's own peer asks for the loss once (one
-  `GameLostEvent`, also when both happen together), checked after each event it applied so an entity replaced within
-  one event doesn't count as none left (`Defeat.CheckEntitiesLeft`).
-- A player who loses loses all their entities, destroyed in the same order on every peer (by instance id), without
-  their on-death behaviours: a defeat sets nothing off (no Horrior reemerging, no explosion outliving it).
-- Once the game is over, its turns stop where the loss came: no action or phase starts after it (the peers ignore
-  the server's turn events, e.g. the end of the action a key unit died in).
-- Celestium Discharge (the Obelisk): its heals are `Heal` effects, so a unit that can't be healed (crippled) isn't;
-  every unit around is healed, of any player ("all nearby units"), the adjacent ones more and weakened.
-- The Barricade's sides are the user's drawing (its two custom areas: each end's column and the one beyond it, three
-  rows, none in both), turning with it.
-- Toggles (Decompose): a switch executes when the planning phase ends, as every planning ability does (so the opponent
-  learns of it then), as its owner's planned action; silenced, a switched-on toggle stays on (what it applied stays),
-  a pending switch is cancelled and refunded.
-- Flags stay on buffs: a buff changes its actor's state and stats; flags on other behaviours would blur which
-  behaviour does which job (taken further, one behaviour holding everything). So the Shack's exchange disables the
-  Shack through a buff that ends with the exchange's income, waiting for it (`EntityBehaviourEnded` and the income's
-  absence) rather than the income removing it, which would miss an income removed another way.
-- The weapon exchange (the Shack): the input is taken when it is queued and refunded only if cancelled in that planning
-  phase; the output comes at the next planning phase's start with the incomes, or waits for storage by the producers'
-  rule (the most valuable kind first, then the smallest provider); the Shack destroyed while it waits, nothing arrives;
-  silenced, it still arrives (silencing stops abilities, not what they started).
-- The high ground's bonus comes from each high ground's collision searches, not from the attack and vision rules (a
-  rule there would hard-code the default and ignore a high ground's own searches, as the Watchtower's).
-- Open: the UEE's high grounds' own effects (Watchtower, Bastion) and any toggles of theirs come with the UEE's
+Decided (by the user), each rule where it applies, marked "decided": in the summary of the class it belongs to, or
+for one piece of content in a `// Decided:` comment at its definition in `data/Collections` (`git grep -n -i decided`
+lists them all):
+- Starting entities: `StartingPlacement`, `TurnCoordinator`. Planned actions: `Ability.IsPlannedAction`. An ability
+  taking the ability action as a ranged attack: `ActionEconomy`. Toggles: `Toggle`. Pushes: `Force`. Passing units:
+  `Unit.Passage`. Melee needing a path: architecture.md, "Movement and occupation". Line of sight:
+  `TileGrid.AddVision`, `Movement.GetReach`. Losing and the game's end: `Defeat`. Flags only on buffs: `Data.Buff`.
+  The high ground's bonus: `HighGround`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
+  `Data.ApplyBehaviour.AreaOfEffect`.
+- Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
+  Celestium Discharge, the Barricade, the Shack's exchanges, population (the Revelators' deficit behaviour).
+
+Open:
+- The UEE's high grounds' own effects (Watchtower, Bastion) and any toggles of theirs come with the UEE's
   content; the Revelators' empty descriptions (the faction, the Citadel, Leader, Pyre, Big Bad Bull, Mummy, Roach,
   Parasite) are the user's to write; the Trello card "Research should consume caster's action" (no description): the
   Workshop's research already takes its action (`AbilityValidator.ActorHasEnoughAction`), so what is wrong is the
   user's to say.
-- Open: validation knows every entity, so a creation (or a move, a placement) aimed at a tile with a unit its player
+- Validation knows every entity, so a creation (or a move, a placement) aimed at a tile with a unit its player
   doesn't see is refused, which tells them something is there. Kept so unless the user wants a rule for what
   validation may reveal.
-- Open: when a storage structure is destroyed in a running game, should the stockpile above the remaining storage be
+- When a storage structure is destroyed in a running game, should the stockpile above the remaining storage be
   lost? (Today it stays.)

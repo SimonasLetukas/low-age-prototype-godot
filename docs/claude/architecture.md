@@ -114,7 +114,7 @@ Turn 0 is initialization only. Then per turn:
    `EntityPlacedResponseEvent`s + `PlanningPhaseEndedResponseEvent`.
 3. Each client raises `WhenPhaseEnded`, executes planning abilities (each execution: `AbilityExecutionRequestedEvent` →
    every client executes → each replies `AbilityExecutionCompletedEvent`), then sends `PlanningPhaseEndResolvedEvent`.
-   An execution of a planned action (gameplay-systems.md, "Decided") first starts its actor's action.
+   An execution of a planned action (`Ability.IsPlannedAction`) first starts its actor's action.
 4. When all resolutions + ability acks are in, server emits `PlannedActionsEndedEvent`: each client ends the planned
    actions (passives may request executions) and replies `ActionEndResolvedEvent`. When all of those + ability acks
    are in, server emits `ActionPhaseStartedEvent`. A save from before `PlannedActionsEndedEvent` existed has none:
