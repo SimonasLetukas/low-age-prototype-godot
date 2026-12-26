@@ -1,7 +1,10 @@
 ﻿namespace LowAgeData;
 
 /// <summary>
-/// Various changes to the <see cref="Entity"/> stats and effects executed at the start and end. 
+/// Various changes to the <see cref="Entity"/> stats and effects executed at the start and end. Entity flags live on
+/// buffs only (decided): a buff changes its actor's state and stats, and flags on other behaviours would blur which
+/// behaviour does which job (e.g. the Shack's exchange disables the Shack through a buff waiting for the exchange's
+/// income to end, rather than the income removing it, which would miss an income removed another way).
 /// </summary>
 public class Buff : Behaviour
 {

@@ -15,8 +15,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
-| [docs/claude/marksman-and-mortar-plan.md](docs/claude/marksman-and-mortar-plan.md) | Implementation plan (agreed; steps 1 to 5 merged): the UEE's Marksman and Mortar abilities: Critical Mark (being attacked as a trigger), Deadly Ammunition and Reload (ammunition, a shell as one area hit), the Mortar's look by its shells (a behaviour's look by its count), Piercing Blast (an attack ignoring armour) |
-| [docs/claude/hawk-plan.md](docs/claude/hawk-plan.md) | Implementation plan (agreed; builds on the Marksman and Mortar plan; steps 1 to 3 merged, the review in its PR): the UEE's Hawk abilities: Tactical Goggles (a vision buff), Leadership (a behaviour lost when its source is no longer adjacent, a targeted ability refusing an aim it would do nothing to), Health Kit (a heal around at each planning phase's start) |
+| [docs/claude/engineer-plan.md](docs/claude/engineer-plan.md) | Implementation plan (agreed but for points to confirm; builds on #230 and #235): the UEE's Engineer (Assemble Machine, Operate, Repair), its machines (Cannon, Ballista, Radar, the Vessel's Machine) and the fortifications the Ballista stands on (Wall, Stairs, Gate, Watchtower, Bastion): entity conditions, an area that is an attack's reach, counters, duration modifications, a destroy ignoring death, an attack override ability type, an attack distance condition, behaviours kept apart by owner, entities giving vision, a gate's lock |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,
@@ -25,8 +24,9 @@ these docs).
 
 **Where knowledge goes.** A type's own rules are in its class's XML summary (`data/Domain`: what the data means; the
 core class: how it plays); the docs map how things fit together, what is implemented, cross-cutting rules, decisions and
-open points, without repeating the summaries; procedures are skills. "Decided" in the docs marks the user's decisions:
-change them only with the user.
+open points, without repeating the summaries; procedures are skills. A decision of the user's goes where it applies (a
+class summary, or a `// Decided:` comment at a content definition in `data/Collections`), marked "decided", and
+gameplay-systems.md indexes them: change them only with the user.
 
 ## Commands
 
@@ -157,9 +157,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   a worktree can't be checked out anywhere else, and the user checks out the PR's commits to verify them. Retry later
   if build servers still hold its files; never delete a worktree's folder by hand. A later piece of work built on the
   PR branches from its pushed branch (`origin/<branch>`) in a new worktree.
-- Work that needs several PRs follows an implementation plan (`/implementation-plan`), whose last two steps are always
-  a review of the whole change for hard-coded solutions (rule 6), then the clean-up that moves what lasts into the
-  permanent docs, deletes the plan and trims the context files.
+- Work that needs several PRs follows an implementation plan (`/implementation-plan`).
 - Commit messages: one line of semicolon-separated items in past tense, e.g.
   `Implemented Camou's Silent Assassin ability; Fixed issue with ...; Leader's X duration increased ...`.
 - Editing `.tscn` by hand is allowed: load the `/godot-editing` skill first. Never invent uids: after adding `.cs` files

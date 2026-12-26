@@ -16,19 +16,15 @@ Two test projects (xUnit 2, FluentAssertions 7, Moq, AutoFixture):
 the bot games), the engine tests, the Godot-hosted tests (`-Godot`) and the smoke test (`-Smoke`) at the same time,
 then the bot games on their own (not with `-Fast`). It prints each stage's counts and time, the failing tests with
 their first message line, the bot report's path and summary and every smoke replay that isn't clean; the full logs and
-each stage's `.trx` stay under `%TEMP%\lowage-verify\<time>`, and the exit code is 1 on any failure. `-All` takes about
-4.5 minutes, 3.5 of them the bot games.
+each stage's `.trx` stay under `%TEMP%\lowage-verify\<time>`, and the exit code is 1 on any failure. The bot games and
+the smoke test take the longest (minutes each).
 
 **On macOS** the commands work in zsh, with: the `.ps1` scripts run by `pwsh`; Godot at
 `~/Applications/Godot_mono.app/Contents/MacOS/Godot`; `%TEMP%` is `$TMPDIR`; the bot report's reproduction lines are
 PowerShell (in zsh: `LOWAGE_BOT_SEEDS="…" dotnet test …`).
 
-The pathfinding libraries have their own test projects (CLAUDE.md, Commands; rule 8): `PathfindingPipelineTests`
-holds the occupation scenarios and the complex ones from the user's Google Sheet (link and legend at the top of the
-complex scenarios; no new test goes there), `FollowerTests` a mover dragging a `Follower`, `BodyTests` a `Body`
-(members standing as one, dragging a member's follower), `PassageTests` a mover with a `Passage` (its parity test: on
-generated maps, a mover passing units reaches what one without the passage reaches once they are gone, at the same
-costs) and `PushTests` an entity pushed (`GetPushPath`), each test's scenario drawn in a comment next to it.
+The pathfinding libraries have their own test projects (CLAUDE.md, Commands; rule 8; which test class a test goes in:
+architecture.md, "Movement and occupation").
 
 ## Pure .NET tests (default, fast)
 
@@ -103,7 +99,9 @@ loadable in the game); `LOWAGE_BOT_FIXED=1` plays the same games every run, to c
 games. Without them: `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter
 "FullyQualifiedName!~BotGames"`. The Revelators' starting entities include structures so the bots play them from the
 first turn (the Outpost, the Shack; changes for testing that stay); the Obelisk (it needs Celestium next to it) and the
-Barricade (its spikes hurt the units placed next to it at setup) stay builds.
+Barricade (its spikes hurt the units placed next to it at setup) stay builds. The UEE's include its implemented units
+(the Horriors, the Surfer, the Marksman, the Mortar, the Hawk: its training is still commented out), for the same
+reason.
 - **What is checked**, on every peer after every event: rule invariants (`BotChecks`), the bots' commands against
   their contracts (`CommandContracts`: an accepted command takes effect on every peer, a refusal says why), liveness
   (`Liveness`), every relayed event surviving a serialization round trip; per game: consistent peers, progress,
@@ -160,27 +158,17 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
 (setup failed, timed out, crashed); logs and `summary.json` go to `%TEMP%\lowage-save-replay`.
 
 - Input: `tests/save-replay/saves/*.save` (kept byte for byte): recorded games covering every event type, ability and
-  entity id but Camou's Infiltration and climbing down, among them `bot-game-68.save` (a whole bot game),
-  `human-vs-ai-uee-game-end.save`, `wondrous-goo.save`, `wall-of-flames.save` (Pyre dragging its cargo) and
-  `phantom-menace.save` (Pyre moving through enemy units), `mummy-and-roach.save` (Roaches spawned next to the
-  Mummy and 4 tiles away, decaying and spitting, with research played), `parasite.save` (the Parasite seizing a
-  Marksman, which attacks its own Horrior, is moved away and skipped, and dies of hits shared with the Parasite) and
-  one for each Revelators structure's ability: `celestium-discharge.save`, `barricade.save` (two Barricades turned
-  differently), `decompose.save`, `high-ground.save` (a Quickdraw on its Citadel) and `weapon-exchange.save`; for the
-  UEE, `expert-formation.save` (two Horriors in formation; replay as player 1), `dismount.save` (a Shaman killing a
-  Surfer, a Horrior reemerging on its tile), `mount.save` (a Horrior mounting for four turns, a Surfer taking its
-  place), `critical-mark.save` (a Marksman marking a Big Bad Bull, a Surfer's attack consuming the mark),
-  `deadly-ammunition.save` (a Mortar's two shells into the Revelators' units, a reload and a third),
-  `piercing-blast.save` (a Mortar with Piercing Blast shelling armoured units, research off),
-  `tactical-goggles.save` (a Hawk walking out, seeing the Revelators' units 8 tiles away), `leadership.save` (a Hawk
-  leading a Marksman, which steps away and loses the bonus) and `health-kit.save` (a Surfer hitting the Horrior next
-  to a Hawk, same-team combat on, the Horrior healed 1 at each planning phase's start).
+  entity id but Camou's Infiltration and climbing down: a whole bot game (`bot-game-68.save`), a human against the AI
+  to a game end, and one per feature, named after it (e.g. `wall-of-flames.save`, `deadly-ammunition.save`); a new
+  feature's save is scripted on the real content (`/look-at-the-game`, step 1). `expert-formation.save` is replayed as player 1.
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets
   the save or feeds it live (`--live-delivery`), and `SaveReplayMonitor` prints `SAVE REPLAY RESULT: {json}` and quits
   (exit 0 finished, 2 timed out, 3 setup failed).
 - **Fresh checkout or worktree:** run `godot --headless --path . --import` until `.godot/imported` is populated (run it
-  again if the first run stops early); otherwise every save is `broken` (`timed-out-while-loading`).
+  again if the first run stops early); otherwise every save is `broken` (`timed-out-while-loading`). A `.godot` copied
+  from another checkout lacks the images added since that one was imported: import again, or a save showing them is
+  `degraded` ("Failed loading resource").
 
 What only shows on the screen (a look, an animation, sorting, hovering) is looked at with `/look-at-the-game`.

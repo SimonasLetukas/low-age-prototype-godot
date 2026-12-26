@@ -4,6 +4,12 @@ using System.Linq;
 
 namespace LowAgeCore;
 
+/// <summary>
+/// An actor's actions in a turn: moves, melee and ranged attacks and the ability action. An ability that takes the
+/// ability action counts as a ranged attack here (decided: no other attack in that action, none after moving more than
+/// a tile, no move after it), but is no attack for what reacts to attacks (on-hit passives, being-attacked triggers)
+/// and gets no high ground bonus distance.
+/// </summary>
 public class ActionEconomy
 {
     public event Action Updated = delegate { };

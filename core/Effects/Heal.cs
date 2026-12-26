@@ -4,7 +4,9 @@ namespace LowAgeCore;
 
 /// <summary>
 /// Heals the health or shields of the actors its targets are, or stand for (<see cref="Entity.AimedAt"/>, e.g. Pyre's
-/// cargo), by a flat amount: each actor once, also when it was found with what stands for it.
+/// cargo), by a flat amount: each actor once, also when it was found with what stands for it (decided: a heal reaches an
+/// actor through what stands for it, as filters judge it, so Pyre next to the Hawk only by its cargo is healed, by the
+/// Obelisk's discharge alike).
 /// </summary>
 public class Heal : Effect, IClassFromBlueprint<Data.Heal>
 {

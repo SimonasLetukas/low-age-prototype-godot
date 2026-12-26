@@ -65,8 +65,8 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   rules itself (turn events incl. cancelling rejected candidates, attacks, unit moves, seed/game id) and hands the
   parts that are not core yet to its `IGameHost` (`ClientGame`: the map's views, initialization extras, showing
   placed entities and a lost game, sending new events such as ability execution acknowledgements). Once an event is
-  applied, high ground acts on who came onto or left it (`HighGroundCollisions`) and the loss check runs
-  (`Defeat.CheckEntitiesLeft`). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
+  applied, high ground acts on who came onto or left it (`HighGroundCollisions`), the triggers looking at the game
+  once an event is over do (`GameEventTriggers`), and the loss check runs (`Defeat.CheckEntitiesLeft`). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
   **A new event type must be added to whichever needs it** (both, often).
 - Server-originated events (e.g. `MapCreatedEvent`, `EntityPlacedResponseEvent`, `ActionPhaseStartedEvent`) go through
   `ServerGame.OnRegisterServerEvent`, same pipeline.
@@ -114,7 +114,7 @@ Turn 0 is initialization only. Then per turn:
    `EntityPlacedResponseEvent`s + `PlanningPhaseEndedResponseEvent`.
 3. Each client raises `WhenPhaseEnded`, executes planning abilities (each execution: `AbilityExecutionRequestedEvent` →
    every client executes → each replies `AbilityExecutionCompletedEvent`), then sends `PlanningPhaseEndResolvedEvent`.
-   An execution of a planned action (gameplay-systems.md, "Decided") first starts its actor's action.
+   An execution of a planned action (`Ability.IsPlannedAction`) first starts its actor's action.
 4. When all resolutions + ability acks are in, server emits `PlannedActionsEndedEvent`: each client ends the planned
    actions (passives may request executions) and replies `ActionEndResolvedEvent`. When all of those + ability acks
    are in, server emits `ActionPhaseStartedEvent`. A save from before `PlannedActionsEndedEvent` existed has none:
@@ -172,10 +172,10 @@ Panels that show the local player's state at all times:
   (`EventLogEntry.IsNews`: nothing the player just commanded, `ICommandEvent`, nor a minor detail, a phase start, a
   doodad or a saved game's past; finished research and builds completed in a later phase are reminders, so news)
   comes in as toasts that linger 10 seconds (longer while hovered); the logs button shows the whole log (its last 500
-  lines) in their place. Details on hover. Backgrounds are scaled 4× like the rest of the interface, text is not. Decided: every player's happenings are
-  logged alike, only what the player saw; a toast only for what the player did not just do themselves (a finished
-  research is a reminder, so it is news); no entry for a doodad appearing or going (the ability making it is logged)
-  nor for a placement cancelled before it entered the game.
+  lines) in their place. Details on hover. Backgrounds are scaled 4× like the rest of the interface, text is not.
+  Decided: every player's happenings are logged alike, only what the player saw; a toast only for what the player did
+  not just do themselves (a finished research is a reminder, so it is news); no entry for a doodad appearing or going
+  (the ability making it is logged) nor for a placement cancelled before it entered the game.
   The panels that follow state without one notification for it (research, planning actors) look at it four times a
   second.
 
