@@ -238,4 +238,33 @@ public class LogicTests
 
         log.Should().Equal("phase", "destroyed");
     }
+
+    [Fact]
+    public void AGameEventTrigger_ShouldFireOnceEachTimeItsValidatorsComeToPass_OnItsTargetsAsTheyAreThen()
+    {
+        var grid = new TileGrid(new Vector2Int(2, 1), TestContent.DefaultTiles);
+        var grass = grid.AddGroundTile(Vector2Int.Zero, TileId.Grass);
+        var marsh = grid.AddGroundTile(new Vector2Int(1, 0), TileId.Marsh);
+        var standingOn = grass;
+        var trigger = new Trigger(Event.GameEventApplied,
+            [new Validator([new TileCondition(ConditionFlag.Exists, TileId.Marsh)])]);
+        var handler = TriggerHandler.Setup(trigger,
+                ValidationHandler.Validate(trigger.Validators, _resources, _research, Content))
+            .With(() => [standingOn]);
+        var fired = 0;
+        handler.Triggered += _ => fired++;
+
+        handler.OnGameEventApplied();
+        fired.Should().Be(0, "on grass");
+        standingOn = marsh;
+        handler.OnGameEventApplied();
+        fired.Should().Be(1, "its targets as they are now: on marsh");
+        handler.OnGameEventApplied();
+        fired.Should().Be(1, "not again while they keep passing");
+        standingOn = grass;
+        handler.OnGameEventApplied();
+        standingOn = marsh;
+        handler.OnGameEventApplied();
+        fired.Should().Be(2, "again once they came to pass again");
+    }
 }

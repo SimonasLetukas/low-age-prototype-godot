@@ -95,7 +95,8 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 
     /// <summary>
     /// Listens to the game once put on its owner: its duration counts down, its triggers listen (validated on the
-    /// owner's highest tiles), and it ends when its duration does or with its owner.
+    /// owner's highest tiles, wherever it stands at each validation), and it ends when its duration does or with its
+    /// owner.
     /// </summary>
     public void Listen(GameNotifications notifications)
     {
@@ -150,7 +151,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
             return;
 
         var effects = notifications.Effects();
-        var highestTiles = effects.Tiles
+        IList<ITarget> HighestTiles() => effects.Tiles
             .GetHighestTiles(Owner.OccupyingPositions.ToList())
             .WhereNotNull()
             .Cast<ITarget>()
@@ -163,8 +164,8 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
             triggerHandler.Listen(notifications, Owner);
             triggerHandler
                 .With(Owner.Player)
-                .With(highestTiles)
-                .With(Applied!, validator => History!.SearchResult(validator, highestTiles, Owner, Owner.Player));
+                .With(HighestTiles)
+                .With(Applied!, validator => History!.SearchResult(validator, HighestTiles(), Owner, Owner.Player));
 
             triggerHandler.Triggered += OnTriggered;
             _triggerHandlers.Add(triggerHandler);

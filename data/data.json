@@ -14905,7 +14905,7 @@
       "initialEffects": [],
       "finalModifications": [],
       "finalEffects": [],
-      "restoreChangesOnEnd": false,
+      "restoreChangesOnEnd": true,
       "displayName": "Tactical Goggles Buff",
       "description": "Gains +3 Vision range.",
       "endsAt": "EndsAt.Death",

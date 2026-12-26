@@ -44,6 +44,13 @@ public sealed class TriggerHandler
         return this;
     }
 
+    /// <summary>The targets its validators look at, as they are at each validation.</summary>
+    public TriggerHandler With(Func<IList<ITarget>> currentTargets)
+    {
+        _validationHandler.With(currentTargets);
+        return this;
+    }
+
     public TriggerHandler With(IEffectHistory effectHistorySource, Func<ResultValidator, IList<ITarget>?> resultSearch)
     {
         _validationHandler.With(effectHistorySource, resultSearch);

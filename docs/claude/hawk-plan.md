@@ -1,6 +1,6 @@
 # Plan: the UEE's Hawk abilities
 
-Status: **agreed with the user (2026-12-26); steps 1 and 2 merged (#227, #231), step 3 done (its PR). Builds on the
+Status: **agreed with the user (2026-12-26); steps 1 to 3 merged (#227, #231, #232), step 4 done (its PR). Builds on the
 Marksman and Mortar plan ([marksman-and-mortar-plan.md](marksman-and-mortar-plan.md)): what it depends on is under
 "Dependencies on the Marksman and Mortar plan".**
 
@@ -307,5 +307,22 @@ No shortcut is planned.
    - the trigger for any behaviour, owner, source and size, and what stands for them;
    - the refusal for any targeted ability and its effects;
    - no code naming the Hawk's content.
+   - **Done:** the Hawk's code (steps 1 to 3: core, runner, data, visual data, the test helpers) read against rule 6;
+     no content id or number in code (Leadership's radius, height and source are its search's data, Health Kit's its
+     periodic search's). Found and fixed, each with a test failing on the old code:
+     - a trigger's validators got the owner's tiles once, when its behaviour started listening, so one looking at
+       tiles (a tile condition, a search centred on them) looked where the owner had been; now they get its tiles as
+       they are at each validation (`ValidationHandler.With(Func)`, `Behaviour.ListenToTriggers`; `LogicTests`);
+     - `NoActorTargetsFound` counted a doodad standing for an actor (Pyre's cargo) as no actor, though filters judge
+       it as that actor: a lead from a source whose stand-in is next to the led unit was lost (an I25 scenario; the
+       Camou's Silent Assassin is judged alike now);
+     - Tactical Goggles' buff (and the captain's) put its +3 into the base vision, so taken off by anything it would
+       stay; it gives its change back now (`F31_AVisionBuffTakenOff_ShouldGiveItsVisionBack`).
+     Checked and kept: the refusal (any targeted ability aimed at an entity, any effects and filters; a tile aim isn't
+     checked, decided); `GameEventTriggers` (any behaviour, any validators; its in-play test is the high ground's);
+     `Heal` through `AimedAt` with the search's record (any heal effect, any search); the `BotChecks` invariant (any
+     behaviour removed by a game-event trigger); a search located at `Point` looks around the first of the tiles it is
+     given only (from before this plan: a 1×1 assumption for a trigger's search centred there; the Hawk's content
+     centres on `Self`, its owner's whole footprint).
 5. **The clean-up** (always last, `/implementation-plan`): what lasts moves into the permanent docs, the plan is
    deleted, the context files are trimmed.

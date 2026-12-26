@@ -2041,6 +2041,44 @@ public class BehaviourScenarios
                 .Applied!.SourceEntityOrNull!.InstanceId.Should().Be(first.InstanceId, "the first lead stays");
     }
 
+    /// <summary>
+    /// A lead whose source is the hauler stays while only the hauler's cart is next to the led unit: the cart counts as
+    /// the hauler, for the source search's filter and for "no actor found" alike. Applied and looked at on one peer's
+    /// game (no test unit both leads and has something standing for it).
+    /// </summary>
+    [Fact]
+    public void I25_ALead_ShouldStay_WhileWhatStandsForItsSourceIsAdjacent()
+    {
+        var session = LeadScenario([Hauler, Archer], [Fighter], """
+            ........
+            .0......
+            .0....1.
+            ........
+            """).Start();
+        var peerA = session.Peer(A);
+        var game = peerA.Game;
+        var hauler = (Unit)Play.Own(peerA, Hauler);
+        var archer = Play.Own(peerA, Archer);
+        var cart = game.Entities.All.OfType<Doodad>().Single(doodad => doodad.Blueprint.Id.Equals(Cart));
+        cart.PrimaryPosition.Should().Be(hauler.PrimaryPosition, "the cart starts on its hauler's tile");
+        AreNextToEachOther(hauler.PrimaryPosition, archer.PrimaryPosition).Should().BeTrue();
+
+        Play.UntilInAction(session, hauler);
+        var cartTile = cart.PrimaryPosition;
+        var away = game.Movement.GetMoveTargets(hauler).First(point => point.IsLowGround
+            && AreNextToEachOther(point.Position, cartTile) && point.Position.Equals(cartTile) is false
+            && AreNextToEachOther(point.Position, archer.PrimaryPosition) is false);
+        peerA.LocalPlayer.RequestMove(hauler, away).Message.Should().BeNullOrEmpty();
+        session.Run();
+        cart.PrimaryPosition.Should().Be(cartTile, "the cart stays next to the archer");
+
+        var lead = new LowAgeCore.EffectChain(game.Effects, new EffectId("test-inspired-apply"), [archer], A, hauler);
+        lead.ValidateLast().IsValid.Should().BeTrue();
+        lead.ExecuteLast();
+        game.GameEventTriggers.Update();
+        IsLed(peerA, archer).Should().BeTrue("its source's cart is next to it");
+    }
+
     [Fact]
     public void I25_ALedGrenadiersShell_ShouldReachOneTileFarther_SplashingAroundIt()
     {

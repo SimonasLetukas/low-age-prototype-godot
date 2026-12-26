@@ -901,10 +901,10 @@ public static class GameplayTestBlueprint
             initialModifications: [new StatModification(Change.AddMax, 2, StatType.RangedArmour)],
             endsAt: EndsAt.EndOf.This.ActionPhase, canStack: false, canResetDuration: true,
             alignment: Alignment.Positive, restoreChangesOnEnd: true),
-        // +3 vision until death
+        // +3 vision until death (given back if it is taken off before)
         new Data.Buff(Watchful, "Watchful", "",
             initialModifications: [new StatModification(Change.AddMax, 3, StatType.Vision)],
-            endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Positive),
+            endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Positive, restoreChangesOnEnd: true),
         // +1 ranged attack distance until the end of its owner's next action, lost (given back) once a game event
         // leaves whoever applied it out of its search (next to its owner, corners included, on both levels)
         new Data.Buff(Inspired, "Inspired", "",
