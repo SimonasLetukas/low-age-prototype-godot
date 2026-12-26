@@ -172,8 +172,9 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
   place), `critical-mark.save` (a Marksman marking a Big Bad Bull, a Surfer's attack consuming the mark),
   `deadly-ammunition.save` (a Mortar's two shells into the Revelators' units, a reload and a third),
   `piercing-blast.save` (a Mortar with Piercing Blast shelling armoured units, research off),
-  `tactical-goggles.save` (a Hawk walking out, seeing the Revelators' units 8 tiles away) and `leadership.save` (a Hawk
-  leading a Marksman, which steps away and loses the bonus).
+  `tactical-goggles.save` (a Hawk walking out, seeing the Revelators' units 8 tiles away), `leadership.save` (a Hawk
+  leading a Marksman, which steps away and loses the bonus) and `health-kit.save` (a Surfer hitting the Horrior next
+  to a Hawk, same-team combat on, the Horrior healed 1 at each planning phase's start).
 - Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets

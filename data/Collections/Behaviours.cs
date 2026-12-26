@@ -1823,45 +1823,6 @@ namespace LowAgeData.Collections
                     conditionalEffects: null,
                     restoreChangesOnEnd: true),
 
-                new Buff(
-                    id: BehaviourId.Hawk.HealthKitBuff,
-                    displayName: nameof(BehaviourId.Hawk.HealthKitBuff).CamelCaseToWords(),
-                    description:
-                    "Restores 1 Health to all adjacent friendly units at the start of each planning phase.",
-                    modificationFlags: null,
-                    initialModifications: null,
-                    initialEffects: null,
-                    finalModifications: null,
-                    finalEffects: new List<EffectId>
-                    {
-                        EffectId.Hawk.HealthKitSearch,
-                        EffectId.Hawk.HealthKitApplyBehaviour // Reapply the same buff to achieve periodic effect
-                    },
-                    endsAt: EndsAt.StartOf.Next.Planning,
-                    canStack: true, // Only needed because final effects happen right before this behaviour is destroyed
-                    canResetDuration: null,
-                    alignment: Alignment.Positive),
-
-                new Buff(
-                    id: BehaviourId.Hawk.HealthKitHealBuff,
-                    displayName: nameof(BehaviourId.Hawk.HealthKitHealBuff).CamelCaseToWords(),
-                    description: "Heals for 1 Health.",
-                    modificationFlags: null,
-                    initialModifications: new List<Modification>
-                    {
-                        new StatModification(
-                            change: Change.AddCurrent,
-                            amount: 1,
-                            statType: StatType.Health)
-                    },
-                    initialEffects: null,
-                    finalModifications: null,
-                    finalEffects: null,
-                    endsAt: EndsAt.Instant,
-                    canStack: false,
-                    canResetDuration: false,
-                    alignment: Alignment.Positive),
-
                 new Buildable(
                     id: BehaviourId.Cannon.AssemblingBuildable,
                     displayName: nameof(BehaviourId.Cannon.AssemblingBuildable).CamelCaseToWords(),
