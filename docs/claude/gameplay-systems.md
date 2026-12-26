@@ -111,7 +111,7 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyPlayer`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end; not `BehaviourOwner`, refused by a content check), `Search`, `Teleport` | `ExecuteAbility`, `ModifyCounter`, `ModifyResearch`, `Reload` |
+| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyPlayer`, `Reload`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end; not `BehaviourOwner`, refused by a content check), `Search`, `Teleport` | `ExecuteAbility`, `ModifyCounter`, `ModifyResearch` |
 
 `CreateEntity` (its summary) puts a doodad where its target is, on its level: by default on the initiator (`Self`), on a
 chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (decided). A unit gets the target tile as
@@ -200,7 +200,16 @@ Status effects / traits attached to entities. The core creates them (`Behaviour.
 
 | Implemented | Not implemented yet |
 |---|---|
-| `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Tether`, `Wait` | `Ammunition`, `Counter`, `MaskProvider`, `MovementBlock` |
+| `Ammunition`, `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Tether`, `Wait` | `Counter`, `MaskProvider`, `MovementBlock` |
+
+`Ammunition` (its summary): the attack types its actor has too little for leave no attack action of them
+(`ActionEconomy.AttackTypesOutOfAmmunition`: the overlay, the available actions, the bots and the refusal "Out of
+ammunition." follow); each attack of its types uses it and runs its on-hit effects on the target after the attack's own
+hit (left out when `ApplyOriginalAttackToTarget` is off), then the target's being-attacked reactions follow. Decided:
+the attack and what its ammunition sets off are one area hit (`EffectChain.ReachedByAttack`: an area's damage counts
+the actors the attack's hit reached), so each actor is hurt once whatever its size or tethers, while a single hit among
+the effects still adds to the target. Its count (`Behaviour.Count`: stacks, or what an ammunition holds) shows in its
+box (`AmmunitionNode`) and the snapshot; the attack preview adds its effects' dry run.
 
 `Tether` (its summary): its source comes from the chain that applied it, and it ends with its source. Calculated for
 the source's pathfinding (false isn't implemented), its owner is the source's follower (architecture.md, "Movement and
@@ -351,8 +360,12 @@ Not implemented yet (content or rules to add when needed):
   than one follower or a follower's own follower, an entity with two sources, a stat copy following its source's later
   changes; an area's lingering effect shared with the one it missed skips the effect's filters and validators (its
   behaviours' stacking decides); the area mark isn't carried into the actor's own pipeline (`ReceiveAttack`,
-  `ReceiveDamage`), and attacks can't hit an area yet (the Mortar's shell would be one area hit; the Vessel's
-  Absorbent Field would read the mark, sharing `Always`).
+  `ReceiveDamage`; the Vessel's Absorbent Field would read the mark, sharing `Always`).
+- **An action-phase ability executes as its action ends**, after durations counted that end, so a behaviour it applies
+  "until the end of this action" lasts to the end of its owner's next action (the Mortar's Reload applies its reload at
+  once for that reason).
+- **`FilterFlag.Self`'s summary says the other flags never include the initiator, but `Player` does**
+  (`FilterEvaluator`): searches that must spare their initiator exclude `Self` (the Mortar's shell does).
 - **A skip for every actor with nothing to do**: decided as `MustExecuteAttack`'s alone (its decision area is small);
   for any unit it needs a check intelligent enough to judge whether a move or an ability is worth something to its
   player.

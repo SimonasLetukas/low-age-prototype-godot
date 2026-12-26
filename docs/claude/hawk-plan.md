@@ -27,9 +27,9 @@ it (open question 3).
 
 ## Dependencies on the Marksman and Mortar plan
 
-That plan is agreed; its step 1 (Critical Mark, #222) and everything it was based on are merged into `main`; its steps
-2 (Deadly Ammunition and Reload), 3 (the Mortar's look by its shells), 4 (Piercing Blast), 5 (its review) and 6 (its
-clean-up) are to do.
+That plan is agreed; its steps 1 (Critical Mark, #222), 2 (Deadly Ammunition and Reload, #225) and 3 (the Mortar's
+look by its shells, #226) and everything they were based on are merged into `main`; its steps 4 (Piercing Blast), 5
+(its review) and 6 (its clean-up) are to do.
 
 - **In code: none.** No Hawk ability needs what that plan's remaining steps build (ammunition, a reload, a look by a
   behaviour's count, an attack ignoring armour), and none of them needs this plan's. Leadership's +1 distance is an

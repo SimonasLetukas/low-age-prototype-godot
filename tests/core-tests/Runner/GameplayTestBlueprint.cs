@@ -68,6 +68,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Sapper = new("test-sapper");
     public static readonly UnitId Spotter = new("test-spotter");
     public static readonly UnitId Captain = new("test-captain");
+    public static readonly UnitId Grenadier = new("test-grenadier");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -123,6 +124,8 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Alight = new("test-alight");
     public static readonly AbilityId Spot = new("test-spot");
     public static readonly AbilityId Lookout = new("test-lookout");
+    public static readonly AbilityId Shells = new("test-shells");
+    public static readonly AbilityId Rearm = new("test-rearm");
     public static readonly AbilityId Champion = new("test-champion");
     public static readonly AbilityId Stash = new("test-stash");
     public static readonly AbilityId Bastion = new("test-bastion");
@@ -186,6 +189,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Alit = new("test-alit");
     public static readonly BehaviourId Spotted = new("test-spotted");
     public static readonly BehaviourId Watchful = new("test-watchful");
+    public static readonly BehaviourId ShellsAmmunition = new("test-shells-ammunition");
+    public static readonly BehaviourId Rearmed = new("test-rearmed");
     public static readonly BehaviourId Greedy = new("test-greedy");
     public static readonly BehaviourId ChampionBuff = new("test-champion-buff");
     public static readonly BehaviourId CoreBuff = new("test-core-buff");
@@ -338,6 +343,11 @@ public static class GameplayTestBlueprint
         // Faction B's captain: sees farther from its birth on (like the Hawk's Tactical Goggles)
         TestBlueprints.Unit(Captain.ToString(), health: 6, movement: 4, initiative: 5, vision: 3, meleeAttack: 1,
             abilities: [InProduction, Lookout]),
+        // Faction B's grenadier: two shells for its ranged attacks, each one hitting its target and splashing every unit
+        // of any player on its tiles or next to them, as one area hit; no ranged attack without a shell; its action can
+        // go to reloading (like the Mortar's Deadly Ammunition and Reload). Acts first
+        TestBlueprints.Unit(Grenadier.ToString(), health: 8, movement: 3, initiative: 8, vision: 7, meleeAttack: 1,
+            rangedAttack: 3, rangedDistance: 4, abilities: [InProduction, Shells, Rearm]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -470,6 +480,8 @@ public static class GameplayTestBlueprint
         new Data.Passive(Spot, "Spot", "", onHitEffects: [new EffectId("test-spotted-apply")],
             onHitAttackTypes: [AttackType.Ranged]),
         new Data.Passive(Lookout, "Lookout", "", onBirthEffects: [new EffectId("test-watchful-apply")]),
+        new Data.Passive(Shells, "Shells", "", onBirthEffects: [new EffectId("test-shells-apply")]),
+        new Data.Instant(Rearm, TurnPhase.Action, "Rearm", "", [new EffectId("test-rearming-apply")]),
         new Data.Toggle(Rot, TurnPhase.Planning, "Rot", "Start rotting", [new EffectId("test-rotting-apply")],
             [new EffectId("test-rotting-remove")], deactivationDescription: "Stop rotting"),
         new Data.Toggle(Fury, TurnPhase.Planning, "Fury", "Get furious", [new EffectId("test-furious-apply")],
@@ -661,6 +673,14 @@ public static class GameplayTestBlueprint
         new Data.Search(new EffectId("test-blast-search"), new Circle(1, 0), SearchHeight.All, AnyoneButSelf,
             effects: [new EffectId("test-blast-damage")], target: Location.Self),
         new Data.Damage(new EffectId("test-blast-damage"), DamageType.Pure, new Data.Amount(3), areaOfEffect: true),
+        new Data.ApplyBehaviour(new EffectId("test-shells-apply"), [ShellsAmmunition], target: Location.Self),
+        // The grenadier's splash: every unit of any player on the target's tiles or next to them, both levels
+        new Data.Search(new EffectId("test-shells-search"), new Circle(1, -1), SearchHeight.All, AnyoneButSelf,
+            effects: [new EffectId("test-shells-damage")], target: Location.Entity),
+        new Data.Damage(new EffectId("test-shells-damage"), DamageType.OverrideRanged, areaOfEffect: true),
+        // Reloading takes the action; an action-phase instant executes as its action ends, so the shells are back then
+        new Data.ApplyBehaviour(new EffectId("test-rearming-apply"), [Rearmed], target: Location.Self),
+        new Data.Reload(new EffectId("test-rearm"), ShellsAmmunition, target: Location.Self),
         new Data.Search(new EffectId("test-scorch-search"), new Circle(1, 0), SearchHeight.All, Enemies,
             effects: [new EffectId("test-blast-damage")], target: Location.Self),
         // The units along the user's side facing the targeted tile, low ground only: its melee damage, then pushed a
@@ -866,6 +886,11 @@ public static class GameplayTestBlueprint
             alignment: Alignment.Negative),
         // The alighting rider's wait: when it completes (at the second planning phase's start), it turns
         new Data.Wait(AlightingWait, "Alighting", "", EndsAt.StartOf.Second.Planning, Alit),
+        // The grenadier's two shells: one a ranged attack, both back on a reload
+        new Data.Ammunition(ShellsAmmunition, "Shells", "", maxAmmunitionAmount: 2,
+            ammunitionAttackTypes: [AttackType.Ranged], ammunitionAmountLostOnHit: 1,
+            onHitEffects: [new EffectId("test-shells-search")], ammunitionRecoveredOnReload: 2),
+        new Data.Buff(Rearmed, "Rearmed", "", initialEffects: [new EffectId("test-rearm")], endsAt: EndsAt.Instant),
         // Fully disabled for as long as the wait lasts, however it ends
         new Data.Buff(Alighting, "Alighting", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Neutral,

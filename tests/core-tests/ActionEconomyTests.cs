@@ -6,6 +6,23 @@ public class ActionEconomyTests
 {
     private readonly ActionEconomy _sut = new();
 
+    [Fact]
+    public void AttackTypesOutOfAmmunition_ShouldLeaveNoAttackActionOfThem_AndTellWhenTheyChange()
+    {
+        _sut.Restore(TurnPhase.Action);
+        var updates = 0;
+        _sut.Updated += () => updates++;
+
+        _sut.AttackTypesOutOfAmmunition = new HashSet<AttackType> { AttackType.Ranged };
+
+        _sut.RangedAttackActions.Should().Be(0, "no shells left");
+        _sut.MeleeAttackActions.Should().Be(1, "the melee attack doesn't use them");
+        _sut.AttackTypesOutOfAmmunition = new HashSet<AttackType> { AttackType.Ranged };
+        updates.Should().Be(1, "the same set changes nothing");
+        _sut.AttackTypesOutOfAmmunition = new HashSet<AttackType>();
+        _sut.RangedAttackActions.Should().Be(1, "reloaded");
+    }
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]

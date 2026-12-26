@@ -10,7 +10,9 @@ namespace LowAgeCore;
 /// attribute) of a damage type, optionally ignoring armour or shields; dealt by the chain's source (or the initiator), or
 /// when that is no actor (a doodad) by the actor closest before it in the chain (who made the doodad). A hit of an area
 /// (<see cref="Data.Damage.AreaOfEffect"/>) hurts each actor once over the area's runs and is shared as each tether says;
-/// a hit dealt by what an area's lingering effect left is its target's own (<see cref="EffectChain.LeftByAreaOfEffect"/>).
+/// a hit dealt by what an area's lingering effect left is its target's own (<see cref="EffectChain.LeftByAreaOfEffect"/>);
+/// an area set off by an attack's ammunition counts the actors the attack's own hit reached as reached
+/// (<see cref="EffectChain.ReachedByAttack"/>).
 /// </summary>
 public class Damage : Effect, IClassFromBlueprint<Data.Damage>
 {
@@ -65,6 +67,8 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
 
         var dryRun = History.DryRun;
         var isArea = Blueprint.AreaOfEffect;
+        if (isArea && History.ReachedByAttack is { } reachedByAttack)
+            areaReached.UnionWith(reachedByAttack);
         var isShared = History.LeftByAreaOfEffect is false;
         foreach (var target in FoundTargets)
         {

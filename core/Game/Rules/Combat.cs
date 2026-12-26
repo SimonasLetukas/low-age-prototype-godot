@@ -28,6 +28,9 @@ public sealed class Combat(GameWorld world)
         if (IsInRange(source, target, attackType) is false)
             return ValidationResult.Invalid("Invalid attack target.");
 
+        if (source.Behaviours.OfType<Ammunition>().Any(ammunition => ammunition.IsFor(attackType) && ammunition.IsShort))
+            return ValidationResult.Invalid("Out of ammunition.");
+
         return source.CanAttack(attackType)
             ? ValidationResult.Valid
             : ValidationResult.Invalid(
@@ -66,8 +69,10 @@ public sealed class Combat(GameWorld world)
     /// <summary>
     /// A confirmed attack: the attacker (unless being destroyed) uses its action, and the target (unless gone or
     /// being destroyed, e.g. by the attacker's on-hit effects, requested before the attack) receives the attack, it and
-    /// the actors sharing its damage in turn (<see cref="Entity.HitReaches"/>), each as if attacked itself. Then the
-    /// target, unless the hit destroyed it, reacts to being attacked (<see cref="Entity.Attacked"/>).
+    /// the actors sharing its damage in turn (<see cref="Entity.HitReaches"/>), each as if attacked itself, unless an
+    /// ammunition of the attacker leaves the attack's own hit out. Each ammunition of the attacker for the attack type is
+    /// used, and its on-hit effects run on the target, one area hit with the attack's own (<see cref="Ammunition"/>).
+    /// Then the target, unless destroyed by then, reacts to being attacked (<see cref="Entity.Attacked"/>).
     /// </summary>
     public void Apply(EntityAttackedEvent @event)
     {
@@ -75,18 +80,35 @@ public sealed class Combat(GameWorld world)
             return;
 
         source.ActionEconomy.Attacked(@event.AttackType);
+        var ammunitions = AmmunitionsFor(source, @event.AttackType);
+        foreach (var ammunition in ammunitions)
+            ammunition.Use();
 
         var target = world.Entities.GetById(@event.TargetId);
         if (target is null || target.Lifecycle.IsBeingDestroyed)
             return;
 
-        foreach (var actor in target.HitReaches())
+        var reached = new HashSet<Actor>();
+        if (ammunitions.All(ammunition => ammunition.Blueprint.ApplyOriginalAttackToTarget))
         {
-            if (actor.Lifecycle.IsBeingDestroyed is false)
-                actor.ReceiveAttack(source, @event.AttackType, false);
+            foreach (var actor in target.HitReaches())
+            {
+                reached.Add(actor);
+                if (actor.Lifecycle.IsBeingDestroyed is false)
+                    actor.ReceiveAttack(source, @event.AttackType, false);
+            }
         }
+
+        foreach (var ammunition in ammunitions)
+            ammunition.Hit(target, reached);
 
         if (target.Lifecycle.IsBeingDestroyed is false)
             target.ReportAttacked(source, @event.AttackType);
     }
+
+    /// <summary>The attacker's ammunition used by an attack of the type.</summary>
+    public static IList<Ammunition> AmmunitionsFor(Actor attacker, AttackType attackType) => attacker.Behaviours
+        .OfType<Ammunition>()
+        .Where(ammunition => ammunition.IsBeingDestroyed is false && ammunition.IsFor(attackType))
+        .ToList();
 }

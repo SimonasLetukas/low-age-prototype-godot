@@ -173,7 +173,8 @@
         "unit-horrior",
         "unit-horrior",
         "unit-surfer",
-        "unit-hawk"
+        "unit-hawk",
+        "unit-mortar"
       ],
       "bonusStartingResources": [
         {
@@ -1538,7 +1539,9 @@
           "ActorAttribute.Ranged"
         ],
         "abilities": [
-          "ability-shared-unit-in-production"
+          "ability-shared-unit-in-production",
+          "ability-mortar-deadly-ammunition",
+          "ability-mortar-reload"
         ],
         "displayName": "Mortar",
         "description": ""
@@ -10516,7 +10519,7 @@
       "shape": {
         "$type": "Circle",
         "radius": 1,
-        "ignoreRadius": 0
+        "ignoreRadius": -1
       },
       "height": "SearchHeight.All",
       "filters": [
@@ -10542,15 +10545,26 @@
         {
           "$type": "SpecificFlag",
           "value": "FilterFlag.Unit"
+        },
+        {
+          "$type": "FilterGroup",
+          "policy": "Exclude",
+          "quantifier": "Any",
+          "filters": [
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Self"
+            }
+          ]
         }
       ],
       "triggerFlags": [],
       "effects": [
         "effect-mortar-deadly-ammunition-damage"
       ],
-      "location": "Location.Inherited",
+      "location": "Location.Entity",
       "usedForValidator": false,
-      "target": "Location.Inherited",
+      "target": "Location.Entity",
       "validators": []
     },
     {
@@ -10581,7 +10595,7 @@
       "$type": "ApplyBehaviour",
       "id": "effect-mortar-reload-apply-behaviour",
       "behavioursToApply": [
-        "behaviour-mortar-reload-wait"
+        "behaviour-mortar-reload-buff"
       ],
       "filters": [],
       "behaviourOwner": null,
@@ -14778,7 +14792,7 @@
       "maxAmmunitionAmount": 2,
       "ammunitionAmountLostOnHit": 1,
       "ammunitionRecoveredOnReload": 2,
-      "applyOriginalAttackToTarget": false,
+      "applyOriginalAttackToTarget": true,
       "ammunitionAttackTypes": [
         "AttackType.Ranged"
       ],
@@ -14788,22 +14802,6 @@
       "displayName": "Deadly Ammunition Ammunition",
       "description": "Each ranged attack consumes 1 ammo out of 2 total. Cannot range attack when out of ammo. Each ranged attack deals full Ranged Damage to all adjacent units around the target.",
       "endsAt": "EndsAt.Death",
-      "alignment": "Alignment.Neutral",
-      "canStack": false,
-      "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
-      "$type": "Wait",
-      "id": "behaviour-mortar-reload-wait",
-      "nextBehaviour": "behaviour-mortar-reload-buff",
-      "displayName": "Reload Wait",
-      "description": "Mortar will reload its ammunition at the end of this action.",
-      "endsAt": "EndsAt.EndOfThisAction",
       "alignment": "Alignment.Neutral",
       "canStack": false,
       "canResetDuration": false,
