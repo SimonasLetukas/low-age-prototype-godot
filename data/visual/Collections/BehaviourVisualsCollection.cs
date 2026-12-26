@@ -201,7 +201,8 @@ public static class BehaviourVisualsCollection
                         Anchor: new Vector2Int(4, 21)))
                 ]),
             new BehaviourVisual(BehaviourId.Mortar.ReloadBuff, new Icon("res://assets/icons/icon_ability_reload.png")),
-            new BehaviourVisual(BehaviourId.Mortar.PiercingBlastBuff, Icon.Placeholder),
+            new BehaviourVisual(BehaviourId.Mortar.PiercingBlastBuff,
+                new Icon("res://assets/icons/icon_ability_piercing_blast.png")),
             new BehaviourVisual(BehaviourId.Hawk.TacticalGogglesBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Hawk.LeadershipBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Hawk.HealthKitBuff, Icon.Placeholder),

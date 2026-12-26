@@ -180,7 +180,9 @@ aura leaving). Players are told previews may be off; don't chase it.
 
 **An attack's preview** (`Actor.PreviewAttack`): each actor it would hurt, with the attack's damage, the attacker's
 on-hit damage and what the target's reactions to the attack would deal (its being-attacked triggers that would fire for
-that attacker and their conditional damage, e.g. a mark consumed: `Entity.SimulateAttackedDamage`).
+that attacker, their conditional effects as a dry run, e.g. a mark consumed: `Entity.SimulateAttackedDamage`). The
+attacker's on-hit passives count only through their own damage effects (`Passive.GetValidOnHitDamageEffects`), not
+through a longer chain (a search): a gap until content needs it.
 
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
@@ -308,6 +310,10 @@ efficiencies, progress steps).
   `ClimbingModification` (up and down extra cost, null = not allowed) in a buff's initial modifications makes the unit
   climb straight up or down where no ascendable leads (`Unit.Climbing`: the cheapest cost per direction of its buffs);
   melee reaches where it could climb. Graphs and movement cost: architecture.md, "Movement and occupation".
+  An `AttackModification`'s flags (`AttackModificationFlag`) stay with its attack while the modification lasts, for good
+  when applied to the base value (`AttackStat`): `IgnoreArmour` makes the attack's own hit and its preview ignore the
+  target's armour against it, not the damage of what the attack sets off (each damage effect's `IgnoresArmour`), as
+  the Mortar's Piercing Blast: the shell's target loses its ranged armour, the splash doesn't.
 - Resources (core, `core/Resources`): `ResourceLedger` (per-player stockpile, income providers, payments, per-phase
   income, income effects to trigger), `ResourceCalculator` (pure payment/income math), `IncomeProvider`. Consumable vs
   non-consumable (e.g. population) resources; payment can be spread over turns. The core `Game` starts each phase's

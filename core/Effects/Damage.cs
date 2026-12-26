@@ -48,7 +48,7 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
     /// The actor dealing its damage: the chain's source (or the initiator), or when that is no actor (a doodad) the
     /// actor closest before it in the chain; none when there is no such actor.
     /// </summary>
-    public Actor? DealtBy => (History.SourceEntityOrNull ?? InitiatorEntity) as Actor ?? History.ClosestActorBeforeOrNull;
+    private Actor? DealtBy => (History.SourceEntityOrNull ?? InitiatorEntity) as Actor ?? History.ClosestActorBeforeOrNull;
 
     public override bool Execute() => Execute(new HashSet<Actor>());
 
