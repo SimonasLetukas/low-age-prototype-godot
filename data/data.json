@@ -172,7 +172,8 @@
         "unit-marksman",
         "unit-horrior",
         "unit-horrior",
-        "unit-surfer"
+        "unit-surfer",
+        "unit-hawk"
       ],
       "bonusStartingResources": [
         {
@@ -1621,7 +1622,8 @@
           "ActorAttribute.Biological"
         ],
         "abilities": [
-          "ability-shared-unit-in-production"
+          "ability-shared-unit-in-production",
+          "ability-hawk-tactical-goggles"
         ],
         "displayName": "Hawk",
         "description": ""

@@ -1,6 +1,6 @@
 # Plan: the UEE's Hawk abilities
 
-Status: **proposed (2026-12-26), to be agreed with the user. Builds on the Marksman and Mortar plan
+Status: **agreed with the user (2026-12-26); step 1 done (its PR). Builds on the Marksman and Mortar plan
 ([marksman-and-mortar-plan.md](marksman-and-mortar-plan.md)): what it depends on is under "Dependencies on the Marksman
 and Mortar plan".**
 
@@ -116,7 +116,7 @@ it: `Behaviour.IsEnding`). It heals at each planning phase's start, but not only
 
 - **Data:** Tactical Goggles on the Hawk; a Hawk among the UEE's starting entities (decision 5).
 - **How it goes:** from birth the Hawk's vision is 8 (9 on high ground, the High Ground Buff's +1 on top), used from the
-  next time vision is seen anew; the panel shows it and the buff's box.
+  next time vision is seen anew: the fog's reach (no panel shows vision); the panel shows the buff's box.
 - **Silenced or fully disabled:** the buff stays (silencing stops abilities, not what they started).
 
 ### 2. Leadership: a behaviour lost when its source is no longer adjacent (core, data, visual data, runner)
@@ -188,22 +188,23 @@ No shortcut is planned.
 - **One review and one clean-up for both plans** (this plan's steps before that plan's step 5): two PRs fewer, but
   that plan's review would wait for this plan's steps, and its lasting rules for this plan's clean-up.
 
-## Decisions (to take)
+## Decisions (agreed with the user, 2026-12-26)
 
-1. **Health Kit's shape** (proposed): a periodic search at each planning phase's start healing 1 (`Heal`) instead of the
+1. **Health Kit's shape** (decided): a periodic search at each planning phase's start healing 1 (`Heal`) instead of the
    buff renewing itself (design 3): no heal at the Hawk's death, crippled units not healed, heals announced, nothing
    while silenced.
-2. **Adjacent** (proposed): tiles touching, corners included, on both levels, as that plan's shell (its decision 1):
+2. **Adjacent** (decided): tiles touching, corners included, on both levels, as that plan's shell (its decision 1):
    Leadership's target area goes by positions already and its loss is designed so; Health Kit's search goes from
    `HighestPossible` to `All`.
-3. **A misaimed targeted ability** (proposed): refused with the reason when none of its effects would find a target
+3. **A misaimed targeted ability** (decided): refused with the reason when none of its effects would find a target
    there, for every targeted ability aimed at an entity (design 2). Otherwise: accepted, doing nothing, as today.
-4. **The Hawk's death** (proposed): it ends its leads (no longer on the map, so not adjacent). Otherwise: a lead lasts
+4. **The Hawk's death** (decided): it ends its leads (no longer on the map, so not adjacent). Otherwise: a lead lasts
    to the end of the led unit's next action.
-5. **Starting entities for testing** (proposed): a Hawk joins the UEE's.
-6. **Visuals** (proposed): icons from the concept art's icon sheets and `assets/icons/`, shown before committing; no
+5. **Starting entities for testing** (decided): a Hawk joins the UEE's.
+6. **Visuals** (decided): icons from the concept art's icon sheets and `assets/icons/`, shown before committing; no
    overlay on a led unit.
-7. **Order** (proposed): after that plan's clean-up ("Dependencies on the Marksman and Mortar plan").
+7. **Order** (decided): after that plan's clean-up ("Dependencies on the Marksman and Mortar plan"); the user had step 1
+   start right away (2026-12-26), from this plan's branch, before that plan's step 2.
 
 ## Open questions
 
@@ -222,8 +223,16 @@ No shortcut is planned.
      one tile more on high ground; a continued save.
    - Gameplay test blueprint: the captain (an on-birth buff adding vision until death).
    - Icons (shown before committing); smoke save `tactical-goggles.save`; looked at in the game (the fog's reach, the
-     buff's box, the panel's vision).
+     buff's box).
    - Bots: the report read with a Hawk among the UEE's starting entities (what it exposes is a real bug).
+   - **Done:** as designed, the real content needing nothing more. The test content didn't: `TestContent.Unit` gave its
+     units vision with a current amount (no real actor's vision has one), so a change of its maximum didn't change how
+     far they saw; it has none now, as the real content (no scenario relied on it). Gameplay test blueprint: the
+     captain (its Lookout, a Watchful buff of +3 vision). Scenarios F31: the captain seeing 6 tiles (a fighter at 6
+     seen, one at 7 not) on every peer, in a continued game too; 7 on high ground. Smoke save `tactical-goggles.save`:
+     the Hawk walking to 6–9 tiles from the Revelators' Leader, Gorger, Pyre and Big Bad Bull, seeing them. Looked at
+     in the game: the fog's edge 8 tiles from the Hawk, the goggles icon on its ability and on the buff's box. The
+     user's pick (2026-12-26): the goggles face from the concept art's sheet 4.
 2. **Leadership** (core, data, visual data, runner, smoke save). Design 2; decisions 2, 3, 4, 6.
    - Core tests: `SourceIsNotAdjacent` after a move, a push, a teleport, the source's death, not while adjacent
      (corners, the other level, a larger owner, what stands for one), never in a dry run; the refusal (an effect
@@ -252,8 +261,8 @@ No shortcut is planned.
      maximum, on both levels; not an enemy, not the captain, not a crippled unit; nothing when it dies or while
      silenced; a continued save. (D11): with research played, nothing until its player has the research, then from the
      next planning phase.
-   - Gameplay test blueprint: the captain tends (a research-gated periodic search at each planning phase's start
-     healing the own and allied units next to it).
+   - Gameplay test blueprint: the captain heals around (named other than the builder's Tend: a research-gated periodic
+     search at each planning phase's start healing the own and allied units next to it).
    - Docs: the known gap of open question 3, if kept.
    - Icons; smoke save `health-kit.save`; looked at in the game (the heals at the planning phase's start, the event log,
      no box on the Hawk).

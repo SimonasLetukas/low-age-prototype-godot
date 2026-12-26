@@ -292,7 +292,9 @@ efficiencies, progress steps).
 - data `Amount` → core `Amount` (adapted by `AmountNode`, which picks the actor for a location) — numeric values
   that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
 - Stat minimums: a combat stat's maximum and current amount never go below its `MinAmount` (0 by default, 1 for
-  vision), and an attack's maximum distance never below its minimum distance, however much is subtracted.
+  vision), and an attack's maximum distance never below its minimum distance, however much is subtracted. Vision has
+  no current amount (every actor's, the test content's too): its maximum is how far the actor sees, so a change of its
+  maximum (the High Ground Buff's, Tactical Goggles') is seen from the next time vision is seen anew.
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` (a
   `SizeModification`: on a doodad) via the core `ModificationApplier`/`ModificationRestorer` (other modification types
   are not handled yet).

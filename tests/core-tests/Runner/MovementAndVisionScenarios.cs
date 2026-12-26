@@ -497,6 +497,63 @@ public class MovementAndVisionScenarios
         }
     }
 
+    /// <summary>A's captain and B's two fighters, 6 and 7 tiles from it.</summary>
+    private const string LookoutRow = """
+        0.....11
+        ........
+        """;
+
+    private static ScenarioBuilder LookoutScenario() => Scenario([Captain], [Fighter, Fighter])
+        .WithOptions(new GameOptions(UseLineOfSight: false))
+        .WithMap(LookoutRow);
+
+    private static void CaptainShouldSeeSixTiles(Session session)
+    {
+        foreach (var peer in session.Peers)
+        {
+            var captain = Play.EntityOf<Unit>(peer, A, Captain);
+            captain.Behaviours.Count(behaviour => behaviour.Blueprint.Id.Equals(Watchful)).Should().Be(1);
+            captain.Stats.Vision!.CurrentAmount.Should().Be(6, "its own 3 and the buff's 3");
+            var fighters = peer.Game.Entities.All.OfType<Unit>().Where(unit => unit.Player.Equals(B)).ToList();
+            var near = fighters.Single(fighter => Distance(fighter.PrimaryPosition, captain.PrimaryPosition) <= 6);
+            var far = fighters.Single(fighter => fighter != near);
+            Distance(near.PrimaryPosition, captain.PrimaryPosition).Should().Be(6);
+            Distance(far.PrimaryPosition, captain.PrimaryPosition).Should().Be(7);
+            peer.Game.Vision.IsVisibleTo(near, A).Should().BeTrue("just within its vision");
+            peer.Game.Vision.IsVisibleTo(far, A).Should().BeFalse("one tile beyond it");
+        }
+    }
+
+    [Fact]
+    public void F31_AUnitWithAVisionBuff_ShouldSeeThatMuchFarther_OnEveryPeer_AlsoInAContinuedGame()
+    {
+        var session = LookoutScenario().Start();
+        Play.EndPlanningPhase(session); // vision is seen anew when the action phase starts
+        CaptainShouldSeeSixTiles(session);
+
+        var save = LowAgeCore.Save.Of(session.Peer(A).Game, SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+        var continued = LookoutScenario().Continuing(save).Start();
+        CaptainShouldSeeSixTiles(continued);
+
+        Play.PlayActionPhase(continued);
+        Play.EndPlanningPhase(continued);
+        CaptainShouldSeeSixTiles(continued);
+    }
+
+    [Fact]
+    public void F31_AUnitWithAVisionBuff_ShouldSeeOneTileMoreOnHighGround()
+    {
+        var session = Scenario([Mound, Captain]).WithMap(MoundField).Start();
+        var captain = Play.EntityOf<Unit>(session.Peer(A), A, Captain);
+        captain.GetVision()!.Value.Range.Should().Be(6);
+
+        ClimbEnemyMound(session, captain);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Captain).GetVision()!.Value.Range
+                .Should().Be(7, "the buff's 3 and the high ground's 1");
+    }
+
     [Fact]
     public void F11_AUnitOnHighGround_ShouldSeeOverHighGround_WithLineOfSight()
     {

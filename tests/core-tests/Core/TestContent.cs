@@ -136,7 +136,7 @@ public static class TestBlueprints
         if (initiative > 0)
             stats.Add(new Data.CombatStat(initiative, true, StatType.Initiative));
         if (vision > 0)
-            stats.Add(new Data.CombatStat(vision, true, StatType.Vision));
+            stats.Add(new Data.CombatStat(vision, false, StatType.Vision, minAmount: 1));
         if (meleeAttack > 0)
             stats.Add(new Data.AttackStat("Melee", meleeAttack, AttackType.Melee, 1, 1));
         if (rangedAttack > 0)
