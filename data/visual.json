@@ -1643,14 +1643,14 @@
       "id": "ability-hawk-tactical-goggles",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_tactical_goggles.png"
       }
     },
     {
       "id": "ability-hawk-leadership",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_leadership.png"
       }
     },
     {
@@ -2591,14 +2591,14 @@
       "id": "behaviour-hawk-tactical-goggles-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_tactical_goggles.png"
       }
     },
     {
       "id": "behaviour-hawk-leadership-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_leadership.png"
       }
     },
     {

@@ -17,10 +17,11 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// Rule invariants checked on a peer's game after every event it applies (the game should never be in such a state).
 /// The state alone (<see cref="Check"/>): resources, vitals, action economy (ammunition within 0 and its maximum, no
 /// attack action of its types without enough), occupation and position (followers within their leash), references to
-/// entities that are gone, abilities and behaviours, the high ground's bonus on exactly the units on it, defeat. With
-/// what the peer saw before and the event it just applied (<see cref="After"/>, one instance per peer's game): turns and
-/// phases only move forward, the actor whose action starts can act (one fully disabled when the phase started never
-/// does), players see their own entities at sync points, and nothing changes once the game is over.
+/// entities that are gone, abilities and behaviours, the high ground's bonus on exactly the units on it, no behaviour
+/// kept that a trigger looking at the game once an event is over would remove, defeat. With what the peer saw before
+/// and the event it just applied (<see cref="After"/>, one instance per peer's game): turns and phases only move
+/// forward, the actor whose action starts can act (one fully disabled when the phase started never does), players see
+/// their own entities at sync points, and nothing changes once the game is over.
 /// </para>
 /// <para>
 /// Not checked on purpose: a behaviour applied by an entity that is gone (its effect chain's origin) can outlive it
@@ -52,6 +53,7 @@ public sealed class BotChecks(Game game)
         .Concat(References(game))
         .Concat(AbilitiesAndBehaviours(game))
         .Concat(HighGroundBonus(game))
+        .Concat(GameEventTriggersFired(game))
         .Concat(DefeatedPlayers(game));
 
     /// <summary>
@@ -67,6 +69,24 @@ public sealed class BotChecks(Game game)
             .ToList();
         _inGameBefore = game.Entities.All.Select(entity => entity.InstanceId).ToHashSet();
         return found;
+    }
+
+    /// <summary>
+    /// A behaviour removed by a trigger looking at the game once an event is over
+    /// (<see cref="Data.Event.GameEventApplied"/>) is never kept while that trigger would fire (its validators pass, e.g.
+    /// its search no longer finds whoever applied it).
+    /// </summary>
+    private static IEnumerable<BotFinding> GameEventTriggersFired(Game game)
+    {
+        foreach (var owner in game.Entities.All.Where(entity => entity.Lifecycle.State is EntityLifecycleState.Placed
+                                                                    or EntityLifecycleState.Completed
+                                                                && entity.Lifecycle.IsBeingDestroyed is false))
+        foreach (var behaviour in owner.Behaviours.Where(behaviour => behaviour.Blueprint.RemoveOnConditionsMet
+                                                                      && behaviour.WouldTriggerOnGameEventApplied)
+                     .ToList())
+            yield return new BotFinding("Triggers: a behaviour kept that a game event's trigger removes",
+                Describe(owner), $"{owner.InstanceId}/kept/{behaviour.Blueprint.Id}",
+                $"it has {behaviour.Blueprint.Id}, whose trigger on a game event being over would remove it now");
     }
 
     /// <summary>

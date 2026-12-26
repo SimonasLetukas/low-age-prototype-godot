@@ -50,8 +50,8 @@ public class Buff : Behaviour
     }
 
     /// <summary>
-    /// Added at the start of behaviour, removed before end or destroy (except when
-    /// <see cref="Behaviour.RemoveOnConditionsMet"/> is true).
+    /// Added at the start of behaviour, removed however it stops: at its end, at its owner's death or removed by its
+    /// trigger (<see cref="Behaviour.RemoveOnConditionsMet"/>).
     /// </summary>
     public IList<EntityModificationFlag> ModificationFlags { get; }
         
@@ -77,8 +77,8 @@ public class Buff : Behaviour
     public IList<EffectId> FinalEffects { get; }
 
     /// <summary>
-    /// If true, counter-acts the <see cref="InitialModifications"/> and <see cref="ModificationFlags"/> before
-    /// end or destroy (skipped when <see cref="Behaviour.RemoveOnConditionsMet"/> is true).
+    /// If true, counter-acts the <see cref="InitialModifications"/> however the buff stops: at its end, at its owner's
+    /// death or removed by its trigger (<see cref="Behaviour.RemoveOnConditionsMet"/>); otherwise they stay.
     /// </summary>
     public bool RestoreChangesOnEnd { get; }
 }

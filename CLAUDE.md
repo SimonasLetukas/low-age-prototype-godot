@@ -1,4 +1,4 @@
-# CLAUDE.md — The Low Age (prototype)
+# CLAUDE.md â€” The Low Age (prototype)
 
 Competitive, asymmetric, turn-based war game (simultaneous **planning phase** + initiative-driven **action phase**) on a
 large square-tile map. Online multiplayer with an authoritative relay server. Built in **Godot 4.5.1 (.NET) + C# on
@@ -15,6 +15,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
+| [docs/claude/hawk-plan.md](docs/claude/hawk-plan.md) | Implementation plan (agreed; builds on the Marksman and Mortar plan; steps 1 and 2 in their PRs): the UEE's Hawk abilities: Tactical Goggles (a vision buff), Leadership (a behaviour lost when its source is no longer adjacent, a targeted ability refusing an aim it would do nothing to), Health Kit (a heal around at each planning phase's start) |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,
@@ -34,12 +35,12 @@ gameplay-systems.md indexes them: change them only with the user.
 ```
 
 `-All`: everything (Godot-hosted tests and smoke test too), `-Fast`: no bot games, `-Data`: regenerate `data.json`
-and `visual.json` first; `-BotMinutes <n>`, `-BotSeeds "<seed>:<weights seed>,…"` (the `/verify` skill). The stages
+and `visual.json` first; `-BotMinutes <n>`, `-BotSeeds "<seed>:<weights seed>,â€¦"` (the `/verify` skill). The stages
 one by one (Godot-hosted tests, for tests that create nodes or call `GD.*`: testing.md):
 
 ```powershell
 dotnet build LowAge.csproj                       # the game (what Godot runs): 0 errors; ~200 warnings are normal
-dotnet run --project data/generator/LowAgeDataGenerator.csproj      # regenerate data/data.json and data/visual.json — ALWAYS after editing data/
+dotnet run --project data/generator/LowAgeDataGenerator.csproj      # regenerate data/data.json and data/visual.json â€” ALWAYS after editing data/
 dotnet test tests/core-tests/LowAgeCoreTests.csproj                          # pure .NET: core, runner scenarios, bot games
 dotnet test tests/LowAgeTests.csproj --filter "FullyQualifiedName!~MyTest"   # engine layer (app/), no Godot runtime
 dotnet test pathfinding/multipurpose/MultipurposePathfindingTests/MultipurposePathfindingTests.csproj   # pathfinding
@@ -58,7 +59,7 @@ core/            Pure .NET game rules and state (LowAgeCore; no Godot reference)
 ai/              Pure .NET AI player (LowAgeAI): a seat's own core game + the random bot's controller
 runner/          Pure .NET headless runner: whole games of core peers + an in-process relay (scenarios, bot games)
 data/            Pure .NET content definitions (Domain/ types, Collections/ instances) -> data.json
-data/visual/     Pure .NET visual definitions (LowAgeVisualData: sprites, icons, …, by content id) -> visual.json
+data/visual/     Pure .NET visual definitions (LowAgeVisualData: sprites, icons, â€¦, by content id) -> visual.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
 pathfinding/     Pure .NET pathfinding (+ its test projects): where units can move and stand (rule 8)
 tests/           core-tests/ (pure .NET), LowAgeTests.csproj (engine layer; RiderTestRunner/ hosts it in Godot),
@@ -94,13 +95,13 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    service directly (e.g. `Context.Resources.RequestPayment(...)`), never as "request" events. Game-rule notifications
    are core domain events (`TurnFlow`, `EntityRegistry`, `GameMap`, `IResourceService`, `EffectContext.GameLost`);
    client-only view events live in `ClientState`. Prefer direct wiring over new events.
-6. **Content is data-driven.** Units, structures, abilities, effects and behaviours are defined in `data/` (C# →
-   `data.json`); a core class implements each *type* (e.g. `Instant` → core `Instant`, with `InstantNode` its view).
+6. **Content is data-driven.** Units, structures, abilities, effects and behaviours are defined in `data/` (C# â†’
+   `data.json`); a core class implements each *type* (e.g. `Instant` â†’ core `Instant`, with `InstantNode` its view).
    New content of an existing type is usually data-only. What content looks like is data too, but never rules data: it
    lives in `data/visual/`, which the core doesn't reference. See data-pipeline.md.
    **No hard-coded solutions.** Code knows what a *type* means, never how particular content combines types: no content
    ids or numbers, no looking for one particular chain of definitions (e.g. "a wait whose next buff changes the size"),
-   no silent assumptions about the content's shape (e.g. an entity's size of 1×1, a doodad being the only thing
+   no silent assumptions about the content's shape (e.g. an entity's size of 1Ã—1, a doodad being the only thing
    dragged). Test: if someone changes only `data/` (another timing, a longer chain, another entity, another size), does
    the feature still work? If not, let each type contribute its part (a method on its core class, as with `Execute`), so
    every combination works. If that is too big for the task, **ask the user before building the shortcut**, with both
@@ -137,7 +138,7 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
   uses it); the peer `Player.Id` only for network and session concerns (menu, lobby, RPC targeting, connections, the
   local player). The core never depends on peer ids.
 - A class configured by a data blueprint implements `IClassFromBlueprint<TBlueprint>` (core; blueprint first in the
-  constructor, exposed as `Blueprint`) or `INodeFromBlueprint<TBlueprint>` (nodes), named `Data X → core X → Godot
+  constructor, exposed as `Blueprint`) or `INodeFromBlueprint<TBlueprint>` (nodes), named `Data X â†’ core X â†’ Godot
   XNode`; name clashes: architecture.md "Layering". Core code never refers to the engine layer, not even in comments.
 - IDs are value objects in `data/Domain/**/XxxId.cs`:
   `new AbilityId($"{nameof(Faction)}{nameof(Name)}".ToKebabCase(), true)`.

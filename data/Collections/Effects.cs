@@ -1769,6 +1769,17 @@ namespace LowAgeData.Collections
                         new SpecificCombatAttribute(ActorAttribute.Ranged)
                     }),
 
+                new Search(
+                    id: EffectId.Hawk.LeadershipSourceSearch,
+                    shape: new Circle(radius: 1),
+                    height: SearchHeight.All,
+                    filters: new List<IFilterItem>
+                    {
+                        new SpecificFlag(FilterFlag.Source)
+                    },
+                    target: Location.Self,
+                    usedForValidator: true),
+
                 new ApplyBehaviour(
                     id: EffectId.Hawk.HealthKitApplyBehaviour,
                     behavioursToApply: new List<BehaviourId>

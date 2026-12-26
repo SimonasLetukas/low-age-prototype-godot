@@ -105,14 +105,15 @@ public sealed class TestContent
 public static class TestBlueprints
 {
     /// <summary>
-    /// A unit with health and movement (and the other stats only when given; 0 means none).
+    /// A unit with health and movement (and the other stats only when given; 0 means none), and the attributes given.
     /// </summary>
     public static Data.Unit Unit(string id = "test-unit", int health = 10, int movement = 3, int size = 1,
         int shields = 0, int initiative = 0, int vision = 0, int meleeAttack = 0, int rangedAttack = 0,
-        int rangedDistance = 4, IList<AbilityId>? abilities = null, FactionId? faction = null) => new(
+        int rangedDistance = 4, IList<AbilityId>? abilities = null, FactionId? faction = null,
+        IList<ActorAttribute>? attributes = null) => new(
         new UnitId(id), id, "",
         Stats(health, shields, movement, initiative, vision, meleeAttack, rangedAttack, rangedDistance),
-        faction ?? FactionId.Uee, [], abilities ?? [], size);
+        faction ?? FactionId.Uee, attributes ?? [], abilities ?? [], size);
 
     /// <summary>A structure with health (and the other stats only when given; 0 means none).</summary>
     public static Data.Structure Structure(string id = "test-structure", int health = 10, Vector2Int? size = null,
@@ -136,7 +137,7 @@ public static class TestBlueprints
         if (initiative > 0)
             stats.Add(new Data.CombatStat(initiative, true, StatType.Initiative));
         if (vision > 0)
-            stats.Add(new Data.CombatStat(vision, true, StatType.Vision));
+            stats.Add(new Data.CombatStat(vision, false, StatType.Vision, minAmount: 1));
         if (meleeAttack > 0)
             stats.Add(new Data.AttackStat("Melee", meleeAttack, AttackType.Melee, 1, 1));
         if (rangedAttack > 0)

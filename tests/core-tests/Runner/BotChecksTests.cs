@@ -67,6 +67,31 @@ public class BotChecksTests
     }
 
     [Fact]
+    public void ABehaviourKeptThatAGameEventsTriggerRemoves_ShouldBeFound()
+    {
+        var session = Scenario([Captain, Archer], [Fighter]).WithMap("""
+            .0......
+            .0....1.
+            ........
+            """).Start();
+        var peerA = session.Peer(A);
+        var game = peerA.Game;
+        var captain = Play.EntityOf<Unit>(peerA, A, Captain);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var lead = new EffectChain(game.Effects, new EffectId("test-inspired-apply"), [archer], A, captain);
+        lead.ValidateLast().IsValid.Should().BeTrue();
+        lead.ExecuteLast();
+        archer.Behaviours.Should().Contain(behaviour => behaviour.Blueprint.Id.Equals(Inspired));
+        BotChecks.Check(game).Where(finding => finding.Kind.StartsWith("Triggers")).Should()
+            .BeEmpty("next to its captain");
+
+        archer.PrimaryPosition = new LowAgeCommon.Vector2Int(4, 2); // not moved on the map: nothing looks at it
+
+        BotChecks.Check(game).Select(finding => finding.Kind).Should()
+            .Contain("Triggers: a behaviour kept that a game event's trigger removes");
+    }
+
+    [Fact]
     public void ABrokenHighGroundBonus_ShouldBeFound()
     {
         var session = Scenario([Mound, Archer]).WithMap("""

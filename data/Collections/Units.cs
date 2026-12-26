@@ -603,8 +603,8 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.UnitInProduction,
-                        //AbilityId.Hawk.TacticalGoggles,
-                        //AbilityId.Hawk.Leadership,
+                        AbilityId.Hawk.TacticalGoggles,
+                        AbilityId.Hawk.Leadership,
                         //AbilityId.Hawk.HealthKit
                     }),
 

@@ -2383,4 +2383,33 @@ public class AbilityScenarios
     }
 
     #endregion
+
+    #region An aim an ability would do nothing to (H35)
+
+    [Fact]
+    public void H35_AnAimNoEffectFinds_ShouldBeRefusedWithTheReason_ItsOwnerKeepingItsAction()
+    {
+        var session = Scenario([Captain, Fighter, Archer], [Fighter])
+            .WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false, ResearchEnabled: true))
+            .WithMap("""
+                00......
+                0.....1.
+                ........
+                """).Start();
+        var peerA = session.Peer(A);
+        var captain = Play.Own(peerA, Captain);
+        var inspire = (Target)captain.GetAbility(Inspire)!;
+        Play.UntilInAction(session, captain);
+
+        peerA.LocalPlayer.UseTarget(inspire, null, Play.Own(peerA, Fighter)).Message
+            .Should().Be(LowAgeCore.AbilityValidator.EffectsFindTargets.NothingToActOn.Message,
+                "within its area, but its only effect takes ranged units");
+        session.Run();
+        captain.ActionEconomy.CanMove.Should().BeTrue("a refused aim costs nothing");
+
+        peerA.LocalPlayer.UseTarget(inspire, null, Play.Own(peerA, Archer)).Message
+            .Should().BeNullOrEmpty("its effect takes the archer");
+    }
+
+    #endregion
 }
