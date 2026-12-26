@@ -48,8 +48,24 @@ public class ActionEconomy
         }
     }
 
+    /// <summary>
+    /// The attack types its actor has too little ammunition for (<see cref="Ammunition"/>): no attack action of them.
+    /// </summary>
+    public IReadOnlySet<AttackType> AttackTypesOutOfAmmunition
+    {
+        get => _outOfAmmunition;
+        set
+        {
+            if (_outOfAmmunition.SetEquals(value))
+                return;
+            _outOfAmmunition = value.ToHashSet();
+            Updated();
+        }
+    }
+
     private bool _attacksDisabled;
     private bool _movementDisabled;
+    private HashSet<AttackType> _outOfAmmunition = [];
     public class Configuration
     {
         public int MaxMeleeAttackActions { get; set; } = 1;
@@ -123,7 +139,7 @@ public class ActionEconomy
     
     private int GetMeleeAttackActions()
     {
-        if (AttacksDisabled)
+        if (AttacksDisabled || _outOfAmmunition.Contains(AttackType.Melee))
             return 0;
 
         var maxActions = _isPlanning 
@@ -150,7 +166,7 @@ public class ActionEconomy
 
     private int GetRangedAttackActions()
     {
-        if (AttacksDisabled)
+        if (AttacksDisabled || _outOfAmmunition.Contains(AttackType.Ranged))
             return 0;
 
         var maxActions = _isPlanning 

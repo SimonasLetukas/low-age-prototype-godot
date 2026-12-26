@@ -294,6 +294,12 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// <see cref="EntityModificationFlag.CannotAttack"/>, moves with <see cref="EntityModificationFlag.MovementDisabled"/>,
     /// both with <see cref="FullyDisabled"/>.
     /// </summary>
+    /// <summary>The attack types it has too little ammunition for follow its ammunition (<see cref="Ammunition"/>).</summary>
+    public void RefreshAmmunition() => ActionEconomy.AttackTypesOutOfAmmunition = Behaviours.OfType<Ammunition>()
+        .Where(ammunition => ammunition.IsBeingDestroyed is false && ammunition.IsShort)
+        .SelectMany(ammunition => ammunition.Blueprint.AmmunitionAttackTypes)
+        .ToHashSet();
+
     protected override void OnModificationFlagsChanged()
     {
         var interrupted = false;
@@ -476,13 +482,53 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// The preview of an attack of the type from the attacker on this actor, for each actor it would hurt: this one and
     /// those sharing its damage (<see cref="Entity.HitReaches"/>), in that order, each with its attack damage, the
     /// attacker's on-hit damage and what this actor's reactions to the attack would deal (e.g. a mark consumed), resolved
-    /// against itself, and whether that would destroy it.
+    /// against itself, and whether that would destroy it; then what the attacker's ammunition for the attack type would
+    /// deal (<see cref="Ammunition"/>, a dry run of its on-hit effects), added to the actors already there.
     /// </summary>
     public IReadOnlyList<(Actor Actor, int Damage, bool IsLethal)> PreviewAttack(Actor attacker, AttackType attackType)
-        => HitReaches()
-            .Select(actor => (actor, actor.ReceiveAttack(attacker, attackType, true, this)))
-            .Select(pair => (pair.actor, pair.Item2.Damage, pair.Item2.IsLethal))
-            .ToList();
+    {
+        var ammunitions = Combat.AmmunitionsFor(attacker, attackType);
+        var preview = ammunitions.All(ammunition => ammunition.Blueprint.ApplyOriginalAttackToTarget)
+            ? HitReaches()
+                .Select(actor => (actor, actor.ReceiveAttack(attacker, attackType, true, this)))
+                .Select(pair => (pair.actor, pair.Item2.Damage, pair.Item2.IsLethal))
+                .ToList()
+            : [];
+        if (ammunitions.Count == 0)
+            return preview;
+
+        var reached = preview.Select(entry => entry.actor).ToHashSet();
+        var dryRun = new DryRun();
+        try
+        {
+            foreach (var chain in ammunitions.SelectMany(ammunition => ammunition.OnHitChains(this, reached)))
+            {
+                chain.DryRun = dryRun;
+                if (chain.ValidateLast().IsValid)
+                    chain.ExecuteLast();
+            }
+        }
+        finally
+        {
+            dryRun.Restore();
+        }
+
+        foreach (var (actor, (damage, isLethal)) in dryRun.Damage)
+        {
+            var index = preview.FindIndex(entry => entry.actor.Equals(actor));
+            if (index < 0)
+            {
+                preview.Add((actor, damage, isLethal));
+                continue;
+            }
+
+            var total = preview[index].Damage + damage;
+            preview[index] = (actor, total,
+                preview[index].IsLethal || isLethal || total >= actor.Stats.GetCurrentVitals(false));
+        }
+
+        return preview;
+    }
 
     /// <summary>
     /// Extra damage this actor's passive on-hit effects would deal with an attack of the type on the target (for

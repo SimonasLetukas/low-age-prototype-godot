@@ -91,6 +91,22 @@ public class RealContentTests
     }
 
     [Fact]
+    public void EveryAmmunitionAndReload_ShouldBeOnesThatWork()
+    {
+        var ammunitions = Content.Behaviours.OfType<Data.Ammunition>().ToList();
+        foreach (var ammunition in ammunitions)
+        {
+            ammunition.AmmunitionAmountLostOnHit.Should().BeInRange(1, ammunition.MaxAmmunitionAmount,
+                $"{ammunition.Id} uses on a hit at least 1 and at most what it holds");
+            ammunition.AmmunitionAttackTypes.Should().NotBeEmpty($"{ammunition.Id} is for some attack type");
+        }
+
+        foreach (var reload in Content.Effects.OfType<Data.Reload>())
+            ammunitions.Select(ammunition => ammunition.Id).Should().Contain(reload.AmmunitionToTarget,
+                $"{reload.Id} reloads an ammunition");
+    }
+
+    [Fact]
     public void EveryChangeToACurrentAmount_ShouldNameAStatWithOne()
     {
         var currentChanges = new[]

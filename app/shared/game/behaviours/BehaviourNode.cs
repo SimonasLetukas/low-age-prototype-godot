@@ -32,6 +32,12 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     public IReadOnlyCollection<Behaviour> Stack => Behaviour.Stack;
     public EffectChain? History => Behaviour.History;
 
+    /// <summary>What its box counts: its stacks when there are several (types counting something else say so).</summary>
+    public virtual int? Counter => Behaviour.Count > 1 ? Behaviour.Count : null;
+
+    /// <summary>Its count changed (see <see cref="Core.Behaviour.Count"/>): its box shows it anew.</summary>
+    public event Action Changed = delegate { };
+
     protected EntityNode Parent { get; private set; } = null!;
     protected GameContext Context => Parent.Context;
     protected bool IsBeingDestroyed => Behaviour.IsBeingDestroyed;
@@ -64,7 +70,17 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
         Behaviour = behaviour;
         SetBlueprint(behaviour.Blueprint);
         Behaviour.Ended += OnEnded;
+        Behaviour.CountChanged += OnCoreCountChanged;
         CurrentDuration = EndsAtNode.InstantiateAsChild(Behaviour.Duration, this, Parent);
+    }
+
+    /// <summary>View work once its count changed (e.g. a description saying it), before its box shows it anew.</summary>
+    protected virtual void OnCountChanged() { }
+
+    private void OnCoreCountChanged(Behaviour behaviour)
+    {
+        OnCountChanged();
+        Changed();
     }
 
     /// <summary>
@@ -75,6 +91,7 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     public override void _ExitTree()
     {
         Behaviour.Ended -= OnEnded;
+        Behaviour.CountChanged -= OnCoreCountChanged;
 
         base._ExitTree();
     }

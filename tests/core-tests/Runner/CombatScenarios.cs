@@ -910,6 +910,208 @@ public class CombatScenarios
             unit.Size.X, entity.PrimaryPosition, entity.Size.X) == 1;
     }
 
+    #region A grenadier's shells (ammunition, one area hit with the attack, like the Mortar's Deadly Ammunition)
+
+    /// <summary>Without initiative rolls, so the grenadier acts first in each action phase.</summary>
+    private static ScenarioBuilder ShellScenario(IList<EntityId> a, IList<EntityId> b)
+        => Scenario(a, b).WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false,
+            ResearchEnabled: true));
+
+    private static int Shells(Peer peer, Unit grenadier) => ((Unit)peer.Game.Entities.GetById(grenadier.InstanceId)!)
+        .Behaviours.OfType<LowAgeCore.Ammunition>().Single().Amount;
+
+    private static LowAgeCore.Entity SeenBy(Peer peer, LowAgeCore.Entity entity) => peer.Game.Entities.GetById(
+        entity.InstanceId)!;
+
+    /// <summary>The attacker's player requests the attack, with the attacker and the target as its own peer sees them.</summary>
+    private static ValidationResult Attack(Session session, Actor attacker, LowAgeCore.Entity target,
+        AttackType attackType)
+    {
+        var peer = session.Peer(attacker.Player);
+        var result = peer.LocalPlayer.RequestAttack((Actor)SeenBy(peer, attacker), SeenBy(peer, target), attackType);
+        session.Run();
+        return result;
+    }
+
+    /// <summary>How many times each actor took damage from now on, on each peer.</summary>
+    private static Dictionary<Peer, Dictionary<Guid, int>> HitsFrom(Session session)
+    {
+        var hits = session.Peers.ToDictionary(peer => peer, _ => new Dictionary<Guid, int>());
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.FinalDamageDone += (to, _, _, _) =>
+                hits[peer][to.InstanceId] = hits[peer].GetValueOrDefault(to.InstanceId) + 1;
+        return hits;
+    }
+
+    [Fact]
+    public void G10_EachShell_ShouldUseUpARangedAttack_AThirdRefused_TheMeleeStaying_OnEveryPeer()
+    {
+        var session = ShellScenario([Fighter], [Grenadier]).WithMap("""
+            ..0..
+            .....
+            ..1..
+            """).Start();
+        var peerB = session.Peer(B);
+        var grenadier = Play.EntityOf<Unit>(peerB, B, Grenadier);
+        var fighter = Play.EntityOf<Unit>(peerB, A, Fighter);
+        foreach (var peer in session.Peers)
+            Shells(peer, grenadier).Should().Be(2, "it starts full");
+
+        foreach (var left in new[] { 1, 0 })
+        {
+            Play.UntilInAction(session, grenadier);
+            Attack(session, grenadier, fighter, AttackType.Ranged).IsValid.Should().BeTrue();
+            foreach (var peer in session.Peers)
+                Shells(peer, grenadier).Should().Be(left, "each ranged attack uses a shell");
+            Play.EndTurnOf(session, grenadier);
+        }
+
+        Play.UntilInAction(session, grenadier);
+        Attack(session, grenadier, fighter, AttackType.Ranged).Message.Should().Be("Out of ammunition.");
+        foreach (var peer in session.Peers)
+        {
+            var seen = (Unit)SeenBy(peer, grenadier);
+            seen.ActionEconomy.RangedAttackActions.Should().Be(0, "no ranged attack without a shell");
+            seen.ActionEconomy.MeleeAttackActions.Should().Be(1, "its melee attack doesn't use shells");
+            ((Unit)SeenBy(peer, fighter)).Stats.Health!.CurrentAmount.Should().Be(10 - 3 - 3, "two shells landed");
+        }
+    }
+
+    /// <summary>
+    /// Faction A's three units in a row at (2, 1) to (4, 1); faction B's grenadier and builder at (2, 2) and (4, 2), both
+    /// next to (3, 1).
+    /// </summary>
+    private const string ShellField = """
+        .......
+        ..000..
+        ..1.1..
+        .......
+        """;
+
+    [Fact]
+    public void G10_AShell_ShouldHurtItsTarget_AndEveryUnitNextToIt_OfAnyPlayer_EachOnceByItsArmour_AsPreviewed()
+    {
+        var session = ShellScenario([Hoplite, Fighter, Archer], [Grenadier, Builder]).WithMap(ShellField).Start();
+        var peerB = session.Peer(B);
+        var grenadier = Play.EntityOf<Unit>(peerB, B, Grenadier);
+        var units = peerB.Game.Entities.All.OfType<Unit>().Where(unit => unit.Equals(grenadier) is false).ToList();
+        var target = units.Single(unit => unit.PrimaryPosition.Equals(new LowAgeCommon.Vector2Int(3, 1)));
+        var hurt = units.Where(unit => Math.Max(Math.Abs(unit.PrimaryPosition.X - 3),
+            Math.Abs(unit.PrimaryPosition.Y - 1)) <= 1).ToList();
+        hurt.Should().HaveCount(4, "the target, the two next to it and the grenadier's own builder");
+
+        Play.UntilInAction(session, grenadier);
+        var preview = target.PreviewAttack(grenadier, AttackType.Ranged)
+            .ToDictionary(entry => entry.Actor.InstanceId, entry => entry.Damage);
+        var health = hurt.ToDictionary(unit => unit.InstanceId, unit => unit.Stats.Health!.CurrentAmount);
+        var hits = HitsFrom(session);
+        Attack(session, grenadier, target, AttackType.Ranged).IsValid.Should().BeTrue();
+
+        preview.Keys.Should().BeEquivalentTo(hurt.Select(unit => unit.InstanceId), "the preview lists every unit it hurts");
+        foreach (var peer in session.Peers)
+        foreach (var unit in hurt)
+        {
+            var expected = Math.Max(3 - (unit.Stats.RangedArmour?.MaxAmount ?? 0), 1);
+            ((Unit)SeenBy(peer, unit)).Stats.Health!.CurrentAmount.Should().Be(health[unit.InstanceId] - expected,
+                $"{unit.Blueprint.Id} takes the grenadier's ranged damage by its own ranged armour");
+            preview[unit.InstanceId].Should().Be((int)expected, "as previewed");
+            hits[peer].GetValueOrDefault(unit.InstanceId).Should().Be(1, "each unit is hurt once");
+        }
+    }
+
+    [Fact]
+    public void G10_AShell_ShouldHurtA2X2Target_AndAHaulerAndItsCartNextToIt_OnceEach()
+    {
+        var session = ShellScenario([Tusker, Hauler], [Grenadier]).WithMap("""
+            ........
+            ..00....
+            ..000...
+            ........
+            ...1....
+            """).Start();
+        var peerB = session.Peer(B);
+        var grenadier = Play.EntityOf<Unit>(peerB, B, Grenadier);
+        var tusker = Play.EntityOf<Unit>(peerB, A, Tusker);
+        var hauler = Play.EntityOf<Unit>(peerB, A, Hauler);
+        var cart = CartOf(peerB, A);
+        MultipurposePathfinding.Follower.FootprintDistance(hauler.PrimaryPosition, 1, tusker.PrimaryPosition, 2)
+            .Should().Be(1, "the hauler stands next to the target");
+        MultipurposePathfinding.Follower.FootprintDistance(cart.PrimaryPosition, 1, tusker.PrimaryPosition, 2)
+            .Should().BeLessThanOrEqualTo(1, "its cart too, in the shell's area");
+
+        Play.UntilInAction(session, grenadier);
+        var hits = HitsFrom(session);
+        var preview = tusker.PreviewAttack(grenadier, AttackType.Ranged);
+        Attack(session, grenadier, tusker, AttackType.Ranged).IsValid.Should().BeTrue();
+
+        foreach (var peer in session.Peers)
+        {
+            hits[peer].GetValueOrDefault(tusker.InstanceId).Should().Be(1, "the target is hurt once, whatever its size");
+            hits[peer].GetValueOrDefault(hauler.InstanceId).Should().Be(1,
+                "the hauler and its cart, both in the area, are hurt once between them");
+        }
+
+        preview.Count(entry => entry.Actor.Equals(tusker)).Should().Be(1);
+    }
+
+    [Fact]
+    public void G10_AShellsHitOnAMarkedUnit_ShouldConsumeTheMark_ItsSplashShouldNot()
+    {
+        var session = ShellScenario([Fighter, Builder], [Grenadier, Spotter, Spotter]).WithMap("""
+            .......
+            ..00...
+            .......
+            ..111..
+            """).Start();
+        var peerB = session.Peer(B);
+        var grenadier = Play.EntityOf<Unit>(peerB, B, Grenadier);
+        var spotters = peerB.Game.Entities.All.OfType<Unit>()
+            .Where(unit => unit.Player.Equals(B) && unit.Blueprint.Id.Equals(Spotter)).ToList();
+        var fighter = Play.EntityOf<Unit>(peerB, A, Fighter);
+        var builder = Play.EntityOf<Unit>(peerB, A, Builder);
+        foreach (var (spotter, marked) in new[] { (spotters[0], fighter), (spotters[1], builder) })
+        {
+            Play.UntilInAction(session, spotter);
+            Attack(session, spotter, marked, AttackType.Ranged).IsValid.Should().BeTrue();
+            Play.EndTurnOf(session, spotter);
+        }
+
+        Play.UntilInAction(session, grenadier);
+        Attack(session, grenadier, fighter, AttackType.Ranged).IsValid.Should().BeTrue();
+        foreach (var peer in session.Peers)
+        {
+            SeenBy(peer, fighter).Behaviours.Should().NotContain(behaviour => behaviour.Blueprint.Id.Equals(Spotted),
+                "the shell's attack was aimed at it");
+            SeenBy(peer, builder).Behaviours.Should().Contain(behaviour => behaviour.Blueprint.Id.Equals(Spotted),
+                "the splash is no attack on it");
+        }
+    }
+
+    [Fact]
+    public void G10_AContinuedGame_ShouldKeepTheShellsLeft()
+    {
+        var session = ShellScenario([Fighter], [Grenadier]).WithMap("..0..\n.....\n..1..").Start();
+        var peerB = session.Peer(B);
+        Play.UntilInAction(session, Play.EntityOf<Unit>(peerB, B, Grenadier));
+        Attack(session, Play.EntityOf<Unit>(peerB, B, Grenadier), Play.EntityOf<Unit>(peerB, A, Fighter),
+            AttackType.Ranged).IsValid.Should().BeTrue();
+        var save = LowAgeCore.Save.Of(peerB.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+
+        var continued = ShellScenario([Fighter], [Grenadier]).WithMap("..0..\n.....\n..1..").Continuing(save).Start();
+        var grenadier = Play.EntityOf<Unit>(continued.Peer(B), B, Grenadier);
+        foreach (var peer in continued.Peers)
+            Shells(peer, grenadier).Should().Be(1, "one shell left in the continued game too");
+
+        Play.EndTurnOf(continued, grenadier);
+        Play.UntilInAction(continued, grenadier);
+        Attack(continued, grenadier, Play.EntityOf<Unit>(continued.Peer(B), A, Fighter), AttackType.Ranged)
+            .IsValid.Should().BeTrue();
+        foreach (var peer in continued.Peers)
+            Shells(peer, grenadier).Should().Be(0);
+    }
+
+    #endregion
+
     private static float[] Healths(Peer peer, params Unit[] units) => units
         .Select(unit => ((Unit)peer.Game.Entities.GetById(unit.InstanceId)!).Stats.Health!.CurrentAmount).ToArray();
 

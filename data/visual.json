@@ -1622,14 +1622,14 @@
       "id": "ability-mortar-deadly-ammunition",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_deadly_ammunition.png"
       }
     },
     {
       "id": "ability-mortar-reload",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_reload.png"
       }
     },
     {
@@ -2526,21 +2526,14 @@
       "id": "behaviour-mortar-deadly-ammunition-ammunition",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
-      }
-    },
-    {
-      "id": "behaviour-mortar-reload-wait",
-      "look": {
-        "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_deadly_ammunition.png"
       }
     },
     {
       "id": "behaviour-mortar-reload-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_reload.png"
       }
     },
     {

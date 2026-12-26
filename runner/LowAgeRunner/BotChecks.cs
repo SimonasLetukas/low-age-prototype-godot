@@ -15,7 +15,8 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// <summary>
 /// <para>
 /// Rule invariants checked on a peer's game after every event it applies (the game should never be in such a state).
-/// The state alone (<see cref="Check"/>): resources, vitals, action economy, occupation and position (followers within
+/// The state alone (<see cref="Check"/>): resources, vitals, action economy (ammunition within 0 and its maximum, no
+/// attack action of its types without enough), occupation and position (followers within
 /// their leash), references to
 /// entities that are gone, abilities and behaviours, the high ground's bonus on exactly the units on it, defeat. With what the peer saw before and the event it just applied
 /// (<see cref="After"/>, one instance per peer's game): turns and phases only move forward, the actor whose action
@@ -191,6 +192,22 @@ public sealed class BotChecks(Game game)
                 if (count < 0)
                     yield return new BotFinding("Action economy: actions below 0", Describe(actor),
                         $"{actor.InstanceId}/{name}", $"{name} {count} (must be ≥ 0)");
+            }
+
+            foreach (var ammunition in actor.Behaviours.OfType<Ammunition>())
+            {
+                if (ammunition.Amount < 0 || ammunition.Amount > ammunition.Blueprint.MaxAmmunitionAmount)
+                    yield return new BotFinding("Ammunition: amount outside 0..maximum", Describe(actor),
+                        $"{actor.InstanceId}/{ammunition.Blueprint.Id}/amount",
+                        $"{ammunition.Blueprint.Id} holds {ammunition.Amount} of {ammunition.Blueprint.MaxAmmunitionAmount}");
+
+                if (ammunition.IsBeingDestroyed is false && ammunition.IsShort
+                    && ammunition.Blueprint.AmmunitionAttackTypes.Any(actor.CanAttack))
+                    yield return new BotFinding("Ammunition: an attack action without enough ammunition",
+                        Describe(actor), $"{actor.InstanceId}/{ammunition.Blueprint.Id}/short",
+                        $"{ammunition.Blueprint.Id} holds {ammunition.Amount}, less than the " +
+                        $"{ammunition.Blueprint.AmmunitionAmountLostOnHit} an attack uses, but an attack of its types is " +
+                        "available");
             }
         }
     }
