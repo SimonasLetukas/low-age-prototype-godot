@@ -163,6 +163,63 @@ public class LogicTests
     }
 
     [Fact]
+    public void ValidatorFilters_ShouldNarrowWhatItsConditionsLookAt_AndFailItWhenTheyAcceptNone()
+    {
+        var unfinishedEnemy = Unit(CoreTestData.Revelators, completed: false);
+        var own = Unit(CoreTestData.Uee);
+        ValidationHandler Filtered(params IFilterItem[] filters) => ValidationHandler.Validate(
+            [new Validator([new Condition(ConditionFlag.TargetIsCompleted)], filters)], _resources, _research, Content);
+
+        Filtered().With(CoreTestData.Uee).With(new History(), _ => null).With([unfinishedEnemy, own]).Handle().IsValid
+            .Should().BeFalse("without filters its condition looks at every target");
+        Filtered(new SpecificFlag(FilterFlag.Player)).With(CoreTestData.Uee).With(new History(), _ => null)
+            .With([unfinishedEnemy, own]).Handle().IsValid.Should().BeTrue("it looks only at the player's own");
+        Filtered(new SpecificFlag(FilterFlag.Structure)).With(CoreTestData.Uee).With(new History(), _ => null)
+            .With([unfinishedEnemy, own]).Handle().Message.Should().Be("No target passes the validator's filters.");
+        Filtered(new SpecificFlag(FilterFlag.Player)).With([own]).Handle().IsValid.Should()
+            .BeFalse("without a player and a chain its filters can't be judged");
+        ValidationHandler.Validate([new Validator(
+                    [new BehaviourCondition(ConditionFlag.DoesNotExist, Buff.Id, behaviourOwner: Location.Self)],
+                    [new SpecificFlag(FilterFlag.Player)])], _resources, _research, Content)
+            .WithInitiator(own).With(CoreTestData.Uee).With(new History(), _ => null).Handle().Message.Should()
+            .Be("No target passes the validator's filters.", "with no targets, even a condition looking elsewhere");
+    }
+
+    [Fact]
+    public void TargetIsDifferentTypeThanOrigin_ShouldPassOnlyForEntitiesOfAnotherBlueprintThanTheOrigin()
+    {
+        var origin = Unit(CoreTestData.Uee);
+        var sameKind = Unit(CoreTestData.Revelators);
+        var otherKind = new LowAgeCore.Unit(TestBlueprints.Unit("test-other"), CoreTestData.Uee, Guid.NewGuid());
+        ValidationHandler Different() => Validate(new Condition(ConditionFlag.TargetIsDifferentTypeThanOrigin))
+            .With(new History { OriginEntityOrNull = origin }, _ => null);
+
+        Different().With([otherKind]).Handle().IsValid.Should().BeTrue();
+        Different().With([sameKind]).Handle().Message.Should().Be("Target is of the same type as the origin.");
+        Different().With([otherKind, sameKind]).Handle().IsValid.Should().BeFalse("every target must be of another kind");
+        Validate(new Condition(ConditionFlag.TargetIsDifferentTypeThanOrigin)).With([otherKind]).Handle().IsValid
+            .Should().BeFalse("without a chain there is no origin");
+    }
+
+    [Fact]
+    public void AnAttackTrigger_ShouldBeValidatedOnTheAttacker_InPlaceOfItsOwnTargets()
+    {
+        var owner = Unit(CoreTestData.Uee);
+        var trigger = new Trigger(Event.EntityIsAttacked,
+            [new Validator([new Condition(ConditionFlag.TargetIsCompleted)], [new SpecificFlag(FilterFlag.Enemy)])]);
+        var handler = TriggerHandler.Setup(trigger, ValidationHandler
+                .Validate(trigger.Validators, _resources, _research, Content).WithInitiator(owner))
+            .With(owner.Player).With([owner]).With(new History(), _ => null);
+
+        handler.WouldFireOnAttackBy(Unit(CoreTestData.Revelators)).Should().BeTrue("an enemy attacks it");
+        handler.WouldFireOnAttackBy(Unit(CoreTestData.Uee)).Should().BeFalse("its filters take its enemies only");
+        handler.WouldFireOnAttackBy(Unit(CoreTestData.Revelators, completed: false)).Should()
+            .BeFalse("its condition looks at the attacker");
+        TriggerHandler.Setup(new Trigger(Event.EntityStartedAction), NoValidators())
+            .WouldFireOnAttackBy(Unit(CoreTestData.Revelators)).Should().BeFalse("it listens to something else");
+    }
+
+    [Fact]
     public void Triggers_ShouldFireOnTheirPhase_AndOnTheOriginsDestruction_WhenValid()
     {
         var origin = Unit(CoreTestData.Uee);

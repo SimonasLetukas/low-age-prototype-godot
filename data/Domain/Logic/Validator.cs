@@ -17,7 +17,9 @@
         public IList<Condition> Conditions { get; }
         
         /// <summary>
-        /// Filters for the <see cref="Conditions"/> to apply (empty list allows <b>any</b>).
+        /// Filters for the <see cref="Conditions"/> to apply (empty list allows <b>any</b>): the conditions look only at
+        /// the targets these accept, judged from the validated item's initiator and player (for a trigger, the
+        /// behaviour's owner and its player), and the validator fails when they accept none.
         /// </summary>
         public IList<IFilterItem> Filters { get; } 
     }

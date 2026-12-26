@@ -1662,12 +1662,7 @@ namespace LowAgeData.Collections
                     amount: new Amount(flat: 5),
                     bonusTo: null,
                     bonusAmount: null,
-                    target: Location.Self,
-                    filters: new List<IFilterItem>
-                    {
-                        new SpecificFlag(value: FilterFlag.Enemy),
-                        new SpecificFlag(value: FilterFlag.Unit)
-                    }),
+                    target: Location.Self),
 
                 new ApplyBehaviour(
                     id: EffectId.Surfer.DismountApplyBehaviour,

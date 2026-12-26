@@ -66,7 +66,9 @@ public sealed class Combat(GameWorld world)
     /// <summary>
     /// A confirmed attack: the attacker (unless being destroyed) uses its action, and the target (unless gone or
     /// being destroyed, e.g. by the attacker's on-hit effects, requested before the attack) receives the attack, it and
-    /// the actors sharing its damage in turn (<see cref="Entity.HitReaches"/>), each as if attacked itself.
+    /// the actors sharing its damage in turn (<see cref="Entity.HitReaches"/>), each as if attacked itself. Then the
+    /// target, unless the hit destroyed it, reacts to being attacked (<see cref="Entity.Attacked"/>).
+    /// </summary>
     public void Apply(EntityAttackedEvent @event)
     {
         if (world.Entities.GetById(@event.SourceId) is not Actor source || source.Lifecycle.IsBeingDestroyed)
@@ -83,5 +85,8 @@ public sealed class Combat(GameWorld world)
             if (actor.Lifecycle.IsBeingDestroyed is false)
                 actor.ReceiveAttack(source, @event.AttackType, false);
         }
+
+        if (target.Lifecycle.IsBeingDestroyed is false)
+            target.ReportAttacked(source, @event.AttackType);
     }
 }

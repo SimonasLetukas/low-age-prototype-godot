@@ -182,7 +182,11 @@ public static class BehaviourVisualsCollection
                 new Icon("res://assets/icons/icon_ability_mount.png")),
             new BehaviourVisual(BehaviourId.Horrior.MountBuff,
                 new Icon("res://assets/icons/icon_ability_mount.png")),
-            new BehaviourVisual(BehaviourId.Marksman.CriticalMarkBuff, Icon.Placeholder),
+            new BehaviourVisual(BehaviourId.Marksman.CriticalMarkBuff,
+                new Icon("res://assets/icons/icon_ability_critical_mark.png"),
+                Mark: new Mark(Overlay: new MarkOverlay(
+                    new Sprite("res://assets/sprites/units/uee/critical mark indexed 1x1.png",
+                        Anchor: new Vector2Int(4, 15))))),
             new BehaviourVisual(BehaviourId.Surfer.DismountBuff,
                 new Icon("res://assets/icons/icon_ability_dismount.png")),
             new BehaviourVisual(BehaviourId.Mortar.DeadlyAmmunitionAmmunition, Icon.Placeholder),

@@ -285,6 +285,22 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         }
     }
 
+    /// <summary>
+    /// An attack aimed at the entity was applied, from the attacker with the attack type: its hit landed (on it and on
+    /// those sharing its damage). Not raised for a hit it shared with another, an area's or an ability's damage.
+    /// </summary>
+    public event Action<Entity, Actor, AttackType> Attacked = delegate { };
+
+    /// <summary>Reports an attack aimed at the entity, once its hit landed (see <see cref="Attacked"/>).</summary>
+    internal void ReportAttacked(Actor attacker, AttackType attackType) => Attacked(this, attacker, attackType);
+
+    /// <summary>
+    /// Extra damage its behaviours' reactions to an attack on it by the attacker would deal to the actor hurt (it, or
+    /// an actor sharing its damage), for attack previews (see <see cref="Behaviour.SimulateAttackedDamage"/>).
+    /// </summary>
+    public int SimulateAttackedDamage(Actor attacker, Actor hurt)
+        => Behaviours.ToList().Sum(behaviour => behaviour.SimulateAttackedDamage(attacker, hurt));
+
     /// <summary>Whether a unit of the team can pass through the point (on its way elsewhere).</summary>
     public virtual bool CanBeMovedThroughAt(Point point, Team forTeam) => true;
 

@@ -8,7 +8,9 @@ namespace LowAgeCore;
 /// <summary>
 /// Evaluates data <see cref="Validator"/>s: <b>all</b> validators must pass, a validator passes when <b>any</b> of its
 /// conditions does. Conditions look at the given targets (or the targets found by a result validator's search), the
-/// player, the effect chain, research and resources.
+/// player, the effect chain, research and resources. A validator with filters has its conditions look only at the
+/// targets its filters accept, judged from the initiator and player the validation was given (or the chain's latest
+/// player), and fails when they accept none.
 /// </summary>
 public class ValidationHandler
 {
@@ -67,6 +69,24 @@ public class ValidationHandler
         return this;
     }
 
+    /// <summary>
+    /// Validates as <see cref="Handle()"/> does with these targets in place of the given ones (e.g. a trigger's
+    /// validators looking at the attacker of an attack); the given ones stay for the next validation.
+    /// </summary>
+    public ValidationResult Handle(IEnumerable<ITarget> targets)
+    {
+        var given = _targetSource;
+        _targetSource = targets.ToList();
+        try
+        {
+            return Handle();
+        }
+        finally
+        {
+            _targetSource = given;
+        }
+    }
+
     public ValidationResult Handle()
     {
         foreach (var validator in _validators) // ALL
@@ -96,7 +116,11 @@ public class ValidationHandler
         var targetSource = _resultSearch?.Invoke(validator);
         if (targetSource is null)
             return ValidationResult.Invalid("Result could not be validated: incorrect configuration.");
-        
+
+        targetSource = TargetsFor(validator, targetSource);
+        if (targetSource is { Count: 0 } && validator.Filters.Count > 0)
+            return ValidationResult.Invalid("No target passes the validator's filters.");
+
         var result = ValidationResult.Invalid("Condition failed.");
         foreach (var condition in validator.Conditions) // ANY
         {
@@ -110,15 +134,41 @@ public class ValidationHandler
 
     private ValidationResult Handle(Validator validator)
     {
+        var targetSource = TargetsFor(validator, _targetSource);
+        if (targetSource is { Count: 0 } && validator.Filters.Count > 0)
+            return ValidationResult.Invalid("No target passes the validator's filters.");
+
         var result = ValidationResult.Invalid("Condition failed.");
         foreach (var condition in validator.Conditions) // ANY
         {
-            result = Handle(condition, null);
+            result = Handle(condition, validator.Filters.Count > 0 ? targetSource : null);
             if (result.IsValid)
                 return result;
         }
         
         return result;
+    }
+
+    /// <summary>
+    /// The targets the validator's conditions look at: those of the targets its filters accept (all of them when it has
+    /// none), judged from the given initiator and player, or the chain's latest player; none when there are no targets,
+    /// or no player or chain to judge them from.
+    /// </summary>
+    private IList<ITarget>? TargetsFor(Validator validator, IList<ITarget>? targets)
+    {
+        if (validator.Filters.Count == 0)
+            return targets;
+
+        if (targets is null || (_playerSource ?? _effectHistorySource?.LastInitiatorPlayer) is not { } player
+            || _effectHistorySource is not { } chain)
+            return [];
+
+        return FilterEvaluator.Apply(targets, validator.Filters, new FilterContext
+        {
+            Initiator = _initiator,
+            InitiatorPlayer = player,
+            Chain = chain
+        }).ToList();
     }
 
     private ValidationResult Handle(Condition condition, IList<ITarget>? targetSource)
@@ -335,6 +385,12 @@ public class ValidationHandler
                 => targetSource.All(TargetIsUnoccupied) 
                     ? ValidationResult.Valid 
                     : ValidationResult.Invalid("Target was not unoccupied."),
+
+            _ when conditionFlag.Equals(ConditionFlag.TargetIsDifferentTypeThanOrigin)
+                => _effectHistorySource?.OriginEntityOrNull is { } origin
+                   && targetSource.All(target => TargetIsOfAnotherTypeThan(target, origin))
+                    ? ValidationResult.Valid
+                    : ValidationResult.Invalid("Target is of the same type as the origin."),
             
             _ => ValidationResult.Invalid("Unknown condition flag.")
         };
@@ -367,6 +423,10 @@ public class ValidationHandler
         Unit unit => unit.IsOnHighGround,
         _ => false
     };
+
+    /// <summary>An entity of another blueprint than the origin's, each judged as what it stands for.</summary>
+    private static bool TargetIsOfAnotherTypeThan(ITarget target, Entity origin)
+        => target is Entity entity && entity.AimedAt.Blueprint.Id.Equals(origin.AimedAt.Blueprint.Id) is false;
 
     private static bool TargetIsUnoccupied(ITarget target) => target switch
     {

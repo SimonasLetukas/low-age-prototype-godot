@@ -1608,7 +1608,7 @@
       "id": "ability-marksman-critical-mark",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_critical_mark.png"
       }
     },
     {
@@ -2497,7 +2497,22 @@
       "id": "behaviour-marksman-critical-mark-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_critical_mark.png"
+      },
+      "mark": {
+        "overlay": {
+          "sprite": {
+            "anchor": {
+              "x": 4,
+              "y": 15
+            },
+            "frames": 1,
+            "frameSeconds": 0.15,
+            "opacity": 1.0,
+            "image": "res://assets/sprites/units/uee/critical mark indexed 1x1.png"
+          },
+          "below": false
+        }
       }
     },
     {

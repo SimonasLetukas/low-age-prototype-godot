@@ -25,6 +25,11 @@ namespace LowAgeData
         /// </summary>
         public static Event EntityLeftTile => new Event(Events.EntityLeftTile);
         public static Event EntityFinishedMoving => new Event(Events.EntityFinishedMoving);
+        /// <summary>
+        /// Triggers when a melee or ranged attack aimed at the <see cref="Entity"/> was applied, once its hit landed
+        /// (unless it destroyed the entity); the trigger's validators look at the attacker. A hit shared through another
+        /// entity, an area's splash and an ability's damage are no attack on it.
+        /// </summary>
         public static Event EntityIsAttacked => new Event(Events.EntityIsAttacked);
         public static Event EntityMeleeAttacks => new Event(Events.EntityMeleeAttacks);
         public static Event EntityRangedAttacks => new Event(Events.EntityRangedAttacks);

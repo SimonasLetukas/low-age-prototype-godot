@@ -243,6 +243,31 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     }
 
     /// <summary>
+    /// The damage its reaction to its owner being attacked by the attacker would deal to the actor hurt (for attack
+    /// previews): when a trigger of it would fire on that attack, its conditional damage effects, each valid and
+    /// reaching that actor (it or what shares their targets' damage).
+    /// </summary>
+    public int SimulateAttackedDamage(Actor attacker, Actor hurt)
+    {
+        if (IsBeingDestroyed || _triggerHandlers.Any(handler => handler.WouldFireOnAttackBy(attacker)) is false)
+            return 0;
+
+        var damage = 0;
+        foreach (var effectId in Blueprint.ConditionalEffects)
+        {
+            var chain = new EffectChain(History!, effectId, [Owner], Owner.Player, Owner);
+            if (chain.Last is not Damage effect || chain.ValidateLast().IsValid is false
+                || effect.DealtBy is not { } source
+                || effect.FoundTargets.OfType<Entity>().Any(target => target.HitReaches().Contains(hurt)) is false)
+                continue;
+
+            damage += effect.ApplyDamage(source, hurt, true);
+        }
+
+        return damage;
+    }
+
+    /// <summary>
     /// A non-stackable behaviour is its own stack; a stackable one collects all behaviours of the same blueprint on
     /// the entity (including itself) and keeps track of their removal.
     /// </summary>

@@ -6,9 +6,10 @@ namespace LowAgeCore;
 /// <summary>
 /// Raises <see cref="Triggered"/> when its <see cref="Event"/> happens (and, for some events, its validators pass): the
 /// start of an action or planning phase or of the listening entity's action, a tile the listening entity left on a move
-/// (with that tile), the destruction of the chain's origin or source entity, the interruption of the chain's origin (an
-/// ability of it disabled: <see cref="Actor.Interrupted"/>), a behaviour of the listening entity ending, or an update
-/// of the listened player's stockpile. The caller forwards those notifications.
+/// (with that tile), an attack aimed at the listening entity (validated on the attacker), the destruction of the
+/// chain's origin or source entity, the interruption of the chain's origin (an ability of it disabled:
+/// <see cref="Actor.Interrupted"/>), a behaviour of the listening entity ending, or an update of the listened player's
+/// stockpile. The caller forwards those notifications.
 /// </summary>
 public sealed class TriggerHandler
 {
@@ -58,7 +59,8 @@ public sealed class TriggerHandler
 
     /// <summary>
     /// Listens to phase starts, the entity's action starts, destroyed entities and resource updates of the game, to the
-    /// tiles the entity leaves and its behaviours ending, and to the chain's origin being interrupted.
+    /// tiles the entity leaves, the attacks aimed at it and its behaviours ending, and to the chain's origin being
+    /// interrupted.
     /// </summary>
     public void Listen(GameNotifications notifications, Entity entity)
     {
@@ -69,6 +71,7 @@ public sealed class TriggerHandler
         notifications.Entities.EntityDestroyed += OnRegistryEntityDestroyed;
         notifications.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
         entity.LeftTile += OnEntityLeftTile;
+        entity.Attacked += OnEntityAttacked;
         entity.BehaviourEnded += OnEntityBehaviourEnded;
         ListenToOrigin();
     }
@@ -85,6 +88,7 @@ public sealed class TriggerHandler
         if (_entity is not null)
         {
             _entity.LeftTile -= OnEntityLeftTile;
+            _entity.Attacked -= OnEntityAttacked;
             _entity.BehaviourEnded -= OnEntityBehaviourEnded;
         }
 
@@ -142,6 +146,28 @@ public sealed class TriggerHandler
 
         Triggered(tile);
     }
+
+    /// <summary>
+    /// An attack aimed at the listening entity was applied (see <see cref="Entity.Attacked"/>): its validators look at
+    /// the attacker.
+    /// </summary>
+    public void OnEntityAttacked(Entity entity, Actor attacker, AttackType attackType)
+    {
+        if (_event.Equals(Event.EntityIsAttacked) is false || entity.Equals(_entity) is false)
+            return;
+
+        if (_validationHandler.Handle([attacker]).IsValid is false)
+            return;
+
+        Triggered(null);
+    }
+
+    /// <summary>
+    /// Whether it would fire if the listening entity were attacked by the attacker (for attack previews): it listens
+    /// to attacks and its validators pass for that attacker.
+    /// </summary>
+    public bool WouldFireOnAttackBy(Actor attacker)
+        => _event.Equals(Event.EntityIsAttacked) && _validationHandler.Handle([attacker]).IsValid;
 
     public void OnEntityDestroyed(Entity entity)
     {

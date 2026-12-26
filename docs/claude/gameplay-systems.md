@@ -178,6 +178,10 @@ check it against every executed target ability during which nothing dies (`Comma
 outcome (a buff applied before a hit; what a death during it sets off: an explosion, a population deficit ending, an
 aura leaving). Players are told previews may be off; don't chase it.
 
+**An attack's preview** (`Actor.PreviewAttack`): each actor it would hurt, with the attack's damage, the attacker's
+on-hit damage and what the target's reactions to the attack would deal (its being-attacked triggers that would fire for
+that attacker and their conditional damage, e.g. a mark consumed: `Entity.SimulateAttackedDamage`).
+
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
 `Validate()` (blueprint `Validators` via `ValidationHandler`) → `Execute()`.
@@ -248,7 +252,9 @@ efficiencies, progress steps).
 
 ## Logic: validators, conditions, triggers, filters (`app/shared/game/misc`)
 
-- `Validator` = list of `Condition`s (**any** passes) + filters. Multiple validators on an item = **all** must pass.
+- `Validator` = list of `Condition`s (**any** passes) + filters, which narrow the targets its conditions look at (judged
+  from the initiator and player it was given: for a trigger, its behaviour's owner and that owner's player); a validator
+  whose filters accept none fails. Multiple validators on an item = **all** must pass.
 - `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
   `ResourceCondition`, `TileCondition`, `MaskCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
   `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent: `Validate(...).With(targets).With(history,
@@ -259,7 +265,10 @@ efficiencies, progress steps).
   entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
   `OriginIsDestroyed`, `OriginIsInterrupted` (an ability of the chain's origin disabled by a change of its flags:
   silenced, stunned, its phase's abilities disabled; `Actor.Interrupted`; not damage, and not its destruction, which is
-  `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked`, `EntityStartedAction`, `EntityStartedActionPhase`,
+  `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked` (an attack
+  aimed at the entity, once its hit landed, unless it destroyed it: `Entity.Attacked`; its validators look at the
+  attacker; decided: a hit shared through another entity, an area's or an ability's damage is no attack on it),
+  `EntityStartedAction`, `EntityStartedActionPhase`,
   `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
   or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
   tile, so a `Point` effect lands there), `EntityBehaviourEnded` (any behaviour of the entity ended or was taken off,
@@ -319,6 +328,8 @@ Not implemented yet (content or rules to add when needed):
 - **Duration modifications** (`DurationModification`) aren't applied (`ModificationApplier`): the Engineer's Repair
   taking a turn off a mounting Horrior's wait (its mounting buff ends with the wait, so it would shorten too).
 - **Entity conditions** aren't evaluated (see "Logic" above).
+- **A being-attacked trigger's effects** start from the attacked entity: none can be aimed at the attacker yet (no
+  content needs it).
 - **Behaviours of one owner each** (`Behaviour.OwnerAllowed`, set by the UEE's Ballista aim and Vessel absorbent field)
   aren't kept apart by owner, and a removal of one owner's behaviour (`RemoveBehaviour.BehaviourOwner`) isn't
   implemented (a content check refuses it).

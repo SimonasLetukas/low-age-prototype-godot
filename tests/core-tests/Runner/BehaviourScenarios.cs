@@ -1531,5 +1531,316 @@ public class BehaviourScenarios
 
     #endregion
 
+    #region A mark consumed by another kind's attack (the spotter, like the Marksman's Critical Mark)
+
+    /// <summary>
+    /// Without initiative rolls, so the actions come in a known order: the spotter's first, then the archer's, the
+    /// hoplite's and the builder's.
+    /// </summary>
+    private static LowAgeRunner.ScenarioBuilder MarkScenario(IList<EntityId> a, IList<EntityId> b,
+        bool allowSameTeamCombat = false)
+        => Scenario(a, b).WithOptions(new GameOptions(AllowSameTeamCombat: allowSameTeamCombat,
+            DeterministicInitiative: true, UseLineOfSight: false, ResearchEnabled: true));
+
+    /// <summary>Faction A's hoplite at (2, 1); faction B's units at (1, 2), (2, 2) and (3, 2), each next to it.</summary>
+    private const string MarkField = """
+        .....
+        ..0..
+        .111.
+        .....
+        """;
+
+    private static bool IsSpotted(LowAgeRunner.Peer peer, LowAgeCore.Entity entity)
+        => peer.Game.Entities.GetById(entity.InstanceId)!.Behaviours
+            .Any(behaviour => behaviour.Blueprint.Id.Equals(Spotted));
+
+    /// <summary>The attacker's player requests the attack, with the attacker and the target as its own peer sees them.</summary>
+    private static void Attack(LowAgeRunner.Session session, Actor attacker, LowAgeCore.Entity target,
+        AttackType attackType)
+    {
+        var peer = session.Peer(attacker.Player);
+        peer.LocalPlayer.RequestAttack((Actor)peer.Game.Entities.GetById(attacker.InstanceId)!,
+            peer.Game.Entities.GetById(target.InstanceId)!, attackType).Message.Should().BeNullOrEmpty();
+        session.Run();
+    }
+
+    /// <summary>The spotter's ranged attack marks the unit, on every peer; then its action ends.</summary>
+    private static void Spot(LowAgeRunner.Session session, Unit spotter, Unit target)
+    {
+        Play.UntilInAction(session, spotter);
+        Attack(session, spotter, target, AttackType.Ranged);
+        foreach (var peer in session.Peers)
+            IsSpotted(peer, target).Should().BeTrue("the spotter's ranged hit marks the enemy unit it hits");
+        Play.EndTurnOf(session, spotter);
+    }
+
+    /// <summary>The damage each peer's actor takes from now on: by whom, how much and of which type.</summary>
+    private static Dictionary<LowAgeRunner.Peer, List<(Guid By, int Amount, DamageType Type)>> DamageTo(
+        LowAgeRunner.Session session, Actor actor)
+    {
+        var hurt = session.Peers.ToDictionary(peer => peer, _ => new List<(Guid By, int Amount, DamageType Type)>());
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.FinalDamageDone += (to, by, amount, type) =>
+            {
+                if (to.InstanceId.Equals(actor.InstanceId))
+                    hurt[peer].Add((by.InstanceId, amount, type));
+            };
+        return hurt;
+    }
+
+    /// <summary>Faction A's hoplite and market at (2, 1) and (3, 1); faction B's spotter at (2, 2), next to both.</summary>
+    private const string SpotField = """
+        ......
+        ..00..
+        ..1...
+        ......
+        """;
+
+    [Fact]
+    public void I24_ASpottersRangedHit_ShouldMarkTheEnemyUnitItHits_NotAStructure_NorWithAMeleeHit_OnEveryPeer()
+    {
+        var session = MarkScenario([Hoplite, Market], [Spotter]).WithMap(SpotField).Start();
+        var peerB = session.Peer(B);
+        var spotter = Play.EntityOf<Unit>(peerB, B, Spotter);
+        var hoplite = Play.EntityOf<Unit>(peerB, A, Hoplite);
+        var market = Play.EntityOf<Actor>(peerB, A, Market);
+
+        Play.UntilInAction(session, spotter);
+        Attack(session, spotter, hoplite, AttackType.Melee);
+        foreach (var peer in session.Peers)
+            IsSpotted(peer, hoplite).Should().BeFalse("a melee hit marks nothing");
+
+        Play.EndTurnOf(session, spotter);
+        Play.UntilInAction(session, spotter);
+        Attack(session, spotter, market, AttackType.Ranged);
+        foreach (var peer in session.Peers)
+            IsSpotted(peer, market).Should().BeFalse("only units are marked");
+
+        Play.EndTurnOf(session, spotter);
+        Spot(session, spotter, hoplite);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void I24_AnotherKindsAttack_ShouldConsumeTheMark_ItsDamageAfterTheHit_DealtByTheSpotter_AsPreviewed(
+        bool ranged)
+    {
+        var session = MarkScenario([Hoplite], [Spotter, Archer, Builder]).WithMap(MarkField).Start();
+        var peerB = session.Peer(B);
+        var spotter = Play.EntityOf<Unit>(peerB, B, Spotter);
+        var attacker = Play.EntityOf<Unit>(peerB, B, ranged ? Archer : Builder);
+        var hoplite = Play.EntityOf<Unit>(peerB, A, Hoplite);
+        var attackType = ranged ? AttackType.Ranged : AttackType.Melee;
+        Spot(session, spotter, hoplite);
+
+        Play.UntilInAction(session, attacker);
+        var health = hoplite.Stats.Health!.CurrentAmount;
+        var preview = hoplite.PreviewAttack(attacker, attackType)[0].Damage;
+        preview.Should().Be(3, "1 from the hit (its armour) and 2 from the mark (3 melee minus its melee armour)");
+        var hurt = DamageTo(session, hoplite);
+        Attack(session, attacker, hoplite, attackType);
+
+        foreach (var peer in session.Peers)
+        {
+            IsSpotted(peer, hoplite).Should().BeFalse("another kind's attack consumed it");
+            Seen(peer, hoplite).Stats.Health!.CurrentAmount.Should().Be(health - preview, "as previewed");
+            hurt[peer].Should().Equal(new (Guid By, int Amount, DamageType Type)[]
+                {
+                    (attacker.InstanceId, 1, ranged ? DamageType.Ranged : DamageType.Melee),
+                    (spotter.InstanceId, 2, DamageType.Melee)
+                }, "the hit first, then the mark's melee damage, dealt by the spotter");
+        }
+    }
+
+    [Fact]
+    public void I24_AnotherSpottersHit_ShouldNotConsumeTheMark_AndASpottersHitInTheNextTurnRenewsIt()
+    {
+        var session = MarkScenario([Hoplite], [Spotter, Spotter]).WithMap(MarkField).Start();
+        var peerB = session.Peer(B);
+        var spotters = peerB.Game.Entities.All.OfType<Unit>()
+            .Where(unit => unit.Player.Equals(B) && unit.Blueprint.Id.Equals(Spotter)).ToList();
+        var hoplite = Play.EntityOf<Unit>(peerB, A, Hoplite);
+        Spot(session, spotters[0], hoplite);
+
+        var health = hoplite.Stats.Health!.CurrentAmount;
+        Play.UntilInAction(session, spotters[1]);
+        Attack(session, spotters[1], hoplite, AttackType.Ranged);
+        foreach (var peer in session.Peers)
+        {
+            IsSpotted(peer, hoplite).Should().BeTrue("a spotter's attack doesn't consume a spotter's mark");
+            Seen(peer, hoplite).Stats.Health!.CurrentAmount.Should().Be(health - 1, "only its hit");
+        }
+
+        Play.PlayActionPhase(session);
+        Spot(session, spotters[0], hoplite);
+        Play.PlayActionPhase(session);
+        foreach (var peer in session.Peers)
+            IsSpotted(peer, hoplite).Should().BeTrue("renewed in the second turn, past the end it had");
+
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+            IsSpotted(peer, hoplite).Should().BeFalse("gone with the action phase after the one it was renewed in");
+    }
+
+    [Fact]
+    public void I24_AnUnconsumedMark_ShouldLastUntilTheEndOfTheNextActionPhase()
+    {
+        var session = MarkScenario([Hoplite], [Spotter]).WithMap(MarkField).Start();
+        var peerB = session.Peer(B);
+        var hoplite = Play.EntityOf<Unit>(peerB, A, Hoplite);
+        Spot(session, Play.EntityOf<Unit>(peerB, B, Spotter), hoplite);
+
+        Play.PlayActionPhase(session);
+        foreach (var peer in session.Peers)
+            IsSpotted(peer, hoplite).Should().BeTrue("it lasts through the next action phase");
+
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+            IsSpotted(peer, hoplite).Should().BeFalse();
+    }
+
+    [Fact]
+    public void I24_AnAbilitysDamage_ShouldNotConsumeTheMark()
+    {
+        var session = MarkScenario([Hoplite], [Spotter, Archer]).WithMap(MarkField).Start();
+        var peerB = session.Peer(B);
+        var archer = Play.EntityOf<Unit>(peerB, B, Archer);
+        var hoplite = Play.EntityOf<Unit>(peerB, A, Hoplite);
+        Spot(session, Play.EntityOf<Unit>(peerB, B, Spotter), hoplite);
+
+        var health = hoplite.Stats.Health!.CurrentAmount;
+        Play.UntilInAction(session, archer);
+        peerB.LocalPlayer.UseTarget((Target)archer.GetAbility(Pierce)!, null, hoplite).IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, archer);
+
+        foreach (var peer in session.Peers)
+        {
+            Seen(peer, hoplite).Stats.Health!.CurrentAmount.Should().BeLessThan(health, "the ability hurt it");
+            IsSpotted(peer, hoplite).Should().BeTrue("an ability's damage is no attack");
+        }
+    }
+
+    [Fact]
+    public void I24_AHitSharedThroughABody_ShouldNotConsumeTheMark_AnAttackAimedAtTheMarkedUnitDoes()
+    {
+        var session = MarkScenario([Leech, Archer, Spotter], [Tusker], allowSameTeamCombat: true)
+            .WithMap(MudField).Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var tusker = Play.EntityOf<Unit>(peerA, B, Tusker);
+        MovementAndVisionScenarios.SeizeBeside(session, leech, tusker);
+        Play.EndTurnOf(session, leech);
+        Spot(session, Play.EntityOf<Unit>(peerA, A, Spotter), tusker);
+
+        var health = tusker.Stats.Health!.CurrentAmount;
+        Play.UntilInAction(session, archer);
+        Attack(session, archer, leech, AttackType.Ranged);
+        foreach (var peer in session.Peers)
+        {
+            Seen(peer, tusker).Stats.Health!.CurrentAmount.Should().Be(health - 2, "its leech's hit is shared with it");
+            IsSpotted(peer, tusker).Should().BeTrue("a hit shared with it is no attack on it");
+        }
+
+        Play.EndTurnOf(session, archer);
+        Play.UntilInAction(session, archer);
+        Attack(session, archer, tusker, AttackType.Ranged);
+        foreach (var peer in session.Peers)
+            IsSpotted(peer, tusker).Should().BeFalse("an attack aimed at it consumes it");
+    }
+
+    [Fact]
+    public void I24_AHitKillingTheMarkedUnit_ShouldDealNothingMore()
+    {
+        var session = MarkScenario([Builder], [Spotter, Fighter]).WithMap(MarkField).Start();
+        var peerB = session.Peer(B);
+        var spotter = Play.EntityOf<Unit>(peerB, B, Spotter);
+        var fighter = Play.EntityOf<Unit>(peerB, B, Fighter);
+        var builder = Play.EntityOf<Unit>(peerB, A, Builder);
+        Spot(session, spotter, builder);
+
+        Play.UntilInAction(session, fighter);
+        builder.Stats.Health!.CurrentAmount.Should().Be(4, "6, less the spotter's hit");
+        var hurt = DamageTo(session, builder);
+        Attack(session, fighter, builder, AttackType.Melee);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(builder.InstanceId).Should().BeNull("the hit destroyed it");
+            hurt[peer].Should().Equal(new (Guid By, int Amount, DamageType Type)[]
+                {
+                    (fighter.InstanceId, 1, DamageType.Pure), (fighter.InstanceId, 3, DamageType.Melee)
+                }, "its venom (requested before the attack) and its hit, nothing from the spotter");
+        }
+    }
+
+    /// <summary>Faction A's hoplite, builder and bomber at (1, 1) to (3, 1); faction B's spotter and archer below.</summary>
+    private const string HushField = """
+        .....
+        .000.
+        .11..
+        .....
+        """;
+
+    [Fact]
+    public void I24_ASilencedSpotter_ShouldMarkNothing_ItsMarkStillConsumed()
+    {
+        var session = MarkScenario([Hoplite, Builder, Bomber], [Spotter, Archer]).WithMap(HushField).Start();
+        var peerA = session.Peer(A);
+        var spotter = Play.EntityOf<Unit>(peerA, B, Spotter);
+        var archer = Play.EntityOf<Unit>(peerA, B, Archer);
+        var hoplite = Play.EntityOf<Unit>(peerA, A, Hoplite);
+        var builder = Play.EntityOf<Unit>(peerA, A, Builder);
+        var bomber = Play.EntityOf<Unit>(peerA, A, Bomber);
+        Spot(session, spotter, hoplite);
+
+        Play.UntilInAction(session, bomber);
+        peerA.LocalPlayer.UseTarget((Target)bomber.GetAbility(Hush)!, null, spotter).IsValid.Should().BeTrue();
+        session.Run();
+        Play.EndTurnOf(session, bomber);
+        Play.UntilInAction(session, spotter);
+        Attack(session, spotter, builder, AttackType.Ranged);
+        foreach (var peer in session.Peers)
+            IsSpotted(peer, builder).Should().BeFalse("a silenced spotter's hit marks nothing");
+
+        Play.EndTurnOf(session, spotter);
+        var health = hoplite.Stats.Health!.CurrentAmount;
+        Play.UntilInAction(session, archer);
+        Attack(session, archer, hoplite, AttackType.Ranged);
+        foreach (var peer in session.Peers)
+        {
+            IsSpotted(peer, hoplite).Should().BeFalse("its mark is still consumed");
+            Seen(peer, hoplite).Stats.Health!.CurrentAmount.Should().Be(health - 3, "the hit and the mark's damage");
+        }
+    }
+
+    [Fact]
+    public void I24_AContinuedGame_ShouldKeepTheMark_AndConsumeIt()
+    {
+        var session = MarkScenario([Hoplite], [Spotter, Archer]).WithMap(MarkField).Start();
+        var peerB = session.Peer(B);
+        Spot(session, Play.EntityOf<Unit>(peerB, B, Spotter), Play.EntityOf<Unit>(peerB, A, Hoplite));
+        var save = LowAgeCore.Save.Of(peerB.Game, LowAgeRunner.SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+
+        var continued = MarkScenario([Hoplite], [Spotter, Archer]).WithMap(MarkField).Continuing(save).Start();
+        var hoplite = Play.EntityOf<Unit>(continued.Peer(B), A, Hoplite);
+        var archer = Play.EntityOf<Unit>(continued.Peer(B), B, Archer);
+        foreach (var peer in continued.Peers)
+            IsSpotted(peer, hoplite).Should().BeTrue("in the continued game too");
+
+        var health = hoplite.Stats.Health!.CurrentAmount;
+        Play.UntilInAction(continued, archer);
+        Attack(continued, archer, hoplite, AttackType.Ranged);
+        foreach (var peer in continued.Peers)
+        {
+            IsSpotted(peer, hoplite).Should().BeFalse("consumed in the continued game");
+            Seen(peer, hoplite).Stats.Health!.CurrentAmount.Should().Be(health - 3);
+        }
+    }
+
+    #endregion
+
     private static Unit Seen(LowAgeRunner.Peer peer, Unit unit) => (Unit)peer.Game.Entities.GetById(unit.InstanceId)!;
 }
