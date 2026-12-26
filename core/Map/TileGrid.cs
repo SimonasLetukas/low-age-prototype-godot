@@ -222,7 +222,7 @@ public class TileGrid
     /// source on the ground: from high ground, the view goes over it).
     /// </summary>
     /// <param name="onRevealed">Called right after each tile was revealed to the player, before the next one (e.g.
-    /// to reveal the tile's occupants in a view).</param>
+    /// to reveal the tile's occupants in a view), and for the high-ground tile above it, seen with it.</param>
     public void AddVision(IEnumerable<VisionSource> sources, int visionRange, Player player,
         bool useLineOfSight, Action<Tile>? onRevealed = null)
     {
@@ -230,23 +230,34 @@ public class TileGrid
         foreach (var revealedTile in revealedTiles)
         {
             revealedTile.AddVisibleTo(player);
-            onRevealed?.Invoke(revealedTile);
             _revealedTilesByAllPlayers.Add(revealedTile);
+            NotifyWithTileAbove(revealedTile, onRevealed);
         }
     }
 
     /// <summary>
     /// Hides every revealed tile from all players.
     /// </summary>
-    /// <param name="onCleared">Called right after each tile was hidden, before the next one.</param>
+    /// <param name="onCleared">Called right after each tile was hidden, before the next one, and for the high-ground
+    /// tile above it, hidden with it.</param>
     public void ClearVision(Action<Tile>? onCleared = null)
     {
         foreach (var tile in _revealedTilesByAllPlayers)
         {
             tile.ClearVisibleToPlayers();
-            onCleared?.Invoke(tile);
+            NotifyWithTileAbove(tile, onCleared);
         }
         _revealedTilesByAllPlayers.Clear();
+    }
+
+    private void NotifyWithTileAbove(Tile groundTile, Action<Tile>? notify)
+    {
+        if (notify is null)
+            return;
+
+        notify(groundTile);
+        if (GetTile(groundTile.Position, true) is { } above)
+            notify(above);
     }
 
     private IEnumerable<Tile> GetRevealedTiles(IEnumerable<VisionSource> sources, int visionRange,

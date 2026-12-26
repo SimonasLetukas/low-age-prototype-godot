@@ -116,6 +116,29 @@ public class TileGridTests
     }
 
     [Fact]
+    public void AddVision_AndClearVision_ShouldTellOfTheHighGroundAboveTheGround_SeenAndHiddenWithIt()
+    {
+        var sut = Grass(9);
+        var position = new Vector2Int(4, 4);
+        sut.EnsureHighGroundTile(position);
+        sut.OnHighGroundPointCreated(PointAt(position, isHighGround: true));
+        var above = sut.GetTile(position, true)!;
+        var revealed = new List<LowAgeCore.Tile>();
+
+        sut.AddVision([new VisionSource(position, false)], 1, CoreTestData.Uee, useLineOfSight: false, revealed.Add);
+
+        revealed.Should().Contain(above).And.OnlyHaveUniqueItems();
+        above.IsVisibleTo(CoreTestData.Uee).Should().BeTrue();
+        sut.RevealedTilesByAllPlayers.Should().NotContain(above, "it is seen through the ground below");
+
+        var hidden = new List<LowAgeCore.Tile>();
+        sut.ClearVision(hidden.Add);
+
+        hidden.Should().BeEquivalentTo(revealed, "whoever stands on the high ground is hidden too");
+        above.IsVisibleTo(CoreTestData.Uee).Should().BeFalse();
+    }
+
+    [Fact]
     public void AddVision_WithLineOfSight_ShouldBeBlockedByMountains()
     {
         var sut = new TileGrid(new Vector2Int(7, 1), TestContent.DefaultTiles);

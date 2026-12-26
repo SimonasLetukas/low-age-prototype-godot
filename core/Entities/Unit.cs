@@ -134,9 +134,6 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     /// </summary>
     public void DropToLowGround() => IsOnHighGround = false;
 
-    /// <summary>How far the unit can reach (its movement and the search increment).</summary>
-    public float Reach => Movement.MaxAmount + MovementRules.SearchIncrement;
-
     /// <summary>
     /// Melee: the tiles its footprint reaches within its melee distance (see
     /// <see cref="MultipurposePathfinding.IPathfinding.GetPointsInReach"/>): connected to its tiles, e.g. both levels
