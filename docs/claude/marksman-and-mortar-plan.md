@@ -1,6 +1,6 @@
 # Plan: the UEE's Marksman and Mortar abilities
 
-Status: **agreed with the user (2026-12-25 and 2026-12-26); step 1 merged, step 2 in its PR.**
+Status: **agreed with the user (2026-12-25 and 2026-12-26); step 1 merged, step 2 in its PR (#225), step 3 in its PR, built on it.**
 
 ## Goal
 
@@ -328,7 +328,7 @@ The user's answers of 2026-12-25 and 2026-12-26.
      the box's counter, `AmmunitionNode`, the snapshot's format 4), the preview with the ammunition's dry run, the bots'
      contract and invariants. Data, beyond the plan: **the Reload applies its reload at once** and the wait is gone,
      because an action-phase instant executes as its action ends, after durations counted it, so "until the end of this
-     action" ran to the end of the next one (to confirm with the user; the engine alternative, counting an action's
+     action" ran to the end of the next one (confirmed by the user 2026-12-26; the engine alternative, counting an action's
      end for what its own ending applies, would change Cripple, Wondrous Goo and Degrading Carapace too); **the shell
      spares the Mortar itself** (it hit itself shooting a 3×3 target from 2 tiles: `Player` includes the initiator,
      unlike `FilterFlag.Self`'s summary). Fixed: an instant buff applied by an effect crashed the behaviour views
@@ -342,6 +342,13 @@ The user's answers of 2026-12-25 and 2026-12-26.
    - Docs: `BehaviourVisual`'s summary; data-pipeline.md if it lists what a behaviour's visual can give.
    - Looked at in the game (on `deadly-ammunition.save`): the Mortar's sprite after each shell, empty, and after a
      reload, from both sides.
+   - **Done:** depends on #225. `CountedLook` and `BehaviourVisual.EntityLooksByCount`, the look chosen by
+     `BehaviourVisual.EntityLookAt(count)` (`GivesEntityLook`); the entity's behaviour views show the latest look-giving
+     behaviour's look for its count and follow its `CountChanged`. Data: the Mortar's ammunition, `mortar 3` from 0,
+     `mortar 2` from 1, `mortar 0` from 2. Tests: `BehaviourVisualTests`, every counted look's image checked by
+     `RealVisualsTests`. Looked at in the game on `deadly-ammunition.save`: two shells, one, none, two after the
+     reload (a unit is drawn from one side only: "from both sides" applies to structures, whose back side the counted
+     looks carry).
 4. **Piercing Blast** (core, data, visual data, smoke save). Design 4.
    - Core tests: an attack with `IgnoreArmour` ignores its target's armour against it, its preview too, and not the
      damage of what it sets off.

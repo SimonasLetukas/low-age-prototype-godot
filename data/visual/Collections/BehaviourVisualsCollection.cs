@@ -190,7 +190,16 @@ public static class BehaviourVisualsCollection
             new BehaviourVisual(BehaviourId.Surfer.DismountBuff,
                 new Icon("res://assets/icons/icon_ability_dismount.png")),
             new BehaviourVisual(BehaviourId.Mortar.DeadlyAmmunitionAmmunition,
-                new Icon("res://assets/icons/icon_ability_deadly_ammunition.png")),
+                new Icon("res://assets/icons/icon_ability_deadly_ammunition.png"),
+                EntityLooksByCount:
+                [
+                    new CountedLook(0, new Sprite("res://assets/sprites/units/uee/mortar 3 indexed 1x1.png",
+                        Anchor: new Vector2Int(4, 21))),
+                    new CountedLook(1, new Sprite("res://assets/sprites/units/uee/mortar 2 indexed 1x1.png",
+                        Anchor: new Vector2Int(4, 21))),
+                    new CountedLook(2, new Sprite("res://assets/sprites/units/uee/mortar 0 indexed 1x1.png",
+                        Anchor: new Vector2Int(4, 21)))
+                ]),
             new BehaviourVisual(BehaviourId.Mortar.ReloadBuff, new Icon("res://assets/icons/icon_ability_reload.png")),
             new BehaviourVisual(BehaviourId.Mortar.PiercingBlastBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Hawk.TacticalGogglesBuff, Icon.Placeholder),
