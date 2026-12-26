@@ -624,7 +624,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         var damage = ActorStats.GetAttackDamage(attack, Attributes);
         var damageType = attackType.Equals(AttackType.Melee) ? DamageType.Melee : DamageType.Ranged;
 
-        var finalDamage = GetDamage(from, damage, damageType, false, isSimulation);
+        var finalDamage = GetDamage(from, damage, damageType, attack.IgnoresArmour, isSimulation);
 
         var currentVitals = (Stats.Shields?.CurrentAmount ?? 0) + (Stats.Health?.CurrentAmount ?? 0);
         var finalDamageAmount = finalDamage.Amount > currentVitals ? currentVitals : finalDamage.Amount;
