@@ -180,7 +180,9 @@ aura leaving). Players are told previews may be off; don't chase it.
 
 **An attack's preview** (`Actor.PreviewAttack`): each actor it would hurt, with the attack's damage, the attacker's
 on-hit damage and what the target's reactions to the attack would deal (its being-attacked triggers that would fire for
-that attacker and their conditional damage, e.g. a mark consumed: `Entity.SimulateAttackedDamage`).
+that attacker, their conditional effects as a dry run, e.g. a mark consumed: `Entity.SimulateAttackedDamage`). The
+attacker's on-hit passives count only through their own damage effects (`Passive.GetValidOnHitDamageEffects`), not
+through a longer chain (a search): a gap until content needs it.
 
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
