@@ -41,9 +41,10 @@ write).
   as damage from the Marksman or the Mortar (the event log's existing kinds). Its merge into the chain conflicts in four
   files, all trivially (`EventLog.cs` keeps both sides' new methods; `TriggerHandler.cs`'s summary is only rewrapped;
   the chain's additions to the scenarios and the test blueprint stay).
-- **`main` moved on:** since the Revelators PRs were merged into `main` (2026-12-25), the chain (#213 to #220, so this
-  plan's PRs too) conflicts with it in `TriggerHandler.cs`, the behaviour scenarios and the test blueprint: `main` is
-  to be merged into the chain, from #213 on, before the chain is merged.
+- **`main` moved on:** since the Revelators PRs were merged into `main` (2026-12-25), the chain's PRs (#213 to #220)
+  and the plan's (#221) conflict with it in `TriggerHandler.cs`, the behaviour scenarios and the test blueprint. #219
+  has `main` in it, so a step's branch, merging #219 in, has it too (step 1 resolved those conflicts, both sides kept)
+  and merges cleanly; merging a step's PR merges everything under it.
 - **Branching:** this plan's branch starts from #218's. Step 1 branches from #220's (the chain's tip), with #219 merged
   in if still open. Each later step branches from the previous one's branch. PRs go against `main` with "Depends on
   #n (merge in order)".
