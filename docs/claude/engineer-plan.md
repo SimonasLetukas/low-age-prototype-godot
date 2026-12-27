@@ -294,12 +294,17 @@ Decided (decision 3), designed so:
 - **An attack override** (core, data, client, generic; decision 8, the user's idea): an ability type of its own,
   `AttackOverride`, standing in for **one** attack type of its actor (an entity overriding both of its attacks has
   two; a content check refuses two for one type), in place of `Target.OverridesAttacks`. It **derives from `Target`**,
-  in the data and the core (the user left it to the plan): what it adds is small, the rest is a targeted ability's.
-  - **Data:** `Data.AttackOverride : Data.Target`: the attack type it replaces, its effects, `FallbackToAttack`,
-    research, cooldown and cost; its target area the data's, as any targeted ability's (decision 8: the Engineer's
-    option, design 4): Heat Up and Aim take `AttackReach(Ranged)`, the reach of the attack they replace. Its turn phase
-    the action phase (attacks are the action phase's), no button to use (the panel describes it, as a passive's).
-    `OverridesAttacks` and `FallbackToAttack` leave `Data.Target`.
+  in the data and the core: the rest is a targeted ability's, and the type enforces what an override must be (the
+  user, over a property of `Target`).
+  - **Data:** `Data.AttackOverride : Data.Target`: the attack type it replaces, its target area, its effects,
+    `FallbackToAttack`, research, cooldown and cost. Its target area is the data's, as any targeted ability's
+    (decision 8: the Engineer's option, design 4): Heat Up and Aim take `AttackReach(Ranged)`, the reach of the attack
+    they replace. **Enforced by the type** (its constructor takes none of it): the action phase (attacks are the
+    action phase's), a button (`HasButton`), no loop, no leash area of its own. `OverridesAttacks` and
+    `FallbackToAttack` leave `Data.Target`.
+  - **Its button** is there for the player to read about it (nothing else says what the attack does now) and works as
+    a passive's (the user): selecting it opens its description, never an aim. The client gives it a view of its own
+    (`AttackOverrideNode`, from `TargetNode`) whose button does what `PassiveNode`'s does.
   - **Using it** is attacking: the player attacks as with any unit (the attack overlay, here the override's area; the
     cursor; the client already takes melee where both attacks reach a tile), and an attack of the replaced type
     activates the override on a target in its area instead: an entity or, when its effects aim at a tile
@@ -318,7 +323,7 @@ Decided (decision 3), designed so:
     naming the attack type it replaces, so no event should change shape; if one does, `Save.CurrentGameVersion` bumps,
     with its tag.
   - **Bots:** a new ability type: the bots' attacks go through it (`LegalAttacks`), the tile-aimed attack is a command
-    with its case, weight and contract; what takes any `Target` (the bots' `Use`, the panel's buttons) leaves attack
+    with its case, weight and contract; what activates any `Target` (the bots' `Use`, the panel) leaves attack
     overrides to the attacks.
   - **Diagram:** the abilities diagram gets the type (rule 7).
 - **A condition on an attack's distance** (core, data, generic; decision 9): a condition of its own (proposed
@@ -394,10 +399,10 @@ content needs them (registered as known gaps in gameplay-systems.md).
 
 ### Considered and not chosen
 
-- **`Target.OverridesAttacks` as the data has it** (any targeted ability standing in for the attacks it lists): its one
-  list of effects serves every listed attack type, and every targeted ability would carry an attack's parts (no
-  button, the attack's action, the fallback) as a mode; the attack override (design 7) is a type of its own (the
-  user), one attack type each.
+- **The attack override as a property of `Target`** (the data's `OverridesAttacks`, narrowed to one attack type, its
+  area the data's): smaller (no new data type, core class or view), but only content checks would keep an override in
+  the action phase, with its button, without a loop or a leash area; the type enforces them (the user). As the data
+  has it, a list, its one list of effects would also serve every listed attack type.
 - **An attack override whose area is always its attack's reach** (set by its type): the user chose the area as data,
   as for the Engineer's abilities, so an override may reach otherwise than the attack it replaces.
 - **An attack override listing several attack types, each with its effects:** one type per override (the user), an
@@ -442,10 +447,12 @@ content needs them (registered as known gaps in gameplay-systems.md).
 6. **An operating Engineer** leaves the game without dying: `Destroy.IgnoreOnDeath` (the user's name).
 7. **Repair** as a stat change, as the Slave's: a crippled machine is repaired, nothing in the event log.
 8. **Attacks replaced by an ability** (the user's idea): an ability type of its own, `AttackOverride`, replacing one
-   attack type with its effects (an entity overriding both of its attacks has two); derived from `Target` (the user
-   left it to the plan: chosen, design 7); its target area the data's, the same option as the Engineer's reach
-   (decision 13): Heat Up and Aim take the ranged attack's reach, `AttackReach(Ranged)` (the user); a use isn't an
-   attack for what reacts to attacks, as any ability (as proposed).
+   attack type with its effects (an entity overriding both of its attacks has two). Derived from `Target`, in the data
+   and the core, and a type rather than a property of `Target` because the type enforces what an override must be:
+   the action phase, a button, no loop, no leash area (the user). Its button is there for the player to read about
+   it, working as a passive's: never activated (the user). Its target area is the data's, the same option as the
+   Engineer's reach (decision 13): Heat Up and Aim take the ranged attack's reach, `AttackReach(Ranged)` (the user). A
+   use isn't an attack for what reacts to attacks, as any ability (as proposed). Design 7.
 9. **The aim** kept while the target is in the Ballista's Attack Distance (its ranged attack's, with its
    modifications), looked at after every event.
 10. **Heat Up:** the Cannon's next action spent heating up; the blast hitting structures too; the zone seen by enemies
@@ -558,7 +565,8 @@ content needs them (registered as known gaps in gameplay-systems.md).
      entity.
    - Docs: gameplay-systems.md (the type in Abilities, owners in Behaviours, the condition in Logic, known gaps),
      data-pipeline.md (the line), the abilities diagram.
-   - Icons; smoke save `aim.save`; looked at in the game (the attack override's overlay and cursor, the dotted line).
+   - Icons; smoke save `aim.save`; looked at in the game (the override's button opening its description without an
+     aim, the attack overlay and cursor, the dotted line).
 8. **The Cannon: Heat Up** (core, client, data, visual data, smoke save). Design 8; decisions 2, 10, 12.
    - Core tests: vision given to the chain's player (a doodad, a unit; ended with the flag), stats copied from the
      source; the tile-aimed attack.
