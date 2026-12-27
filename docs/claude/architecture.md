@@ -222,7 +222,8 @@ Where a unit can move or pass and what blocks it is decided by the pathfinding l
 low ground and on high ground, terrain weights, occupation (entities given with their own rules:
 `PathfindingEntity.CanBeMovedThroughAt` / `CanBeMovedOnAt` / `AllowsConnectionBetweenPoints`, per team), high ground
 and ascendables (paths up, closable like gates), and diagonals. A unit's footprint is its point and the highest point
-at each of its other positions. A point is passable for size s when that s×s footprint is passable for every entity
+at each of its other positions; a unit standing there occupies the same points (`PathfindingEntity.OccupiesFootprint`,
+as `TileGrid.GetOccupiedTiles` has it), so one with its point on a step also keeps others off the low ground beside it. A point is passable for size s when that s×s footprint is passable for every entity
 nearby and its heights connect smoothly (`GetAvailablePoints`, `FindPath`); a unit can stand on it when every entity on
 the footprint lets it stop there (`CanStandOn`: e.g. it passes through allies but can't stop on them). So a larger
 unit may stand partly on an ascendable high ground, from the high ground or from the low ground: an ascendable step

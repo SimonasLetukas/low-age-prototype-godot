@@ -178,7 +178,8 @@ simulated through the damage pipeline (interceptions used in turn and given back
 run moved so far, the doodads a push enters run their collision searches, and other effect types do nothing (each type
 says whether it acts in a dry run: `Effect.ActsInDryRun`). So the
 preview is the execution's own code; the client shows it over each actor while aiming (`EntityOverlay`), and the bots
-check it against every executed target ability during which nothing dies (`CommandContracts`). Known limitation
+check it against every executed target ability during which nothing dies (`CommandContracts`; heals aren't previewed,
+so an actor the preview says nothing about may gain). Known limitation
 (decided, accepted for the prototype): the preview may be wrong where something it doesn't simulate changes the
 outcome (a buff applied before a hit; what a death during it sets off: an explosion, a population deficit ending, an
 aura leaving). Players are told previews may be off; don't chase it.
@@ -413,11 +414,10 @@ lists them all):
   `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
-  behaviour).
+  behaviour), Vantage Point, Battlement.
 
 Open:
-- The UEE's high grounds' own effects (Watchtower, Bastion) and any toggles of theirs come with the UEE's
-  content; the Revelators' empty descriptions (the faction, the Citadel, Leader, Pyre, Big Bad Bull, Mummy, Roach,
+- The Revelators' empty descriptions (the faction, the Citadel, Leader, Pyre, Big Bad Bull, Mummy, Roach,
   Parasite) are the user's to write; the Trello card "Research should consume caster's action" (no description): the
   Workshop's research already takes its action (`AbilityValidator.ActorHasEnoughAction`), so what is wrong is the
   user's to say.

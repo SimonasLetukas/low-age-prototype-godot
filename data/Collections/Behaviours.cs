@@ -987,7 +987,7 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Watchtower.VantagePointHighGround,
                     displayName: nameof(BehaviourId.Watchtower.VantagePointHighGround).CamelCaseToWords(),
                     description: "Provides an area of high ground to other units, who all gain +2 vision range, " +
-                                 "+1 Distance and +1 Range Damage for their ranged attacks.",
+                                 "and +1 Distance and +1 Range Damage for their ranged attacks.",
                     highGroundAreas: new List<Area>
                     {
                         new Area(size: new Vector2Int(x: 1, y: 1))
@@ -997,10 +997,12 @@ namespace LowAgeData.Collections
                         EffectId.Watchtower.VantagePointSearch
                     }),
                 
+                // Decided: for every unit on top (its search takes them all), so one without a ranged attack gets the
+                // vision only.
                 new Buff(
                     id: BehaviourId.Watchtower.VantagePointBuff,
                     displayName: nameof(BehaviourId.Watchtower.VantagePointBuff).CamelCaseToWords(),
-                    description: "Unit is on a Watchtower and has +2 vision range, +1 Distance and +1 Range " +
+                    description: "Unit is on a Watchtower and has +2 vision range, and +1 Distance and +1 Range " +
                                  "Damage for ranged attacks.",
                     initialModifications: new List<Modification>
                     {
@@ -1038,11 +1040,13 @@ namespace LowAgeData.Collections
                         EffectId.Bastion.BattlementSearch
                     }),
                 
+                // Decided: +1 Distance, as Battlement's description says (not +1 Range Damage); with its own search in
+                // place of the shared high ground one, it carries the high ground's vision and distance too.
                 new Buff(
                     id: BehaviourId.Bastion.BattlementBuff,
                     displayName: nameof(BehaviourId.Bastion.BattlementBuff).CamelCaseToWords(),
-                    description: "Unit is on a Bastion and has +1 Range Armour in addition to the default high " +
-                                 "ground bonus: +1 vision range and +1 Distance for the ranged attacks.",
+                    description: "Unit is on a Bastion and has +1 Range Armour, +1 vision range and +1 Distance " +
+                                 "for ranged attacks.",
                     initialModifications: new List<Modification>
                     {
                         new StatModification(
@@ -1053,7 +1057,7 @@ namespace LowAgeData.Collections
                             change: Change.AddMax,
                             amount: 1,
                             attackType: AttackType.Ranged,
-                            attribute: AttackAttribute.MaxAmount),
+                            attribute: AttackAttribute.MaxDistance),
                         new StatModification(
                             change: Change.AddMax,
                             amount: 1,

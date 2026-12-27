@@ -113,7 +113,10 @@ public class GameMap
         var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.PrimaryPosition, entity.Size,
             entity.Player.Team, entity.IsOnHighGround, 
             (point, team, passage) => entity.CanBeMovedThroughAt(point, team, passage),
-            entity.AllowsConnectionBetweenPoints, entity.CanBeMovedOnAt);
+            entity.AllowsConnectionBetweenPoints, entity.CanBeMovedOnAt)
+        {
+            OccupiesFootprint = entity is Unit
+        };
         Pathfinding.AddOrUpdateEntity(pathfindingEntity);
         Pathfinding.UpdateAround(entity.InstanceId);
         entity.PassRuleChanged -= OnPassRuleChanged;

@@ -1,7 +1,7 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27).** Builds on the clean-ups of the
-Marksman and Mortar plan (#230) and the Hawk plan (#235), both open: see "Dependencies on open work".
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); step 1 done.** Builds on the clean-ups of the
+Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
 
@@ -488,6 +488,16 @@ content needs them (registered as known gaps in gameplay-systems.md).
      closing), the lookout (1×1 high ground whose collision search gives its own buff: vision, ranged distance and
      damage), the keep (2×2, its own buff: ranged armour, vision, distance).
    - Icons; smoke save `fortifications.save`; looked at in the game.
+   - **Done** (2026-12-27): the data as designed; the blueprint's rampart, steps, belfry and keep, raised by a yard
+     (anywhere on the low ground, without an action, like the Battery Core); scenarios F32 to F35; smoke save
+     `fortifications.save` (the UEE as player 0). Found and fixed: a larger unit with its point on a step didn't keep
+     others off the low ground of its other tiles in the pathfinding (the bots' two units on one tile, with the 2×2
+     Mummy and Big Bad Bull on stairs; `FootprintTests`); a unit on high ground could be drawn under the structure it
+     stands on (it took that structure's z-index before the structure got its new one); the bots' damage preview
+     contract counted a heal (One for All, accepted for the first time) as damage. Icons: the Wall's High Ground and
+     the Stairs' Ascendable take the Citadel's; Vantage Point, Battlement and their buffs keep the placeholder until
+     the concept art's icon sheets are at hand (not on the machine this step was done on). Steps lead up only from
+     their top step (the path's first area), so a Stairs is turned to face the high ground.
 2. **A larger entity's level** (pathfinding where its point is concerned, core, client). Design 2; decision 16.
    - Pathfinding tests: a 2×2 left with part of its footprint where a high ground went (on three walls and the hole of
      the fourth, its point in the hole or on a wall; half on a step) moves on from there.

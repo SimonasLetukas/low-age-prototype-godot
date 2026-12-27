@@ -1356,14 +1356,14 @@
       "id": "ability-wall-high-ground",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_behaviour_high_ground.png"
       }
     },
     {
       "id": "ability-stairs-ascendable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_ascendable.png"
       }
     },
     {
@@ -2133,7 +2133,7 @@
       "id": "behaviour-wall-high-ground-high-ground",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_behaviour_high_ground.png"
       },
       "highGroundHeights": [
         16
@@ -2143,7 +2143,7 @@
       "id": "behaviour-stairs-ascendable-ascendable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_ascendable.png"
       },
       "highGroundHeights": [
         13,

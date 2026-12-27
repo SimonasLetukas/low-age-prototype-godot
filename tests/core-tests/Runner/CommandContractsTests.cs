@@ -184,9 +184,10 @@ public class CommandContractsTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DamageUnlikeItsPreview_ShouldBeFound(bool isUnlike)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void DamageUnlikeItsPreview_ShouldBeFound_AHealOfAnotherActorNot(bool isUnlike, bool healsAnother)
     {
         var session = Scenario([Archer]).WithMap("0...1").Start();
         var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
@@ -196,11 +197,17 @@ public class CommandContractsTests
         var enemy = Play.EntityOf<Unit>(peer, B, Archer);
         Play.UntilInAction(session, archer);
         foreach (var each in session.Peers)
+        {
+            var own = Play.EntityOf<Unit>(each, A, Archer);
+            own.Stats.Health!.Apply(Change.SubtractCurrent, 2);
             each.Game.AbilityExecution.Executing += (_, _) =>
             {
                 if (isUnlike)
                     Play.EntityOf<Unit>(each, B, Archer).Stats.Health!.Apply(Change.SubtractCurrent, 1);
+                if (healsAnother)
+                    own.Stats.Health.Apply(Change.AddCurrent, 1);
             };
+        }
 
         peer.LocalPlayer.UseTarget((Target)archer.GetAbility(Pierce)!, null, enemy).IsValid.Should().BeTrue();
         session.Run();
