@@ -113,6 +113,18 @@ public class TargetTests
     }
 
     [Fact]
+    public void ValidateActivation_ShouldNeedAnEntity_WhenAimedAtEntities()
+    {
+        var owner = Place(CoreTestData.Uee, 0, 0);
+        var emptyTile = _grid.GetTile(new Vector2Int(1, 0), false)!;
+
+        Create(owner).ValidateActivation(new TargetRequest { Tile = emptyTile, Entity = null })
+            .Should().Be(AbilityValidator.EffectsFindTargets.NothingToActOn);
+        Create(owner, firstEffect: Blink).ValidateActivation(new TargetRequest { Tile = emptyTile, Entity = null })
+            .IsValid.Should().BeTrue("an ability aimed at tiles needs no entity there");
+    }
+
+    [Fact]
     public void Focus_ShouldMarkItsTarget_UntilExecuted_ThenRunTheEffectsOnIt()
     {
         var owner = Place(CoreTestData.Uee, 0, 0);

@@ -107,7 +107,11 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         var shown = _outlined || OthersInBody().Any(other => other._outlined);
         _health.Visible = shown && HasHealth;
         _shields.Visible = shown && HasShields;
+        if (shown)
+            UpdateVitalsPosition();
     }
+
+    private bool ShowsVitals => _health.Visible || _shields.Visible;
 
     private IEnumerable<ActorNode> OthersInBody() => Lifecycle.IsBeingDestroyed
         ? []
@@ -121,6 +125,10 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
     {
         base.OnSpriteMoved();
         UpdateVitalsPosition();
+        if (ShowsVitals is false)
+            return;
+        foreach (var other in OthersInBody().Where(other => other.ShowsVitals))
+            other.UpdateVitalsPosition();
     }
 
     /// <summary>
@@ -166,12 +174,41 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
         _shields.Value = Shields?.CurrentAmount ?? 0;
     }
 
+    /// <summary>
+    /// Its vitals sit above the top centre of its sprite. Standing as one with others (see <see cref="Core.EntityBody"/>),
+    /// their sprites overlap, so the vitals of the members with any are stacked from the topmost of their tops up, a
+    /// row each in the body's order, so the vitals of one never cover those of another (placed again when shown).
+    /// </summary>
     protected void UpdateVitalsPosition()
     {
         var offset = GetTopCenterOffset();
-        
+
+        var withVitals = ShowsVitals ? BodyWithVitals() : [];
+        if (withVitals.Count > 1)
+        {
+            var topmost = withVitals.Min(member => ToLocal(member.ToGlobal(member.GetTopCenterOffset())).Y);
+            offset.Y = topmost - withVitals.IndexOf(this) * VitalsRowHeight;
+        }
+
         _health.Position = new Vector2(_startingHealthPosition.X, -2) + offset;
         _shields.Position = new Vector2(_startingShieldsPosition.X, -3) + offset;
+    }
+
+    /// <summary>The rows a member's vitals take (shields above health), with a row between members.</summary>
+    private const int VitalsRowHeight = 3;
+
+    /// <summary>The members of its body with vitals to show (itself included), in the body's order.</summary>
+    private List<ActorNode> BodyWithVitals()
+    {
+        if (Lifecycle.IsBeingDestroyed)
+            return [this];
+
+        return Context.Game.Movement.BodyOf(Actor).Members
+            .Where(member => member.Equals(Actor) || member.Lifecycle.IsBeingDestroyed is false)
+            .Select(member => member.ToNode())
+            .OfType<ActorNode>()
+            .Where(member => IsInstanceValid(member) && (member.HasHealth || member.HasShields))
+            .ToList();
     }
     
     

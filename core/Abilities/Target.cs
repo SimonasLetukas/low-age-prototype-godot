@@ -69,6 +69,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             new AbilityValidator.EffectsFindTargets
             {
                 AimedAt = request.Entity,
+                NeedsEntity = TargetsTiles is false,
                 Effects = GetEffects(request.Tile, request.Entity)
             },
             new AbilityValidator.EffectsValidatorsPass
