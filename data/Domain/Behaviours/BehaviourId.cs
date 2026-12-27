@@ -160,7 +160,6 @@ namespace LowAgeData
         {
             public static BehaviourId HighGroundHighGround => new BehaviourId($"{nameof(Gate)}{nameof(HighGroundHighGround)}".ToKebabCase(), true);
             public static BehaviourId AscendableAscendable => new BehaviourId($"{nameof(Gate)}{nameof(AscendableAscendable)}".ToKebabCase(), true);
-            public static BehaviourId EntranceMovementBlock => new BehaviourId($"{nameof(Gate)}{nameof(EntranceMovementBlock)}".ToKebabCase(), true);
         }
 
         public static class Watchtower

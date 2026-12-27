@@ -221,7 +221,11 @@ Where a unit can move or pass and what blocks it is decided by the pathfinding l
 (`pathfinding/multipurpose`, pure .NET, on `DijkstraMap`): one graph per team and per unit size (MxM), points on the
 low ground and on high ground, terrain weights, occupation (entities given with their own rules:
 `PathfindingEntity.CanBeMovedThroughAt` / `CanBeMovedOnAt` / `AllowsConnectionBetweenPoints`, per team), high ground
-and ascendables (paths up, closable like gates), and diagonals. A unit's footprint is its point and the highest point
+and ascendables (paths up, a closing one with a lock: only its owner's side comes onto it from the low ground until it
+is open), and diagonals. The pathfinding asks an entity whether a connection is allowed when it builds the connections
+(`PathfindingEntity.AllowsConnectionBetweenPoints`), so a changed answer (a lock opening or locking: the core's
+`Locks`, by who stands on the owner, `Data.Ascendable.ClosingEnabled`) has the core build them again around the entity
+(`Entity.PassRuleChanged`, as for a pass rule; `GateTests`). A unit's footprint is its point and the highest point
 at each of its other positions; a unit standing there occupies the same points (`PathfindingEntity.OccupiesFootprint`,
 as `TileGrid.GetOccupiedTiles` has it), so one with its point on a step also keeps others off the low ground beside it. A point is passable for size s when that s×s footprint is passable for every entity
 nearby and its heights connect smoothly (`GetAvailablePoints`, `FindPath`); a unit can stand on it when every entity on

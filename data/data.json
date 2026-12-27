@@ -169,6 +169,7 @@
       ],
       "startingEntities": [
         "structure-battery-core",
+        "structure-gate",
         "unit-marksman",
         "unit-horrior",
         "unit-horrior",
@@ -6134,7 +6135,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Ascendable",
-      "description": "Can be navigated through to go up to high ground."
+      "description": "Its middle is a path through and up onto the Gate, locked at first: own and allied units come onto it from the low ground, enemies only while it is open."
     },
     {
       "$type": "Passive",
@@ -6144,16 +6145,14 @@
       "periodicSearchEffect": null,
       "onHitEffects": [],
       "onHitAttackTypes": [],
-      "onBirthEffects": [
-        "effect-gate-entrance-apply-behaviour"
-      ],
+      "onBirthEffects": [],
       "onBuildBehaviour": null,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Entrance",
-      "description": "Allows movement through for friendly units and blocks it for enemy units."
+      "description": "Opens for everyone when only enemy units stand on the Gate, and stays open until only own or allied units stand on it."
     },
     {
       "$type": "Passive",
@@ -8860,19 +8859,6 @@
       "id": "effect-gate-ascendable-apply-behaviour",
       "behavioursToApply": [
         "behaviour-gate-ascendable-ascendable"
-      ],
-      "filters": [],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
-      "$type": "ApplyBehaviour",
-      "id": "effect-gate-entrance-apply-behaviour",
-      "behavioursToApply": [
-        "behaviour-gate-entrance-movement-block"
       ],
       "filters": [],
       "behaviourOwner": null,
@@ -13634,44 +13620,7 @@
       ],
       "closingEnabled": true,
       "displayName": "Ascendable Ascendable",
-      "description": "Can be navigated through to go up to high ground.",
-      "endsAt": "EndsAt.Death",
-      "alignment": "Alignment.Neutral",
-      "canStack": false,
-      "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
-      "$type": "MovementBlock",
-      "id": "behaviour-gate-entrance-movement-block",
-      "blockedAreas": [
-        {
-          "start": {
-            "x": 0,
-            "y": 1
-          },
-          "size": {
-            "x": 1,
-            "y": 2
-          }
-        }
-      ],
-      "filters": [
-        {
-          "$type": "SpecificFlag",
-          "value": "FilterFlag.Enemy"
-        },
-        {
-          "$type": "SpecificFlag",
-          "value": "FilterFlag.Unit"
-        }
-      ],
-      "displayName": "Entrance Movement Block",
-      "description": "Allows movement through for friendly units and blocks it for enemy units.",
+      "description": "Its middle is a path through and up onto the Gate, locked at first: own and allied units come onto it from the low ground, enemies only while it is open.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Neutral",
       "canStack": false,

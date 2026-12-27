@@ -238,6 +238,21 @@ public class RealContentTests
             LowAgeCore.Ability.Create(blueprint, resources).Blueprint.Should().BeSameAs(blueprint);
     }
 
+    /// <summary>Behaviour types the content uses before they are implemented (power, the machines' counters).</summary>
+    private static readonly Type[] NotImplementedYet = [typeof(Data.MaskProvider), typeof(Data.Counter)];
+
+    [Fact]
+    public void EveryBehaviourTheContentApplies_ShouldBeOfAnImplementedType()
+    {
+        Content.Effects.OfType<Data.ApplyBehaviour>()
+            .SelectMany(effect => effect.BehavioursToApply, (effect, id) => (Effect: effect.Id,
+                Blueprint: Content.Behaviours.First(behaviour => behaviour.Id.Equals(id))))
+            .Where(each => NotImplementedYet.Contains(each.Blueprint.GetType()) is false
+                           && LowAgeCore.Behaviour.Create(each.Blueprint) is null)
+            .Select(each => $"{each.Effect}: {each.Blueprint.Id}")
+            .Should().BeEmpty("a behaviour of a type that isn't implemented would do nothing");
+    }
+
     [Fact]
     public void EveryBehaviour_ShouldCreateItsCoreBehaviour_WhenItsTypeIsImplemented()
     {

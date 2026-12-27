@@ -415,7 +415,8 @@ lists them all):
   taking the ability action as a ranged attack: `ActionEconomy`. Toggles: `Toggle`. Pushes: `Force`. Passing units:
   `Unit.Passage`. Melee needing a path: architecture.md, "Movement and occupation". Line of sight:
   `TileGrid.AddVision`, `Movement.GetReach`. Losing and the game's end: `Defeat`. Flags only on buffs: `Data.Buff`.
-  The high ground's bonus: `HighGround`. An entity's level: `Entity.IsOnHighGround`, `Destruction`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
+  The high ground's bonus: `HighGround`. An entity's level: `Entity.IsOnHighGround`, `Destruction`. A closing path's
+  lock: `Data.Ascendable.ClosingEnabled`, `Locks`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
   `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit

@@ -164,11 +164,12 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     /// <summary>
     /// Executes the focused effect (when it still validates and the passive isn't disabled: an execution requested
     /// before it was disabled does nothing when it arrives); after its periodic search, updates the tracked entities
-    /// (removing the search's behaviours from those no longer found).
+    /// (removing the search's behaviours from those no longer found). An effect the content no longer has (a save of
+    /// older content) is skipped, as an unknown ability is (<see cref="AbilityExecution.Apply"/>).
     /// </summary>
     public void Execute(PassiveFocus focus)
     {
-        if (Disabled)
+        if (Disabled || Services.Effects().Content.Effects.Any(effect => effect.Id.Equals(focus.EffectToExecute)) is false)
             return;
 
         var effect = GetEffect(TargetsOf(focus), focus.EffectToExecute);

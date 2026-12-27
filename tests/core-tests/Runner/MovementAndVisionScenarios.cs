@@ -904,6 +904,71 @@ public class MovementAndVisionScenarios
             .Should().OnlyContain(point => point.Position.Equals(tusker.PrimaryPosition), "in its action too");
     }
 
+    private static ScenarioBuilder GatehouseScenario() => Scenario([Yard, Archer], [Fighter, Fighter])
+        .WithMap(FortField);
+
+    private static bool GatehouseOpened(Peer peer) => peer.Game.Entities.All.OfType<Structure>()
+        .Single(structure => structure.Blueprint.Id.Equals(Gatehouse))
+        .Behaviours.OfType<LowAgeCore.Ascendable>().Single().Opened;
+
+    private static bool Reaches(Peer peer, Unit unit, Vector2Int position, bool highGround)
+        => peer.Game.Movement.GetReach(unit)
+            .Any(point => point.Position.Equals(position) && point.IsHighGround == highGround);
+
+    //   0123456789
+    // 3 ......GRss    A's gatehouse G (1×3), its middle a locked path g; a rampart R beside its top, steps s up to it
+    // 4 .....AgE..    A's archer A passes through and up, B's fighter E can't come onto the path; B's other fighter
+    // 5 ......G...    comes down from the rampart onto the gatehouse, alone: it opens for everyone, also after it left;
+    //                 A's archer alone on it locks it again; both sides on it change nothing
+    [Fact]
+    public void F39_AGate_ShouldLetItsSideThrough_OpenWhenOnlyEnemiesStandOnIt_AndLockWhenOnlyItsSideDoes()
+    {
+        var session = GatehouseScenario().Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        RaiseOn(peerA, Gatehouse, new Vector2Int(6, 3), new Vector2Int(6, 4), new Vector2Int(6, 5));
+        RaiseOn(peerA, Rampart, new Vector2Int(7, 3));
+        RaiseSteps(peerA, new Vector2Int(9, 3), new Vector2Int(8, 3));
+        Play.EndPlanningPhase(session);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var fighters = peerB.Game.Entities.All.OfType<Unit>()
+            .Where(unit => unit.Player.Equals(B) && unit.Blueprint.Id.Equals(Fighter)).ToList();
+        var (outside, climber) = (fighters[0], fighters[1]);
+        WalkTo(session, archer, new Vector2Int(5, 4), highGround: false);
+        WalkTo(session, outside, new Vector2Int(7, 4), highGround: false);
+        Play.PlayActionPhase(session);
+
+        Reaches(peerA, archer, new Vector2Int(6, 4), true).Should().BeTrue("its side comes onto the path");
+        Reaches(peerA, archer, new Vector2Int(6, 3), true).Should().BeTrue("and up onto the gatehouse");
+        Reaches(peerA, archer, new Vector2Int(7, 5), false).Should().BeTrue("and through it");
+        Reaches(peerB, outside, new Vector2Int(6, 4), true).Should().BeFalse("locked to enemies");
+
+        WalkTo(session, climber, new Vector2Int(6, 3), highGround: true);
+        foreach (var peer in session.Peers)
+            GatehouseOpened(peer).Should().BeTrue("only an enemy stands on it");
+        Play.PlayActionPhase(session);
+        Reaches(peerB, outside, new Vector2Int(6, 4), true).Should().BeTrue("open for everyone");
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = GatehouseScenario().Continuing(save).Start();
+        foreach (var peer in continued.Peers)
+            GatehouseOpened(peer).Should().BeTrue("in a continued game too");
+
+        var continuedClimber = Play.EntityOf<Unit>(continued.Peer(B), B, Fighter, climber.PrimaryPosition);
+        WalkTo(continued, continuedClimber, new Vector2Int(8, 5), highGround: false);
+        foreach (var peer in continued.Peers)
+            GatehouseOpened(peer).Should().BeTrue("nobody on it changes nothing");
+
+        var continuedArcher = Play.EntityOf<Unit>(continued.Peer(A), A, Archer);
+        WalkTo(continued, continuedArcher, new Vector2Int(6, 4), highGround: true);
+        foreach (var peer in continued.Peers)
+            GatehouseOpened(peer).Should().BeFalse("only its side stands on it");
+
+        WalkTo(continued, continuedClimber, new Vector2Int(6, 3), highGround: true);
+        foreach (var peer in continued.Peers)
+            GatehouseOpened(peer).Should().BeFalse("both sides on it change nothing");
+    }
+
     /// <summary>A's captain and B's two fighters, 6 and 7 tiles from it.</summary>
     private const string LookoutRow = """
         0.....11

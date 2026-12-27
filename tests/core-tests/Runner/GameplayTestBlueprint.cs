@@ -85,6 +85,7 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Steps = new("test-steps");
     public static readonly StructureId Belfry = new("test-belfry");
     public static readonly StructureId Keep = new("test-keep");
+    public static readonly StructureId Gatehouse = new("test-gatehouse");
 
     public static readonly DoodadId Puddle = new("test-puddle");
     public static readonly DoodadId Cart = new("test-cart");
@@ -171,6 +172,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Stairway = new("test-stairway");
     public static readonly AbilityId Overlook = new("test-overlook");
     public static readonly AbilityId Garrison = new("test-garrison");
+    public static readonly AbilityId Gateway = new("test-gateway");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -227,6 +229,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId StepsAscendable = new("test-steps-ascendable");
     public static readonly BehaviourId BelfryHighGround = new("test-belfry-high-ground");
     public static readonly BehaviourId KeepHighGround = new("test-keep-high-ground");
+    public static readonly BehaviourId GatehouseHighGround = new("test-gatehouse-high-ground");
+    public static readonly BehaviourId GatehouseAscendable = new("test-gatehouse-ascendable");
     public static readonly BehaviourId Overlooking = new("test-overlooking");
     public static readonly BehaviourId Garrisoned = new("test-garrisoned");
     public static readonly BehaviourId Grappling = new("test-grappling");
@@ -397,7 +401,7 @@ public static class GameplayTestBlueprint
         new(Hall, "Hall", "", StructureStats(40, 4), FactionId.Revelators,
             [ActorAttribute.Structure], [HallBuilding, Train],
             size: new Vector2Int(3, 3), walkableAreas: [new Area(new Vector2Int(1, 0), new Vector2Int(1, 3))]),
-        // High ground with an ascendable path that can close for enemies
+        // High ground with an ascendable path locked for enemies (like the Outpost)
         new(Tower, "Tower", "", StructureStats(30, 6), FactionId.Uee, [ActorAttribute.Structure],
             [TowerBuilding, Heights], size: new Vector2Int(2, 3)),
         // High ground anyone can step onto from its walkable side (like a Citadel), with almost no vision of its own
@@ -443,7 +447,12 @@ public static class GameplayTestBlueprint
         // 2×2 high ground whose own buff gives every unit on top +1 ranged armour, +1 vision and +1 ranged distance (like
         // the Bastion's Battlement)
         new(Keep, "Keep", "", StructureStats(40, 2), FactionId.Uee, [ActorAttribute.Structure],
-            [MarkerBuilding, Garrison], size: new Vector2Int(2, 2))
+            [MarkerBuilding, Garrison], size: new Vector2Int(2, 2)),
+        // 1×3 high ground whose middle is a locked path through and up (like the Gate): its side comes onto it from the
+        // low ground; an enemy unit alone on it (come down from walls next to it) opens it for everyone, until its side
+        // alone locks it again
+        new(Gatehouse, "Gatehouse", "", StructureStats(30, 2), FactionId.Uee, [ActorAttribute.Structure],
+            [MarkerBuilding, Gateway], size: new Vector2Int(1, 3))
     ];
 
     private static IEnumerable<Data.Doodad> Doodads() =>
@@ -484,7 +493,8 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Rampart, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Steps, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Belfry, cost: [new Payment(Material, 1)]),
-            new Selection<EntityId>(Keep, cost: [new Payment(Material, 1)])
+            new Selection<EntityId>(Keep, cost: [new Payment(Material, 1)]),
+            new Selection<EntityId>(Gatehouse, cost: [new Payment(Material, 1)])
         ]),
         // A structure's production: no action, no helping (like a core building), a fighter at once, an archer over turns
         new Data.Build(Train, "Train", "", new MapShape(), true,
@@ -578,6 +588,7 @@ public static class GameplayTestBlueprint
         new Data.Passive(Stairway, "Stairway", "", onBirthEffects: [new EffectId("test-stairway-apply")]),
         new Data.Passive(Overlook, "Overlook", "", onBirthEffects: [new EffectId("test-overlook-apply")]),
         new Data.Passive(Garrison, "Garrison", "", onBirthEffects: [new EffectId("test-garrison-apply")]),
+        new Data.Passive(Gateway, "Gateway", "", onBirthEffects: [new EffectId("test-gateway-apply")]),
         new Data.Passive(Devotion, "Devotion", "", onBirthEffects: [new EffectId("test-shrine-income-apply")]),
         // A targeted teleport onto adjacent unoccupied high ground, waiting until the end of the action phase
         new Data.Target(Vault, TurnPhase.Action, "Vault", "", new Circle(1, 0), [new EffectId("test-vault")],
@@ -798,6 +809,8 @@ public static class GameplayTestBlueprint
         new Data.ApplyBehaviour(new EffectId("test-stairway-apply"), [StepsAscendable], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-overlook-apply"), [BelfryHighGround], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-garrison-apply"), [KeepHighGround], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-gateway-apply"), [GatehouseHighGround, GatehouseAscendable],
+            target: Location.Self),
         // A tower's own collision searches: every unit on it, of every player, gets its buff
         new Data.Search(new EffectId("test-overlook-search"), new Circle(0), SearchHeight.OnlyHighGround,
             [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
@@ -1090,6 +1103,9 @@ public static class GameplayTestBlueprint
             [new EffectId("test-overlook-search")]),
         new Data.HighGround(KeepHighGround, "Garrison", "", [new Area(Vector2Int.Zero, new Vector2Int(2, 2))],
             [new EffectId("test-garrison-search")]),
+        new Data.HighGround(GatehouseHighGround, "Gatehouse", "", [new Area(Vector2Int.Zero, new Vector2Int(1, 3))]),
+        new Data.Ascendable(GatehouseAscendable, "Gateway", "", [new Area(new Vector2Int(0, 1), Vector2Int.One)],
+            closingEnabled: true),
         // On a belfry: +2 vision, +1 ranged distance and +1 ranged damage (a unit without a ranged attack gets the vision)
         new Data.Buff(Overlooking, "Overlooking", "",
             initialModifications:
