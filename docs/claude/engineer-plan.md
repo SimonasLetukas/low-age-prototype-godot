@@ -220,9 +220,9 @@ Decided (decision 3), designed so:
   attack would, by level (a melee one along the paths its team can pass, so nothing on high ground from below without a
   path up, both levels from a path's step; a ranged one within its distances), with the attack's modifications.
   - **An option each ability takes or not:** a build's placement area (`Build.PlacementArea`) and a targeted ability's
-    target area (`Target.TargetArea`) may be one: the Engineer's three abilities take `AttackReach(Melee)`, and an
-    attack override's area is always its attack's (design 7). Every other ability keeps its shape: the Battery Core's
-    builds, the other targeted abilities.
+    target area (`Target.TargetArea`) may be one: the Engineer's three abilities take `AttackReach(Melee)`, the
+    Ballista's and the Cannon's attack overrides `AttackReach(Ranged)` (design 7). Every other ability keeps its shape:
+    the Battery Core's builds, the other targeted abilities.
   - **Refused by a content check** where there is no owner's attack to follow (a search's shape, a leash area, a mask's
     shape, a build into its own walkable tiles) and on an owner without that attack type.
   - **The core** checks it tile by tile (`Actor.GetAttackTargetTiles`): a target's tiles at their level, placements
@@ -296,23 +296,24 @@ Decided (decision 3), designed so:
   two; a content check refuses two for one type), in place of `Target.OverridesAttacks`. It **derives from `Target`**,
   in the data and the core (the user left it to the plan): what it adds is small, the rest is a targeted ability's.
   - **Data:** `Data.AttackOverride : Data.Target`: the attack type it replaces, its effects, `FallbackToAttack`,
-    research, cooldown and cost; its target area always the attack reach of its type (`AttackReach`, design 4, set by
-    its constructor), its turn phase the action phase (attacks are the action phase's), no button to use (the panel
-    describes it, as a passive's). `OverridesAttacks` and `FallbackToAttack` leave `Data.Target`.
-  - **Using it** is attacking: the player attacks as with any unit (the attack overlay, the cursor; the client already
-    takes melee where both attacks reach a tile), and an attack of the replaced type activates the override on the
-    target instead: an entity or, when its effects aim at a tile (`Target.TargetsTiles`), a tile, which the attack
-    command then takes. The core's command (`LocalPlayer`) decides which, so every peer agrees. `LegalAttacks` (so
-    `MustExecuteAttack`) lists its targets.
+    research, cooldown and cost; its target area the data's, as any targeted ability's (decision 8: the Engineer's
+    option, design 4): Heat Up and Aim take `AttackReach(Ranged)`, the reach of the attack they replace. Its turn phase
+    the action phase (attacks are the action phase's), no button to use (the panel describes it, as a passive's).
+    `OverridesAttacks` and `FallbackToAttack` leave `Data.Target`.
+  - **Using it** is attacking: the player attacks as with any unit (the attack overlay, here the override's area; the
+    cursor; the client already takes melee where both attacks reach a tile), and an attack of the replaced type
+    activates the override on a target in its area instead: an entity or, when its effects aim at a tile
+    (`Target.TargetsTiles`), a tile, which the attack command then takes. The core's command (`LocalPlayer`) decides
+    which, so every peer agrees. `LegalAttacks` (so `MustExecuteAttack`) lists the targets in its area.
   - **Checked and executed as a targeted ability** (the core `AttackOverride : Target`): research, cooldown, cost, its
-    effects' validators, one of them finding the target (`EffectsFindTargets`), its area: the attack's reach with all
-    its modifications (the high ground, a tower, Leadership); executed as its action ends. Its own part is the action:
-    the replaced attack's, there as that attack is (not while attacks are disabled or out of ammunition) and spent as
-    that attack (`ActionEconomy.Attacked`), not the ability action. Not an attack for what reacts to attacks (on-hit
-    passives, being-attacked triggers), as every ability (decision 8). With `FallbackToAttack`, the plain attack where
-    it can't be used.
+    effects' validators, one of them finding the target (`EffectsFindTargets`), its area (the content's: the ranged
+    attack's reach with all its modifications: the high ground, a tower, Leadership); executed as its action ends. Its
+    own part is the action: the replaced attack's, there as that attack is (not while attacks are disabled or out of
+    ammunition) and spent as that attack (`ActionEconomy.Attacked`), not the ability action. Not an attack for what
+    reacts to attacks (on-hit passives, being-attacked triggers), as every ability (decision 8). With
+    `FallbackToAttack`, the plain attack where it can't be used (e.g. a target the attack reaches outside its area).
   - **Data conversion:** Heat Up and Aim become attack overrides of the ranged attack (their effects; their target
-    areas go).
+    areas, circles of the attack's maximum distance, become `AttackReach(Ranged)`).
   - **Saves:** its focus is a target's (`TargetFocus`) and its execution the targeted abilities' event, its ability
     naming the attack type it replaces, so no event should change shape; if one does, `Save.CurrentGameVersion` bumps,
     with its tag.
@@ -381,8 +382,8 @@ Decided (decision 3), designed so:
 - a duration modification of any behaviour by any amount, its duration counted in phases or in actions;
 - any entity leaving the game through a destroy that ignores death;
 - an attack override of any attack type (one per type on an entity), its effects aimed at entities or tiles, with or
-  without a fallback, its reach the replaced attack's with all its modifications; an attack distance condition for any
-  attack type and attacker;
+  without a fallback, its area any a targeted ability can have (the content's: the replaced attack's reach, with all
+  its modifications); an attack distance condition for any attack type and attacker;
 - behaviours kept apart by owner, for any behaviour and owner;
 - vision given to its chain's player by any entity with the flag, of any size and vision; the visibility flags for any
   entity;
@@ -394,8 +395,11 @@ content needs them (registered as known gaps in gameplay-systems.md).
 ### Considered and not chosen
 
 - **`Target.OverridesAttacks` as the data has it** (any targeted ability standing in for the attacks it lists): its one
-  list of effects serves every listed attack type, and its own target area would be a second reach to refuse; the
-  attack override (design 7) is a `Target` of one attack type whose area is always that attack's reach.
+  list of effects serves every listed attack type, and every targeted ability would carry an attack's parts (no
+  button, the attack's action, the fallback) as a mode; the attack override (design 7) is a type of its own (the
+  user), one attack type each.
+- **An attack override whose area is always its attack's reach** (set by its type): the user chose the area as data,
+  as for the Engineer's abilities, so an override may reach otherwise than the attack it replaces.
 - **An attack override listing several attack types, each with its effects:** one type per override (the user), an
   entity overriding both of its attacks having two; no content overrides both.
 - **An attack override apart from `Target`** (its own request, focus and execution): the targeted ability's
@@ -438,8 +442,9 @@ content needs them (registered as known gaps in gameplay-systems.md).
 6. **An operating Engineer** leaves the game without dying: `Destroy.IgnoreOnDeath` (the user's name).
 7. **Repair** as a stat change, as the Slave's: a crippled machine is repaired, nothing in the event log.
 8. **Attacks replaced by an ability** (the user's idea): an ability type of its own, `AttackOverride`, replacing one
-   attack type with its effects (an entity overriding both of its attacks has two), no target area of its own, its
-   reach the replaced attack's; derived from `Target` (the user left it to the plan: chosen, design 7); a use isn't an
+   attack type with its effects (an entity overriding both of its attacks has two); derived from `Target` (the user
+   left it to the plan: chosen, design 7); its target area the data's, the same option as the Engineer's reach
+   (decision 13): Heat Up and Aim take the ranged attack's reach, `AttackReach(Ranged)` (the user); a use isn't an
    attack for what reacts to attacks, as any ability (as proposed).
 9. **The aim** kept while the target is in the Ballista's Attack Distance (its ranged attack's, with its
    modifications), looked at after every event.
@@ -537,13 +542,14 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Icons; smoke save `repair.save`.
 7. **The Ballista: an attack override; Aim** (core, client, data, visual data, smoke save). Design 7; decisions 8, 9,
    12.
-   - Core tests: the attack override (its area always its attack's reach, with modifications; the replaced attack's
-     action, spent as that attack and missing while attacks are disabled or out of ammunition; the fallback;
-     `LegalAttacks`; the content check refusing two for one attack type), the attack distance condition, behaviours kept
-     apart by owner (instances, conditions, removal).
+   - Core tests: the attack override (its area the data's: an attack's reach with modifications, another shape; the
+     replaced attack's action, spent as that attack and missing while attacks are disabled or out of ammunition; the
+     fallback, also outside its area; `LegalAttacks`; the content check refusing two for one attack type), the attack
+     distance condition, behaviours kept apart by owner (instances, conditions, removal).
    - Scenarios (H, G): with test content, a unit with two attack overrides, its melee and ranged attacks running
-     different effects, within each attack's reach with a bonus, its cooldown, a fallback, `MustExecuteAttack`; a melee
-     override used after a move as a melee attack can be; the Ballista's first action on a target
+     different effects, each within its area (one the ranged attack's reach with a bonus, one a circle), its cooldown,
+     a fallback, `MustExecuteAttack`; a melee override used after a move as a melee attack can be; the Ballista's first
+     action on a target
      aims, the next ones hit, another target aims again; the aim lost by a move, a push or a teleport out of reach, by
      the tower's destruction and by the Ballista's death; two Ballistas on one unit; from a Watchtower 10 tiles; a
      continued save.
