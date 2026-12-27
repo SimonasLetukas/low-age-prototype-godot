@@ -518,7 +518,8 @@ content needs them (registered as known gaps in gameplay-systems.md).
      (`FootprintTests`: a unit left partly over a hole moves on; one whose next step can only cover the hole again stays
      until it leaves another way). Core tests `EntityLevelTests`; scenarios F36 (a 2×2 on four ramparts, two smitten:
      up, unhurt, buff kept, a continued save; the last two: falls once) and F37 (a 2×2 with a corner on a step: on high
-     ground, falls with it). A 2×2 can't straddle both steps of a 1-wide Stairs from the side (their levels differ);
+     ground, falls with it), F38 (a 2×2 on four ramparts, the corner beside the steps smitten: no step fits, it is
+     stuck; as the Mummy on four walls was in the real content). A 2×2 can't straddle both steps of a 1-wide Stairs from the side (their levels differ);
      two Stairs side by side take it up. Looked at with the real content: the Mummy at the step's height (6) with a
      corner on a Stairs, and at the walls' height (16) on three walls after the fourth was destroyed. Found and fixed
      (the bots): an ability execution (a passive firing after the loss) or an attack arriving after the game was over

@@ -298,7 +298,9 @@ doodads (what a doodad that doesn't occupy space covers);
 on (`CanStandOn`, the pathfinding's). When a high ground's provider is destroyed (`Destruction`), an entity on it falls
 to the low ground with fall damage only when none of its tiles is high ground without it (a larger unit standing
 partly on it from the low ground too); one with a high-ground tile left stays up, unhurt, on the low tiles where the
-provider was (its point too, when it stood there), and still moves on from there (the pathfinding's `FootprintTests`).
+provider was (its point too, when it stood there). It moves on from there only by a step to where it fits (each step's
+footprint must connect smoothly, as for any move): along the high ground left, or down a path next to it
+(`FootprintTests`); with no such step next to it, it is stuck (scenario F38).
 
 Reservations (`GameMap.Reserve` / `Release`, core `Reservation`): tiles held for an entity coming there (a tile and a
 size, on its level; `Tile.Reservation`). They count as occupied for `TargetIsUnoccupied`, and the pathfinding gets

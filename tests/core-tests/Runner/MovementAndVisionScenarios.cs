@@ -869,6 +869,41 @@ public class MovementAndVisionScenarios
         }
     }
 
+    //   0123456789
+    // 4 ...ssTT...    steps s up to four ramparts in a square, a 2×2 tusker T on them; the rampart at its bottom-left
+    // 5 ...ssHT...    corner smitten (H): it stays up, but every step it could take covers that hole beside a rampart
+    //                 (high ground without a path down to it) or the low ground beside one, so it can't move
+    [Fact]
+    public void F38_ALargerUnitLeftOverAHoleWithNoCleanFitNextToIt_ShouldNotBeAbleToMove()
+    {
+        var session = TuskerFortScenario().Start();
+        var peerA = session.Peer(A);
+        RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        RaiseSteps(peerA, new Vector2Int(3, 5), new Vector2Int(4, 5));
+        foreach (var rampart in new Vector2Int[] { new(5, 4), new(6, 4), new(5, 5), new(6, 5) })
+            RaiseOn(peerA, Rampart, rampart);
+        Play.EndPlanningPhase(session);
+        var tusker = Play.EntityOf<Unit>(peerA, A, Tusker);
+        WalkTo(session, tusker, new Vector2Int(5, 4), highGround: true);
+
+        Play.PlayActionPhase(session);
+        SmiteOwn(session, new Vector2Int(5, 5));
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var stuck = Play.EntityOf<Unit>(peer, A, Tusker);
+            stuck.IsOnHighGround.Should().BeTrue("three ramparts are still under it");
+            stuck.PrimaryPosition.Should().Be(new Vector2Int(5, 4));
+            peer.Game.Movement.GetReach(stuck).Should().OnlyContain(point => point.Position.Equals(stuck.PrimaryPosition),
+                "no step leaves it where it fits");
+        }
+
+        Play.UntilInAction(session, tusker);
+        peerA.Game.Movement.GetMoveTargets(tusker)
+            .Should().OnlyContain(point => point.Position.Equals(tusker.PrimaryPosition), "in its action too");
+    }
+
     /// <summary>A's captain and B's two fighters, 6 and 7 tiles from it.</summary>
     private const string LookoutRow = """
         0.....11
