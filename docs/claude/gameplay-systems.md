@@ -348,7 +348,8 @@ efficiencies, progress steps).
   on-birth effects at birth.
 - High ground and larger units: a larger unit may stand partly on an ascendable high ground (from either level) and
   then reaches entities on both; on a high ground without an ascendable it must stand fully on it. The pathfinding
-  decides (architecture.md, "Movement and occupation", also for the open question of a larger unit's elevation).
+  decides; an entity is on high ground while any of its tiles is (decided: `Entity.IsOnHighGround`, architecture.md,
+  "Movement and occupation").
 
 ## Known gaps and decided rules
 
@@ -402,6 +403,9 @@ Not implemented yet (content or rules to add when needed):
 - **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
   `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): not looked
   into yet.
+- **A Parasite's melee attack on the unit it seized can do no damage** (a bot game, a known issue in
+  `BotGames.KnownIssues`: `$env:LOWAGE_BOT_SEEDS="785065708:1252044832"` replays it, the attack right after Paralysing
+  Grasp, on the seized Horrior sharing its tile): not looked into yet.
 
 Decided (by the user), each rule where it applies, marked "decided": in the summary of the class it belongs to, or
 for one piece of content in a `// Decided:` comment at its definition in `data/Collections` (`git grep -n -i decided`
@@ -410,7 +414,7 @@ lists them all):
   taking the ability action as a ranged attack: `ActionEconomy`. Toggles: `Toggle`. Pushes: `Force`. Passing units:
   `Unit.Passage`. Melee needing a path: architecture.md, "Movement and occupation". Line of sight:
   `TileGrid.AddVision`, `Movement.GetReach`. Losing and the game's end: `Defeat`. Flags only on buffs: `Data.Buff`.
-  The high ground's bonus: `HighGround`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
+  The high ground's bonus: `HighGround`. An entity's level: `Entity.IsOnHighGround`, `Destruction`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
   `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit

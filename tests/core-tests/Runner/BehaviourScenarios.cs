@@ -668,7 +668,7 @@ public class BehaviourScenarios
         var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
         var towerTiles = Play.EntityOf<LowAgeCore.Structure>(peerA, A, Tower).OccupyingPositions.ToHashSet();
 
-        for (var turn = 0; turn < 6 && CartOf(peerA).IsOnHighGround is false; turn++)
+        for (var turn = 0; turn < 6 && CartOf(peerA).IsPointOnHighGround is false; turn++)
         {
             Play.UntilInAction(session, hauler);
             var cart = CartOf(peerA);
@@ -682,7 +682,7 @@ public class BehaviourScenarios
             Play.EndTurnOf(session, hauler);
         }
 
-        CartOf(peerA).IsOnHighGround.Should().BeTrue("the cart followed the hauler onto the tower");
+        CartOf(peerA).IsPointOnHighGround.Should().BeTrue("the cart followed the hauler onto the tower");
         Play.UntilInAction(session, hauler);
         var down = peerA.Game.Movement.GetMoveTargets(hauler).Where(point => point.IsLowGround)
             .MaxBy(point => Distance(point.Position, CartOf(peerA).PrimaryPosition))!;
@@ -691,7 +691,7 @@ public class BehaviourScenarios
 
         foreach (var peer in session.Peers)
         {
-            var onHighGround = EmbersOf(peer).Where(ember => ember.IsOnHighGround).ToList();
+            var onHighGround = EmbersOf(peer).Where(ember => ember.IsPointOnHighGround).ToList();
             onHighGround.Should().NotBeEmpty("the cart moved off a high ground tile");
             foreach (var ember in onHighGround)
                 peer.Game.Map!.Grid.GetTile(ember.PrimaryPosition, true)!.GetDoodads().Should().Contain(ember);
@@ -1398,7 +1398,7 @@ public class BehaviourScenarios
         static int Chebyshev(Vector2Int a, Vector2Int b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
         bool AtTheMoundsEdge(Vector2Int position) => moundTiles.Contains(position)
             && moundTiles.Count(tile => Chebyshev(tile, position) <= 1) < 9;
-        for (var turn = 0; turn < 6 && (climber.IsOnHighGround && AtTheMoundsEdge(climber.PrimaryPosition)) is false;
+        for (var turn = 0; turn < 6 && (climber.IsPointOnHighGround && AtTheMoundsEdge(climber.PrimaryPosition)) is false;
              turn++)
         {
             Play.UntilInAction(session, climber);
@@ -1410,7 +1410,7 @@ public class BehaviourScenarios
             Play.EndTurnOf(session, climber);
         }
 
-        climber.IsOnHighGround.Should().BeTrue("it climbed its mound");
+        climber.IsPointOnHighGround.Should().BeTrue("it climbed its mound");
         bool NextToTheClimberBelow(Vector2Int position) => moundTiles.Contains(position) is false
                                                            && Chebyshev(position, climber.PrimaryPosition) == 1;
         for (var turn = 0; turn < 6 && NextToTheClimberBelow(below.PrimaryPosition) is false; turn++)
@@ -1429,7 +1429,7 @@ public class BehaviourScenarios
         Play.PlayActionPhase(session);
         foreach (var peer in session.Peers)
         {
-            Seen(peer, climber).IsOnHighGround.Should().BeTrue();
+            Seen(peer, climber).IsPointOnHighGround.Should().BeTrue();
             InFormation(Seen(peer, climber)).Should().Be(1, "the highest tile next to it holds the other");
             InFormation(Seen(peer, below)).Should().Be(1, "the highest tile next to it holds the climber");
         }

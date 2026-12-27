@@ -7,8 +7,8 @@ namespace LowAgeCore;
 /// <see cref="GameLostEvent"/>, also when both happen together), checked after each event it applied, so an entity
 /// replaced within one event doesn't count as none left. A confirmed loss defeats the player and destroys all their
 /// entities in the same order on every peer (by instance id), without their on-death behaviours (a defeat sets nothing
-/// off). Once the game is over, no action or phase starts after it (<see cref="IsGameOver"/>: the peers ignore the
-/// server's turn events).
+/// off). Once the game is over, nothing changes after it (<see cref="IsGameOver"/>): the peers ignore the server's turn
+/// events, attacks, and ability executions (acknowledged all the same) that arrive after it.
 /// </summary>
 public sealed class Defeat
 {

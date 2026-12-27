@@ -1,6 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); step 1 done.** Builds on the clean-ups of the
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 and 2 done.** Builds on the clean-ups of the
 Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
@@ -511,6 +511,18 @@ content needs them (registered as known gaps in gameplay-systems.md).
      the step's height; a continued save.
    - Docs: architecture.md's open question settled (the rule, the point's level apart from it).
    - Looked at in the game (the drawn height on a step and after a partial fall).
+   - **Done** (2026-12-27): the point's level is `Entity.IsPointOnHighGround` (the old `IsOnHighGround`, renamed);
+     `Entity.IsOnHighGround` is the rule, set by `TileGrid` from the tiles an entity takes (vision, the validators, the
+     tiles below a ranged attacker, the fall; a `BotChecks` invariant keeps it equal to its tiles); `UnitNode` draws a
+     unit at its footprint's highest tile, also when it stays up after a partial fall. The pathfinding needed no change
+     (`FootprintTests`: a unit left partly over a hole moves on; one whose next step can only cover the hole again stays
+     until it leaves another way). Core tests `EntityLevelTests`; scenarios F36 (a 2×2 on four ramparts, two smitten:
+     up, unhurt, buff kept, a continued save; the last two: falls once) and F37 (a 2×2 with a corner on a step: on high
+     ground, falls with it). A 2×2 can't straddle both steps of a 1-wide Stairs from the side (their levels differ);
+     two Stairs side by side take it up. Looked at with the real content: the Mummy at the step's height (6) with a
+     corner on a Stairs, and at the walls' height (16) on three walls after the fourth was destroyed. Found and fixed
+     (the bots): an ability execution (a passive firing after the loss) or an attack arriving after the game was over
+     still changed the game; peers now ignore them, acknowledging the execution all the same (`Defeat`).
 3. **The Gate's lock** (data, pathfinding, core, visual data, smoke save). Design 3; decisions 3, 12, 13.
    - Pathfinding tests (`GateTests`): locked to enemies from the low ground; opened for every team; locked again; its
      side always; a larger mover.

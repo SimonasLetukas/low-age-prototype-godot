@@ -188,7 +188,7 @@ public class MovementAndVisionScenarios
         var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
         var tower = Play.EntityOf<Structure>(peerA, A, Tower);
 
-        for (var turn = 0; turn < 3 && fighter.IsOnHighGround is false; turn++)
+        for (var turn = 0; turn < 3 && fighter.IsPointOnHighGround is false; turn++)
         {
             Play.UntilInAction(session, fighter);
             var highGround = peerA.Game.Movement.GetMoveTargets(fighter).Where(point => point.IsHighGround).ToList();
@@ -201,7 +201,7 @@ public class MovementAndVisionScenarios
         }
 
         foreach (var peer in session.Peers)
-            Play.EntityOf<Unit>(peer, A, Fighter).IsOnHighGround.Should().BeTrue("it climbed its tower by the path");
+            Play.EntityOf<Unit>(peer, A, Fighter).IsPointOnHighGround.Should().BeTrue("it climbed its tower by the path");
 
         var peerB = session.Peer(B);
         var enemy = Play.EntityOf<Unit>(peerB, B, Fighter);
@@ -220,7 +220,7 @@ public class MovementAndVisionScenarios
         {
             peer.Game.Entities.GetById(tower.InstanceId).Should().BeNull();
             var fallen = Play.EntityOf<Unit>(peer, A, Fighter);
-            fallen.IsOnHighGround.Should().BeFalse("it fell");
+            fallen.IsPointOnHighGround.Should().BeFalse("it fell");
             fallen.Stats.Health!.CurrentAmount.Should().Be(5, "half its maximum health as pure damage");
             var standOn = peer.Game.Map!.Grid.GetTile(fallen.PrimaryPosition, false)!;
             standOn.GetOccupants().Should().Contain(fallen);
@@ -286,7 +286,7 @@ public class MovementAndVisionScenarios
         {
             var moved = Play.EntityOf<Unit>(peer, A, Scout);
             moved.PrimaryPosition.Should().Be(below.Position);
-            moved.IsOnHighGround.Should().BeFalse();
+            moved.IsPointOnHighGround.Should().BeFalse();
             moved.Movement.CurrentAmount.Should().BeApproximately(moved.Movement.MaxAmount - 2, 0.0001f,
                 "a step down costs its tile's 1 plus 1 for climbing");
         }
@@ -308,7 +308,7 @@ public class MovementAndVisionScenarios
                 .ToList();
             var next = targets.FirstOrDefault(point => point.IsHighGround && point.ConnectedToLowGround is false
                                                        && towerTiles.Contains(point.Position))
-                       ?? targets.FirstOrDefault(point => point.IsHighGround && unit.IsOnHighGround is false)
+                       ?? targets.FirstOrDefault(point => point.IsHighGround && unit.IsPointOnHighGround is false)
                        ?? targets.Where(point => point.IsLowGround)
                            .MinBy(point => Distance(point.Position, tower.PrimaryPosition))!;
             peer.LocalPlayer.RequestMove(unit, next).Message.Should().BeNullOrEmpty();
@@ -420,7 +420,7 @@ public class MovementAndVisionScenarios
         var mound = peer.Game.Entities.All.OfType<Structure>()
             .Single(structure => structure.Blueprint.Id.Equals(Mound) && structure.Player.Equals(unit.Player) is false);
         var moundTiles = mound.OccupyingPositions.ToHashSet();
-        for (var turn = 0; turn < 6 && (unit.IsOnHighGround && moundTiles.Contains(unit.PrimaryPosition)) is false; turn++)
+        for (var turn = 0; turn < 6 && (unit.IsPointOnHighGround && moundTiles.Contains(unit.PrimaryPosition)) is false; turn++)
         {
             Play.UntilInAction(session, unit);
             var targets = peer.Game.Movement.GetMoveTargets(unit).ToList();
@@ -431,7 +431,7 @@ public class MovementAndVisionScenarios
             Play.EndTurnOf(session, unit);
         }
 
-        unit.IsOnHighGround.Should().BeTrue("it climbed the enemy's mound");
+        unit.IsPointOnHighGround.Should().BeTrue("it climbed the enemy's mound");
     }
 
     private static bool IsElevated(Unit unit) => unit.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(Elevated));
@@ -492,7 +492,7 @@ public class MovementAndVisionScenarios
             peer.Game.Entities.All.Should().NotContain(entity => entity.Blueprint.Id.Equals(Mound)
                                                                  && entity.Player.Equals(B), "smitten");
             var seen = Play.EntityOf<Unit>(peer, A, Archer);
-            seen.IsOnHighGround.Should().BeFalse("dropped");
+            seen.IsPointOnHighGround.Should().BeFalse("dropped");
             IsElevated(seen).Should().BeFalse("no high ground under it");
             seen.Stats.RangedAttack!.MaximumDistance.Should().Be(4);
         }
@@ -581,7 +581,7 @@ public class MovementAndVisionScenarios
         IsAt(unit).Should().BeTrue($"it walked to {to}{(highGround ? " on high ground" : "")}");
         return;
 
-        bool IsAt(Unit walker) => walker.PrimaryPosition.Equals(to) && walker.IsOnHighGround == highGround;
+        bool IsAt(Unit walker) => walker.PrimaryPosition.Equals(to) && walker.IsPointOnHighGround == highGround;
     }
 
     private static int CountOf(Unit unit, BehaviourId behaviour)
@@ -761,11 +761,111 @@ public class MovementAndVisionScenarios
         {
             peer.Game.Entities.GetById(under.InstanceId).Should().BeNull("smitten");
             var fallen = Play.EntityOf<Unit>(peer, A, Archer);
-            fallen.IsOnHighGround.Should().BeFalse("it fell");
+            fallen.IsPointOnHighGround.Should().BeFalse("it fell");
             fallen.PrimaryPosition.Should().Be(at);
             fallen.Stats.Health!.CurrentAmount.Should().Be(3, "half its maximum health as pure damage");
             CountOf(fallen, buff).Should().Be(0, "no high ground under it");
             fallen.Stats.RangedAttack!.MaximumDistance.Should().Be(4);
+        }
+    }
+
+    private static ScenarioBuilder TuskerFortScenario() => Scenario([Yard, Tusker, Fighter, Fighter], [Fighter])
+        .WithMap(FortField);
+
+    /// <summary>A's fighters smite these structures of A's in this planning phase, one each.</summary>
+    private static void SmiteOwn(Session session, params Vector2Int[] at)
+    {
+        var peerA = session.Peer(A);
+        var fighters = peerA.Game.Entities.All.OfType<Unit>()
+            .Where(unit => unit.Player.Equals(A) && unit.Blueprint.Id.Equals(Fighter)).ToList();
+        foreach (var (position, fighter) in at.Zip(fighters))
+        {
+            var structure = peerA.Game.Entities.All.OfType<Structure>()
+                .Single(each => each.OccupyingPositions.Contains(position));
+            peerA.LocalPlayer.UseTarget((Target)fighter.GetAbility(Smite)!, null, structure)
+                .Message.Should().BeNullOrEmpty("A smites its own structure");
+        }
+    }
+
+    //   0123456789
+    // 4 ...ssTT...    steps s up to four ramparts in a square, a 2×2 tusker T on them: the two under its point's column
+    // 5 ...ssTT...    smitten, it stays up, unhurt, with its high ground buff; the other two, it falls, hurt once
+    [Fact]
+    public void F36_ALargerUnitOnHighGrounds_ShouldStayUpWhileOneIsLeft_KeepingItsBuff_AndFallOnceWhenTheLastGoes()
+    {
+        var session = TuskerFortScenario().Start();
+        var peerA = session.Peer(A);
+        RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        RaiseSteps(peerA, new Vector2Int(3, 5), new Vector2Int(4, 5));
+        foreach (var rampart in new Vector2Int[] { new(5, 4), new(6, 4), new(5, 5), new(6, 5) })
+            RaiseOn(peerA, Rampart, rampart);
+        Play.EndPlanningPhase(session);
+        var tusker = Play.EntityOf<Unit>(peerA, A, Tusker);
+        var health = tusker.Stats.Health!.CurrentAmount;
+        WalkTo(session, tusker, new Vector2Int(5, 4), highGround: true);
+        CountOf(tusker, BehaviourId.Shared.HighGroundBuff).Should().Be(1);
+
+        Play.PlayActionPhase(session);
+        SmiteOwn(session, new Vector2Int(5, 4), new Vector2Int(5, 5));
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Tusker);
+            seen.IsOnHighGround.Should().BeTrue("two ramparts are still under it");
+            seen.IsPointOnHighGround.Should().BeFalse("its point is on the low ground where its rampart was");
+            seen.PrimaryPosition.Should().Be(new Vector2Int(5, 4));
+            seen.Stats.Health!.CurrentAmount.Should().Be(health, "it didn't fall");
+            CountOf(seen, BehaviourId.Shared.HighGroundBuff).Should().Be(1, "the ramparts left still give it");
+        }
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = TuskerFortScenario().Continuing(save).Start();
+        var continuedTusker = Play.EntityOf<Unit>(continued.Peer(A), A, Tusker);
+        continuedTusker.IsOnHighGround.Should().BeTrue("in a continued game too");
+        continuedTusker.IsPointOnHighGround.Should().BeFalse();
+        CountOf(continuedTusker, BehaviourId.Shared.HighGroundBuff).Should().Be(1);
+
+        Play.PlayActionPhase(continued);
+        SmiteOwn(continued, new Vector2Int(6, 4), new Vector2Int(6, 5));
+        Play.EndPlanningPhase(continued);
+        foreach (var peer in continued.Peers)
+        {
+            var fallen = Play.EntityOf<Unit>(peer, A, Tusker);
+            fallen.IsOnHighGround.Should().BeFalse("its last rampart went");
+            fallen.Stats.Health!.CurrentAmount.Should().Be(health / 2, "half its maximum health, once");
+            CountOf(fallen, BehaviourId.Shared.HighGroundBuff).Should().Be(0);
+        }
+    }
+
+    //   0123456789
+    // 4 ....s.....    a 2×2 tusker T on the low ground, its corner on the lower step of turned steps s: on high
+    // 5 ...Ts.....    ground; the steps smitten, it falls, hurt
+    // 6 ...TT.....
+    [Fact]
+    public void F37_ALargerUnitPartlyOnSteps_ShouldBeOnHighGround_AndFallWhenTheyGo()
+    {
+        var session = TuskerFortScenario().Start();
+        var peerA = session.Peer(A);
+        RaiseSteps(peerA, new Vector2Int(4, 5), new Vector2Int(4, 4));
+        Play.EndPlanningPhase(session);
+        var tusker = Play.EntityOf<Unit>(peerA, A, Tusker);
+        var health = tusker.Stats.Health!.CurrentAmount;
+        WalkTo(session, tusker, new Vector2Int(3, 5), highGround: false);
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Tusker);
+            seen.IsPointOnHighGround.Should().BeFalse();
+            seen.IsOnHighGround.Should().BeTrue("its corner is on the step");
+        }
+
+        Play.PlayActionPhase(session);
+        SmiteOwn(session, new Vector2Int(4, 4));
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+        {
+            var fallen = Play.EntityOf<Unit>(peer, A, Tusker);
+            fallen.IsOnHighGround.Should().BeFalse();
+            fallen.Stats.Health!.CurrentAmount.Should().Be(health / 2, "it fell off the steps");
         }
     }
 
@@ -859,7 +959,7 @@ public class MovementAndVisionScenarios
         var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
         var mound = Play.EntityOf<Structure>(peerA, B, Mound);
         var moundTiles = mound.OccupyingPositions.ToHashSet();
-        for (var turn = 0; turn < 6 && (fighter.IsOnHighGround && moundTiles.Contains(fighter.PrimaryPosition)) is false;
+        for (var turn = 0; turn < 6 && (fighter.IsPointOnHighGround && moundTiles.Contains(fighter.PrimaryPosition)) is false;
              turn++)
         {
             Play.UntilInAction(session, fighter);
@@ -876,7 +976,7 @@ public class MovementAndVisionScenarios
         {
             var grid = peer.Game.Map!.Grid;
             var onMound = Play.EntityOf<Unit>(peer, A, Fighter);
-            onMound.IsOnHighGround.Should().BeTrue("it climbed the enemy's mound");
+            onMound.IsPointOnHighGround.Should().BeTrue("it climbed the enemy's mound");
             var range = (int)onMound.Stats.Vision!.CurrentAmount;
             var structures = peer.Game.Entities.All.OfType<Structure>()
                 .SelectMany(structure => structure.OccupyingPositions).ToHashSet();
@@ -1050,7 +1150,7 @@ public class MovementAndVisionScenarios
         var tower = Play.EntityOf<Structure>(peerA, A, Tower);
         var towerTiles = tower.OccupyingPositions.ToHashSet();
 
-        for (var turn = 0; turn < 6 && CartOf(peerA, A).IsOnHighGround is false; turn++)
+        for (var turn = 0; turn < 6 && CartOf(peerA, A).IsPointOnHighGround is false; turn++)
         {
             Play.UntilInAction(session, hauler);
             var cart = CartOf(peerA, A);
@@ -1066,9 +1166,9 @@ public class MovementAndVisionScenarios
         foreach (var peer in session.Peers)
         {
             var cart = CartOf(peer, A);
-            cart.IsOnHighGround.Should().BeTrue("it followed the hauler up the path");
+            cart.IsPointOnHighGround.Should().BeTrue("it followed the hauler up the path");
             peer.Game.Map!.Grid.GetTile(cart.PrimaryPosition, true)!.GetOccupants().Should().Contain(cart);
-            Play.EntityOf<Unit>(peer, A, Hauler).IsOnHighGround.Should().BeTrue();
+            Play.EntityOf<Unit>(peer, A, Hauler).IsPointOnHighGround.Should().BeTrue();
         }
 
         var peerB = session.Peer(B);
@@ -1082,7 +1182,7 @@ public class MovementAndVisionScenarios
         {
             peer.Game.Entities.GetById(tower.InstanceId).Should().BeNull();
             var cart = CartOf(peer, A);
-            cart.IsOnHighGround.Should().BeFalse("it dropped with the high ground");
+            cart.IsPointOnHighGround.Should().BeFalse("it dropped with the high ground");
             peer.Game.Map!.Grid.GetTile(cart.PrimaryPosition, false)!.GetOccupants().Should().Contain(cart);
             Play.EntityOf<Unit>(peer, A, Hauler).Stats.Health!.CurrentAmount.Should().Be(8 - 4,
                 "half its maximum health for its fall, once: its cart shares damage with it and fell too");
@@ -1453,7 +1553,7 @@ public class MovementAndVisionScenarios
         SeizeBeside(session, leech, prey);
         Play.EndTurnOf(session, leech);
 
-        for (var turn = 0; turn < 4 && leech.IsOnHighGround is false; turn++)
+        for (var turn = 0; turn < 4 && leech.IsPointOnHighGround is false; turn++)
         {
             Play.UntilInAction(session, leech);
             var targets = peerA.Game.Movement.GetMoveTargets(leech)
@@ -1467,8 +1567,8 @@ public class MovementAndVisionScenarios
 
         foreach (var peer in session.Peers)
         {
-            Play.EntityOf<Unit>(peer, A, Leech).IsOnHighGround.Should().BeTrue("the body climbed the slope");
-            Play.EntityOf<Unit>(peer, B, Fighter).IsOnHighGround.Should().BeTrue("with the leech");
+            Play.EntityOf<Unit>(peer, A, Leech).IsPointOnHighGround.Should().BeTrue("the body climbed the slope");
+            Play.EntityOf<Unit>(peer, B, Fighter).IsPointOnHighGround.Should().BeTrue("with the leech");
         }
 
         var healthBefore = (Leech: leech.Stats.Health!.CurrentAmount, Prey: prey.Stats.Health!.CurrentAmount);
@@ -1482,8 +1582,8 @@ public class MovementAndVisionScenarios
             var dropped = Play.EntityOf<Unit>(peer, A, Leech);
             var droppedPrey = Play.EntityOf<Unit>(peer, B, Fighter);
             peer.Game.Entities.GetById(mound.InstanceId).Should().BeNull();
-            dropped.IsOnHighGround.Should().BeFalse();
-            droppedPrey.IsOnHighGround.Should().BeFalse();
+            dropped.IsPointOnHighGround.Should().BeFalse();
+            droppedPrey.IsPointOnHighGround.Should().BeFalse();
             dropped.PrimaryPosition.Should().Be(droppedPrey.PrimaryPosition, "they drop together");
             dropped.Stats.Health!.CurrentAmount.Should().Be(healthBefore.Leech - 3, "half its maximum health for its own fall");
             droppedPrey.Stats.Health!.CurrentAmount.Should().Be(healthBefore.Prey - 5);

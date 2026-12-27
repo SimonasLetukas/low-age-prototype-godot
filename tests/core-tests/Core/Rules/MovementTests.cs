@@ -88,7 +88,7 @@ public class MovementTests : GameTestBed
     }
 
     [Fact]
-    public void ALargerUnit_PartlyOnAnOutpost_ShouldOccupyItsTop_AndStayOnTheLowGround_WhenTheOutpostIsDestroyed()
+    public void ALargerUnit_PartlyOnAnOutpost_ShouldOccupyItsTop_BeOnHighGround_AndFall_WhenTheOutpostIsDestroyed()
     {
         var outpost = Outpost(at: new Vector2Int(1, 0));
         var unit = LargeUnit(at: new Vector2Int(0, 0));
@@ -96,13 +96,15 @@ public class MovementTests : GameTestBed
 
         Sut.Map.Grid.GetOccupiedTiles(unit).Should().Contain(top);
         top.GetOccupants().Should().Contain(unit);
+        unit.IsPointOnHighGround.Should().BeFalse("its point is on the low ground");
+        unit.IsOnHighGround.Should().BeTrue("one of its tiles is high ground");
 
         outpost.Destroy(null);
 
         Sut.Map.Grid.GetTile(outpost.PrimaryPosition, true).Should().BeNull();
         Sut.Map.Grid.GetTile(outpost.PrimaryPosition, false)!.GetOccupants().Should().Equal(unit);
         unit.IsOnHighGround.Should().BeFalse();
-        unit.Stats.Health!.CurrentAmount.Should().Be(10, "it stood on the low ground, it didn't fall");
+        unit.Stats.Health!.CurrentAmount.Should().Be(5, "its last high-ground tile went: it fell");
     }
 
     private MultipurposePathfinding.Point LowGroundPoint(Vector2Int at) => Sut.Map!.Grid.GetTile(at, false)!.Point;

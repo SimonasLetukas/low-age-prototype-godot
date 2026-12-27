@@ -88,7 +88,7 @@ public class CombatTests : GameTestBed
         var unit = LargeUnit(CoreTestData.Uee, at: new Vector2Int(3, 2));
         var enemyOnLowGround = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(5, 2));
 
-        unit.IsOnHighGround.Should().BeFalse();
+        unit.IsPointOnHighGround.Should().BeFalse();
         Sut.Combat.IsInRange(unit, enemyOnLowGround, AttackType.Melee).Should().BeTrue("it stands on the low ground");
         Sut.Combat.IsInRange(unit, enemyOnHighGround, AttackType.Melee).Should()
             .BeTrue("its tile on the step is connected to the rampart's high ground next to it");
@@ -101,7 +101,7 @@ public class CombatTests : GameTestBed
         var unit = LargeUnit(CoreTestData.Uee, at: step.PrimaryPosition, onHighGround: true);
         var enemyOnLowGround = PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(5, 4));
 
-        unit.IsOnHighGround.Should().BeTrue();
+        unit.IsPointOnHighGround.Should().BeTrue();
         Sut.Combat.IsInRange(unit, enemyOnHighGround, AttackType.Melee).Should().BeTrue("it stands on the high ground");
         Sut.Combat.IsInRange(unit, enemyOnLowGround, AttackType.Melee).Should()
             .BeTrue("its tiles on the low ground are next to it, and the step is connected to the low ground");

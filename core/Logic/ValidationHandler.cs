@@ -429,15 +429,14 @@ public class ValidationHandler
     private static bool TargetIsLowGround(ITarget target) => target switch
     {
         Tile tile => tile.Point.IsHighGround is false,
-        Unit unit => unit.IsOnHighGround is false,
-        Entity => true,
+        Entity entity => entity.IsOnHighGround is false,
         _ => false
     };
 
     private static bool TargetIsHighGround(ITarget target) => target switch
     {
         Tile tile => tile.Point.IsHighGround,
-        Unit unit => unit.IsOnHighGround,
+        Entity entity => entity.IsOnHighGround,
         _ => false
     };
 

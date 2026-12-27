@@ -82,10 +82,10 @@ public class MovementTests
         sut.RestoreMovement();
 
         sut.Move([At(0, 0), At(1, 1, highGround: true)]);
-        sut.IsOnHighGround.Should().BeTrue();
+        sut.IsPointOnHighGround.Should().BeTrue();
 
         sut.Move([At(1, 1, highGround: true), At(2, 2)]);
-        sut.IsOnHighGround.Should().BeFalse();
+        sut.IsPointOnHighGround.Should().BeFalse();
     }
 
     [Fact]
