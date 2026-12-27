@@ -219,7 +219,9 @@ public class TileGrid
     /// <summary>
     /// Reveals the ground tiles within the vision range of the sources to the player: a circle, or with line of
     /// sight, shadow casting where mountains, missing tiles and high ground block the view (high ground only for a
-    /// source on the ground: from high ground, the view goes over it).
+    /// source on the ground: from high ground, the view goes over it, any unit's there, an enemy's too). A high-ground
+    /// tile is seen with the ground below it, so who stands on a remembered structure is seen only while its ground is
+    /// (decided).
     /// </summary>
     /// <param name="onRevealed">Called right after each tile was revealed to the player, before the next one (e.g.
     /// to reveal the tile's occupants in a view), and for the high-ground tile above it, seen with it.</param>

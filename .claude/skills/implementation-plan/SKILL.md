@@ -50,7 +50,8 @@ When every step is done, the final PR deletes the plan and leaves the context fi
    summaries, scripts, project files, skills, CLAUDE.md, test reference strings such as `KnownIssue` references).
    Code comments never point to plans (CLAUDE.md, comments).
 3. **Trim the context files** (CLAUDE.md, `docs/claude/*.md`, `.claude/skills/*/SKILL.md`), measuring before and after
-   (`wc -c`):
+   (`wc -c`) without the plan: the plan is never counted, neither before (it is deleted anyway) nor after, so the
+   comparison shows what the clean-up added to or trimmed from the files that stay:
    - drop history: completed-step lists, "formerly/was/until/now" asides, dated notes that no longer guide anything;
    - drop duplication: CLAUDE.md states rules and commands briefly and points to the doc that has the details; a doc
      doesn't repeat another (link instead), nor a class summary (a type's own rules live there: say where);
@@ -60,4 +61,4 @@ When every step is done, the final PR deletes the plan and leaves the context fi
    - fix stale statements (check them against the code: "not implemented yet", "still in nodes", old names);
    - keep: rules, how-tos, commands, decisions with their reason, open questions, gotchas.
 4. **Verify**: builds and the fast tests pass (code summaries changed), no dangling links to deleted docs, then the
-   PR: what was moved where, what was deleted, the size before and after.
+   PR: what was moved where, what was deleted, the context files' size before and after (the plan left out).

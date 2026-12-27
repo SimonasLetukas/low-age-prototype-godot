@@ -5,7 +5,8 @@ namespace LowAgeCore;
 /// the entity is first (an entity that isn't one is hurt only through its tethers, e.g. a doodad standing for an actor),
 /// then the actors the tethers reach from it, both ways and on along a chain (from a tether's owner to its source, then
 /// from a source to the owners of its tethers by instance id), each once: nothing comes back. Each takes the hit as if
-/// hit itself, in that order, all decided before the first is hurt.
+/// hit itself (its armour, attributes, interceptions, shields), in that order, all decided before the first is hurt,
+/// so the first one's death doesn't spare the next (decided); other on-hit effects stay on the one hit.
 /// </summary>
 /// <remarks>
 /// A hit of an area (<see cref="Data.Damage.AreaOfEffect"/>, an area's lingering effect, a fall) passes a tether as the

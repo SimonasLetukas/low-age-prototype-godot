@@ -261,6 +261,8 @@ namespace LowAgeData.Collections
                     },
                     size: new Vector2Int(x: 1, y: 1)),
                 
+                // Decided: its sides are the user's drawing (its two custom areas: each end's column and the one beyond it, three
+                // rows, none in both), turning with it.
                 new Structure(
                     id: StructureId.Barricade,
                     displayName: nameof(StructureId.Barricade).CamelCaseToWords(),

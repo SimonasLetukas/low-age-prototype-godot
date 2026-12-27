@@ -1,8 +1,14 @@
 namespace LowAgeCore;
 
 /// <summary>
-/// Losing: this peer's player loses when an effect makes them lose or when none of their entities is left on the map
-/// (they tell everyone), and a confirmed loss defeats the player and destroys their entities.
+/// Losing (decided, for every faction): this peer's player loses when an effect makes them lose (their lose condition,
+/// e.g. the Leader's All For One) or when none of their entities is left on the map (units, structures and doodads
+/// alike; candidates aren't on the map), once they have had one. Their own peer asks once (one
+/// <see cref="GameLostEvent"/>, also when both happen together), checked after each event it applied, so an entity
+/// replaced within one event doesn't count as none left. A confirmed loss defeats the player and destroys all their
+/// entities in the same order on every peer (by instance id), without their on-death behaviours (a defeat sets nothing
+/// off). Once the game is over, no action or phase starts after it (<see cref="IsGameOver"/>: the peers ignore the
+/// server's turn events).
 /// </summary>
 public sealed class Defeat
 {

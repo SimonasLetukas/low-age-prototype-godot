@@ -319,6 +319,8 @@ namespace LowAgeData.Collections
                     casterConsumesAction: false,
                     canHelp: false),
 
+                // Decided: its heals are Heal effects, so a unit that can't be healed (crippled) isn't; every unit around is healed,
+                // of any player ("all nearby units"), the adjacent ones more and weakened.
                 new Instant(
                     id: AbilityId.Obelisk.CelestiumDischarge,
                     turnPhase: TurnPhase.Planning,
@@ -343,6 +345,10 @@ namespace LowAgeData.Collections
                         EffectId.Shack.AccommodationApplyBehaviour
                     }),
 
+                // Decided (every exchange): the input is taken when it is queued and refunded only if cancelled in that planning
+                // phase; the output comes at the next planning phase's start with the incomes, or waits for storage by the producers'
+                // rule (the most valuable kind first, then the smallest provider); the Shack destroyed while it waits, nothing
+                // arrives; silenced, it still arrives (silencing stops abilities, not what they started).
                 new Instant(
                     id: AbilityId.Shack.ExchangeForRangedWeapon,
                     turnPhase: TurnPhase.Planning,
@@ -1272,6 +1278,10 @@ namespace LowAgeData.Collections
                         EffectId.Camou.InfiltrationApplyBehaviour
                     }),
 
+                // Decided: a unit is contaminated while in the goo (it lands or grows on it, it enters or passes over it, or it
+                // stands in it when an action ends), every unit, own and allied too; walking out mid-action doesn't help that action.
+                // Low ground only: a throw at high ground is refused, units on high ground are never contaminated. No throw onto a
+                // doodad, but growth may overlap; a unit in two goos is contaminated once (the debuff doesn't stack).
                 new Target(
                     id: AbilityId.Shaman.WondrousGoo,
                     turnPhase: TurnPhase.Action,
@@ -1288,6 +1298,9 @@ namespace LowAgeData.Collections
                     },
                     cooldown: EndsAt.EndOf.Second.ActionPhase),
 
+                // Decided: the cargo, on a leash of 1, stands for Pyre for all purposes and goes with it; Pyre may circle it and pass
+                // it but never stops on it. A flame hurts Pyre too (once per flame, also through its cargo), never as it appears. The
+                // tether is drawn as a line between them (the cargo's hook to Pyre's hand).
                 new Passive(
                     id: AbilityId.Pyre.WallOfFlames,
                     displayName: nameof(AbilityId.Pyre.WallOfFlames).CamelCaseToWords(),
@@ -1315,6 +1328,9 @@ namespace LowAgeData.Collections
                         EffectId.Pyre.PhantomMenaceApplyBehaviour
                     }),
 
+                // Decided: hits every unit next to the aimed side of the Bull, of any player, on low ground; what stands for a unit
+                // (Pyre's cargo) is pushed like one; each damage effect hurts each actor once within one search, collision damage
+                // included (the push itself: core Force).
                 new Target(
                     id: AbilityId.BigBadBull.UnleashTheRage,
                     turnPhase: TurnPhase.Action,
@@ -1329,6 +1345,9 @@ namespace LowAgeData.Collections
                     },
                     cooldown: EndsAt.EndOf.Next.ActionPhase),
 
+                // Decided: a planned action, so the Mummy sits out the action phase it spawns in and the Roach acts in it by its
+                // initiative. A spawn planned in the planning phase Humanflesh Rations completes in still happens as the plain one;
+                // the farther spawn (Leap of Hunger) takes its place when that action phase ends.
                 new Target(
                     id: AbilityId.Mummy.SpawnRoach,
                     turnPhase: TurnPhase.Planning,
@@ -1369,6 +1388,9 @@ namespace LowAgeData.Collections
                     researchNeeded: null,
                     cooldown: EndsAt.EndOf.Next.ActionPhase),
 
+                // Decided: at the end of each of its own actions it loses 1 health more than at the previous one (1, 2, 3...), pure
+                // damage, so armour doesn't reduce it and an interception does (a population deficit doubles it): a Roach of 5 health
+                // dies at the end of its third action.
                 new Passive(
                     id: AbilityId.Roach.DegradingCarapace,
                     displayName: nameof(AbilityId.Roach.DegradingCarapace).CamelCaseToWords(),
@@ -1395,6 +1417,15 @@ namespace LowAgeData.Collections
                     },
                     cooldown: EndsAt.EndOf.Second.ActionPhase),
 
+                // Decided: its melee touch (1 damage: an attack never deals less than 1 after armour) seizes the enemy unit it is
+                // aimed at, Pyre through its cargo too. The Parasite comes onto the seized unit's tile closest to where it stood,
+                // spending nothing; the two are then one body no unit passes or stops on (BlocksEveryone on both buffs), and what the
+                // host drags follows the pair. Never three on one tile: it refuses a target possessed or possessing, and a possessed
+                // Parasite's touch. On its turn the Parasite only moves the pair, with the host's maximum movement as copied when the
+                // grasp took hold. The host keeps its passives, uses no planning-phase ability, and in its action must attack a unit
+                // of any team in its reach (never the Parasite on it), its action skipped when it has none. "Enemy to all players"
+                // means only these rules: otherwise each stays its own player's. Neither lets go until the other dies; the survivor is
+                // then free where it stands, its own look back. Shared damage: core DamageSharing.
                 new Passive(
                     id: AbilityId.Parasite.ParalysingGrasp,
                     displayName: nameof(AbilityId.Parasite.ParalysingGrasp).CamelCaseToWords(),
@@ -1524,6 +1555,9 @@ namespace LowAgeData.Collections
                         EffectId.Hawk.LeadershipApplyBehaviour
                     }),
 
+                // Decided: its periodic search heals (a Heal) the own and allied units next to the Hawk on both levels, not the
+                // Hawk itself: a unit that can't be healed isn't, each heal is in the event log, a silenced Hawk heals nobody and
+                // its death heals nobody.
                 new Passive(
                     id: AbilityId.Hawk.HealthKit,
                     displayName: nameof(AbilityId.Hawk.HealthKit).CamelCaseToWords(),

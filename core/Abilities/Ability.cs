@@ -25,7 +25,12 @@ public class Ability : IClassFromBlueprint<Data.Ability>
 
     /// <summary>
     /// Whether executing it is its owner's action of the turn: a planning-phase ability that takes the owner's action,
-    /// executed between the planning and the action phase (decided alike on every peer, from its blueprint).
+    /// executed between the planning and the action phase (decided alike on every peer, from its blueprint). Decided:
+    /// its owner sits out that turn's action phase; the action starts right before its first such execution of the turn
+    /// (in the order the server relays them), so "at the start of its action" effects happen then and an owner dying of
+    /// them doesn't execute it; all planned actions end together before the action phase starts, as any action ends
+    /// (durations counted in actions, passives, doodads), so a debuff counted in actions doesn't stick to an actor that
+    /// plans every turn.
     /// </summary>
     public bool IsPlannedAction => CasterConsumesAction && Blueprint.TurnPhase.Equals(TurnPhase.Planning);
 

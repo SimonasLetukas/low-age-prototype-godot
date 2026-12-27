@@ -8,8 +8,8 @@ namespace LowAgeCore;
 /// </para>
 /// <list type="bullet">
 /// <item>Once every player requested the end of the planning phase, it confirms the planned entity placements
-/// (except candidates whose positions overlap another player's candidate, those are cancelled) and ends the
-/// planning phase.</item>
+/// (except candidates whose positions overlap another player's candidate, those are cancelled, starting entities
+/// alike: decided, real maps keep start areas apart) and ends the planning phase.</item>
 /// <item>Once every player resolved the end of the planning phase, it ends the planned actions (every planned
 /// ability was executed by then); once every player resolved that, it starts the action phase.</item>
 /// <item>Once every player resolved the end of an action, it starts the next one.</item>

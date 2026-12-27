@@ -53,6 +53,9 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     /// What the unit passes beyond what lets its team through: units (whatever their team, see
     /// <see cref="Entity.CanBeMovedThroughAt(Point, Team, Passage)"/>) while it has
     /// <see cref="EntityModificationFlag.MovesThroughEnemyUnits"/>. It moves, reaches and attacks in melee with it.
+    /// Decided: it passes every unit of every team, occupying doodads unless they stand for a structure and reservations
+    /// held for a unit, never stopping on any of them; structures and closing gates judge it by its team; passing costs
+    /// only the terrain's movement, and what it drags lands only where it can stand.
     /// </summary>
     public Passage Passage => HasModificationFlag(EntityModificationFlag.MovesThroughEnemyUnits)
         ? Passage.Units

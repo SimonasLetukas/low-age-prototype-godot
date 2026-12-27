@@ -17,8 +17,9 @@ images. Nothing of it is committed.
    Blueprint.ComputeHash(RealContent.Json), DateTimeOffset.UtcNow).ToJson()` to a scratch file; delete the test after.
 2. **The worktree** (from your checkout, with the change uncommitted or not): `git add -A`, `sha=$(git stash create)`,
    `git reset`, then `git worktree add --detach <main checkout>/.claude/worktrees/look <sha>` (an absolute path under
-   the main checkout's `.claude/worktrees/`), copy `.godot/` into it (imports), copy the probe into its
-   `tools/save-replay/`, set its `ShotDirectory` and write `Probe`, then `dotnet build LowAge.csproj` there.
+   the main checkout's `.claude/worktrees/`), copy `.godot/` into it (imports; run the import there too when the change
+   adds images), copy the probe into its `tools/save-replay/`, set its `ShotDirectory` and write `Probe`, then
+   `dotnet build LowAge.csproj` there.
 3. **Run it** (PowerShell), the output to a file (cutting the output short, e.g. with `Select-Object -First`, stops
    the game):
    ```powershell

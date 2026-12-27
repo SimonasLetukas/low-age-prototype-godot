@@ -146,6 +146,10 @@ namespace LowAgeData.Collections
                     instantUpdate: true,
                     alignment: Alignment.Neutral),
 
+                // Decided: population is a balance, not a stock (the sum of its incomes every turn: shacks and the Citadel give, every
+                // Revelators unit takes 1). A deficit makes the units take double damage from the next action phase's start for as
+                // long as it lasts (this goes once the stockpile is updated with enough population, e.g. at a planning phase's
+                // start), so also during planned actions.
                 new InterceptDamage(
                     id: BehaviourId.Shared.Revelators.NoPopulationSpaceInterceptDamage,
                     displayName: nameof(BehaviourId.Shared.Revelators.NoPopulationSpaceInterceptDamage).CamelCaseToWords(),

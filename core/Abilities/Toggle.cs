@@ -5,7 +5,9 @@ namespace LowAgeCore;
 /// paid like an instant: the cost and the cooldown for switching on only). When its focus executes, it runs the
 /// effects of that switch on its owner (<see cref="Data.Toggle.OnActivatedEffects"/> or
 /// <see cref="Data.Toggle.OnDeactivatedEffects"/>), takes the mode and, switched on, starts its cooldown. A pending
-/// switch can be cancelled (refunded); silenced, a switched-on toggle stays on, its pending switch cancelled.
+/// switch can be cancelled (refunded); silenced, a switched-on toggle stays on (what it applied stays), its pending
+/// switch cancelled and refunded (decided). A planning-phase switch executes when the planning phase ends, as every
+/// planning ability does (so the opponent learns of it then), as its owner's planned action (decided).
 /// </summary>
 public class Toggle : ActiveAbility<ToggleRequest, ToggleFocus>, IClassFromBlueprint<Data.Toggle>
 {

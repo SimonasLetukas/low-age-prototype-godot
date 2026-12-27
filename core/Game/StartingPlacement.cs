@@ -5,7 +5,8 @@ namespace LowAgeCore;
 /// <summary>
 /// Where a player's starting entities go: as close to their starting area's edge away from the map's centre as
 /// possible (farthest from the map centre first, then closest to the area's centre), facing the map's centre; an
-/// entity that does not fit is tried on growing rings around its seed position.
+/// entity that does not fit is tried on growing rings around its seed position, so it may reach past the area
+/// (decided).
 /// </summary>
 public static class StartingPlacement
 {
