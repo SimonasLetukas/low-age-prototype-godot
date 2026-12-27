@@ -290,7 +290,8 @@ efficiencies, progress steps).
   `GameEventApplied` (once every applied event is over, as the high ground is looked at, by `GameEventTriggers`: fires
   when its validators pass, once each time they come to pass; e.g. Leadership's buff, lost when its result validator's
   search, a circle of radius 1 around the led unit on both levels filtered to its `Source`, no longer finds an actor,
-  however they came apart), `EntityStartedAction`, `EntityStartedActionPhase`,
+  however they came apart, the Hawk's death included; adjacent is corners included, on both levels, decided),
+  `EntityStartedAction`, `EntityStartedActionPhase`,
   `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
   or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
   tile, so a `Point` effect lands there), `EntityBehaviourEnded` (any behaviour of the entity ended or was taken off,
@@ -369,6 +370,9 @@ Not implemented yet (content or rules to add when needed):
 - **"Already working on this"** can't show for builders whose build takes their action: the action check runs first
   ("Ability action is not available.").
 - **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
+- **A search located at a point** looks around the first of the tiles it is given only, a 1×1 assumption when a
+  trigger's search is centred on its owner's tiles; such searches are centred on `Self` (the owner's whole footprint),
+  as Leadership's is.
 - **Creating beyond the Mummy's needs**: structures (also a structure replacing another, the UEE's core upgrades,
   which could then replace as units do), `CreateEntity.BehaviourOwner`;
   while aiming a creating ability, showing only the tiles the unit could appear on; holding a waiting creation's tile
