@@ -193,6 +193,19 @@ public sealed class TriggerHandler
         Triggered(null);
     }
 
+    /// <summary>
+    /// Its behaviour started: a destruction it listens for that happened before (the chain's origin or source destroyed
+    /// on the way, e.g. by the chain itself) fires it now, when valid, as if it had heard it.
+    /// </summary>
+    public void OnStarted()
+    {
+        var listenedTo = _event.Equals(Event.OriginIsDestroyed) ? _effectHistoryListener?.OriginEntityOrNull
+            : _event.Equals(Event.SourceIsDestroyed) ? _effectHistoryListener?.SourceEntityOrNull
+            : null;
+        if (listenedTo is { Lifecycle.IsBeingDestroyed: true })
+            OnEntityDestroyed(listenedTo);
+    }
+
     /// <summary>Whether it fired since its validators last failed (on a game event being over).</summary>
     private bool _firedWhileValid;
 

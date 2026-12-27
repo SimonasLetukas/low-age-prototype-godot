@@ -379,8 +379,8 @@ public class CommandContractsTests
         var enemy = Play.EntityOf<Actor>(peer, B, Leader);
         Play.UntilInAction(session, fighter);
 
-        // The attack is relayed, but on B's game the attacker is gone (so it does nothing there)
-        session.Peer(B).Game.Entities.Remove(Play.EntityOf<Actor>(session.Peer(B), A, Fighter));
+        // The attack is relayed, but on B's game its target is gone (so it lands on nothing there)
+        session.Peer(B).Game.Entities.Remove(Play.EntityOf<Actor>(session.Peer(B), B, Leader));
         Give(contracts, peer,
             new AiCommand("attack") { Actor = fighter, Target = enemy, AttackType = AttackType.Melee },
             () =>
@@ -395,6 +395,23 @@ public class CommandContractsTests
 
         _found.Should().Contain(["Command: an attack didn't land",
             "Command: an attack didn't use the attacker's action"]);
+    }
+
+    [Fact]
+    public void AnAttackWhoseAttackerDiesOfItsOwnOnHitEffects_ShouldDoNothing_WithoutAFinding()
+    {
+        var (session, leech, tusker) = CombatScenarios.LeechBesideATuskerOnEmbers();
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var peer = session.Peer(A);
+
+        Give(contracts, peer, new AiCommand("attack") { Actor = leech, Target = tusker, AttackType = AttackType.Melee },
+            () => peer.LocalPlayer.RequestAttack(leech, tusker, AttackType.Melee)).IsValid.Should().BeTrue();
+        session.Run();
+        contracts.Verify();
+
+        _found.Should().BeEmpty("its grasp brought it onto an ember that killed it before its attack applied");
+        contracts.Checked.Should().ContainKey(CommandContracts.AttackerGoneFirst);
     }
 
     [Fact]

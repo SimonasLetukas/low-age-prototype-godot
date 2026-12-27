@@ -132,6 +132,22 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     public virtual void StartInGame(GameNotifications notifications) { }
 
     /// <summary>
+    /// Once started in the game, it catches up on what ends it that happened before it started: a trigger listening for
+    /// the destruction of an entity already destroyed fires (e.g. a behaviour applied by a chain whose origin died on the
+    /// way). Types ending with something else say so.
+    /// </summary>
+    public virtual void CatchUp()
+    {
+        foreach (var triggerHandler in _triggerHandlers.ToList())
+        {
+            if (IsBeingDestroyed)
+                return;
+
+            triggerHandler.OnStarted();
+        }
+    }
+
+    /// <summary>
     /// The behaviour ended or was taken off: it stops listening to the game and undoes its game-side work.
     /// </summary>
     public void LeaveGame()
