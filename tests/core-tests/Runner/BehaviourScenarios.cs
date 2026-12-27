@@ -2041,6 +2041,28 @@ public class BehaviourScenarios
                 .Applied!.SourceEntityOrNull!.InstanceId.Should().Be(first.InstanceId, "the first lead stays");
     }
 
+    [Fact]
+    public void I25_ALeadAimedAtATile_ShouldBeRefused_ThenTheAdjacentUnitLed()
+    {
+        var session = LeadScenario([Captain, Archer], [Fighter], LeadRow).Start();
+        var peerA = session.Peer(A);
+        var captain = Play.Own(peerA, Captain);
+        var archer = Play.Own(peerA, Archer);
+        var inspire = (Target)captain.GetAbility(Inspire)!;
+        Play.UntilInAction(session, captain);
+
+        peerA.LocalPlayer.UseTarget(inspire, peerA.Game.Map!.Grid.GetTile(new Vector2Int(2, 0), false), null)
+            .Should().Be(AbilityValidator.EffectsFindTargets.NothingToActOn, "an empty tile is no unit to lead");
+        peerA.LocalPlayer.UseTarget(inspire, peerA.Game.Map!.Grid.GetTileOf(archer), null).IsValid
+            .Should().BeFalse("the tile alone, not the unit on it, is aimed at");
+        captain.ActionEconomy.CanUseAbilityAction.Should().BeTrue("a refused lead takes nothing");
+
+        peerA.LocalPlayer.UseTarget(inspire, null, archer).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, captain);
+        ShouldBeLed(session, archer, true, "led by the captain next to it");
+    }
+
     /// <summary>
     /// A lead whose source is the hauler stays while only the hauler's cart is next to the led unit: the cart counts as
     /// the hauler, for the source search's filter and for "no actor found" alike. Applied and looked at on one peer's

@@ -57,9 +57,9 @@ public sealed class AbilityValidator
     }
 
     /// <summary>
-    /// An ability aimed at an entity does something there: one of its effects at least finds a target (the entity, when
-    /// its filters accept it, or any other target it acts on); otherwise it would do nothing. Nothing is checked for an
-    /// ability aimed at a tile.
+    /// An ability aimed at an entity is aimed at one (not at a bare tile) and does something there: one of its effects at
+    /// least finds a target (the entity, when its filters accept it, or any other target it acts on); otherwise it would
+    /// do nothing. Nothing is checked for an ability aimed at a tile with no entity aimed at.
     /// </summary>
     public sealed class EffectsFindTargets : IAbilityValidatorItem
     {
@@ -69,9 +69,14 @@ public sealed class AbilityValidator
         public required Entity? AimedAt { get; init; }
         public required IEnumerable<EffectChain> Effects { get; init; }
 
-        public ValidationResult Validate() => AimedAt is null || Effects.Any(chain => chain.Last.FoundTargets.Count > 0)
-            ? ValidationResult.Valid
-            : NothingToActOn;
+        /// <summary>The ability is aimed at an entity (not a tile): with no entity aimed at, it has nothing to act on.</summary>
+        public bool NeedsEntity { get; init; }
+
+        public ValidationResult Validate() => AimedAt is null
+            ? NeedsEntity ? NothingToActOn : ValidationResult.Valid
+            : Effects.Any(chain => chain.Last.FoundTargets.Count > 0)
+                ? ValidationResult.Valid
+                : NothingToActOn;
     }
 
     /// <summary>The entity aimed at, if any, is no doodad, or one that stands for an actor (see

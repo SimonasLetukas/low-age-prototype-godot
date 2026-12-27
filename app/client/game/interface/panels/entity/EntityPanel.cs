@@ -366,7 +366,9 @@ public partial class EntityPanel : Control
         if (_selectedAbility is not IActiveAbilityNode activeAbility)
             return;
 
-        activeAbility.OwnerActor.Context.Game.LocalPlayer!.CancelActivations(activeAbility.Ability);
+        var result = activeAbility.OwnerActor.Context.Game.LocalPlayer!.CancelActivations(activeAbility.Ability);
+        if (result.IsValid is false)
+            ClientState.Instance.RaiseValidationError(result.Message);
     }
     
     private void OnInfoDisplayAbilityActivated()
@@ -379,9 +381,15 @@ public partial class EntityPanel : Control
                 (LowAgeCore.Toggle)toggle.Ability),
             _ => null
         };
-        if (result is not { IsValid: true })
+        if (result is not { } validation)
             return;
-        
+
+        if (validation.IsValid is false)
+        {
+            ClientState.Instance.RaiseValidationError(validation.Message);
+            return;
+        }
+
         ChangeDisplay();
     }
 }
