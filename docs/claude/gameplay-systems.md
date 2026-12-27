@@ -182,7 +182,8 @@ check it against every executed target ability during which nothing dies (`Comma
 so an actor the preview says nothing about may gain). Known limitation
 (decided, accepted for the prototype): the preview may be wrong where something it doesn't simulate changes the
 outcome (a buff applied before a hit; what a death during it sets off: an explosion, a population deficit ending, an
-aura leaving). Players are told previews may be off; don't chase it.
+aura leaving). Players are told previews may be off; don't chase it: making the previews more accurate is out of
+scope (the user, 2026-12-27), and a bot finding of a preview off is registered as a known issue, not fixed.
 
 **An attack's preview** (`Actor.PreviewAttack`): each actor it would hurt, with the attack's damage, the attacker's
 on-hit damage and what the target's reactions to the attack would deal (its being-attacked triggers that would fire for
@@ -398,11 +399,11 @@ Not implemented yet (content or rules to add when needed):
 - **A skip for every actor with nothing to do**: decided as `MustExecuteAttack`'s alone (its decision area is small);
   for any unit it needs a check intelligent enough to judge whether a move or an ability is worth something to its
   player.
-- **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit, a preview of
-  where pushed units go, previewing more than damage (heals, buffs).
+- **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit. Out of scope
+  (preview accuracy, the user): a preview of where pushed units go, previewing more than damage (heals, buffs).
 - **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
-  `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): not looked
-  into yet.
+  `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): out of scope
+  (preview accuracy, the user, 2026-12-27), kept registered so the bots don't count it as new.
 - **A Parasite's melee attack on the unit it seized can do no damage** (a bot game, a known issue in
   `BotGames.KnownIssues`: `$env:LOWAGE_BOT_SEEDS="785065708:1252044832"` replays it, the attack right after Paralysing
   Grasp, on the seized Horrior sharing its tile): not looked into yet.
