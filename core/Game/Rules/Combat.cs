@@ -74,6 +74,11 @@ public sealed class Combat(GameWorld world)
     /// used, and its on-hit effects run on the target, one area hit with the attack's own (<see cref="Ammunition"/>).
     /// Then the target, unless destroyed by then, reacts to being attacked (<see cref="Entity.Attacked"/>).
     /// </summary>
+    /// <remarks>
+    /// Decided: an attacker first has to arrive where its attack takes it to deal damage to its target, so one destroyed
+    /// before its attack applies (e.g. killed on its way by its own on-hit effects, as a grasping Parasite leaping onto
+    /// flames under its prey) deals nothing.
+    /// </remarks>
     public void Apply(EntityAttackedEvent @event)
     {
         if (world.Entities.GetById(@event.SourceId) is not Actor source || source.Lifecycle.IsBeingDestroyed)

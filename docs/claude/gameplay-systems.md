@@ -412,7 +412,8 @@ lists them all):
   `Unit.Passage`. Melee needing a path: architecture.md, "Movement and occupation". Line of sight:
   `TileGrid.AddVision`, `Movement.GetReach`. Losing and the game's end: `Defeat`. Flags only on buffs: `Data.Buff`.
   The high ground's bonus: `HighGround`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
-  `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`.
+  `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`. An attacker destroyed before its
+  attack applies (it first has to arrive to deal damage): `Combat.Apply`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
   behaviour).
