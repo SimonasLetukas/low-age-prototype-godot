@@ -56,6 +56,7 @@ namespace LowAgeData.Collections
                     startingEntities: new List<EntityId>
                     {
                         StructureId.BatteryCore,
+                        StructureId.Gate,
                         UnitId.Marksman,
                         UnitId.Horrior,
                         UnitId.Horrior,

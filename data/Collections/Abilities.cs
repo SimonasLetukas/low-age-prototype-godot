@@ -974,7 +974,8 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Gate.Ascendable,
                     displayName: nameof(AbilityId.Gate.Ascendable).CamelCaseToWords(),
-                    description: "Can be navigated through to go up to high ground.",
+                    description: "Its middle is a path through and up onto the Gate, locked at first: own and allied " +
+                                 "units come onto it from the low ground, enemies only while it is open.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
@@ -984,12 +985,9 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Gate.Entrance,
                     displayName: nameof(AbilityId.Gate.Entrance).CamelCaseToWords(),
-                    description: "Allows movement through for friendly units and blocks it for enemy units.",
-                    hasButton: true,
-                    onBirthEffects: new List<EffectId>
-                    {
-                        EffectId.Gate.EntranceApplyBehaviour
-                    }),
+                    description: "Opens for everyone when only enemy units stand on the Gate, and stays open until " +
+                                 "only own or allied units stand on it.",
+                    hasButton: true),
                 
                 new Passive(
                     id: AbilityId.Watchtower.VantagePoint,

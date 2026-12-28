@@ -194,7 +194,6 @@ namespace LowAgeData
         {
             public static EffectId HighGroundApplyBehaviour => new EffectId($"{nameof(Gate)}{nameof(HighGroundApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId AscendableApplyBehaviour => new EffectId($"{nameof(Gate)}{nameof(AscendableApplyBehaviour)}".ToKebabCase(), true);
-            public static EffectId EntranceApplyBehaviour => new EffectId($"{nameof(Gate)}{nameof(EntranceApplyBehaviour)}".ToKebabCase(), true);
         }
         
         public static class Watchtower

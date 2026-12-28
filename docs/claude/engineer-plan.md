@@ -1,6 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 and 2 done.** Builds on the clean-ups of the
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 3 done.** Builds on the clean-ups of the
 Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
@@ -536,6 +536,18 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Docs: the `ClosingEnabled` and `Ascendable` summaries, architecture.md's "Movement and occupation" (the lock).
    - The Gate's look by its lock; a Gate among the UEE's starting entities; smoke save `gate.save`; looked at
      in the game.
+   - **Done** (2026-12-27): the lock is `Ascendable.Opened`, set by the core rule `Locks` after every applied event
+     (by who stands on the owner's tiles at the high level; an occupying doodad counts as the unit it stands for); a
+     change raises the owner's `PassRuleChanged`, so the map builds its connections again (the pathfinding needed no
+     change: `GateTests`); the snapshot holds it. `Data.Ascendable.ClosingEnabled`'s summary says the rule; the
+     Gate's Ascendable and Entrance descriptions say it to players (proposed); the Entrance's movement block left the
+     data, and a content check refuses a behaviour of a type that isn't implemented (power's `MaskProvider` and
+     `Counter` named as used ahead of their implementation). Visual data: `BehaviourVisual.EntityLookWhileOpen`; the
+     Gate is drawn locked (frame 8) or open (frame 0), the frames between not played (a sprite's frames loop). The
+     blueprint's gatehouse (1×3, a locked path in the middle) for scenario F39; the Tower stands for the Outpost (core
+     `LockTests` on an outpost-like structure). A Gate among the UEE's starting entities (it starts on its start area's
+     map edge, so its path faces the edge on one side). Found and fixed: a passive executing an effect the content no
+     longer has (an older save's Entrance) crashed the replay; it is skipped, as an unknown ability is.
 4. **The Engineer; Assemble Machine** (core, client, data, visual data, smoke save). Design 4; decisions 12, 13.
    - Core tests: `EntityCondition` (a tile's occupants, a high ground's provider, amounts, `DoesNotExist`, entities);
      the attack reach area (melee by level and path, ranged by distance, modifications) as a build's placement area and

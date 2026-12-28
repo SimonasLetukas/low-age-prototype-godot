@@ -73,6 +73,8 @@ public partial class Behaviours : Node2D
         _nodes[behaviour] = node;
         behaviour.Ended += OnBehaviourEnded;
         behaviour.CountChanged += OnBehaviourCountChanged;
+        if (behaviour is Core.Ascendable ascendable)
+            ascendable.LockChanged += OnLockChanged;
         ShowLatest();
     }
 
@@ -88,19 +90,27 @@ public partial class Behaviours : Node2D
 
     private void OnBehaviourEnded(Core.Behaviour behaviour)
     {
-        behaviour.Ended -= OnBehaviourEnded;
-        behaviour.CountChanged -= OnBehaviourCountChanged;
+        Unsubscribe(behaviour);
         _nodes.Remove(behaviour);
         ShowLatest();
     }
 
     private void OnBehaviourCountChanged(Core.Behaviour behaviour) => ShowLatest();
 
-    /// <summary>The behaviour was taken off without ending: its view goes.</summary>
-    private void OnBehaviourDetached(Core.Behaviour behaviour)
+    private void OnLockChanged(Core.Ascendable ascendable) => ShowLatest();
+
+    private void Unsubscribe(Core.Behaviour behaviour)
     {
         behaviour.Ended -= OnBehaviourEnded;
         behaviour.CountChanged -= OnBehaviourCountChanged;
+        if (behaviour is Core.Ascendable ascendable)
+            ascendable.LockChanged -= OnLockChanged;
+    }
+
+    /// <summary>The behaviour was taken off without ending: its view goes.</summary>
+    private void OnBehaviourDetached(Core.Behaviour behaviour)
+    {
+        Unsubscribe(behaviour);
         if (_nodes.Remove(behaviour, out var node))
             node.QueueFree();
         ShowLatest();
@@ -108,8 +118,8 @@ public partial class Behaviours : Node2D
 
     /// <summary>
     /// The entity shows the mark of the latest of its behaviours that has one (see <see cref="LowAgeVisualData.Mark"/>)
-    /// and takes the look given by the latest that gives it one, the one for its count (see
-    /// <see cref="LowAgeVisualData.BehaviourVisual.EntityLookAt"/>).
+    /// and takes the look given by the latest that gives it one, the one for its count and, for a closing path, its lock
+    /// (see <see cref="LowAgeVisualData.BehaviourVisual.EntityLookAt"/>).
     /// </summary>
     private void ShowLatest()
     {
@@ -118,6 +128,7 @@ public partial class Behaviours : Node2D
             .ToList();
         Parent.ShowMark(shown.Select(each => each.Visual?.Mark).LastOrDefault(mark => mark is not null));
         var look = shown.LastOrDefault(each => each.Visual?.GivesEntityLook() is true);
-        Parent.ShowBehaviourLook(look.Visual?.EntityLookAt(look.Node.Behaviour.Count));
+        Parent.ShowBehaviourLook(look.Visual?.EntityLookAt(look.Node.Behaviour.Count,
+            look.Node?.Behaviour is Core.Ascendable { Opened: true }));
     }
 }

@@ -30,20 +30,31 @@ namespace LowAgeVisualData;
 /// look follows the count as it changes. Of several behaviours giving looks the latest one's shows, the one for its
 /// count.
 /// </param>
+/// <param name="EntityLookWhileOpen">
+/// For a closing path (<see cref="Ascendable.ClosingEnabled"/>): the look its entity takes while the path's lock is
+/// open, in place of any other this behaviour gives (its entity's own look, or <see cref="EntityLook"/>, while locked);
+/// the look follows the lock as it changes.
+/// </param>
 public sealed record BehaviourVisual(BehaviourId Id, Look Look, IList<int>? HighGroundHeights = null,
     Mark? Mark = null, IList<PreviewArea>? Preview = null, Link? Link = null, Look? EntityLook = null,
-    Look? EntityBackSide = null, Clinging? Clinging = null, IList<CountedLook>? EntityLooksByCount = null)
+    Look? EntityBackSide = null, Clinging? Clinging = null, IList<CountedLook>? EntityLooksByCount = null,
+    Look? EntityLookWhileOpen = null)
 {
-    /// <summary>Whether the behaviour gives its entity a look at some count.</summary>
-    public bool GivesEntityLook() => EntityLook is not null || EntityLooksByCount is { Count: > 0 };
+    /// <summary>Whether the behaviour gives its entity a look at some count or lock.</summary>
+    public bool GivesEntityLook() => EntityLook is not null || EntityLooksByCount is { Count: > 0 }
+                                     || EntityLookWhileOpen is not null;
 
     /// <summary>
-    /// The look the behaviour gives its entity at the count, from its front and its back side: the one of
+    /// The look the behaviour gives its entity at the count (and, for a closing path, with its lock open or not), from
+    /// its front and its back side: <see cref="EntityLookWhileOpen"/> while open, otherwise the one of
     /// <see cref="EntityLooksByCount"/> starting at the highest count up to it, otherwise <see cref="EntityLook"/>
     /// (none: the entity keeps its own).
     /// </summary>
-    public (Look Front, Look Back)? EntityLookAt(int count)
+    public (Look Front, Look Back)? EntityLookAt(int count, bool opened = false)
     {
+        if (opened && EntityLookWhileOpen is not null)
+            return (EntityLookWhileOpen, EntityLookWhileOpen);
+
         var counted = (EntityLooksByCount ?? [])
             .Where(look => look.FromCount <= count)
             .MaxBy(look => look.FromCount);

@@ -959,7 +959,8 @@ namespace LowAgeData.Collections
                 new Ascendable(
                     id: BehaviourId.Gate.AscendableAscendable,
                     displayName: nameof(BehaviourId.Gate.AscendableAscendable).CamelCaseToWords(),
-                    description: "Can be navigated through to go up to high ground.",
+                    description: "Its middle is a path through and up onto the Gate, locked at first: own and allied " +
+                                 "units come onto it from the low ground, enemies only while it is open.",
                     path: new List<Area>
                     {
                         new Area(
@@ -967,21 +968,6 @@ namespace LowAgeData.Collections
                                 size: new Vector2Int(x: 1, y: 2)),
                     },
                     closingEnabled: true),
-                
-                new MovementBlock(
-                    id: BehaviourId.Gate.EntranceMovementBlock,
-                    displayName: nameof(BehaviourId.Gate.EntranceMovementBlock).CamelCaseToWords(),
-                    description: "Allows movement through for friendly units and blocks it for enemy units.",
-                    blockedAreas: new List<Area>
-                    {
-                        new Area(start: new Vector2Int(x: 0, y: 1),
-                            size: new Vector2Int(x: 1, y: 2)),
-                    },
-                    filters: new List<IFilterItem>
-                    {
-                        new SpecificFlag(value: FilterFlag.Enemy),
-                        new SpecificFlag(value: FilterFlag.Unit)
-                    }),
                 
                 new HighGround(
                     id: BehaviourId.Watchtower.VantagePointHighGround,

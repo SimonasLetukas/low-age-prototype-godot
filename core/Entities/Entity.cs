@@ -42,8 +42,9 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public event Action ModificationFlagsChanged = delegate { };
 
     /// <summary>
-    /// Who may pass through the entity changed (see <see cref="CanBeMovedThroughAt(Point, Team)"/>): its occupation is
-    /// decided again.
+    /// Who may pass through the entity (see <see cref="CanBeMovedThroughAt(Point, Team)"/>), or come onto its paths
+    /// (<see cref="AllowsConnectionBetweenPoints"/>, e.g. a lock: <see cref="Ascendable.Opened"/>), changed: its
+    /// occupation and connections are decided again.
     /// </summary>
     public event Action<Entity> PassRuleChanged = delegate { };
 
@@ -560,7 +561,7 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         ModificationFlagsChanged();
     }
 
-    protected void RaisePassRuleChanged() => PassRuleChanged(this);
+    protected internal void RaisePassRuleChanged() => PassRuleChanged(this);
 
     /// <summary>The entity's own rules for its flags (re-evaluated on every change, before observers hear of it).</summary>
     protected virtual void OnModificationFlagsChanged()
