@@ -994,8 +994,8 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Watchtower.VantagePoint,
                     displayName: nameof(AbilityId.Watchtower.VantagePoint).CamelCaseToWords(),
-                    description: "Provides +2 vision range, +1 Distance and +1 Range Damage to ranged " +
-                                 "units on top.",
+                    description: "Provides +2 vision range to all units on top, and +1 Distance and +1 Range " +
+                                 "Damage to their ranged attacks.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {

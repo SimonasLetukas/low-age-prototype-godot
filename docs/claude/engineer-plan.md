@@ -1,7 +1,7 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27).** Builds on the clean-ups of the
-Marksman and Mortar plan (#230) and the Hawk plan (#235), both open: see "Dependencies on open work".
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); step 1 done.** Builds on the clean-ups of the
+Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
 
@@ -152,7 +152,7 @@ data. But:
   tower drops who stands on it, with fall damage.
 - **Code:** none expected. A pathfinding test (in a class other than `PathfindingPipelineTests`, its scenario drawn)
   only for a shape the user's scenarios lack, e.g. turned stairs against a 1×1 wall.
-- **Visuals:** icons (decision 12); units on walls and towers looked at (heights, sorting behind the tall Watchtower,
+- **Visuals:** units on walls and towers looked at (heights, sorting behind the tall Watchtower,
   the flattened view).
 - **Bots:** no new type; the Battery Core builds these already.
 
@@ -211,7 +211,7 @@ Decided (decision 3), designed so:
   The Outpost's path follows the same rule (being 1×1, both sides can't stand on it at once).
 - **Visuals** (decision 12): the Gate drawn locked or open from its nine frames (frame 8 locked, frame 0 open), the
   frames between played as the change if the visual data can play a sequence once (today a sprite's frames loop),
-  otherwise the two end frames; icons.
+  otherwise the two end frames.
 
 ### 4. The Engineer; Assemble Machine (core, client, data, visual data)
 
@@ -343,7 +343,7 @@ Decided (decision 3), designed so:
   hits it (9, +6 against giants; on a Watchtower 1 more, and from a tile farther), until the target is out of its Attack
   Distance or the Ballista dies; two Ballistas aim at one unit each on its own.
 - **Visuals:** the dotted line, a behaviour's visual drawing a line from the behaviour's owner to its entity (decision
-  12); icons.
+  12).
 
 ### 8. The Cannon: Heat Up (core, client, data, visual data)
 
@@ -359,7 +359,7 @@ Decided (decision 3), designed so:
   up (nothing else possible), and at its end everything on the tile (units and structures of any player, on both
   levels) takes the Cannon's ranged damage (20, +20 against structures) less its armour; the Cannon silenced or
   destroyed meanwhile, no blast, and the zone goes.
-- **Visuals:** the zone's look (decision 12), icons.
+- **Visuals:** the zone's look (decision 12).
 
 ### 9. The Radar (core, data, visual data)
 
@@ -375,7 +375,7 @@ Decided (decision 3), designed so:
   planning phase (the sweep's doodad gives vision, design 8). Radio Location (with its research): at each planning
   phase's start a red dot on every enemy unit within 15, seen by the Radar's player and allies only where it is in the
   fog, where that unit stood then, through both phases until the next update.
-- **Visuals:** the sweep's and the dots' looks, icons.
+- **Visuals:** the sweep's and the dots' looks.
 
 ### What still works when only the data changes (rule 6)
 
@@ -459,7 +459,8 @@ content needs them (registered as known gaps in gameplay-systems.md).
     only where they see its tile.
 11. **The Radar's dots:** shown in both phases, updated only at each planning phase's start, its description saying
     so.
-12. **Visuals:** icons from the concept art's icon sheets and `assets/icons/`, shown before committing; the dotted line
+12. **Visuals:** icons from the concept art's icon sheets and `assets/icons/`, shown before committing, all of them in
+    one step before the clean-up, once the concept art folder is at hand (the user, 2026-12-27: step 11); the dotted line
     (seen by both players while they see the Ballista or its target), the danger zone, the sweep and the red dots drawn
     as each step proposes; the Gate's look by its lock, if possible.
 13. **The Engineer's reach and starting entities:** Assemble Machine, Operate and Repair work on the tiles its melee
@@ -487,7 +488,17 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Gameplay test blueprint: the rampart (1×1 high ground without a path of its own), the steps (a 2×1 path up, not
      closing), the lookout (1×1 high ground whose collision search gives its own buff: vision, ranged distance and
      damage), the keep (2×2, its own buff: ranged armour, vision, distance).
-   - Icons; smoke save `fortifications.save`; looked at in the game.
+   - Smoke save `fortifications.save`; looked at in the game.
+   - **Done** (2026-12-27): the data as designed; the blueprint's rampart, steps, belfry and keep, raised by a yard
+     (anywhere on the low ground, without an action, like the Battery Core); scenarios F32 to F35; smoke save
+     `fortifications.save` (the UEE as player 0). Found and fixed: a larger unit with its point on a step didn't keep
+     others off the low ground of its other tiles in the pathfinding (the bots' two units on one tile, with the 2×2
+     Mummy and Big Bad Bull on stairs; `FootprintTests`); a unit on high ground could be drawn under the structure it
+     stands on (it took that structure's z-index before the structure got its new one); the bots' damage preview
+     contract counted a heal (One for All, accepted for the first time) as damage. Icons: the Wall's High Ground and
+     the Stairs' Ascendable take the Citadel's; Vantage Point, Battlement and their buffs wait for step 11. Steps lead
+     up only from
+     their top step (the path's first area), so a Stairs is turned to face the high ground.
 2. **A larger entity's level** (pathfinding where its point is concerned, core, client). Design 2; decision 16.
    - Pathfinding tests: a 2×2 left with part of its footprint where a high ground went (on three walls and the hole of
      the fourth, its point in the hole or on a wall; half on a step) moves on from there.
@@ -510,7 +521,7 @@ content needs them (registered as known gaps in gameplay-systems.md).
      nothing; the Outpost alike; a continued save.
    - Gameplay test blueprint: the gatehouse's lock (the existing closing high ground).
    - Docs: the `ClosingEnabled` and `Ascendable` summaries, architecture.md's "Movement and occupation" (the lock).
-   - Icons and the Gate's look by its lock; a Gate among the UEE's starting entities; smoke save `gate.save`; looked at
+   - The Gate's look by its lock; a Gate among the UEE's starting entities; smoke save `gate.save`; looked at
      in the game.
 4. **The Engineer; Assemble Machine** (core, client, data, visual data, smoke save). Design 4; decisions 12, 13.
    - Core tests: `EntityCondition` (a tile's occupants, a high ground's provider, amounts, `DoesNotExist`, entities);
@@ -524,7 +535,7 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Gameplay test blueprint: the mechanic (assembles machines on what its melee reaches, helped up to each machine's
      limit), the turret (built only onto a tower).
    - Bots: the report read with the Engineers in play (what it exposes is a real bug).
-   - Icons; smoke save `assemble-machine.save`; looked at in the game (the Ballista on the Watchtower, its placement).
+   - Smoke save `assemble-machine.save`; looked at in the game (the Ballista on the Watchtower, its placement).
 5. **Machines and Operate** (core, data, smoke save). Design 5; decisions 1, 2, 6, 13.
    - Core tests: `Counter` (trigger, multiples, maximum, self-removal, duration), `ModifyCounter` (add, subtract, set,
      limits), a destroy ignoring death (no on-death behaviours, no kill, its log entry), the content checks.
@@ -536,7 +547,7 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Bots: a weight aiming targeted abilities at entities in their area (as `TargetTileInReach` for tiles) if the report
      shows Operate never accepted; `BotChecks`: a counter's count within 0 and its maximum.
    - Docs: gameplay-systems.md's tables (`Counter`, `ModifyCounter`) and known gaps.
-   - Icons; smoke save `operate.save`; looked at in the game (the count, the machine waking).
+   - Smoke save `operate.save`; looked at in the game (the count, the machine waking).
 6. **Repair** (core, data, smoke save). Design 6; decisions 2, 7, 13.
    - Core tests: `DurationModification` (a wait shortened, ending at once at nothing left, counted in actions, lasting
      until death unchanged).
@@ -546,7 +557,7 @@ content needs them (registered as known gaps in gameplay-systems.md).
      ground next to it, a Ballista on it only from up next to it; a continued save.
    - Gameplay test blueprint: the mechanic repairs (and shortens a waiting transformation).
    - Docs: the known gap of duration modifications gone.
-   - Icons; smoke save `repair.save`.
+   - Smoke save `repair.save`.
 7. **The Ballista: an attack override; Aim** (core, client, data, visual data, smoke save). Design 7; decisions 8, 9,
    12.
    - Core tests: the attack override (its area the data's: an attack's reach with modifications, another shape; the
@@ -565,7 +576,7 @@ content needs them (registered as known gaps in gameplay-systems.md).
      entity.
    - Docs: gameplay-systems.md (the type in Abilities, owners in Behaviours, the condition in Logic, known gaps),
      data-pipeline.md (the line), the abilities diagram.
-   - Icons; smoke save `aim.save`; looked at in the game (the override's button opening its description without an
+   - Smoke save `aim.save`; looked at in the game (the override's button opening its description without an
      aim, the attack overlay and cursor, the dotted line).
 8. **The Cannon: Heat Up** (core, client, data, visual data, smoke save). Design 8; decisions 2, 10, 12.
    - Core tests: vision given to the chain's player (a doodad, a unit; ended with the flag), stats copied from the
@@ -575,18 +586,23 @@ content needs them (registered as known gaps in gameplay-systems.md).
      farther; a continued save.
    - Gameplay test blueprint: the bombard (its ranged attack marks a tile and blasts it at the end of its next action).
    - Bots: the tile-aimed attack's case, weight and contract.
-   - Icons and the zone's look; smoke save `heat-up.save`; looked at in the game.
+   - The zone's look; smoke save `heat-up.save`; looked at in the game.
 9. **The Radar** (core, data, visual data, smoke save). Design 9; decisions 2, 11, 12.
    - Core tests: the visibility flags (allies only, fog only), on every peer.
    - Scenarios (F, D): the sweep's tiles seen until the next planning phase; dots on the enemy units within 15 in the
      fog only, for the Radar's player and allies, through both phases, updated at each planning phase's start; with
      research played, none before the research; a continued save.
    - Gameplay test blueprint: the sounder (sweeps a tile, dots the enemies in the fog).
-   - Icons and looks; smoke save `radar.save`; looked at in the game (the dots above the fog).
+   - Looks; smoke save `radar.save`; looked at in the game (the dots above the fog).
 10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
     against rule 6. Above all: no code naming this plan's content; the level, the areas (the attack reach only where an
     ability's data takes it), conditions, counters, duration modifications, the attack override, owner-kept behaviours
     and the lock for any data (the lists above); two numbers the descriptions tie with nothing checking them (a
     machine's helper limit and its operators).
-11. **The clean-up** (always last, `/implementation-plan`): what lasts moves into the permanent docs (with the findings
+11. **Icons** (visual data; decision 12, the user: all of them here, once the concept art folder is at hand): every
+    ability and behaviour of this plan still on `Icon.Placeholder` (the Gate's, Vantage Point's, Battlement's, the
+    Engineer's, the machines' and their behaviours'), each cut from the concept art's icon sheets or taken from
+    `assets/icons/`, the candidates shown to the user to pick before committing (visual-identity.md, "Icons");
+    `RealVisualsTests`; looked at in the game (the panel's buttons, the behaviours' tints).
+12. **The clean-up** (always last, `/implementation-plan`): what lasts moves into the permanent docs (with the findings
     for the Vessel's abilities as known gaps), the plan is deleted, the context files are trimmed.

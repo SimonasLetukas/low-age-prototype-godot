@@ -3790,7 +3790,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-wall-building"
+          "ability-wall-building",
+          "ability-wall-high-ground"
         ],
         "displayName": "Wall",
         "description": ""
@@ -3866,7 +3867,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-stairs-ascendable"
         ],
         "displayName": "Stairs",
         "description": ""
@@ -4021,7 +4023,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-watchtower-vantage-point"
         ],
         "displayName": "Watchtower",
         "description": ""
@@ -4097,7 +4100,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-bastion-battlement"
         ],
         "displayName": "Bastion",
         "description": ""
@@ -6168,7 +6172,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Vantage Point",
-      "description": "Provides +2 vision range, +1 Distance and +1 Range Damage to ranged units on top."
+      "description": "Provides +2 vision range to all units on top, and +1 Distance and +1 Range Damage to their ranged attacks."
     },
     {
       "$type": "Passive",
@@ -13697,7 +13701,7 @@
         "effect-watchtower-vantage-point-search"
       ],
       "displayName": "Vantage Point High Ground",
-      "description": "Provides an area of high ground to other units, who all gain +2 vision range, +1 Distance and +1 Range Damage for their ranged attacks.",
+      "description": "Provides an area of high ground to other units, who all gain +2 vision range, and +1 Distance and +1 Range Damage for their ranged attacks.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Neutral",
       "canStack": false,
@@ -13741,7 +13745,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": true,
       "displayName": "Vantage Point Buff",
-      "description": "Unit is on a Watchtower and has +2 vision range, +1 Distance and +1 Range Damage for ranged attacks.",
+      "description": "Unit is on a Watchtower and has +2 vision range, and +1 Distance and +1 Range Damage for ranged attacks.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,
@@ -13796,7 +13800,7 @@
         {
           "$type": "AttackModification",
           "attackType": "AttackType.Ranged",
-          "attribute": "AttackAttribute.MaxAmount",
+          "attribute": "AttackAttribute.MaxDistance",
           "modificationFlags": [],
           "change": "Change.AddMax",
           "amount": 1.0
@@ -13813,7 +13817,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": true,
       "displayName": "Battlement Buff",
-      "description": "Unit is on a Bastion and has +1 Range Armour in addition to the default high ground bonus: +1 vision range and +1 Distance for the ranged attacks.",
+      "description": "Unit is on a Bastion and has +1 Range Armour, +1 vision range and +1 Distance for ranged attacks.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,

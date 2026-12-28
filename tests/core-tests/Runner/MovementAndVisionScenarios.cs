@@ -1,5 +1,6 @@
 using FluentAssertions;
 using LowAgeCommon;
+using LowAgeCommon.Extensions;
 using LowAgeRunner;
 using LowAgeTests.Core;
 using static LowAgeTests.Runner.GameplayTestBlueprint;
@@ -494,6 +495,277 @@ public class MovementAndVisionScenarios
             seen.IsOnHighGround.Should().BeFalse("dropped");
             IsElevated(seen).Should().BeFalse("no high ground under it");
             seen.Stats.RangedAttack!.MaximumDistance.Should().Be(4);
+        }
+    }
+
+    /// <summary>
+    /// Fortifications in the middle; A's yard, archer and fighter at the top left, B's fighter at the bottom right.
+    /// </summary>
+    private const string FortField = """
+        ..............
+        .00...........
+        .00...........
+        ..............
+        ..............
+        ..............
+        ..............
+        ..............
+        ...........11.
+        ...........11.
+        """;
+
+    private static ScenarioBuilder FortScenario() => Scenario([Yard, Archer, Fighter], [Fighter]).WithMap(FortField);
+
+    /// <summary>
+    /// A's yard raises the structure on exactly these tiles (turned as they need), placed when the planning phase
+    /// ends.
+    /// </summary>
+    private static void RaiseOn(Peer peer, EntityId structure, params Vector2Int[] tiles)
+        => RaiseTurned(peer, structure, null, tiles);
+
+    /// <summary>A's yard raises steps from the low step up to the top step (see <see cref="RaiseOn(Peer, EntityId,
+    /// Vector2Int[])"/>).</summary>
+    private static void RaiseSteps(Peer peer, Vector2Int low, Vector2Int top) => RaiseTurned(peer, Steps, top, low, top);
+
+    private static void RaiseTurned(Peer peer, EntityId structure, Vector2Int? topStep, params Vector2Int[] tiles)
+    {
+        var raise = (LowAgeCore.Build)Play.Own(peer, Yard).GetAbility(Raise)!;
+        var preview = peer.LocalPlayer.BeginPlacement(raise, structure);
+        var wanted = tiles.ToHashSet();
+        var candidates = tiles.SelectMany(tile => Footprint(tile - Vector2Int.One, 3)).Distinct().ToList();
+        for (var rotation = 0; rotation < 4; rotation++)
+        {
+            foreach (var at in candidates)
+                if (preview.MoveTo(at) && preview.Entity.OccupyingPositions.ToHashSet().SetEquals(wanted)
+                    && (topStep is null || TopStepOf((Structure)preview.Entity).Equals(topStep)))
+                {
+                    peer.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+                    return;
+                }
+
+            preview.Rotate();
+        }
+
+        throw new InvalidOperationException($"{structure} can't be raised on {string.Join(", ", tiles)}.");
+    }
+
+    /// <summary>Where the steps' top step lies, turned as the structure is (as its ascendable's levels turn).</summary>
+    private static Vector2Int TopStepOf(Structure steps)
+    {
+        var turns = IsometricRotation.BottomRight.CountTo(steps.Rotation);
+        var unturned = steps.Rotation is IsometricRotation.BottomLeft or IsometricRotation.TopRight
+            ? new Vector2Int(steps.Size.Y, steps.Size.X)
+            : steps.Size;
+        return StepsPath.RotateClockwiseInside(unturned, turns)[0].Start + steps.PrimaryPosition;
+    }
+
+    /// <summary>
+    /// The unit walks to the point (over its turns' actions), ending its action there: each action onto it if it can,
+    /// otherwise onto the closest point of the point's level, if any.
+    /// </summary>
+    private static void WalkTo(Session session, Unit unit, Vector2Int to, bool highGround)
+    {
+        var peer = session.Peer(unit.Player);
+        for (var turn = 0; turn < 6 && IsAt(unit) is false; turn++)
+        {
+            Play.UntilInAction(session, unit);
+            var targets = peer.Game.Movement.GetMoveTargets(unit).ToList();
+            var target = targets.FirstOrDefault(point => point.Position.Equals(to) && point.IsHighGround == highGround)
+                         ?? targets.OrderBy(point => point.IsHighGround != highGround)
+                             .ThenBy(point => Distance(point.Position, to)).First();
+            peer.LocalPlayer.RequestMove(unit, target).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, unit);
+        }
+
+        IsAt(unit).Should().BeTrue($"it walked to {to}{(highGround ? " on high ground" : "")}");
+        return;
+
+        bool IsAt(Unit walker) => walker.PrimaryPosition.Equals(to) && walker.IsOnHighGround == highGround;
+    }
+
+    private static int CountOf(Unit unit, BehaviourId behaviour)
+        => unit.Behaviours.Count(each => each.Blueprint.Id.Equals(behaviour));
+
+    //   0123456789
+    // 3 ..........
+    // 4 ...ssRR...    steps s up to two ramparts R, turned steps down from the second
+    // 5 ......s...
+    // 6 ......s...
+    // 7 ......*...
+    [Fact]
+    public void F32_AUnit_ShouldClimbStepsOntoARampart_WalkAlongRamparts_WithOneHighGroundBuff_AndGoDownTurnedSteps()
+    {
+        var session = FortScenario().Start();
+        var peerA = session.Peer(A);
+        RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        RaiseOn(peerA, Rampart, new Vector2Int(5, 4));
+        RaiseOn(peerA, Rampart, new Vector2Int(6, 4));
+        RaiseSteps(peerA, new Vector2Int(6, 6), new Vector2Int(6, 5));
+        Play.EndPlanningPhase(session);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var vision = archer.Stats.Vision!.MaxAmount;
+
+        WalkTo(session, archer, new(5, 4), highGround: true);
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Archer);
+            CountOf(seen, BehaviourId.Shared.HighGroundBuff).Should().Be(1, "on the rampart, up the steps");
+            seen.Stats.RangedAttack!.MaximumDistance.Should().Be(5, "+1 ranged distance");
+            seen.Stats.Vision!.MaxAmount.Should().Be(vision + 1, "+1 vision");
+        }
+
+        WalkTo(session, archer, new(6, 4), highGround: true);
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Archer);
+            CountOf(seen, BehaviourId.Shared.HighGroundBuff).Should().Be(1, "from one rampart onto the next");
+            seen.Stats.RangedAttack!.MaximumDistance.Should().Be(5);
+            seen.Stats.Vision!.MaxAmount.Should().Be(vision + 1);
+        }
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = FortScenario().Continuing(save).Start();
+        var continuedArcher = Play.EntityOf<Unit>(continued.Peer(A), A, Archer);
+        CountOf(continuedArcher, BehaviourId.Shared.HighGroundBuff).Should().Be(1, "in a continued game too");
+        continuedArcher.Stats.RangedAttack!.MaximumDistance.Should().Be(5);
+
+        WalkTo(continued, continuedArcher, new(6, 7), highGround: false);
+        foreach (var peer in continued.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Archer);
+            CountOf(seen, BehaviourId.Shared.HighGroundBuff).Should().Be(0, "down the turned steps");
+            seen.Stats.RangedAttack!.MaximumDistance.Should().Be(4);
+            seen.Stats.Vision!.MaxAmount.Should().Be(vision);
+        }
+    }
+
+    //   0123456789
+    // 4 ...ssBB...    steps s up to two belfries B
+    [Fact]
+    public void F33_OnABelfry_ARangedUnit_ShouldSeeTwoFarther_AndShootATileFartherForOneMore_AMeleeUnitSeeTwoFarther_UntilTheyLeave()
+    {
+        var session = FortScenario().Start();
+        var peerA = session.Peer(A);
+        RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        RaiseOn(peerA, Belfry, new Vector2Int(5, 4));
+        RaiseOn(peerA, Belfry, new Vector2Int(6, 4));
+        Play.EndPlanningPhase(session);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        var archerVision = archer.Stats.Vision!.MaxAmount;
+        var fighterVision = fighter.Stats.Vision!.MaxAmount;
+        archer.Stats.RangedAttack!.MaxAmount.Should().Be(2);
+
+        WalkTo(session, archer, new(5, 4), highGround: true);
+        WalkTo(session, archer, new(6, 4), highGround: true);
+        WalkTo(session, fighter, new(5, 4), highGround: true);
+        foreach (var peer in session.Peers)
+        {
+            var seenArcher = Play.EntityOf<Unit>(peer, A, Archer);
+            CountOf(seenArcher, Overlooking).Should().Be(1, "one buff, from one belfry onto the next");
+            CountOf(seenArcher, BehaviourId.Shared.HighGroundBuff).Should().Be(0, "the belfry's own buff instead");
+            seenArcher.Stats.Vision!.MaxAmount.Should().Be(archerVision + 2);
+            seenArcher.Stats.RangedAttack!.MaximumDistance.Should().Be(5);
+            seenArcher.Stats.RangedAttack.MaxAmount.Should().Be(3);
+
+            var seenFighter = Play.EntityOf<Unit>(peer, A, Fighter);
+            CountOf(seenFighter, Overlooking).Should().Be(1, "every unit on top");
+            seenFighter.Stats.Vision!.MaxAmount.Should().Be(fighterVision + 2, "a melee unit gets the vision");
+            seenFighter.Stats.RangedAttack.Should().BeNull();
+        }
+
+        WalkTo(session, fighter, new(4, 4), highGround: true);
+        foreach (var peer in session.Peers)
+        {
+            var seenFighter = Play.EntityOf<Unit>(peer, A, Fighter);
+            CountOf(seenFighter, Overlooking).Should().Be(0, "down on the steps");
+            seenFighter.Stats.Vision!.MaxAmount.Should().Be(fighterVision);
+        }
+    }
+
+    //   0123456789
+    // 3 .....KK...
+    // 4 ...ssKK...    steps s up to a keep K
+    [Fact]
+    public void F34_OnAKeep_EveryUnit_ShouldGainRangedArmourVisionAndDistance_UntilItLeaves()
+    {
+        var session = Scenario([Yard, Archer, Hoplite], [Fighter]).WithMap(FortField).Start();
+        var peerA = session.Peer(A);
+        RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        RaiseOn(peerA, Keep, new Vector2Int(5, 3), new Vector2Int(6, 3), new Vector2Int(5, 4), new Vector2Int(6, 4));
+        Play.EndPlanningPhase(session);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var hoplite = Play.EntityOf<Unit>(peerA, A, Hoplite);
+        var archerVision = archer.Stats.Vision!.MaxAmount;
+        var hopliteVision = hoplite.Stats.Vision!.MaxAmount;
+        RangedArmourOf(hoplite).Should().Be(1);
+
+        WalkTo(session, archer, new(6, 3), highGround: true);
+        WalkTo(session, hoplite, new(5, 3), highGround: true);
+        foreach (var peer in session.Peers)
+        {
+            var seenArcher = Play.EntityOf<Unit>(peer, A, Archer);
+            CountOf(seenArcher, Garrisoned).Should().Be(1);
+            CountOf(seenArcher, BehaviourId.Shared.HighGroundBuff).Should().Be(0, "the keep's own buff instead");
+            seenArcher.Stats.Vision!.MaxAmount.Should().Be(archerVision + 1);
+            seenArcher.Stats.RangedAttack!.MaximumDistance.Should().Be(5);
+            seenArcher.Stats.RangedAttack.MaxAmount.Should().Be(2, "no extra damage");
+
+            var seenHoplite = Play.EntityOf<Unit>(peer, A, Hoplite);
+            CountOf(seenHoplite, Garrisoned).Should().Be(1, "every unit on top");
+            RangedArmourOf(seenHoplite).Should().Be(2, "+1 ranged armour");
+            seenHoplite.Stats.Vision!.MaxAmount.Should().Be(hopliteVision + 1);
+        }
+
+        WalkTo(session, archer, new(4, 4), highGround: true);
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Unit>(peer, A, Archer);
+            CountOf(seen, Garrisoned).Should().Be(0, "down on the steps");
+            seen.Stats.Vision!.MaxAmount.Should().Be(archerVision);
+            seen.Stats.RangedAttack!.MaximumDistance.Should().Be(4);
+        }
+    }
+
+    private static int RangedArmourOf(Unit unit)
+        => unit.Stats.Combat.Single(stat => stat.StatType.Equals(StatType.RangedArmour)).MaxAmount;
+
+    //   0123456789
+    // 4 ...ssRB...    steps s up to a rampart R and a belfry B, each smitten under the unit on it
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void F35_ADestroyedRampartOrBelfry_ShouldDropItsUnit_WithFallDamage_ItsBuffGone(bool rampart)
+    {
+        var session = FortScenario().Start();
+        var peerA = session.Peer(A);
+        RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        RaiseOn(peerA, Rampart, new Vector2Int(5, 4));
+        RaiseOn(peerA, Belfry, new Vector2Int(6, 4));
+        Play.EndPlanningPhase(session);
+        var archer = Play.EntityOf<Unit>(peerA, A, Archer);
+        var at = new Vector2Int(rampart ? 5 : 6, 4);
+        WalkTo(session, archer, new(5, 4), highGround: true);
+        WalkTo(session, archer, at, highGround: true);
+        var buff = rampart ? BehaviourId.Shared.HighGroundBuff : Overlooking;
+        CountOf(archer, buff).Should().Be(1);
+        var under = peerA.Game.Entities.All.OfType<Structure>().Single(structure => structure.PrimaryPosition.Equals(at));
+
+        Play.PlayActionPhase(session);
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null, under)
+            .Message.Should().BeNullOrEmpty("A smites its own structure");
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(under.InstanceId).Should().BeNull("smitten");
+            var fallen = Play.EntityOf<Unit>(peer, A, Archer);
+            fallen.IsOnHighGround.Should().BeFalse("it fell");
+            fallen.PrimaryPosition.Should().Be(at);
+            fallen.Stats.Health!.CurrentAmount.Should().Be(3, "half its maximum health as pure damage");
+            CountOf(fallen, buff).Should().Be(0, "no high ground under it");
+            fallen.Stats.RangedAttack!.MaximumDistance.Should().Be(4);
         }
     }
 

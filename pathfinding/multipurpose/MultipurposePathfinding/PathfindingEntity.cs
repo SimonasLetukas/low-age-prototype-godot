@@ -18,6 +18,14 @@ public class PathfindingEntity
     internal Vector2Int UpperBounds => Position + Size;
 
     /// <summary>
+    /// Whether it occupies a mover's footprint where it stands, as a unit does: its point (at
+    /// <see cref="Position"/>, on its level) and the highest point at each of its other positions, so one standing with
+    /// its point on an ascendable step also occupies the low ground of its positions without high ground. Otherwise, on
+    /// high ground it occupies the high points of its positions only, on the low ground the points of both levels.
+    /// </summary>
+    public bool OccupiesFootprint { get; init; }
+
+    /// <summary>
     /// An entity whose pass rule doesn't look at a mover's <see cref="Passage"/>: it lets a mover with one through only
     /// as it would its team.
     /// </summary>
