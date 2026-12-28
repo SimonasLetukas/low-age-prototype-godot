@@ -33,10 +33,16 @@ public sealed class AbilityExecution(GameWorld world)
             }
         }
 
-        world.Request(new AbilityExecutionCompletedEvent
-        {
-            PlayerStableId = world.Perspective!.StableId,
-            AbilityExecutionRequestedEventId = @event.Id
-        });
+        Acknowledge(@event);
     }
+
+    /// <summary>
+    /// Acknowledges the execution without executing it (once the game is over, see <see cref="Game.Apply"/>): the
+    /// server still waits for every peer's acknowledgement.
+    /// </summary>
+    public void Acknowledge(AbilityExecutionRequestedEvent @event) => world.Request(new AbilityExecutionCompletedEvent
+    {
+        PlayerStableId = world.Perspective!.StableId,
+        AbilityExecutionRequestedEventId = @event.Id
+    });
 }

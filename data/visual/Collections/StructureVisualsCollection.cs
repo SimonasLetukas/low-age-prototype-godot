@@ -151,7 +151,7 @@ public static class StructureVisualsCollection
 
             new EntityVisual(
                 Id: StructureId.Gate,
-                Look: new Sprite("res://assets/sprites/structures/uee/gate 0 indexed 1x4.png",
+                Look: new Sprite("res://assets/sprites/structures/uee/gate 8 indexed 1x4.png",
                     Anchor: new Vector2Int(20, 26)),
                 Flattened: new Sprite("res://assets/sprites/structures/uee/gate bottom indexed 1x4.png",
                     Anchor: new Vector2Int(20, 12))),

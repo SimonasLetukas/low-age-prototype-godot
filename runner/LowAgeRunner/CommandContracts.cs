@@ -336,7 +336,7 @@ public sealed class CommandContracts
                 continue;
 
             if (unit.PrimaryPosition.Equals(destination.Position) is false
-                || unit.IsOnHighGround != destination.IsHighGround)
+                || unit.IsPointOnHighGround != destination.IsHighGround)
                 Found(peer, new BotFinding("Command: a move didn't end on its target", BotChecks.Describe(unit),
                     $"{unitId}/move target",
                     $"it was sent to {destination.Position}{(destination.IsHighGround ? " (high ground)" : "")}"));
@@ -791,6 +791,7 @@ public sealed class CommandContracts
     /// Right after: every actor lost what the preview said, and those it said would die are gone. The preview leaves out
     /// what a death during the execution sets off (an explosion, a population deficit ending, an aura leaving), which can
     /// change every hit after it, also a lethal one: an execution during which something was destroyed isn't compared.
+    /// It previews damage only, not heals: an actor it said nothing about may have gained.
     /// </summary>
     private void CheckToggleSwitched(Peer peer, AbilityExecutionRequestedEvent execution)
     {
@@ -828,7 +829,7 @@ public sealed class CommandContracts
                 : (int)actor.Stats.GetCurrentVitals(false));
             var (damage, isLethal) = previewed.Preview.GetValueOrDefault(id);
             var destroyed = actor is null || actor.Lifecycle.IsBeingDestroyed;
-            if (lost == damage && destroyed == isLethal)
+            if ((lost == damage || (lost < 0 && damage == 0)) && destroyed == isLethal)
                 continue;
 
             Found(peer, new BotFinding("Command: an ability's damage isn't what its preview said",

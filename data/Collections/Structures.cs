@@ -626,7 +626,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Wall.Building,
                         //AbilityId.Shared.Uee.PowerDependency,
-                        //AbilityId.Wall.HighGround
+                        AbilityId.Wall.HighGround
                     },
                     size: new Vector2Int(x: 1, y: 1)),
                 
@@ -652,7 +652,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
                         //AbilityId.Shared.Uee.PowerDependency,
-                        //AbilityId.Stairs.Ascendable
+                        AbilityId.Stairs.Ascendable
                     },
                     size: new Vector2Int(x: 2, y: 1)),
                 
@@ -706,7 +706,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
                         //AbilityId.Shared.Uee.PowerDependency,
-                        //AbilityId.Watchtower.VantagePoint,
+                        AbilityId.Watchtower.VantagePoint,
                     },
                     size: new Vector2Int(x: 1, y: 1)),
                 
@@ -732,7 +732,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
                         //AbilityId.Shared.Uee.PowerDependency,
-                        //AbilityId.Bastion.Battlement,
+                        AbilityId.Bastion.Battlement,
                     },
                     size: new Vector2Int(x: 2, y: 2)), 
             };

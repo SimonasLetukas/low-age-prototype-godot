@@ -1143,10 +1143,16 @@ namespace MultipurposePathfinding
             return (footprint, upperBounds);
         }
 
-        private static IEnumerable<Point> FootprintOn(PathfindingEntity entity, IEnumerable<Point> footprint) 
+        /// <summary>The points of a mover's footprint the entity occupies (see
+        /// <see cref="PathfindingEntity.OccupiesFootprint"/>).</summary>
+        private IEnumerable<Point> FootprintOn(PathfindingEntity entity, IEnumerable<Point> footprint) 
             => footprint
                 .Where(footprintPoint => footprintPoint.Position.IsInBoundsOf(entity.Position, entity.UpperBounds))
-                .Where(footprintPoint => entity.IsOnHighGround is false || footprintPoint.IsHighGround);
+                .Where(footprintPoint => entity.OccupiesFootprint
+                    ? footprintPoint.Position.Equals(entity.Position)
+                        ? footprintPoint.IsHighGround == entity.IsOnHighGround
+                        : footprintPoint.IsHighGround || Graph.ContainsMainPoint(footprintPoint.Position, true) is false
+                    : entity.IsOnHighGround is false || footprintPoint.IsHighGround);
 
         public IEnumerable<Point> GetPointsInReach(Point point, LowHighGroundConnector connector, Team team, 
             PathfindingSize pathfindingSize, int distance, Passage passage = default)

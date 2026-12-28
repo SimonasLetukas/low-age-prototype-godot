@@ -85,7 +85,7 @@ public class TetherRulesTests
         Apply(ApplyGrip, owner, source).IsValid.Should().BeTrue();
 
         source.PrimaryPosition.Should().Be(new Vector2Int(1, 2));
-        source.IsOnHighGround.Should().BeTrue();
+        source.IsPointOnHighGround.Should().BeTrue();
         _game.Map!.Grid.GetTile(new Vector2Int(1, 2), true)!.GetOccupants().Should().Contain(source);
     }
 
@@ -191,7 +191,7 @@ public class TetherRulesTests
     private Unit Placed(Data.Unit blueprint, Player player, Vector2Int at, bool onHighGround = false)
     {
         var unit = (Unit)_game.Entities.Create(blueprint, player, Guid.NewGuid());
-        unit.IsOnHighGround = onHighGround;
+        unit.IsPointOnHighGround = onHighGround;
         unit.ForceCandidate(at, 1);
         unit.TryPlace();
         return unit;

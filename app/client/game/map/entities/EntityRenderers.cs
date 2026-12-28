@@ -165,15 +165,19 @@ public partial class EntityRenderers : Node2D
         return result;
     }
 
+    /// <summary>
+    /// Every renderer gets its place in the sorted order first, so a unit standing on high ground, drawn right above
+    /// the entity below it (<see cref="EntityRenderer.UpdateZIndex"/>), finds that entity's new place, whichever comes
+    /// first in the order.
+    /// </summary>
     private static void SetZIndexForRenderers(List<EntityRenderer> sortedRenderers)
     {
         var currentOrder = sortedRenderers.Count;
         foreach (var renderer in sortedRenderers)
-        {
-            renderer.ZIndex = currentOrder;
-            renderer.UpdateZIndex(currentOrder);
-            currentOrder -= 1;
-        }
+            renderer.ZIndex = currentOrder--;
+
+        foreach (var renderer in sortedRenderers)
+            renderer.UpdateZIndex(renderer.ZIndex);
     }
 
     private void OnAfterFlattenedChanged(bool to) => UpdateSorting();

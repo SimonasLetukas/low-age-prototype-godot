@@ -85,7 +85,7 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
         Movement.Apply(Change.SubtractCurrent, movementCost);
         ActionEconomy.Moved(movementCost, Movement.CurrentAmount >= 1);
 
-        IsOnHighGround = resultingTile.Point.IsHighGround;
+        IsPointOnHighGround = resultingTile.Point.IsHighGround;
         PrimaryPosition = resultingTile.Position;
 
         return movementCost;
@@ -101,7 +101,7 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     /// <summary>The unit is put on the tile at once (on high ground if the tile is), spending nothing.</summary>
     public void TeleportTo(Tile tile)
     {
-        IsOnHighGround = tile.Point.IsHighGround;
+        IsPointOnHighGround = tile.Point.IsHighGround;
         PrimaryPosition = tile.Position;
     }
 
@@ -133,9 +133,10 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     }
 
     /// <summary>
-    /// The high ground below the unit is gone: it is on low ground (its fall damage, see <see cref="Destruction"/>).
+    /// The high ground below the unit's point is gone: its point is on the low ground (whether it fell, with its fall
+    /// damage, or stays on high ground by its other tiles: see <see cref="Destruction"/>).
     /// </summary>
-    public void DropToLowGround() => IsOnHighGround = false;
+    public void DropToLowGround() => IsPointOnHighGround = false;
 
     /// <summary>
     /// Melee: the tiles its footprint reaches within its melee distance (see
@@ -148,7 +149,7 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
         var tiles = base.GetAttackTargetTiles(attackType, map);
         if (attackType.Equals(AttackType.Melee))
         {
-            if (map.Grid.GetTile(PrimaryPosition, IsOnHighGround)?.Point is not { } point)
+            if (map.Grid.GetTile(PrimaryPosition, IsPointOnHighGround)?.Point is not { } point)
                 return [];
 
             var inReach = map.Pathfinding

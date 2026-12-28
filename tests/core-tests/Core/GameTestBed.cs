@@ -84,7 +84,7 @@ public abstract class GameTestBed
             stats.Add(new Data.AttackStat("Claw", meleeAttack, AttackType.Melee, 1, meleeDistance));
         var unit = (LowAgeCore.Unit)Sut.Entities.Create(new Data.Unit(new UnitId("test-unit"), "test-unit", "",
             stats, FactionId.Uee, [], [], 1), player, Guid.NewGuid());
-        unit.IsOnHighGround = onHighGround;
+        unit.IsPointOnHighGround = onHighGround;
         unit.ForceCandidate(at ?? Vector2Int.Zero, 1);
         unit.TryPlace();
         return unit;
@@ -125,7 +125,7 @@ public abstract class GameTestBed
     protected LowAgeCore.Unit LargeUnit(Player player, Vector2Int at, bool onHighGround = false)
     {
         var unit = (LowAgeCore.Unit)Sut.Entities.Create(Large, player, Guid.NewGuid());
-        unit.IsOnHighGround = onHighGround;
+        unit.IsPointOnHighGround = onHighGround;
         unit.ForceCandidate(at, 1);
         unit.TryPlace();
         return unit;

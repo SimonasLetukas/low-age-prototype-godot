@@ -178,10 +178,12 @@ simulated through the damage pipeline (interceptions used in turn and given back
 run moved so far, the doodads a push enters run their collision searches, and other effect types do nothing (each type
 says whether it acts in a dry run: `Effect.ActsInDryRun`). So the
 preview is the execution's own code; the client shows it over each actor while aiming (`EntityOverlay`), and the bots
-check it against every executed target ability during which nothing dies (`CommandContracts`). Known limitation
+check it against every executed target ability during which nothing dies (`CommandContracts`; heals aren't previewed,
+so an actor the preview says nothing about may gain). Known limitation
 (decided, accepted for the prototype): the preview may be wrong where something it doesn't simulate changes the
 outcome (a buff applied before a hit; what a death during it sets off: an explosion, a population deficit ending, an
-aura leaving). Players are told previews may be off; don't chase it.
+aura leaving). Players are told previews may be off; don't chase it: making the previews more accurate is out of
+scope (the user, 2026-12-27), and a bot finding of a preview off is registered as a known issue, not fixed.
 
 **An attack's preview** (`Actor.PreviewAttack`): each actor it would hurt, with the attack's damage, the attacker's
 on-hit damage and what the target's reactions to the attack would deal (its being-attacked triggers that would fire for
@@ -349,7 +351,8 @@ efficiencies, progress steps).
   on-birth effects at birth.
 - High ground and larger units: a larger unit may stand partly on an ascendable high ground (from either level) and
   then reaches entities on both; on a high ground without an ascendable it must stand fully on it. The pathfinding
-  decides (architecture.md, "Movement and occupation", also for the open question of a larger unit's elevation).
+  decides; an entity is on high ground while any of its tiles is (decided: `Entity.IsOnHighGround`, architecture.md,
+  "Movement and occupation").
 
 ## Known gaps and decided rules
 
@@ -398,11 +401,11 @@ Not implemented yet (content or rules to add when needed):
 - **A skip for every actor with nothing to do**: decided as `MustExecuteAttack`'s alone (its decision area is small);
   for any unit it needs a check intelligent enough to judge whether a move or an ability is worth something to its
   player.
-- **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit, a preview of
-  where pushed units go, previewing more than damage (heals, buffs).
+- **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit. Out of scope
+  (preview accuracy, the user): a preview of where pushed units go, previewing more than damage (heals, buffs).
 - **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
-  `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): not looked
-  into yet.
+  `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): out of scope
+  (preview accuracy, the user, 2026-12-27), kept registered so the bots don't count it as new.
 
 Decided (by the user), each rule where it applies, marked "decided": in the summary of the class it belongs to, or
 for one piece of content in a `// Decided:` comment at its definition in `data/Collections` (`git grep -n -i decided`
@@ -411,16 +414,16 @@ lists them all):
   taking the ability action as a ranged attack: `ActionEconomy`. Toggles: `Toggle`. Pushes: `Force`. Passing units:
   `Unit.Passage`. Melee needing a path: architecture.md, "Movement and occupation". Line of sight:
   `TileGrid.AddVision`, `Movement.GetReach`. Losing and the game's end: `Defeat`. Flags only on buffs: `Data.Buff`.
-  The high ground's bonus: `HighGround`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
+  The high ground's bonus: `HighGround`. An entity's level: `Entity.IsOnHighGround`, `Destruction`. A closing path's
+  lock: `Data.Ascendable.ClosingEnabled`, `Locks`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
   `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`. An attacker destroyed before its
   attack applies (it first has to arrive to deal damage): `Combat.Apply`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
-  behaviour).
+  behaviour), Vantage Point, Battlement.
 
 Open:
-- The UEE's high grounds' own effects (Watchtower, Bastion) and any toggles of theirs come with the UEE's
-  content; the Revelators' empty descriptions (the faction, the Citadel, Leader, Pyre, Big Bad Bull, Mummy, Roach,
+- The Revelators' empty descriptions (the faction, the Citadel, Leader, Pyre, Big Bad Bull, Mummy, Roach,
   Parasite) are the user's to write; the Trello card "Research should consume caster's action" (no description): the
   Workshop's research already takes its action (`AbilityValidator.ActorHasEnoughAction`), so what is wrong is the
   user's to say.

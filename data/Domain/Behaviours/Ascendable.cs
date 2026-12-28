@@ -37,14 +37,13 @@ namespace LowAgeData
         public IList<Area> Path { get; }
         
         /// <summary>
-        /// If true, when allies occupy the <see cref="Area"/>s in <see cref="Path"/>, the
-        /// <see cref="Ascendable"/> is considered 'closed' for enemies. When enemies occupy that area, the
-        /// <see cref="Ascendable"/> is considered 'opened' for allies and enemies. The 'closed' and 'opened' states
-        /// define what is allowed to pass through the last element of <see cref="Path"/> and the low ground that it
-        /// connects to.
+        /// If true, the path has a lock (decided). Locked (as it starts), only the owner's allies (the owner included)
+        /// come onto the path from the low ground; open, everyone does. Who stands on the owner's whole footprint
+        /// decides it (any of its tiles, at any level: the path and the owner's high ground): only units of the
+        /// owner's enemies open it, only units of the owner's side lock it again, both or nobody change nothing.
+        /// Anyone comes onto the path from the high ground.
         /// <p></p>
-        /// If false, the <see cref="Ascendable"/> has constant 'opened' state and is accessible the same way for
-        /// both allies and enemies.
+        /// If false, the path is always open: everyone comes onto it from the low ground.
         /// </summary>
         public bool ClosingEnabled { get; }
     }

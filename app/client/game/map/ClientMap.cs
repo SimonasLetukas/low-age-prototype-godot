@@ -285,6 +285,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	void IMapView.ShowOccupation(Core.Entity entity, IList<Core.Tile> occupied)
 	{
+		if (entity is Core.Unit && entity.ToNode() is UnitNode unit && Entities.IsMoving(unit) is false)
+			unit.UpdateElevation();
+
 		if (entity is Core.Doodad && entity.ToNode() is DoodadNode doodad && Entities.IsMoving(doodad) is false)
 		{
 			if (doodad.IsSprite)

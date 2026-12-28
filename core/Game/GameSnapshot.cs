@@ -6,7 +6,7 @@ namespace LowAgeCore;
 /// <summary>
 /// A deterministic description of a game's state as JSON (sorted and rounded, so the same state gives the same text):
 /// turn, phase, actor in action, initiative queue, players (resources, research, defeat), entities (owner, state,
-/// position, stats, actions, behaviours with their counts, abilities with their toggles' modes, work, build progress)
+/// position, stats, actions, behaviours with their counts and a closing path's lock, abilities with their toggles' modes, work, build progress)
 /// and reserved tiles. Used to compare peers and replays.
 /// </summary>
 public static class GameSnapshot
@@ -83,7 +83,7 @@ public static class GameSnapshot
             Position = Position(entity.PrimaryPosition),
             Size = Position(entity.Size),
             Rotation = actor?.Rotation.ToString(),
-            OnHighGround = unit?.IsOnHighGround,
+            OnHighGround = unit?.IsPointOnHighGround,
             Flags = entity.ModificationFlags.Select(flag => flag.ToString()).Order().ToList(),
             Stats = actor?.Stats.Combat
                 .Select(stat => new { Type = stat.StatType.ToString(), Current = Round(stat.CurrentAmount),
@@ -110,7 +110,10 @@ public static class GameSnapshot
                 {
                     Id = behaviour.Blueprint.Id.ToString(),
                     behaviour.Count,
-                    EndsAt = behaviour.Duration.GetText()
+                    EndsAt = behaviour.Duration.GetText(),
+                    Opened = behaviour is Ascendable { Blueprint.ClosingEnabled: true } ascendable
+                        ? ascendable.Opened
+                        : (bool?)null
                 })
                 .OrderBy(behaviour => behaviour.Id).ThenBy(behaviour => behaviour.EndsAt)
                 .ToList(),

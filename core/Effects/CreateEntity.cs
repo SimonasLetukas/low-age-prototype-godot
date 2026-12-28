@@ -29,9 +29,9 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
                                 ?? FoundTargets.OfType<Entity>().Select(EntityTileOf).FirstOrDefault();
 
     private Tile? EntityTileOf(Entity entity) => UnitToCreate is not null
-        ? Context.Tiles.GetTile(entity.PrimaryPosition, entity.IsOnHighGround)
+        ? Context.Tiles.GetTile(entity.PrimaryPosition, entity.IsPointOnHighGround)
         : Context.Tiles.GetTile(entity.PrimaryPosition + new Vector2Int(entity.Size.X / 2, entity.Size.Y / 2),
-            entity.IsOnHighGround);
+            entity.IsPointOnHighGround);
 
     private Data.Doodad? DoodadToCreate => Context.Content.Entities.Doodads
         .FirstOrDefault(doodad => doodad.Id.Equals(Blueprint.EntityToCreate));

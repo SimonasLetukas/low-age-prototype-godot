@@ -42,8 +42,9 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public event Action ModificationFlagsChanged = delegate { };
 
     /// <summary>
-    /// Who may pass through the entity changed (see <see cref="CanBeMovedThroughAt(Point, Team)"/>): its occupation is
-    /// decided again.
+    /// Who may pass through the entity (see <see cref="CanBeMovedThroughAt(Point, Team)"/>), or come onto its paths
+    /// (<see cref="AllowsConnectionBetweenPoints"/>, e.g. a lock: <see cref="Ascendable.Opened"/>), changed: its
+    /// occupation and connections are decided again.
     /// </summary>
     public event Action<Entity> PassRuleChanged = delegate { };
 
@@ -62,16 +63,28 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public IList<Vector2Int> OccupyingPositions => new Area(PrimaryPosition, Size).ToList();
 
     /// <summary>
-    /// Whether the entity is on high ground (on top of a structure providing it): a unit standing there, a doodad
-    /// covering it. Structures are always on the ground.
+    /// Whether the entity's point is on high ground: the level of the tile of its primary position, where it stands in
+    /// the pathfinding (a unit's other tiles are the highest at their positions, see
+    /// <see cref="TileGrid.GetOccupiedTiles"/>); a doodad's one level. Structures are always on the ground. Whether the
+    /// rules take it as on high ground is <see cref="IsOnHighGround"/>.
     /// </summary>
-    public bool IsOnHighGround { get; set; }
+    public bool IsPointOnHighGround { get; set; }
 
-    /// <summary>The entities on the ground tiles right below the entity (each once).</summary>
+    /// <summary>
+    /// Whether the entity is on high ground (decided): when at least one tile it occupies is high ground, e.g. a larger
+    /// unit standing partly on a step, or on what is left of the high grounds under it; its height is the highest of
+    /// its tiles'. What the rules go by (vision, "high ground only" and "low ground only" validators, the tiles right
+    /// below a ranged attacker, the fall: <see cref="Destruction"/>), taken from its tiles whenever it takes them
+    /// (<see cref="TileGrid.AddOccupation"/>, <see cref="TileGrid.AddDoodad"/>). Structures are always on the ground.
+    /// </summary>
+    public bool IsOnHighGround { get; internal set; }
+
+    /// <summary>The entities on the ground tiles right below its high-ground tiles (each once).</summary>
     public List<Entity> GetEntitiesBelow(TileGrid grid)
     {
         var entities = new List<Entity>();
-        foreach (var position in OccupyingPositions)
+        foreach (var position in grid.GetOccupiedTiles(this).Where(tile => tile.IsHighGroundTile)
+                     .Select(tile => tile.Position))
         {
             var entity = grid.GetTile(position, false)?.GetFirstOccupantOrNull();
             if (entity is not null && entities.Any(x => x.InstanceId.Equals(entity.InstanceId)) is false)
@@ -266,7 +279,7 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
             return;
 
         PrimaryPosition = tiles[^1].Position;
-        IsOnHighGround = tiles[^1].IsHighGroundTile;
+        IsPointOnHighGround = tiles[^1].IsHighGroundTile;
     }
 
     /// <summary>The entity left these tiles on a move (its own or being dragged), one by one, in order.</summary>
@@ -556,7 +569,7 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         ModificationFlagsChanged();
     }
 
-    protected void RaisePassRuleChanged() => PassRuleChanged(this);
+    protected internal void RaisePassRuleChanged() => PassRuleChanged(this);
 
     /// <summary>The entity's own rules for its flags (re-evaluated on every change, before observers hear of it).</summary>
     protected virtual void OnModificationFlagsChanged()

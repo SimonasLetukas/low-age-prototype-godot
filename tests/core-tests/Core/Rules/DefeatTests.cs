@@ -48,6 +48,48 @@ public class DefeatTests : GameTestBed
     }
 
     [Fact]
+    public void AfterTheGameIsOver_AnAbilityExecutionOrAnAttackArriving_ShouldChangeNothing()
+    {
+        var attacker = PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
+        attacker.PopulateAbilities(WithInstant.Abilities, Content, new AbilityServices
+        {
+            Resources = Sut.Resources, Research = Sut.Research, CurrentPhase = () => Sut.Turns.CurrentPhase,
+            Effects = () => throw new InvalidOperationException("Not executed in this test."),
+            Perspective = () => Sut.Perspective, LoadingSavedGame = () => false,
+            TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()
+        });
+        var executing = 0;
+        Sut.AbilityExecution.Executing += (_, _) => executing++;
+        var target = PlacedUnit(CoreTestData.Uee, at: new Vector2Int(1, 0));
+        PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(3, 0));
+        var requested = new List<IGameEvent>();
+        Sut.EventRequested += requested.Add;
+        Sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, Host);
+        Sut.Defeat.IsGameOver.Should().BeTrue();
+        var health = target.Stats.Health!.CurrentAmount;
+
+        Sut.Apply(new EntityAttackedEvent { SourceId = attacker.InstanceId, TargetId = target.InstanceId,
+            AttackType = AttackType.Melee }, Host).Should().BeTrue();
+        Sut.Apply(new AbilityExecutionRequestedEvent
+        {
+            SourceActorId = attacker.InstanceId, AbilityId = Instant.Id,
+            Focus = new InstantFocus
+            {
+                Reservation = new AbilityReservationResult
+                {
+                    PlayerStableId = CoreTestData.Uee.StableId, ActionWasReserved = false,
+                    ReservedConsumableResources = []
+                }
+            }
+        }, Host).Should().BeTrue();
+
+        target.Stats.Health!.CurrentAmount.Should().Be(health, "the attack isn't made");
+        executing.Should().Be(0, "the execution isn't run");
+        requested.Should().ContainSingle(gameEvent => gameEvent is AbilityExecutionCompletedEvent,
+            "it is still acknowledged: the server waits for every peer");
+    }
+
+    [Fact]
     public void Requests_ShouldNotBeSent_WhileASaveLoads()
     {
         var requested = new List<IGameEvent>();

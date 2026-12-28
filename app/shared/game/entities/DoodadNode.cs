@@ -64,8 +64,8 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
     /// <summary>
     /// A sprite stands at the height of its tile (on high ground: raised to it, drawn above what provides it).
     /// </summary>
-    public void UpdateElevation() => Renderer.UpdateElevation(Entity.IsOnHighGround, 
-        GetTile(EntityPrimaryPosition, Entity.IsOnHighGround)?.YSpriteOffset, EntityBelow());
+    public void UpdateElevation() => Renderer.UpdateElevation(Entity.IsPointOnHighGround, 
+        GetTile(EntityPrimaryPosition, Entity.IsPointOnHighGround)?.YSpriteOffset, EntityBelow());
 
     protected override void MoveToNextTarget()
     {
@@ -75,7 +75,7 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
         base.MoveToNextTarget();
     }
 
-    private EntityNode? EntityBelow() => Entity.IsOnHighGround
+    private EntityNode? EntityBelow() => Entity.IsPointOnHighGround
         ? Entity.GetEntitiesBelow(Context.Map.Grid).Select(entity => entity.ToNode())
             .OrderByDescending(node => node.Renderer.ZIndex).FirstOrDefault()
         : null;

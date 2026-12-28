@@ -169,6 +169,7 @@
       ],
       "startingEntities": [
         "structure-battery-core",
+        "structure-gate",
         "unit-marksman",
         "unit-horrior",
         "unit-horrior",
@@ -3790,7 +3791,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-wall-building"
+          "ability-wall-building",
+          "ability-wall-high-ground"
         ],
         "displayName": "Wall",
         "description": ""
@@ -3866,7 +3868,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-stairs-ascendable"
         ],
         "displayName": "Stairs",
         "description": ""
@@ -4021,7 +4024,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-watchtower-vantage-point"
         ],
         "displayName": "Watchtower",
         "description": ""
@@ -4097,7 +4101,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-bastion-battlement"
         ],
         "displayName": "Bastion",
         "description": ""
@@ -6130,7 +6135,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Ascendable",
-      "description": "Can be navigated through to go up to high ground."
+      "description": "Its middle is a path through and up onto the Gate, locked at first: own and allied units come onto it from the low ground, enemies only while it is open."
     },
     {
       "$type": "Passive",
@@ -6140,16 +6145,14 @@
       "periodicSearchEffect": null,
       "onHitEffects": [],
       "onHitAttackTypes": [],
-      "onBirthEffects": [
-        "effect-gate-entrance-apply-behaviour"
-      ],
+      "onBirthEffects": [],
       "onBuildBehaviour": null,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Entrance",
-      "description": "Allows movement through for friendly units and blocks it for enemy units."
+      "description": "Opens for everyone when only enemy units stand on the Gate, and stays open until only own or allied units stand on it."
     },
     {
       "$type": "Passive",
@@ -6168,7 +6171,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Vantage Point",
-      "description": "Provides +2 vision range, +1 Distance and +1 Range Damage to ranged units on top."
+      "description": "Provides +2 vision range to all units on top, and +1 Distance and +1 Range Damage to their ranged attacks."
     },
     {
       "$type": "Passive",
@@ -8856,19 +8859,6 @@
       "id": "effect-gate-ascendable-apply-behaviour",
       "behavioursToApply": [
         "behaviour-gate-ascendable-ascendable"
-      ],
-      "filters": [],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
-      "$type": "ApplyBehaviour",
-      "id": "effect-gate-entrance-apply-behaviour",
-      "behavioursToApply": [
-        "behaviour-gate-entrance-movement-block"
       ],
       "filters": [],
       "behaviourOwner": null,
@@ -13630,44 +13620,7 @@
       ],
       "closingEnabled": true,
       "displayName": "Ascendable Ascendable",
-      "description": "Can be navigated through to go up to high ground.",
-      "endsAt": "EndsAt.Death",
-      "alignment": "Alignment.Neutral",
-      "canStack": false,
-      "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
-      "$type": "MovementBlock",
-      "id": "behaviour-gate-entrance-movement-block",
-      "blockedAreas": [
-        {
-          "start": {
-            "x": 0,
-            "y": 1
-          },
-          "size": {
-            "x": 1,
-            "y": 2
-          }
-        }
-      ],
-      "filters": [
-        {
-          "$type": "SpecificFlag",
-          "value": "FilterFlag.Enemy"
-        },
-        {
-          "$type": "SpecificFlag",
-          "value": "FilterFlag.Unit"
-        }
-      ],
-      "displayName": "Entrance Movement Block",
-      "description": "Allows movement through for friendly units and blocks it for enemy units.",
+      "description": "Its middle is a path through and up onto the Gate, locked at first: own and allied units come onto it from the low ground, enemies only while it is open.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Neutral",
       "canStack": false,
@@ -13697,7 +13650,7 @@
         "effect-watchtower-vantage-point-search"
       ],
       "displayName": "Vantage Point High Ground",
-      "description": "Provides an area of high ground to other units, who all gain +2 vision range, +1 Distance and +1 Range Damage for their ranged attacks.",
+      "description": "Provides an area of high ground to other units, who all gain +2 vision range, and +1 Distance and +1 Range Damage for their ranged attacks.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Neutral",
       "canStack": false,
@@ -13741,7 +13694,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": true,
       "displayName": "Vantage Point Buff",
-      "description": "Unit is on a Watchtower and has +2 vision range, +1 Distance and +1 Range Damage for ranged attacks.",
+      "description": "Unit is on a Watchtower and has +2 vision range, and +1 Distance and +1 Range Damage for ranged attacks.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,
@@ -13796,7 +13749,7 @@
         {
           "$type": "AttackModification",
           "attackType": "AttackType.Ranged",
-          "attribute": "AttackAttribute.MaxAmount",
+          "attribute": "AttackAttribute.MaxDistance",
           "modificationFlags": [],
           "change": "Change.AddMax",
           "amount": 1.0
@@ -13813,7 +13766,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": true,
       "displayName": "Battlement Buff",
-      "description": "Unit is on a Bastion and has +1 Range Armour in addition to the default high ground bonus: +1 vision range and +1 Distance for the ranged attacks.",
+      "description": "Unit is on a Bastion and has +1 Range Armour, +1 vision range and +1 Distance for ranged attacks.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,

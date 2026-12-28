@@ -80,6 +80,12 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Beacon = new("test-beacon");
     public static readonly StructureId Palisade = new("test-palisade");
     public static readonly StructureId Market = new("test-market");
+    public static readonly StructureId Yard = new("test-yard");
+    public static readonly StructureId Rampart = new("test-rampart");
+    public static readonly StructureId Steps = new("test-steps");
+    public static readonly StructureId Belfry = new("test-belfry");
+    public static readonly StructureId Keep = new("test-keep");
+    public static readonly StructureId Gatehouse = new("test-gatehouse");
 
     public static readonly DoodadId Puddle = new("test-puddle");
     public static readonly DoodadId Cart = new("test-cart");
@@ -161,6 +167,12 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId ShrineBuilding = new("test-shrine-building");
     public static readonly AbilityId MarkerBuilding = new("test-marker-building");
     public static readonly AbilityId InProduction = new("test-in-production");
+    public static readonly AbilityId Raise = new("test-raise");
+    public static readonly AbilityId Parapet = new("test-parapet");
+    public static readonly AbilityId Stairway = new("test-stairway");
+    public static readonly AbilityId Overlook = new("test-overlook");
+    public static readonly AbilityId Garrison = new("test-garrison");
+    public static readonly AbilityId Gateway = new("test-gateway");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -213,6 +225,14 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId TowerAscendable = new("test-tower-ascendable");
     public static readonly BehaviourId MoundHighGround = new("test-mound-high-ground");
     public static readonly BehaviourId MoundAscendable = new("test-mound-ascendable");
+    public static readonly BehaviourId RampartHighGround = new("test-rampart-high-ground");
+    public static readonly BehaviourId StepsAscendable = new("test-steps-ascendable");
+    public static readonly BehaviourId BelfryHighGround = new("test-belfry-high-ground");
+    public static readonly BehaviourId KeepHighGround = new("test-keep-high-ground");
+    public static readonly BehaviourId GatehouseHighGround = new("test-gatehouse-high-ground");
+    public static readonly BehaviourId GatehouseAscendable = new("test-gatehouse-ascendable");
+    public static readonly BehaviourId Overlooking = new("test-overlooking");
+    public static readonly BehaviourId Garrisoned = new("test-garrisoned");
     public static readonly BehaviourId Grappling = new("test-grappling");
     public static readonly BehaviourId Phasing = new("test-phasing");
     public static readonly BehaviourId Vaulting = new("test-vaulting");
@@ -381,7 +401,7 @@ public static class GameplayTestBlueprint
         new(Hall, "Hall", "", StructureStats(40, 4), FactionId.Revelators,
             [ActorAttribute.Structure], [HallBuilding, Train],
             size: new Vector2Int(3, 3), walkableAreas: [new Area(new Vector2Int(1, 0), new Vector2Int(1, 3))]),
-        // High ground with an ascendable path that can close for enemies
+        // High ground with an ascendable path locked for enemies (like the Outpost)
         new(Tower, "Tower", "", StructureStats(30, 6), FactionId.Uee, [ActorAttribute.Structure],
             [TowerBuilding, Heights], size: new Vector2Int(2, 3)),
         // High ground anyone can step onto from its walkable side (like a Citadel), with almost no vision of its own
@@ -408,7 +428,31 @@ public static class GameplayTestBlueprint
             [MarkerBuilding, Guard, Spikes, Rot], size: new Vector2Int(2, 1)),
         // Holds 4 stored resources and exchanges them, one exchange at a time (like the Shack's weapon exchange)
         new(Market, "Market", "", StructureStats(20, 2), FactionId.Revelators, [ActorAttribute.Structure],
-            [Shelf, Barter, Haggle], size: new Vector2Int(1, 1))
+            [Shelf, Barter, Haggle], size: new Vector2Int(1, 1)),
+        // Raises fortifications anywhere on the low ground, without an action, any number in a planning phase (like
+        // the Battery Core's builds of walls, stairs and towers)
+        new(Yard, "Yard", "", StructureStats(20, 2), FactionId.Uee, [ActorAttribute.Structure], [Raise],
+            size: new Vector2Int(1, 1)),
+        // 1×1 high ground without a path of its own: units come up from steps or another rampart next to it; it gives
+        // the shared high ground buff (like the Wall)
+        new(Rampart, "Rampart", "", StructureStats(20, 2), FactionId.Uee, [ActorAttribute.Structure],
+            [MarkerBuilding, Parapet], size: new Vector2Int(1, 1)),
+        // A rotatable 2×1 path up onto the high ground next to it that never closes (like the Stairs)
+        new(Steps, "Steps", "", StructureStats(20, 2), FactionId.Uee, [ActorAttribute.Structure],
+            [MarkerBuilding, Stairway], size: new Vector2Int(2, 1)),
+        // 1×1 high ground whose collision search gives every unit on top its own buff in place of the shared one: +2
+        // vision, +1 ranged distance and +1 ranged damage (like the Watchtower's Vantage Point)
+        new(Belfry, "Belfry", "", StructureStats(20, 2), FactionId.Uee, [ActorAttribute.Structure],
+            [MarkerBuilding, Overlook], size: new Vector2Int(1, 1)),
+        // 2×2 high ground whose own buff gives every unit on top +1 ranged armour, +1 vision and +1 ranged distance (like
+        // the Bastion's Battlement)
+        new(Keep, "Keep", "", StructureStats(40, 2), FactionId.Uee, [ActorAttribute.Structure],
+            [MarkerBuilding, Garrison], size: new Vector2Int(2, 2)),
+        // 1×3 high ground whose middle is a locked path through and up (like the Gate): its side comes onto it from the
+        // low ground; an enemy unit alone on it (come down from walls next to it) opens it for everyone, until its side
+        // alone locks it again
+        new(Gatehouse, "Gatehouse", "", StructureStats(30, 2), FactionId.Uee, [ActorAttribute.Structure],
+            [MarkerBuilding, Gateway], size: new Vector2Int(1, 3))
     ];
 
     private static IEnumerable<Data.Doodad> Doodads() =>
@@ -444,6 +488,14 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Marker, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Palisade, cost: [new Payment(Material, 1)])
         ], casterConsumesAction: true, canHelp: true, helpEfficiency: 0.5f),
+        new Data.Build(Raise, "Raise", "", new MapShape(), false,
+        [
+            new Selection<EntityId>(Rampart, cost: [new Payment(Material, 1)]),
+            new Selection<EntityId>(Steps, cost: [new Payment(Material, 1)]),
+            new Selection<EntityId>(Belfry, cost: [new Payment(Material, 1)]),
+            new Selection<EntityId>(Keep, cost: [new Payment(Material, 1)]),
+            new Selection<EntityId>(Gatehouse, cost: [new Payment(Material, 1)])
+        ]),
         // A structure's production: no action, no helping (like a core building), a fighter at once, an archer over turns
         new Data.Build(Train, "Train", "", new MapShape(), true,
         [
@@ -532,6 +584,11 @@ public static class GameplayTestBlueprint
         new Data.Passive(Rise, "Rise", "",
             onBirthEffects: [new EffectId("test-mound-heights-apply"), new EffectId("test-mound-path-apply")]),
         new Data.Passive(Yield, "Yield", "", onBirthEffects: [new EffectId("test-mine-income-apply")]),
+        new Data.Passive(Parapet, "Parapet", "", onBirthEffects: [new EffectId("test-parapet-apply")]),
+        new Data.Passive(Stairway, "Stairway", "", onBirthEffects: [new EffectId("test-stairway-apply")]),
+        new Data.Passive(Overlook, "Overlook", "", onBirthEffects: [new EffectId("test-overlook-apply")]),
+        new Data.Passive(Garrison, "Garrison", "", onBirthEffects: [new EffectId("test-garrison-apply")]),
+        new Data.Passive(Gateway, "Gateway", "", onBirthEffects: [new EffectId("test-gateway-apply")]),
         new Data.Passive(Devotion, "Devotion", "", onBirthEffects: [new EffectId("test-shrine-income-apply")]),
         // A targeted teleport onto adjacent unoccupied high ground, waiting until the end of the action phase
         new Data.Target(Vault, TurnPhase.Action, "Vault", "", new Circle(1, 0), [new EffectId("test-vault")],
@@ -748,6 +805,25 @@ public static class GameplayTestBlueprint
         new Data.ApplyBehaviour(new EffectId("test-path-apply"), [TowerAscendable], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-mound-heights-apply"), [MoundHighGround], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-mound-path-apply"), [MoundAscendable], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-parapet-apply"), [RampartHighGround], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-stairway-apply"), [StepsAscendable], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-overlook-apply"), [BelfryHighGround], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-garrison-apply"), [KeepHighGround], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-gateway-apply"), [GatehouseHighGround, GatehouseAscendable],
+            target: Location.Self),
+        // A tower's own collision searches: every unit on it, of every player, gets its buff
+        new Data.Search(new EffectId("test-overlook-search"), new Circle(0), SearchHeight.OnlyHighGround,
+            [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
+                new SpecificFlag(FilterFlag.Ally), new SpecificFlag(FilterFlag.Enemy)]), new SpecificFlag(FilterFlag.Unit)],
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.RemovedOnExit], [new EffectId("test-overlooking-apply")],
+            Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-overlooking-apply"), [Overlooking]),
+        new Data.Search(new EffectId("test-garrison-search"), new Circle(0), SearchHeight.OnlyHighGround,
+            [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
+                new SpecificFlag(FilterFlag.Ally), new SpecificFlag(FilterFlag.Enemy)]), new SpecificFlag(FilterFlag.Unit)],
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.RemovedOnExit], [new EffectId("test-garrisoned-apply")],
+            Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-garrisoned-apply"), [Garrisoned]),
         new Data.ApplyBehaviour(new EffectId("test-mine-income-apply"), [MineIncome], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-shrine-income-apply"), [ShrineIncome], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-bound-apply"), [Bound], target: Location.Entity),
@@ -815,6 +891,11 @@ public static class GameplayTestBlueprint
     #endregion
 
     #region Behaviours
+
+    /// <summary>The steps' path, the top step first (unturned): the top step leads up onto the high ground next to
+    /// it.</summary>
+    public static IList<Area> StepsPath =>
+        [new Area(new Vector2Int(0, 0), Vector2Int.One), new Area(new Vector2Int(1, 0), Vector2Int.One)];
 
     private static Data.Validator OnLowGroundUnoccupied() => new([new Condition(ConditionFlag.TargetIsLowGround)]);
 
@@ -1015,6 +1096,34 @@ public static class GameplayTestBlueprint
         new Data.Ascendable(MoundAscendable, "Slope", "",
             [new Area(new Vector2Int(1, 1), new Vector2Int(1, 1))],
             closingEnabled: false),
+        // The rampart's high ground, with the shared high ground search (its default)
+        new Data.HighGround(RampartHighGround, "Parapet", "", [new Area(Vector2Int.Zero, Vector2Int.One)]),
+        new Data.Ascendable(StepsAscendable, "Stairway", "", StepsPath, closingEnabled: false),
+        new Data.HighGround(BelfryHighGround, "Overlook", "", [new Area(Vector2Int.Zero, Vector2Int.One)],
+            [new EffectId("test-overlook-search")]),
+        new Data.HighGround(KeepHighGround, "Garrison", "", [new Area(Vector2Int.Zero, new Vector2Int(2, 2))],
+            [new EffectId("test-garrison-search")]),
+        new Data.HighGround(GatehouseHighGround, "Gatehouse", "", [new Area(Vector2Int.Zero, new Vector2Int(1, 3))]),
+        new Data.Ascendable(GatehouseAscendable, "Gateway", "", [new Area(new Vector2Int(0, 1), Vector2Int.One)],
+            closingEnabled: true),
+        // On a belfry: +2 vision, +1 ranged distance and +1 ranged damage (a unit without a ranged attack gets the vision)
+        new Data.Buff(Overlooking, "Overlooking", "",
+            initialModifications:
+            [
+                new AttackModification(Change.AddMax, 1, AttackType.Ranged, AttackAttribute.MaxAmount),
+                new AttackModification(Change.AddMax, 1, AttackType.Ranged, AttackAttribute.MaxDistance),
+                new StatModification(Change.AddMax, 2, StatType.Vision)
+            ],
+            canStack: false, canResetDuration: false, alignment: Alignment.Positive, restoreChangesOnEnd: true),
+        // On a keep: +1 ranged armour, +1 vision and +1 ranged distance
+        new Data.Buff(Garrisoned, "Garrisoned", "",
+            initialModifications:
+            [
+                new StatModification(Change.AddMax, 1, StatType.RangedArmour),
+                new AttackModification(Change.AddMax, 1, AttackType.Ranged, AttackAttribute.MaxDistance),
+                new StatModification(Change.AddMax, 1, StatType.Vision)
+            ],
+            canStack: false, canResetDuration: false, alignment: Alignment.Positive, restoreChangesOnEnd: true),
         // Climbing down from high ground where no path leads, at 1 extra movement per tile (√2 diagonally)
         new Data.Buff(Grappling, "Grappling", "", initialModifications: [new ClimbingModification(null, 1)],
             endsAt: EndsAt.Death, canStack: false, canResetDuration: false, alignment: Alignment.Positive),

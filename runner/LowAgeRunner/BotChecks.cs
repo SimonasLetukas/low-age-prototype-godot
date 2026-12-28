@@ -254,10 +254,15 @@ public sealed class BotChecks(Game game)
                 continue;
             }
 
-            if (entity.IsOnHighGround && map.Grid.GetTile(entity.PrimaryPosition, true) is not { Point.IsHighGround: true })
+            if (entity.IsPointOnHighGround && map.Grid.GetTile(entity.PrimaryPosition, true) is not { Point.IsHighGround: true })
                 yield return new BotFinding("Position: on high ground where there is none", Describe(entity),
                     entity.InstanceId.ToString(),
                     $"it is marked as on high ground at {entity.PrimaryPosition}, which has none");
+
+            if (entity.IsOnHighGround != map.Grid.GetOccupiedTiles(entity).Any(tile => tile.IsHighGroundTile))
+                yield return new BotFinding("Position: on high ground unlike its tiles", Describe(entity),
+                    entity.InstanceId.ToString(),
+                    $"it is {(entity.IsOnHighGround ? "" : "not ")}taken as on high ground, unlike its tiles");
 
             if (entity is Doodad { OccupiesSpace: false } doodad)
             {
@@ -689,6 +694,6 @@ public sealed class BotChecks(Game game)
     /// <summary>An entity in words: its blueprint, owner, short id, position and state.</summary>
     public static string Describe(Entity entity)
         => $"{entity.Blueprint.Id} (player {entity.Player.StableId}, {entity.InstanceId.ToString()[..8]}, at " +
-           $"{entity.PrimaryPosition}{(entity is Unit { IsOnHighGround: true } ? " high" : "")}, " +
+           $"{entity.PrimaryPosition}{(entity is Unit { IsPointOnHighGround: true } ? " high" : "")}, " +
            $"{entity.Lifecycle.State.ToString().ToLowerInvariant()})";
 }

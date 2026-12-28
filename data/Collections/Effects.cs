@@ -747,14 +747,6 @@ namespace LowAgeData.Collections
                     target: Location.Self), 
                 
                 new ApplyBehaviour(
-                    id: EffectId.Gate.EntranceApplyBehaviour,
-                    behavioursToApply: new List<BehaviourId>
-                    {
-                        BehaviourId.Gate.EntranceMovementBlock
-                    },
-                    target: Location.Self), 
-                
-                new ApplyBehaviour(
                     id: EffectId.Watchtower.VantagePointApplyBehaviourHighGround,
                     behavioursToApply: new List<BehaviourId>
                     {

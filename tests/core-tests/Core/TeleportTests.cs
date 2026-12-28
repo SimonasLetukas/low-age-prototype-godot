@@ -46,7 +46,7 @@ public class TeleportTests : GameTestBed
         WaitOn(_unit).Duration.OnPhaseEnded(TurnPhase.Action);
 
         _unit.PrimaryPosition.Should().Be(_heights.Position);
-        _unit.IsOnHighGround.Should().BeTrue();
+        _unit.IsPointOnHighGround.Should().BeTrue();
         _unit.Movement.CurrentAmount.Should().Be(movement, "a teleport spends no movement");
         _heights.Reservation.Should().BeNull();
         _heights.GetOccupants().Should().Contain(_unit);
@@ -76,7 +76,7 @@ public class TeleportTests : GameTestBed
         wait.Duration.OnPhaseEnded(TurnPhase.Action);
 
         _unit.PrimaryPosition.Should().Be(new Vector2Int(3, 4));
-        _unit.IsOnHighGround.Should().BeFalse();
+        _unit.IsPointOnHighGround.Should().BeFalse();
         Sut.Map!.Reservations.Should().BeEmpty();
         View.Log.Should().NotContain("teleported");
     }
