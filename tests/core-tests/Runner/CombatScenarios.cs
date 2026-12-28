@@ -545,7 +545,7 @@ public class CombatScenarios
         // The first fighter stands on the tower's path, the high ground point a unit can step onto from the low ground
         var entry = ClimbOntoTheEntry(session, onTower);
         foreach (var peer in session.Peers)
-            ((Unit)peer.Game.Entities.GetById(onTower.InstanceId)!).IsOnHighGround.Should().BeTrue();
+            ((Unit)peer.Game.Entities.GetById(onTower.InstanceId)!).IsPointOnHighGround.Should().BeTrue();
 
         // An ally next to the path could climb it: it may attack the unit on it (same team combat is on)
         WalkNextTo(session, climber, entry, (unit, target) => peerA.Game.Combat.IsInRange(unit, target,
@@ -572,7 +572,7 @@ public class CombatScenarios
         var tower = Play.EntityOf<Structure>(peerA, A, Tower);
         ClimbOntoTheEntry(session, archer);
 
-        archer.IsOnHighGround.Should().BeTrue();
+        archer.IsPointOnHighGround.Should().BeTrue();
         archer.GetEntitiesBelow(peerA.Game.Map!.Grid).Should().Contain(tower);
         peerA.Game.Combat.IsInRange(archer, tower, AttackType.Ranged)
             .Should().BeFalse("the tower is right below it (even with same team combat on)");

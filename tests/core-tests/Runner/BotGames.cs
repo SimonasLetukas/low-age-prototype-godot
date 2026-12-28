@@ -99,10 +99,14 @@ public class BotGames(ITestOutputHelper output)
     /// <summary>Problems already recorded (bugs to fix later): reported, but not counted as new.</summary>
     private static readonly IReadOnlyList<BotReport.KnownIssue> KnownIssues =
     [
-        new("Unleash the Rage's damage differs from its preview (seen on a target losing less than previewed)",
-            "gameplay-systems.md, Known gaps",
+        new("Unleash the Rage's damage differs from its preview (seen on a target losing less than previewed; out of "
+            + "scope: a preview's accuracy)", "gameplay-systems.md, Known gaps",
             problem => problem.Kind is "Command: an ability's damage isn't what its preview said"
-                       && problem.Subject.Contains("ability-big-bad-bull-unleash-the-rage"))
+                       && problem.Subject.Contains("ability-big-bad-bull-unleash-the-rage")),
+        new("A Parasite's melee attack on the unit it seized does no damage (seen right after Paralysing Grasp)",
+            "gameplay-systems.md, Known gaps",
+            problem => problem.Kind is "Command: an attack didn't land"
+                       && problem.Subject.StartsWith("unit-parasite"))
     ];
 
     [Fact]

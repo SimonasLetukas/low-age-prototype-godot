@@ -34,7 +34,7 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     {
         _centre = centre;
         _mapSize = mapSize;
-        IsOnHighGround = isOnHighGround;
+        IsPointOnHighGround = isOnHighGround;
         CreatedBy = createdBy;
         UpdateArea();
     }
@@ -69,12 +69,12 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
 
         var last = tiles[^1];
         _centre = last.Position + (_centre - PrimaryPosition);
-        IsOnHighGround = last.IsHighGroundTile;
+        IsPointOnHighGround = last.IsHighGroundTile;
         UpdateArea(isMoving: true);
     }
 
-    /// <summary>The high ground below the doodad is gone: it is on the low ground.</summary>
-    public void DropToLowGround() => IsOnHighGround = false;
+    /// <summary>The high ground below the doodad is gone: it is on the low ground (see <see cref="Destruction"/>).</summary>
+    public void DropToLowGround() => IsPointOnHighGround = false;
 
     /// <summary>The positions on the map a doodad of the size covers, with the given one in its centre.</summary>
     public static Area AreaAround(Vector2Int centre, int size, Vector2Int mapSize)

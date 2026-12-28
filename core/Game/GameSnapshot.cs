@@ -83,7 +83,7 @@ public static class GameSnapshot
             Position = Position(entity.PrimaryPosition),
             Size = Position(entity.Size),
             Rotation = actor?.Rotation.ToString(),
-            OnHighGround = unit?.IsOnHighGround,
+            OnHighGround = unit?.IsPointOnHighGround,
             Flags = entity.ModificationFlags.Select(flag => flag.ToString()).Order().ToList(),
             Stats = actor?.Stats.Combat
                 .Select(stat => new { Type = stat.StatType.ToString(), Current = Round(stat.CurrentAmount),

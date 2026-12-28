@@ -56,7 +56,7 @@ public class OccupationTests
         var highGround = _grid.EnsureHighGroundTile(position).Tile;
         highGround.Point = new Point { Id = 100, Position = position, HighGroundAscensionLevel = 0, IsHighGround = true };
         var unit = Unit(position);
-        unit.IsOnHighGround = true;
+        unit.IsPointOnHighGround = true;
 
         _grid.AddOccupation(unit).Should().Equal(highGround);
         _grid.GetTile(position, false)!.IsOccupied().Should().BeFalse();

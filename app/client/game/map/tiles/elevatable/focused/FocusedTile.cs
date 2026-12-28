@@ -91,7 +91,7 @@ public partial class FocusedTile : AnimatedSprite2D
         {
             var entityPosition = _focusedEntity.EntityPrimaryPosition;
             return (entityPosition, _tiles.GetTile(entityPosition, 
-                _focusedEntity is UnitNode { IsOnHighGround: true }));
+                _focusedEntity is UnitNode { IsPointOnHighGround: true }));
         }
         
         if (availableTile != null)

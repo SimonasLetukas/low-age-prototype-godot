@@ -55,8 +55,10 @@ public class BotChecksTests
         fighter.Stats.Health!.Apply(Change.SubtractCurrent, 50);
         game.Resources.RequestGain(A, [new Payment(Material, -100)]);
         builder.PrimaryPosition = fighter.PrimaryPosition; // without moving it on the map
+        fighter.IsOnHighGround = true; // without high ground under it
 
         BotChecks.Check(game).Select(finding => finding.Kind).Should().Contain([
+            "Position: on high ground unlike its tiles",
             "Action economy: actions below 0",
             "Vitals: an entity without health",
             "Resources: stockpile below 0",
@@ -118,7 +120,7 @@ public class BotChecksTests
 
         archer.Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(Elevated)).TakeOff();
         var moundTiles = mound.OccupyingPositions.ToHashSet();
-        for (var turn = 0; turn < 6 && (archer.IsOnHighGround && moundTiles.Contains(archer.PrimaryPosition)) is false;
+        for (var turn = 0; turn < 6 && (archer.IsPointOnHighGround && moundTiles.Contains(archer.PrimaryPosition)) is false;
              turn++)
         {
             Play.UntilInAction(session, archer);

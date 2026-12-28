@@ -47,7 +47,7 @@ public sealed class Movement
     {
         var body = BodyOf(unit);
         return _world.RequiredMap.Pathfinding
-            .GetAvailablePoints(unit.PrimaryPosition, range, unit.IsOnHighGround, unit.Climbing, unit.Player.Team,
+            .GetAvailablePoints(unit.PrimaryPosition, range, unit.IsPointOnHighGround, unit.Climbing, unit.Player.Team,
                 unit.Size.X, temporary, body.Follower(_world.RequiredMap.Grid), unit.Passage, body.For(unit))
             .ToList();
     }
@@ -347,7 +347,7 @@ public sealed class Movement
         foreach (var position in candidates)
         {
             var tile = inBody && Holds(other.PrimaryPosition, other.Size.X, position, 1)
-                ? grid.GetTile(position, other.IsOnHighGround) ?? grid.GetHighestTile(position)
+                ? grid.GetTile(position, other.IsPointOnHighGround) ?? grid.GetHighestTile(position)
                 : grid.GetHighestTile(position);
             if (tile?.Point is { } point && CanJoinOn(joining, other, inBody, point))
                 return (tile, ValidationResult.Valid);

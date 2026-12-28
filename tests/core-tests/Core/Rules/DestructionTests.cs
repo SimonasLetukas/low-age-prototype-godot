@@ -47,7 +47,7 @@ public class DestructionTests : GameTestBed
 
         structure.Destroy(null);
 
-        unit.IsOnHighGround.Should().BeFalse();
+        unit.IsPointOnHighGround.Should().BeFalse();
         unit.Stats.Health!.CurrentAmount.Should().Be(5, "the fall deals half its maximum vitals");
         Sut.Map.Grid.GetTile(new Vector2Int(1, 1), false)!.Occupants.Should().Contain(unit);
         View.Log.Should().Contain("dropped");

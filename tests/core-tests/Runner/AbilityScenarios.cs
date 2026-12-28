@@ -86,7 +86,7 @@ public class AbilityScenarios
         {
             var waiting = Play.EntityOf<Unit>(peer, A, Scout);
             waiting.Behaviours.Should().ContainSingle(behaviour => behaviour.Blueprint.Id.Equals(Vaulting));
-            waiting.IsOnHighGround.Should().BeFalse("it arrives at the end of the action phase");
+            waiting.IsPointOnHighGround.Should().BeFalse("it arrives at the end of the action phase");
             var reserved = peer.Game.Map!.Grid.GetTile(heights.Position, true)!;
             reserved.Reservation!.For.Should().Be(waiting);
             peer.Game.Map.Pathfinding.CanStandOn(reserved.Point, LowHighGroundConnector.Default, A.Team, 1)
@@ -102,7 +102,7 @@ public class AbilityScenarios
         {
             var arrived = Play.EntityOf<Unit>(peer, A, Scout);
             arrived.PrimaryPosition.Should().Be(heights.Position);
-            arrived.IsOnHighGround.Should().BeTrue();
+            arrived.IsPointOnHighGround.Should().BeTrue();
             arrived.Behaviours.Should().NotContain(behaviour => behaviour.Blueprint.Id.Equals(Vaulting));
             peer.Game.Map!.Reservations.Should().BeEmpty();
             peer.Game.Map.Grid.GetTile(heights.Position, true)!.GetOccupants().Should().Contain(arrived);
@@ -1532,7 +1532,7 @@ public class AbilityScenarios
         {
             var grub = GrubsOf(peer).Single();
             grub.PrimaryPosition.Should().Be(high.Position);
-            grub.IsOnHighGround.Should().BeTrue();
+            grub.IsPointOnHighGround.Should().BeTrue();
         }
     }
 

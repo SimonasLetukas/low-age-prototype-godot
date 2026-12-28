@@ -32,11 +32,14 @@ public sealed class Destruction
     }
 
     /// <summary>
-    /// The entities on the high ground at these positions leave their tiles and occupy (or cover) the tiles below,
-    /// unless the fall destroyed them: units and doodads on high ground drop to low ground; a larger unit on the low
-    /// ground standing partly on it doesn't fall. The fall is an area's hit on each one that fell
-    /// (<see cref="Entity.HitReaches"/>): each actor it reaches takes its own fall damage once, also through a tether
-    /// sharing damage with one that fell (e.g. a doodad standing for an actor), as the tether says for an area.
+    /// The entities on the high ground at these positions leave their tiles and take them again without it, unless
+    /// the fall destroyed them. One with another high-ground tile left stays on high ground, unhurt (decided: an
+    /// entity is on high ground while any of its tiles is, see <see cref="Entity.IsOnHighGround"/>): where its point
+    /// was on the leaving high ground, its point is on the low ground below, which is where it stands, not a fall. One
+    /// without falls to the low ground, a larger unit standing partly on it from the low ground too. The fall is an
+    /// area's hit on each one that fell (<see cref="Entity.HitReaches"/>): each actor it reaches takes its own fall
+    /// damage once, also through a tether sharing damage with one that fell (e.g. a doodad standing for an actor), as
+    /// the tether says for an area.
     /// </summary>
     private static void DropToLowGround(IList<Vector2Int> positions, GameMap map, IMapView view)
     {
@@ -52,18 +55,28 @@ public sealed class Destruction
                 dropped.Add(doodad);
         }
 
+        var keepsHighGround = dropped
+            .Where(entity => map.Grid.GetOccupiedTiles(entity)
+                .Any(tile => tile.IsHighGroundTile && positions.Contains(tile.Position) is false))
+            .ToHashSet();
         foreach (var entity in dropped)
             view.HideOccupation(entity, map.RemoveOccupation(entity));
 
         var fell = new List<Entity>();
         foreach (var entity in dropped)
         {
-            if (entity is Unit { IsOnHighGround: true } unit)
-                unit.DropToLowGround();
-            else if (entity is Doodad { IsOnHighGround: true } doodad)
-                doodad.DropToLowGround();
-            else
+            if (keepsHighGround.Contains(entity))
+            {
+                if (entity is Unit { IsPointOnHighGround: true } standing
+                    && positions.Contains(standing.PrimaryPosition))
+                    standing.DropToLowGround();
                 continue;
+            }
+
+            if (entity is Unit unit)
+                unit.DropToLowGround();
+            else if (entity is Doodad doodad)
+                doodad.DropToLowGround();
 
             fell.Add(entity);
             view.ShowDroppedToLowGround(entity);

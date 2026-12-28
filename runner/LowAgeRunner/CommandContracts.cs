@@ -320,7 +320,7 @@ public sealed class CommandContracts
                 continue;
 
             if (unit.PrimaryPosition.Equals(destination.Position) is false
-                || unit.IsOnHighGround != destination.IsHighGround)
+                || unit.IsPointOnHighGround != destination.IsHighGround)
                 Found(peer, new BotFinding("Command: a move didn't end on its target", BotChecks.Describe(unit),
                     $"{unitId}/move target",
                     $"it was sent to {destination.Position}{(destination.IsHighGround ? " (high ground)" : "")}"));

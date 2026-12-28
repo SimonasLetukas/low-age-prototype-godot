@@ -319,6 +319,14 @@ public class Game : IGameSession
                 LocalPlayer?.EndActionWithNothingToDo();
                 return true;
 
+            // Requested before the loss reached its peer, or by a passive firing after it: the game no longer changes
+            case AbilityExecutionRequestedEvent lateExecution when Defeat.IsGameOver:
+                AbilityExecution.Acknowledge(lateExecution);
+                return true;
+
+            case EntityAttackedEvent when Defeat.IsGameOver:
+                return true;
+
             case AbilityExecutionRequestedEvent abilityExecutionRequested:
                 AbilityExecution.Apply(abilityExecutionRequested);
                 return true;

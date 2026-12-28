@@ -111,7 +111,7 @@ public class GameMap
                 _seenStructures.Add((player, structure));
 
         var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.PrimaryPosition, entity.Size,
-            entity.Player.Team, entity.IsOnHighGround, 
+            entity.Player.Team, entity.IsPointOnHighGround, 
             (point, team, passage) => entity.CanBeMovedThroughAt(point, team, passage),
             entity.AllowsConnectionBetweenPoints, entity.CanBeMovedOnAt)
         {
@@ -211,7 +211,7 @@ public class GameMap
     /// </summary>
     public void TeleportUnit(Unit unit, Tile to, IMapView view)
     {
-        var from = Grid.GetTile(unit.PrimaryPosition, unit.IsOnHighGround) ?? Grid.GetHighestTile(unit.PrimaryPosition)!;
+        var from = Grid.GetTile(unit.PrimaryPosition, unit.IsPointOnHighGround) ?? Grid.GetHighestTile(unit.PrimaryPosition)!;
 
         view.HideOccupation(unit, RemoveOccupation(unit));
         unit.TeleportTo(to);

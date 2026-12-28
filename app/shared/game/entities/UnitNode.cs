@@ -25,14 +25,14 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         return node;
     }
     
-    public bool IsOnHighGround { get => Unit.IsOnHighGround; private set => Unit.IsOnHighGround = value; }
+    public bool IsPointOnHighGround { get => Unit.IsPointOnHighGround; private set => Unit.IsPointOnHighGround = value; }
     public int FinalYSpriteOffset { get; private set; }
     public CombatStat Movement => Unit.Movement;
     public override Tiles.TileInstance EntityPrimaryTile => GetHighestTiles([EntityPrimaryPosition])
         .WhereNotNull().Single();
-    public override IList<Tiles.TileInstance> EntityOccupyingTiles => IsOnHighGround
-        ? GetHighestTiles(EntityOccupyingPositions).WhereNotNull().ToList()
-        : base.EntityOccupyingTiles; 
+    public override IList<Tiles.TileInstance> EntityOccupyingTiles => Context.Map.Grid.GetOccupiedTiles(Unit)
+        .Select(tile => GetTile(tile.Position, tile.IsHighGroundTile))
+        .WhereNotNull().ToList();
 
     private Data.Unit Blueprint { get; set; } = null!;
     
@@ -68,12 +68,42 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
 
         UpdateVitalsPosition();
         
-        Renderer.UpdateElevation(IsOnHighGround, GetTile(EntityPrimaryPosition, false)?.YSpriteOffset, null);
+        Renderer.UpdateElevation(IsPointOnHighGround, GetTile(EntityPrimaryPosition, false)?.YSpriteOffset, null);
+    }
+
+    /// <summary>
+    /// Where it stands now (unless it is shown moving there), drawn at the height of its tiles (see
+    /// <see cref="HeightWithPointOn"/>).
+    /// </summary>
+    public void UpdateElevation()
+    {
+        if (GetTile(EntityPrimaryPosition, IsPointOnHighGround) is not { } point)
+            return;
+
+        var (isOnHighGround, offset) = HeightWithPointOn(point);
+        Renderer.UpdateElevation(isOnHighGround, offset,
+            GetEntitiesBelow().OrderByDescending(x => x.Renderer.ZIndex).FirstOrDefault());
+        Renderer.AdjustElevationOffset();
+        UpdateVitalsPosition();
+    }
+
+    /// <summary>
+    /// How it is drawn with its point on the tile: on high ground when any tile of its footprint there is (that tile
+    /// and the highest at its other positions, as <see cref="Core.TileGrid.GetOccupiedTiles"/> has them), at the height
+    /// of the highest (decided, see <see cref="Core.Entity.IsOnHighGround"/>).
+    /// </summary>
+    private (bool IsOnHighGround, int YSpriteOffset) HeightWithPointOn(Tiles.TileInstance point)
+    {
+        var footprint = new Area(point.Position, Unit.Size).ToList()
+            .Select(position => position.Equals(point.Position) ? point : GetHighestTiles([position]).SingleOrDefault())
+            .WhereNotNull()
+            .ToList();
+        return (footprint.Any(tile => tile.Point.IsHighGround), footprint.Max(tile => tile.YSpriteOffset));
     }
 
     public override void MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
-        FinalYSpriteOffset = path.Last().YSpriteOffset;
+        FinalYSpriteOffset = HeightWithPointOn(path.Last()).YSpriteOffset;
         
         base.MoveUntilFinished(globalPositionPath, path);
         
@@ -87,9 +117,8 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
 
         SetRevealed(currentTile.IsVisibleTo(Players.Instance.Current));
 
-        Renderer.UpdateElevation(
-            nextTile.Point.IsHighGround, 
-            nextTile.YSpriteOffset, 
+        var (isOnHighGround, offset) = HeightWithPointOn(nextTile);
+        Renderer.UpdateElevation(isOnHighGround, offset,
             GetEntitiesBelow().OrderByDescending(x => x.Renderer.ZIndex).FirstOrDefault());
         
         base.MoveToNextTarget();
@@ -120,7 +149,7 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         SetRevealed(EntityOccupyingTiles.Any(t => t.IsVisibleTo(Players.Instance.Current)));
         
         Renderer.UpdateElevation(
-            IsOnHighGround, 
+            Unit.IsOnHighGround, 
             FinalYSpriteOffset, 
             GetEntitiesBelow().OrderByDescending(x => x.Renderer.ZIndex).FirstOrDefault());
         

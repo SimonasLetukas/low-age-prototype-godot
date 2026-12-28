@@ -6,13 +6,15 @@ using MultipurposePathfinding;
 namespace MultipurposePathfindingTests;
 
 /// <summary>
-/// Where a larger unit standing on both levels keeps others from stopping: it occupies its point and the highest point
-/// at each of its other positions (<see cref="PathfindingEntity.OccupiesFootprint"/>), as a mover's footprint covers
-/// them. Each test draws its scenario:
+/// A larger unit standing on both levels: where it keeps others from stopping (it occupies its point and the highest
+/// point at each of its other positions, <see cref="PathfindingEntity.OccupiesFootprint"/>, as a mover's footprint
+/// covers them), and that it moves on from there, also when a high ground went from under part of it. Each test draws
+/// its scenario:
 /// <code>
 ///   _ empty tile        / a step of a lone ascendable (high ground connecting to the low ground next to it)
-///   U … the standing 2x2 unit, drawn on each tile it covers (u where its point is, on the step's high ground)
-///   * where a mover is asked to stop
+///   o a wall's high ground (no path up of its own)          h the hole where a wall was
+///   U … the standing 2x2 unit, drawn on each tile it covers (u where its point is)
+///   * where a mover is asked to stop, or where the unit should be able to go
 /// </code>
 /// </summary>
 public class FootprintTests
@@ -59,7 +61,80 @@ public class FootprintTests
         _pathfinding.CanStandOn(otherStep, LowHighGroundConnector.Default, Mover, 1).Should().BeTrue();
     }
 
+    //   0123456789
+    // 2 __________
+    // 3 _hUoo*____    a 2x2 on four walls, the wall at its point (or the one below its point) gone; on along the walls
+    // 4 _UUoo_____    (its point on either level), and down the stairs to the low ground
+    // 5 ___//_____
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALargerUnitLeftPartlyOverAHole_ShouldMoveOnAlongTheHighGround_AndDown(bool holeAtItsPoint)
+    {
+        var walls = new[] { At(1, 3), At(2, 3), At(3, 3), At(4, 3), At(1, 4), At(2, 4), At(3, 4), At(4, 4) }
+            .ToDictionary(position => position, position => Wall(position));
+        Stairs(At(3, 5));
+        Stairs(At(4, 5));
+        var hole = holeAtItsPoint ? At(1, 3) : At(1, 4);
+        RemoveStructure(walls[hole]);
+        Unit(At(1, 3), size: 2, isOnHighGround: holeAtItsPoint is false);
+
+        var from = _pathfinding.GetPointAt(At(1, 3), holeAtItsPoint is false, 2)!;
+        var reached = Available(from, 2);
+
+        Contains(reached, At(3, 3), highGround: true).Should().BeTrue("on along the walls");
+        Contains(reached, At(2, 3), highGround: true).Should().BeTrue("a step to the side, off the hole");
+        reached.Should().Contain(point => point.IsLowGround && point.Position.Y >= 5, "down the stairs");
+    }
+
+    //   0123456789
+    // 2 __________
+    // 3 _u/______    a 2x2 left half on a lone step (its point on the step, or on the low ground below it), the other
+    // 4 _UU______    half on the low ground: on to the low ground
+    // 5 ____*____
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALargerUnitHalfOnAStep_ShouldMoveOnToTheLowGround(bool pointOnTheStep)
+    {
+        Stairs(At(2, 3));
+        var point = pointOnTheStep ? At(2, 3) : At(1, 3);
+        Unit(point, size: 2, isOnHighGround: pointOnTheStep);
+
+        var from = _pathfinding.GetPointAt(point, pointOnTheStep, 2)!;
+        var reached = Available(from, 2);
+
+        Contains(reached, At(4, 5)).Should().BeTrue("off the step, onto the low ground");
+    }
+
     #region Helpers
+
+    private List<Point> Available(Point from, int size)
+    {
+        _pathfinding.ClearCache();
+        return _pathfinding.GetAvailablePoints(from.Position, 100f, from.IsHighGround, LowHighGroundConnector.Default,
+            Mover, size).ToList();
+    }
+
+    private static bool Contains(IEnumerable<Point> points, Vector2Int at, bool highGround = false)
+        => points.Any(point => point.Position.Equals(at) && point.IsHighGround == highGround);
+
+    /// <summary>A 1x1 wall: high ground everybody walks, without a path up of its own.</summary>
+    private Guid Wall(Vector2Int at)
+    {
+        var id = Guid.NewGuid();
+        _pathfinding.AddOrUpdateEntity(new PathfindingEntity(id, at, Vector2Int.One, Mover, false,
+            (point, _) => point.IsHighGround, (_, _, _) => false, (point, _) => point.IsHighGround));
+        _pathfinding.AddHighGround(id, [at]);
+        _pathfinding.UpdateAround(id);
+        return id;
+    }
+
+    private void RemoveStructure(Guid id)
+    {
+        _pathfinding.RemoveEntity(id);
+        _pathfinding.ClearCache();
+    }
 
     private static Vector2Int At(int x, int y) => new(x, y);
 

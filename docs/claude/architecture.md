@@ -284,18 +284,23 @@ on the low ground connects to one fully on the high ground, as the skipped scena
 expect) or **straddling** (a footprint covers both levels where its connector allows the climb). A siege tower letting
 units onto a wall is a moving ascendable: a design of its own.
 
-Open question: an entity is on high ground (`Entity.IsOnHighGround`: the high ground buff, fall damage, sprite height,
-"low ground only" validators) by its primary point, which suits 2×2 units but not larger ones; proposed: by its
-footprint (e.g. at least half its tiles). What it reaches and where it stands already go by each tile.
+An entity's level (decided): its point's level (`Entity.IsPointOnHighGround`) is where it stands in the pathfinding and
+which tiles it occupies; the rules take it as on high ground while any tile it occupies is (`Entity.IsOnHighGround`,
+set by `TileGrid` from its tiles: vision, the "high ground only" and "low ground only" validators, the tiles right below
+a ranged attacker, the fall), and it is drawn at the height of its highest tile (`UnitNode`). What it reaches and where
+it stands go by each tile; which high grounds' buffs it gets is their searches' (by the tiles they find).
 
 The core wraps it: `GameMap` (`core/Map`) feeds it the entities (`AddOccupation` / `RemoveOccupation`, high ground and
 ascendables from `HighGroundProvider` behaviours) and puts its points onto the `TileGrid` tiles; `TileGrid` keeps each
 tile's occupants (`GetOccupiedTiles`: a unit occupies its footprint's tiles, any other entity those of its level) and
 doodads (what a doodad that doesn't occupy space covers);
 `Movement` (`core/Game/Rules`) asks it for the reachable points (`GetAvailableMoves`) and keeps those the unit can stand
-on (`CanStandOn`, the pathfinding's). When a high ground's provider is destroyed (`Destruction`), the units and doodads on
-it drop to the low ground with fall damage, and a larger unit on the low ground standing partly on it just occupies the
-low tile there.
+on (`CanStandOn`, the pathfinding's). When a high ground's provider is destroyed (`Destruction`), an entity on it falls
+to the low ground with fall damage only when none of its tiles is high ground without it (a larger unit standing
+partly on it from the low ground too); one with a high-ground tile left stays up, unhurt, on the low tiles where the
+provider was (its point too, when it stood there). It moves on from there only by a step to where it fits (each step's
+footprint must connect smoothly, as for any move): along the high ground left, or down a path next to it
+(`FootprintTests`); with no such step next to it, it is stuck (scenario F38).
 
 Reservations (`GameMap.Reserve` / `Release`, core `Reservation`): tiles held for an entity coming there (a tile and a
 size, on its level; `Tile.Reservation`). They count as occupied for `TargetIsUnoccupied`, and the pathfinding gets
