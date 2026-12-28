@@ -13,7 +13,8 @@ namespace LowAgeRunner;
 /// <list type="bullet">
 /// <item>a move ends on its target on every peer, with the path's cost spent, and goes through an enemy unit only when
 /// its unit passes units (<see cref="Unit.Passage"/>);</item>
-/// <item>an attack lands on every peer (its target takes damage from it, possibly intercepted) and uses the attacker's
+/// <item>an attack lands on every peer (its target takes damage from it, possibly intercepted; not when its attacker
+/// was destroyed before it applied, e.g. by its own on-hit effects, see <see cref="Combat.Apply"/>) and uses the attacker's
 /// attack action (all of them when that left too little ammunition for another), a forced attack (an actor that must
 /// attack) on any team's unit too, and uses the attacker's ammunition for its type on every peer;</item>
 /// <item>an actor that must attack can't end its action while it has a legal attack ("This unit must attack.");</item>
@@ -77,6 +78,14 @@ public sealed class CommandContracts
     /// <summary>The event each peer is applying.</summary>
     private readonly Dictionary<Peer, IGameEvent> _applying = [];
 
+    /// <summary>
+    /// The attacks each peer applied after their attacker was destroyed (e.g. by its own on-hit effects): they do nothing.
+    /// </summary>
+    private readonly Dictionary<Peer, HashSet<Guid>> _attackerGone = [];
+
+    /// <summary>The contract counted for each attack whose attacker was destroyed before it applied.</summary>
+    public const string AttackerGoneFirst = "attacks whose attacker was destroyed before they applied do nothing";
+
     /// <summary>The contract counted for each target ability's execution whose damage was previewed.</summary>
     public const string DamageAsPreviewed = "executed target abilities do the damage previewed";
 
@@ -125,6 +134,13 @@ public sealed class CommandContracts
                 _damage[peer].Add((target.InstanceId, source.InstanceId));
             peer.Game.Entities.UnitMoved += (unit, spent, _) => _moves[peer].Add((unit.InstanceId, spent));
             peer.EventApplying += (applying, gameEvent) => _applying[applying] = gameEvent;
+            _attackerGone[peer] = [];
+            peer.EventApplying += (applying, gameEvent) =>
+            {
+                if (gameEvent is EntityAttackedEvent attack
+                    && applying.Game.Entities.GetById(attack.SourceId) is not Actor { Lifecycle.IsBeingDestroyed: false })
+                    _attackerGone[applying].Add(attack.Id);
+            };
             _placedThenDestroyed[peer] = [];
             _createdBy[peer] = [];
             peer.Game.Entities.Added += entity =>
@@ -347,8 +363,9 @@ public sealed class CommandContracts
         // An attack aimed at what stands for an actor (a cart tethered to its hauler) lands on the actor
         var aimedAt = before.AimedAt ?? command.Target!;
         var targetId = aimedAt.InstanceId;
-        if (_session.Log.Skip(before.LogIndex).OfType<EntityAttackedEvent>()
-            .Any(attack => attack.SourceId == sourceId && attack.TargetId == targetId) is false)
+        var attackEvent = _session.Log.Skip(before.LogIndex).OfType<EntityAttackedEvent>()
+            .FirstOrDefault(attack => attack.SourceId == sourceId && attack.TargetId == targetId);
+        if (attackEvent is null)
         {
             Found(pending.Peer, new BotFinding("Command: an accepted attack never reached the game",
                 BotChecks.Describe(command.Actor), $"{sourceId}/attack",
@@ -359,6 +376,12 @@ public sealed class CommandContracts
         Count("attacks land and use the attacker's action");
         foreach (var peer in _session.Peers)
         {
+            if (_attackerGone[peer].Contains(attackEvent.Id))
+            {
+                Count(AttackerGoneFirst);
+                continue;
+            }
+
             if (aimedAt is Actor && _damage[peer].Skip(before.DamageIndex[peer])
                     .Contains((targetId, sourceId)) is false)
                 Found(peer, new BotFinding("Command: an attack didn't land", BotChecks.Describe(command.Actor),

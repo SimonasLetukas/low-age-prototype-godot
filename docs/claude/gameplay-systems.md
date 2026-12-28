@@ -286,7 +286,9 @@ efficiencies, progress steps).
   (always passes).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
-  `OriginIsDestroyed`, `OriginIsInterrupted` (an ability of the chain's origin disabled by a change of its flags:
+  `OriginIsDestroyed` and `SourceIsDestroyed` (also fired at once when that entity was destroyed before the behaviour
+  started, e.g. a grasping Parasite killed by flames on its way onto its prey: `Behaviour.CatchUp`; a tether whose
+  source is gone ends then too), `OriginIsInterrupted` (an ability of the chain's origin disabled by a change of its flags:
   silenced, stunned, its phase's abilities disabled; `Actor.Interrupted`; not damage, and not its destruction, which is
   `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked` (an attack
   aimed at the entity, once its hit landed, unless it destroyed it: `Entity.Attacked`; its validators look at the
@@ -404,9 +406,6 @@ Not implemented yet (content or rules to add when needed):
 - **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
   `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): out of scope
   (preview accuracy, the user, 2026-12-27), kept registered so the bots don't count it as new.
-- **A Parasite's melee attack on the unit it seized can do no damage** (a bot game, a known issue in
-  `BotGames.KnownIssues`: `$env:LOWAGE_BOT_SEEDS="785065708:1252044832"` replays it, the attack right after Paralysing
-  Grasp, on the seized Horrior sharing its tile): not looked into yet.
 
 Decided (by the user), each rule where it applies, marked "decided": in the summary of the class it belongs to, or
 for one piece of content in a `// Decided:` comment at its definition in `data/Collections` (`git grep -n -i decided`
@@ -417,7 +416,8 @@ lists them all):
   `TileGrid.AddVision`, `Movement.GetReach`. Losing and the game's end: `Defeat`. Flags only on buffs: `Data.Buff`.
   The high ground's bonus: `HighGround`. An entity's level: `Entity.IsOnHighGround`, `Destruction`. A closing path's
   lock: `Data.Ascendable.ClosingEnabled`, `Locks`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
-  `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`.
+  `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`. An attacker destroyed before its
+  attack applies (it first has to arrive to deal damage): `Combat.Apply`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
   behaviour), Vantage Point, Battlement.

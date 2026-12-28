@@ -10,8 +10,8 @@ namespace LowAgeCore;
 /// space, the two stand on the same tiles as one body (<see cref="EntityBody"/>, <see cref="HoldsInBody"/>): whichever
 /// moves or is pushed, both go. Extending selection, an attack or ability aimed at its owner is aimed at its source
 /// (<see cref="Entity.AimedAt"/>); sharing damage, a hit on either of the two hurts the other too, and a hit on an owner
-/// that isn't an actor hurts its source (<see cref="DamageSharing"/>). It ends when its source is destroyed. A tether its source's pathfinding ignores
-/// is not implemented.
+/// that isn't an actor hurts its source (<see cref="DamageSharing"/>). It ends when its source is destroyed, at once
+/// when it was before it started (<see cref="CatchUp"/>). A tether its source's pathfinding ignores is not implemented.
 /// </summary>
 public class Tether : Behaviour, IClassFromBlueprint<Data.Tether>
 {
@@ -95,6 +95,21 @@ public class Tether : Behaviour, IClassFromBlueprint<Data.Tether>
     {
         _notifications = notifications;
         notifications.Entities.EntityDestroyed += OnEntityDestroyed;
+    }
+
+    /// <summary>
+    /// A source destroyed before it started (e.g. on its way to join its owner) ends it at once, as its destruction would
+    /// have.
+    /// </summary>
+    public override void CatchUp()
+    {
+        if (Source is { Lifecycle.IsBeingDestroyed: true } && IsBeingDestroyed is false)
+        {
+            End(true);
+            return;
+        }
+
+        base.CatchUp();
     }
 
     protected override void LeaveGame(GameNotifications notifications)

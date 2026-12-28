@@ -1198,6 +1198,89 @@ public class CombatScenarios
 
     #endregion
 
+    #region A grasp whose attacker dies on its way onto its prey (the Parasite onto Pyre's flames)
+
+    /// <summary>
+    /// Faction A's leech and hauler, faction B's tusker. After the first action phase's moves, as they act in it (the
+    /// leech first, then the hauler, then the tusker), the leech stands beside the tusker in its next action, with 2
+    /// health, the tusker on two embers the hauler's cart left (one where the leech would come onto it) and hurt by them:
+    /// <code>
+    ///   0123456
+    /// 0 .......
+    /// 1 .......
+    /// 2 .e.....    e ember, c cart, h hauler
+    /// 3 .LTTch.    L the leech (it came over the ember at (1, 2)), T the tusker, on embers at (2, 3) and (3, 3)
+    /// 4 ..TT...
+    /// </code>
+    /// </summary>
+    internal static (Session Session, Unit Leech, Unit Tusker) LeechBesideATuskerOnEmbers()
+    {
+        var session = Scenario([Leech, Hauler], [Tusker]).WithMap("""
+            ............
+            .00.........
+            .00.........
+            ............
+            ...11.......
+            ...11.......
+            ............
+            """).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        Play.UntilInAction(session, hauler);
+        foreach (var step in new[] { (2, 3), (3, 3), (4, 3), (5, 3) })
+            MovementAndVisionScenarios.Move(session, hauler, new LowAgeCommon.Vector2Int(step.Item1, step.Item2))
+                .IsValid.Should().BeTrue($"the hauler steps to {step}");
+
+        var tusker = Play.EntityOf<Unit>(session.Peer(B), B, Tusker);
+        Play.UntilInAction(session, tusker);
+        MovementAndVisionScenarios.Move(session, tusker, new LowAgeCommon.Vector2Int(2, 3)).IsValid.Should().BeTrue();
+
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        Play.UntilInAction(session, leech);
+        MovementAndVisionScenarios.Move(session, leech, new LowAgeCommon.Vector2Int(1, 3)).IsValid.Should().BeTrue();
+        foreach (var peer in session.Peers)
+        {
+            ((Unit)SeenBy(peer, leech)).Stats.Health!.Apply(Change.SetCurrent, 2);
+            peer.Game.Entities.All.OfType<LowAgeCore.Doodad>().Where(doodad => doodad.Blueprint.Id.Equals(Ember))
+                .Select(doodad => doodad.PrimaryPosition).Should().Contain(new LowAgeCommon.Vector2Int(2, 3));
+        }
+
+        var seizing = peerA.Game.Content.Behaviours.OfType<Data.Tether>().Single(tether => tether.Id.Equals(LeechTether));
+        peerA.Game.Movement.Joining(seizing, Play.EntityOf<Unit>(peerA, B, Tusker), leech).To!.Position.Should()
+            .Be(new LowAgeCommon.Vector2Int(2, 3), "the leech would come onto the tusker's ember tile");
+        return (session, leech, tusker);
+    }
+
+    [Fact]
+    public void G12_ALeechKilledOnItsWayOntoItsPrey_ShouldNeitherHurtNorHoldIt_ThePreyFree()
+    {
+        var (session, leech, tusker) = LeechBesideATuskerOnEmbers();
+        var healthBefore = Healths(session.Peer(B), tusker)[0];
+
+        Attack(session, leech, tusker, AttackType.Melee).IsValid.Should().BeTrue();
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(leech.InstanceId).Should().BeNull("the ember it came onto killed it");
+            var prey = (Unit)SeenBy(peer, tusker);
+            prey.Stats.Health!.CurrentAmount.Should().Be(healthBefore,
+                "an attacker destroyed before its attack applies (here by its own on-hit effects) deals nothing");
+            prey.Behaviours.Should().NotContain(behaviour => behaviour.Blueprint.Id.Equals(LeechTether)
+                                                             || behaviour.Blueprint.Id.Equals(Latched),
+                "what holds it ends with the leech, even dead before it took hold");
+            prey.ActionEconomy.MovementDisabled.Should().BeFalse();
+            prey.HasModificationFlag(EntityModificationFlag.MustExecuteAttack).Should().BeFalse();
+        }
+
+        var peerB = session.Peer(B);
+        var free = (Unit)SeenBy(peerB, tusker);
+        Play.UntilInAction(session, free);
+        peerB.Game.Movement.GetMoveTargets(free).Select(point => point.Position).Should()
+            .Contain(position => position != free.PrimaryPosition, "it moves again");
+    }
+
+    #endregion
+
     private static float[] Healths(Peer peer, params Unit[] units) => units
         .Select(unit => ((Unit)peer.Game.Entities.GetById(unit.InstanceId)!).Stats.Health!.CurrentAmount).ToArray();
 
