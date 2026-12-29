@@ -24,6 +24,7 @@ public class MapTileSetTests
         var sut = Build();
 
         var all = TileVisualsCollection.Get().Select(visual => sut.Of(visual.Id))
+            .Concat(MaskVisualsCollection.Get().Select(visual => sut.Of(visual.Id)))
             .Concat(MapVisualsCollection.Get().Select(visual => sut.Of(visual.Id)))
             .Concat(Patches.Select(sut.Of))
             .ToList();
@@ -38,6 +39,7 @@ public class MapTileSetTests
     {
         var sut = Build();
         var looks = TileVisualsCollection.Get().Select(visual => (Name: visual.Id.ToString(), Tiles: sut.Of(visual.Id)))
+            .Concat(MaskVisualsCollection.Get().Select(visual => (visual.Id.ToString(), sut.Of(visual.Id))))
             .Concat(MapVisualsCollection.Get().Select(visual => (visual.Id.ToString(), sut.Of(visual.Id))))
             .Concat(Patches.Select(patch => (patch.Image, sut.Of(patch))));
 

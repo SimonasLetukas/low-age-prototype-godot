@@ -2123,6 +2123,88 @@ public class MovementAndVisionScenarios
         }
     }
 
+    [Fact]
+    public void F42_AChainOfMasts_ShouldCarryTheCurrent_GoDarkBehindACut_AndComeBack_InAContinuedGameToo()
+    {
+        ScenarioBuilder Field() => Scenario([Yard, Dynamo, Fighter], [Fighter]).WithMap(FortField);
+        var session = Field().Start();
+        var peerA = session.Peer(A);
+        var masts = new List<Vector2Int>();
+        for (var i = 0; i < 3; i++)
+        {
+            var at = FarthestPowered(peerA);
+            RaiseOn(peerA, Mast, at);
+            Play.EndPlanningPhase(session);
+            masts.Add(at);
+            Play.PlayActionPhase(session);
+        }
+
+        Lit(session).Should().Equal(true, true, true);
+        var whole = Powered(session.Peer(B));
+        whole.Should().Contain(masts[2]);
+
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Structure>(peerA, A, Mast, masts[0])).Message.Should().BeNullOrEmpty("A smites its own mast");
+        Play.EndPlanningPhase(session);
+
+        Lit(session).Should().Equal([false, false], "everything behind the cut went dark at once");
+        Powered(peerA).Should().NotContain(masts[1]).And.NotContain(masts[2]);
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = Field().Continuing(save).Start();
+        Lit(continued).Should().Equal(false, false);
+        Play.PlayActionPhase(continued);
+        RaiseOn(continued.Peer(A), Mast, masts[0]);
+        Play.EndPlanningPhase(continued);
+        Lit(continued).Should().Equal([true, true, true], "the line is whole again");
+        Powered(continued.Peer(A)).Should().BeEquivalentTo(whole);
+        return;
+
+        static IReadOnlySet<Vector2Int> Powered(Peer peer) => peer.Game.Map!.Grid.MaskedPositions(Current, A.Team);
+
+        static Vector2Int FarthestPowered(Peer peer) => Powered(peer)
+            .Where(at => peer.Game.Map!.Grid.GetHighestTile(at)!.IsOccupied() is false)
+            .OrderByDescending(at => at.X + at.Y).ThenBy(at => at.X).First();
+
+        // The same on every peer: which of the masts provide, from the dynamo out
+        List<bool> Lit(Session of) => of.Peers.Select(peer => peer.Game.Entities.All.OfType<Structure>()
+                .Where(structure => structure.Blueprint.Id.Equals(Mast))
+                .OrderBy(structure => masts.IndexOf(structure.PrimaryPosition))
+                .Select(mast => mast.Behaviours.OfType<LowAgeCore.MaskProvider>().Single().Provides).ToList())
+            .Aggregate((one, other) => one.SequenceEqual(other) ? one : []);
+    }
+
+    [Fact]
+    public void F43_AnAllysCurrent_ShouldPowerMasts_AndBeCarriedOnForBoth()
+    {
+        var ally = new Player
+        {
+            Id = B.Id, StableId = B.StableId, Name = B.Name, Faction = B.Faction, Team = A.Team, Ready = true
+        };
+        var session = new ScenarioBuilder(Content([Yard, Builder], [Dynamo, Builder])).WithPlayers(A, ally).WithMap("""
+            ........
+            .00..11.
+            .00..11.
+            ........
+            ........
+            """).WithOptions(new GameOptions(UseLineOfSight: false, ResearchEnabled: true)).Start();
+        var peerA = session.Peer(A);
+        var powered = peerA.Game.Map!.Grid.MaskedPositions(Current, A.Team).ToHashSet();
+        var at = powered.Where(position => peerA.Game.Map.Grid.GetHighestTile(position) is { } tile
+                                           && tile.IsOccupied() is false && tile.IsVisibleTo(A))
+            .OrderBy(position => position.X).ThenBy(position => position.Y).First();
+
+        RaiseOn(peerA, Mast, at);
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            Play.EntityOf<Structure>(peer, A, Mast).Behaviours.OfType<LowAgeCore.MaskProvider>().Single().Provides
+                .Should().BeTrue("the ally's dynamo reaches it");
+            peer.Game.Map!.Grid.MaskedPositions(Current, ally.Team).Should().HaveCountGreaterThan(powered.Count);
+        }
+    }
+
     internal static void GainResearch(Session session, Player player, ResearchId research)
     {
         var peer = session.Peer(player);

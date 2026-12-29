@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using FluentAssertions;
+using LowAgeCommon;
 using LowAgeData;
 using Newtonsoft.Json;
 
@@ -216,6 +217,35 @@ public class RealContentTests
     }
 
     [Fact]
+    public void EveryMask_ShouldBeOneTheRulesPlay_CreatedBySomeProvider()
+        => LowAgeCore.ContentChecks.MaskProblems(Content).Should().BeEmpty();
+
+    [Fact]
+    public void WhatAPlayerCanRead_ShouldNotBeBlank()
+        => LowAgeCore.ContentChecks.BlankDescriptions(Content).Should().BeEmpty();
+
+    [Fact]
+    public void EveryCoreOfTheUee_ShouldProvidePower_AndLoseTheGameOnceDestroyed()
+    {
+        foreach (var id in new[] { StructureId.BatteryCore, StructureId.FusionCore, StructureId.CelestiumCore })
+        {
+            var abilities = Actors.Single(actor => actor.Id.Equals(id)).Abilities;
+            var born = Content.Abilities.OfType<Data.Passive>().Where(passive => abilities.Contains(passive.Id))
+                .SelectMany(passive => passive.OnBirthEffects)
+                .Select(effectId => Content.Effects.Single(effect => effect.Id.Equals(effectId)))
+                .OfType<Data.ApplyBehaviour>().SelectMany(apply => apply.BehavioursToApply)
+                .Select(behaviourId => Content.Behaviours.Single(behaviour => behaviour.Id.Equals(behaviourId)))
+                .ToList();
+
+            born.OfType<Data.MaskProvider>().Should().ContainSingle($"{id}").Which.Relays.Should().BeFalse();
+            born.OfType<Data.Buff>().SelectMany(buff => buff.FinalEffects)
+                .Select(effectId => Content.Effects.Single(effect => effect.Id.Equals(effectId)))
+                .OfType<Data.ModifyPlayer>().SelectMany(modify => modify.ModifyFlags)
+                .Should().Contain(PlayerModificationFlag.GameLost, $"{id}");
+        }
+    }
+
+    [Fact]
     public void EveryDurationModification_ShouldChangeADurationThatCountsDown()
         => LowAgeCore.ContentChecks.DurationModificationProblems(Content).Should().BeEmpty();
 
@@ -298,17 +328,13 @@ public class RealContentTests
             LowAgeCore.Ability.Create(blueprint, resources).Blueprint.Should().BeSameAs(blueprint);
     }
 
-    /// <summary>Behaviour types the content uses before they are implemented (power).</summary>
-    private static readonly Type[] NotImplementedYet = [typeof(Data.MaskProvider)];
-
     [Fact]
     public void EveryBehaviourTheContentApplies_ShouldBeOfAnImplementedType()
     {
         Content.Effects.OfType<Data.ApplyBehaviour>()
             .SelectMany(effect => effect.BehavioursToApply, (effect, id) => (Effect: effect.Id,
                 Blueprint: Content.Behaviours.First(behaviour => behaviour.Id.Equals(id))))
-            .Where(each => NotImplementedYet.Contains(each.Blueprint.GetType()) is false
-                           && LowAgeCore.Behaviour.Create(each.Blueprint) is null)
+            .Where(each => LowAgeCore.Behaviour.Create(each.Blueprint) is null)
             .Select(each => $"{each.Effect}: {each.Blueprint.Id}")
             .Should().BeEmpty("a behaviour of a type that isn't implemented would do nothing");
     }
@@ -322,6 +348,38 @@ public class RealContentTests
             if (behaviour is not null)
                 behaviour.Blueprint.Should().BeSameAs(blueprint);
         }
+    }
+
+    [Fact]
+    public void WhatEveryActorWouldAddWhilePlaced_ShouldBeShown_AlsoOffTheMap_ChangingNothing()
+    {
+        var game = new Game(Content, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
+        game.CreateMap(new Vector2Int(8, 8), new FakeMapView()).Initialize(IterateVector2Int.Positions(8, 8)
+            .Select(position => (position, TileId.Grass)).ToList());
+        var adding = new HashSet<string>();
+
+        foreach (var blueprint in Actors)
+        {
+            var entity = (LowAgeCore.Actor)game.CreateEntity(blueprint, CoreTestData.Uee, Guid.NewGuid(),
+                [new Payment(ResourceId.Celestium, 1)]);
+            entity.StartPlacement(true);
+            foreach (var at in new[] { new Vector2Int(3, 3), new Vector2Int(7, 7), new Vector2Int(-4, 20) })
+            {
+                entity.PrimaryPosition = at;
+                var before = GameSnapshot.Capture(game);
+                var born = entity.PreviewBirth();
+                if (game.Masks.AreasFor(entity, CoreTestData.Uee).Any(area => area.Added.Count > 0))
+                    adding.Add(blueprint.Id.ToString());
+
+                GameSnapshot.Capture(game).Should().Be(before, $"{blueprint.Id} at {at}");
+                born.Should().OnlyHaveUniqueItems();
+            }
+
+            entity.Destroy(null);
+        }
+
+        adding.Should().BeEquivalentTo([StructureId.BatteryCore.ToString(), StructureId.FusionCore.ToString(),
+            StructureId.CelestiumCore.ToString()], "a pole adds nothing where no Power comes to it");
     }
 
     [Fact]

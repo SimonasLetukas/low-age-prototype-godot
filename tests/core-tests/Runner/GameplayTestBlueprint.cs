@@ -93,6 +93,10 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Belfry = new("test-belfry");
     public static readonly StructureId Keep = new("test-keep");
     public static readonly StructureId Gatehouse = new("test-gatehouse");
+    public static readonly StructureId Dynamo = new("test-dynamo");
+    public static readonly StructureId Mast = new("test-mast");
+
+    public static readonly MaskId Current = new("test-current");
 
     public static readonly DoodadId Puddle = new("test-puddle");
     public static readonly DoodadId Cart = new("test-cart");
@@ -196,6 +200,9 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Bombardment = new("test-bombardment");
     public static readonly AbilityId Sound = new("test-sound");
     public static readonly AbilityId Listen = new("test-listen");
+    public static readonly AbilityId MastBuilding = new("test-mast-building");
+    public static readonly AbilityId Generate = new("test-generate");
+    public static readonly AbilityId Conduct = new("test-conduct");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -295,6 +302,9 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Loading = new("test-loading");
     public static readonly BehaviourId Pinging = new("test-pinging");
     public static readonly BehaviourId Echoing = new("test-echoing");
+    public static readonly BehaviourId MastBuildable = new("test-mast-buildable");
+    public static readonly BehaviourId Generating = new("test-generating");
+    public static readonly BehaviourId Conducting = new("test-conducting");
 
     #endregion
 
@@ -535,7 +545,13 @@ public static class GameplayTestBlueprint
         // low ground; an enemy unit alone on it (come down from walls next to it) opens it for everyone, until its side
         // alone locks it again
         new(Gatehouse, "Gatehouse", "", StructureStats(30, 2), FactionId.Uee, [ActorAttribute.Structure],
-            [MarkerBuilding, Gateway], size: new Vector2Int(1, 3))
+            [MarkerBuilding, Gateway], size: new Vector2Int(1, 3)),
+        // Creates current within 2 of it, for its side (like the UEE's cores)
+        new(Dynamo, "Dynamo", "", StructureStats(20, 6), FactionId.Uee, [ActorAttribute.Structure], [Generate],
+            size: new Vector2Int(2, 2)),
+        // Raised only on current, which it passes on farther, within 3 of it, while it comes to it (like the Power Pole)
+        new(Mast, "Mast", "", StructureStats(5, 4), FactionId.Uee, [ActorAttribute.Structure], [MastBuilding, Conduct],
+            size: new Vector2Int(1, 1))
     ];
 
     private static IEnumerable<Data.Doodad> Doodads() =>
@@ -588,7 +604,8 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Steps, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Belfry, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Keep, cost: [new Payment(Material, 1)]),
-            new Selection<EntityId>(Gatehouse, cost: [new Payment(Material, 1)])
+            new Selection<EntityId>(Gatehouse, cost: [new Payment(Material, 1)]),
+            new Selection<EntityId>(Mast, cost: [new Payment(Material, 1)])
         ]),
         // A structure's production: no action, no helping (like a core building), a fighter at once, an archer over turns
         new Data.Build(Train, "Train", "", new MapShape(), true,
@@ -719,6 +736,9 @@ public static class GameplayTestBlueprint
         new Data.Passive(MineBuilding, "", "", onBuildBehaviour: MineBuildable),
         new Data.Passive(ShrineBuilding, "", "", onBuildBehaviour: ShrineBuildable),
         new Data.Passive(MarkerBuilding, "", "", onBuildBehaviour: MarkerBuildable),
+        new Data.Passive(MastBuilding, "", "", onBuildBehaviour: MastBuildable),
+        new Data.Passive(Generate, "Generate", "", onBirthEffects: [new EffectId("test-generate")]),
+        new Data.Passive(Conduct, "Conduct", "", onBirthEffects: [new EffectId("test-conduct")]),
         new Data.Passive(RigAssembling, "", "", onBuildBehaviour: RigBuildable),
         new Data.Passive(TurretAssembling, "", "", onBuildBehaviour: TurretBuildable),
         new Data.Target(Man, TurnPhase.Action, "Man", "", new AttackReach(AttackType.Melee),
@@ -926,6 +946,8 @@ public static class GameplayTestBlueprint
         new Data.ApplyBehaviour(new EffectId("test-barter-apply"), [BarterIncome, Bartering], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-haggle-apply"), [HaggleIncome, Bartering], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-core-apply"), [CoreBuff, CoreIncome], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-generate"), [Generating], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-conduct"), [Conducting], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-heights-apply"), [TowerHighGround], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-path-apply"), [TowerAscendable], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-mound-heights-apply"), [MoundHighGround], target: Location.Self),
@@ -1394,6 +1416,11 @@ public static class GameplayTestBlueprint
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
         new Data.Buildable(MarkerBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
+        new Data.Buildable(MastBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
+            new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)]),
+            new Data.Validator([new MaskCondition(ConditionFlag.Exists, Current)])]),
+        new Data.MaskProvider(Generating, "Generating", "", Current, new Circle(2, 0)),
+        new Data.MaskProvider(Conducting, "Conducting", "", Current, new Circle(3, 0), relays: true),
         // On a machine manned: its crew counts one more, then who manned it leaves
         new Data.Buff(Manning, "", "", initialEffects: [new EffectId("test-man-count")],
             finalEffects: [new EffectId("test-man-leave")], endsAt: EndsAt.Instant),
@@ -1485,6 +1512,7 @@ public static class GameplayTestBlueprint
         .With(Abilities().ToArray())
         .With(Effects().ToArray())
         .With(Behaviours().ToArray())
+        .With(new Mask(Current))
         .With(new ResearchDefinition(Sharpening, "Sharpening", "", FactionId.Uee),
             new ResearchDefinition(Masonry, "Masonry", "", FactionId.Uee),
             new ResearchDefinition(Rope, "Rope", "", FactionId.Uee),

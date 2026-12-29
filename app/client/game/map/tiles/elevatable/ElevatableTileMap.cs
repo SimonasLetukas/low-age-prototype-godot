@@ -26,8 +26,10 @@ public partial class ElevatableTileMap : TileMapLayer
     }
 
     public void SetTiles(IEnumerable<(Vector2I, int)> positionsAndZIndexes, LookId look)
+        => SetTiles(positionsAndZIndexes, MapTileSet.Instance.Of(look));
+
+    public void SetTiles(IEnumerable<(Vector2I, int)> positionsAndZIndexes, MapTiles tiles)
     {
-        var tiles = MapTileSet.Instance.Of(look);
         if (Height is 0)
         {
             tiles.DrawConnected(this, positionsAndZIndexes.Select(x => x.Item1));

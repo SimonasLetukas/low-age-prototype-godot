@@ -6,13 +6,14 @@ namespace LowAgeCore;
 /// <summary>
 /// A deterministic description of a game's state as JSON (sorted and rounded, so the same state gives the same text):
 /// turn, phase, actor in action, initiative queue, players (resources, research, defeat), entities (owner, state,
-/// position, stats, actions, behaviours with their counts and a closing path's lock, abilities with their toggles' modes, work, build progress)
-/// and reserved tiles. Used to compare peers and replays.
+/// position, stats, actions, behaviours with their counts, a closing path's lock and whether a mask's provider
+/// provides, abilities with their toggles' modes, work, build progress) and reserved tiles. Used to compare peers and
+/// replays.
 /// </summary>
 public static class GameSnapshot
 {
     /// <summary>Bump it whenever the format changes.</summary>
-    public const int FormatVersion = 4;
+    public const int FormatVersion = 5;
 
     /// <param name="sharedOnly">
     /// Leave out what only a player's own peer knows: during the planning phase the ability action, "working on"
@@ -113,7 +114,8 @@ public static class GameSnapshot
                     EndsAt = behaviour.Duration.GetText(),
                     Opened = behaviour is Ascendable { Blueprint.ClosingEnabled: true } ascendable
                         ? ascendable.Opened
-                        : (bool?)null
+                        : (bool?)null,
+                    (behaviour as MaskProvider)?.Provides
                 })
                 .OrderBy(behaviour => behaviour.Id).ThenBy(behaviour => behaviour.EndsAt)
                 .ToList(),

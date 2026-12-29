@@ -11,7 +11,9 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Citadel,
                     displayName: nameof(StructureId.Citadel).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Citadel).CamelCaseToWords()} promotes new units, provides the " +
+                                 "first Population and storage for Weapons, and can be climbed and used as high " +
+                                 "ground.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 5, hasCurrent: false, combatType: StatType.Vision, minAmount: 1)
@@ -65,7 +67,7 @@ namespace LowAgeData.Collections
                     id: StructureId.Obelisk,
                     displayName: nameof(StructureId.Obelisk).CamelCaseToWords(),
                     description: $"{nameof(StructureId.Obelisk).CamelCaseToWords()} provides Celestium income and " +
-                                 $"should be built on top of Celestium resources",
+                                 "should be built on top of Celestium resources.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 60, hasCurrent: true, combatType: StatType.Health),
@@ -293,7 +295,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.BatteryCore,
                     displayName: nameof(StructureId.BatteryCore).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.BatteryCore).CamelCaseToWords()} provides Power, a small " +
+                                 "income and the construction of other structures. UEE loses when it is destroyed.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 100, hasCurrent: true, combatType: StatType.Health),
@@ -310,9 +313,9 @@ namespace LowAgeData.Collections
                     },
                     abilities: new List<AbilityId>
                     {
-                        //AbilityId.Shared.Uee.PowerGenerator,
+                        AbilityId.Shared.Uee.PowerGenerator,
                         AbilityId.Shared.PassiveIncome,
-                        //AbilityId.BatteryCore.PowerGrid,
+                        AbilityId.BatteryCore.PowerGrid,
                         AbilityId.Shared.Uee.Build,
                         //AbilityId.BatteryCore.FusionCoreUpgrade
                     },
@@ -321,7 +324,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.FusionCore,
                     displayName: nameof(StructureId.FusionCore).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.FusionCore).CamelCaseToWords()} provides Power farther away, " +
+                                 "attacks nearby enemies and unlocks new units and structures.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 100, hasCurrent: true, combatType: StatType.Health),
@@ -338,9 +342,9 @@ namespace LowAgeData.Collections
                     },
                     abilities: new List<AbilityId>
                     {
-                        //AbilityId.Shared.Uee.PowerGenerator,
+                        AbilityId.Shared.Uee.PowerGenerator,
                         AbilityId.Shared.PassiveIncome,
-                        //AbilityId.FusionCore.PowerGrid,
+                        AbilityId.FusionCore.PowerGrid,
                         AbilityId.Shared.Uee.Build,
                         //AbilityId.FusionCore.DefenceProtocol,
                         //AbilityId.FusionCore.CelestiumCoreUpgrade
@@ -350,7 +354,9 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.CelestiumCore,
                     displayName: nameof(StructureId.CelestiumCore).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.CelestiumCore).CamelCaseToWords()} provides Power the " +
+                                 "farthest, attacks nearby enemies harder and unlocks the most advanced units and " +
+                                 "structures.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 100, hasCurrent: true, combatType: StatType.Health),
@@ -367,9 +373,9 @@ namespace LowAgeData.Collections
                     },
                     abilities: new List<AbilityId>
                     {
-                        //AbilityId.Shared.Uee.PowerGenerator,
+                        AbilityId.Shared.Uee.PowerGenerator,
                         AbilityId.Shared.PassiveIncome,
-                        //AbilityId.CelestiumCore.PowerGrid,
+                        AbilityId.CelestiumCore.PowerGrid,
                         AbilityId.Shared.Uee.Build,
                         //AbilityId.CelestiumCore.DefenceProtocol,
                         //AbilityId.CelestiumCore.HeightenedConductivity
@@ -379,7 +385,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Collector,
                     displayName: nameof(StructureId.Collector).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Collector).CamelCaseToWords()} brings Scraps income, which " +
+                                 "increases when connected to Power, and should be built on top of Scraps resources.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 40, hasCurrent: true, combatType: StatType.Health),
@@ -405,7 +412,9 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Extractor,
                     displayName: nameof(StructureId.Extractor).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Extractor).CamelCaseToWords()} provides Celestium income, " +
+                                 "becomes sturdier when connected to Power, and should be built on top of Celestium " +
+                                 "resources.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 70, hasCurrent: true, combatType: StatType.Health),
@@ -431,7 +440,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.PowerPole,
                     displayName: nameof(StructureId.PowerPole).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.PowerPole).CamelCaseToWords()} carries Power farther away " +
+                                 "from the core and restores Shields of nearby units and structures.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 6, hasCurrent: true, combatType: StatType.Health),
@@ -450,7 +460,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
                         //AbilityId.Shared.Uee.PowerDependency,
-                        //AbilityId.PowerPole.PowerGrid,
+                        AbilityId.PowerPole.PowerGrid,
                         //AbilityId.PowerPole.ExcessDistribution,
                         //AbilityId.PowerPole.ImprovedPowerGrid
                     },
@@ -459,7 +469,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Temple,
                     displayName: nameof(StructureId.Temple).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Temple).CamelCaseToWords()} provides Faith, which increases " +
+                                 "initiative, and helps nearby units to move farther.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 35, hasCurrent: true, combatType: StatType.Health),
@@ -485,7 +496,7 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.MilitaryBase,
                     displayName: nameof(StructureId.MilitaryBase).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.MilitaryBase).CamelCaseToWords()} trains infantry units.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 80, hasCurrent: true, combatType: StatType.Health),
@@ -517,7 +528,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Factory,
                     displayName: nameof(StructureId.Factory).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Factory).CamelCaseToWords()} trains Engineers and produces " +
+                                 "Vessels.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 95, hasCurrent: true, combatType: StatType.Health),
@@ -549,7 +561,7 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Laboratory,
                     displayName: nameof(StructureId.Laboratory).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Laboratory).CamelCaseToWords()} works on the creation of Omens.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 110, hasCurrent: true, combatType: StatType.Health),
@@ -581,7 +593,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Armoury,
                     displayName: nameof(StructureId.Armoury).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Armoury).CamelCaseToWords()} can be used to research various " +
+                                 "upgrades.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 65, hasCurrent: true, combatType: StatType.Health),
@@ -607,7 +620,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Wall,
                     displayName: nameof(StructureId.Wall).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Wall).CamelCaseToWords()} acts as an obstacle and provides " +
+                                 "high ground to units on top, reached from Stairs or Gate.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 100, hasCurrent: true, combatType: StatType.Health),
@@ -633,7 +647,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Stairs,
                     displayName: nameof(StructureId.Stairs).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Stairs).CamelCaseToWords()} can be climbed to reach Walls and " +
+                                 "other high ground.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 60, hasCurrent: true, combatType: StatType.Health),
@@ -659,7 +674,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Gate,
                     displayName: nameof(StructureId.Gate).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Gate).CamelCaseToWords()} lets friendly units pass through " +
+                                 "and climb to high ground, and keeps enemies out until they capture it.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 300, hasCurrent: true, combatType: StatType.Health),
@@ -687,7 +703,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Watchtower,
                     displayName: nameof(StructureId.Watchtower).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Watchtower).CamelCaseToWords()} provides high ground with far " +
+                                 "vision and stronger ranged attacks to a unit on top, or holds a Ballista.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 95, hasCurrent: true, combatType: StatType.Health),
@@ -713,7 +730,8 @@ namespace LowAgeData.Collections
                 new Structure(
                     id: StructureId.Bastion,
                     displayName: nameof(StructureId.Bastion).CamelCaseToWords(),
-                    description: "",
+                    description: $"{nameof(StructureId.Bastion).CamelCaseToWords()} is the strongest fortification, " +
+                                 "which protects units on top from ranged attacks and can hold Ballistas.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 550, hasCurrent: true, combatType: StatType.Health),

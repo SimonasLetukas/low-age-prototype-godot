@@ -23,6 +23,9 @@ public class ApplyBehaviour : Effect, IClassFromBlueprint<Data.ApplyBehaviour>
         Blueprint = blueprint;
     }
 
+    /// <summary>It only notes the behaviours its targets would get (<see cref="DryRun.Applied"/>).</summary>
+    public override bool ActsInDryRun => true;
+
     public override bool Execute() => Execute(new HashSet<Actor>());
 
     /// <param name="areaReached">For an area's lingering effect, the actors it has been applied to over the area's runs,
@@ -31,6 +34,15 @@ public class ApplyBehaviour : Effect, IClassFromBlueprint<Data.ApplyBehaviour>
     {
         if (IsValidated is false)
             return false;
+
+        if (History.DryRun is { } dryRun)
+        {
+            foreach (var entity in FoundTargets.OfType<Entity>())
+            foreach (var behaviour in Context.Content.Behaviours
+                         .Where(behaviour => Blueprint.BehavioursToApply.Contains(behaviour.Id)))
+                dryRun.Apply(entity, behaviour, History);
+            return true;
+        }
 
         var belongsTo = EntityOfChain(Blueprint.BehaviourOwner);
         foreach (var target in FoundTargets)

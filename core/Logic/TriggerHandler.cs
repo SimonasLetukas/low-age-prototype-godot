@@ -126,11 +126,16 @@ public sealed class TriggerHandler
 
     public void OnPhaseStarted(TurnPhase phase)
     {
-        if (_event.Equals(Event.EntityStartedActionPhase) && phase.Equals(TurnPhase.Action))
-            Triggered(null);
+        var listenedTo = _event.Equals(Event.EntityStartedActionPhase) ? TurnPhase.Action
+            : _event.Equals(Event.EntityStartedPlanningPhase) ? TurnPhase.Planning
+            : null;
+        if (phase.Equals(listenedTo) is false)
+            return;
 
-        if (_event.Equals(Event.EntityStartedPlanningPhase) && phase.Equals(TurnPhase.Planning))
-            Triggered(null);
+        if (_validationHandler.Handle().IsValid is false)
+            return;
+
+        Triggered(null);
     }
 
     public void OnWhenActionStarted(Actor actor)

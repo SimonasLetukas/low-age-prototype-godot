@@ -4,13 +4,21 @@ namespace LowAgeCore;
 /// What effect chains would do, run without changing anything (see <see cref="EffectChain.DryRun"/>): the damage each
 /// actor would take and where pushed entities would end, so later effects of the same run see them there. Each effect
 /// type says whether it acts in a dry run (<see cref="Effect.ActsInDryRun"/>: searches, damage and pushes, the doodads a
-/// push would enter running their collision searches); the others do nothing in one.
+/// push would enter running their collision searches, and applied behaviours, which are only noted); the others do
+/// nothing in one.
 /// </summary>
 public sealed class DryRun
 {
     private readonly Dictionary<Actor, int> _damage = new();
     private readonly Dictionary<Guid, MultipurposePathfinding.MovedEntity> _moved = new();
     private readonly Dictionary<InterceptDamage, int> _interceptionsLeft = new();
+    private readonly List<(Entity To, Data.Behaviour Behaviour, EffectChain By)> _applied = [];
+
+    /// <summary>
+    /// The behaviours that would be applied, in order, each with the chain applying it. Only noted: they change nothing
+    /// in the dry run, nor does what they would do.
+    /// </summary>
+    public IReadOnlyList<(Entity To, Data.Behaviour Behaviour, EffectChain By)> Applied => _applied;
 
     /// <summary>The damage each actor would take, and whether it would destroy it.</summary>
     public IReadOnlyDictionary<Actor, (int Damage, bool IsLethal)> Damage => _damage
@@ -48,6 +56,9 @@ public sealed class DryRun
         var total = _damage.GetValueOrDefault(actor) + damage;
         _damage[actor] = (int)Math.Min(total, Math.Ceiling(actor.Stats.GetCurrentVitals(false)));
     }
+
+    /// <summary>The chain would apply the behaviour to the entity.</summary>
+    public void Apply(Entity to, Data.Behaviour behaviour, EffectChain by) => _applied.Add((to, behaviour, by));
 
     /// <summary>The entity would stand on the tile.</summary>
     public void Move(Entity entity, Tile to) => _moved[entity.InstanceId] = new MultipurposePathfinding.MovedEntity(

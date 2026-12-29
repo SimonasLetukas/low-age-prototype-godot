@@ -458,6 +458,43 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             ActionEconomy.Restore(phase, restoringOnlyAbilityAction);
     }
 
+    /// <summary>
+    /// The behaviours it would get were it born now, where it stands: those its passives' on-birth effects would apply
+    /// to it, and those applied by the initial effects of the buffs among them, through any chain of effects. Nothing
+    /// changes (a dry run). For showing what an entity will be before it is there.
+    /// </summary>
+    public IReadOnlyList<Data.Behaviour> PreviewBirth()
+    {
+        var dryRun = new DryRun();
+        try
+        {
+            foreach (var passive in _abilities.OfType<Passive>())
+                passive.SimulateBirth(dryRun);
+
+            var born = new List<Data.Behaviour>();
+            for (var i = 0; i < dryRun.Applied.Count; i++)
+            {
+                var (to, behaviour, by) = dryRun.Applied[i];
+                if (ReferenceEquals(to, this) is false || born.Contains(behaviour))
+                    continue;
+
+                born.Add(behaviour);
+                foreach (var effectId in behaviour is Data.Buff buff ? buff.InitialEffects : [])
+                {
+                    var chain = new EffectChain(by, effectId, [this], Player, this);
+                    if (chain.ValidateLast().IsValid)
+                        chain.ExecuteLast();
+                }
+            }
+
+            return born;
+        }
+        finally
+        {
+            dryRun.Restore();
+        }
+    }
+
     /// <inheritdoc/>
     /// <remarks>Its own player too.</remarks>
     public override bool GivesVisionTo(Player player) => Player.Equals(player) || base.GivesVisionTo(player);

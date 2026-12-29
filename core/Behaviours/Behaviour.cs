@@ -84,8 +84,14 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         Data.Tether tether => new Tether(tether),
         Data.Ammunition ammunition => new Ammunition(ammunition),
         Data.Counter counter => new Counter(counter),
+        Data.MaskProvider maskProvider => new MaskProvider(maskProvider),
         _ => null
     };
+
+    /// <summary>The validators a behaviour judges by: its triggers' and, for a buildable, its placement's.</summary>
+    internal static IEnumerable<Validator> ValidatorsOf(Data.Behaviour behaviour) => behaviour.Triggers
+        .SelectMany(trigger => trigger.Validators)
+        .Concat(behaviour is Data.Buildable buildable ? buildable.PlacementValidators : []);
 
     /// <summary>
     /// Puts the behaviour on its owner, as applied by an effect chain (or none).
@@ -194,7 +200,8 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         {
             var triggerHandler = TriggerHandler.Setup(trigger, ValidationHandler.Validate(trigger.Validators,
                 effects.Resources, effects.Research, effects.Content).WithInitiator(Owner)
-                .WithAttackedTiles(effects.Host.GetAttackTargetTiles));
+                .WithAttackedTiles(effects.Host.GetAttackTargetTiles)
+                .WithMasksOf(effects.Tiles));
             triggerHandler.Listen(notifications, Owner);
             triggerHandler
                 .With(Owner.Player)

@@ -33,7 +33,8 @@ public static class PlacementRules
 
     /// <summary>
     /// Whether the entity can be placed on the given (highest) tiles: the general rules, then the placement
-    /// validators of its buildables (on the existing tiles; an entity condition looks at the entities on them).
+    /// validators of its buildables (on the existing tiles; an entity condition looks at the entities on them, a mask
+    /// condition at the masks of the entity's side).
     /// </summary>
     /// <param name="entitiesOn">The entities on a tile (see <see cref="TileGrid.EntitiesOn"/>).</param>
     public static bool IsValid(Entity entity, IList<Tile?> tiles, Func<Tile, bool>? isInPlacementArea, 
@@ -45,6 +46,7 @@ public static class PlacementRules
                .OfType<Data.Buildable>()
                .All(buildable => ValidationHandler
                    .Validate(buildable.PlacementValidators, resources, research, content)
+                   .With(entity.Player)
                    .With(tiles.OfType<Tile>())
                    .WithEntitiesOn(entitiesOn)
                    .Handle()

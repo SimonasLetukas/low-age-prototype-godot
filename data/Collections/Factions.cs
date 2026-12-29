@@ -10,7 +10,9 @@ namespace LowAgeData.Collections
             {
                 new Faction(id: FactionId.Revelators,
                     displayName: nameof(FactionId.Revelators).CamelCaseToWords(),
-                    description: "",
+                    description: "Mutant war chiefs who thrive on skirmishes and quick counterattacks. Each new unit " +
+                                 "takes up Population and is armed with Weapons from the storage. Revelators lose " +
+                                 "when their Leader dies.",
                     availableResources: new List<ResourceId>
                     {
                         ResourceId.Scraps,
@@ -46,7 +48,9 @@ namespace LowAgeData.Collections
 
                 new Faction(id: FactionId.Uee,
                     displayName: nameof(FactionId.Uee).CamelCaseToWords().ToUpper(),
-                    description: "",
+                    description: "Disciplined engineers who win by supply lines and superior technology. Most of " +
+                                 "their structures depend on Power from the core, whose upgrades unlock better units " +
+                                 "and research. UEE loses when its core is destroyed.",
                     availableResources: new List<ResourceId>
                     {
                         ResourceId.Scraps,

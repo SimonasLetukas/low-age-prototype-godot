@@ -26,11 +26,14 @@ public partial class ElevatableTiles : Node2D
         Placement
     }
 
-    /// <summary>Previews of an ability being aimed, or previews that last (see <see cref="MapPreviews"/>).</summary>
+    /// <summary>
+    /// Previews of an ability being aimed, previews that last, or masks (see <see cref="MapPreviews"/>).
+    /// </summary>
     public enum PreviewKind
     {
         Aimed,
-        Lasting
+        Lasting,
+        Mask
     }
     
     public FocusedTile Focused { get; private set; } = null!;
@@ -56,8 +59,8 @@ public partial class ElevatableTiles : Node2D
     private bool _normalTilesAreTargeted;
     private readonly Dictionary<int, PathTiles> _pathTileMaps = new();
     private Node2D _previews = null!;
-    private readonly Dictionary<(PreviewKind Kind, int Layer, int Elevation), ElevatableTileMap> _previewTileMaps = 
-        new();
+    private readonly Dictionary<(PreviewKind Kind, MapTiles Look, int Layer, int Elevation), ElevatableTileMap> 
+        _previewTileMaps = new();
 
     /// <summary>How much of the previous layer's opacity each further layer of a preview keeps.</summary>
     private const float PreviewOpacityPerLayer = 0.5f;
@@ -281,30 +284,30 @@ public partial class ElevatableTiles : Node2D
     }
     
     /// <summary>
-    /// Shows the kind's previews in place of what the kind showed before: each layer's tiles in
-    /// <see cref="LookId.Preview"/>, the first layer of a preview strongest and each next one fainter, below the
-    /// stronger ones.
+    /// Shows the kind's previews in place of what the kind showed before: each layer's tiles in its look, the first
+    /// layer of a preview strongest and each next one fainter, below the stronger ones.
     /// </summary>
-    /// <param name="layers">The tiles of each layer, with its place in its preview (0 for the first).</param>
-    public void SetPreviews(PreviewKind kind, IEnumerable<(int Layer, IEnumerable<Tiles.TileInstance> Tiles)> layers)
+    /// <param name="layers">The look and tiles of each layer, with its place in its preview (0 for the first).</param>
+    public void SetPreviews(PreviewKind kind,
+        IEnumerable<(MapTiles Look, int Layer, IEnumerable<Tiles.TileInstance> Tiles)> layers)
     {
         ClearPreviews(kind);
-        foreach (var onLayer in layers.GroupBy(x => x.Layer, x => x.Tiles))
+        foreach (var onLayer in layers.GroupBy(x => (x.Look, x.Layer), x => x.Tiles))
         {
-            var layer = onLayer.Key;
+            var (look, layer) = onLayer.Key;
             var tilesByElevation = SplitIntoElevations(onLayer.SelectMany(x => x).Distinct());
             foreach (var (elevation, onElevation) in tilesByElevation)
             {
-                GetPreviewTileMap(kind, layer, elevation).SetTiles(onElevation
+                GetPreviewTileMap(kind, look, layer, elevation).SetTiles(onElevation
                     .Select(tile => (tile.Position.ToGodotVector2I(), GetZIndexAt(tile.Position, elevation)))
-                    .ToList(), LookId.Preview);
+                    .ToList(), look);
             }
         }
     }
 
     public void ClearPreviews(PreviewKind kind)
     {
-        foreach (var ((ofKind, _, _), tileMap) in _previewTileMaps)
+        foreach (var ((ofKind, _, _, _), tileMap) in _previewTileMaps)
         {
             if (ofKind == kind)
                 tileMap.Clear();
@@ -312,22 +315,24 @@ public partial class ElevatableTiles : Node2D
     }
 
     /// <summary>The tile map of a layer of the kind's previews on an elevation, created when first needed.</summary>
-    private ElevatableTileMap GetPreviewTileMap(PreviewKind kind, int layer, int elevation)
+    private ElevatableTileMap GetPreviewTileMap(PreviewKind kind, MapTiles look, int layer, int elevation)
     {
-        if (_previewTileMaps.TryGetValue((kind, layer, elevation), out var tileMap))
+        if (_previewTileMaps.TryGetValue((kind, look, layer, elevation), out var tileMap))
             return tileMap;
 
         tileMap = new ElevatableTileMap
         {
             CollisionEnabled = false,
             NavigationEnabled = false,
-            Modulate = new Color(1, 1, 1, Mathf.Pow(PreviewOpacityPerLayer, layer))
+            Modulate = new Color(look.Tint, Mathf.Pow(PreviewOpacityPerLayer, layer))
         };
         _previews.AddChild(tileMap);
         tileMap.SetElevation(elevation);
-        _previewTileMaps[(kind, layer, elevation)] = tileMap;
+        _previewTileMaps[(kind, look, layer, elevation)] = tileMap;
 
-        foreach (var (_, map) in _previewTileMaps.OrderByDescending(entry => entry.Key.Layer))
+        foreach (var (_, map) in _previewTileMaps
+                     .OrderByDescending(entry => entry.Key.Kind is PreviewKind.Mask)
+                     .ThenByDescending(entry => entry.Key.Layer))
             _previews.MoveChild(map, -1);
         return tileMap;
     }
@@ -634,7 +639,7 @@ public partial class ElevatableTiles : Node2D
             _availableTilesHovering[elevation].SetTileZIndex(godotPosition, to);
             _targetNormalTileMaps[elevation].SetTileZIndex(godotPosition, to);
             _pathTileMaps[elevation].SetTileZIndex(godotPosition, to);
-            foreach (var ((_, _, ofElevation), tileMap) in _previewTileMaps)
+            foreach (var ((_, _, _, ofElevation), tileMap) in _previewTileMaps)
             {
                 if (ofElevation == elevation)
                     tileMap.SetTileZIndex(godotPosition, to);

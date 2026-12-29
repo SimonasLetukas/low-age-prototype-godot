@@ -47,7 +47,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Leader,
                     displayName: nameof(UnitId.Leader),
-                    description: "",
+                    description: "The heart of the Revelators, who lose when their Leader dies. Leader weakens the " +
+                                 "attacks of all units nearby, friend or foe, and can sap Obelisks to heal every " +
+                                 "friendly unit.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 50, hasCurrent: true, combatType: StatType.Health),
@@ -84,7 +86,7 @@ namespace LowAgeData.Collections
                     id: UnitId.Quickdraw,
                     displayName: nameof(UnitId.Quickdraw),
                     description: "A versatile ranged fighter. Quickdraws can fire twice and excel at stopping " +
-                                 "fast-moving Light enemies. Their attacks can be upgraded to cripple targets for " +
+                                 "fast-moving light enemies. Their attacks can be upgraded to cripple targets for " +
                                  "a short duration.",
                     statistics: new List<Stat>
                     {
@@ -167,7 +169,7 @@ namespace LowAgeData.Collections
                     id: UnitId.Camou,
                     displayName: nameof(UnitId.Camou),
                     description: "A silent assassin. Camous excel when operating alone, picking off isolated " +
-                                 "armoured enemies and exploiting weak points in enemy defenses. Their infiltration " +
+                                 "armoured enemies and exploiting weak points in enemy defences. Their infiltration " +
                                  "capabilities can be upgraded to climb walls.",                    
                     statistics: new List<Stat>
                     {
@@ -246,7 +248,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Pyre,
                     displayName: nameof(UnitId.Pyre),
-                    description: "",
+                    description: "A reckless arsonist. Pyres drag a burning cargo, which leaves a path of flames " +
+                                 "hurting anyone who crosses it, and excel at shooting down armoured enemies. They " +
+                                 "can be upgraded to move through enemy units.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 22, hasCurrent: true, combatType: StatType.Health),
@@ -288,7 +292,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.BigBadBull,
                     displayName: nameof(UnitId.BigBadBull).CamelCaseToWords(),
-                    description: "",
+                    description: "An enormous brawler. Big Bad Bulls strike everyone next to one of their sides, " +
+                                 "friend or foe, pushing them away and hurting those with nowhere to go even more. " +
+                                 "They are most effective against other giant enemies.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 40, hasCurrent: true, combatType: StatType.Health),
@@ -323,7 +329,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Mummy,
                     displayName: nameof(UnitId.Mummy),
-                    description: "",
+                    description: "A slow breeder of Roaches. Mummies keep spawning short-lived Roaches next to " +
+                                 "themselves and are best kept behind the front line. Their reach can be upgraded to " +
+                                 "spawn Roaches farther away.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 39, hasCurrent: true, combatType: StatType.Health),
@@ -357,7 +365,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Roach,
                     displayName: nameof(UnitId.Roach),
-                    description: "",
+                    description: "A short-lived attacker spawned by Mummies. Roaches wither away a little more with " +
+                                 "every action and are most effective against mechanical enemies. They can be " +
+                                 "upgraded to spit acid from a distance.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 5, hasCurrent: true, combatType: StatType.Health),
@@ -390,7 +400,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Parasite,
                     displayName: nameof(UnitId.Parasite),
-                    description: "",
+                    description: "A clinging saboteur. Parasites leap onto their target, decide where it goes and " +
+                                 "force it to attack whoever is in range, friend or foe. They can only let go when " +
+                                 "the target is killed, and all damage done to one is done to both.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 36, hasCurrent: true, combatType: StatType.Health),
@@ -422,7 +434,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Horrior, 
                     displayName: nameof(UnitId.Horrior),
-                    description: "",
+                    description: "A sturdy front line fighter. Horriors are slow but hit hard, especially armoured " +
+                                 "enemies, and withstand ranged attacks better when fighting side by side. They can " +
+                                 "be upgraded to mount hoverboards and turn into Surfers.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 25, hasCurrent: true, combatType: StatType.Health),
@@ -457,7 +471,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Marksman,
                     displayName: nameof(UnitId.Marksman),
-                    description: "",
+                    description: "A long range shooter. Marksmen excel at taking out other ranged units and mark " +
+                                 "everyone they hit, so that the next attack from a different kind of friendly unit " +
+                                 "deals additional damage.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 7, hasCurrent: true, combatType: StatType.Health),
@@ -498,7 +514,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Surfer,
                     displayName: nameof(UnitId.Surfer),
-                    description: "",
+                    description: "A fast hoverboard raider. Surfers are fragile but cover long distances and excel " +
+                                 "at hunting down light enemies. When killed, they carry on fighting on foot as " +
+                                 "Horriors.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 2, hasCurrent: true, combatType: StatType.Health),
@@ -532,7 +550,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Mortar, 
                     displayName: nameof(UnitId.Mortar),
-                    description: "",
+                    description: "A mobile artillery unit. Mortars blast everyone around their target, friend or " +
+                                 "foe, and are most effective against armoured enemies, but have to reload after " +
+                                 "every two shots. Their shells can be upgraded to pierce the target's armour.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 10, hasCurrent: true, combatType: StatType.Health),
@@ -575,7 +595,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Hawk,
                     displayName: nameof(UnitId.Hawk),
-                    description: "",
+                    description: "A forward scout and support unit. Hawks see farther than other units and extend " +
+                                 "the attack range of a ranged unit next to them. They can be upgraded to heal " +
+                                 "nearby friendly units.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 9, hasCurrent: true, combatType: StatType.Health),
@@ -611,7 +633,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Engineer,
                     displayName: nameof(UnitId.Engineer),
-                    description: "",
+                    description: "The technical backbone of the UEE. Engineers assemble and operate machines, " +
+                                 "working together to finish them faster and to control them. They can also repair " +
+                                 "structures and machines, and speed up the mounting of Horriors.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 8, hasCurrent: true, combatType: StatType.Health),
@@ -647,7 +671,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Cannon,
                     displayName: nameof(UnitId.Cannon),
-                    description: "",
+                    description: "A devastating siege machine. Cannons aim at a tile far away, warning everyone " +
+                                 "before the blast lands, and are most effective against structures. They barely " +
+                                 "move and need three Engineers to operate.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 30, hasCurrent: true, combatType: StatType.Health),
@@ -684,7 +710,10 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Ballista,
                     displayName: nameof(UnitId.Ballista),
-                    description: "",
+                    description: "A defensive machine built on top of a Watchtower or Bastion. Ballistas cannot move " +
+                                 "and take time to aim at a new target, but then hit it over and over from a long " +
+                                 "range. They are most effective against giant enemies and need one Engineer to " +
+                                 "operate.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 14, hasCurrent: true, combatType: StatType.Health),
@@ -721,7 +750,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Radar,
                     displayName: nameof(UnitId.Radar),
-                    description: "",
+                    description: "A stationary reconnaissance machine. Radars reveal distant areas of the map and " +
+                                 "need one Engineer to operate. They can be upgraded to locate enemy units hidden in " +
+                                 "the fog of war.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 20, hasCurrent: true, combatType: StatType.Health),
@@ -750,7 +781,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Vessel,
                     displayName: nameof(UnitId.Vessel),
-                    description: "",
+                    description: "A massive protective machine. Vessels absorb half of the damage done to friendly " +
+                                 "units around them and need three Engineers to operate. They can be upgraded to " +
+                                 "fortify nearby units with additional armour.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 50, hasCurrent: true, combatType: StatType.Health),
@@ -787,7 +820,9 @@ namespace LowAgeData.Collections
                 new Unit(
                     id: UnitId.Omen,
                     displayName: nameof(UnitId.Omen),
-                    description: "",
+                    description: "An experimental celestial being. Omens create ghostly renditions of enemy units " +
+                                 "and hurt the originals through them, which is most punishing when enemies stay " +
+                                 "close together. Their own attacks are most effective against all biological targets.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 5, hasCurrent: true, combatType: StatType.Health),

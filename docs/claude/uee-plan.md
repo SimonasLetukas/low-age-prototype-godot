@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
-Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Nothing is implemented yet:
-step 1 is next.
+Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Step 1
+is done, step 2 is next.
 
 ## Goal
 
@@ -24,19 +24,19 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **Scenario numbers:** the next free ones when a step starts; today C17, D13, E14, F42, G13, H40, I29, J5, L11.
+- **Scenario numbers:** the next free ones when a step starts; today C17, D13, E15, F44, G13, H40, I29, J5, L11.
 
 ## Where things stand (2026-12-29)
 
 | | State |
 |---|---|
-| Power | `MaskProvider` and the `EntityMaskChanged` trigger aren't implemented; `MaskCondition` always passes, so structures are built anywhere in vision |
+| Power | *Done in step 1* but for Power Dependency. Before: structures were built anywhere in vision, and the UEE lost nothing with its core |
 | Cores | Each has its income and the shared Build; upgrades, Defence Protocol and Heightened Conductivity off. The upgraded cores can't be reached in a game |
 | Military Base, Factory, Laboratory, Armoury | Built and drawn, with nothing to do: Train and Research off, so the UEE's units and research come only from its starting entities |
 | Collector, Extractor, Power Pole, Temple | Built; only the Collector's and the Extractor's incomes work |
 | Vessel | Operated by 3 Engineers, moves and attacks; both abilities off |
 | Omen | Two plain attacks; in nobody's starting entities |
-| Descriptions | Blank on 28 of the 43 units and structures picked from a menu ("Descriptions") |
+| Descriptions | *Done in step 1.* Before: blank on 28 of the 43 units and structures picked from a menu ("Descriptions") |
 | Icons | 44 abilities with a button, 56 behaviours and 8 researches show the placeholder, all of them the UEE's; the fortification and the rendition have no look |
 
 Every ability's data was read against the core's handlers; those the rules can run were then switched on in memory and
@@ -271,7 +271,7 @@ button, behaviours (the log names every one), researches, resources.
 - **Seen on the map:** a mask's look (`MaskVisual`, by `MaskId`) over its tiles while its player places something that
   needs it, and while something that provides or needs it is selected: the whole grid of the player's side, of another
   side only the selected provider's own area. While a provider is being placed, the area it would add. The look is a
-  recoloured `available.png`.
+  white image with a tint in the visual data (the user), an electric cyan for Power.
 - **Starting structures** are turned before their place is judged (`Placement`).
 - **Bots:** nothing new to decide. `BotChecks`: the masks are what the providers in play give; the snapshot holds which
   relays provide.
@@ -541,9 +541,16 @@ tiles, a doodad that can be attacked with neither copied stats nor a tether shar
 
 Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 8 needs both.
 
-1. **Power** (core, client, data, visual data), **and the descriptions** (data). Design 1; decisions 1, 2;
+1. **Power** (core, client, data, visual data), **and the descriptions** (data): *done.* Design 1; decisions 1, 2;
    "Descriptions": every agreed text, the slips (Ranged everywhere), and the content check that nothing a player reads
    is blank.
+   - As built: on are the cores' Power Generator and Power Grid and the pole's Power Grid (its text is step 3's, as it
+     relays already). What an entity being placed would add comes from a dry run of its birth (`Actor.PreviewBirth`),
+     which notes the behaviours applied; **step 3** has it follow `ModifyAbility` too, or a pole placed with the
+     research shows its old grid. The masks are looked at a second time after the game event triggers, as one may take
+     a provider with it. The core upgrades' two buffs got a text until step 4 removes them.
+   - No scenario in J: the blueprint's core losing the game is in `BlueprintSmokeScenarios`; `RealContentTests` checks
+     that each core of the UEE does.
    - Core tests: masks (chains, a cut, two sources, a ring of poles without a source, allies, the edge of the map), the
      condition both ways, phase-start triggers with validators, a starting structure turned.
    - Scenarios (E, F, J): built only on Power, a pole reaching farther, a cut line dark behind the cut, an ally's Power,

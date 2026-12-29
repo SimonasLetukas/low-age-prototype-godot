@@ -66,8 +66,9 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   parts that are not core yet to its `IGameHost` (`ClientGame`: the map's views, initialization extras, showing
   placed entities and a lost game, sending new events such as ability execution acknowledgements). Once an event is
   applied, high ground acts on who came onto or left it (`HighGroundCollisions`), closing paths lock or open by who
-  stands on them (`Locks`), the triggers looking at the game once an event is over do (`GameEventTriggers`), and the
-  loss check runs (`Defeat.CheckEntitiesLeft`). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
+  stands on them (`Locks`), the masks are where their providers give them (`Masks`), the triggers looking at the game
+  once an event is over do (`GameEventTriggers`), and the loss check runs (`Defeat.CheckEntitiesLeft`).
+  `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
   **A new event type must be added to whichever needs it** (both, often).
 - Server-originated events (e.g. `MapCreatedEvent`, `EntityPlacedResponseEvent`, `ActionPhaseStartedEvent`) go through
   `ServerGame.OnRegisterServerEvent`, same pipeline.
@@ -186,9 +187,10 @@ Panels that show the local player's state at all times:
   The panels that follow state without one notification for it (research, planning actors) look at it four times a
   second.
 
-What the map draws beside the entities: `MapPreviews` (ability previews, data-pipeline.md "Previews") and `MapArrows`
-(arrows to targets, reservations and what an actor created, e.g. its danger zone), both driven by `ClientMap` from the same selection and core state; the previews
-are updated before `ClientMap` checks its pause, since the map stays paused while a client waits for the other peers.
+What the map draws beside the entities: `MapPreviews` (ability previews, data-pipeline.md "Previews", and the masks of
+what is placed or selected, "Visual data") and `MapArrows` (arrows to targets, reservations and what an actor created,
+e.g. its danger zone), both driven by `ClientMap` from the same selection and core state; the previews are updated
+before `ClientMap` checks its pause, since the map stays paused while a client waits for the other peers.
 
 How entities are drawn and pointed at:
 - **Looks** (`EntityNode.Show`): a sprite (`EntityRenderer`: sorted with the others, raised to its tile's height, any

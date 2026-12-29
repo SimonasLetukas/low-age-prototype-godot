@@ -17,11 +17,12 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// Rule invariants checked on a peer's game after every event it applies (the game should never be in such a state).
 /// The state alone (<see cref="Check"/>): resources, vitals, action economy (ammunition within 0 and its maximum, no
 /// attack action of its types without enough), occupation and position (followers within their leash), references to
-/// entities that are gone, abilities and behaviours, the high ground's bonus on exactly the units on it, no behaviour
-/// kept that a trigger looking at the game once an event is over would remove, defeat. With what the peer saw before
-/// and the event it just applied (<see cref="After"/>, one instance per peer's game): turns and phases only move
-/// forward, the actor whose action starts can act (one fully disabled when the phase started never does), players see
-/// their own entities at sync points, and nothing changes once the game is over.
+/// entities that are gone, abilities and behaviours, the high ground's bonus on exactly the units on it, the
+/// masks where their providers give them, no behaviour kept that a trigger looking at the game once an event is over
+/// would remove, defeat. With what the peer saw before and the event it just applied (<see cref="After"/>, one instance
+/// per peer's game): turns and phases only move forward, the actor whose action starts can act (one fully disabled when
+/// the phase started never does), players see their own entities at sync points, and nothing changes once the game is
+/// over.
 /// </para>
 /// <para>
 /// Not checked on purpose: a behaviour applied by an entity that is gone (its effect chain's origin) can outlive it
@@ -53,6 +54,7 @@ public sealed class BotChecks(Game game)
         .Concat(References(game))
         .Concat(AbilitiesAndBehaviours(game))
         .Concat(HighGroundBonus(game))
+        .Concat(Masks(game))
         .Concat(GameEventTriggersFired(game))
         .Concat(DefeatedPlayers(game));
 
@@ -145,6 +147,49 @@ public sealed class BotChecks(Game game)
             yield return new BotFinding("High ground: a unit off it with its bonus", Describe(unit),
                 $"{unit.InstanceId}/off high ground/{behaviour.Blueprint.Id}",
                 $"it has {behaviour.Blueprint.Id} from a high ground whose search doesn't find it");
+        }
+    }
+
+    /// <summary>
+    /// Each side has a mask exactly where its providers that provide it give it: one creating it always provides, one
+    /// passing it on only while a chain of others brings it from one creating it.
+    /// </summary>
+    private static IEnumerable<BotFinding> Masks(Game game)
+    {
+        if (game.Map is not { } map)
+            yield break;
+
+        var networks = game.Entities.All
+            .Where(entity => entity.Lifecycle.State is EntityLifecycleState.Placed or EntityLifecycleState.Completed
+                             && entity.Lifecycle.IsBeingDestroyed is false)
+            .SelectMany(entity => entity.Behaviours.OfType<MaskProvider>())
+            .Select(provider => (Provider: provider, Positions: provider.Blueprint.MaskShape
+                .ToPositions(provider.Owner, map.Size).ToHashSet()))
+            .GroupBy(each => (each.Provider.Blueprint.MaskCreated, each.Provider.Owner.Player.Team));
+        var expected = new Dictionary<(Data.MaskId, MultipurposePathfinding.Team), HashSet<Vector2Int>>();
+        foreach (var network in networks)
+        {
+            var reached = network.Where(each => each.Provider.Blueprint.Relays is false).ToList();
+            for (var i = 0; i < reached.Count; i++)
+                reached.AddRange(network.Except(reached)
+                    .Where(each => each.Provider.Owner.OccupyingPositions.Any(reached[i].Positions.Contains)).ToList());
+
+            foreach (var (provider, _) in network.Where(each => each.Provider.Provides != reached.Contains(each)))
+                yield return new BotFinding("Masks: a provider unlike its network", Describe(provider.Owner),
+                    $"{provider.Owner.InstanceId}/provides/{provider.Blueprint.Id}",
+                    $"its {provider.Blueprint.Id} {(provider.Provides ? "provides" : "doesn't provide")}, but " +
+                    $"{network.Key.MaskCreated} {(provider.Provides ? "doesn't come" : "comes")} to it");
+            expected[network.Key] = reached.SelectMany(each => each.Positions).ToHashSet();
+        }
+
+        foreach (var mask in game.Content.Masks)
+        foreach (var team in game.Players.Select(player => player.Team).Distinct())
+        {
+            var covered = map.Grid.MaskedPositions(mask.Id, team);
+            if (covered.SetEquals(expected.GetValueOrDefault((mask.Id, team)) ?? []) is false)
+                yield return new BotFinding("Masks: a side's mask unlike its providers", $"team {team}",
+                    $"{team}/{mask.Id}",
+                    $"team {team} has {mask.Id} on {covered.Count} tiles, not where its providers give it");
         }
     }
 

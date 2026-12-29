@@ -227,7 +227,7 @@ Status effects / traits attached to entities. The core creates them (`Behaviour.
 
 | Implemented | Not implemented yet |
 |---|---|
-| `Ammunition`, `Ascendable`, `Buff`, `Buildable` (added separately), `Counter`, `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Tether`, `Wait` | `MaskProvider`, `MovementBlock` |
+| `Ammunition`, `Ascendable`, `Buff`, `Buildable` (added separately), `Counter`, `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `MaskProvider`, `Tether`, `Wait` | `MovementBlock` |
 
 `Ammunition` (its summary; out of it, an actor has no attack action of its types:
 `ActionEconomy.AttackTypesOutOfAmmunition`). Decided: the attack and what its ammunition sets off are one area hit (`EffectChain.ReachedByAttack`: an area's damage counts
@@ -263,6 +263,14 @@ occupation"); starting out of its leash, the one its `Joining` names comes withi
 of an entity following another source, from one held in a body, or where the one coming can't stand (the whole
 application refused). `RealContentTests` checks that a tether's choices are ones it acts on (`Joining` only when
 calculated for the source's pathfinding, a way of sharing area damage only with `SharedDamage`).
+
+**Masks** (`Masks`' summary; the content's one is Power): areas a side has something in, from the `MaskProvider`s in play.
+One creates its mask around its owner (the UEE's cores), one with `Relays` passes it on only while the mask comes to a
+tile of its owner, through any chain from one creating it (the Power Pole): cut off, it provides nothing at once, with
+everything behind it. A `MaskCondition` asks for it (`Exists`: one tile of the targets is enough; `DoesNotExist`: none
+has it): a buildable's placement, a trigger's or an effect's validator. Decided: allies share a mask, enemies have
+nothing of it; what is judged within an event uses the masks as of the event before. `Masks.AreasFor` says what is
+shown of them (data-pipeline.md, "Visual data").
 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
@@ -314,7 +322,7 @@ efficiencies, progress steps).
   on a tile (`WithEntitiesOn`, `TileGrid.EntitiesOn`: those occupying it and a high-ground tile's provider, so the
   Ballista's "onto a Watchtower or Bastion"). An `AttackDistanceCondition` measures as that attack's reach is, with
   all its modifications (the Ballista's aim: decided, looked at after every applied event, as the two come apart in
-  more ways than the target's move). Not evaluated yet: `MaskCondition` (always passes).
+  more ways than the target's move).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
   `OriginIsDestroyed` and `SourceIsDestroyed` (also fired at once when that entity was destroyed before the behaviour
@@ -329,7 +337,7 @@ efficiencies, progress steps).
   when its validators pass, once each time they come to pass; e.g. Leadership's buff, lost when its result validator's
   search, a circle of radius 1 around the led unit on both levels filtered to its `Source`, no longer finds an actor,
   however they came apart, the Hawk's death included; adjacent is corners included, on both levels, decided),
-  `EntityStartedAction`, `EntityStartedActionPhase`,
+  `EntityStartedAction`, `EntityStartedActionPhase`, `EntityStartedPlanningPhase`,
   `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
   or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
   tile, so a `Point` effect lands there), `EntityBehaviourEnded` (any behaviour of the entity ended or was taken off,
@@ -401,7 +409,7 @@ Not implemented yet (content or rules to add when needed):
   the non-consumable part paid, `Buildable.Advance`): only the test content's; everything real costs Celestium too.
 - **Refused by content checks until content needs them:** a counter's changes lasting separately
   (`Counter.SeparateDurations`), changing its maximum or multiplying its count (`ModifyCounter`), and behaviours of
-  types not implemented.
+  types not implemented; a mask's own behaviours (`Mask.MaskBehaviours`).
 - **Dragging a line of structures** (`Buildable.CanBeDragged`, the Wall): read nowhere; placing several while
   holding shift (`repeat_placement`) is good enough for now (decided).
 - **A being-attacked trigger's effects** start from the attacked entity: none can be aimed at the attacker yet (no
@@ -460,7 +468,7 @@ lists them all):
   lock: `Data.Ascendable.ClosingEnabled`, `Locks`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
   `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`. An attacker destroyed before its
   attack applies (it first has to arrive to deal damage): `Combat.Apply`. Leaving the game without dying:
-  `Data.Destroy.IgnoreOnDeath`, `Departure`.
+  `Data.Destroy.IgnoreOnDeath`, `Departure`. Masks: `Data.MaskProvider.Relays`, `Data.MaskCondition`, `Data.Mask`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
   behaviour), Vantage Point, Battlement, Assemble Machine, Operate, Repair, Aim, Heat Up, Resonating

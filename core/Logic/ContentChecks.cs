@@ -115,9 +115,8 @@ public static class ContentChecks
 
         foreach (var behaviour in content.Behaviours)
         {
-            var validators = behaviour.Triggers.SelectMany(trigger => trigger.Validators)
-                .Concat(behaviour is Data.Buildable buildable ? buildable.PlacementValidators : []);
-            named.AddRange(NamedIn(validators).Select(location => (behaviour.Id.ToString(), location)));
+            named.AddRange(NamedIn(Behaviour.ValidatorsOf(behaviour))
+                .Select(location => (behaviour.Id.ToString(), location)));
         }
 
         return named
@@ -158,6 +157,55 @@ public static class ContentChecks
                || buff.ModificationFlags.Contains(Data.EntityModificationFlag.ProvidesVisionToOriginAllies)
                || buff.InitialModifications.Concat(buff.FinalModifications)
                    .Any(modification => modification is StatModification or StatCopyModification or AttackModification);
+    }
+
+    /// <summary>
+    /// A mask has no behaviours of its own (they aren't implemented), and each mask provided or asked for by a
+    /// condition is defined and created by some provider: one only passed on (<see cref="Data.MaskProvider.Relays"/>)
+    /// never comes.
+    /// </summary>
+    public static IEnumerable<string> MaskProblems(Blueprint content)
+    {
+        foreach (var mask in content.Masks.Where(mask => mask.MaskBehaviours.Count > 0))
+            yield return $"{mask.Id}: a mask's own behaviours aren't implemented";
+
+        var providers = content.Behaviours.OfType<Data.MaskProvider>().ToList();
+        var validators = content.Effects
+            .SelectMany(effect => effect.Validators, (effect, validator) => (Where: effect.Id.ToString(), validator))
+            .Concat(content.Behaviours.SelectMany(behaviour => Behaviour.ValidatorsOf(behaviour),
+                (behaviour, validator) => (Where: behaviour.Id.ToString(), validator)));
+        var named = providers.Select(provider => (Where: provider.Id.ToString(), Mask: provider.MaskCreated))
+            .Concat(validators.SelectMany(each => each.validator.Conditions.OfType<MaskCondition>(),
+                (each, condition) => (each.Where, Mask: condition.ConditionedMask)));
+        foreach (var (where, mask) in named)
+        {
+            if (content.Masks.Any(defined => defined.Id.Equals(mask)) is false)
+                yield return $"{where}: {mask} is no mask";
+            else if (providers.Any(provider => provider.MaskCreated.Equals(mask) && provider.Relays is false) is false)
+                yield return $"{where}: nothing creates {mask}";
+        }
+    }
+
+    /// <summary>
+    /// Nothing a player can read is blank: the description of every entity picked from a menu and of every doodad, of
+    /// every ability with a button, and of every behaviour (the log names each), research and resource.
+    /// </summary>
+    public static IEnumerable<string> BlankDescriptions(Blueprint content)
+    {
+        var picked = content.Abilities.OfType<Data.Build>().SelectMany(build => build.Selection)
+            .Concat(content.Abilities.OfType<Data.Produce>().SelectMany(produce => produce.Selection))
+            .Select(selection => selection.Name).ToHashSet();
+        return content.Entities.Units.Cast<Data.Entity>().Concat(content.Entities.Structures)
+            .Where(entity => picked.Contains(entity.Id))
+            .Concat(content.Entities.Doodads)
+            .Select(entity => (Id: entity.Id.ToString(), entity.Description))
+            .Concat(content.Abilities.Where(ability => ability.HasButton)
+                .Select(ability => (ability.Id.ToString(), ability.Description)))
+            .Concat(content.Behaviours.Select(behaviour => (behaviour.Id.ToString(), behaviour.Description)))
+            .Concat(content.Researches.Select(research => (research.Id.ToString(), research.Description)))
+            .Concat(content.Resources.Select(resource => (resource.Id.ToString(), resource.Description)))
+            .Where(each => string.IsNullOrWhiteSpace(each.Item2))
+            .Select(each => $"{each.Item1}: its description is blank");
     }
 
     /// <summary>

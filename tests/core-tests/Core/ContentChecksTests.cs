@@ -1,4 +1,5 @@
 using FluentAssertions;
+using LowAgeCommon;
 
 namespace LowAgeTests.Core;
 
@@ -34,6 +35,46 @@ public class ContentChecksTests
         problems.Should().Contain(problem => problem.StartsWith("test-reach-leash"));
         problems.Should().Contain(problem => problem.StartsWith("test-reach-into-itself"));
         problems.Should().Contain(problem => problem.StartsWith("test-without-melee"), "it has no melee attack");
+    }
+
+    [Fact]
+    public void AMaskTheRulesCantPlay_ShouldBeFound()
+    {
+        var (created, relayed) = (new MaskId("test-created"), new MaskId("test-relayed"));
+        static Data.MaskProvider Provider(string id, MaskId mask, bool relays)
+            => new(new BehaviourId(id), "", "", mask, new Circle(1), relays);
+        static Data.Buildable On(string id, MaskId mask) => new(new BehaviourId(id), "", "",
+            [new Data.Validator([new MaskCondition(ConditionFlag.Exists, mask)])]);
+        var content = new TestContent()
+            .With(new Mask(created), new Mask(relayed), new Mask(new MaskId("test-behaving"), [new EffectId("test")]))
+            .With(Provider("test-source", created, false), Provider("test-relay", created, true),
+                Provider("test-lone-relay", relayed, true), On("test-on-created", created),
+                On("test-on-relayed", relayed), On("test-on-unknown", new MaskId("test-unknown")))
+            .Build();
+
+        LowAgeCore.ContentChecks.MaskProblems(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo(["test-behaving", "test-lone-relay", "test-on-relayed", "test-on-unknown"]);
+    }
+
+    [Fact]
+    public void ABlankDescription_ShouldBeFound_WhereAPlayerCouldReadIt()
+    {
+        static Data.Structure Described(string id, string description) => new(new StructureId(id), id, description, [],
+            FactionId.Uee, [], [], size: Vector2Int.One);
+        var content = new TestContent()
+            .With(Described("test-in-a-menu", ""), Described("test-nowhere", ""), Described("test-described", "It is."))
+            .With(new Data.Build(new AbilityId("test-build"), "", "It builds.", new Circle(1), false,
+                    [new Selection<EntityId>(new StructureId("test-in-a-menu"), cost: []),
+                        new Selection<EntityId>(new StructureId("test-described"), cost: [])]),
+                new Data.Passive(new AbilityId("test-hidden"), "", "", hasButton: false),
+                new Data.Passive(new AbilityId("test-shown"), "", " ", hasButton: true))
+            .With(new Data.Buff(new BehaviourId("test-logged"), "", ""))
+            .With(new Resource(ResourceId.Scraps, "", "Scrap.", false, true, true),
+                new Resource(ResourceId.Celestium, "", "Celestium.", false, false, false))
+            .Build();
+
+        LowAgeCore.ContentChecks.BlankDescriptions(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo(["test-in-a-menu", "test-shown", "test-logged"]);
     }
 
     [Fact]

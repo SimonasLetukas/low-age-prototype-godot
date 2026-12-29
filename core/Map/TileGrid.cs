@@ -108,6 +108,19 @@ public class TileGrid
             .ToList();
     }
 
+    private IReadOnlyDictionary<(MaskId, Team), HashSet<Vector2Int>> _masks =
+        new Dictionary<(MaskId, Team), HashSet<Vector2Int>>();
+
+    /// <summary>The positions each team has each mask on, as decided by <see cref="Masks"/>.</summary>
+    internal void SetMasks(IReadOnlyDictionary<(MaskId, Team), HashSet<Vector2Int>> masks) => _masks = masks;
+
+    /// <summary>The positions the team has the mask on (its own and its allies').</summary>
+    public IReadOnlySet<Vector2Int> MaskedPositions(MaskId mask, Team team)
+        => _masks.TryGetValue((mask, team), out var positions) ? positions : new HashSet<Vector2Int>();
+
+    public bool HasMask(MaskId mask, Team team, Vector2Int at)
+        => _masks.TryGetValue((mask, team), out var positions) && positions.Contains(at);
+
     /// <summary>
     /// The entities on the tile: those occupying it at its level and, for a high-ground tile, the one providing it
     /// (standing on the ground there).

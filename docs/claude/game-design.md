@@ -61,4 +61,5 @@ quick travel, per-faction mobility, orders, bloodthirst, a 3rd faction.
 - **Initiative** — stat ordering actors in the action phase. **Action economy** — per-actor move/attack/ability budget.
 - **Candidate entity** — entity placed during planning, confirmed by the server at planning end (overlaps cancelled).
 - **Origin / Source / Initiator** — positions in an effect chain (see gameplay-systems.md).
-- **Mask** — map overlay concept (e.g. contaminated areas) used by `MaskProvider`/`MaskCondition`.
+- **Mask** — an area a side has something in, used by `MaskProvider`/`MaskCondition`: Power, around the UEE's cores and
+  passed on by Power Poles.

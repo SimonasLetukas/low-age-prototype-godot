@@ -137,6 +137,14 @@ public class RealVisualsTests
     }
 
     [Fact]
+    public void EveryMask_ShouldHaveItsLook_AndItsTint()
+    {
+        Visuals.Masks.Select(visual => visual.Id).Should().BeEquivalentTo(Content.Masks.Select(mask => mask.Id));
+        Visuals.Masks.Should().OnlyContain(visual => System.Text.RegularExpressions.Regex
+            .IsMatch(visual.Tint, "^#[0-9a-fA-F]{6}$"), "an HTML colour");
+    }
+
+    [Fact]
     public void EveryTerrainTile_ShouldHaveItsLook()
         => Visuals.Tiles.Select(visual => visual.Id).Should().BeEquivalentTo(Content.Tiles
             .Where(tile => tile.Terrain.Equals(Data.Terrain.HighGround) is false) // drawn by its structure
@@ -322,6 +330,7 @@ public class RealVisualsTests
         .OfType<Sprite>();
 
     private static IEnumerable<TileLook> TileLooks => Visuals.Tiles.Select(visual => visual.Look)
+        .Concat(Visuals.Masks.Select(visual => visual.Look))
         .Concat(Visuals.Map.Select(visual => visual.Look))
         .Concat(Visuals.Entities.Select(visual => visual.Look).OfType<Patch>().Select(patch => patch.Tiles));
 

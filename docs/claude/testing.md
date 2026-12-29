@@ -167,7 +167,7 @@ local player doesn't act. Run it before a PR touching the engine layer, the even
   entity id but Camou's Infiltration and climbing down: a whole bot game (`bot-game-68.save`), a human against the AI
   to a game end, and one per feature, named after it (e.g. `wall-of-flames.save`, `deadly-ammunition.save`); a new
   feature's save is scripted on the real content (`/look-at-the-game`, step 1). `expert-formation.save` is replayed as player 1.
-- Each replay has its own user data folder (`APPDATA`), so the player's config, logs and saves stay untouched, and
+- Each replay has its own user data folder (through `APPDATA`, on macOS `HOME`), so the player's config, logs and saves stay untouched, and
   must never write to the saves folder (`ClientGame.SavingEnabled = false`; the script fails if the folder changes).
 - `tools/save-replay/SaveReplayRunner.tscn` registers the save's players (the perspective player gets peer ID 1), sets
   the save or feeds it live (`--live-delivery`), and `SaveReplayMonitor` prints `SAVE REPLAY RESULT: {json}` and quits
