@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
 Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Nothing is implemented yet:
-step 1 is next, once the Engineer plan's clean-up is done.
+step 1 is next.
 
 ## Goal
 
@@ -24,8 +24,6 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **The Engineer plan's clean-up** can be done now: nothing here needs that plan. Its icons are part of step 10, which
-  takes every placeholder there is (decision 14).
 - **Scenario numbers:** the next free ones when a step starts; today C17, D13, E14, F42, G13, H40, I29, J5, L11.
 
 ## Where things stand (2026-12-29)

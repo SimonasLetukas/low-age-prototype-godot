@@ -25,32 +25,25 @@ filters decide); they are seen like units (by their player always, by others whi
 drop with the high ground under them, are hovered after the actors over them, drawn by their look (architecture.md,
 "Client composition"), and named without the actor they come from ("Wondrous Goo"). No attack or ability targets one
 but as the actor it stands for (`Tether`, below). Of the data's fields these work:
-- **Stacking** (`AlliesCanStack`, `OnlyOneCanExist`; `Doodad.CanShareTile`), decided: only about doodads of the same type
-  on a tile, checked on its level when one is created (growing over another is fine).
-  - Neither set (the default): one of each team.
-  - `AlliesCanStack`: any number, whoever's.
-  - `OnlyOneCanExist`: one across all teams, whatever `AlliesCanStack` says.
-  - Different types never block each other (flames on goo, goo under a cargo, a danger zone on either), and each does its
-    part to who is there. What occupies space may still be refused where a placement checks for occupation.
+- **Stacking** (`AlliesCanStack`, `OnlyOneCanExist`: their summaries; `Doodad.CanShareTile`): only about doodads of
+  the same type, different types always share a tile, each doing its part to who is there (decided; scenario I28).
+  Checked on the tile's level when one is created (growing over another is fine).
 - **Occupying space** (`OccupiesSpace`): an occupant of its tiles and a pathfinding entity like a unit (allies pass,
   enemies don't, nobody stops there). Otherwise it only covers its tiles (`Tile.GetDoodads`), blocking nothing.
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
 - **Stats copied from its source** (`StatsCopiedFromSource`; never its size): its creator's as they are when it appears
   (`ActorStats.Copy`), which its buffs change (below the source's minimums too, e.g. a vision of 0: its own tiles
-  only), what it deals its damage with (`Damage`) and how far it sees. It gives its
-  player vision only with a buff saying so (`ProvidesVisionToOriginPlayer`, which works on any entity: for the player
-  whose effects applied it).
+  only), what it deals its damage with (`Damage`) and how far it sees.
+- **Vision:** it gives its player vision only with a buff saying so (`ProvidesVisionToOriginPlayer`, on any entity: for
+  the player whose effects applied it, not for their allies: no vision is shared among allies anywhere). With a vision
+  of 0 each tile it covers sees itself, so nothing blocks it.
 - **Moving:** only dragged by a tether. Any entity but a structure can be dragged (`Entity.MoveAlong`): it spends
   nothing, an actor sees along its way, and it is reported only with the move of what drags it (`Unit.Dragging`), so
   it is no move of its own for its passives or the metrics (defaults for a tethered unit, scenario F17).
 - **Collision effect** (`OnCollisionEffect`, a search; `CollisionFilters` decide whom it affects), run by the core
-  `Collisions` (its summary) by the search's flags: `AppliedOnEnter` (came onto it, or passed over it on a move),
-  `AppliedOnLanding` (it was created or grew on them), `AppliedOnActionStart`, `AppliedOnEveryAction`; other flags
-  aren't implemented for doodads, and leaving does nothing. A unit's move and what it drags are one move, made in parts
-  that stop where a doodad acting on entering is entered: each doodad acts once per entity on a move (an actor once,
-  also through what shares its damage), every doodad entered acts on its own, a unit a doodad destroys dies where it
-  entered it, and what the move leaves behind (`Entity.LeftTile`) appears after the whole move (decided). It runs on
-  every peer at once, without a game event; what it applied stays when the doodad goes.
+  `Collisions` (its summary: when each trigger flag acts, a move made in parts, once per entity on a move) on every
+  peer at once, without a game event. Leaving a doodad does nothing, and what it applied stays when it goes. What a
+  move leaves behind (`Entity.LeftTile`) appears after the whole move (decided).
 - **Durations counted in actions** on a doodad count those of the closest actor in the chain that created it
   (`Entity.ActionsCountedFor`, decided).
 
@@ -67,7 +60,7 @@ not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `
 | `Research` | core `Research` → `ResearchNode` (view) | Selection of researchable items, progress per player |
 | `Target` | core `Target` → `TargetNode` (view) | Target area/entity selection, then effects. Aimed at a tile when its first effect targets `Location.Point` (`Target.TargetsTiles`: the UI shows and focuses the highest tile at each position, `UseTarget` drops the entity), otherwise at an entity |
 | `AttackOverride` | core `AttackOverride : Target` → `AttackOverrideNode` (view) | A targeted ability standing in for one attack type of its actor (its summary), used by attacking |
-| `Toggle` | core `Toggle` → `ToggleNode` (view) | Two modes, off at first; a use switches it the other way (its cost and cooldown for switching on only), as the owner's action, executed like an instant: the switch's effects, then the mode (in the snapshot, replayed from saves). Silenced, a switched-on toggle stays on. Replaced (`ModifyAbility`), the new one starts off. The panel shows the mode and the next switch's description |
+| `Toggle` | core `Toggle` → `ToggleNode` (view) | Two modes, off at first (its summary); the mode is in the snapshot and replayed from saves. Replaced (`ModifyAbility`), the new one starts off. The panel shows the mode and the next switch's description |
 | `Produce` | — | **Not implemented** |
 
 Core hierarchy (`core/Abilities`): `Ability` (cooldown as a core `EndsAt`, consumable/non-consumable cost split,
@@ -118,16 +111,14 @@ owner keeps its action; "none of its effects", not its first, as the Engineer's 
 target. An ability aimed at a tile isn't checked so. For the same reason an effect that found no target while another
 did refuses nothing (`EffectsValidatorsPass`): the aim is judged by the effects that act on it.
 
-**Attack overrides** (decided; the Ballista's Aim): the player attacks as with any unit, and `Combat` uses the
-override instead (`Actor.OverrideOf`; the attack overlay, `LegalAttacks` and the attack preview take its area and
-damage: `Actor.GetAttackableTiles`, `Actor.PreviewAttack`), or, with `FallbackToAttack`, the plain attack where it
-can't be used. It spends that attack's action and, like an attack, can't be cancelled by the player; it executes as its
-owner's action ends, and is no attack for what reacts to attacks (on-hit passives, being-attacked triggers). Its button
-is there to read about it, as a passive's (`IAbilityNode.IsUsedFromItsButton`). Its effects are each judged on their own
-and those that validate run (all judged before the first runs, so one's result can't let another in), where a targeted
-ability is all or nothing: Aim's first use only aims, the next ones only hit. One override per attack type, of an attack
-the actor has (`ContentChecks.AttackOverrideProblems`). One whose effects aim at a tile (`Target.TargetsTiles`; the
-Cannon's Heat Up) attacks tiles instead of entities (`Combat.RequestAttack` of a tile), empty ones too.
+**Attack overrides** (decided; the Ballista's Aim, the Cannon's Heat Up; the rules in both `AttackOverride`
+summaries): the player attacks as with any unit, and `Combat` uses the override instead (`Actor.OverrideOf`; the
+attack overlay, `LegalAttacks` and the attack preview take its area and damage: `Actor.GetAttackableTiles`,
+`Actor.PreviewAttack`), or, with `FallbackToAttack`, the plain attack where it can't be used. Like an attack, it can't
+be cancelled by the player. Its area is the data's, as any targeted ability's: the reach of the attack it replaces
+only when it says so (`AttackReach`). All its effects are judged before the first runs, so one's result can't let
+another in: Aim's first use only aims, the next ones only hit. One whose effects aim at a tile (`Target.TargetsTiles`;
+Heat Up) attacks tiles instead of entities (`Combat.RequestAttack` of a tile), empty ones too.
 
 **Aiming into the fog** (decided, one rule for targeted abilities and attack overrides): what is aimed at a tile may be
 aimed at one its player doesn't see; what is aimed at an entity needs it seen (`LocalPlayer`; scenarios H38, H39).
@@ -146,27 +137,26 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 |---|---|
 | `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyCounter`, `ModifyPlayer`, `Reload`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end), `Search`, `Teleport` | `ExecuteAbility`, `ModifyResearch` |
 
-`CreateEntity` (its summary) puts a doodad where its target is, on its level: by default on the initiator (`Self`), on a
-chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (decided). A unit gets the target tile as
-its primary tile, on its level, only where a unit of its size and player could stand, climbing as the effect's initial
-behaviours make it climb (`GameMap.CanStandOn` for a unit not on the map yet); it is placed and born at once (no cost,
-help or progress, unlike a build), its creation token after every placed entity's (initiative ties then go by instance
-id), and created during an action phase it acts from the next one (decided). It needs no path from its creator (a leap,
-high ground included), and the aimed tile isn't held while a planned creation waits: taken by then (a placement
-confirmed at the planning phase's end, an earlier creation), nothing is created and no cooldown starts, as for any
-execution whose effects no longer validate (decided). What it creates keeps the creating chain (`Entity.CreatedBy`,
-decided: a build passes none, and it handles help, cost and progress), and its initial behaviours continue it (a `Wait`
-with a next behaviour times what happens to it); the unit's own abilities start chains of their own. A unit dying leaves
-its tiles before its behaviours end, so one lasting until death can create another where it died (the Surfer's Dismount;
-nothing where its tile is taken, e.g. by a Parasite freed onto it). A creation that can't happen as it executes tells
-its player why (decided): an effect type says what its refusal tells (`Effect.RefusalToTell`, a creation's when it
-creates a unit: a doodad left out, as a flame where one burns, is no news), the code executing effects tells it
-(`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer alike, no game event) and the client shows its
-own player's as a validation error. A replacing creation (`CreateEntity.Replaces`, e.g. the Horrior's Mount) puts a unit
-in the place of the entity it is created on: it may stand there as if that entity weren't (the pathfinding's ignored
-entities), which leaves without its on-death behaviours as the unit appears, fresh (it keeps nothing of it, decided);
-everyone is told (`EntityRegistry.EntityReplaced`: the client keeps the selection on the new unit, the event log writes
-one entry); where it can't stand, nothing happens (the player is told). What it doesn't create yet: "Known gaps".
+`CreateEntity` (its summary: where a doodad and a unit appear, what it checks) creates a unit placed and born at once:
+its creation token comes after every placed entity's (initiative ties then go by instance id), and created during an
+action phase it acts from the next one (decided). It needs no path from its creator (a leap, high ground included),
+and the aimed tile isn't held while a planned creation waits: taken by then (a placement confirmed at the planning
+phase's end, an earlier creation), nothing is created and no cooldown starts, as for any execution whose effects don't
+validate (decided). What it creates keeps the creating chain (`Entity.CreatedBy`, decided: a build passes none, and it
+handles help, cost and progress), and its initial behaviours continue it (a `Wait` with a next behaviour times what
+happens to it); the unit's own abilities start chains of their own. A unit dying leaves its tiles before its
+behaviours end, so one lasting until death can create another where it died (the Surfer's Dismount; nothing where its
+tile is taken, e.g. by a Parasite freed onto it).
+
+A creation that can't happen as it executes tells its player why (decided): an effect type says what its refusal tells
+(`Effect.RefusalToTell`, a creation's when it creates a unit: a doodad left out, as a flame where one burns, is no
+news), the code executing effects tells it (`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer
+alike, no game event) and the client shows its own player's as a validation error.
+
+A replacing creation (`CreateEntity.Replaces`, e.g. the Horrior's Mount) puts a unit, fresh (it keeps nothing of the
+replaced one, decided), in the place of the entity it is created on; everyone is told
+(`EntityRegistry.EntityReplaced`: the client keeps the selection on the new unit, the event log writes one entry);
+where it can't stand, nothing happens (the player is told). What creations don't do: "Known gaps".
 
 `ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place (the same button),
 with what is left of its cooldown (at most the new one's own: a modification neither resets nor starts one); what the
@@ -175,17 +165,16 @@ activation runs as planned), so the replacement waits while it holds such focuse
 action end that leaves it none. It is decided on what every peer knows: an activation its player's peer hasn't sent yet
 is cancelled and refunded (research completes when the planning phase ends, after its player's activations were sent, so
 content doesn't meet it). A passive taken off takes back what its periodic search applied; a new one is born with its
-owner. A high ground's collision searches (`HighGround.OnCollisionSearchEffects`, by default the shared search giving
-the High Ground Buff; searches only, a content check refusing other effects: a search says who is on the high ground
-and when what it applies comes and goes) run for the units on it, however they got there or left, of every player, a
-larger unit by its own level (decided): looked at once every applied event is over (`HighGroundCollisions`), never in a
-dry run; leaving takes back
-what that high ground's chain applied, and the other high grounds a unit still stands on apply theirs again, so two
-give one non-stacking buff (scenarios F30). A periodic search acting on entering or leaving (an aura) acts on a move as
-it happens (`Auras`, decided): on every peer while the move applies, without a game event, after each part of the
-move and before the doodads entered act, so a unit stepping out of an aura onto Pyre's flames is burnt without it.
-It judges every entity the move carried along (`Unit.Dragging`: a body's other member, a hitched unit) as well as
-the mover, and its whole area when its owner moved (scenarios I21 to I23).
+owner.
+
+**High ground and auras** (their rules: `HighGroundCollisions`, `Auras`). A high ground's collision effects are
+searches only (`HighGround.OnCollisionSearchEffects`, by default the shared search giving the High Ground Buff; a
+content check refuses other effects: a search says who is on the high ground and when what it applies comes and goes),
+for the units of every player, a larger one by its own level (decided; two high grounds give one non-stacking buff,
+scenarios F30). An aura (a periodic search acting on entering or leaving) acts on a move as it happens (decided), so a
+unit stepping out of one onto Pyre's flames is burnt without it; it judges every entity the move carried along
+(`Unit.Dragging`: a body's other member, a hitched unit) as well as the mover, and its whole area when its owner moved
+(scenarios I21 to I23).
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.
@@ -210,8 +199,8 @@ check it against every executed target ability during which nothing dies (`Comma
 so an actor the preview says nothing about may gain). Known limitation
 (decided, accepted for the prototype): the preview may be wrong where something it doesn't simulate changes the
 outcome (a buff applied before a hit; what a death during it sets off: an explosion, a population deficit ending, an
-aura leaving). Players are told previews may be off; don't chase it: making the previews more accurate is out of
-scope (the user, 2026-12-27), and a bot finding of a preview off is registered as a known issue, not fixed.
+aura leaving). Players are told previews may be off; making them more accurate is out of scope (decided),
+and a bot finding of a preview off is registered as a known issue, not fixed.
 
 **An attack's preview** (`Actor.PreviewAttack`): each actor it would hurt, with the attack's damage, the attacker's
 on-hit damage and what the target's reactions to the attack would deal (its being-attacked triggers that would fire for
@@ -250,17 +239,14 @@ so what stands above or below the target is hit too (with two levels, next in he
 search height relative to the target's), every unit of any player but the Mortar, each by its own ranged armour; a
 reload at full changes nothing.
 
-`Counter` (its summary) is changed by `ModifyCounter` and runs its effects when it counts up to its trigger amount,
-nothing when it counts down; its count always shows in its box (`CounterNode`), 0 too. `ContentChecks.CounterProblems`
-refuses what isn't implemented. A machine (the Cannon, the Ballista, the Radar, the Vessel) counts its operators and
-is fully disabled until it has them all, acting from the next action phase; only its own player's and their allies'
-Engineers operate it (decided). Decided: an Engineer operating one leaves
-the game without dying (`Destroy.IgnoreOnDeath`, core `Entity.Depart`): no on-death behaviours and no kill, logged as
-leaving the game through its ability; what lasts only while it is there still ends.
+`Counter` (its summary) is changed by `ModifyCounter`; its count always shows in its box (`CounterNode`), 0 too. A
+machine (the Cannon, the Ballista, the Radar, the Vessel) counts its operators and is fully disabled until it has them
+all, acting from the next action phase. An Engineer operating one leaves the game without dying (decided;
+`Destroy.IgnoreOnDeath`, core `Departure`, `Entity.Depart`): no on-death behaviours and no kill, logged as leaving the
+game through its ability; what lasts only while it is there still ends.
 
-A behaviour with `OwnerAllowed` is kept apart by its owner (`Behaviour.BelongsTo`, given by its effect's
-`BehaviourOwner`): one instance per owner on an entity, each with its own stacking and duration, unless
-`HasSameInstanceForAllOwners`; a condition or a removal naming an owner means that owner's.
+A behaviour with `OwnerAllowed` is kept apart by its owner (the `Behaviour` summary; given by its effect's
+`BehaviourOwner`); a condition or a removal naming an owner means that owner's.
 
 `Tether` (its summary): its source comes from the chain that applied it, and it ends with its source. Calculated for
 the source's pathfinding (false isn't implemented), its owner is the source's follower (architecture.md, "Movement and
@@ -351,8 +337,10 @@ efficiencies, progress steps).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
   core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`). An entity standing for an
   actor (`Entity.AimedAt`) is judged as that actor (decided: Pyre's cargo is Pyre for all purposes).
-- **When data uses a flag/event/condition not handled by the handlers, it silently does nothing** — check the handler
-  `switch`es when implementing content.
+- **When data uses a flag/event/condition not handled by the handlers, it silently does nothing**: check the handler
+  `switch`es when implementing content. What is known not to work, or must agree with other data, is refused by the
+  content's tests instead: `ContentChecks` (run on the real content by `RealContentTests` and on the test content by
+  `GameplayTestBlueprintTests`) and `RealContentTests`' own. A new type's limits get a check there.
 
 ## Other building blocks
 
@@ -364,7 +352,7 @@ efficiencies, progress steps).
   always includes them, decided); custom areas are offsets from the entity's first tile written for its default
   rotation, and turn with it about its footprint (a tile (x, y) of a W×H footprint goes to (H − 1 − y, x) a quarter
   turn), so they keep their place around a rotated structure of any size (the Barricade's shield and spikes ends).
-- data `Amount` → core `Amount` (adapted by `AmountNode`, which picks the actor for a location) — numeric values
+- data `Amount` → core `Amount` — numeric values
   that can scale (multiplier of the inherited amount or of an actor's health/vitals/missing health/missing vitals).
 - Stat minimums: a combat stat's maximum and current amount never go below its `MinAmount` (0 by default, 1 for
   vision), and an attack's maximum distance never below its minimum distance, however much is subtracted. Vision has
@@ -410,8 +398,11 @@ Not implemented yet (content or rules to add when needed):
   `SizeModification` on units and structures (their size is a pathfinding matter).
 - **What costs only consumables to build** completes at once, but with the 1 health it started with (health grows with
   the non-consumable part paid, `Buildable.Advance`): only the test content's; everything real costs Celestium too.
-- **Counters** whose changes last separately (`Counter.SeparateDurations`), and changing a counter's maximum or
-  multiplying its count (`ModifyCounter`): refused by a content check, no content needs them.
+- **Refused by content checks until content needs them:** a counter's changes lasting separately
+  (`Counter.SeparateDurations`), changing its maximum or multiplying its count (`ModifyCounter`), and behaviours of
+  types not implemented.
+- **Dragging a line of structures** (`Buildable.CanBeDragged`, the Wall): read nowhere; placing several while
+  holding shift (`repeat_placement`) is good enough for now (decided).
 - **A being-attacked trigger's effects** start from the attacked entity: none can be aimed at the attacker yet (no
   content needs it).
 - **A selection without any cost can't be built**: an entity without a cost has no build progress, and the build
@@ -446,15 +437,14 @@ Not implemented yet (content or rules to add when needed):
 - **`FilterFlag.Self`'s summary says the other flags never include the initiator, but `Player` does**
   (`FilterEvaluator`): searches that must spare their initiator exclude `Self` (the Mortar's shell does).
 - **A skip for every actor with nothing to do**: decided for an actor whose action can hold nothing at all
-  (`Actor.ActionHoldsNothing`, e.g. the Cannon heating up; the user, 2026-12-29) and for `MustExecuteAttack`'s (its
+  (`Actor.ActionHoldsNothing`, e.g. the Cannon heating up) and for `MustExecuteAttack`'s (its
   decision area is small). One that only has nothing worth doing left (it moved and attacked, its ability is on
   cooldown) isn't skipped: that needs a check intelligent enough to judge whether a move or an ability is worth
   something to its player.
-- **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit. Out of scope
-  (preview accuracy, the user): a preview of where pushed units go, previewing more than damage (heals, buffs).
-- **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
-  `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): out of scope
-  (preview accuracy, the user, 2026-12-27), kept registered so the bots don't count it as new.
+- **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit.
+- **Previews** (their accuracy is out of scope, decided): where pushed units go, more than damage (heals, buffs);
+  Unleash the Rage's damage can differ from its preview (`BotGames.KnownIssues`:
+  `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11).
 
 Decided (by the user), each rule where it applies, marked "decided": in the summary of the class it belongs to, or
 for one piece of content in a `// Decided:` comment at its definition in `data/Collections` (`git grep -n -i decided`
@@ -463,20 +453,23 @@ lists them all):
   taking the ability action as a ranged attack: `ActionEconomy`. Toggles: `Toggle`. Pushes: `Force`. Passing units:
   `Unit.Passage`. Melee needing a path: architecture.md, "Movement and occupation". Line of sight:
   `TileGrid.AddVision`, `Movement.GetReach`. Losing and the game's end: `Defeat`. Flags only on buffs: `Data.Buff`.
-  The high ground's bonus: `HighGround`. An ability's area that is its owner's attack reach: `Data.AttackReach`
-  (content checks: `ContentChecks`). A unit placed onto high ground: `Placement`. An entity's level: `Entity.IsOnHighGround`, `Destruction`. A closing path's
+  The high ground's bonus: `HighGround`. An ability's area that is its owner's attack reach: `Data.AttackReach`.
+  Attacks replaced by an ability: `Data.AttackOverride`. Doodads sharing a tile: `Data.Doodad.AlliesCanStack`. A unit
+  placed onto high ground: `Placement`. An entity's level: `Entity.IsOnHighGround`, `Destruction`. A closing path's
   lock: `Data.Ascendable.ClosingEnabled`, `Locks`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
   `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`. An attacker destroyed before its
   attack applies (it first has to arrive to deal damage): `Combat.Apply`. Leaving the game without dying:
   `Data.Destroy.IgnoreOnDeath`, `Departure`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
-  behaviour), Vantage Point, Battlement, Assemble Machine, Operate.
+  behaviour), Vantage Point, Battlement, Assemble Machine, Operate, Repair, Aim, Heat Up, Resonating
+  Sweep, Radio Location.
 
 Open:
-- Both factions' empty descriptions are drafted in uee-plan.md ("Descriptions"), for the user to agree; its step 1
-  puts them in the data. The Trello card "Research should consume caster's action" (no description): the Workshop's
-  research already takes its action (`AbilityValidator.ActorHasEnoughAction`), so what is wrong is the user's to say.
+- Heat Up's description says its tile "is revealed for allies", but only the Cannon's own player sees it (no vision is
+  shared among allies): the text or the rule is the user's to change.
+- The Trello card "Research should consume caster's action" (no description): the Workshop's research already takes
+  its action (`AbilityValidator.ActorHasEnoughAction`), so what is wrong is the user's to say.
 - Validation knows every entity, so a creation (or a move, a placement) aimed at a tile with a unit its player
   doesn't see is refused, which tells them something is there. Kept so unless the user wants a rule for what
   validation may reveal.
