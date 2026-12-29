@@ -6,7 +6,8 @@ namespace LowAgeCore;
 /// requeueing focuses whose payment is not complete (or that loop) and cleaning up the rest, and cancelling.
 /// <para>
 /// Only the player who activated a focus requests its execution and requeues it; every other peer executes what it
-/// receives. While a saved game loads, focuses are recreated by the replayed execution requests instead.
+/// receives. While a saved game loads, the replayed execution requests recreate the focuses; they are requeued as in the
+/// game that was saved, so that what is still being paid when the loading finishes goes on alike.
 /// </para>
 /// </summary>
 public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbilityFocus
@@ -58,6 +59,25 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
             _host.CancelActivation(_host.ToActivationRequest(focus, false));
 
         ActivationsCancelled();
+    }
+
+    /// <summary>
+    /// The other's focuses are this one's from now on, as they are: paid, executed or waiting to be queued again.
+    /// </summary>
+    public void TakeOver(ActiveAbilityLifecycle<TRequest, TFocus> other)
+    {
+        foreach (var focus in other.FocusQueue)
+        {
+            FocusQueue.Add(focus);
+            if (other.IsPaidByEveryPeer(focus))
+                _paidByEveryPeer.Add(focus);
+            if (other.HasExecuted(focus))
+                _executed.Add(focus);
+        }
+
+        other.FocusQueue.Clear();
+        other._paidByEveryPeer.Clear();
+        other._executed.Clear();
     }
 
     /// <summary>Whether the queued focus has executed in its phase (it stays queued until the phase's clean-up).</summary>
@@ -231,12 +251,7 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
     {
         CleanUpNonRequeuedFocuses();
 
-        if (TurnPhase.Equals(TurnPhase.Planning) is false)
-            return;
-
-        if (_loadingSavedGame())
-            return;
-
-        HandleRequeuedAbilityFocuses();
+        if (TurnPhase.Equals(TurnPhase.Planning))
+            HandleRequeuedAbilityFocuses();
     }
 }

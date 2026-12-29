@@ -24,6 +24,8 @@ namespace LowAgeRunner;
 /// same tiles;</item>
 /// <item>an ability is queued, then executed or requeued, never dropped without a reason (its owner, the entity it
 /// builds or targets gone, its player cancelling it, or the ability replaced before the activation was sent);</item>
+/// <item>an ability whose cost takes several turns pays its consumable part once: queued again for the next turn, it
+/// reserves none (a looping one, starting anew, does);</item>
 /// <item>an executed ability that creates an entity (a doodad, a unit) puts it on its tile on every peer, unless its
 /// effects no longer validated when it executed (its tile taken by then: nothing is created) or never came to run (its
 /// user died at its planned action's start); one destroyed right where it appeared (onto a flame) is fine;</item>
@@ -637,6 +639,17 @@ public sealed class CommandContracts
 
             foreach (var (focus, owner, ability) in current.Where(item => tracked.ContainsKey(item.Focus) is false))
                 tracked[focus] = new TrackedFocus(owner, ability, _session.Log.Count);
+
+            if (game.Turns.CurrentPhase.Equals(Data.TurnPhase.Planning))
+                foreach (var (focus, owner, ability) in current.Where(item => item.Ability.Blueprint.Loops is false
+                                                                              && item.Focus.NonConsumableResourcesPaidSoFar.Any()))
+                {
+                    Count("costs over several turns pay their consumable part once");
+                    if (focus.Reservation.ReservedConsumableResources.Any())
+                        Found(peer, new BotFinding("Command: a consumable cost paid again", BotChecks.Describe(owner),
+                            $"{owner.InstanceId}/{ability.Blueprint.Id}/paid again",
+                            $"{ability.Blueprint.Id}, still being paid, reserved its consumable cost for another turn"));
+                }
 
             var queued = current.Select(item => item.Focus).ToHashSet(ReferenceEqualityComparer.Instance);
             foreach (var (focus, item) in tracked.Where(pair => queued.Contains(pair.Key) is false).ToList())

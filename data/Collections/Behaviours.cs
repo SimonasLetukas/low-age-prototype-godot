@@ -662,42 +662,12 @@ namespace LowAgeData.Collections
                     },
                     canBeDragged: true),
                 
-                new Buff(
-                    id: BehaviourId.BatteryCore.FusionCoreUpgradeBuff,
-                    displayName: nameof(BehaviourId.BatteryCore.FusionCoreUpgradeBuff).CamelCaseToWords(),
-                    description: "This Battery Core is upgraded to Fusion Core.",
-                    initialEffects: new List<EffectId>
-                    {
-                        EffectId.BatteryCore.FusionCoreUpgradeCreateEntity,
-                        EffectId.BatteryCore.FusionCoreUpgradeModifyResearch
-                    },
-                    finalEffects: new List<EffectId>
-                    {
-                        EffectId.BatteryCore.FusionCoreUpgradeDestroy
-                    },
-                    endsAt: EndsAt.Instant),
-                
                 new MaskProvider(
                     id: BehaviourId.FusionCore.PowerGridMaskProvider,
                     displayName: nameof(BehaviourId.FusionCore.PowerGridMaskProvider).CamelCaseToWords(),
                     description: "Provides Power in 6 Distance.",
                     maskCreated: MaskId.Power, 
                     maskShape: new Circle(radius: 6, ignoreRadius: 0)),
-                
-                new Buff(
-                    id: BehaviourId.FusionCore.CelestiumCoreUpgradeBuff,
-                    displayName: nameof(BehaviourId.FusionCore.CelestiumCoreUpgradeBuff).CamelCaseToWords(),
-                    description: "This Fusion Core is upgraded to Celestium Core.",
-                    initialEffects: new List<EffectId>
-                    {
-                        EffectId.FusionCore.CelestiumCoreUpgradeCreateEntity,
-                        EffectId.FusionCore.CelestiumCoreUpgradeModifyResearch
-                    },
-                    finalEffects: new List<EffectId>
-                    {
-                        EffectId.FusionCore.CelestiumCoreUpgradeDestroy
-                    },
-                    endsAt: EndsAt.Instant),
                 
                 new MaskProvider(
                     id: BehaviourId.CelestiumCore.PowerGridMaskProvider,

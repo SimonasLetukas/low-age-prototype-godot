@@ -98,6 +98,8 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Mast = new("test-mast");
     public static readonly StructureId Kiln = new("test-kiln");
     public static readonly StructureId Chapel = new("test-chapel");
+    public static readonly StructureId Reactor = new("test-reactor");
+    public static readonly StructureId ReactorPrime = new("test-reactor-prime");
 
     public static readonly MaskId Current = new("test-current");
 
@@ -213,6 +215,9 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId ConductFar = new("test-conduct-far");
     public static readonly AbilityId RechargeFar = new("test-recharge-far");
     public static readonly AbilityId Procession = new("test-procession");
+    public static readonly AbilityId Overhaul = new("test-overhaul");
+    public static readonly AbilityId Barrage = new("test-barrage");
+    public static readonly AbilityId Insulate = new("test-insulate");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -586,7 +591,13 @@ public static class GameplayTestBlueprint
         // Gives the units of its side around it, on both levels, 2 movement in each action phase, and with current a point
         // of morale (like the Temple)
         new(Chapel, "Chapel", "", StructureStats(20, 4), FactionId.Uee, [ActorAttribute.Structure],
-            [MastBuilding, Depend, Procession], size: new Vector2Int(1, 1))
+            [MastBuilding, Depend, Procession], size: new Vector2Int(1, 1)),
+        // A key structure like the core, creating current as the dynamo: its overhaul, paid over turns, turns it into its
+        // prime, which goes on with what it was raising, gives a research and has more to use (like the UEE's Battery Core)
+        new(Reactor, "Reactor", "", StructureStats(20, 6), FactionId.Uee, [ActorAttribute.Structure],
+            [Overhaul, Bastion, Generate, Raise], size: new Vector2Int(2, 2)),
+        new(ReactorPrime, "Reactor Prime", "", StructureStats(40, 6), FactionId.Uee, [ActorAttribute.Structure],
+            [Bastion, Generate, Raise, Barrage, Insulate], size: new Vector2Int(2, 2))
     ];
 
     private static IEnumerable<Data.Doodad> Doodads() =>
@@ -633,6 +644,11 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Rig, cost: [new Payment(Material, 2), new Payment(Essence, 120)]),
             new Selection<EntityId>(Turret, cost: [new Payment(Material, 1), new Payment(Essence, 30)])
         ], casterConsumesAction: true, canHelp: true, helpEfficiency: 1f),
+        // Before the builds (abilities work in the content's order), so that theirs are still on their way to the reactor
+        // when it is replaced
+        new Data.Instant(Overhaul, TurnPhase.Planning, "Overhaul", "",
+            [new EffectId("test-overhaul-research"), new EffectId("test-overhaul-create")],
+            cost: [new Payment(Material, 4), new Payment(Essence, 130)]),
         new Data.Build(Raise, "Raise", "", new MapShape(), false,
         [
             new Selection<EntityId>(Rampart, cost: [new Payment(Material, 1)]),
@@ -642,7 +658,7 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Gatehouse, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Mast, cost: [new Payment(Material, 1), new Payment(Essence, 5)]),
             new Selection<EntityId>(Kiln, cost: [new Payment(Material, 1), new Payment(Essence, 5)]),
-            new Selection<EntityId>(Chapel, cost: [new Payment(Material, 1), new Payment(Essence, 5)])
+            new Selection<EntityId>(Chapel, cost: [new Payment(Material, 1), new Payment(Essence, 200)])
         ]),
         // A structure's production: no action, no helping (like a core building), a fighter at once, an archer over turns
         new Data.Build(Train, "Train", "", new MapShape(), true,
@@ -785,6 +801,11 @@ public static class GameplayTestBlueprint
         new Data.Passive(ConductFar, "Conduct Far", "",
             onBirthEffects: [new EffectId("test-conduct-far"), new EffectId("test-conduct-far-remove")]),
         new Data.Passive(RechargeFar, "Recharge Far", "", periodicSearchEffect: new EffectId("test-recharge-far-search")),
+        new Data.Target(Barrage, TurnPhase.Planning, "Barrage", "", new Circle(8),
+            [new EffectId("test-barrage"), new EffectId("test-barrage"), new EffectId("test-barrage")]),
+        // A research given once, paid over turns (like Heightened Conductivity)
+        new Data.Instant(Insulate, TurnPhase.Planning, "Insulate", "", [new EffectId("test-insulate")],
+            cost: [new Payment(Material, 3), new Payment(Essence, 130)]),
         new Data.Passive(Procession, "Procession", "", periodicSearchEffect: new EffectId("test-procession-search"),
             onBirthEffects: [new EffectId("test-chapel-silent")]),
         new Data.Passive(RigAssembling, "", "", onBuildBehaviour: RigBuildable),
@@ -1001,6 +1022,13 @@ public static class GameplayTestBlueprint
         new Data.Damage(new EffectId("test-starve-damage"), DamageType.Pure, new Data.Amount(3), ignoresShield: true),
         new Data.ApplyBehaviour(new EffectId("test-stoke-cold"), [StokeCold], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-stoke-hot"), [StokeIncome, StokeArmour], target: Location.Self),
+        new Data.ModifyResearch(new EffectId("test-overhaul-research"), [Masonry]),
+        new Data.CreateEntity(new EffectId("test-overhaul-create"), ReactorPrime, initialEntityBehaviours: [Generating],
+            replaces: true, takesOverWork: true),
+        new Data.Damage(new EffectId("test-barrage"), DamageType.Ranged, new Data.Amount(3), target: Location.Entity,
+            filters: Enemies),
+        new Data.ModifyResearch(new EffectId("test-insulate"), [Wiring], validators: [new Data.Validator([
+            new ResearchCondition(ConditionFlag.DoesNotExist, Wiring, Location.Self)])]),
         new Data.Search(new EffectId("test-recharge-search"), new Circle(3), SearchHeight.All, [OwnOrAllied()],
             [SearchTriggerFlag.AppliedOnPlanningPhaseStart], [new EffectId("test-recharge")], Location.Self),
         new Data.Search(new EffectId("test-recharge-far-search"), new Circle(5), SearchHeight.All, [OwnOrAllied()],

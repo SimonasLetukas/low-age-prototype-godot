@@ -196,13 +196,15 @@ public class EffectChain : IEffectHistory
                 => new ModifyCounter(modifyCounter, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.ModifyPlayer modifyPlayer
                 => new ModifyPlayer(modifyPlayer, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.ModifyResearch modifyResearch
+                => new ModifyResearch(modifyResearch, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.RemoveBehaviour removeBehaviour
                 => new RemoveBehaviour(removeBehaviour, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Search search => new Search(search, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Reload reload => new Reload(reload, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Teleport teleport => new Teleport(teleport, this, initialTargets, initiatorPlayer, initiatorEntity),
-            // Not implemented effect types yet; chains with them fail validation instead of executing.
-            _ => null!
+            null => throw new InvalidOperationException($"There is no effect '{effectId}' in the content."),
+            _ => new NotImplementedEffect(foundEffect, this, initialTargets, initiatorPlayer, initiatorEntity)
         };
     }
 

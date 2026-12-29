@@ -38,6 +38,30 @@ public class ContentChecksTests
     }
 
     [Fact]
+    public void ACreationOrResearchChangeTheRulesCantPlay_ShouldBeFound()
+    {
+        var (unit, structure, doodad) = (TestBlueprints.Unit("test-a-unit"), TestBlueprints.Structure("test-a-structure"),
+            new Data.Doodad(new DoodadId("test-a-doodad"), "", ""));
+        static Data.CreateEntity Create(string id, EntityId entity, bool replaces, bool takesOver = false,
+            Location? at = null) => new(new EffectId(id), entity, target: at, replaces: replaces, takesOverWork: takesOver);
+        var research = new ResearchId("test-research");
+        var content = new TestContent().With(unit).With(structure).With(doodad)
+            .With(Create("test-unit-created", unit.Id, false), Create("test-unit-replacing", unit.Id, true),
+                Create("test-structure-replacing", structure.Id, true, true), Create("test-doodad-created", doodad.Id, false),
+                Create("test-structure-from-nothing", structure.Id, false),
+                Create("test-doodad-replacing", doodad.Id, true),
+                Create("test-replacing-a-tile", unit.Id, true, at: Location.Point),
+                Create("test-taking-over-nothing", unit.Id, false, true),
+                new Data.ModifyResearch(new EffectId("test-research-given"), [research]),
+                new Data.ModifyResearch(new EffectId("test-research-taken"), researchToRemove: [research]))
+            .Build();
+
+        LowAgeCore.ContentChecks.CreationProblems(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo(["test-structure-from-nothing", "test-doodad-replacing", "test-replacing-a-tile",
+                "test-taking-over-nothing", "test-research-taken"]);
+    }
+
+    [Fact]
     public void AMaskTheRulesCantPlay_ShouldBeFound()
     {
         var (created, relayed) = (new MaskId("test-created"), new MaskId("test-relayed"));

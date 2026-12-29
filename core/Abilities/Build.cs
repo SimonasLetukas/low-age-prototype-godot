@@ -198,6 +198,16 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
             RefundAction();
     }
 
+    /// <summary>It helps building the entity in the other's place, as efficiently.</summary>
+    protected override void OnFocusTakenOver(BuildFocus focus, Ability from)
+    {
+        if (ProgressOf(EntityOf(focus)) is not { } progress || progress.Helpers.TryGetValue(from, out var efficiency) is false)
+            return;
+
+        progress.AddHelper(this, efficiency);
+        progress.RemoveHelper(from);
+    }
+
     /// <summary>An entity being built was destroyed: its focuses are cancelled.</summary>
     protected override void AttachOwn(GameNotifications notifications)
         => notifications.Entities.EntityDestroyed += OnRegistryBuiltEntityDestroyed;

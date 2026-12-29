@@ -128,7 +128,7 @@ public class Toggle : ActiveAbility<ToggleRequest, ToggleFocus>, IClassFromBluep
     public override ToggleRequest ToActivationRequest(ToggleFocus focus, bool forRequeue) => new()
     {
         IsRequeued = forRequeue,
-        UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any()
+        UseConsumableResources = PaysConsumableCost(focus, forRequeue)
     };
 
     private IEnumerable<EffectChain> GetEffects(bool switchingOn)

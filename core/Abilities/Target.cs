@@ -169,6 +169,16 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             RefundAction();
     }
 
+    /// <summary>What the other targeted is targeted by it instead.</summary>
+    protected override void OnFocusTakenOver(TargetFocus focus, Ability from)
+    {
+        var (tile, entity) = TargetsOf(focus);
+        if (entity?.TargetedBy.Remove(from) is true)
+            MarkTargeted(null, entity);
+        if (tile?.TargetedBy.Remove(from) is true)
+            MarkTargeted(tile, null);
+    }
+
     /// <summary>Marks the targets, then reserves the action and resources.</summary>
     public override AbilityReservationResult HandleReservation(TargetRequest request)
     {
@@ -176,7 +186,9 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         return base.HandleReservation(request);
     }
 
-    protected override IList<Payment> ReserveResources(TargetRequest request) => ReserveConsumableCost();
+    /// <summary>Pays the consumable cost when it is to be used: with the activation, not again while the rest is paid.</summary>
+    protected override IList<Payment> ReserveResources(TargetRequest request)
+        => request.UseConsumableResources ? ReserveConsumableCost() : [];
 
     protected override TargetFocus CreateFocus(TargetRequest request, AbilityReservationResult reservation) => new()
     {
@@ -320,7 +332,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         return new TargetRequest
         {
             IsRequeued = forRequeue,
-            UseConsumableResources = forRequeue is false && focus.Reservation.ReservedConsumableResources.Any(),
+            UseConsumableResources = PaysConsumableCost(focus, forRequeue),
             Tile = tile,
             Entity = entity,
             EntityId = focus.TargetEntity

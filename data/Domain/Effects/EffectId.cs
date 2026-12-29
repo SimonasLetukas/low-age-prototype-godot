@@ -110,9 +110,7 @@ namespace LowAgeData
         public static class BatteryCore
         {
             public static EffectId PowerGridApplyBehaviour => new EffectId($"{nameof(BatteryCore)}{nameof(PowerGridApplyBehaviour)}".ToKebabCase(), true);
-            public static EffectId FusionCoreUpgradeApplyBehaviour => new EffectId($"{nameof(BatteryCore)}{nameof(FusionCoreUpgradeApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId FusionCoreUpgradeCreateEntity => new EffectId($"{nameof(BatteryCore)}{nameof(FusionCoreUpgradeCreateEntity)}".ToKebabCase(), true);
-            public static EffectId FusionCoreUpgradeDestroy => new EffectId($"{nameof(BatteryCore)}{nameof(FusionCoreUpgradeDestroy)}".ToKebabCase(), true);
             public static EffectId FusionCoreUpgradeModifyResearch => new EffectId($"{nameof(BatteryCore)}{nameof(FusionCoreUpgradeModifyResearch)}".ToKebabCase(), true);
         }
         
@@ -120,9 +118,7 @@ namespace LowAgeData
         {
             public static EffectId PowerGridApplyBehaviour => new EffectId($"{nameof(FusionCore)}{nameof(PowerGridApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId DefenceProtocolDamage => new EffectId($"{nameof(FusionCore)}{nameof(DefenceProtocolDamage)}".ToKebabCase(), true);
-            public static EffectId CelestiumCoreUpgradeApplyBehaviour => new EffectId($"{nameof(FusionCore)}{nameof(CelestiumCoreUpgradeApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId CelestiumCoreUpgradeCreateEntity => new EffectId($"{nameof(FusionCore)}{nameof(CelestiumCoreUpgradeCreateEntity)}".ToKebabCase(), true);
-            public static EffectId CelestiumCoreUpgradeDestroy => new EffectId($"{nameof(FusionCore)}{nameof(CelestiumCoreUpgradeDestroy)}".ToKebabCase(), true);
             public static EffectId CelestiumCoreUpgradeModifyResearch => new EffectId($"{nameof(FusionCore)}{nameof(CelestiumCoreUpgradeModifyResearch)}".ToKebabCase(), true);
         }
         

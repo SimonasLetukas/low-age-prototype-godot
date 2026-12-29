@@ -73,7 +73,9 @@ request, execute). Requests are core types (`InstantRequest`, `TargetRequest`, .
 (`TargetFocus`, ..., serialized in `AbilityExecutionRequestedEvent`), turned back into a request by
 `ToActivationRequest(focus, forRequeue)`. A requeued build is validated again as help for an already placed entity; the
 builder itself, still listed among the entity's helpers, doesn't count as helping (so a build that can't be helped,
-like a core's, goes on alone until its entity is complete).
+like a core's, goes on alone until its entity is complete). A cost over several turns pays its consumable part once, with
+the activation (`ActiveAbility.PaysConsumableCost`); a looping ability pays it anew for each loop. A replayed save
+requeues as the saved game did, so what is still being paid goes on alike in a continued game.
 The UI uses abilities through `Game.LocalPlayer` (`UseInstant`, `UseTarget`, `HelpBuild`, `Research`,
 `CancelActivations`, and building with a `PlacementPreview`: `BeginPlacement`, `MoveTo`/`Rotate`, `ConfirmPlacement`
 activating the build and placing the candidate together, `CancelPlacement`). Views: `AbilityNode` (presentation,
@@ -136,7 +138,7 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyCounter`, `ModifyPlayer`, `Reload`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end), `Search`, `Teleport` | `ExecuteAbility`, `ModifyResearch` |
+| `ApplyBehaviour`, `CreateEntity` (doodads, units, and structures replacing an entity), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyCounter`, `ModifyPlayer`, `ModifyResearch`, `Reload`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end), `Search`, `Teleport` | `ExecuteAbility` (an effect of such a type never validates, naming itself: `NotImplementedEffect`) |
 
 `CreateEntity` (its summary: where a doodad and a unit appear, what it checks) creates a unit placed and born at once:
 its creation token comes after every placed entity's (initiative ties then go by instance id), and created during an
@@ -154,10 +156,15 @@ A creation that can't happen as it executes tells its player why (decided): an e
 news), the code executing effects tells it (`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer
 alike, no game event) and the client shows its own player's as a validation error.
 
-A replacing creation (`CreateEntity.Replaces`, e.g. the Horrior's Mount) puts a unit, fresh (it keeps nothing of the
-replaced one, decided), in the place of the entity it is created on; everyone is told
-(`EntityRegistry.EntityReplaced`: the client keeps the selection on the new unit, the event log writes one entry);
-where it can't stand, nothing happens (the player is told). What creations don't do: "Known gaps".
+A replacing creation (`CreateEntity.Replaces`, e.g. the Horrior's Mount, a core's upgrade) puts a unit or a structure
+(turned as the replaced one), fresh (it keeps nothing of the replaced one, decided), in the place of the entity it is
+created on; everyone is told (`EntityRegistry.EntityReplaced`: the client keeps the selection on the new one, the event
+log writes one entry); where it can't stand, nothing happens (the player is told). With `TakesOverWork` it goes on with
+what the replaced one was working on (`Actor.TakeOverWork`: a core's builds), executions still on their way to the
+replaced one included (`EntityRegistry.GetWorkingActor`). A key structure's upgrade never loses the game (decided): the
+replaced one leaves without its on-death behaviours, and a player without entities is looked for once the event is over.
+What on-birth effects give comes some events later, so what must be there at once is one of the creation's initial
+behaviours too (a core's Power Grid). What creations don't do: "Known gaps".
 
 `ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place (the same button),
 with what is left of its cooldown (at most the new one's own: a modification neither resets nor starts one); what the
@@ -415,7 +422,7 @@ Not implemented yet (content or rules to add when needed):
   the non-consumable part paid, `Buildable.Advance`): only the test content's; everything real costs Celestium too.
 - **Refused by content checks until content needs them:** a counter's changes lasting separately
   (`Counter.SeparateDurations`), changing its maximum or multiplying its count (`ModifyCounter`), and behaviours of
-  types not implemented; a mask's own behaviours (`Mask.MaskBehaviours`).
+  types not implemented; taking research away (`ModifyResearch.ResearchToRemove`); a mask's own behaviours (`Mask.MaskBehaviours`).
 - **Dragging a line of structures** (`Buildable.CanBeDragged`, the Wall): read nowhere; placing several while
   holding shift (`repeat_placement`) is good enough for now (decided).
 - **A being-attacked trigger's effects** start from the attacked entity: none can be aimed at the attacker yet (no
@@ -431,10 +438,9 @@ Not implemented yet (content or rules to add when needed):
 - **A search located at a point** looks around the first of the tiles it is given only, a 1×1 assumption when a
   trigger's search is centred on its owner's tiles; such searches are centred on `Self` (the owner's whole footprint),
   as Leadership's is.
-- **Creating beyond the Mummy's needs**: structures (also a structure replacing another, the UEE's core upgrades,
-  which could then replace as units do);
-  while aiming a creating ability, showing only the tiles the unit could appear on; holding a waiting creation's tile
-  (a reservation), if losing it to a placement feels wrong in play.
+- **Creating beyond the content's needs**: a structure that replaces nothing (refused by a content check); while aiming
+  a creating ability, showing only the tiles the unit could appear on; holding a waiting creation's tile (a
+  reservation), if losing it to a placement feels wrong in play.
 - **Tethers and shared damage beyond the grasp's needs**: letting go (the data has no way to), a body dragging more
   than one follower or a follower's own follower, an entity with two sources, a stat copy following its source's later
   changes; an area's lingering effect shared with the one it missed skips the effect's filters and validators (its

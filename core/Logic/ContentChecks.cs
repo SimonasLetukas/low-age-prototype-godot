@@ -160,6 +160,31 @@ public static class ContentChecks
     }
 
     /// <summary>
+    /// A creation replaces (<see cref="Data.CreateEntity.Replaces"/>) the entity it is created on, by a unit or a
+    /// structure; a structure is created only so, and only a replacing creation takes work over.
+    /// </summary>
+    public static IEnumerable<string> CreationProblems(Blueprint content)
+    {
+        foreach (var create in content.Effects.OfType<Data.CreateEntity>())
+        {
+            var isStructure = content.Entities.Structures.Any(structure => structure.Id.Equals(create.EntityToCreate));
+            if (create.Replaces && isStructure is false
+                                && content.Entities.Units.Any(unit => unit.Id.Equals(create.EntityToCreate)) is false)
+                yield return $"{create.Id}: only a unit or a structure can take another entity's place";
+            if (create.Replaces && create.Target.Equals(Location.Point))
+                yield return $"{create.Id}: there is no entity on a tile it could replace";
+            if (isStructure && create.Replaces is false)
+                yield return $"{create.Id}: creating a structure that replaces nothing isn't implemented";
+            if (create.TakesOverWork && create.Replaces is false)
+                yield return $"{create.Id}: it replaces nobody whose work it could take over";
+        }
+
+        foreach (var modify in content.Effects.OfType<Data.ModifyResearch>()
+                     .Where(modify => modify.ResearchToRemove.Count > 0))
+            yield return $"{modify.Id}: taking research away isn't implemented";
+    }
+
+    /// <summary>
     /// A mask has no behaviours of its own (they aren't implemented), and each mask provided or asked for by a
     /// condition is defined and created by some provider: one only passed on (<see cref="Data.MaskProvider.Relays"/>)
     /// never comes.

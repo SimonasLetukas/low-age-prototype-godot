@@ -15,7 +15,8 @@
             Location? behaviourOwner = null,
             IList<Validator>? validators = null,
             Location? target = null,
-            bool replaces = false) 
+            bool replaces = false,
+            bool takesOverWork = false) 
             : base(
                 id, 
                 target ?? Location.Self, 
@@ -25,6 +26,7 @@
             InitialEntityBehaviours = initialEntityBehaviours ?? new List<BehaviourId>();
             BehaviourOwner = behaviourOwner;
             Replaces = replaces;
+            TakesOverWork = takesOverWork;
         }
 
         public EntityId EntityToCreate { get; }
@@ -36,11 +38,20 @@
         public Location? BehaviourOwner { get; }
 
         /// <summary>
-        /// The created unit takes the place of the entity it is created on (an entity target, by default the initiator,
-        /// e.g. a unit turning into another): it may stand there as if that entity weren't, which leaves without its
-        /// on-death behaviours (it doesn't die) as the unit appears. Where the unit can't stand even so, nothing happens.
-        /// Only for units on an entity target (a content check). False by default.
+        /// The created unit or structure takes the place of the entity it is created on (an entity target, by default the
+        /// initiator, e.g. a unit turning into another): it may stand there as if that entity weren't, which leaves
+        /// without its on-death behaviours (it doesn't die) as the other appears. A structure is turned as the replaced
+        /// one. Where it can't stand even so, nothing happens. It is a new entity: full health and shields, none of the
+        /// replaced one's behaviours (decided). Only on an entity target, and the only way to create a structure (a
+        /// content check). False by default.
         /// </summary>
         public bool Replaces { get; }
+
+        /// <summary>
+        /// Replacing, the created one goes on with what the replaced one was working on with an ability both have, e.g.
+        /// its builds, with what was paid and built so far (decided for the UEE's cores). Otherwise its activations are
+        /// cancelled as those of any actor that goes. False by default.
+        /// </summary>
+        public bool TakesOverWork { get; }
     }
 }

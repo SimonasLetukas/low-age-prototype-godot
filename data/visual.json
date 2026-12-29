@@ -2156,21 +2156,7 @@
       }
     },
     {
-      "id": "behaviour-battery-core-fusion-core-upgrade-buff",
-      "look": {
-        "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
-      }
-    },
-    {
       "id": "behaviour-fusion-core-power-grid-mask-provider",
-      "look": {
-        "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
-      }
-    },
-    {
-      "id": "behaviour-fusion-core-celestium-core-upgrade-buff",
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_placeholder.png"

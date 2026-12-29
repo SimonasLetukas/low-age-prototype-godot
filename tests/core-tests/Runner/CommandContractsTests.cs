@@ -727,4 +727,24 @@ public class CommandContractsTests
             afterwards();
             return ValidationResult.Valid;
         });
+
+    [Fact]
+    public void AConsumableCostPaidAgain_WhileTheRestIsPaidOverTurns_ShouldBeFound()
+    {
+        var session = Scenario([Reactor], [Fighter]).WithMap(Fortifications.FortField).Start();
+        var peer = session.Peer(A);
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var overhaul = (LowAgeCore.Instant)Play.Own(peer, Reactor).GetAbility(Overhaul)!;
+        peer.LocalPlayer.UseInstant(overhaul).Message.Should().BeNullOrEmpty();
+        contracts.Verify();
+        Play.Turn(session);
+        contracts.Verify();
+        _found.Should().BeEmpty();
+
+        var focus = overhaul.FocusQueue.Single();
+        focus.Reservation = focus.Reservation with { ReservedConsumableResources = [new Payment(Material, 4)] };
+        contracts.Verify();
+        _found.Should().Contain("Command: a consumable cost paid again");
+    }
 }

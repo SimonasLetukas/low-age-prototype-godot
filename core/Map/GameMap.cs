@@ -1,4 +1,5 @@
 using LowAgeCommon;
+using LowAgeCommon.Extensions;
 using MultipurposePathfinding;
 
 namespace LowAgeCore;
@@ -274,6 +275,29 @@ public class GameMap
                ? Pathfinding.CanStandOn(point, climbing, player.Team, blueprint.Size)
                : Pathfinding.CanStandOn(point, climbing, player.Team, blueprint.Size, [ignoring.InstanceId]))
            && Pathfinding.GetPointById(point.Id, climbing, player.Team, blueprint.Size).IsImpassable is false;
+
+    /// <summary>
+    /// Whether a structure of the blueprint could stand with its primary tile at the position, turned so, while it is not
+    /// on the map yet (where an effect would create it), as if the entity ignored, if any, weren't there (the one it would
+    /// replace): every tile is free low ground without mountains, nobody on it at any level and nothing held for an entity
+    /// coming there.
+    /// </summary>
+    public bool CanStandOn(Data.Structure blueprint, Vector2Int at, IsometricRotation rotation, Entity? ignoring = null)
+    {
+        var footprint = new StructureFootprint(blueprint);
+        for (var turns = IsometricRotation.BottomRight.CountTo(rotation); turns > 0; turns--)
+            footprint.RotateClockwise();
+
+        return new Area(at, footprint.Size).ToList().All(position =>
+            Grid.GetTile(position, false) is { } ground
+            && ground.Terrain.Equals(Terrain.Mountains) is false
+            && IsFree(ground)
+            && (Grid.GetTile(position, true) is not { } above
+                || (IsFree(above) && Grid.EntitiesOn(above).All(entity => entity.Equals(ignoring)))));
+
+        bool IsFree(Tile tile) => tile.Reservation is null
+                                  && tile.GetOccupants().All(entity => entity.Equals(ignoring));
+    }
 
     /// <summary>
     /// Whether the unit can stand where it is (e.g. a unit being placed): its point is passable for its team and size,

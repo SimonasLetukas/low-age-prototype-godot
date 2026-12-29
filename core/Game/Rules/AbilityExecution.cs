@@ -17,11 +17,12 @@ public sealed class AbilityExecution(GameWorld world)
     /// that start doesn't execute it. An execution that doesn't stand anymore (<see cref="Ability.StillStands"/>) isn't
     /// executed either, nor does its planned action start. These, an unknown actor (e.g. destroyed by an execution just
     /// before) and an unknown ability are skipped, but still acknowledged: every peer skips them alike, and the server
-    /// waits for every peer's acknowledgement.
+    /// waits for every peer's acknowledgement. The execution of an actor whose work was taken over as it was replaced is
+    /// its successor's (<see cref="EntityRegistry.GetWorkingActor"/>).
     /// </summary>
     public void Apply(AbilityExecutionRequestedEvent @event)
     {
-        if (world.Entities.GetById(@event.SourceActorId) is Actor source
+        if (world.Entities.GetWorkingActor(@event.SourceActorId) is { } source
             && source.GetAbility(@event.AbilityId) is { } ability
             && ability.StillStands(@event.Focus))
         {

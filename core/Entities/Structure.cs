@@ -18,6 +18,14 @@ public class Structure : Actor, IClassFromBlueprint<Data.Structure>
         Size = Footprint.Size;
     }
 
+    /// <summary>Puts a new structure there, turned so, as created by the effect chain.</summary>
+    public void CreateAt(LowAgeCommon.Vector2Int position, IsometricRotation rotation, EffectChain createdBy)
+    {
+        RotateTo(rotation);
+        PrimaryPosition = position;
+        CreatedBy = createdBy;
+    }
+
     /// <summary>Units can move on (and through) the structure's walkable areas.</summary>
     public override bool CanBeMovedOnAt(Point point, Team forTeam)
     {

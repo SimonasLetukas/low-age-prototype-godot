@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
 Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Steps 1
-to 3 are done, step 4 is next.
+to 4 are done, step 5 is next.
 
 ## Goal
 
@@ -24,14 +24,14 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **Scenario numbers:** the next free ones when a step starts; today C17, D15, E16, F44, G13, H40, I33, J5, L13.
+- **Scenario numbers:** the next free ones when a step starts; today C17, D17, E18, F44, G13, H41, I33, J6, L13.
 
 ## Where things stand (2026-12-29)
 
 | | State |
 |---|---|
 | Power | *Done in steps 1 and 2.* Before: structures were built anywhere in vision, and the UEE lost nothing with its core |
-| Cores | Each has its income and the shared Build; upgrades, Defence Protocol and Heightened Conductivity off. The upgraded cores can't be reached in a game |
+| Cores | *Done in step 4.* Before: the upgraded cores couldn't be reached in a game |
 | Military Base, Factory, Laboratory, Armoury | Built and drawn, with nothing to do: Train and Research off, so the UEE's units and research come only from its starting entities |
 | Collector, Extractor, Power Pole, Temple | *Done in steps 2 and 3.* Before: only the Collector's and the Extractor's incomes worked |
 | Vessel | Operated by 3 Engineers, moves and attacks; both abilities off |
@@ -584,7 +584,15 @@ Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 
    - Scenarios (D, I): shields back, not over the maximum; the improved grid by research, on poles built before and
      after; the Movement usable at once and gone after; Faith's Initiative, none without Power.
    - Smoke save `temple.save`; looked at (the log with several poles).
-4. **The cores** (core, client, data). Design 4; decision 4.
+4. **The cores** (core, client, data): *done.* Design 4; decision 4.
+   - As built: what an entity is born with comes some events after it (its player's peer asks for it), so the new core
+     gets its Power Grid with the creation too; otherwise its Power was gone in between. The work is kept back before the
+     old core goes, then moved, and an execution still on its way to the old core finds the new one: without that the
+     peers parted.
+   - Bug found on the way, older than the plan: a cost still being paid when the game was saved wasn't queued again as the
+     save loaded, so the other peer paid its consumable part a second time and the peers parted (any building with a
+     Scraps cost, saved in the turn it was started). Fixed (scenarios D15, E17).
+   - `ExecuteAbility` stays until step 8; an effect of a type not implemented no longer crashes but refuses, naming itself.
    - Core tests: a structure replacing another (turned, larger, blocked), work taken over, research given.
    - Scenarios (D, E, H): an upgrade paid once over turns with equal stockpiles; the new core at the same place, builds
      in progress going on, what its research unlocks; **the game not lost, with other entities left and with the core as

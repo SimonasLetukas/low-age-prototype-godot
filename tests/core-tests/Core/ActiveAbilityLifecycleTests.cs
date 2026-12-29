@@ -153,6 +153,21 @@ public class ActiveAbilityLifecycleTests
         _host.Log.Should().Equal("cancel mine");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EndOfActionPhase_WhileLoading_ShouldQueueAgain_AsInTheGameThatWasSaved(bool loading)
+    {
+        var sut = Create(TurnPhase.Planning);
+        _queue.AddRange([Focus(LocalPlayer, "unfinished", requeued: true), Focus(LocalPlayer, "spent")]);
+        _loading = loading;
+
+        sut.OnPhaseEnded(TurnPhase.Action);
+
+        _host.Log.Should().Contain("cancel spent").And.Contain(entry => entry.Contains("reserve unfinished"));
+        _queue.Single().Requeued.Should().BeFalse();
+    }
+
     [Fact]
     public void OwnerActionEnded_ShouldRequestExecution_OnlyForActionPhaseAbilities()
     {

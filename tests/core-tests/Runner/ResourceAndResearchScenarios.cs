@@ -604,4 +604,96 @@ public class ResourceAndResearchScenarios
                 Play.EntityOf<Actor>(peer, B, Fighter).Stats.Initiative!.MaxAmount.Should().Be(amount, because);
         }
     }
+
+    [Fact]
+    public void D15_ACostOverSeveralTurns_ShouldPayItsConsumablePartOnce_WithTheActivation_OnEveryPeer()
+    {
+        var session = Scenario([Reactor], [Fighter]).WithMap(Fortifications.FortField).Start();
+        var peerA = session.Peer(A);
+        var material = Play.Stockpile(peerA, A, Material);
+
+        PlacementAndBuildingScenarios.Overhauled(session, turn =>
+        {
+            Play.Stockpile(peerA, A, Material).Should().Be(material - 4, $"turn {turn}");
+            if (turn > 1)
+                Play.Stockpile(session.Peer(B), A, Material).Should().Be(material - 4, "B learned of it, and pays once too");
+        });
+
+        foreach (var peer in session.Peers)
+            Play.Stockpile(peer, A, Material).Should().Be(material - 4);
+    }
+
+    [Fact]
+    public void D15_ACostOverSeveralTurns_CancelledOnceStarted_ShouldRefundNothing_AndStartAnewWhenUsedAgain()
+    {
+        var session = Scenario([Reactor], [Fighter]).WithMap(Fortifications.FortField).Start();
+        var peerA = session.Peer(A);
+        var material = Play.Stockpile(peerA, A, Material);
+        var overhaul = (Instant)Play.Own(peerA, Reactor).GetAbility(Overhaul)!;
+        peerA.LocalPlayer.UseInstant(overhaul).Message.Should().BeNullOrEmpty();
+        overhaul.CancelActivations();
+        Play.Stockpile(peerA, A, Material).Should().Be(material, "not sent yet: only its player had paid");
+
+        peerA.LocalPlayer.UseInstant(overhaul).Message.Should().BeNullOrEmpty();
+        Play.Turn(session);
+        overhaul.CancelActivations();
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+            Play.Stockpile(peer, A, Material).Should().Be(material - 4, "every peer had paid it");
+    }
+
+    [Fact]
+    public void D16_AResearchGivenByAnEffect_ShouldBeGained_AndRefusedTheSecondTime()
+    {
+        var session = Scenario([Reactor, Mast], [Fighter]).WithMap(Fortifications.FortField).Start();
+        var peerA = session.Peer(A);
+        PlacementAndBuildingScenarios.Overhauled(session);
+        Play.PlayActionPhase(session);
+        var insulate = (Instant)Play.Own(peerA, ReactorPrime).GetAbility(Insulate)!;
+        peerA.LocalPlayer.UseInstant(insulate).Message.Should().BeNullOrEmpty();
+
+        for (var turn = 0; turn < 8 && peerA.Game.Research.GetResearchByPlayer(A).Contains(Wiring) is false; turn++)
+            Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Research.GetResearchByPlayer(A).Should().Contain(Wiring);
+            Play.EntityOf<Actor>(peer, A, Mast).Behaviours.OfType<LowAgeCore.MaskProvider>().Single().Blueprint.Id
+                .Should().Be(ConductingFar, "it improves the masts, as studying it would");
+        }
+
+        peerA.LocalPlayer.UseInstant(insulate).Message.Should().StartWith("Found forbidden research");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void D15_ACostOverSeveralTurns_ShouldGoOnInAContinuedGame_WithoutPayingItsConsumablePartAgain(int turnsBefore)
+    {
+        ScenarioBuilder Field() => Scenario([Reactor], [Fighter]).WithMap(Fortifications.FortField);
+        var session = Field().Start();
+        var peerA = session.Peer(A);
+        var material = Play.Stockpile(peerA, A, Material);
+        peerA.LocalPlayer.UseInstant((Instant)Play.Own(peerA, Reactor).GetAbility(Overhaul)!).Message.Should()
+            .BeNullOrEmpty();
+        for (var turn = 0; turn < turnsBefore; turn++)
+            Play.Turn(session);
+
+        var saves = session.Peers.Select(peer => Save.Of(peer.Game, SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow)).ToList();
+        foreach (var going in saves.Select(save => Field().Continuing(save).Start()).Prepend(session))
+        {
+            var turns = turnsBefore;
+            for (; turns < 9 && going.Peer(A).Game.Entities.All.Any(entity => entity.Blueprint.Id.Equals(Reactor)); turns++)
+                Play.Turn(going);
+
+            turns.Should().Be(5, "130 essence at 30 a turn, whatever was paid before the save");
+            foreach (var peer in going.Peers)
+            {
+                Play.EntityOf<Actor>(peer, A, ReactorPrime).Should().NotBeNull();
+                Play.Stockpile(peer, A, Material).Should().Be(material - 4);
+            }
+        }
+    }
 }

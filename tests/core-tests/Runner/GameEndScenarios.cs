@@ -188,4 +188,45 @@ public class GameEndScenarios
                 "the loser's rider went without reemerging: a defeat sets nothing off");
         }
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void J5_AKeyStructureReplacedByAnother_ShouldNotLoseTheGame_AsTheOnlyEntityEither_ButItsSuccessorsLossShould(
+        bool isTheOnlyOne)
+    {
+        IList<EntityId> entitiesOfA = isTheOnlyOne ? [Reactor] : [Reactor, Fighter];
+        ScenarioBuilder Field() => Scenario(entitiesOfA, [Fighter]).WithMap(Fortifications.FortField);
+        var session = Field().Start();
+
+        PlacementAndBuildingScenarios.Overhauled(session);
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+
+        session.Log.OfType<GameLostEvent>().Should().BeEmpty();
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Defeat.IsDefeated(A).Should().BeFalse();
+            peer.Game.Entities.All.Count(entity => entity.Player.Equals(A)).Should().Be(entitiesOfA.Count);
+        }
+
+        var save = Save.Of(session.Peer(A).Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        foreach (var going in new[] { session, Field().Continuing(save).Start() })
+        {
+            foreach (var peer in going.Peers)
+                Play.EntityOf<Actor>(peer, A, ReactorPrime).Behaviours.Should()
+                    .ContainSingle(behaviour => behaviour.Blueprint.Id.Equals(CoreBuff));
+            var peerB = going.Peer(B);
+            Fortifications.WalkTo(going, (Unit)Play.Own(peerB, Fighter),
+                Play.EntityOf<Actor>(peerB, A, ReactorPrime).PrimaryPosition + new LowAgeCommon.Vector2Int(3, 3), false);
+            Play.PlayActionPhase(going);
+            peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Fighter).GetAbility(Smite)!, null,
+                Play.EntityOf<Actor>(peerB, A, ReactorPrime)).Message.Should().BeNullOrEmpty();
+            Play.EndPlanningPhase(going);
+
+            going.Log.OfType<GameLostEvent>().Should().ContainSingle().Which.PlayerStableId.Should().Be(A.StableId);
+            foreach (var peer in going.Peers)
+                peer.Game.Defeat.IsDefeated(A).Should().BeTrue("the new one is the key structure");
+        }
+    }
 }

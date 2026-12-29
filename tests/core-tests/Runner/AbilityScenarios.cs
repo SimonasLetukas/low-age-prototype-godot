@@ -3361,4 +3361,27 @@ public class AbilityScenarios
     }
 
     #endregion
+
+    [Fact]
+    public void H40_ABarrage_ShouldHitItsTargetSeveralTimes_EachReducedByItsArmour_AsPreviewed()
+    {
+        var session = Scenario([Reactor], [Hauler]).WithMap("""
+            ..............
+            .00....1......
+            .00...........
+            ..............
+            """).Start();
+        var peerA = session.Peer(A);
+        PlacementAndBuildingScenarios.Overhauled(session);
+        Play.PlayActionPhase(session);
+        var barrage = (Target)Play.Own(peerA, ReactorPrime).GetAbility(Barrage)!;
+        var hauler = Play.EntityOf<Unit>(peerA, B, Hauler);
+
+        barrage.PreviewDamage(null, hauler)[hauler].Should().Be((6, false), "3 hits of 3, each reduced by 1 armour");
+        peerA.LocalPlayer.UseTarget(barrage, null, hauler).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, B, Hauler).Stats.Health!.CurrentAmount.Should().Be(2);
+    }
 }
