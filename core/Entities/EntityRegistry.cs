@@ -14,14 +14,14 @@ public class EntityRegistry
     public event Action<Entity> Added = delegate { };
     public event Action<Entity> Removed = delegate { };
 
-    /// <summary>Damage done to an actor of the game, before armour (see <see cref="Actor.RawDamageDone"/>).</summary>
-    public event Action<Actor, Actor, int, DamageType> RawDamageDone = delegate { };
+    /// <summary>Damage done to an entity of the game, before armour (see <see cref="Vitals.RawDamageDone"/>).</summary>
+    public event Action<Entity, Actor, int, DamageType> RawDamageDone = delegate { };
 
-    /// <summary>Damage taken by an actor of the game (see <see cref="Actor.FinalDamageDone"/>).</summary>
-    public event Action<Actor, Actor, int, DamageType> FinalDamageDone = delegate { };
+    /// <summary>Damage taken by an entity of the game (see <see cref="Vitals.FinalDamageDone"/>).</summary>
+    public event Action<Entity, Actor, int, DamageType> FinalDamageDone = delegate { };
 
     /// <summary>An actor of the game was healed.</summary>
-    public event Action<Actor, int> ActorHealed = delegate { };
+    public event Action<Entity, int> EntityHealed = delegate { };
 
     /// <summary>An entity of the game was destroyed (by the source, if any; see <see cref="Entity.Destroyed"/>).</summary>
     public event Action<Entity, Entity?, bool> EntityDestroyed = delegate { };
@@ -104,12 +104,12 @@ public class EntityRegistry
         if (entity is Doodad doodad)
             doodad.Resized += OnDoodadResized;
 
-        if (entity is not Actor actor)
+        if (entity.Vitals is not { } vitals)
             return;
 
-        actor.RawDamageDone += OnRawDamageDone;
-        actor.FinalDamageDone += OnFinalDamageDone;
-        actor.Healed += OnHealed;
+        vitals.RawDamageDone += OnRawDamageDone;
+        vitals.FinalDamageDone += OnFinalDamageDone;
+        vitals.Healed += OnHealed;
     }
 
     private void StopRelaying(Entity entity)
@@ -121,21 +121,21 @@ public class EntityRegistry
         if (entity is Doodad doodad)
             doodad.Resized -= OnDoodadResized;
 
-        if (entity is not Actor actor)
+        if (entity.Vitals is not { } vitals)
             return;
 
-        actor.RawDamageDone -= OnRawDamageDone;
-        actor.FinalDamageDone -= OnFinalDamageDone;
-        actor.Healed -= OnHealed;
+        vitals.RawDamageDone -= OnRawDamageDone;
+        vitals.FinalDamageDone -= OnFinalDamageDone;
+        vitals.Healed -= OnHealed;
     }
 
-    private void OnRawDamageDone(Actor to, Actor from, int amount, DamageType type)
+    private void OnRawDamageDone(Entity to, Actor from, int amount, DamageType type)
         => RawDamageDone(to, from, amount, type);
 
-    private void OnFinalDamageDone(Actor to, Actor from, int amount, DamageType type)
+    private void OnFinalDamageDone(Entity to, Actor from, int amount, DamageType type)
         => FinalDamageDone(to, from, amount, type);
 
-    private void OnHealed(Actor actor, int amount) => ActorHealed(actor, amount);
+    private void OnHealed(Entity entity, int amount) => EntityHealed(entity, amount);
 
     /// <summary>Everyone is told about the destruction, then the entity leaves the registry.</summary>
     private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)

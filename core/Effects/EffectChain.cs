@@ -63,7 +63,7 @@ public class EffectChain : IEffectHistory
     /// While a search runs its effects on a target through this chain: the actors each of its damage effects has hurt,
     /// so the effects those effects run (e.g. a push's collision effects) hurt each actor once too; none otherwise.
     /// </summary>
-    public IDictionary<EffectId, HashSet<Actor>>? DamagedByEffect { get; internal set; }
+    public IDictionary<EffectId, HashSet<Entity>>? DamagedByEffect { get; internal set; }
 
     /// <summary>
     /// The dry run this chain is part of, if any (see <see cref="LowAgeCore.DryRun"/>): chains continuing it are too.
@@ -78,7 +78,7 @@ public class EffectChain : IEffectHistory
     /// which an area's damage in it counts as reached, so the attack and its area are one hit; chains continuing it
     /// carry it too. None otherwise.
     /// </summary>
-    public IReadOnlySet<Actor>? ReachedByAttack { get; init; }
+    public IReadOnlySet<Entity>? ReachedByAttack { get; init; }
 
     public EffectChain(EffectContext context, EffectId effectId, IList<ITarget> initialTargets,
         Player initiatorPlayer, Entity? initiatorEntity)
@@ -120,7 +120,7 @@ public class EffectChain : IEffectHistory
     /// Executes the latest effect as one of the runs of an area, with the record of the actors it has reached
     /// (<see cref="Effect.Execute(ISet{Actor})"/>); in a dry run, only if it acts in one.
     /// </summary>
-    public void ExecuteLast(ISet<Actor> areaReached)
+    public void ExecuteLast(ISet<Entity> areaReached)
     {
         if (DryRun is not null && Last.ActsInDryRun is false)
             return;

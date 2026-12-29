@@ -415,22 +415,22 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     /// <summary>
     /// An attack from the source on this entity, received by what it stands for (<see cref="Core.Entity.AimedAt"/>;
-    /// only actors attack and receive attacks), see <see cref="Core.Actor.ReceiveAttack"/>.
+    /// only actors attack and receive attacks), see <see cref="Core.Vitals.ReceiveAttack"/>.
     /// </summary>
     public (int Damage, bool IsLethal) ReceiveAttack(EntityNode source, AttackType attackType, bool isSimulation) 
-        => Entity.AimedAt is Core.Actor target && source.Entity is Core.Actor attacker
+        => Entity.AimedAt.Vitals is { } target && source.Entity is Core.Actor attacker
             ? target.ReceiveAttack(attacker, attackType, isSimulation)
             : (0, false);
 
     /// <summary>
     /// The preview of an attack from the source on this entity, on each actor it would hurt (what it stands for, then
-    /// those sharing its damage), see <see cref="Core.Actor.PreviewAttack"/>.
+    /// those sharing its damage), see <see cref="Core.Vitals.PreviewAttack"/>.
     /// </summary>
     public IReadOnlyList<(EntityNode Entity, int Damage, bool IsLethal)> PreviewAttack(EntityNode source,
         AttackType attackType)
-        => Entity.AimedAt is Core.Actor target && source.Entity is Core.Actor attacker
+        => Entity.AimedAt.Vitals is { } target && source.Entity is Core.Actor attacker
             ? target.PreviewAttack(attacker, attackType)
-                .Select(preview => (preview.Actor.ToNode(), preview.Damage, preview.IsLethal)).ToList()
+                .Select(preview => (preview.Entity.ToNode(), preview.Damage, preview.IsLethal)).ToList()
             : [];
     
     public void Destroy(EntityNode? source, bool triggersOnDeathBehaviours = true) 

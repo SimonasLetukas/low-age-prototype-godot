@@ -16,7 +16,8 @@ namespace LowAgeRunner;
 /// <item>an attack lands on every peer (its target takes damage from it, possibly intercepted; not when its attacker
 /// was destroyed before it applied, e.g. by its own on-hit effects, see <see cref="Combat.Apply"/>) and uses the attacker's
 /// attack action (all of them when that left too little ammunition for another), a forced attack (an actor that must
-/// attack) on any team's unit too, and uses the attacker's ammunition for its type on every peer;</item>
+/// attack) on any team's unit too, and uses the attacker's ammunition for its type on every peer; everyone its preview
+/// (<see cref="Vitals.PreviewAttack"/>) said it would hurt is hurt, those taking a share of it too;</item>
 /// <item>an attack an ability stands in for (<see cref="AttackOverride"/>), also one on a tile, is that ability queued on
 /// the target or executed, and uses the attack's action;</item>
 /// <item>an actor that must attack can't end its action while it has a legal attack ("This unit must attack.");</item>
@@ -104,7 +105,10 @@ public sealed class CommandContracts
     private sealed record Before(int LogIndex, Dictionary<Peer, int> DamageIndex, Dictionary<Peer, int> MoveIndex,
         IList<Payment> Stockpile,
         float Movement, int AttackActions, IList<Guid> Building, (Guid Id, int PointId)? Dragged, Entity? AimedAt,
-        Unit? EnemyPassed, IList<int> Ammunition);
+        Unit? EnemyPassed, IList<int> Ammunition, IList<Entity> Previewed);
+
+    /// <summary>The contract counted for everyone beside its target an attack's preview said it would hurt.</summary>
+    public const string OthersHurt = "attacks hurt the others their preview names (shares, tethers, splash)";
 
     /// <summary>The contract counted for each accepted move going through an enemy unit.</summary>
     public const string MovesThroughEnemyUnits = "moves through enemy units are by units passing units";
@@ -223,6 +227,9 @@ public sealed class CommandContracts
             Dragged(peer, command), command.Target?.AimedAt, EnemyPassed(peer, command),
             actor is not null && command.AttackType is { } attackType
                 ? Combat.AmmunitionsFor(actor, attackType).Select(ammunition => ammunition.Amount).ToList()
+                : [],
+            actor is not null && command.AttackType is { } previewed && command.Target?.AimedAt.Vitals is { } vitals
+                ? vitals.PreviewAttack(actor, previewed).Where(entry => entry.Damage > 0).Select(entry => entry.Entity).ToList()
                 : []);
     }
 
@@ -432,6 +439,21 @@ public sealed class CommandContracts
                     $"{sourceId}/{targetId}/landed",
                     $"its {command.AttackType} attack on {BotChecks.Describe(command.Target)} did no damage there " +
                     "(not even intercepted)"));
+
+            // Those destroyed meanwhile (e.g. by the attacker's on-hit effects, before the attack itself) may have been spared
+            if (peer.Game.Entities.GetById(targetId) is not null)
+            {
+                foreach (var previewed in before.Previewed.Where(entity => entity.InstanceId != targetId
+                                                                           && peer.Game.Entities.GetById(entity.InstanceId) is not null))
+                {
+                    Count(OthersHurt);
+                    if (_damage[peer].Skip(before.DamageIndex[peer]).Contains((previewed.InstanceId, sourceId)) is false)
+                        Found(peer, new BotFinding("Command: an attack didn't hurt whom its preview said",
+                            BotChecks.Describe(command.Actor), $"{sourceId}/{previewed.InstanceId}/previewed",
+                            $"its {command.AttackType} attack on {BotChecks.Describe(command.Target)} did no damage to " +
+                            $"{BotChecks.Describe(previewed)}"));
+                }
+            }
 
             if (peer.Game.Entities.GetById(sourceId) is not Actor source || source.Lifecycle.IsBeingDestroyed)
                 continue;

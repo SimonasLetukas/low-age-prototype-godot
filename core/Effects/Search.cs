@@ -38,12 +38,12 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
     /// </summary>
     /// <param name="damagedByEffect">The actors each of its effects damaged already (e.g. earlier on the same move, see
     /// <see cref="Collisions"/>), which it adds to; none by default.</param>
-    public bool ExecuteOn(IEnumerable<ITarget> targets, IDictionary<EffectId, HashSet<Actor>>? damagedByEffect = null)
+    public bool ExecuteOn(IEnumerable<ITarget> targets, IDictionary<EffectId, HashSet<Entity>>? damagedByEffect = null)
     {
         if (IsValidated is false)
             return false;
 
-        damagedByEffect ??= new Dictionary<EffectId, HashSet<Actor>>();
+        damagedByEffect ??= new Dictionary<EffectId, HashSet<Entity>>();
         foreach (var effectId in Blueprint.Effects)
             damagedByEffect.TryAdd(effectId, []);
         foreach (var target in targets)

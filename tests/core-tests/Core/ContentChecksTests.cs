@@ -62,6 +62,27 @@ public class ContentChecksTests
     }
 
     [Fact]
+    public void ASharingInterceptionTheRulesCantPlay_ShouldBeFound()
+    {
+        static Data.InterceptDamage Intercept(string id, Location? with = null, Data.Amount? amount = null,
+            bool reduces = false, bool once = false, bool owned = false, bool same = false) => new(new BehaviourId(id), "", "",
+            Data.EndsAt.Death, shareWith: with, amountShared: amount, reduceByTheSharedAmount: reduces,
+            reduceOnceForAllOwners: once, ownerAllowed: owned, hasSameInstanceForAllOwners: same);
+        var half = new Data.Amount(0, 0.5f);
+        var content = new TestContent().With(
+            Intercept("test-plain"), Intercept("test-origin", Location.Origin, half, true, true, true),
+            Intercept("test-source", Location.Source, half),
+            Intercept("test-entity", Location.Entity, half), Intercept("test-with-nobody", null, half),
+            Intercept("test-nothing", Location.Origin), Intercept("test-reduced-by-nothing", reduces: true),
+            Intercept("test-no-owner", Location.Origin, half, once: true),
+            Intercept("test-same-for-all", Location.Origin, half, once: true, owned: true, same: true)).Build();
+
+        LowAgeCore.ContentChecks.InterceptionProblems(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo(["test-entity", "test-with-nobody", "test-nothing", "test-reduced-by-nothing", "test-no-owner",
+                "test-same-for-all"]);
+    }
+
+    [Fact]
     public void AMaskTheRulesCantPlay_ShouldBeFound()
     {
         var (created, relayed) = (new MaskId("test-created"), new MaskId("test-relayed"));

@@ -41,7 +41,7 @@ public class CombatScenarios
 
         Play.UntilInAction(session, fighter);
         NextTo(session, fighter, cart);
-        var meleePreview = ((Actor)cart.AimedAt).ReceiveAttack(fighter, AttackType.Melee, true).Damage;
+        var meleePreview = ((Actor)cart.AimedAt).Vitals.ReceiveAttack(fighter, AttackType.Melee, true).Damage;
         meleePreview.Should().Be(3, "3 melee against the hauler's 1 melee armour, and 1 from its venom on hit");
         peerB.LocalPlayer.RequestAttack(fighter, cart, AttackType.Melee).IsValid.Should().BeTrue();
         session.Run();
@@ -56,7 +56,7 @@ public class CombatScenarios
         Play.EndTurnOf(session, fighter);
         Play.UntilInAction(session, archer);
         var before = hauler.Stats.Health!.CurrentAmount;
-        var rangedPreview = ((Actor)cart.AimedAt).ReceiveAttack(archer, AttackType.Ranged, true).Damage;
+        var rangedPreview = ((Actor)cart.AimedAt).Vitals.ReceiveAttack(archer, AttackType.Ranged, true).Damage;
         rangedPreview.Should().Be(1, "2 ranged against the hauler's 1 ranged armour");
         peerB.LocalPlayer.RequestAttack(archer, cart, AttackType.Ranged).IsValid.Should().BeTrue();
         session.Run();
@@ -147,11 +147,11 @@ public class CombatScenarios
         var peerA = session.Peer(A);
         var brute = Play.EntityOf<Unit>(peerA, A, Brute);
         var target = Play.EntityOf<Unit>(peerA, B, Brute);
-        target.ReceiveAttack(Play.EntityOf<Unit>(peerA, A, Builder), AttackType.Melee, true).Damage
+        target.Vitals.ReceiveAttack(Play.EntityOf<Unit>(peerA, A, Builder), AttackType.Melee, true).Damage
             .Should().Be(1, "armour 2 keeps a 1 damage attack at 1");
         Play.UntilInAction(session, brute);
 
-        var preview = target.ReceiveAttack(brute, AttackType.Melee, true);
+        var preview = target.Vitals.ReceiveAttack(brute, AttackType.Melee, true);
         preview.Damage.Should().Be(2, "4 melee against 2 armour");
         peerA.LocalPlayer.RequestAttack(brute, target, AttackType.Melee).IsValid.Should().BeTrue();
         session.Run();
@@ -175,7 +175,7 @@ public class CombatScenarios
         for (var attack = 1; attack <= 3; attack++)
         {
             Play.UntilInAction(session, archer);
-            target.ReceiveAttack(archer, AttackType.Ranged, true).IsLethal.Should().Be(attack == 3);
+            target.Vitals.ReceiveAttack(archer, AttackType.Ranged, true).IsLethal.Should().Be(attack == 3);
             peerA.LocalPlayer.RequestAttack(archer, target, AttackType.Ranged).IsValid.Should().BeTrue();
             session.Run();
             Play.EndTurnOf(session, archer);
@@ -194,7 +194,7 @@ public class CombatScenarios
         var target = Play.EntityOf<Unit>(peerA, B, Fighter);
         Play.UntilInAction(session, fighter);
 
-        target.ReceiveAttack(fighter, AttackType.Melee, true).Damage.Should().Be(4, "3 melee and 1 from venom");
+        target.Vitals.ReceiveAttack(fighter, AttackType.Melee, true).Damage.Should().Be(4, "3 melee and 1 from venom");
         peerA.LocalPlayer.RequestAttack(fighter, target, AttackType.Melee).IsValid.Should().BeTrue();
         session.Run();
 
@@ -366,8 +366,8 @@ public class CombatScenarios
         {
             Play.UntilInAction(session, attacker);
             var target = Play.EntityOf<Unit>(peerB, A, Brute);
-            var preview = target.ReceiveAttack(attacker, AttackType.Melee, true).Damage;
-            Play.EntityOf<Unit>(peerA, A, Brute).ReceiveAttack(Play.EntityOf<Unit>(peerA, B, Brute),
+            var preview = target.Vitals.ReceiveAttack(attacker, AttackType.Melee, true).Damage;
+            Play.EntityOf<Unit>(peerA, A, Brute).Vitals.ReceiveAttack(Play.EntityOf<Unit>(peerA, B, Brute),
                 AttackType.Melee, true); // a hover on the other peer, too
             var shields = target.Stats.Shields!.CurrentAmount;
             peerB.LocalPlayer.RequestAttack(attacker, target, AttackType.Melee).IsValid.Should().BeTrue();
@@ -459,7 +459,7 @@ public class CombatScenarios
         Play.EndTurnOf(session, fighterB);
         var hexed = fighterA.Stats.Health!.CurrentAmount;
         fighterA.CannotBeHealed.Should().BeTrue();
-        fighterA.Heal(4, false).Should().BeNull("a hexed unit cannot be healed");
+        fighterA.Vitals.Heal(4, false).Should().BeNull("a hexed unit cannot be healed");
         fighterA.Stats.Health!.CurrentAmount.Should().Be(hexed);
     }
 
@@ -737,8 +737,8 @@ public class CombatScenarios
         var hit = (Unit)peer.Game.Entities.GetById(onTheLeech ? leech.InstanceId : tusker.InstanceId)!;
         var other = onTheLeech ? tusker : leech;
         Approach(session, fighter, hit);
-        var preview = hit.PreviewAttack(fighter, AttackType.Melee);
-        preview.Select(each => each.Actor.InstanceId).Should().Equal([hit.InstanceId, other.InstanceId],
+        var preview = hit.Vitals.PreviewAttack(fighter, AttackType.Melee);
+        preview.Select(each => each.Entity.InstanceId).Should().Equal([hit.InstanceId, other.InstanceId],
             "the one hit first, then the one sharing its damage");
         preview.Select(each => each.Damage).Should().Equal([4, 4], "3 melee and 1 from its venom, each as hit itself");
         var before = Healths(peerA, hit, other);
@@ -786,7 +786,7 @@ public class CombatScenarios
             }
 
             var tuskerBefore = Healths(peerB, tusker)[0];
-            var preview = ((Unit)peerB.Game.Entities.GetById(leech.InstanceId)!).PreviewAttack(fighter, AttackType.Ranged);
+            var preview = ((Unit)peerB.Game.Entities.GetById(leech.InstanceId)!).Vitals.PreviewAttack(fighter, AttackType.Ranged);
             peerB.LocalPlayer.RequestAttack(fighter, peerB.Game.Entities.GetById(leech.InstanceId)!, AttackType.Ranged)
                 .Message.Should().BeNullOrEmpty();
             session.Run();
@@ -1001,8 +1001,8 @@ public class CombatScenarios
         hurt.Should().HaveCount(4, "the target, the two next to it and the grenadier's own builder");
 
         Play.UntilInAction(session, grenadier);
-        var preview = target.PreviewAttack(grenadier, AttackType.Ranged)
-            .ToDictionary(entry => entry.Actor.InstanceId, entry => entry.Damage);
+        var preview = target.Vitals.PreviewAttack(grenadier, AttackType.Ranged)
+            .ToDictionary(entry => entry.Entity.InstanceId, entry => entry.Damage);
         var health = hurt.ToDictionary(unit => unit.InstanceId, unit => unit.Stats.Health!.CurrentAmount);
         var hits = HitsFrom(session);
         Attack(session, grenadier, target, AttackType.Ranged).IsValid.Should().BeTrue();
@@ -1041,7 +1041,7 @@ public class CombatScenarios
 
         Play.UntilInAction(session, grenadier);
         var hits = HitsFrom(session);
-        var preview = tusker.PreviewAttack(grenadier, AttackType.Ranged);
+        var preview = tusker.Vitals.PreviewAttack(grenadier, AttackType.Ranged);
         Attack(session, grenadier, tusker, AttackType.Ranged).IsValid.Should().BeTrue();
 
         foreach (var peer in session.Peers)
@@ -1051,7 +1051,7 @@ public class CombatScenarios
                 "the hauler and its cart, both in the area, are hurt once between them");
         }
 
-        preview.Count(entry => entry.Actor.Equals(tusker)).Should().Be(1);
+        preview.Count(entry => entry.Entity.Equals(tusker)).Should().Be(1);
     }
 
     [Fact]
@@ -1141,7 +1141,7 @@ public class CombatScenarios
         target.Stats.RangedArmour!.MaxAmount.Should().BeGreaterThan(0);
         foreach (var peer in session.Peers)
             Pierces(peer, grenadier).Should().BeFalse("without the research");
-        target.PreviewAttack(grenadier, AttackType.Ranged).Single(entry => entry.Actor.Equals(target)).Damage
+        target.Vitals.PreviewAttack(grenadier, AttackType.Ranged).Single(entry => entry.Entity.Equals(target)).Damage
             .Should().Be(ByArmour(target), "without the research its armour applies");
 
         MovementAndVisionScenarios.GainResearch(session, B, Piercing);
@@ -1152,8 +1152,8 @@ public class CombatScenarios
         }
 
         Play.UntilInAction(session, grenadier);
-        var preview = target.PreviewAttack(grenadier, AttackType.Ranged)
-            .ToDictionary(entry => entry.Actor.InstanceId, entry => entry.Damage);
+        var preview = target.Vitals.PreviewAttack(grenadier, AttackType.Ranged)
+            .ToDictionary(entry => entry.Entity.InstanceId, entry => entry.Damage);
         var health = hoplites.ToDictionary(unit => unit.InstanceId, unit => unit.Stats.Health!.CurrentAmount);
         Attack(session, grenadier, target, AttackType.Ranged).IsValid.Should().BeTrue();
 
@@ -1286,4 +1286,121 @@ public class CombatScenarios
 
     private static bool Poisoned(Peer peer, Unit unit) => peer.Game.Entities.GetById(unit.InstanceId)!.Behaviours
         .Any(behaviour => behaviour.Blueprint.Id.Equals(Poison));
+
+    /// <summary>A's crusher close to B's units, whose starting place holds all of them side by side.</summary>
+    internal const string WardenField = """
+        ............
+        .0......111.
+        .0......111.
+        ........111.
+        ........111.
+        ............
+        """;
+
+    internal static List<Unit> Wardens(Peer peer) => peer.Game.Entities.All.OfType<Unit>()
+        .Where(unit => unit.Blueprint.Id.Equals(Warden))
+        .OrderBy(unit => unit.InstanceId)
+        .ToList();
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void G13_AHitOnAUnitUnderWardens_ShouldBeHalvedOnce_EachWardenTakingHalfOfIt_AsPreviewed_OnEveryPeer(
+        int wardens)
+    {
+        var session = Scenario([Crusher], [Fighter, .. Enumerable.Repeat(Warden, wardens)]).WithMap(WardenField).Start();
+        var peerA = session.Peer(A);
+        var crusher = Play.EntityOf<Unit>(peerA, A, Crusher);
+        var fighter = Play.EntityOf<Unit>(peerA, B, Fighter);
+        Approach(session, crusher, fighter);
+
+        var expected = Wardens(peerA).Select(warden => (warden.InstanceId, 5)).Prepend((fighter.InstanceId, 4)).ToList();
+        fighter.Vitals.PreviewAttack(crusher, AttackType.Melee).Select(entry => (entry.Entity.InstanceId, entry.Damage))
+            .Should().BeEquivalentTo(expected);
+        peerA.LocalPlayer.RequestAttack(crusher, fighter, AttackType.Melee).Message.Should().BeNullOrEmpty();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            LostOf(peer, fighter).Should().Be(4);
+            Wardens(peer).Select(warden => LostOf(peer, warden)).Should().OnlyContain(lost => lost == 5)
+                .And.HaveCount(wardens);
+        }
+    }
+
+    [Fact]
+    public void G13_AWardenHitUnderAnother_ShouldShareToo_AndARangedShareShouldMeetItsArmour()
+    {
+        var session = Scenario([Crusher], [Warden, Warden]).WithMap(WardenField).Start();
+        var peerA = session.Peer(A);
+        var crusher = Play.EntityOf<Unit>(peerA, A, Crusher);
+        var (hit, other) = (Wardens(peerA)[0], Wardens(peerA)[1]);
+        Approach(session, crusher, hit);
+        Play.EndTurnOf(session, crusher);
+        Play.UntilInAction(session, crusher);
+
+        hit.Vitals.PreviewAttack(crusher, AttackType.Ranged).Select(entry => (entry.Entity.InstanceId, entry.Damage))
+            .Should().Equal((hit.InstanceId, 2 - 1), (other.InstanceId, 3 - 1));
+        peerA.LocalPlayer.RequestAttack(crusher, hit, AttackType.Ranged).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, crusher);
+        Play.UntilInAction(session, crusher);
+        peerA.LocalPlayer.RequestAttack(crusher, hit, AttackType.Melee).Message.Should().BeNullOrEmpty();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            LostOf(peer, hit).Should().Be(1 + 4);
+            LostOf(peer, other).Should().Be(2 + 5, "never shared back on");
+        }
+    }
+
+    [Fact]
+    public void G13_AWarden_ShouldFallByTheSharesItTakes_AndTheNextHitShouldBeWhole_InAContinuedGameToo()
+    {
+        ScenarioBuilder Field() => Scenario([Crusher], [Hauler, Warden]).WithMap(WardenField);
+        var session = Field().Start();
+        var peerA = session.Peer(A);
+        var crusher = Play.EntityOf<Unit>(peerA, A, Crusher);
+        var hauler = Play.EntityOf<Unit>(peerA, B, Hauler);
+        var warden = Wardens(peerA).Single();
+        Approach(session, crusher, warden);
+        for (var turn = 0; turn < 3; turn++)
+        {
+            Approach(session, crusher, warden);
+            peerA.LocalPlayer.RequestAttack(crusher, warden, AttackType.Melee).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, crusher);
+        }
+
+        LostOf(peerA, warden).Should().Be(27);
+        Play.UntilInAction(session, crusher);
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        foreach (var going in new[] { session, Field().Continuing(save).Start() })
+        {
+            var peer = going.Peer(A);
+            var (attacker, target) = (Play.EntityOf<Unit>(peer, A, Crusher), Play.EntityOf<Unit>(peer, B, Hauler));
+            target.Vitals.PreviewAttack(attacker, AttackType.Ranged)
+                .Select(entry => (entry.Entity.Blueprint.Id, entry.IsLethal)).Should().Contain((Warden, false));
+            Approach(going, attacker, target);
+            target.Vitals.PreviewAttack(attacker, AttackType.Melee)
+                .Select(entry => (entry.Entity.Blueprint.Id, entry.IsLethal)).Should().Contain((Warden, true));
+            peer.LocalPlayer.RequestAttack(attacker, target, AttackType.Melee).Message.Should().BeNullOrEmpty();
+            going.Run();
+            foreach (var each in going.Peers)
+            {
+                Wardens(each).Should().BeEmpty("its share was its last");
+                each.Game.Entities.All.OfType<Unit>().Where(unit => unit.Player.Equals(B))
+                    .SelectMany(unit => unit.Behaviours.OfType<LowAgeCore.InterceptDamage>()).Should().BeEmpty();
+            }
+        }
+
+        hauler.Lifecycle.IsBeingDestroyed.Should().BeFalse();
+    }
+
+    private static int LostOf(Peer peer, Unit unit)
+    {
+        var health = ((Unit)peer.Game.Entities.GetById(unit.InstanceId)!).Stats.Health!;
+        return (int)(health.MaxAmount - health.CurrentAmount);
+    }
 }

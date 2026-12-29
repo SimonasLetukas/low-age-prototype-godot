@@ -9,7 +9,7 @@ namespace LowAgeCore;
 /// </summary>
 public sealed class DryRun
 {
-    private readonly Dictionary<Actor, int> _damage = new();
+    private readonly Dictionary<Entity, int> _damage = new();
     private readonly Dictionary<Guid, MultipurposePathfinding.MovedEntity> _moved = new();
     private readonly Dictionary<InterceptDamage, int> _interceptionsLeft = new();
     private readonly List<(Entity To, Data.Behaviour Behaviour, EffectChain By)> _applied = [];
@@ -20,25 +20,25 @@ public sealed class DryRun
     /// </summary>
     public IReadOnlyList<(Entity To, Data.Behaviour Behaviour, EffectChain By)> Applied => _applied;
 
-    /// <summary>The damage each actor would take, and whether it would destroy it.</summary>
-    public IReadOnlyDictionary<Actor, (int Damage, bool IsLethal)> Damage => _damage
+    /// <summary>The damage each entity would take, and whether it would destroy it.</summary>
+    public IReadOnlyDictionary<Entity, (int Damage, bool IsLethal)> Damage => _damage
         .ToDictionary(pair => pair.Key, pair => (pair.Value, IsDestroyed(pair.Key)));
 
     /// <summary>The entities pushed so far, where they would stand.</summary>
     public IReadOnlyCollection<MultipurposePathfinding.MovedEntity> Moved => _moved.Values;
 
-    /// <summary>Whether the damage so far would destroy the actor (it then takes nothing more and isn't pushed).</summary>
-    public bool IsDestroyed(Actor? actor) => actor is not null && _damage.TryGetValue(actor, out var damage)
-                                             && damage >= actor.Stats.GetCurrentVitals(false);
+    /// <summary>Whether the damage so far would destroy the entity (it then takes nothing more and isn't pushed).</summary>
+    public bool IsDestroyed(Entity? entity) => entity is not null && _damage.TryGetValue(entity, out var damage)
+                                               && damage >= entity.Stats!.GetCurrentVitals(false);
 
     /// <summary>
-    /// The actor is about to be hit in the dry run: the interceptions of its behaviours are remembered (the simulated hits
+    /// The entity is about to be hit in the dry run: the interceptions of its behaviours are remembered (the simulated hits
     /// use them up, so a later hit sees them used, as it would), to be given back when the dry run ends
     /// (<see cref="Restore"/>).
     /// </summary>
-    public void Hitting(Actor actor)
+    public void Hitting(Entity entity)
     {
-        foreach (var interceptor in actor.Behaviours.OfType<InterceptDamage>())
+        foreach (var interceptor in entity.Behaviours.OfType<InterceptDamage>())
             _interceptionsLeft.TryAdd(interceptor, interceptor.InterceptionsLeft);
     }
 
@@ -50,12 +50,26 @@ public sealed class DryRun
         _interceptionsLeft.Clear();
     }
 
-    /// <summary>The actor would take the damage (at most what it has left).</summary>
-    public void Damaged(Actor actor, int damage)
+    /// <summary>The entity would take the damage (at most what it has left).</summary>
+    public void Damaged(Entity entity, int damage)
     {
-        var total = _damage.GetValueOrDefault(actor) + damage;
-        _damage[actor] = (int)Math.Min(total, Math.Ceiling(actor.Stats.GetCurrentVitals(false)));
+        var total = _damage.GetValueOrDefault(entity) + damage;
+        _damage[entity] = (int)Math.Min(total, Math.Ceiling(entity.Stats!.GetCurrentVitals(false)));
     }
+
+    private readonly List<(Entity Of, Entity To, int Damage)> _shares = [];
+
+    /// <summary>Somebody would take a share of the damage done to the entity.</summary>
+    public void Shared(Entity of, Entity to, int damage)
+    {
+        _shares.Add((of, to, damage));
+        Damaged(to, damage);
+    }
+
+    /// <summary>What others would take of the damage done to the entity.</summary>
+    public IEnumerable<(Entity To, int Damage)> SharesOf(Entity entity) => _shares
+        .Where(share => share.Of.Equals(entity))
+        .Select(share => (share.To, share.Damage));
 
     /// <summary>The chain would apply the behaviour to the entity.</summary>
     public void Apply(Entity to, Data.Behaviour behaviour, EffectChain by) => _applied.Add((to, behaviour, by));

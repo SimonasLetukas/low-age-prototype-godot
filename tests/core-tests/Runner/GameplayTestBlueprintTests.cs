@@ -71,6 +71,10 @@ public class GameplayTestBlueprintTests
         => LowAgeCore.ContentChecks.CreationProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EveryInterceptionSharingDamage_ShouldBeOneTheRulesPlay()
+        => LowAgeCore.ContentChecks.InterceptionProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryMask_ShouldBeOneTheRulesPlay_CreatedBySomeProvider()
         => LowAgeCore.ContentChecks.MaskProblems(Content).Should().BeEmpty();
 

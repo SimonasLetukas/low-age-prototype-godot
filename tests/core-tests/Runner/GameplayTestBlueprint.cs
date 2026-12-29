@@ -64,6 +64,8 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Leech = new("test-leech");
     public static readonly UnitId Tusker = new("test-tusker");
     public static readonly UnitId Hoplite = new("test-hoplite");
+    public static readonly UnitId Warden = new("test-warden");
+    public static readonly UnitId Crusher = new("test-crusher");
     public static readonly UnitId Rider = new("test-rider");
     public static readonly UnitId Sapper = new("test-sapper");
     public static readonly UnitId Spotter = new("test-spotter");
@@ -141,6 +143,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Tend = new("test-tend");
     public static readonly AbilityId Pulse = new("test-pulse");
     public static readonly AbilityId Guard = new("test-guard");
+    public static readonly AbilityId Aegis = new("test-aegis");
     public static readonly AbilityId Spikes = new("test-spikes");
     public static readonly AbilityId Rot = new("test-rot");
     public static readonly AbilityId Fury = new("test-fury");
@@ -328,6 +331,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Depending = new("test-depending");
     public static readonly BehaviourId Starved = new("test-starved");
     public static readonly BehaviourId StokeCold = new("test-stoke-cold");
+    public static readonly BehaviourId Shielded = new("test-shielded");
     public static readonly BehaviourId StokeIncome = new("test-stoke-income");
     public static readonly BehaviourId StokeArmour = new("test-stoke-armour");
     public static readonly BehaviourId Recharged = new("test-recharged");
@@ -436,6 +440,18 @@ public static class GameplayTestBlueprint
             new CombatStat(3, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Spear", 2, AttackType.Melee, 1, 1)
         ], FactionId.Uee, [ActorAttribute.Armoured], [InProduction, Formation]),
+        // Faction B's 2×2 protector: takes half of the melee and ranged damage done to the other units of its side within
+        // 2 of it, each warden half of the hit as it comes in, through its armour (like the Vessel's Absorbent Field)
+        new Data.Unit(Warden, "Warden", "",
+        [
+            new CombatStat(30, true, StatType.Health), new CombatStat(1, false, StatType.RangedArmour),
+            new CombatStat(4, true, StatType.Movement, allowsOverflow: true),
+            new CombatStat(4, true, StatType.Initiative), new CombatStat(6, false, StatType.Vision, minAmount: 1),
+            new AttackStat("Bump", 1, AttackType.Melee, 1, 1)
+        ], FactionId.Uee, [], [InProduction, Aegis], size: 2),
+        // Hits hard, near and far
+        TestBlueprints.Unit(Crusher.ToString(), health: 30, movement: 6, initiative: 6, vision: 10, meleeAttack: 9,
+            rangedAttack: 5, rangedDistance: 4, abilities: [InProduction, Smite], faction: FactionId.Revelators),
         // Faction B's fragile rider: when it dies, a hoplite reemerges on its tile (like the Surfer's Dismount); it can
         // alight, turning into a hoplite in its place after a wait, unable to act meanwhile (like the Horrior's Mount)
         TestBlueprints.Unit(Rider.ToString(), health: 2, movement: 6, initiative: 5, vision: 5, meleeAttack: 1,
@@ -730,6 +746,7 @@ public static class GameplayTestBlueprint
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
         new Data.Passive(Guard, "Guard", "", periodicSearchEffect: new EffectId("test-guard-search")),
+        new Data.Passive(Aegis, "Aegis", "", periodicSearchEffect: new EffectId("test-aegis-search")),
         new Data.Passive(Formation, "Formation", "", periodicSearchEffect: new EffectId("test-formation-search")),
         new Data.Passive(Reemerge, "Reemerge", "", onBirthEffects: [new EffectId("test-reemerging-apply")]),
         new Data.Passive(Fuse, "Fuse", "", onHitEffects: [new EffectId("test-fuse-destroy")],
@@ -939,6 +956,15 @@ public static class GameplayTestBlueprint
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnActionPhaseStart, SearchTriggerFlag.RemovedOnExit],
             [new EffectId("test-guarded-apply")], Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-guarded-apply"), [Guarded]),
+        new Data.Search(new EffectId("test-aegis-search"), new Circle(2), SearchHeight.All,
+            [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
+                new SpecificFlag(FilterFlag.Ally)]), new SpecificFlag(FilterFlag.Unit),
+                new FilterGroup(Policy.Exclude, Quantifier.Any, [new SpecificFlag(FilterFlag.Self)])],
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnPlanningPhaseStart,
+                SearchTriggerFlag.AppliedOnActionPhaseStart, SearchTriggerFlag.RemovedOnExit],
+            [new EffectId("test-shielded-apply")], Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-shielded-apply"), [Shielded], target: Location.Entity,
+            behaviourOwner: Location.Origin),
         // The hoplites of its player and allies next to it, never itself, at the highest level of each tile
         new Data.Search(new EffectId("test-formation-search"), new Circle(1), SearchHeight.HighestPossible,
             [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
@@ -1564,6 +1590,11 @@ public static class GameplayTestBlueprint
         new Data.Income(ChapelMorale, "Morale", "", [new ResourceModification(1, Morale)],
             triggers: [new Trigger(Event.GameEventApplied, [WithoutCurrent()])], removeOnConditionsMet: true,
             conditionalEffects: [new EffectId("test-chapel-silent")]),
+        // Half of the damage goes to each warden covering the unit, the hit itself halved once
+        new Data.InterceptDamage(Shielded, "Shielded", "", EndsAt.Death,
+            interceptedDamageTypes: [DamageType.Melee, DamageType.Ranged], shareWith: Location.Origin,
+            amountShared: new Data.Amount(0, 0.5f), reduceByTheSharedAmount: true, reduceOnceForAllOwners: true,
+            ownerAllowed: true),
         new Data.Buff(StokeCold, "Cold", "", endsAt: EndsAt.Death, canStack: false,
             triggers: [new Trigger(Event.GameEventApplied, [WithCurrent()])], removeOnConditionsMet: true,
             conditionalEffects: [new EffectId("test-stoke-hot")]),

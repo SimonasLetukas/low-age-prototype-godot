@@ -152,6 +152,10 @@ public class RealContentTests
         => LowAgeCore.ContentChecks.CreationProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EveryInterceptionSharingDamage_ShouldBeOneTheRulesPlay()
+        => LowAgeCore.ContentChecks.InterceptionProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void AnAttacksReach_ShouldBeUsedOnlyWhereItCanBe()
         => LowAgeCore.ContentChecks.AttackReachProblems(Content).Should().BeEmpty();
 

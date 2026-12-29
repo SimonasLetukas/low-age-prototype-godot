@@ -73,7 +73,7 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
     /// record of the actors the area has reached so far, which it adds to; an effect that keeps no record executes as
     /// usual (by default).
     /// </summary>
-    public virtual bool Execute(ISet<Actor> areaReached) => Execute();
+    public virtual bool Execute(ISet<Entity> areaReached) => Execute();
 
     /// <summary>
     /// Whether the effect acts in a dry run (see <see cref="DryRun"/>), recording what it would do instead of doing it;

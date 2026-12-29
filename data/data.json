@@ -2059,7 +2059,8 @@
         ],
         "abilities": [
           "ability-shared-unit-in-production",
-          "ability-vessel-machine"
+          "ability-vessel-machine",
+          "ability-vessel-absorbent-field"
         ],
         "displayName": "Vessel",
         "description": "A massive protective machine. Vessels absorb half of the damage done to friendly units around them and need three Engineers to operate. They can be upgraded to fortify nearby units with additional armour."
@@ -11509,10 +11510,23 @@
         {
           "$type": "SpecificFlag",
           "value": "FilterFlag.Unit"
+        },
+        {
+          "$type": "FilterGroup",
+          "policy": "Exclude",
+          "quantifier": "Any",
+          "filters": [
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Self"
+            }
+          ]
         }
       ],
       "triggerFlags": [
         "SearchTriggerFlag.AppliedOnEnter",
+        "SearchTriggerFlag.AppliedOnPlanningPhaseStart",
+        "SearchTriggerFlag.AppliedOnActionPhaseStart",
         "SearchTriggerFlag.RemovedOnExit"
       ],
       "effects": [
@@ -12086,6 +12100,7 @@
       "amountShared": null,
       "damageTypeShared": null,
       "reduceByTheSharedAmount": false,
+      "reduceOnceForAllOwners": false,
       "displayName": "No Population Space Intercept Damage",
       "description": "This unit receives double damage from all sources, because there's not enough population space. Will be removed automatically when there is enough population space again.",
       "endsAt": "EndsAt.Death",
@@ -15484,8 +15499,9 @@
       },
       "damageTypeShared": null,
       "reduceByTheSharedAmount": true,
+      "reduceOnceForAllOwners": true,
       "displayName": "Absorbent Field Intercept Damage",
-      "description": "The melee and ranged damage this unit receives is reduced by 50%, but this amount is also dealt to a nearby Vessel.",
+      "description": "The Melee and Ranged Damage this unit receives is reduced by 50%, which is dealt to each nearby Vessel covering it instead.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Neutral",
       "canStack": false,
@@ -15596,6 +15612,7 @@
       },
       "damageTypeShared": "DamageType.Pure",
       "reduceByTheSharedAmount": false,
+      "reduceOnceForAllOwners": false,
       "displayName": "Rendition Placement Buff",
       "description": "50% of any damage dealt will be dealt as Pure Damage to the unit that was the target of this rendition.",
       "endsAt": "EndsAt.Death",

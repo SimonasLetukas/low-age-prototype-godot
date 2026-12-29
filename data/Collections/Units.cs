@@ -812,7 +812,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Vessel.Machine,
-                        //AbilityId.Vessel.AbsorbentField,
+                        AbilityId.Vessel.AbsorbentField,
                         //AbilityId.Vessel.Fortify
                     },
                     size: 2),                

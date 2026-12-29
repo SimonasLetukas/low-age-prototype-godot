@@ -27,17 +27,18 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
     }
 
     /// <returns>The damage applied (in a simulation: that would be applied).</returns>
-    public int ApplyDamage(Actor source, Actor target, bool isSimulation)
+    /// <param name="dryRun">The dry run a simulation is part of, given what those taking a share of it would take.</param>
+    public int ApplyDamage(Actor source, Entity target, bool isSimulation, DryRun? dryRun = null)
     {
         var statsAt = History.StatsAt(InitiatorEntity, target);
         var damage = (int)Math.Floor(new Amount(Blueprint.Amount).Resolve(0, statsAt));
         var bonusDamage = (int)Math.Floor(new Amount(Blueprint.BonusAmount).Resolve(0, statsAt));
         var applyBonus = Blueprint.BonusTo is not null
-                         && target.Attributes.Any(x => x.Equals(Blueprint.BonusTo));
+                         && target.Vitals!.Attributes.Any(x => x.Equals(Blueprint.BonusTo));
         var finalDamage = applyBonus ? damage + bonusDamage : damage;
 
         var (appliedDamage, _) = Context.Host.ReceiveDamage(target, source, finalDamage, Blueprint.DamageType,
-            Blueprint.IgnoresArmour, Blueprint.IgnoresShield, isSimulation, (DealtBySource as Doodad)?.Stats);
+            Blueprint.IgnoresArmour, Blueprint.IgnoresShield, isSimulation, (DealtBySource as Doodad)?.Stats, dryRun);
 
         return appliedDamage;
     }
@@ -53,14 +54,14 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
 
     private Entity? DealtBySource => History.SourceEntityOrNull ?? InitiatorEntity;
 
-    public override bool Execute() => Execute(new HashSet<Actor>());
+    public override bool Execute() => Execute(new HashSet<Entity>());
 
     /// <summary>
     /// Damages the actors the targets' hits reach (in a dry run, records what it would do). The record holds the actors
     /// it damaged: a single hit skips a target whose actor it already damaged (e.g. a search finding an actor and a doodad
     /// standing for it), an area's skips every actor it already reached (<see cref="DamageSharing"/>).
     /// </summary>
-    public override bool Execute(ISet<Actor> areaReached)
+    public override bool Execute(ISet<Entity> areaReached)
     {
         if (IsValidated is false)
             return false;
@@ -75,21 +76,21 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
         var isShared = History.LeftByAreaOfEffect is false;
         foreach (var target in FoundTargets)
         {
-            if (target is not Entity { TakesDamageAs: { } targetActor } entity || IsSpared(targetActor, dryRun)
-                || (isArea is false && areaReached.Add(targetActor) is false))
+            if (target is not Entity { TakesDamageAs: { } takesIt } entity || IsSpared(takesIt, dryRun)
+                || (isArea is false && areaReached.Add(takesIt) is false))
                 continue;
 
-            IReadOnlyList<Actor> reached = isShared
+            IReadOnlyList<Entity> reached = isShared
                 ? entity.HitReaches(isArea ? areaReached : null)
-                : isArea is false || areaReached.Add(targetActor) ? [targetActor] : [];
-            foreach (var actor in reached.Where(actor => IsSpared(actor, dryRun) is false))
+                : isArea is false || areaReached.Add(takesIt) ? [takesIt] : [];
+            foreach (var hurt in reached.Where(hurt => IsSpared(hurt, dryRun) is false))
             {
                 if (dryRun is null)
-                    ApplyDamage(sourceActor, actor, false);
+                    ApplyDamage(sourceActor, hurt, false);
                 else
                 {
-                    dryRun.Hitting(actor);
-                    dryRun.Damaged(actor, ApplyDamage(sourceActor, actor, true));
+                    dryRun.Hitting(hurt);
+                    dryRun.Damaged(hurt, ApplyDamage(sourceActor, hurt, true, dryRun));
                 }
             }
         }
@@ -97,8 +98,8 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
         return true;
     }
 
-    private static bool IsSpared(Actor actor, DryRun? dryRun)
-        => actor.Lifecycle.IsBeingDestroyed || dryRun?.IsDestroyed(actor) is true;
+    private static bool IsSpared(Entity entity, DryRun? dryRun)
+        => entity.Lifecycle.IsBeingDestroyed || dryRun?.IsDestroyed(entity) is true;
 
     protected override IList<IFilterItem> GetFilters() => Blueprint.Filters;
 }

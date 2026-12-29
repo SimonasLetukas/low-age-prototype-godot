@@ -13,11 +13,11 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
     Func<Data.Entity, Player, Guid, IList<Payment>, Entity> createEntity, Func<Movement> movement,
     Func<Collisions> collisions, Func<EntityRegistry> registry) : IEffectHost
 {
-    public (int Damage, bool IsLethal) ReceiveDamage(Actor target, Actor source, int amount, DamageType type,
-        bool ignoreArmour, bool ignoreShields, bool isSimulation, ActorStats? dealtWith = null)
-        => target.ReceiveDamage(source, amount, type, ignoreArmour, ignoreShields, isSimulation, dealtWith);
+    public (int Damage, bool IsLethal) ReceiveDamage(Entity target, Actor source, int amount, DamageType type,
+        bool ignoreArmour, bool ignoreShields, bool isSimulation, ActorStats? dealtWith = null, DryRun? dryRun = null)
+        => target.Vitals!.ReceiveDamage(source, amount, type, ignoreArmour, ignoreShields, isSimulation, dealtWith, dryRun);
 
-    public void Heal(Actor target, int amount, bool isShields) => target.Heal(amount, isShields);
+    public void Heal(Entity target, int amount, bool isShields) => target.Vitals!.Heal(amount, isShields);
 
     public void Destroy(Entity target, Entity? source, bool triggersOnDeathBehaviours)
         => target.Destroy(source, triggersOnDeathBehaviours);

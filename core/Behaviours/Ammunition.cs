@@ -50,7 +50,7 @@ public class Ammunition : Behaviour, IClassFromBlueprint<Data.Ammunition>
     /// The chains of its on-hit effects on the attack's target, continuing the chain that applied it, initiated by its
     /// actor; an area's damage in them counts the actors the attack's own hit reached as reached.
     /// </summary>
-    public IList<EffectChain> OnHitChains(Entity target, IReadOnlySet<Actor> reachedByAttack)
+    public IList<EffectChain> OnHitChains(Entity target, IReadOnlySet<Entity> reachedByAttack)
         => Blueprint.OnHitEffects
             .Select(effectId => new EffectChain(History!, effectId, [target], Owner.Player, Owner)
             {
@@ -59,7 +59,7 @@ public class Ammunition : Behaviour, IClassFromBlueprint<Data.Ammunition>
             .ToList();
 
     /// <summary>Its on-hit effects run on the attack's target (see <see cref="OnHitChains"/>).</summary>
-    public void Hit(Entity target, IReadOnlySet<Actor> reachedByAttack)
+    public void Hit(Entity target, IReadOnlySet<Entity> reachedByAttack)
     {
         foreach (var chain in OnHitChains(target, reachedByAttack))
         {

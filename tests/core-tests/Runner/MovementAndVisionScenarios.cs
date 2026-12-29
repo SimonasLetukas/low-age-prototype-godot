@@ -1697,8 +1697,8 @@ public class MovementAndVisionScenarios
             OccupationFindings(peer).Should().BeEmpty();
         }
 
-        var preview = ((Unit)cart.AimedAt).PreviewAttack(leeches[1], AttackType.Melee);
-        preview.Select(each => each.Actor.InstanceId).Should().Equal([hauler.InstanceId, leech.InstanceId],
+        var preview = ((Unit)cart.AimedAt).Vitals.PreviewAttack(leeches[1], AttackType.Melee);
+        preview.Select(each => each.Entity.InstanceId).Should().Equal([hauler.InstanceId, leech.InstanceId],
             "a hit on the cart is the hauler's, shared with the leech on it");
         var before = (Hauler: hauler.Stats.Health!.CurrentAmount, Leech: leech.Stats.Health!.CurrentAmount);
         SeizeBeside(session, leeches[1], hauler, cart);

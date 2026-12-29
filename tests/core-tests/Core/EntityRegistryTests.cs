@@ -153,13 +153,13 @@ public class EntityRegistryTests
         var source = CompletedUnit(CoreTestData.Revelators, 2);
         var log = new List<string>();
         sut.RawDamageDone += (to, from, amount, _) => log.Add($"raw {amount} to {to.Player.StableId} from {from.Player.StableId}");
-        sut.ActorHealed += (actor, amount) => log.Add($"healed {amount}");
+        sut.EntityHealed += (actor, amount) => log.Add($"healed {amount}");
         sut.Add(target);
 
-        target.ReceiveDamage(source, 2, DamageType.Pure, true, true, false);
-        target.Heal(1, false);
+        target.Vitals.ReceiveDamage(source, 2, DamageType.Pure, true, true, false);
+        target.Vitals.Heal(1, false);
         sut.Remove(target);
-        target.ReceiveDamage(source, 1, DamageType.Pure, true, true, false);
+        target.Vitals.ReceiveDamage(source, 1, DamageType.Pure, true, true, false);
 
         log.Should().Equal(
             $"raw 2 to {CoreTestData.Uee.StableId} from {CoreTestData.Revelators.StableId}",

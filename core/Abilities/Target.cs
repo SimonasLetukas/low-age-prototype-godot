@@ -266,7 +266,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
     /// <see cref="DryRun"/>), on the same targets and in the same order as when it executes, changing nothing. For each
     /// actor it would damage: how much, and whether that would destroy it.
     /// </summary>
-    public IReadOnlyDictionary<Actor, (int Damage, bool IsLethal)> PreviewDamage(Tile? tile, Entity? entity)
+    public IReadOnlyDictionary<Entity, (int Damage, bool IsLethal)> PreviewDamage(Tile? tile, Entity? entity)
     {
         var dryRun = new DryRun();
         var effects = GetEffects(tile, entity).ToList();
@@ -274,7 +274,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             effect.DryRun = dryRun;
 
         if (AbilityValidator.With([EffectsPass(effects)]).Validate().IsValid is false)
-            return new Dictionary<Actor, (int, bool)>();
+            return new Dictionary<Entity, (int, bool)>();
 
         try
         {

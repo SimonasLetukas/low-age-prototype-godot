@@ -11,14 +11,9 @@ namespace LowAgeCore;
 /// </summary>
 public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
 {
-    /// <summary>Raw damage (after type resolution and interception, before armour) the actor received.</summary>
-    public event Action<Actor, Actor, int, DamageType> RawDamageDone = delegate { };
-
-    /// <summary>Damage the actor received, capped at its remaining vitals.</summary>
-    public event Action<Actor, Actor, int, DamageType> FinalDamageDone = delegate { };
-
     public new Data.Actor Blueprint { get; }
     public override ActorStats Stats { get; }
+    public override Vitals Vitals { get; }
     public ActionEconomy ActionEconomy { get; }
     public IList<ActorAttribute> Attributes => Blueprint.ActorAttributes;
     public IsometricRotation Rotation { get; private set; } = IsometricRotation.BottomRight;
@@ -100,6 +95,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     {
         Blueprint = blueprint;
         Stats = new ActorStats(blueprint.Statistics);
+        Vitals = new Vitals(this, blueprint.ActorAttributes);
         ActionEconomy = new ActionEconomy
         {
             Config =
@@ -544,254 +540,13 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// <remarks>Its own player too.</remarks>
     public override bool GivesVisionTo(Player player) => Player.Equals(player) || base.GivesVisionTo(player);
 
-    /// <summary>The actor was healed (by the given amount).</summary>
-    public event Action<Actor, int> Healed = delegate { };
-
-    /// <returns>The amount that could actually be healed, or null when the actor cannot be healed or has no such
-    /// stat.</returns>
-    public int? Heal(int amount, bool isShields)
-    {
-        var healed = CannotBeHealed ? null : Stats.Heal(amount, isShields);
-        if (healed is not null)
-            Healed(this, healed.Value);
-
-        return healed;
-    }
-
-    /// <summary>
-    /// An attack of the given type from the attacker: its attack damage (in a preview, plus its on-hit damage and what the
-    /// attacked target's reactions to it would deal, see <see cref="Entity.SimulateAttackedDamage"/>).
-    /// </summary>
-    /// <remarks>
-    /// A preview (simulation) runs the same pipeline but leaves the actor as it was: damage interceptions it uses are
-    /// given back afterwards and don't end their behaviours.
-    /// </remarks>
-    /// <param name="hit">In a preview, the actor the attack hits, whose damage this one shares (the attacker's on-hit
-    /// effects are validated on it); by default this one.</param>
-    public (int Damage, bool IsLethal) ReceiveAttack(Actor attacker, AttackType attackType, bool isSimulation,
-        Actor? hit = null)
-    {
-        if (isSimulation is false)
-            return AbsorbDamage(attacker, GetAttackDamage(attacker, attackType, false).Amount, false, false);
-
-        var interceptionsLeft = Behaviours.OfType<InterceptDamage>()
-            .Select(interceptor => (Interceptor: interceptor, interceptor.InterceptionsLeft))
-            .ToList();
-        try
-        {
-            var simulatedOnHitDamage = attacker.SimulateOnHitDamage(attackType, hit ?? this, this);
-            var simulatedReactionDamage = (hit ?? this).SimulateAttackedDamage(attacker, this);
-            var (attackDamage, _) = GetAttackDamage(attacker, attackType, true);
-            return AbsorbDamage(attacker, attackDamage + simulatedOnHitDamage + simulatedReactionDamage, false, true);
-        }
-        finally
-        {
-            foreach (var (interceptor, left) in interceptionsLeft)
-                interceptor.RestoreInterceptionsLeft(left);
-        }
-    }
-
-    /// <summary>
-    /// The actor (or something sharing damage with it) fell from high ground: half its maximum vitals as pure damage.
-    /// </summary>
-    public void TakeFallDamage()
-    {
-        var vitalsAmount = Stats.HasShields
-            ? Stats.Shields!.MaxAmount + Stats.Health!.MaxAmount
-            : Stats.Health?.MaxAmount ?? 0;
-        var (damage, _) = GetDamage(this, vitalsAmount / 2, DamageType.Pure, true, false);
-        AbsorbDamage(this, damage, false, false);
-    }
-
-    /// <summary>
-    /// The preview of an attack of the type from the attacker on this actor, for each actor it would hurt: this one and
-    /// those sharing its damage (<see cref="Entity.HitReaches"/>), in that order, each with its attack damage, the
-    /// attacker's on-hit damage and what this actor's reactions to the attack would deal (e.g. a mark consumed), resolved
-    /// against itself, and whether that would destroy it; then what the attacker's ammunition for the attack type would
-    /// deal (<see cref="Ammunition"/>, a dry run of its on-hit effects), added to the actors already there. Where an
-    /// ability stands in for the attack, that ability's damage instead (this actor's first).
-    /// </summary>
-    public IReadOnlyList<(Actor Actor, int Damage, bool IsLethal)> PreviewAttack(Actor attacker, AttackType attackType)
-    {
-        if (attacker.OverrideOf(attackType) is { } attackOverride
-            && (attackOverride.ValidateAttackOn(this).IsValid || attackOverride.Blueprint.FallbackToAttack is false))
-            return attackOverride.PreviewDamageTo(this)
-                .OrderByDescending(pair => pair.Key.Equals(this))
-                .Select(pair => (pair.Key, pair.Value.Damage, pair.Value.IsLethal))
-                .ToList();
-
-        var ammunitions = Combat.AmmunitionsFor(attacker, attackType);
-        var preview = ammunitions.All(ammunition => ammunition.Blueprint.ApplyOriginalAttackToTarget)
-            ? HitReaches()
-                .Select(actor => (actor, actor.ReceiveAttack(attacker, attackType, true, this)))
-                .Select(pair => (pair.actor, pair.Item2.Damage, pair.Item2.IsLethal))
-                .ToList()
-            : [];
-        if (ammunitions.Count == 0)
-            return preview;
-
-        var reached = preview.Select(entry => entry.actor).ToHashSet();
-        var dryRun = new DryRun();
-        try
-        {
-            foreach (var chain in ammunitions.SelectMany(ammunition => ammunition.OnHitChains(this, reached)))
-            {
-                chain.DryRun = dryRun;
-                if (chain.ValidateLast().IsValid)
-                    chain.ExecuteLast();
-            }
-        }
-        finally
-        {
-            dryRun.Restore();
-        }
-
-        foreach (var (actor, (damage, isLethal)) in dryRun.Damage)
-        {
-            var index = preview.FindIndex(entry => entry.actor.Equals(actor));
-            if (index < 0)
-            {
-                preview.Add((actor, damage, isLethal));
-                continue;
-            }
-
-            var total = preview[index].Damage + damage;
-            preview[index] = (actor, total,
-                preview[index].IsLethal || isLethal || total >= actor.Stats.GetCurrentVitals(false));
-        }
-
-        return preview;
-    }
-
     /// <summary>
     /// Extra damage this actor's passive on-hit effects would deal with an attack of the type on the target (for
-    /// attack previews): those valid on it, resolved against the actor hurt (the target by default, or an actor sharing
-    /// its damage).
+    /// attack previews): those valid on it, resolved against the entity hurt (the target by default, or one sharing its
+    /// damage).
     /// </summary>
-    public int SimulateOnHitDamage(AttackType attackType, Actor target, Actor? hurt = null) => Abilities.OfType<Passive>()
+    public int SimulateOnHitDamage(AttackType attackType, Entity target, Entity? hurt = null,
+        DryRun? dryRun = null) => Abilities.OfType<Passive>()
         .Select(passive => passive.GetValidOnHitDamageEffects(attackType, target))
-        .Sum(damageEffects => damageEffects.Sum(damageEffect => damageEffect.ApplyDamage(this, hurt ?? target, true)));
-
-    /// <summary>
-    /// Damage of a type from a source: resolved, intercepted and reduced by armour, then absorbed.
-    /// </summary>
-    /// <param name="dealtWith">The stats it is dealt with (for a type taking the source's attack damage), when not the
-    /// source's own (e.g. those a doodad copied from it).</param>
-    public (int Damage, bool IsLethal) ReceiveDamage(Actor source, int amount, DamageType type,
-        bool ignoreArmour, bool ignoreShields, bool isSimulation, ActorStats? dealtWith = null)
-    {
-        var (finalAmount, finalType) = GetDamage(source, amount, type, ignoreArmour, isSimulation, dealtWith);
-
-        if (isSimulation is false)
-        {
-            var currentVitals = Stats.GetCurrentVitals(ignoreShields);
-            var finalDamageAmount = finalAmount > currentVitals ? currentVitals : finalAmount;
-            FinalDamageDone(this, source, (int)finalDamageAmount, finalType);
-        }
-
-        return AbsorbDamage(source, finalAmount, ignoreShields, isSimulation);
-    }
-
-    /// <summary>
-    /// Takes the damage on shields, then health; destroys the actor when its health is gone. A simulation only
-    /// tells whether it would be lethal.
-    /// </summary>
-    public (int Damage, bool IsLethal) AbsorbDamage(Actor source, int amount, bool ignoreShields, bool isSimulation)
-    {
-        if (isSimulation)
-            return Stats.SimulateDamage(amount, ignoreShields);
-
-        var isDepleted = Stats.AbsorbDamage(amount, ignoreShields);
-        if (Stats.HasHealth is false)
-            return (0, false);
-
-        if (isDepleted)
-            Destroy(source);
-
-        return (0, false);
-    }
-
-    /// <summary>
-    /// Damage after type resolution, interception by the actor's behaviours (each once, the damage resolved again
-    /// after an interception that deals a special type instead) and armour; notifies the damage dealt
-    /// (<see cref="RawDamageDone"/>) unless it is a preview.
-    /// </summary>
-    public (int Amount, DamageType Type) GetDamage(Actor from, int damage, DamageType type, bool ignoreArmour,
-        bool isSimulation, ActorStats? dealtWith = null)
-    {
-        var (initialAmount, initialType) = ResolveDamageType(damage, type, from, dealtWith);
-        var (interceptedAmount, interceptedType) = InterceptDamage(initialAmount, initialType, from, isSimulation);
-        var (adjustedAmount, adjustedType) = ResolveDamageType(interceptedAmount, interceptedType, from, dealtWith);
-
-        if (isSimulation is false)
-            RawDamageDone(this, from, adjustedAmount, adjustedType);
-
-        var amountAfterArmour = Stats.ResolveArmour(adjustedAmount, adjustedType, ignoreArmour);
-        return (amountAfterArmour, adjustedType);
-    }
-
-    /// <summary>
-    /// Resolves special damage types (current/override/target melee or ranged) with the raw attack damage of the
-    /// source (or of the stats it is dealt with) or of this actor against this actor's attributes: not intercepted, not
-    /// reduced by armour and not dealt itself, so resolving has no side effects.
-    /// </summary>
-    public (int Amount, DamageType Type) ResolveDamageType(int damage, DamageType type, Actor from,
-        ActorStats? dealtWith = null) =>
-        DamageTypeResolver.Resolve(damage, type,
-            attackType => GetRawAttackDamage(dealtWith ?? from.Stats, attackType),
-            attackType => GetRawAttackDamage(Stats, attackType));
-
-    /// <summary>
-    /// The attack damage of the stats' attack of the type against this actor's attributes, before interception and armour;
-    /// 0 when they have no such attack.
-    /// </summary>
-    private int GetRawAttackDamage(ActorStats stats, AttackType attackType)
-    {
-        var attack = stats.GetAttack(attackType);
-        return attack is null ? 0 : ActorStats.GetAttackDamage(attack, Attributes);
-    }
-
-    private (int Amount, DamageType Type) GetAttackDamage(Actor from, AttackType attackType, bool isSimulation)
-    {
-        var attack = attackType.Equals(AttackType.Melee) ? from.Stats.MeleeAttack : from.Stats.RangedAttack;
-        if (attack is null)
-            return (0, DamageType.Pure);
-
-        var damage = ActorStats.GetAttackDamage(attack, Attributes);
-        var damageType = attackType.Equals(AttackType.Melee) ? DamageType.Melee : DamageType.Ranged;
-
-        var finalDamage = GetDamage(from, damage, damageType, attack.IgnoresArmour, isSimulation);
-
-        var currentVitals = (Stats.Shields?.CurrentAmount ?? 0) + (Stats.Health?.CurrentAmount ?? 0);
-        var finalDamageAmount = finalDamage.Amount > currentVitals ? currentVitals : finalDamage.Amount;
-        if (isSimulation is false)
-            FinalDamageDone(this, from, (int)finalDamageAmount, finalDamage.Type);
-        return finalDamage;
-    }
-
-    /// <summary>
-    /// The actor's damage-intercepting behaviours in turn (those with multiplied amounts last); each sees the damage
-    /// resolved again.
-    /// </summary>
-    private (int Amount, DamageType Type) InterceptDamage(int damage, DamageType type, Actor from,
-        bool isSimulation)
-    {
-        var interceptDamageBehaviours = Behaviours.OfType<InterceptDamage>()
-            .OrderBy(i => i.HasMultiplication())
-            .ToList();
-
-        if (interceptDamageBehaviours.Count == 0)
-            return (damage, type);
-
-        var currentDamage = damage;
-        var currentType = type;
-        foreach (var interceptDamage in interceptDamageBehaviours)
-        {
-            var (resolvedDamage, resolvedType) = ResolveDamageType(currentDamage, currentType, from);
-            (currentDamage, currentType) = interceptDamage.Resolve(resolvedDamage, resolvedType, from, this,
-                isSimulation);
-        }
-
-        return (currentDamage, currentType);
-    }
+        .Sum(damageEffects => damageEffects.Sum(damageEffect => damageEffect.ApplyDamage(this, hurt ?? target, true, dryRun)));
 }

@@ -14,7 +14,7 @@ each structure a core `Footprint` (`StructureFootprint`: size, center point, wal
 children `Abilities` and `Behaviours` containers, `ActionEconomy` (pure class: move / melee / ranged / ability actions
 per phase) and `StatBlock` (core `ActorStats`: core `CombatStat`s and `AttackStat`s with base values plus
 temporary modifications, and the vitals rules — healing, shields-then-health damage, armour, attack bonus damage, vitals
-while being built; the damage pipeline is core (`Actor`), notifications are `EntityRegistry` events, and `ActorNode` keeps the
+while being built; the damage pipeline is core (`Vitals`, of every entity that can be hurt), notifications are `EntityRegistry` events, and `ActorNode` keeps the
 health bars and views). Structures can be multi-tile and rotatable. The core `EntityRegistry` holds all entities;
 `Entities` (client map) creates their views and handles selection; the player's commands go through
 `Game.LocalPlayer`.
@@ -117,7 +117,7 @@ did refuses nothing (`EffectsValidatorsPass`): the aim is judged by the effects 
 **Attack overrides** (decided; the Ballista's Aim, the Cannon's Heat Up; the rules in both `AttackOverride`
 summaries): the player attacks as with any unit, and `Combat` uses the override instead (`Actor.OverrideOf`; the
 attack overlay, `LegalAttacks` and the attack preview take its area and damage: `Actor.GetAttackableTiles`,
-`Actor.PreviewAttack`), or, with `FallbackToAttack`, the plain attack where it can't be used. Like an attack, it can't
+`Vitals.PreviewAttack`), or, with `FallbackToAttack`, the plain attack where it can't be used. Like an attack, it can't
 be cancelled by the player. Its area is the data's, as any targeted ability's: the reach of the attack it replaces
 only when it says so (`AttackReach`). All its effects are judged before the first runs, so one's result can't let
 another in: Aim's first use only aims, the next ones only hit. One whose effects aim at a tile (`Target.TargetsTiles`;
@@ -175,14 +175,15 @@ is cancelled and refunded (research completes when the planning phase ends, afte
 content doesn't meet it). A passive taken off takes back what its periodic search applied; a new one is born with its
 owner.
 
-**High ground and auras** (their rules: `HighGroundCollisions`, `Auras`). A high ground's collision effects are
-searches only (`HighGround.OnCollisionSearchEffects`, by default the shared search giving the High Ground Buff; a
-content check refuses other effects: a search says who is on the high ground and when what it applies comes and goes),
-for the units of every player, a larger one by its own level (decided; two high grounds give one non-stacking buff,
-scenarios F30). An aura (a periodic search acting on entering or leaving) acts on a move as it happens (decided), so a
-unit stepping out of one onto Pyre's flames is burnt without it; it judges every entity the move carried along
-(`Unit.Dragging`: a body's other member, a hitched unit) as well as the mover, and its whole area when its owner moved
-(scenarios I21 to I23).
+**High ground and auras** (their rules: `HighGroundCollisions`, `Auras`). A high ground's collision effects are searches
+only (`HighGround.OnCollisionSearchEffects`, by default the shared search giving the High Ground Buff; a content check
+refuses other effects: a search says who is on the high ground and when what it applies comes and goes), for the units
+of every player, a larger one by its own level (decided; two high grounds give one non-stacking buff, scenarios F30).
+What an aura gave goes with leaving it; of a behaviour each owner has their own of (`Behaviour.BelongsTo`), the owner's
+whose aura is left, while another's stays. An aura (a periodic search acting on entering or leaving) acts on a move as
+it happens (decided), so a unit stepping out of one onto Pyre's flames is burnt without it; it judges every entity the
+move carried along (`Unit.Dragging`: a body's other member, a hitched unit) as well as the mover, and its whole area
+when its owner moved (scenarios I21 to I23).
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.
@@ -210,11 +211,11 @@ outcome (a buff applied before a hit; what a death during it sets off: an explos
 aura leaving). Players are told previews may be off; making them more accurate is out of scope (decided),
 and a bot finding of a preview off is registered as a known issue, not fixed.
 
-**An attack's preview** (`Actor.PreviewAttack`): each actor it would hurt, with the attack's damage, the attacker's
+**An attack's preview** (`Vitals.PreviewAttack`): each actor it would hurt, with the attack's damage, the attacker's
 on-hit damage and what the target's reactions to the attack would deal (its being-attacked triggers that would fire for
-that attacker, their conditional effects as a dry run, e.g. a mark consumed: `Entity.SimulateAttackedDamage`). The
-attacker's on-hit passives count only through their own damage effects (`Passive.GetValidOnHitDamageEffects`), not
-through a longer chain (a search): a gap until content needs it.
+that attacker, their conditional effects as a dry run, e.g. a mark consumed: `Entity.SimulateAttackedDamage`), and those
+taking a share of it. The attacker's on-hit passives count only through their own damage effects
+(`Passive.GetValidOnHitDamageEffects`), not through a longer chain (a search): a gap until content needs it.
 
 `Effect` base: `Location` targeting (`Self`, `Entity`, `Point`, `Inherited` (from previous effect), `Source`
 (initiator of previous effect), `Origin` (initiator of first effect)) → `FilterEvaluator` with `GetFilters()` →
@@ -299,8 +300,12 @@ attack nor a move (architecture.md, "Turn and phase flow"). A buff takes its fla
 however it stops, removed by its trigger too (`Behaviour.Withdraw`); a `StatCopyModification` is resolved when its buff
 starts (`ModificationApplier.Resolve`) and given back as applied.
 
-Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
-the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).
+Damage pipeline: core `Vitals.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
+its `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy) →
+`DealShares`: what interceptions share (`Data.InterceptDamage.ShareWith`, e.g. the Vessel's Absorbent Field) is dealt by
+the attacker to who applied them, through its own armour and shields, never shared on. A share isn't a hit: nothing
+reacts to it, and an area reaching who takes it hurts it by itself too. With several owners' interceptions on one entity
+the data says whether the hit is reduced once or by each in turn (`ReduceOnceForAllOwners`: decided for the Vessels).
 Decided rule: a special damage type (current/override/target melee or ranged) is sized with the raw attack damage
 against the target's attributes (no interception, no armour); the resolved total then goes once through each
 interceptor and armour, so a hit uses each interception at most once.
@@ -480,7 +485,8 @@ lists them all):
   `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`. An attacker destroyed before its
   attack applies (it first has to arrive to deal damage): `Combat.Apply`. Leaving the game without dying:
   `Data.Destroy.IgnoreOnDeath`, `Departure`. A research started: `Research`. A unit in training lost with its
-  structure: `Destruction`. Masks: `Data.MaskProvider.Relays`, `Data.MaskCondition`, `Data.Mask`.
+  structure: `Destruction`. Damage shared by an interception: `InterceptDamage`,
+  `Data.InterceptDamage.ReduceOnceForAllOwners`. Masks: `Data.MaskProvider.Relays`, `Data.MaskCondition`, `Data.Mask`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
   behaviour), Vantage Point, Battlement, Assemble Machine, Operate, Repair, Aim, Heat Up, Resonating

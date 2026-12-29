@@ -15,7 +15,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
-| [docs/claude/uee-plan.md](docs/claude/uee-plan.md) | Implementation plan (agreed; steps 1 to 5 done): the rest of the UEE: Power (masks, chains of Power Poles, Power Dependency), the Temple, the cores' upgrades, training and research, the Vessel's Absorbent Field and Fortify, the Omen's Rendition (a doodad standing in as a unit), and both factions' missing descriptions |
+| [docs/claude/uee-plan.md](docs/claude/uee-plan.md) | Implementation plan (agreed; steps 1 to 6 done): the rest of the UEE: Power (masks, chains of Power Poles, Power Dependency), the Temple, the cores' upgrades, training and research, the Vessel's Absorbent Field and Fortify, the Omen's Rendition (a doodad standing in as a unit), and both factions' missing descriptions |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,

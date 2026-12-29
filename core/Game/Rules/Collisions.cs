@@ -34,7 +34,7 @@ public sealed class Collisions
     /// While a move is made in parts: what each doodad acted on during it, and the actors each of its effects damaged;
     /// none otherwise.
     /// </summary>
-    private Dictionary<Doodad, (HashSet<Entity> ActedOn, Dictionary<EffectId, HashSet<Actor>> Damaged)>? _inMove;
+    private Dictionary<Doodad, (HashSet<Entity> ActedOn, Dictionary<EffectId, HashSet<Entity>> Damaged)>? _inMove;
 
     public Collisions(GameWorld world)
     {
@@ -179,7 +179,7 @@ public sealed class Collisions
             : flags.Contains(landed ? SearchTriggerFlag.AppliedOnLanding : SearchTriggerFlag.AppliedOnEnter)
                 ? newlyOn
                 : [];
-        Dictionary<EffectId, HashSet<Actor>>? damaged = null;
+        Dictionary<EffectId, HashSet<Entity>>? damaged = null;
         if (afterAction is false && landed is false && moves.Count > 0 && _inMove is { } inMove)
         {
             if (inMove.TryGetValue(doodad, out var before) is false)

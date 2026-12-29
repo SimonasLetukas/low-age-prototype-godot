@@ -62,7 +62,7 @@ public class Force : Effect, IClassFromBlueprint<Data.Force>
             return false;
 
         var path = plan.Path;
-        var damagedByDoodad = new Dictionary<Guid, Dictionary<EffectId, HashSet<Actor>>>();
+        var damagedByDoodad = new Dictionary<Guid, Dictionary<EffectId, HashSet<Entity>>>();
         if (path.Moved)
         {
             var tiles = path.Points.Select(Context.Tiles.GetTile).OfType<Tile>().ToList();
@@ -86,7 +86,7 @@ public class Force : Effect, IClassFromBlueprint<Data.Force>
     /// damage effects hurting each actor once over the push (as in a move, see <see cref="Collisions"/>).
     /// </summary>
     private void Enter(Entity entity, IEnumerable<Tile> steps, DryRun dryRun,
-        Dictionary<Guid, Dictionary<EffectId, HashSet<Actor>>> damagedByDoodad)
+        Dictionary<Guid, Dictionary<EffectId, HashSet<Entity>>> damagedByDoodad)
     {
         var footprints = steps.SelectMany(tile => Context.Tiles.GetFootprint(tile, entity.Size)).Distinct().ToList();
         foreach (var search in Context.Host.CollisionsOnEntering(entity, footprints))
@@ -96,7 +96,7 @@ public class Force : Effect, IClassFromBlueprint<Data.Force>
                 continue;
 
             if (damagedByDoodad.TryGetValue(doodad.InstanceId, out var damaged) is false)
-                damagedByDoodad[doodad.InstanceId] = damaged = new Dictionary<EffectId, HashSet<Actor>>();
+                damagedByDoodad[doodad.InstanceId] = damaged = new Dictionary<EffectId, HashSet<Entity>>();
             search.ExecuteOn([entity], damaged);
         }
     }
@@ -145,7 +145,7 @@ public class Force : Effect, IClassFromBlueprint<Data.Force>
 
     private void RunCollisionEffects(Entity entity)
     {
-        var damagedByEffect = History.DamagedByEffect ?? new Dictionary<EffectId, HashSet<Actor>>();
+        var damagedByEffect = History.DamagedByEffect ?? new Dictionary<EffectId, HashSet<Entity>>();
         foreach (var effectId in Blueprint.OnCollisionEffects)
         {
             var chain = new EffectChain(History, effectId, [entity], InitiatorPlayer, InitiatorEntity);

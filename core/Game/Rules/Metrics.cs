@@ -29,7 +29,7 @@ public sealed class Metrics
         world.Resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
         world.Entities.RawDamageDone += OnRawDamageDone;
         world.Entities.FinalDamageDone += OnFinalDamageDone;
-        world.Entities.ActorHealed += OnActorHealed;
+        world.Entities.EntityHealed += OnEntityHealed;
         world.Entities.EntityDestroyed += OnEntityDestroyed;
         world.Entities.UnitMoved += OnUnitMoved;
     }
@@ -144,7 +144,7 @@ public sealed class Metrics
         _initiativeQueueWasUpdatedThisTurn = true;
     }
 
-    private void OnRawDamageDone(Actor to, Actor from, int amount, DamageType type)
+    private void OnRawDamageDone(Entity to, Actor from, int amount, DamageType type)
     {
         if (RowOf(from.Player) is not { } row)
             return;
@@ -155,7 +155,7 @@ public sealed class Metrics
             row.RawRangedDamageDone += amount;
     }
 
-    private void OnFinalDamageDone(Actor to, Actor from, int amount, DamageType type)
+    private void OnFinalDamageDone(Entity to, Actor from, int amount, DamageType type)
     {
         if (RowOf(to.Player) is { } targetRow)
         {
@@ -184,9 +184,9 @@ public sealed class Metrics
             row.MovedAmount += movementSpent;
     }
 
-    private void OnActorHealed(Actor actor, int amount)
+    private void OnEntityHealed(Entity entity, int amount)
     {
-        if (RowOf(actor.Player) is { } row)
+        if (RowOf(entity.Player) is { } row)
             row.HealingDone += amount;
     }
 

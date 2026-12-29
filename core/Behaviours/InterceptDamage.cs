@@ -5,7 +5,10 @@ namespace LowAgeCore;
 
 /// <summary>
 /// Intercepts damage of the given types a limited number of times, optionally replacing it with another amount and
-/// type. The behaviour ends once it has no interceptions left.
+/// type, or sharing an amount of it as it comes in with who applied it (<see cref="Data.InterceptDamage.ShareWith"/>): an
+/// odd point goes to who takes the share (decided), the damage itself reduced by it when the data says so. With nobody to
+/// take it (gone, or its owner itself), nothing is shared nor reduced. The behaviour ends once it has no interceptions
+/// left.
 /// </summary>
 public class InterceptDamage : Behaviour, IClassFromBlueprint<Data.InterceptDamage>
 {
@@ -52,23 +55,51 @@ public class InterceptDamage : Behaviour, IClassFromBlueprint<Data.InterceptDama
 
     /// <summary>
     /// Intercepts damage of the owner (the entity this behaviour is on) from an attacker: replaces it with the amount
-    /// and type dealt instead, and requests the end of the behaviour after its last interception (not in a preview,
-    /// whose caller gives the interceptions back).
+    /// and type dealt instead, tells the share somebody else takes, and requests the end of the behaviour after its last
+    /// interception (not in a preview, whose caller gives the interceptions back).
     /// </summary>
-    public (int Damage, DamageType DamageType) Resolve(int damage, DamageType damageType, Actor from, Entity owner,
-        bool isSimulation = false)
+    /// <param name="sharesOn">Whether it may be shared: not when it is a share itself (then an interception that only
+    /// shares leaves it alone).</param>
+    public (int Damage, DamageType DamageType, Share? Share) Resolve(int damage, DamageType damageType, Actor from,
+        Entity owner, bool sharesOn = true, bool isSimulation = false)
     {
-        if (CanIntercept(damageType) is false)
-            return (damage, damageType);
+        var sharesWith = sharesOn ? SharesWith(owner) : null;
+        if (CanIntercept(damageType) is false
+            || (Blueprint.ShareWith is not null && sharesWith is null && Blueprint.AmountDealtInstead is null))
+            return (damage, damageType, null);
 
         // The chain is only needed when an amount multiplies an actor's vitals.
-        var (adjustedDamage, adjustedDamageType) = GetDamageDealtInstead(damage, damageType,
-            location => Applied!.StatsAt(from, owner)(location));
+        var statsAt = (Location location) => Applied!.StatsAt(from, owner)(location);
+        var (adjustedDamage, adjustedDamageType) = GetDamageDealtInstead(damage, damageType, statsAt);
+
+        Share? share = null;
+        if (sharesWith is not null && Blueprint.AmountShared is { } amountShared)
+        {
+            // Rounded first, so that a multiplier a float can't hold exactly doesn't make a whole amount a point more
+            var shared = (int)Math.Ceiling(Math.Round(new Amount(amountShared).Resolve(damage, statsAt), 3));
+            if (Blueprint.ReduceByTheSharedAmount)
+            {
+                shared = Math.Min(shared, damage);
+                adjustedDamage = Math.Max(0, adjustedDamage - shared);
+            }
+
+            if (shared > 0)
+                share = new Share(sharesWith, shared, Blueprint.DamageTypeShared ?? damageType);
+        }
 
         if (ConsumeInterception() && isSimulation is false)
             End(true);
 
-        return (adjustedDamage, adjustedDamageType);
+        return (adjustedDamage, adjustedDamageType, share);
+    }
+
+    /// <summary>Who takes a share of the owner's damage: someone else in the game who can be hurt.</summary>
+    private Entity? SharesWith(Entity owner)
+    {
+        var with = Blueprint.ShareWith is { } location
+            ? location.Equals(Location.Origin) ? Applied?.OriginEntityOrNull : Applied?.SourceEntityOrNull
+            : null;
+        return with is { Vitals: not null, Lifecycle.IsBeingDestroyed: false } && with.Equals(owner) is false ? with : null;
     }
 
     /// <summary>Gives back the interceptions a preview used.</summary>

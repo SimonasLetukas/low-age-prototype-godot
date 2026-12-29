@@ -161,7 +161,7 @@ public class DamageSharingTests
     /// <summary>The effect run by the initiator as one area on each of the targets, with one record.</summary>
     private void RunArea(Data.Effect effect, IList<Entity> targets, Entity initiator)
     {
-        var reached = new HashSet<Actor>();
+        var reached = new HashSet<LowAgeCore.Entity>();
         foreach (var target in targets)
         {
             var chain = new EffectChain(_game.Effects, effect.Id, [target], initiator.Player, initiator);

@@ -134,7 +134,7 @@ public sealed class Combat(GameWorld world)
     /// <summary>
     /// A confirmed attack: the attacker (unless being destroyed) uses its action, and the target (unless gone or
     /// being destroyed, e.g. by the attacker's on-hit effects, requested before the attack) receives the attack, it and
-    /// the actors sharing its damage in turn (<see cref="Entity.HitReaches"/>), each as if attacked itself, unless an
+    /// those sharing its damage in turn (<see cref="Entity.HitReaches"/>), each as if attacked itself, unless an
     /// ammunition of the attacker leaves the attack's own hit out. Each ammunition of the attacker for the attack type is
     /// used, and its on-hit effects run on the target, one area hit with the attack's own (<see cref="Ammunition"/>).
     /// Then the target, unless destroyed by then, reacts to being attacked (<see cref="Entity.Attacked"/>).
@@ -158,14 +158,14 @@ public sealed class Combat(GameWorld world)
         if (target is null || target.Lifecycle.IsBeingDestroyed)
             return;
 
-        var reached = new HashSet<Actor>();
+        var reached = new HashSet<Entity>();
         if (ammunitions.All(ammunition => ammunition.Blueprint.ApplyOriginalAttackToTarget))
         {
-            foreach (var actor in target.HitReaches())
+            foreach (var hurt in target.HitReaches())
             {
-                reached.Add(actor);
-                if (actor.Lifecycle.IsBeingDestroyed is false)
-                    actor.ReceiveAttack(source, @event.AttackType, false);
+                reached.Add(hurt);
+                if (hurt.Lifecycle.IsBeingDestroyed is false)
+                    hurt.Vitals!.ReceiveAttack(source, @event.AttackType, false);
             }
         }
 

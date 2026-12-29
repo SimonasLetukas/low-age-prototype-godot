@@ -161,7 +161,7 @@ public class TargetTests
         sut.ExecuteFocus(focus!);
 
         target.TargetedBy.Should().BeEmpty();
-        _host.Verify(h => h.ReceiveDamage(target, owner, 3, DamageType.Melee, false, false, false, null), Times.Once);
+        _host.Verify(h => h.ReceiveDamage(target, owner, 3, DamageType.Melee, false, false, false, null, null), Times.Once);
     }
 
     [Fact]

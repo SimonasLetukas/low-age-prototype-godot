@@ -13,15 +13,15 @@ public class EffectChainTests
     {
         public List<string> Log { get; } = [];
 
-        public (int Damage, bool IsLethal) ReceiveDamage(LowAgeCore.Actor target, LowAgeCore.Actor source, int amount,
+        public (int Damage, bool IsLethal) ReceiveDamage(LowAgeCore.Entity target, LowAgeCore.Actor source, int amount,
             DamageType type, bool ignoreArmour, bool ignoreShields, bool isSimulation,
-            LowAgeCore.ActorStats? dealtWith = null)
+            LowAgeCore.ActorStats? dealtWith = null, DryRun? dryRun = null)
         {
             Log.Add($"damage {amount} to {target.CreationToken} from {source.CreationToken} sim {isSimulation}");
             return (amount, false);
         }
 
-        public void Heal(LowAgeCore.Actor target, int amount, bool isShields) => Log.Add($"heal {amount} {target.CreationToken}");
+        public void Heal(LowAgeCore.Entity target, int amount, bool isShields) => Log.Add($"heal {amount} {target.CreationToken}");
 
         public void Destroy(LowAgeCore.Entity target, LowAgeCore.Entity? source, bool triggersOnDeathBehaviours)
             => Log.Add($"destroy {target.CreationToken}");
