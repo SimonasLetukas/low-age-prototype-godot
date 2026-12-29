@@ -1740,9 +1740,10 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Radar.RadioLocation,
                     displayName: nameof(AbilityId.Radar.RadioLocation).CamelCaseToWords(),
-                    description: "Enemy units in 15 Distance are shown as red dots in the fog of war.",
+                    description: "Enemy units in 15 Distance are shown as red dots in the fog of war, updated at the " +
+                                 "start of each planning phase.",
                     hasButton: true,
-                    periodicSearchEffect: EffectId.Radar.RadioLocationApplyBehaviour, // TODO needs to be search effect first
+                    periodicSearchEffect: EffectId.Radar.RadioLocationSearch,
                     researchNeeded: new List<ResearchId>
                     {
                         ResearchId.Uee.CelestiumCoatedMaterials

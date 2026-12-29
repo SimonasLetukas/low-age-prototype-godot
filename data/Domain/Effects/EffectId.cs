@@ -379,10 +379,8 @@ namespace LowAgeData
             public static EffectId MachineRemoveBehaviour => new EffectId($"{nameof(Radar)}{nameof(MachineRemoveBehaviour)}".ToKebabCase(), true);
             public static EffectId ResonatingSweepCreateEntity => new EffectId($"{nameof(Radar)}{nameof(ResonatingSweepCreateEntity)}".ToKebabCase(), true);
             public static EffectId ResonatingSweepDestroy => new EffectId($"{nameof(Radar)}{nameof(ResonatingSweepDestroy)}".ToKebabCase(), true);
-            public static EffectId RadioLocationApplyBehaviour => new EffectId($"{nameof(Radar)}{nameof(RadioLocationApplyBehaviour)}".ToKebabCase(), true);
-            public static EffectId RadioLocationSearchDestroy => new EffectId($"{nameof(Radar)}{nameof(RadioLocationSearchDestroy)}".ToKebabCase(), true);
             public static EffectId RadioLocationDestroy => new EffectId($"{nameof(Radar)}{nameof(RadioLocationDestroy)}".ToKebabCase(), true);
-            public static EffectId RadioLocationSearchCreate => new EffectId($"{nameof(Radar)}{nameof(RadioLocationSearchCreate)}".ToKebabCase(), true);
+            public static EffectId RadioLocationSearch => new EffectId($"{nameof(Radar)}{nameof(RadioLocationSearch)}".ToKebabCase(), true);
             public static EffectId RadioLocationCreateEntity => new EffectId($"{nameof(Radar)}{nameof(RadioLocationCreateEntity)}".ToKebabCase(), true);
         }
 

@@ -37,6 +37,13 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
 
     private ActorStats? _stats;
 
+    /// <summary>
+    /// The middle of the footprint of the entity it was created on, in tiles from its own first one: between tiles where
+    /// that entity's size is even and its own odd, or the other way round. None for one created on a tile, or once it
+    /// moved. Only for showing it there: the tiles it covers are whole.
+    /// </summary>
+    public (float X, float Y)? OffsetToMiddleOfCreatedOn { get; private set; }
+
     /// <summary>Puts a new doodad around the position, on the level given, as created by the effect chain.</summary>
     public void CreateAround(Vector2Int centre, bool isOnHighGround, Vector2Int mapSize, EffectChain? createdBy)
     {
@@ -47,6 +54,10 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         if (Blueprint.StatsCopiedFromSource)
             _stats = createdBy?.Last.InitiatorEntity?.Stats?.Copy();
         UpdateArea();
+        if (createdBy?.Last.FoundTargets is { } targets && targets.OfType<Tile>().Any() is false
+                                                        && targets.OfType<Entity>().FirstOrDefault() is { } on)
+            OffsetToMiddleOfCreatedOn = (on.PrimaryPosition.X + (on.Size.X - 1) / 2f - PrimaryPosition.X,
+                on.PrimaryPosition.Y + (on.Size.Y - 1) / 2f - PrimaryPosition.Y);
     }
 
     /// <inheritdoc/>
@@ -80,6 +91,7 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         var last = tiles[^1];
         _centre = last.Position + (_centre - PrimaryPosition);
         IsPointOnHighGround = last.IsHighGroundTile;
+        OffsetToMiddleOfCreatedOn = null;
         UpdateArea(isMoving: true);
     }
 
@@ -133,12 +145,14 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     }
 
     /// <summary>
-    /// Whether doodads of two players can be created on one tile: not when either must be the only one there, and those
-    /// of allies (or one player) only when both allow it.
+    /// Whether doodads of two players can be created on one tile: two of different kinds when either shares it with any
+    /// other kind (<see cref="Data.Doodad.OtherKindsCanStack"/>); otherwise not when either must be the only one there,
+    /// and those of allies (or one player) only when both allow it.
     /// </summary>
     public static bool CanShareTile(Data.Doodad one, Data.Doodad other, bool areAllied)
-        => one.OnlyOneCanExist is false && other.OnlyOneCanExist is false
-                                        && (areAllied is false || (one.AlliesCanStack && other.AlliesCanStack));
+        => (one.Id.Equals(other.Id) is false && (one.OtherKindsCanStack || other.OtherKindsCanStack))
+           || (one.OnlyOneCanExist is false && other.OnlyOneCanExist is false
+                                            && (areAllied is false || (one.AlliesCanStack && other.AlliesCanStack)));
 
     /// <summary>Only as the actor it stands for when aimed at, judged as that actor.</summary>
     public override ValidationResult CanBeTargetedBy(Entity source, bool allowSameTeamCombat) 

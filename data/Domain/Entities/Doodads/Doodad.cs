@@ -14,7 +14,8 @@
             bool? occupiesSpace = null,
             bool? statsCopiedFromSource = null,
             bool? alliesCanStack = null,
-            bool? onlyOneCanExist = null) : base(id, displayName, description)
+            bool? onlyOneCanExist = null,
+            bool? otherKindsCanStack = null) : base(id, displayName, description)
         {
             OnCollisionEffect = onCollisionEffect;
             CollisionFilters = collisionFilters ?? new List<IFilterItem>();
@@ -25,6 +26,7 @@
             StatsCopiedFromSource = statsCopiedFromSource ?? false;
             AlliesCanStack = alliesCanStack ?? false;
             OnlyOneCanExist = onlyOneCanExist ?? false;
+            OtherKindsCanStack = otherKindsCanStack ?? false;
         }
 
         public EffectId? OnCollisionEffect { get; }
@@ -73,5 +75,12 @@
         /// teams and <see cref="AlliesCanStack"/> input is overriden. 
         /// </summary>
         public bool OnlyOneCanExist { get; }
+        
+        /// <summary>
+        /// If true, this <see cref="Doodad"/> and any other kind of <see cref="Doodad"/> can co-exist on the same
+        /// <see cref="Tile"/>, whatever either says (e.g. a mark on a tile, which takes no room there). Those of its own
+        /// kind still go by <see cref="AlliesCanStack"/> and <see cref="OnlyOneCanExist"/>. False by default.
+        /// </summary>
+        public bool OtherKindsCanStack { get; }
     }
 }

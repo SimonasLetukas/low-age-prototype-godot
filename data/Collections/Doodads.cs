@@ -51,7 +51,8 @@ namespace LowAgeData.Collections
                     "owner has vision of this tile.",
                     size: 1,
                     statsCopiedFromSource: true,
-                    alliesCanStack: true),
+                    alliesCanStack: true,
+                    otherKindsCanStack: true),
 
                 new Doodad(
                     id: DoodadId.RadarResonatingSweep,
@@ -59,13 +60,17 @@ namespace LowAgeData.Collections
                     description:
                     "These tiles are revealed for Radar's owner until the start of the next planning phase.",
                     size: 3,
-                    alliesCanStack: true),
+                    statsCopiedFromSource: true,
+                    alliesCanStack: true,
+                    otherKindsCanStack: true),
 
                 new Doodad(
                     id: DoodadId.RadarRedDot,
                     displayName: "Red Dot",
-                    description: "This red dot shows where enemy unit is currently located inside the fog of war.",
-                    size: 1),
+                    description: "Shows where an enemy unit was located in the fog of war. Updated at the start of each " +
+                                 "planning phase.",
+                    size: 1,
+                    otherKindsCanStack: true),
 
                 new Doodad(
                     id: DoodadId.VesselFortification,

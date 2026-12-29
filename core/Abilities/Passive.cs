@@ -199,6 +199,12 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
                                   && Owner.Player.Equals(Services.Perspective())
                                   && Disabled is false;
 
+    /// <summary>
+    /// Whether this peer asks for the periodic search: as any activation, and only once its owner is complete (one still
+    /// being built looks for nobody).
+    /// </summary>
+    private bool CanSearch => CanBeTriggered && Owner.Lifecycle.IsCompleted;
+
     /// <summary>Activation of the periodic search on the owner (none without one).</summary>
     public (IList<ITarget> Targets, EffectId Effect)? PeriodicActivation => Blueprint.PeriodicSearchEffect is null
         ? null
@@ -247,7 +253,7 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     }
 
     /// <summary>
-    /// Disabling resets the periodic search's effects; enabling activates it again.
+    /// Disabling resets the periodic search's effects; enabling activates it again (its owner's player asks for it).
     /// </summary>
     public override void SetDisabled(bool disabled)
     {
@@ -264,7 +270,8 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
             return;
         }
 
-        ActivatePeriodic(1);
+        if (CanSearch)
+            ActivatePeriodic(1);
     }
 
     /// <summary>The owner attacked the target: activates the on-hit effects.</summary>
@@ -308,7 +315,8 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     /// </summary>
     public void OnUnitMoved(Unit unit)
     {
-        if (Disabled || Owner.Lifecycle.IsBeingDestroyed || PeriodicActivation is not var (targets, effect)
+        if (Disabled || Owner.Lifecycle.IsCompleted is false || Owner.Lifecycle.IsBeingDestroyed
+            || PeriodicActivation is not var (targets, effect)
             || GetPeriodicSearchEffect() is not { } search)
             return;
 
@@ -366,7 +374,7 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     /// <summary>How many periodic activations the end of an actor's action triggers.</summary>
     private int CountOnActionEnded(Actor actor)
     {
-        if (CanBeTriggered is false || GetPeriodicSearchEffect() is not { } search)
+        if (CanSearch is false || GetPeriodicSearchEffect() is not { } search)
             return 0;
 
         var activations = 0;
@@ -393,7 +401,7 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
     private int OnPhaseChanged(TurnPhase phase, SearchTriggerFlag onPlanning, SearchTriggerFlag onAction)
     {
-        if (CanBeTriggered is false || GetPeriodicSearchEffect() is not { } search)
+        if (CanSearch is false || GetPeriodicSearchEffect() is not { } search)
             return 0;
 
         var activations = 0;

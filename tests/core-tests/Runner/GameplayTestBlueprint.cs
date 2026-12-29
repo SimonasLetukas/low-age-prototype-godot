@@ -75,6 +75,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Duellist = new("test-duellist");
     public static readonly UnitId Arbalest = new("test-arbalest");
     public static readonly UnitId Bombard = new("test-bombard");
+    public static readonly UnitId Sounder = new("test-sounder");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -98,6 +99,8 @@ public static class GameplayTestBlueprint
     public static readonly DoodadId Wagon = new("test-wagon");
     public static readonly DoodadId Ember = new("test-ember");
     public static readonly DoodadId BlastZone = new("test-blast-zone");
+    public static readonly DoodadId Ping = new("test-ping");
+    public static readonly DoodadId Echo = new("test-echo");
 
     public static readonly AbilityId Construct = new("test-construct");
     public static readonly AbilityId Train = new("test-train");
@@ -191,6 +194,8 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Lunge = new("test-lunge");
     public static readonly AbilityId Volley = new("test-volley");
     public static readonly AbilityId Bombardment = new("test-bombardment");
+    public static readonly AbilityId Sound = new("test-sound");
+    public static readonly AbilityId Listen = new("test-listen");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -288,6 +293,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId AimedAt = new("test-aimed-at");
     public static readonly BehaviourId BlastComing = new("test-blast-coming");
     public static readonly BehaviourId Loading = new("test-loading");
+    public static readonly BehaviourId Pinging = new("test-pinging");
+    public static readonly BehaviourId Echoing = new("test-echoing");
 
     #endregion
 
@@ -449,6 +456,14 @@ public static class GameplayTestBlueprint
             new CombatStat(9, true, StatType.Initiative), new CombatStat(3, false, StatType.Vision, minAmount: 1),
             new AttackStat("Shell", 3, AttackType.Ranged, 1, 6, ActorAttribute.Structure, 4)
         ], FactionId.Uee, [ActorAttribute.Ranged], [InProduction, Bombardment], size: 2),
+        // Can't move or attack: shows its player a tile and those adjacent to it until the next planning phase and, once
+        // its player has the research, where the enemy units around it stood in the fog when the planning phase started
+        // (like the Radar)
+        new Data.Unit(Sounder, "Sounder", "",
+        [
+            new CombatStat(10, true, StatType.Health), new CombatStat(0, true, StatType.Movement),
+            new CombatStat(9, true, StatType.Initiative), new CombatStat(2, false, StatType.Vision, minAmount: 1)
+        ], FactionId.Uee, [ActorAttribute.Mechanical], [InProduction, Sound, Listen]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -537,9 +552,12 @@ public static class GameplayTestBlueprint
         // start an action on it (the cart too, judged as its hauler), never when it appears; one per tile
         new(Ember, "Ember", "", onCollisionEffect: new EffectId("test-ember-search"),
             collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true),
-        // On the tile the bombard marked: seen around by its player, blasting everything on the tile, on both levels, with
+        // On the tile the bombard marked: seen by its player, blasting everything on the tile, on both levels, with
         // the attack the bombard had when it marked it
-        new(BlastZone, "Blast Zone", "", statsCopiedFromSource: true, alliesCanStack: true)
+        new(BlastZone, "Blast Zone", "", statsCopiedFromSource: true, alliesCanStack: true, otherKindsCanStack: true),
+        new(Ping, "Ping", "", size: 3, statsCopiedFromSource: true, alliesCanStack: true, otherKindsCanStack: true),
+        // One per tile and team, seen only by its side, in the fog
+        new(Echo, "Echo", "", otherKindsCanStack: true)
     ];
 
     #endregion
@@ -717,6 +735,9 @@ public static class GameplayTestBlueprint
             [new EffectId("test-volley-damage")]),
         new Data.AttackOverride(Bombardment, "Bombardment", "", AttackType.Ranged, new AttackReach(AttackType.Ranged),
             [new EffectId("test-blast-zone-create")]),
+        new Data.Target(Sound, TurnPhase.Action, "Sound", "", new Circle(8), [new EffectId("test-ping-create")]),
+        new Data.Passive(Listen, "Listen", "", researchNeeded: [Medicine],
+            periodicSearchEffect: new EffectId("test-listen-search")),
         // Units are produced (like the real units' shared "unit in production")
         new Data.Passive(InProduction, "", "", onBuildBehaviour: InProductionBuildable)
     ];
@@ -1008,6 +1029,12 @@ public static class GameplayTestBlueprint
             effects: [new EffectId("test-blast-zone-damage")], target: Location.Self),
         new Data.Damage(new EffectId("test-blast-zone-damage"), DamageType.OverrideRanged, areaOfEffect: true),
         new Data.Destroy(new EffectId("test-blast-zone-destroy"), blocksBehaviours: true),
+        new Data.CreateEntity(new EffectId("test-ping-create"), Ping, [Pinging], target: Location.Point),
+        new Data.Destroy(new EffectId("test-sounded-destroy"), target: Location.Self),
+        new Data.Search(new EffectId("test-listen-search"), new Circle(8, 0), SearchHeight.All,
+            [new SpecificFlag(FilterFlag.Enemy), new SpecificFlag(FilterFlag.Unit)],
+            [SearchTriggerFlag.AppliedOnPlanningPhaseStart], [new EffectId("test-echo-create")], Location.Self),
+        new Data.CreateEntity(new EffectId("test-echo-create"), Echo, [Echoing], target: Location.Entity),
         new Data.ApplyBehaviour(new EffectId("test-man-apply"), [Manning], target: Location.Entity,
             filters: [OwnOrAllied(), new SpecificFlag(FilterFlag.Unit)],
             validators:
@@ -1402,6 +1429,13 @@ public static class GameplayTestBlueprint
             triggers: [new Trigger(Event.OriginIsInterrupted), new Trigger(Event.OriginIsDestroyed)],
             removeOnConditionsMet: true,
             conditionalEffects: [new EffectId("test-loading-remove"), new EffectId("test-blast-zone-destroy")]),
+        new Data.Buff(Pinging, "Pinging", "",
+            modificationFlags: [EntityModificationFlag.ProvidesVisionToOriginPlayer],
+            initialModifications: [new StatModification(Change.SetMax, 0, StatType.Vision)],
+            finalEffects: [new EffectId("test-sounded-destroy")], endsAt: EndsAt.StartOf.Next.Planning),
+        new Data.Buff(Echoing, "Echoing", "",
+            modificationFlags: [EntityModificationFlag.OnlyVisibleToAllies, EntityModificationFlag.OnlyVisibleInFogOfWar],
+            finalEffects: [new EffectId("test-sounded-destroy")], endsAt: EndsAt.StartOf.Next.Planning),
         new Data.Buff(Loading, "Loading", "",
             modificationFlags: [EntityModificationFlag.CannotAttack, EntityModificationFlag.MovementDisabled],
             endsAt: EndsAt.EndOf.This.Action, canStack: false),

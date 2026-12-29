@@ -3122,6 +3122,28 @@ public class AbilityScenarios
         session.Log.OfType<EntityAttackedEvent>().Should().BeEmpty("the blast is no attack");
     }
 
+    [Fact]
+    public void H38_ATileHoldingAPuddle_ShouldBeMarkedAndMuddiedAllTheSame()
+    {
+        var session = DuelScenario([Bombard], [Archer], Range).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var bombard = Play.Own(peerA, Bombard).As<Unit>();
+        var archer = Play.Own(peerB, Archer).As<Unit>();
+        var at = archer.PrimaryPosition;
+        Play.UntilInAction(session, archer);
+        peerB.LocalPlayer.UseTarget((Target)archer.GetAbility(Spill)!, Ground(peerB, at), null).Message.Should()
+            .BeNullOrEmpty();
+        EndActionOf(session, archer);
+
+        Bombards(session, bombard, at);
+
+        foreach (var peer in session.Peers)
+        {
+            ZonesOf(peer).Should().ContainSingle("a mark takes no room").Which.PrimaryPosition.Should().Be(at);
+            peer.Game.Entities.All.OfType<Doodad>().Should().Contain(doodad => doodad.Blueprint.Id.Equals(Puddle));
+        }
+    }
+
     // Whatever is aimed at a tile (a targeted ability, an attack standing in for one: above) may be aimed into the fog;
     // whatever is aimed at an entity needs it seen
     [Fact]

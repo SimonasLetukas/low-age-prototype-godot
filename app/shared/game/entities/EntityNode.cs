@@ -112,6 +112,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     private bool _snapped;
     private bool _goesOnceMoved;
     private bool _appearanceHeld;
+    private bool _wasVisibilityRestricted;
 
     public override void _Ready()
     {
@@ -136,6 +137,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         if (Entity is not null)
         {
             Entity.Destroyed -= OnEntityDestroyed;
+            Entity.ModificationFlagsChanged -= OnModificationFlagsChanged;
             Entity.Completed -= OnEntityCompleted;
             Entity.Placing -= OnEntityPlacing;
             Entity.Placed -= OnEntityPlaced;
@@ -150,6 +152,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Visual = VisualData.Instance.Of(blueprint.Id);
         CoreViews.Register(Entity, this);
         Entity.Destroyed += OnEntityDestroyed;
+        Entity.ModificationFlagsChanged += OnModificationFlagsChanged;
         Entity.Completed += OnEntityCompleted;
         Entity.Placing += OnEntityPlacing;
         Entity.Placed += OnEntityPlaced;
@@ -198,10 +201,40 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     public bool IsRevealed() => Visible;
 
-    public virtual void SetRevealed(bool to)
+    /// <summary>
+    /// A tile it stands on is seen by the local player now, or not: it is shown as <see cref="IsRevealedWhen"/> says,
+    /// unless its flags decide who sees it (<see cref="Core.Entity.IsVisibilityRestricted"/>; the core judges them).
+    /// Hidden, it isn't shown anew while it leaves the game (its flags gone by then).
+    /// </summary>
+    public void SetRevealed(bool to)
     {
-        Visible = to;
-        RevealedUpdated(this, to);
+        if (IsBeingDestroyed && Visible is false)
+            return;
+
+        var isRevealed = Entity.IsVisibilityRestricted
+            ? Context.Game.Vision.IsVisibleTo(Entity, Players.Instance.Current)
+            : IsRevealedWhen(to);
+        Visible = isRevealed;
+        RevealedUpdated(this, isRevealed);
+    }
+
+    /// <summary>Whether it is shown when one of its tiles is seen, or none is.</summary>
+    protected virtual bool IsRevealedWhen(bool isTileSeen) => isTileSeen;
+
+    private void OnModificationFlagsChanged()
+    {
+        if (Entity.IsVisibilityRestricted)
+            UpdateRevealed();
+        else if (_wasVisibilityRestricted)
+            Callable.From(UpdateRevealed).CallDeferred(); // It may leave right after its flags (with the buff giving them)
+
+        _wasVisibilityRestricted = Entity.IsVisibilityRestricted;
+    }
+
+    private void UpdateRevealed()
+    {
+        if (IsInstanceValid(this) && IsBeingDestroyed is false)
+            SetRevealed(Context.Game.Vision.IsVisibleTo(Entity, Players.Instance.Current));
     }
 
     /// <summary>
