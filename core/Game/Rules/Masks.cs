@@ -23,28 +23,47 @@ public sealed class Masks(GameWorld world)
         if (world.Map is not { } map)
             return;
 
-        var left = InPlay().ToList();
-        foreach (var provider in left)
+        var inPlay = InPlay().ToList();
+        foreach (var provider in inPlay)
             provider.Provides = false;
 
+        map.Grid.SetMasks(Spread(inPlay.Select(provider => (provider.Blueprint, provider.Owner,
+            Provide: (Action)(() => provider.Provides = true)))));
+    }
+
+    /// <summary>
+    /// Until they are looked at anew, the masks are those the actors will give once complete, where they stand (e.g. the
+    /// starting entities placed so far, for the next one to be judged by).
+    /// </summary>
+    public void Expect(IEnumerable<Actor> coming) => world.RequiredMap.Grid.SetMasks(Spread(coming
+        .SelectMany(actor => actor.PreviewBirth().OfType<Data.MaskProvider>(), (actor, provider) => (provider,
+            (Entity)actor, Provide: (Action)(() => { })))));
+
+    /// <summary>What the providers cover together, telling each that provides.</summary>
+    private Dictionary<(MaskId, MultipurposePathfinding.Team), HashSet<Vector2Int>> Spread(
+        IEnumerable<(Data.MaskProvider Blueprint, Entity Owner, Action Provide)> providers)
+    {
+        var left = providers.ToList();
         var cover = new Dictionary<(MaskId, MultipurposePathfinding.Team), HashSet<Vector2Int>>();
-        while (left.Where(provider => provider.Blueprint.Relays is false || IsReached(provider)).ToList() is
+        while (left.Where(each => each.Blueprint.Relays is false || IsReached(each.Blueprint, each.Owner)).ToList() is
                { Count: > 0 } providing)
         {
-            foreach (var provider in providing)
+            foreach (var each in providing)
             {
-                provider.Provides = true;
-                left.Remove(provider);
-                if (cover.TryGetValue(KeyOf(provider), out var covered) is false)
-                    cover[KeyOf(provider)] = covered = [];
-                covered.UnionWith(ShapeOf(provider.Blueprint, provider.Owner));
+                each.Provide();
+                left.Remove(each);
+                var key = (each.Blueprint.MaskCreated, each.Owner.Player.Team);
+                if (cover.TryGetValue(key, out var covered) is false)
+                    cover[key] = covered = [];
+                covered.UnionWith(ShapeOf(each.Blueprint, each.Owner));
             }
         }
 
-        map.Grid.SetMasks(cover);
+        return cover;
 
-        bool IsReached(MaskProvider provider) => cover.TryGetValue(KeyOf(provider), out var covered)
-                                                 && provider.Owner.OccupyingPositions.Any(covered.Contains);
+        bool IsReached(Data.MaskProvider provider, Entity owner)
+            => cover.TryGetValue((provider.MaskCreated, owner.Player.Team), out var covered)
+               && owner.OccupyingPositions.Any(covered.Contains);
     }
 
     /// <summary>
@@ -93,9 +112,6 @@ public sealed class Masks(GameWorld world)
 
     private IEnumerable<Vector2Int> ShapeOf(Data.MaskProvider provider, Entity owner)
         => provider.MaskShape.ToPositions(owner, world.RequiredMap.Size);
-
-    private static (MaskId, MultipurposePathfinding.Team) KeyOf(MaskProvider provider)
-        => (provider.Blueprint.MaskCreated, provider.Owner.Player.Team);
 
     /// <summary>The masks a behaviour provides or has a condition on.</summary>
     private static IEnumerable<MaskId> NamedBy(Data.Behaviour behaviour) => Behaviour.ValidatorsOf(behaviour)

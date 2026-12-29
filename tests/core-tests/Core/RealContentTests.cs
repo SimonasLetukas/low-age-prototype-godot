@@ -350,6 +350,31 @@ public class RealContentTests
         }
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void EveryStartingEntity_ShouldBePlaced_OnTheStandardMap_WhicheverAreaItsPlayerGets(int seed)
+    {
+        var session = new LowAgeRunner.ScenarioBuilder(Content).WithPlayers(CoreTestData.Revelators, CoreTestData.Uee)
+            .WithSeed(seed).Start();
+
+        foreach (var peer in session.Peers)
+        foreach (var player in new[] { CoreTestData.Revelators, CoreTestData.Uee })
+        {
+            var started = peer.Game.Entities.All.Where(entity => entity.Player.Equals(player) && entity.CreatedBy is null)
+                .ToList();
+            started.Select(entity => entity.Blueprint.Id).Should().BeEquivalentTo(
+                Content.Factions.Single(faction => faction.Id.Equals(player.Faction)).StartingEntities);
+            started.Should().OnlyContain(entity => entity.Lifecycle.IsCompleted);
+        }
+
+        var uee = session.Peers[0].Game;
+        uee.Entities.All.Where(entity => entity.Blueprint.Id.Equals(StructureId.Gate)
+                                         || entity.Blueprint.Id.Equals(StructureId.Watchtower))
+            .Should().OnlyContain(entity => entity.OccupyingPositions.Any(at => uee.Map!.Grid.HasMask(MaskId.Power,
+                CoreTestData.Uee.Team, at)), "on the core's Power");
+    }
+
     [Fact]
     public void WhatEveryActorWouldAddWhilePlaced_ShouldBeShown_AlsoOffTheMap_ChangingNothing()
     {
