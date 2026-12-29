@@ -23,6 +23,7 @@ public class GameMap
 
     private readonly Blueprint _content;
     private readonly IGameOptions _options;
+    private readonly IReadOnlyList<Player> _players;
     private readonly int _teams;
     private readonly HashSet<(Player Player, Structure Structure)> _seenStructures = [];
 
@@ -33,12 +34,13 @@ public class GameMap
     public bool HasSeen(Player player, Structure structure) => _seenStructures.Contains((player, structure));
 
     /// <param name="teams">The highest team number of the game's players: pathfinding supports teams 1 to it.</param>
-    public GameMap(Vector2Int size, Blueprint content, IGameOptions? options = null, int teams = 2)
+    public GameMap(Vector2Int size, Blueprint content, IGameOptions options, IReadOnlyList<Player> players)
     {
         Size = size;
         _content = content;
-        _options = options ?? new GameOptions();
-        _teams = Math.Max(teams, 1);
+        _options = options;
+        _players = players;
+        _teams = players.Select(player => player.Team.Value).Append(1).Max();
         Grid = new TileGrid(size, content.Tiles);
 
         Pathfinding.PointAdded += OnPathfindingPointAdded;
@@ -409,14 +411,14 @@ public class GameMap
 
     /// <summary>
     /// The entity reveals what it sees (also along the path it moves on, if given; see <see cref="Entity.GetVision"/>) to
-    /// the players seeing with it (<see cref="Entity.PlayersSeeingWithIt"/>).
+    /// the players seeing with it (<see cref="Entity.GivesVisionTo"/>).
     /// </summary>
     public void AddVision(Entity entity, IEnumerable<VisionSource>? alongPath, IMapView view)
     {
         if (entity.GetVision(alongPath) is not { } vision)
             return;
 
-        foreach (var player in entity.PlayersSeeingWithIt)
+        foreach (var player in _players.Where(entity.GivesVisionTo))
         {
             var revealed = new List<Tile>();
             Grid.AddVision(vision.From, vision.Range, player, _options.UseLineOfSight, revealed.Add);

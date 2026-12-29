@@ -34,9 +34,10 @@ but as the actor it stands for (`Tether`, below). Of the data's fields these wor
 - **Stats copied from its source** (`StatsCopiedFromSource`; never its size): its creator's as they are when it appears
   (`ActorStats.Copy`), which its buffs change (below the source's minimums too, e.g. a vision of 0: its own tiles
   only), what it deals its damage with (`Damage`) and how far it sees.
-- **Vision:** it gives its player vision only with a buff saying so (`ProvidesVisionToOriginPlayer`, on any entity: for
-  the player whose effects applied it, not for their allies: no vision is shared among allies anywhere). With a vision
-  of 0 each tile it covers sees itself, so nothing blocks it.
+- **Vision:** it gives its player vision only with a buff saying so, on any entity: for the player whose effects applied
+  it (`ProvidesVisionToOriginPlayer`, the Radar's sweep) or their allies too (`ProvidesVisionToOriginAllies`, the
+  Cannon's Heat Up, decided). Nothing else shares vision among allies: units and structures show what they see to
+  their own player only. With a vision of 0 each tile it covers sees itself, so nothing blocks it.
 - **Moving:** only dragged by a tether. Any entity but a structure can be dragged (`Entity.MoveAlong`): it spends
   nothing, an actor sees along its way, and it is reported only with the move of what drags it (`Unit.Dragging`), so
   it is no move of its own for its passives or the metrics (defaults for a tethered unit, scenario F17).
@@ -466,8 +467,6 @@ lists them all):
   Sweep, Radio Location.
 
 Open:
-- Heat Up's description says its tile "is revealed for allies", but only the Cannon's own player sees it (no vision is
-  shared among allies): the text or the rule is the user's to change.
 - The Trello card "Research should consume caster's action" (no description): the Workshop's research already takes
   its action (`AbilityValidator.ActorHasEnoughAction`), so what is wrong is the user's to say.
 - Validation knows every entity, so a creation (or a move, a placement) aimed at a tile with a unit its player

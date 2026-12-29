@@ -552,8 +552,8 @@ public static class GameplayTestBlueprint
         // start an action on it (the cart too, judged as its hauler), never when it appears; one ember per tile
         new(Ember, "Ember", "", onCollisionEffect: new EffectId("test-ember-search"),
             collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true),
-        // On the tile the bombard marked: seen by its player, blasting everything on the tile, on both levels, with
-        // the attack the bombard had when it marked it
+        // On the tile the bombard marked: seen by its player and their allies, blasting everything on the tile, on both
+        // levels, with the attack the bombard had when it marked it
         new(BlastZone, "Blast Zone", "", statsCopiedFromSource: true, alliesCanStack: true),
         new(Ping, "Ping", "", size: 3, statsCopiedFromSource: true, alliesCanStack: true),
         // One echo of each team per tile, seen only by its side, in the fog
@@ -1421,7 +1421,7 @@ public static class GameplayTestBlueprint
         // The blast is called off when the bombard is interrupted or destroyed; it can neither attack nor move until then
         // (applied as its action ends, after that end was counted: "this action" is its next one)
         new Data.Buff(BlastComing, "Blast Coming", "",
-            modificationFlags: [EntityModificationFlag.ProvidesVisionToOriginPlayer],
+            modificationFlags: [EntityModificationFlag.ProvidesVisionToOriginAllies],
             initialModifications: [new StatModification(Change.SetMax, 0, StatType.Vision)],
             initialEffects: [new EffectId("test-loading-apply")],
             finalEffects: [new EffectId("test-blast-zone-search"), new EffectId("test-blast-zone-destroy")],

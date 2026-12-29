@@ -4196,7 +4196,7 @@
         "alliesCanStack": true,
         "onlyOneCanExist": false,
         "displayName": "Heat Up Danger Zone",
-        "description": "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's owner has vision of this tile."
+        "description": "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's owner and their allies have vision of this tile."
       },
       {
         "id": "doodad-radar-resonating-sweep",
@@ -15165,7 +15165,7 @@
       "$type": "Buff",
       "id": "behaviour-cannon-heat-up-danger-zone-buff",
       "modificationFlags": [
-        "EntityModificationFlag.ProvidesVisionToOriginPlayer"
+        "EntityModificationFlag.ProvidesVisionToOriginAllies"
       ],
       "initialModifications": [
         {
@@ -15185,7 +15185,7 @@
       ],
       "restoreChangesOnEnd": true,
       "displayName": "Heat Up Danger Zone Buff",
-      "description": "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's owner has vision of this tile.",
+      "description": "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's owner and their allies have vision of this tile.",
       "endsAt": "EndsAt.EndOfThisAction",
       "alignment": "Alignment.Positive",
       "canStack": false,

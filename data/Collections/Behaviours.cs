@@ -2008,10 +2008,10 @@ namespace LowAgeData.Collections
                     displayName: nameof(BehaviourId.Cannon.HeatUpDangerZoneBuff).CamelCaseToWords(),
                     description:
                     "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's " +
-                    "owner has vision of this tile.",
+                    "owner and their allies have vision of this tile.",
                     modificationFlags: new List<EntityModificationFlag>
                     {
-                        EntityModificationFlag.ProvidesVisionToOriginPlayer
+                        EntityModificationFlag.ProvidesVisionToOriginAllies // decided: allies see it too
                     },
                     initialModifications: new List<Modification>
                     {
