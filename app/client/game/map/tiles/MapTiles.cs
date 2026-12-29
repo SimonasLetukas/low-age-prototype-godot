@@ -13,6 +13,9 @@ using Godot;
 public sealed record MapTiles(int TerrainSet, int Terrain, int SourceId, Vector2I Plain, Texture2D Alone, 
     bool HasEdges)
 {
+    /// <summary>The colour a mask's image is multiplied with (white for the other looks: as they are).</summary>
+    public Color Tint { get; init; } = Colors.White;
+
     private const int Nothing = -1;
 
     /// <summary>Draws the tiles connected with each other and with those already there.</summary>

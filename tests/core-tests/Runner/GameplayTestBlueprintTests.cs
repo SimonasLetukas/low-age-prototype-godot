@@ -28,6 +28,7 @@ public class GameplayTestBlueprintTests
             .Concat(Content.Researches.Select(x => x.Id))
             .Concat(Content.Resources.Select(x => x.Id))
             .Concat(Content.Tiles.Select(x => x.Id))
+            .Concat(Content.Masks.Select(x => x.Id))
             .Concat(Content.Factions.Select(x => x.Id)));
 
         var definitions = Content.Abilities.Cast<object>().Concat(Content.Behaviours).Concat(Content.Effects)
@@ -64,6 +65,10 @@ public class GameplayTestBlueprintTests
     [Fact]
     public void EveryDoodadWithABuffNeedingStats_ShouldCopyThem()
         => LowAgeCore.ContentChecks.DoodadStatsProblems(Content).Should().BeEmpty();
+
+    [Fact]
+    public void EveryMask_ShouldBeOneTheRulesPlay_CreatedBySomeProvider()
+        => LowAgeCore.ContentChecks.MaskProblems(Content).Should().BeEmpty();
 
     [Fact]
     public void EveryDurationModification_ShouldChangeADurationThatCountsDown()

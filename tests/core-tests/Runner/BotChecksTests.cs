@@ -141,6 +141,23 @@ public class BotChecksTests
     }
 
     [Fact]
+    public void ABrokenMask_ShouldBeFound()
+    {
+        var session = Scenario([Dynamo, Fighter]).WithMap(Fortifications.FortField).Start();
+        var game = session.Peer(A).Game;
+        IEnumerable<string> Found() => BotChecks.Check(game).Select(finding => finding.Kind)
+            .Where(kind => kind.StartsWith("Masks"));
+        Found().Should().BeEmpty();
+
+        var dynamo = Play.EntityOf<LowAgeCore.Structure>(session.Peer(A), A, Dynamo);
+        dynamo.Behaviours.OfType<LowAgeCore.MaskProvider>().Single().Provides = false;
+        Found().Should().Equal("Masks: a provider unlike its network");
+
+        dynamo.Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(Generating)).TakeOff();
+        Found().Should().Equal("Masks: a side's mask unlike its providers");
+    }
+
+    [Fact]
     public void BrokenDoodads_ShouldEachBeFound()
     {
         var session = Start();

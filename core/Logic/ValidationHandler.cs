@@ -30,6 +30,7 @@ public class ValidationHandler
     private Func<ResultValidator, IList<ITarget>?>? _resultSearch;
     private Func<Tile, IEnumerable<Entity>>? _entitiesOn;
     private Func<Actor, AttackType, IList<Tile>>? _attackedTiles;
+    private TileGrid? _masks;
 
     private ValidationHandler(IList<Validator> validators, IResourceService resources, IResearchService research,
         Blueprint content)
@@ -89,6 +90,16 @@ public class ValidationHandler
     public ValidationHandler WithAttackedTiles(Func<Actor, AttackType, IList<Tile>> attackedTiles)
     {
         _attackedTiles = attackedTiles;
+        return this;
+    }
+
+    /// <summary>
+    /// The grid whose masks a mask condition finds under an entity (a tile knows its own; without it, an entity has
+    /// none).
+    /// </summary>
+    public ValidationHandler WithMasksOf(TileGrid grid)
+    {
+        _masks = grid;
         return this;
     }
 
@@ -216,7 +227,7 @@ public class ValidationHandler
         {
             AttackDistanceCondition attackDistanceCondition => Handle(attackDistanceCondition, targetSource),
             BehaviourCondition behaviourCondition => Handle(behaviourCondition, targetSource),
-            MaskCondition maskCondition => ValidationResult.Valid, // TODO
+            MaskCondition maskCondition => Handle(maskCondition, targetSource),
             ResearchCondition researchCondition => Handle(researchCondition),
             ResourceCondition resourceCondition => Handle(resourceCondition),
             TargetedAbilityCondition targetedAbilityCondition => Handle(targetedAbilityCondition, targetSource),
@@ -297,6 +308,40 @@ public class ValidationHandler
         return ValidationResult.Invalid("Attack distance condition failed.");
     }
     
+    /// <summary>
+    /// Whether any tile of the targets (an entity's: those it stands on) has the mask of the player judged: the given
+    /// one, or the chain's latest.
+    /// </summary>
+    private ValidationResult Handle(MaskCondition condition, IList<ITarget>? targetSource)
+    {
+        targetSource ??= _targetSource;
+        if (targetSource is null || targetSource.Count == 0)
+            return ValidationResult.Invalid("Mask condition failed: no found targets.");
+
+        if ((_playerSource ?? _effectHistorySource?.LastInitiatorPlayer) is not { } player)
+            return ValidationResult.Invalid("Mask condition failed: player not found.");
+
+        var mask = condition.ConditionedMask;
+        var has = targetSource.Any(target => target switch
+        {
+            Tile tile => tile.HasMask(mask, player.Team),
+            Entity entity => entity.OccupyingPositions.Any(at => _masks?.HasMask(mask, player.Team, at) is true),
+            _ => false
+        });
+
+        if (condition.ConditionFlag.Equals(ConditionFlag.Exists))
+            return has
+                ? ValidationResult.Valid
+                : ValidationResult.Invalid("Could not find the mask which must exist.");
+
+        if (condition.ConditionFlag.Equals(ConditionFlag.DoesNotExist))
+            return has
+                ? ValidationResult.Invalid("Found the mask which cannot exist.")
+                : ValidationResult.Valid;
+
+        return ValidationResult.Invalid("Mask condition failed.");
+    }
+
     private ValidationResult Handle(ResearchCondition researchCondition)
     {
 

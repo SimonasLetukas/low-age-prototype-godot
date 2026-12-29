@@ -371,7 +371,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Obelisk.CelestiumDischargeBuffNegative,
                     displayName: nameof(BehaviourId.Obelisk.CelestiumDischargeBuffNegative).CamelCaseToWords(),
-                    description: "This unit has its vision, Melee and Range Armour all reduced by 3 for 3 actions.",
+                    description: "This unit has its vision, Melee and Ranged Armour all reduced by 3 for 3 actions.",
                     initialModifications: new List<Modification>
                     {
                         new StatModification(
@@ -584,7 +584,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Barricade.ProtectiveShieldBuff,
                     displayName: nameof(BehaviourId.Barricade.ProtectiveShieldBuff).CamelCaseToWords(),
-                    description: "Range Armour for this unit is increased by 2 because of a nearby Barricade's shield.",
+                    description: "Ranged Armour for this unit is increased by 2 because of a nearby Barricade's shield.",
                     initialModifications: new List<Modification>
                     {
                         new StatModification(
@@ -705,7 +705,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.BatteryCore.FusionCoreUpgradeBuff,
                     displayName: nameof(BehaviourId.BatteryCore.FusionCoreUpgradeBuff).CamelCaseToWords(),
-                    description: "",
+                    description: "This Battery Core is upgraded to Fusion Core.",
                     initialEffects: new List<EffectId>
                     {
                         EffectId.BatteryCore.FusionCoreUpgradeCreateEntity,
@@ -727,7 +727,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.FusionCore.CelestiumCoreUpgradeBuff,
                     displayName: nameof(BehaviourId.FusionCore.CelestiumCoreUpgradeBuff).CamelCaseToWords(),
-                    description: "",
+                    description: "This Fusion Core is upgraded to Celestium Core.",
                     initialEffects: new List<EffectId>
                     {
                         EffectId.FusionCore.CelestiumCoreUpgradeCreateEntity,
@@ -866,14 +866,15 @@ namespace LowAgeData.Collections
                 new MaskProvider(
                     id: BehaviourId.PowerPole.PowerGridMaskProvider,
                     displayName: nameof(BehaviourId.PowerPole.PowerGridMaskProvider).CamelCaseToWords(),
-                    description: "Provides Power in 4 Distance.",
+                    description: "Passes Power on in 4 Distance while connected to Power itself.",
                     maskCreated: MaskId.Power, 
-                    maskShape: new Circle(radius: 4, ignoreRadius: 0)),
+                    maskShape: new Circle(radius: 4, ignoreRadius: 0),
+                    relays: true),
                 
                 new Buff(
                     id: BehaviourId.PowerPole.ExcessDistributionBuff,
                     displayName: nameof(BehaviourId.PowerPole.ExcessDistributionBuff).CamelCaseToWords(),
-                    description: "",
+                    description: "Regenerated +1 Shields from a nearby Power Pole.",
                     initialModifications: new List<Modification>
                     {
                         new StatModification(
@@ -889,9 +890,10 @@ namespace LowAgeData.Collections
                 new MaskProvider(
                     id: BehaviourId.PowerPole.PowerGridImprovedMaskProvider,
                     displayName: nameof(BehaviourId.PowerPole.PowerGridImprovedMaskProvider).CamelCaseToWords(),
-                    description: "Provides Power in 6 Distance.",
+                    description: "Passes Power on in 6 Distance while connected to Power itself.",
                     maskCreated: MaskId.Power, 
-                    maskShape: new Circle(radius: 6, ignoreRadius: 0)),
+                    maskShape: new Circle(radius: 6, ignoreRadius: 0),
+                    relays: true),
                 
                 new Buff(
                     id: BehaviourId.Temple.KeepingTheFaithBuff,
@@ -973,7 +975,7 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Watchtower.VantagePointHighGround,
                     displayName: nameof(BehaviourId.Watchtower.VantagePointHighGround).CamelCaseToWords(),
                     description: "Provides an area of high ground to other units, who all gain +2 vision range, " +
-                                 "and +1 Distance and +1 Range Damage for their ranged attacks.",
+                                 "and +1 Distance and +1 Ranged Damage for their ranged attacks.",
                     highGroundAreas: new List<Area>
                     {
                         new Area(size: new Vector2Int(x: 1, y: 1))
@@ -988,7 +990,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Watchtower.VantagePointBuff,
                     displayName: nameof(BehaviourId.Watchtower.VantagePointBuff).CamelCaseToWords(),
-                    description: "Unit is on a Watchtower and has +2 vision range, and +1 Distance and +1 Range " +
+                    description: "Unit is on a Watchtower and has +2 vision range, and +1 Distance and +1 Ranged " +
                                  "Damage for ranged attacks.",
                     initialModifications: new List<Modification>
                     {
@@ -1015,7 +1017,7 @@ namespace LowAgeData.Collections
                 new HighGround(
                     id: BehaviourId.Bastion.BattlementHighGround,
                     displayName: nameof(BehaviourId.Bastion.BattlementHighGround).CamelCaseToWords(),
-                    description: "Provides an area of high ground to other units, who all gain +1 Range Armour, " +
+                    description: "Provides an area of high ground to other units, who all gain +1 Ranged Armour, " +
                                  "+1 vision range and +1 Distance for their ranged attacks.",
                     highGroundAreas: new List<Area>
                     {
@@ -1026,12 +1028,12 @@ namespace LowAgeData.Collections
                         EffectId.Bastion.BattlementSearch
                     }),
                 
-                // Decided: +1 Distance, as Battlement's description says (not +1 Range Damage); with its own search in
+                // Decided: +1 Distance, as Battlement's description says (not +1 Ranged Damage); with its own search in
                 // place of the shared high ground one, it carries the high ground's vision and distance too.
                 new Buff(
                     id: BehaviourId.Bastion.BattlementBuff,
                     displayName: nameof(BehaviourId.Bastion.BattlementBuff).CamelCaseToWords(),
-                    description: "Unit is on a Bastion and has +1 Range Armour, +1 vision range and +1 Distance " +
+                    description: "Unit is on a Bastion and has +1 Ranged Armour, +1 vision range and +1 Distance " +
                                  "for ranged attacks.",
                     initialModifications: new List<Modification>
                     {
@@ -1070,7 +1072,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Leader.MenacingPresenceBuff,
                     displayName: nameof(BehaviourId.Leader.MenacingPresenceBuff).CamelCaseToWords(),
-                    description: "Melee and Range Damage for this unit is reduced by 2 because of a nearby Leader.",
+                    description: "Melee and Ranged Damage for this unit is reduced by 2 because of a nearby Leader.",
                     initialModifications: new List<Modification>
                     {
                         new AttackModification(
@@ -1730,7 +1732,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Mortar.ReloadBuff,
                     displayName: nameof(BehaviourId.Mortar.ReloadBuff).CamelCaseToWords(),
-                    description: "",
+                    description: "This unit has reloaded to full ammo.",
                     modificationFlags: null,
                     initialModifications: null,
                     initialEffects: new List<EffectId>
@@ -1888,7 +1890,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Engineer.OperateBuff,
                     displayName: nameof(BehaviourId.Engineer.OperateBuff).CamelCaseToWords(),
-                    description: "",
+                    description: "An Engineer has started operating this machine.",
                     modificationFlags: null,
                     initialModifications: null,
                     initialEffects: new List<EffectId>
@@ -2263,7 +2265,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Vessel.FortifyDestroyBuff,
                     displayName: nameof(BehaviourId.Vessel.FortifyDestroyBuff).CamelCaseToWords(),
-                    description: "Provides +3 Melee Armour and +3 Range Armour to all friendly units until the start " +
+                    description: "Provides +3 Melee Armour and +3 Ranged Armour to all friendly units until the start " +
                                  "of Vessel's action.",
                     modificationFlags: null,
                     initialModifications: null,
@@ -2281,7 +2283,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Vessel.FortifyBuff,
                     displayName: nameof(BehaviourId.Vessel.FortifyBuff).CamelCaseToWords(),
-                    description: "Has +3 Melee Armour and +3 Range Armour due to a nearby fortified Vessel",
+                    description: "Has +3 Melee Armour and +3 Ranged Armour due to a nearby fortified Vessel.",
                     modificationFlags: null,
                     initialModifications: new List<Modification>
                     {

@@ -87,7 +87,7 @@ public static class ResearchesCollection
             
             new ResearchDefinition(
                 id: ResearchId.Uee.MdPractice,
-                displayName: nameof(ResearchId.Uee.MdPractice).CamelCaseToWords(),
+                displayName: "MD Practice",
                 description: $"Unlocks {nameof(AbilityId.Hawk.HealthKit).CamelCaseToWords()} ability for " +
                              $"{nameof(UnitId.Hawk).CamelCaseToWords()}.",
                 faction: FactionId.Uee),

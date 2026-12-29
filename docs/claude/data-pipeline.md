@@ -30,6 +30,9 @@ deterministic; an unchanged `data/` yields no diff. Always commit them together 
 - Display names: `nameof(AbilityId.Camou.SilentAssassin).CamelCaseToWords()`.
 - Collections are grouped with `#region <Faction/Unit>`; keep new entries next to their unit.
 - Use named constructor arguments; rely on defaults in `Domain` constructors instead of passing defaults explicitly.
+- Nothing a player can read is blank (`ContentChecks.BlankDescriptions`: entities in a menu, doodads, abilities with a
+  button, behaviours, which the log names, researches, resources). An entity's says what it is and is good for, without
+  the numbers its panel gives.
 - Descriptions are player-facing rules text — keep them accurate to the implemented behaviour (capitalized game terms:
   Melee Damage, Health, Shields, Distance, Initiative, Scraps, Celestium, ...).
 - An actor's `abilities:` list references ability IDs; abilities whose *type* has no runtime implementation are
@@ -54,6 +57,12 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   terrain by `TileId`, in drawing order (later ones on top; a new terrain gets its own layer by itself), and
   `MapVisualsCollection` everything else on the map by `LookId` (fog, foundations, overlays). On high ground an overlay
   shows the look's tile without neighbours.
+- **Masks** (Power) have a `TileLook` each, a white image masks can share, and a `Tint` multiplied into it
+  (`MaskVisualsCollection`, by `MaskId`; Power's is an electric cyan). They are drawn while the player places or has
+  selected something that provides or needs the mask (by its behaviours' conditions; for what isn't complete yet, also
+  of the behaviours it would be born with, `Actor.PreviewBirth`): everything their side has of it, faint, and strong
+  what the entity would add. Of an enemy's entity, only what it provides itself. Nothing names the mask or its
+  providers in the visual data: the core's `Masks.AreasFor` tells what is where.
 - A **look** is a typed object (`Sprite`, `Icon`, `TileLook`, `Patch`), so a new kind never reshapes existing data: a
   new `Look` type, registered in `LookTypesBinder`, and its engine code (`EntityNode.Show` for entities).
 - A **sprite** is an image standing on the entity's tile, anchored by a pixel. It may be animated: several frames side

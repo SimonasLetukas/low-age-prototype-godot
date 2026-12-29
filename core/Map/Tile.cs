@@ -92,6 +92,9 @@ public class Tile : IClassFromBlueprint<Data.Tile>, IEquatable<Tile>, ITarget
     /// <summary>The reservation holding the tile for an entity coming there, if any.</summary>
     public Reservation? Reservation { get; set; }
 
+    /// <summary>Whether the team has the mask here (see <see cref="Masks"/>), at any height.</summary>
+    public bool HasMask(MaskId mask, Team team) => _grid.HasMask(mask, team, Position);
+
     /// <summary>All occupants, including ones being destroyed.</summary>
     public IReadOnlyList<Entity> Occupants => _occupants;
 

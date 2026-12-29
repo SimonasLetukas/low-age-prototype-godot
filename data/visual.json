@@ -3160,6 +3160,17 @@
       }
     }
   ],
+  "masks": [
+    {
+      "id": "mask-power",
+      "look": {
+        "layout": "layout-edges",
+        "centres": 1,
+        "image": "res://assets/sprites/tiles/mask.png"
+      },
+      "tint": "#9fe8ff"
+    }
+  ],
   "map": [
     {
       "id": "look-fog",

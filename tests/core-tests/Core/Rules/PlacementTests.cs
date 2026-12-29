@@ -34,6 +34,26 @@ public class PlacementTests : GameTestBed
     }
 
     [Fact]
+    public void AStartingEntity_ShouldBeJudgedOnTheTilesItCoversOnceTurned()
+    {
+        var wide = TestBlueprints.Structure("test-wide", size: new Vector2Int(3, 1));
+        var content = new TestContent().With(Plain).With(wide, Big).With(StartingBuildable)
+            .With(new Data.Faction(FactionId.Uee, "", "", [], [Big.Id, wide.Id])).Build();
+        foreach (var corner in new[] { new Vector2Int(0, 0), new Vector2Int(5, 0), new Vector2Int(0, 5), new Vector2Int(5, 5) })
+        {
+            var game = new Game(content, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
+            game.CreateMap(new Vector2Int(MapSize, MapSize), View).Initialize(GrassTiles(MapSize));
+
+            game.LocalPlayer!.PlaceStartingEntities(new Area(corner, new Vector2Int(3, 3)));
+
+            game.Entities.All.Should().HaveCount(2);
+            game.Entities.All.SelectMany(entity => entity.OccupyingPositions).Should()
+                .OnlyHaveUniqueItems($"nothing overlaps in the corner at {corner}")
+                .And.OnlyContain(position => position.IsInBoundsOf(new Vector2Int(MapSize, MapSize)));
+        }
+    }
+
+    [Fact]
     public void CancelCandidate_ShouldDestroyThePlayersCandidate_AndRequestTheCancellationOnce()
     {
         var blueprint = Plain;

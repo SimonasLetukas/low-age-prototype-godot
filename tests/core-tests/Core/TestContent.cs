@@ -48,6 +48,8 @@ public sealed class TestContent
     public TestContent With(params Data.Effect[] effects) => Add(_effects, effects);
     public TestContent With(params ResearchDefinition[] researches) => Add(_researches, researches);
 
+    public TestContent With(params Mask[] masks) => Add(_masks, masks);
+
     /// <summary>Resources besides (or replacing, by id) the defaults.</summary>
     public TestContent With(params Resource[] resources) => Add(_resources, resources);
 

@@ -617,6 +617,43 @@ public class PlacementAndBuildingScenarios
         }
     }
 
+    [Fact]
+    public void E14_AStructureNeedingAMask_ShouldBeRaisedOnlyOnItsSidesOwn_AndShowWhatItWouldAdd()
+    {
+        var session = Scenario([GameplayTestBlueprint.Yard, Dynamo]).WithMap(Fortifications.FortField).Start();
+        var peerA = session.Peer(A);
+        var game = peerA.Game;
+        var powered = game.Map!.Grid.MaskedPositions(Current, A.Team);
+        var preview = peerA.LocalPlayer.BeginPlacement((Build)Play.Own(peerA, GameplayTestBlueprint.Yard).GetAbility(Raise)!, Mast);
+        bool CanStand(Vector2Int at) => preview.MoveTo(at);
+
+        var free = IterateVector2Int.Positions(14, 10)
+            .Where(at => game.Map.Grid.GetHighestTile(at)!.IsOccupied() is false
+                         && game.Map.Grid.GetTile(at, false)!.IsVisibleTo(A)).ToList();
+        free.Where(CanStand).Should().BeEquivalentTo(free.Where(powered.Contains))
+            .And.NotBeEmpty().And.HaveCountLessThan(free.Count, "A sees farther than its current reaches");
+        game.Map.Grid.MaskedPositions(Current, B.Team).Should().NotBeEmpty().And.NotIntersectWith(powered);
+
+        var edge = free.Where(powered.Contains).MaxBy(at => at.X + at.Y);
+        CanStand(edge).Should().BeTrue();
+        var shown = game.Masks.AreasFor(preview.Entity, A).Should().ContainSingle().Subject;
+        shown.Covered.Should().BeEquivalentTo(powered);
+        shown.Added.Should().NotBeEmpty().And.NotIntersectWith(powered);
+
+        var beyond = shown.Added.First(free.Contains);
+        CanStand(beyond).Should().BeFalse("the mast that would power it isn't there");
+        game.Masks.AreasFor(preview.Entity, A).Single().Added.Should().BeEmpty("without current it passes none on");
+        peerA.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeFalse();
+
+        CanStand(edge).Should().BeTrue();
+        peerA.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+        game.Map.Grid.HasMask(Current, A.Team, beyond).Should().BeFalse("a candidate passes nothing on yet");
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Map!.Grid.MaskedPositions(Current, A.Team).Should()
+                .BeEquivalentTo(powered.Concat(shown.Added), "as shown");
+    }
+
     private static IList<Build> Builders(Peer peer) => peer.Game.Entities.All.OfType<Actor>()
         .Where(actor => actor.Player.Equals(peer.Player) && actor.Blueprint.Id.Equals(Builder))
         .Select(builder => (Build)builder.GetAbility(Construct)!)

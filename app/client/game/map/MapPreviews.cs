@@ -8,7 +8,8 @@ using LowAgeVisualData;
 /// target until it executes or is cancelled, and while its owner is selected as long as the target is queued (like the
 /// arrows to its targets), only for that player; and a behaviour's on its entity while the entity is selected. Each
 /// sits on its tile as <see cref="PreviewAnchoring"/> says. The core computes each layer's area
-/// (<see cref="Core.Areas"/>) from the rules objects the visual data names.
+/// (<see cref="Core.Areas"/>) from the rules objects the visual data names. Below them, the masks that matter for what
+/// the local player places or has selected (<see cref="Core.Masks.AreasFor"/>).
 /// </summary>
 public class MapPreviews
 {
@@ -16,6 +17,7 @@ public class MapPreviews
     private readonly Tiles _tiles;
     private IList<(object Source, Core.Tile Anchor)> _lastingShown = [];
     private int _eventsWhenShown = -1;
+    private (Core.Entity For, bool IsCompleted, Vector2Int At, Core.IsometricRotation? Rotation, int Events)? _masksShown;
 
     public MapPreviews(Core.Game game, Tiles tiles)
     {
@@ -59,6 +61,35 @@ public class MapPreviews
         _lastingShown = shown;
         Elevatable.SetPreviews(ElevatableTiles.PreviewKind.Lasting, lasting.SelectMany(LayersOf));
     }
+
+    /// <summary>
+    /// Shows the masks the entity provides or needs, in the masks' own looks: what it would add strongest, the rest
+    /// fainter. Shown anew when the entity, where it stands or the game changed.
+    /// </summary>
+    /// <param name="entity">What the local player places, or else has selected.</param>
+    public void UpdateMasks(Core.Entity? entity)
+    {
+        var shown = entity is null || _game.Perspective is null
+            ? ((Core.Entity, bool, Vector2Int, Core.IsometricRotation?, int)?)null
+            : (entity, entity.Lifecycle.IsCompleted, entity.PrimaryPosition, (entity as Core.Actor)?.Rotation,
+                _game.Events.Events.Count);
+        if (shown.Equals(_masksShown))
+            return;
+
+        _masksShown = shown;
+        Elevatable.SetPreviews(ElevatableTiles.PreviewKind.Mask, shown is null
+            ? []
+            : _game.Masks.AreasFor(entity!, _game.Perspective!).SelectMany(area => new[]
+            {
+                (MapTileSet.Instance.Of(area.Mask), 0, TilesAt(area.Added)),
+                (MapTileSet.Instance.Of(area.Mask), 1, TilesAt(area.Covered))
+            }));
+    }
+
+    private IEnumerable<Tiles.TileInstance> TilesAt(IEnumerable<Vector2Int> positions) => positions
+        .Select(position => _game.Map!.Grid.GetHighestTile(position))
+        .OfType<Core.Tile>()
+        .Select(_tiles.GetInstance);
 
     /// <summary>A preview sitting on a tile.</summary>
     /// <param name="Source">What shows it: an ability being aimed, or an ability's target.</param>
@@ -118,10 +149,10 @@ public class MapPreviews
         return null;
     }
 
-    private IEnumerable<(int Layer, IEnumerable<Tiles.TileInstance> Tiles)> LayersOf(PreviewAt preview)
+    private IEnumerable<(MapTiles Look, int Layer, IEnumerable<Tiles.TileInstance> Tiles)> LayersOf(PreviewAt preview)
     {
         var centre = CentreOf(preview);
-        return preview.Preview.Select((area, layer) => (layer,
+        return preview.Preview.Select((area, layer) => (MapTileSet.Instance.Of(LookId.Preview), layer,
             TilesOf(area, preview, centre, anchoring: false).Select(_tiles.GetInstance)));
     }
 

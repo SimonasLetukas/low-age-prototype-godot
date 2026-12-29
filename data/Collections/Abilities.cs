@@ -34,8 +34,8 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Shared.CelestiumIncome,
                     displayName: nameof(AbilityId.Shared.CelestiumIncome).CamelCaseToWords(),
-                    description: "At the start of each planning phase provides 5 Celestium (-2 for each subsequently " +
-                                 "constructed Obelisk, total minimum of 1).",
+                    description: "At the start of each planning phase provides 5 Celestium (-2 for each subsequent " +
+                                 "construction, total minimum of 1).",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
@@ -76,7 +76,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Shared.Uee.PowerGenerator,
                     displayName: nameof(AbilityId.Shared.Uee.PowerGenerator).CamelCaseToWords(),
-                    description: "UEE faction loses if Battery Core is destroyed.",
+                    description: "UEE faction loses if this structure is destroyed.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
@@ -338,7 +338,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Shack.Accommodation,
                     displayName: nameof(AbilityId.Shack.Accommodation).CamelCaseToWords(),
-                    description: "Provides 2 Population",
+                    description: "Provides 2 Population.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
@@ -539,7 +539,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Barricade.ProtectiveShield,
                     displayName: nameof(AbilityId.Barricade.ProtectiveShield).CamelCaseToWords(),
-                    description: "Every unit adjacent to the shield of this Barricade receives +2 Range Armour.",
+                    description: "Every unit adjacent to the shield of this Barricade receives +2 Ranged Armour.",
                     hasButton: true,
                     periodicSearchEffect: EffectId.Barricade.ProtectiveShieldSearch),
                     
@@ -608,7 +608,7 @@ namespace LowAgeData.Collections
                     turnPhase: TurnPhase.Planning, 
                     displayName: nameof(AbilityId.FusionCore.DefenceProtocol).CamelCaseToWords(),
                     description: "Select an enemy unit in 6 Distance. At the start of the action phase the target " +
-                                 "receives 3 ranged attacks, each dealing 3 Range Damage.",
+                                 "receives 3 ranged attacks, each dealing 3 Ranged Damage.",
                     targetArea: new Circle(radius: 6, ignoreRadius: 0),
                     effects: new List<EffectId>
                     {
@@ -647,7 +647,7 @@ namespace LowAgeData.Collections
                     turnPhase: TurnPhase.Planning, 
                     displayName: nameof(AbilityId.CelestiumCore.DefenceProtocol).CamelCaseToWords(),
                     description: "Select an enemy unit in 8 Distance. At the start of the action phase the target " +
-                                 "receives 4 ranged attacks, each dealing 4 Range Damage.",
+                                 "receives 4 ranged attacks, each dealing 4 Ranged Damage.",
                     targetArea: new Circle(radius: 8, ignoreRadius: 0),
                     effects: new List<EffectId>
                     {
@@ -696,7 +696,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.PowerPole.PowerGrid,
                     displayName: nameof(AbilityId.PowerPole.PowerGrid).CamelCaseToWords(),
-                    description: "Provides Power in 4 Distance.",
+                    description: "Passes Power on in 4 Distance while connected to Power itself.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
@@ -730,7 +730,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.PowerPole.PowerGridImproved,
                     displayName: nameof(AbilityId.PowerPole.PowerGridImproved).CamelCaseToWords(),
-                    description: "Provides Power in 6 Distance.",
+                    description: "Passes Power on in 6 Distance while connected to Power itself.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
@@ -992,7 +992,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Watchtower.VantagePoint,
                     displayName: nameof(AbilityId.Watchtower.VantagePoint).CamelCaseToWords(),
-                    description: "Provides +2 vision range to all units on top, and +1 Distance and +1 Range " +
+                    description: "Provides +2 vision range to all units on top, and +1 Distance and +1 Ranged " +
                                  "Damage to their ranged attacks.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
@@ -1003,7 +1003,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Bastion.Battlement,
                     displayName: nameof(AbilityId.Bastion.Battlement).CamelCaseToWords(),
-                    description: "Provides +1 Range Armour, +1 vision range and +1 Distance to all units " +
+                    description: "Provides +1 Ranged Armour, +1 vision range and +1 Distance to all units " +
                                  "on top.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
@@ -1403,7 +1403,7 @@ namespace LowAgeData.Collections
                     id: AbilityId.Roach.CorrosiveSpit,
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Roach.CorrosiveSpit).CamelCaseToWords(),
-                    description: "Perform a ranged attack in 4 Distance dealing 6 (+8 to mechanical) Range Damage.",
+                    description: "Perform a ranged attack in 4 Distance dealing 6 (+8 to mechanical) Ranged Damage.",
                     targetArea: new Circle(radius: 4, ignoreRadius: 0),
                     effects: new List<EffectId>
                     {
@@ -1671,7 +1671,7 @@ namespace LowAgeData.Collections
                     description:
                     "Instead of a regular ranged attack, select any tile in Distance. This tile is " +
                     "revealed for allies and highlighted as dangerous for enemies. Instead of the next Cannon's " +
-                    "action, the attack is triggered which deals massive Range Damage.",
+                    "action, the attack is triggered which deals massive Ranged Damage.",
                     attackType: AttackType.Ranged,
                     targetArea: new AttackReach(attackType: AttackType.Ranged),
                     effects: new List<EffectId>
@@ -1764,7 +1764,7 @@ namespace LowAgeData.Collections
                     id: AbilityId.Vessel.AbsorbentField,
                     displayName: nameof(AbilityId.Vessel.AbsorbentField).CamelCaseToWords(),
                     description:
-                    "Reduces Melee and Range damage done by 50% to all friendly units in 3 Distance, " +
+                    "Reduces Melee and Ranged Damage done by 50% to all friendly units in 3 Distance, " +
                     "which is instead dealt to Vessel.",
                     hasButton: true,
                     periodicSearchEffect: EffectId.Vessel.AbsorbentFieldSearch),
@@ -1773,7 +1773,7 @@ namespace LowAgeData.Collections
                     id: AbilityId.Vessel.Fortify,
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Vessel.Fortify).CamelCaseToWords(),
-                    description: "Provide +3 Melee Armour and +3 Range Armour to all friendly units in 3 Attack " +
+                    description: "Provide +3 Melee Armour and +3 Ranged Armour to all friendly units in 3 Attack " +
                                  "Distance until the start of the next Vessel's action.",
                     effects: new List<EffectId>
                     {
@@ -1791,7 +1791,7 @@ namespace LowAgeData.Collections
                     displayName: nameof(AbilityId.Omen.Rendition).CamelCaseToWords(),
                     description: "Place a ghostly rendition of a selected enemy unit in 7 Distance to an " +
                                  "unoccupied space in a 3 Distance from the selected target. The rendition has the same " +
-                                 "amount of Health, Melee and Range Armour as the selected target, cannot act, can be attacked " +
+                                 "amount of Health, Melee and Ranged Armour as the selected target, cannot act, can be attacked " +
                                  "and stays for 2 action phases or until the selected target is dead. 50% of all damage done to " +
                                  "the rendition is done as Pure Damage to the selected target. If the rendition is destroyed " +
                                  "before disappearing, the selected target emits a blast which deals 10 Melee Damage and slows " +

@@ -74,6 +74,7 @@ public class Teleport : Effect, IClassFromBlueprint<Data.Teleport>
         var validation = ValidationHandler
             .Validate(Blueprint.Validators, Context.Resources, Context.Research, Context.Content)
             .With([tile])
+            .WithMasksOf(Context.Tiles)
             .With(History, validator => History.SearchResult(validator, [tile]))
             .Handle();
         if (validation.IsValid is false || Context.Host.CanStandOn(unit, tile) is false)

@@ -144,6 +144,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			return;
 
 		_previews.Update(Entities.SelectedEntity?.Entity);
+		_previews.UpdateMasks((Entities.EntityInPlacement ?? Entities.SelectedEntity)?.Entity);
 		if (_paused)
 			return;
 		

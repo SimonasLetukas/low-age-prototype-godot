@@ -5,9 +5,9 @@ using Godot;
 using LowAgeVisualData;
 
 /// <summary>
-/// The tile set of the map's layers, built from every tile look of the visual data (terrain, map looks and entities'
-/// patches): an atlas source for each look's image and a terrain for each look, whose connections come from the look's
-/// layout.
+/// The tile set of the map's layers, built from every tile look of the visual data (terrain, masks, map looks and
+/// entities' patches): an atlas source for each look's image and a terrain for each look, whose connections come from
+/// the look's layout.
 /// </summary>
 public class MapTileSet
 {
@@ -26,6 +26,7 @@ public class MapTileSet
     private static readonly Vector2I TileSize = new(Constants.TileWidth, Constants.TileHeight);
 
     private readonly Dictionary<TileId, MapTiles> _tilesByTileId = new();
+    private readonly Dictionary<MaskId, MapTiles> _tilesByMaskId = new();
     private readonly Dictionary<LookId, MapTiles> _tilesByLookId = new();
     private readonly Dictionary<(string Image, TileLayoutId Layout), MapTiles> _tilesOfPatches = new();
 
@@ -40,6 +41,9 @@ public class MapTileSet
         var layouts = visuals.TileLayouts.ToDictionary(layout => layout.Id);
         foreach (var visual in visuals.Tiles)
             _tilesByTileId[visual.Id] = Add(visual.Id.ToString(), visual.Look, layouts[visual.Look.Layout]);
+        foreach (var visual in visuals.Masks)
+            _tilesByMaskId[visual.Id] = Add(visual.Id.ToString(), visual.Look, layouts[visual.Look.Layout])
+                with { Tint = Color.FromHtml(visual.Tint) };
         foreach (var visual in visuals.Map)
             _tilesByLookId[visual.Id] = Add(visual.Id.ToString(), visual.Look, layouts[visual.Look.Layout]);
         foreach (var patch in visuals.Entities.Select(visual => visual.Look).OfType<Patch>())
@@ -50,6 +54,8 @@ public class MapTileSet
     }
 
     public MapTiles Of(TileId id) => _tilesByTileId[id];
+
+    public MapTiles Of(MaskId id) => _tilesByMaskId[id];
 
     public MapTiles Of(LookId id) => _tilesByLookId[id];
 

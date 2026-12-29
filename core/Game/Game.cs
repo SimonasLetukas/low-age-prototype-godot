@@ -133,6 +133,7 @@ public class Game : IGameSession
     public HighGroundCollisions HighGroundCollisions { get; }
     public GameEventTriggers GameEventTriggers { get; }
     public Locks Locks { get; }
+    public Masks Masks { get; }
 
     /// <summary>What entities, shapes and searches would cover (for showing what abilities and behaviours do).</summary>
     public Areas Areas { get; }
@@ -221,6 +222,7 @@ public class Game : IGameSession
         HighGroundCollisions = new HighGroundCollisions(world);
         GameEventTriggers = new GameEventTriggers(world);
         Locks = new Locks(world);
+        Masks = new Masks(world);
         Vision = new Vision(world);
         PhaseIncome = new PhaseIncome(world);
         Combat = new Combat(world);
@@ -269,9 +271,10 @@ public class Game : IGameSession
     /// Applies a game event to this game (every peer applies the same events in the same order): each rule component
     /// applies its part; the host shows the results. Then high ground acts on who came onto or left it
     /// (<see cref="LowAgeCore.HighGroundCollisions"/>), closing paths lock or open by who stands on them
-    /// (<see cref="LowAgeCore.Locks"/>), the triggers looking at the game once an event is over do
-    /// (<see cref="LowAgeCore.GameEventTriggers"/>), and this peer's player loses if none of their entities is left
-    /// on the map (<see cref="LowAgeCore.Defeat.CheckEntitiesLeft"/>).
+    /// (<see cref="LowAgeCore.Locks"/>), the masks are where their providers give them
+    /// (<see cref="LowAgeCore.Masks"/>), the triggers looking at the game once an event is over do
+    /// (<see cref="LowAgeCore.GameEventTriggers"/>), and this peer's player loses if none of their entities is left on the
+    /// map (<see cref="LowAgeCore.Defeat.CheckEntitiesLeft"/>).
     /// </summary>
     /// <returns>False when the event is not applied by a game (e.g. requests only the server handles).</returns>
     public bool Apply(IGameEvent gameEvent, IGameHost host)
@@ -284,7 +287,9 @@ public class Game : IGameSession
             {
                 HighGroundCollisions.Update();
                 Locks.Update();
+                Masks.Update();
                 GameEventTriggers.Update();
+                Masks.Update(); // a trigger may have taken a provider with it
                 Defeat.CheckEntitiesLeft();
             }
             return applied;

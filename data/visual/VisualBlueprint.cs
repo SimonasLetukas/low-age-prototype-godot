@@ -19,6 +19,7 @@ public class VisualBlueprint
     /// <summary>Terrain, in the order it is drawn: each on top of the ones before.</summary>
     public required IList<TileVisual> Tiles { get; init; }
 
+    public required IList<MaskVisual> Masks { get; init; }
     public required IList<MapVisual> Map { get; init; }
     public required IList<TileLayout> TileLayouts { get; init; }
 
@@ -46,6 +47,7 @@ public class VisualBlueprint
         Researches = ResearchVisualsCollection.Get(),
         Resources = ResourceVisualsCollection.Get(),
         Tiles = TileVisualsCollection.Get(),
+        Masks = MaskVisualsCollection.Get(),
         Map = MapVisualsCollection.Get(),
         TileLayouts = TileLayoutsCollection.Get()
     };

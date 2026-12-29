@@ -53,6 +53,7 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
             .With(foundTargets)
             .WithInitiator(InitiatorEntity)
             .WithAttackedTiles(Context.Host.GetAttackTargetTiles)
+            .WithMasksOf(Context.Tiles)
             .With(History, validator => History.SearchResult(validator, foundTargets))
             .Handle();
         if (result.IsValid)

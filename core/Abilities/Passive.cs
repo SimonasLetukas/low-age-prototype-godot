@@ -292,6 +292,19 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         ActivateAll(Blueprint.OnBirthEffects.Select(effectId => ((IList<ITarget>)[actor], effectId)));
     }
 
+    /// <summary>What its on-birth effects would do were the owner born now, noted in the dry run.</summary>
+    public void SimulateBirth(DryRun dryRun)
+    {
+        foreach (var effectId in Blueprint.OnBirthEffects
+                     .Where(effectId => ValidateActivation([Owner], effectId).IsValid))
+        {
+            var effect = GetEffect([Owner], effectId);
+            effect.DryRun = dryRun;
+            if (effect.ValidateLast().IsValid)
+                effect.ExecuteLast();
+        }
+    }
+
     /// <summary>
     /// The owner's player gained research this passive needs: an owner born before it gets the on-birth effects now
     /// (an owner born later gets them at birth). Without research played, every owner got them at birth.
