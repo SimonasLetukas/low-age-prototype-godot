@@ -38,7 +38,7 @@ public class EffectChainTests
         public LowAgeCore.Doodad CreateDoodad(Data.Doodad blueprint, Player player, Vector2Int centre,
             bool isOnHighGround, EffectChain createdBy)
         {
-            Log.Add($"doodad {blueprint.Id} at {centre}");
+            Log.Add($"doodad {blueprint.Id} at {centre} high {isOnHighGround}");
             return new LowAgeCore.Doodad(blueprint, player, Guid.NewGuid());
         }
 
@@ -97,6 +97,11 @@ public class EffectChainTests
         initialModifications: [new ClimbingModification(null, 2)]);
     private static readonly Data.Unit Hatchling = TestBlueprints.Unit("test-hatchling");
     private static readonly EffectId Scatter = new("test-scatter");
+    private static readonly EffectId Settle = new("test-settle");
+    private static readonly EffectId LayMote = new("test-lay-mote");
+    private static readonly EffectId LayHaze = new("test-lay-haze");
+    private static readonly Data.Doodad Mote = new(new DoodadId("test-mote"), "Mote", "");
+    private static readonly Data.Doodad Haze = new(new DoodadId("test-haze"), "Haze", "", alliesCanStack: true);
     private static readonly Data.Doodad Spark = new(new DoodadId("test-spark"), "Spark", "", onlyOneCanExist: true);
 
     private readonly FakeHost _host = new();
@@ -111,7 +116,7 @@ public class EffectChainTests
         {
             Behaviours = [Marked, Clinging],
             Abilities = [],
-            Entities = new EntityBlueprint { Units = [Hatchling], Structures = [], Doodads = [Spark] },
+            Entities = new EntityBlueprint { Units = [Hatchling], Structures = [], Doodads = [Spark, Mote, Haze] },
             Tiles = TestContent.DefaultTiles,
             Effects =
             [
@@ -123,6 +128,9 @@ public class EffectChainTests
                 new Data.ModifyPlayer(Lose, Location.Self, [PlayerModificationFlag.GameLost]),
                 new Data.CreateEntity(Hatch, Hatchling.Id, [Marked.Id, Clinging.Id], target: Location.Point),
                 new Data.CreateEntity(Scatter, Spark.Id, target: Location.Point),
+                new Data.CreateEntity(Settle, Spark.Id, target: Location.Entity),
+                new Data.CreateEntity(LayMote, Mote.Id, target: Location.Point),
+                new Data.CreateEntity(LayHaze, Haze.Id, target: Location.Point),
             ]
         };
         foreach (var position in IterateVector2Int.Positions(new Vector2Int(9, 9)))
@@ -174,6 +182,55 @@ public class EffectChainTests
 
         chain.ValidateLast().IsValid.Should().BeTrue();
         _host.Log.Should().Equal($"can create test-hatchling at {tile.Position} climbing Inf, 2");
+    }
+
+    [Theory]
+    [InlineData("test-lay-mote", true, false)] // by default one of each team
+    [InlineData("test-lay-mote", false, true)]
+    [InlineData("test-lay-haze", true, true)] // stacking: any number, whoever's
+    [InlineData("test-lay-haze", false, true)]
+    [InlineData("test-scatter", true, false)] // the only one of its type, across all teams
+    [InlineData("test-scatter", false, false)]
+    public void CreatingADoodad_WhereOneOfItsTypeLies_ShouldBeUpToItsStacking_NeverToOtherTypes(string effect,
+        bool isOwnTeams, bool expected)
+    {
+        var initiator = Place(CoreTestData.Uee, 0, 0);
+        var tile = _grid.GetTile(new Vector2Int(1, 0), false)!;
+        var created = new[] { Mote, Haze, Spark }.Single(doodad => doodad.Id.Equals(((Data.CreateEntity)_context.Content
+            .Effects.Single(each => each.Id.Equals(new EffectId(effect)))).EntityToCreate));
+        foreach (var other in new[] { Mote, Haze, Spark }.Where(doodad => doodad != created))
+            tile.AddDoodad(new LowAgeCore.Doodad(other, CoreTestData.Uee, Guid.NewGuid()));
+        LowAgeCore.ValidationResult Validated() => new EffectChain(_context, new EffectId(effect), [tile],
+            CoreTestData.Uee, initiator).ValidateLast();
+        Validated().IsValid.Should().BeTrue("only other types lie there");
+
+        tile.AddDoodad(new LowAgeCore.Doodad(created, isOwnTeams ? CoreTestData.Uee : CoreTestData.Revelators,
+            Guid.NewGuid()));
+
+        Validated().IsValid.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(false, true)] // its point on the ground, the tile in its centre up on a step
+    [InlineData(true, false)] // the other way round
+    public void ADoodadCreatedOnALargerUnit_ShouldLieOnTheTileInItsCentre_AtThatTilesLevel(bool isPointUp,
+        bool isCentreUp)
+    {
+        var at = new Vector2Int(3, 3);
+        var centre = at + Vector2Int.One;
+        var up = isPointUp ? at : centre;
+        _grid.EnsureHighGroundTile(up);
+        _grid.OnHighGroundPointCreated(new Point { Id = 900, Position = up, HighGroundAscensionLevel = 100,
+            IsHighGround = true });
+        var unit = new LowAgeCore.Unit(TestBlueprints.Unit(size: 2), CoreTestData.Revelators, Guid.NewGuid())
+            { PrimaryPosition = at, IsPointOnHighGround = isPointUp };
+        _registry.Add(unit);
+
+        var chain = new EffectChain(_context, Settle, [unit], CoreTestData.Uee, Place(CoreTestData.Uee, 0, 0));
+
+        chain.ValidateLast().IsValid.Should().BeTrue();
+        chain.ExecuteLast();
+        _host.Log.Should().Contain($"doodad {Spark.Id} at {centre} high {isCentreUp}");
     }
 
     [Fact]

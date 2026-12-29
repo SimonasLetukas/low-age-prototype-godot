@@ -130,6 +130,13 @@ public sealed class CommandContracts
             _damage[peer] = [];
             _moves[peer] = [];
             _foci[peer] = new Dictionary<IActiveAbilityFocus, TrackedFocus>(ReferenceEqualityComparer.Instance);
+            foreach (var actor in peer.Game.Entities.All.OfType<Actor>())
+                actor.Interrupted += interrupted => RecordInterrupted(peer, interrupted);
+            peer.Game.Entities.Added += entity =>
+            {
+                if (entity is Actor actor)
+                    actor.Interrupted += interrupted => RecordInterrupted(peer, interrupted);
+            };
             controller.Bot.Issuing += command => Issuing(peer, command);
             controller.Bot.Issued += (command, result) => Issued(peer, command, result);
             peer.Game.Entities.RawDamageDone += (target, source, _, _) =>
@@ -602,6 +609,17 @@ public sealed class CommandContracts
     }
 
     /// <summary>
+    /// Records the activations an interruption drops: their ability may be enabled again before the session settles
+    /// (e.g. what disabled it died within the same action).
+    /// </summary>
+    private void RecordInterrupted(Peer peer, Actor actor)
+    {
+        foreach (var (focus, item) in _foci[peer])
+            if (ReferenceEquals(item.Owner, actor) && item.Ability.Disabled)
+                _interrupted.Add(focus);
+    }
+
+    /// <summary>
     /// Every focus queued on the peers' own actors is followed; one that leaves its queue must have been executed or
     /// have a reason to be dropped.
     /// </summary>
@@ -650,6 +668,7 @@ public sealed class CommandContracts
         Count("builds leave their queue only with their building complete, gone, stopped or built by others");
         var game = peer.Game;
         if (_stopped.Contains(item.Ability)
+                                          || _interrupted.Contains(focus)
                                           || item.Ability.Disabled
                                           || game.Entities.GetById(build.EntityToBuildId) is { } built
                                           && item.Ability is Build ability && Reaches(game, ability, built) is false
@@ -693,7 +712,7 @@ public sealed class CommandContracts
                 => "what it builds is gone",
             TargetFocus { TargetEntity: { } target } when Gone(target) => "its target is gone",
             _ when _stopped.Contains(item.Ability) => "its player stopped it",
-            _ when item.Ability.Disabled => "its ability is disabled",
+            _ when item.Ability.Disabled || _interrupted.Contains(focus) => "its ability is disabled",
             _ when item.Owner.Abilities.Contains(item.Ability) is false
                 => "its ability was replaced before the activation was sent",
             _ => null
@@ -701,6 +720,7 @@ public sealed class CommandContracts
     }
 
     private readonly HashSet<Ability> _stopped = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<IActiveAbilityFocus> _interrupted = new(ReferenceEqualityComparer.Instance);
 
     private void CheckCandidate(Peer peer, AiCommand command, Before before)
     {

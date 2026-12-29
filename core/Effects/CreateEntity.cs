@@ -9,7 +9,7 @@ namespace LowAgeCore;
 /// <list type="bullet">
 /// <item>a doodad in its centre, on its level: a target tile, or the centre of a target entity, as a doodad of the
 /// entity's size would have it (so one of that size covers the entity, see <see cref="Doodad.AreaAround"/>; by default
-/// the initiator itself, see <see cref="Data.CreateEntity"/>). It can't be created where another doodad on that level
+/// the initiator itself, see <see cref="Data.CreateEntity"/>). It can't be created where another of its type on that level
 /// doesn't share its tile (<see cref="Doodad.CanShareTile"/>);</item>
 /// <item>a unit with its primary tile on the target tile (on its level) or on a target entity's primary tile, where a
 /// unit of its size and player could stand, climbing as the initial behaviours make it climb
@@ -28,10 +28,14 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
     private Tile? TargetTile => FoundTargets.OfType<Tile>().FirstOrDefault()
                                 ?? FoundTargets.OfType<Entity>().Select(EntityTileOf).FirstOrDefault();
 
+    /// <summary>
+    /// Where on the entity it creates: a unit on the tile of its point, a doodad on the tile it stands on in its centre,
+    /// at that tile's level (a larger unit may stand on both, see <see cref="TileGrid.GetOccupiedTiles"/>).
+    /// </summary>
     private Tile? EntityTileOf(Entity entity) => UnitToCreate is not null
-        ? Context.Tiles.GetTile(entity.PrimaryPosition, entity.IsPointOnHighGround)
-        : Context.Tiles.GetTile(entity.PrimaryPosition + new Vector2Int(entity.Size.X / 2, entity.Size.Y / 2),
-            entity.IsPointOnHighGround);
+        ? Context.Tiles.GetTileOf(entity)
+        : Context.Tiles.GetOccupiedTiles(entity).FirstOrDefault(tile => tile.Position.Equals(
+            entity.PrimaryPosition + new Vector2Int(entity.Size.X / 2, entity.Size.Y / 2)));
 
     private Data.Doodad? DoodadToCreate => Context.Content.Entities.Doodads
         .FirstOrDefault(doodad => doodad.Id.Equals(Blueprint.EntityToCreate));
@@ -75,7 +79,7 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 
     /// <summary>
     /// The unit that wasn't created, and why: a player waits for a unit to appear. A doodad left out is no news (e.g.
-    /// where one that can't stack lies already, as Pyre's flames on a tile it walks back over).
+    /// where one of its type that can't stack lies already, as Pyre's flames on a tile it walks back over).
     /// </summary>
     public override string? RefusalToTell(ValidationResult refusal) => UnitToCreate is { } unit
         ? $"{unit.DisplayName} couldn't be created: {refusal.Message}"

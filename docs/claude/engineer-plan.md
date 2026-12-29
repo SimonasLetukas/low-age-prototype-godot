@@ -1,6 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 9 done.** Builds on the clean-ups of the
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 10 done.** Builds on the clean-ups of the
 Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
@@ -676,20 +676,37 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Looks; smoke save `radar.save`; looked at in the game (the dots above the fog).
    - As built: the sweep's vision is 0, the 3×3 tiles it covers, as its description says (1 showed 5×5). A located
      unit gets one dot, in the middle of its footprint, also where that is between tiles (decided by the user,
-     2026-12-29; `Doodad.OffsetToMiddleOfCreatedOn`). The dots go by their own
-     duration (`StartOf.Next.Planning`), so the data's search for the old ones went. A Radar an Engineer starts
-     operating locates the enemies at once, as any periodic search does when its passive is enabled. Vision is seen
-     anew after a planning phase started. Marks on tiles (the danger zone, the sweep, the dots) share them with any
-     other kind of doodad (`Doodad.OtherKindsCanStack`): before, the Cannon couldn't mark a tile with goo, flames or a
-     cargo on it. Scenarios F40, F41, H38. Older bugs found and fixed: a passive enabled again had its periodic search
-     asked for by every player's peer, so it ran once per player (a Hawk would heal twice as a silence ends); an
-     entity still being built had its periodic searches run (a Radar being assembled located enemies). Open: a Radar
-     acting last in the action phase sweeps for nothing, as the next planning phase starts right away.
-10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
+     2026-12-29; `Doodad.OffsetToMiddleOfCreatedOn`). The dots go by their own duration (`StartOf.Next.Planning`), so
+     the data's search for the old ones went. A Radar an Engineer starts operating locates the enemies at once, as any
+     periodic search does when its passive is enabled. Vision is seen anew after a planning phase started. Doodads of
+     different types never block each other (decided by the user, 2026-12-29): `AlliesCanStack` and `OnlyOneCanExist`
+     are only about the same type, which their summaries now say, their values in the data unchanged; before, the
+     Cannon couldn't mark a tile with goo, flames or a cargo on it, nor could flames and goo share one (scenario I28).
+     Scenarios F40, F41, H38. Older bugs found and fixed: a passive enabled again had its periodic search asked for by
+     every player's peer, so it ran once per player (a Hawk would heal twice as a silence ends); an entity still being
+     built had its periodic searches run (a Radar being assembled located enemies). The sweep lasts through the next
+     planning phase (decided by the user, 2026-12-29: ending as it starts, a Radar acting last swept for nothing), and
+     nothing blocks it: each tile it covers sees itself.
+10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`; *Done.*): the whole change read
     against rule 6. Above all: no code naming this plan's content; the level, the areas (the attack reach only where an
     ability's data takes it), conditions, counters, duration modifications, the attack override, owner-kept behaviours
     and the lock for any data (the lists above); two numbers the descriptions tie with nothing checking them (a
     machine's helper limit and its operators).
+   - **Fixed** (each with a test failing on the old code): a doodad created on a larger unit took the level of the unit's
+     point for the tile in its centre, so on a unit standing on both levels it lay on the wrong one or wasn't created at
+     all (`CreateEntity`, e.g. no red dot for a Gorger half on some stairs); a sprite doodad stood at the height of its
+     first tile, not the highest it covers (`DoodadNode.UpdateElevation`; no content of that size yet).
+   - **Data that must agree, now checked** (`ContentChecks`, `RealContentTests`): what an ability is turned into
+     (`ModifyAbility`) follows the rules of attack overrides and attack reaches too; the owner or attacker an effect or a
+     condition names is one of its chain (any other location silently names nobody); a doodad born with a buff changing
+     stats or giving vision copies stats (without, the buff silently does nothing, as the sweep's once would have); a
+     machine is assembled by as many as operate it, its descriptions say that number, and something counts them.
+   - **Checked and kept:** no content id in the code (searched for); the level, the areas, the conditions, the counters,
+     the duration modifications, the lock and what an action can hold go by types, flags and stats alone. An open
+     closing path has one look for both sides (`BehaviourVisual.EntityLookWhileOpen`): a second one when a look needs it.
+     Vision given by a buff goes to the player who started its chain, not to allies: no vision is shared among allies
+     anywhere yet. A size modification of units and structures and the timing of action-phase abilities stay known gaps
+     (gameplay-systems.md).
 11. **Icons** (visual data; decision 12, the user: all of them here, once the concept art folder is at hand): every
     ability and behaviour of this plan still on `Icon.Placeholder` (the Gate's, Vantage Point's, Battlement's, the
     Engineer's, the machines' and their behaviours'), each cut from the concept art's icon sheets or taken from

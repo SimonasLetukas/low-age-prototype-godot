@@ -37,6 +37,74 @@ public class ContentChecksTests
     }
 
     [Fact]
+    public void WhatAnAbilityIsTurnedInto_ShouldBeCheckedToo_AsTheOneItReplaces()
+    {
+        static Data.AttackOverride Override(string id, AttackType type)
+            => new(new AbilityId(id), "", "", type, new Data.AttackReach(type), []);
+        var plain = new Data.Passive(new AbilityId("test-plain"), "", "");
+        var (melee, otherMelee) = (Override("test-melee", AttackType.Melee), Override("test-other", AttackType.Melee));
+        var ranged = Override("test-ranged", AttackType.Ranged);
+        static Data.ModifyAbility Turning(Data.Ability from, Data.Ability into)
+            => new(new EffectId($"{from.Id}-into-{into.Id}"), from.Id, into.Id);
+        var content = new TestContent()
+            .With(TestBlueprints.Unit("test-replacing", meleeAttack: 1, abilities: [melee.Id]),
+                TestBlueprints.Unit("test-twice", meleeAttack: 1, rangedAttack: 1, abilities: [plain.Id, melee.Id]),
+                TestBlueprints.Unit("test-lacking", meleeAttack: 1, abilities: [plain.Id]))
+            .With(plain, melee, otherMelee, ranged)
+            .With(Turning(melee, otherMelee), Turning(plain, ranged), Turning(ranged, otherMelee),
+                Turning(otherMelee, melee))
+            .Build();
+
+        LowAgeCore.ContentChecks.AttackOverrideProblems(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo(["test-twice", "test-lacking"], "one turned into another of its kind replaces it");
+        LowAgeCore.ContentChecks.AttackReachProblems(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo(["test-lacking"], "only it could get a reach of an attack it doesn't have");
+    }
+
+    [Fact]
+    public void AnOwnerOrAttackerNamedOutsideTheChain_ShouldBeFound()
+    {
+        var mark = new Data.Buff(new BehaviourId("test-mark"), "", "", ownerAllowed: true);
+        static Data.Validator On(Data.Condition condition) => new([condition]);
+        var content = new TestContent()
+            .With(mark, new Data.Buff(new BehaviourId("test-triggered"), "", "", triggers:
+            [
+                new Trigger(Event.EntityStartedAction,
+                    [On(new AttackDistanceCondition(ConditionFlag.Exists, AttackType.Melee, Location.Point))])
+            ]))
+            .With(new Data.ApplyBehaviour(new EffectId("test-fine"), [mark.Id], behaviourOwner: Location.Origin),
+                new Data.ApplyBehaviour(new EffectId("test-unnamed"), [mark.Id]),
+                new Data.ApplyBehaviour(new EffectId("test-target"), [mark.Id], behaviourOwner: Location.Entity),
+                new Data.Destroy(new EffectId("test-condition"), validators:
+                    [On(new BehaviourCondition(ConditionFlag.Exists, mark.Id, behaviourOwner: Location.Inherited))]))
+            .Build();
+
+        LowAgeCore.ContentChecks.NamedEntityProblems(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo("test-target", "test-condition", "test-triggered");
+    }
+
+    [Fact]
+    public void ADoodadWithoutStats_BornWithABuffNeedingThem_ShouldBeFound()
+    {
+        var (blind, copying) = (new Data.Doodad(new DoodadId("test-blind"), "", ""),
+            new Data.Doodad(new DoodadId("test-copying"), "", "", statsCopiedFromSource: true));
+        var plain = new Data.Buff(new BehaviourId("test-plain"), "", "");
+        var seeing = new Data.Buff(new BehaviourId("test-seeing"), "", "",
+            modificationFlags: [EntityModificationFlag.ProvidesVisionToOriginPlayer]);
+        var far = new Data.Buff(new BehaviourId("test-far"), "", "",
+            initialModifications: [new StatModification(Change.SetMax, 3, StatType.Vision)]);
+        var content = new TestContent().With(blind, copying).With(plain, seeing, far)
+            .With(new Data.CreateEntity(new EffectId("test-fine"), copying.Id, [seeing.Id, far.Id]),
+                new Data.CreateEntity(new EffectId("test-bare"), blind.Id, [plain.Id]),
+                new Data.CreateEntity(new EffectId("test-sees-nothing"), blind.Id, [plain.Id, seeing.Id]),
+                new Data.CreateEntity(new EffectId("test-changes-nothing"), blind.Id, [far.Id]))
+            .Build();
+
+        LowAgeCore.ContentChecks.DoodadStatsProblems(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo("test-sees-nothing", "test-changes-nothing");
+    }
+
+    [Fact]
     public void ACounter_ShouldBeFound_WhenItCantBePlayedAsWritten_AndAModificationOfWhatIsNoCounterOrOfItsMaximum()
     {
         static Data.Counter Counting(string id, int max, int trigger, bool separateDurations = false)

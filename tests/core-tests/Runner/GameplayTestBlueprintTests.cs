@@ -58,6 +58,14 @@ public class GameplayTestBlueprintTests
         => LowAgeCore.ContentChecks.CounterProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EveryEntityNamed_ShouldBeOneOfItsChain()
+        => LowAgeCore.ContentChecks.NamedEntityProblems(Content).Should().BeEmpty();
+
+    [Fact]
+    public void EveryDoodadWithABuffNeedingStats_ShouldCopyThem()
+        => LowAgeCore.ContentChecks.DoodadStatsProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryDurationModification_ShouldChangeADurationThatCountsDown()
         => LowAgeCore.ContentChecks.DurationModificationProblems(Content).Should().BeEmpty();
 

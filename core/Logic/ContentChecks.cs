@@ -37,29 +37,126 @@ public static class ContentChecks
             }))
             .Where(each => each.Area is Data.AttackReach)
             .ToDictionary(each => each.Id, each => ((Data.AttackReach)each.Area!).AttackType);
-        foreach (var actor in content.Entities.Units.Cast<Data.Actor>().Concat(content.Entities.Structures))
-        foreach (var id in actor.Abilities.Where(reaches.ContainsKey))
+        foreach (var actor in Actors(content))
+        foreach (var id in AbilityForms(actor, content).SelectMany(forms => forms).Distinct().Where(reaches.ContainsKey))
             if (actor.Statistics.OfType<Data.AttackStat>().Any(attack => attack.AttackType.Equals(reaches[id])) is false)
                 yield return $"{actor.Id}: {id} follows its {reaches[id]} attack, which it doesn't have";
     }
 
     /// <summary>
     /// An ability standing in for an attack (<see cref="Data.AttackOverride"/>) is on actors with that attack, and the
-    /// only one for it.
+    /// only one for it, whatever its abilities are turned into (<see cref="AbilityForms"/>).
     /// </summary>
     public static IEnumerable<string> AttackOverrideProblems(Blueprint content)
     {
         var overrides = content.Abilities.OfType<Data.AttackOverride>().ToDictionary(ability => ability.Id);
-        foreach (var actor in content.Entities.Units.Cast<Data.Actor>().Concat(content.Entities.Structures))
-        foreach (var ofType in actor.Abilities.Distinct().Where(overrides.ContainsKey).Select(id => overrides[id])
-                     .GroupBy(ability => ability.AttackType))
+        foreach (var actor in Actors(content))
+        foreach (var ofType in AbilityForms(actor, content)
+                     .SelectMany((forms, index) => forms.Where(overrides.ContainsKey)
+                         .Select(id => (Index: index, Ability: overrides[id])))
+                     .GroupBy(form => form.Ability.AttackType))
         {
-            if (ofType.Count() > 1)
-                yield return $"{actor.Id}: {string.Join(" and ", ofType.Select(ability => ability.Id))} both stand in " +
+            if (ofType.Select(form => form.Index).Distinct().Count() > 1)
+                yield return $"{actor.Id}: {string.Join(" and ", ofType.Select(form => form.Ability.Id))} both stand in " +
                              $"for its {ofType.Key} attack";
             if (actor.Statistics.OfType<Data.AttackStat>().Any(attack => attack.AttackType.Equals(ofType.Key)) is false)
-                yield return $"{actor.Id}: {ofType.First().Id} stands in for its {ofType.Key} attack, which it doesn't have";
+                yield return $"{actor.Id}: {ofType.First().Ability.Id} stands in for its {ofType.Key} attack, which it " +
+                             "doesn't have";
         }
+    }
+
+    private static IEnumerable<Data.Actor> Actors(Blueprint content)
+        => content.Entities.Units.Cast<Data.Actor>().Concat(content.Entities.Structures);
+
+    /// <summary>
+    /// For each ability an actor is made with: itself and everything it can be turned into
+    /// (<see cref="Data.ModifyAbility"/>), one of which the actor has at a time.
+    /// </summary>
+    private static IEnumerable<IReadOnlyCollection<AbilityId>> AbilityForms(Data.Actor actor, Blueprint content)
+    {
+        var turnedInto = content.Effects.OfType<Data.ModifyAbility>()
+            .ToLookup(modify => modify.AbilityToModify, modify => modify.ModifiedAbility);
+        foreach (var ability in actor.Abilities.Distinct())
+        {
+            var forms = new HashSet<AbilityId>();
+            var left = new Queue<AbilityId>([ability]);
+            while (left.TryDequeue(out var form))
+            {
+                if (forms.Add(form) is false)
+                    continue;
+
+                foreach (var next in turnedInto[form])
+                    left.Enqueue(next);
+            }
+
+            yield return forms;
+        }
+    }
+
+    /// <summary>
+    /// An owner of a behaviour, or an attacker, is named as one of the chain: its initiator, source or origin
+    /// (<see cref="Location.Self"/>, <see cref="Location.Source"/>, <see cref="Location.Origin"/>). Any other location
+    /// names nobody, so the behaviour would be nobody's and the condition never met.
+    /// </summary>
+    public static IEnumerable<string> NamedEntityProblems(Blueprint content)
+    {
+        var named = new List<(string Where, Location? Location)>();
+        foreach (var effect in content.Effects)
+        {
+            named.Add((effect.Id.ToString(), effect switch
+            {
+                Data.ApplyBehaviour apply => apply.BehaviourOwner,
+                Data.RemoveBehaviour remove => remove.BehaviourOwner,
+                Data.CreateEntity create => create.BehaviourOwner,
+                _ => null
+            }));
+            named.AddRange(NamedIn(effect.Validators).Select(location => (effect.Id.ToString(), location)));
+        }
+
+        foreach (var behaviour in content.Behaviours)
+        {
+            var validators = behaviour.Triggers.SelectMany(trigger => trigger.Validators)
+                .Concat(behaviour is Data.Buildable buildable ? buildable.PlacementValidators : []);
+            named.AddRange(NamedIn(validators).Select(location => (behaviour.Id.ToString(), location)));
+        }
+
+        return named
+            .Where(each => each.Location is not null && each.Location.Equals(Location.Self) is false
+                                                     && each.Location.Equals(Location.Source) is false
+                                                     && each.Location.Equals(Location.Origin) is false)
+            .Select(each => $"{each.Where}: it names an entity at {each.Location}, which is none of its chain");
+
+        static IEnumerable<Location?> NamedIn(IEnumerable<Data.Validator> validators) => validators
+            .SelectMany(validator => validator.Conditions)
+            .Select(condition => condition switch
+            {
+                BehaviourCondition behaviour => behaviour.BehaviourOwner,
+                AttackDistanceCondition distance => distance.Attacker,
+                _ => null
+            });
+    }
+
+    /// <summary>
+    /// A doodad born with a buff that changes stats or gives vision has stats, copied from its creator
+    /// (<see cref="Data.Doodad.StatsCopiedFromSource"/>): without them the buff would do nothing.
+    /// </summary>
+    public static IEnumerable<string> DoodadStatsProblems(Blueprint content)
+    {
+        foreach (var create in content.Effects.OfType<Data.CreateEntity>())
+        {
+            if (content.Entities.Doodads.FirstOrDefault(doodad => doodad.Id.Equals(create.EntityToCreate))
+                is not { StatsCopiedFromSource: false } without)
+                continue;
+
+            foreach (var buff in content.Behaviours.OfType<Data.Buff>()
+                         .Where(buff => create.InitialEntityBehaviours.Contains(buff.Id) && NeedsStats(buff)))
+                yield return $"{create.Id}: {buff.Id} needs stats, which {without.Id} doesn't copy from its creator";
+        }
+
+        static bool NeedsStats(Data.Buff buff)
+            => buff.ModificationFlags.Contains(Data.EntityModificationFlag.ProvidesVisionToOriginPlayer)
+               || buff.InitialModifications.Concat(buff.FinalModifications)
+                   .Any(modification => modification is StatModification or StatCopyModification or AttackModification);
     }
 
     /// <summary>
