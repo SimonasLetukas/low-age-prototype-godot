@@ -1,6 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 5 done.** Builds on the clean-ups of the
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 6 done.** Builds on the clean-ups of the
 Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
@@ -610,6 +610,10 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Gameplay test blueprint: the mechanic repairs (and shortens a waiting transformation).
    - Docs: the known gap of duration modifications gone.
    - Smoke save `repair.save`.
+   - **Done** (2026-12-29): `EndsAt.Modify`, applied by `ModificationApplier` (always for good);
+     `ContentChecks.DurationModificationProblems`. Data as designed. Found and fixed: an ability with an effect per kind
+     of target was refused by the validators of the effects that found nothing (`EffectsValidatorsPass`), so Repair
+     could never be aimed. Blueprint: the mechanic's Fix; scenarios H36 (five). Repair doesn't loop (the Slave's does).
 7. **The Ballista: an attack override; Aim** (core, client, data, visual data, smoke save). Design 7; decisions 8, 9,
    12.
    - Core tests: the attack override (its area the data's: an attack's reach with modifications, another shape; the

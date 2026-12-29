@@ -37,7 +37,9 @@ public sealed class AbilityValidator
     }
 
     /// <summary>
-    /// The validators of all effects pass (each chain's last effect).
+    /// The validators of all effects that act pass (each chain's last effect). One that found no target of its own while
+    /// another did does nothing, so it refuses nothing: an ability can have an effect for each kind of target (e.g. a
+    /// repair of structures, of machines). With no target found by any, all are judged.
     /// </summary>
     public sealed class EffectsValidatorsPass : IAbilityValidatorItem
     {
@@ -45,14 +47,18 @@ public sealed class AbilityValidator
 
         public ValidationResult Validate()
         {
-            foreach (var effect in Effects)
+            var effects = Effects.ToList();
+            var anyFoundTargets = effects.Any(FoundTargets);
+            foreach (var effect in effects)
             {
                 var result = effect.ValidateLast();
-                if (result.IsValid is false)
+                if (result.IsValid is false && (FoundTargets(effect) || anyFoundTargets is false))
                     return result;
             }
 
             return ValidationResult.Valid;
+
+            static bool FoundTargets(EffectChain effect) => effect.Last.FoundTargets.Count > 0;
         }
     }
 

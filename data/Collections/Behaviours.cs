@@ -1902,6 +1902,7 @@ namespace LowAgeData.Collections
                     },
                     endsAt: EndsAt.Instant),
 
+                // Decided: a change of the health, not a heal (as the Slave's), so what can't be healed is repaired.
                 new Buff(
                     id: BehaviourId.Engineer.RepairStructureOrMachineBuff,
                     displayName: nameof(BehaviourId.Engineer.RepairStructureOrMachineBuff).CamelCaseToWords(),
@@ -1917,7 +1918,7 @@ namespace LowAgeData.Collections
                     {
                         new StatModification(
                             change: Change.AddCurrent,
-                            amount: 1,
+                            amount: 2,
                             statType: StatType.Health)
                     },
                     finalEffects: null,
@@ -1927,7 +1928,8 @@ namespace LowAgeData.Collections
                     alignment: Alignment.Positive,
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.OriginIsInterrupted)
+                        new Trigger(@event: Event.OriginIsInterrupted),
+                        new Trigger(@event: Event.OriginIsDestroyed)
                     },
                     removeOnConditionsMet: true),
 
@@ -1957,7 +1959,8 @@ namespace LowAgeData.Collections
                     alignment: Alignment.Positive,
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.OriginIsInterrupted)
+                        new Trigger(@event: Event.OriginIsInterrupted),
+                        new Trigger(@event: Event.OriginIsDestroyed)
                     },
                     removeOnConditionsMet: true),
 

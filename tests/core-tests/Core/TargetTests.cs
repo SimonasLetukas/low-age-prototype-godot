@@ -15,6 +15,12 @@ public class TargetTests
     private static readonly EffectId Hit = new("test-hit");
     private static readonly EffectId Blink = new("test-blink");
     private static readonly EffectId Mark = new("test-mark");
+    private static readonly EffectId HitHurtStructure = new("test-hit-hurt-structure");
+    private static readonly EffectId HitHurtUnit = new("test-hit-hurt-unit");
+
+    private static Data.Damage HittingHurt(EffectId id, FilterFlag kind) => new(id, DamageType.Melee, new Data.Amount(3),
+        target: Location.Entity, filters: [new SpecificFlag(kind)],
+        validators: [new Data.Validator([new Condition(ConditionFlag.TargetDoesNotHaveFullHealth)])]);
 
     private readonly ResourceLedger _resources = new(TestContent.Default, [CoreTestData.Uee,
         CoreTestData.Revelators]);
@@ -35,7 +41,8 @@ public class TargetTests
             [
                 new Data.Damage(Hit, DamageType.Melee, new Data.Amount(3), target: Location.Entity),
                 new Data.Teleport(Blink),
-                new Data.ApplyBehaviour(Mark, [])
+                new Data.ApplyBehaviour(Mark, []),
+                HittingHurt(HitHurtStructure, FilterFlag.Structure), HittingHurt(HitHurtUnit, FilterFlag.Unit)
             ]
         };
         foreach (var position in IterateVector2Int.Positions(new Vector2Int(5, 5)))
@@ -63,12 +70,13 @@ public class TargetTests
         return unit;
     }
 
-    private Target Create(LowAgeCore.Unit owner, int range = 1, EffectId? firstEffect = null)
+    private Target Create(LowAgeCore.Unit owner, int range = 1, EffectId? firstEffect = null,
+        params EffectId[] moreEffects)
     {
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);
         return new Target(new Data.Target(new AbilityId("test-target"), TurnPhase.Planning, "Test", "",
-            new Circle(range), [firstEffect ?? Hit]), _resources)
+            new Circle(range), [firstEffect ?? Hit, .. moreEffects]), _resources)
         {
             Owner = owner,
             Services = new AbilityServices
@@ -122,6 +130,21 @@ public class TargetTests
             .Should().Be(AbilityValidator.EffectsFindTargets.NothingToActOn);
         Create(owner, firstEffect: Blink).ValidateActivation(new TargetRequest { Tile = emptyTile, Entity = null })
             .IsValid.Should().BeTrue("an ability aimed at tiles needs no entity there");
+    }
+
+    [Fact]
+    public void WithAnEffectForEachKindOfTarget_ShouldBeJudgedByTheEffectOfWhatItIsAimedAt()
+    {
+        var owner = Place(CoreTestData.Uee, 1, 1);
+        var target = Place(CoreTestData.Revelators, 2, 1);
+        var sut = Create(owner, 1, HitHurtStructure, HitHurtUnit);
+
+        sut.ValidateActivation(new TargetRequest { Tile = null, Entity = target }).Message.Should().Be("Target has full health.",
+            "the units' effect refuses it, though the structures' finds nothing");
+
+        target.Stats.Health!.Apply(Change.SubtractCurrent, 1);
+        sut.ValidateActivation(new TargetRequest { Tile = null, Entity = target }).Message.Should()
+            .BeNullOrEmpty("the structures' effect has nothing to say about a unit");
     }
 
     [Fact]

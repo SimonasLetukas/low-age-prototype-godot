@@ -1636,16 +1636,17 @@ namespace LowAgeData.Collections
                         EffectId.Engineer.OperateApplyBehaviour
                     }),
 
+                // Decided: on the tiles its melee attack reaches (as Assemble Machine).
                 new Target(
                     id: AbilityId.Engineer.Repair,
                     turnPhase: TurnPhase.Planning,
                     displayName: nameof(AbilityId.Engineer.Repair).CamelCaseToWords(),
                     description:
-                    "Select an adjacent structure, Machine or Horrior. At the start of the next planning " +
-                    "phase the selected structure or Machine receives +2 Health and selected Horrior's mounting " +
-                    "time is decreased by 1 turn. Multiple Engineers can stack their repairs. Repair can be " +
-                    "interrupted.",
-                    targetArea: new Circle(radius: 1, ignoreRadius: 0),
+                    "Select an own or allied structure, Machine or mounting Horrior the Engineer's melee attack " +
+                    "reaches. At the start of the next planning phase the selected structure or Machine receives +2 " +
+                    "Health and selected Horrior's mounting time is decreased by 1 turn. Multiple Engineers can stack " +
+                    "their repairs. Repair can be interrupted.",
+                    targetArea: new AttackReach(attackType: AttackType.Melee),
                     effects: new List<EffectId>
                     {
                         EffectId.Engineer.RepairStructureApplyBehaviour,

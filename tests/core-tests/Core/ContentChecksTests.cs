@@ -57,4 +57,27 @@ public class ContentChecksTests
         problems.Select(problem => problem.Split(':')[0]).Should().BeEquivalentTo("test-unreachable", "test-never",
             "test-separate", "test-add-max", "test-add-to-buff");
     }
+
+    [Fact]
+    public void ADurationModification_ShouldBeFound_WhenItChangesNoCountdown_OrNotByWholeCountsAddedTakenOrSet()
+    {
+        static Data.Buff Modifying(string id, Change change, float amount, string modified)
+            => new(new BehaviourId(id), "", "",
+                finalModifications: [new DurationModification(change, amount, new BehaviourId(modified))]);
+        var content = new TestContent()
+            .With(new Data.Wait(new BehaviourId("test-wait"), "", "", Data.EndsAt.StartOf.Next.Planning),
+                new Data.Buff(new BehaviourId("test-lasting"), "", "", endsAt: Data.EndsAt.Death),
+                Modifying("test-fine", Change.SubtractCurrent, 1, "test-wait"),
+                Modifying("test-multiplied", Change.MultiplyCurrent, 2, "test-wait"),
+                Modifying("test-of-maximum", Change.AddMax, 1, "test-wait"),
+                Modifying("test-by-half", Change.AddCurrent, 0.5f, "test-wait"),
+                Modifying("test-of-lasting", Change.AddCurrent, 1, "test-lasting"),
+                Modifying("test-of-nothing", Change.AddCurrent, 1, "test-missing"))
+            .Build();
+
+        var problems = LowAgeCore.ContentChecks.DurationModificationProblems(content).ToList();
+
+        problems.Select(problem => problem.Split(':')[0]).Should().BeEquivalentTo("test-multiplied", "test-of-maximum",
+            "test-by-half", "test-of-lasting", "test-of-nothing");
+    }
 }

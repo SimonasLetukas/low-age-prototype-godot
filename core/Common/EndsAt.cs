@@ -87,7 +87,7 @@ public class EndsAt : IClassFromBlueprint<Data.EndsAt>, IComparable<EndsAt>
         if (hasDuration is false)
             return true;
 
-        return Counter == MaxCounter;
+        return Counter >= MaxCounter;
     }
 
     /// <summary>
@@ -121,6 +121,37 @@ public class EndsAt : IClassFromBlueprint<Data.EndsAt>, IComparable<EndsAt>
         Counter = other.HasCompleted() || other.EndsOnDeath ? 0 : Math.Min(other.Counter, MaxCounter);
         Updated(this);
     }
+
+    /// <summary>
+    /// Changes what is left of the countdown, in its own counts (phases or actions): adds to it (also beyond its own
+    /// length), subtracts from it or sets it. With nothing left it completes at once, as if it had run out. One lasting
+    /// until its owner's death, instant or already completed is unchanged, as by any other change
+    /// (<see cref="IsSupported"/>).
+    /// </summary>
+    public void Modify(Change change, int amount)
+    {
+        if (CountsDown is false || HasCompleted() || IsSupported(change) is false)
+            return;
+
+        Counter = Math.Max(0, change switch
+        {
+            _ when change.DoesAdd() => Counter + amount,
+            _ when change.DoesSubtract() => Counter - amount,
+            _ => amount
+        });
+        Updated(this);
+
+        if (HasCompleted())
+            Completed(this);
+    }
+
+    /// <summary>Whether what is left of a countdown can be changed so.</summary>
+    public static bool IsSupported(Change change) => change.Equals(Change.AddCurrent)
+                                                     || change.Equals(Change.SubtractCurrent)
+                                                     || change.Equals(Change.SetCurrent);
+
+    /// <summary>Whether it counts down (it neither lasts until its owner's death nor is instant).</summary>
+    public bool CountsDown => EndsOnDeath is false && IsInstant is false;
 
     public bool HasDuration() => IsInstant is false;
 

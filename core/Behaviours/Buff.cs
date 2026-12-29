@@ -77,7 +77,7 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
     /// <param name="stats">Null when the entity has no stats; modifications then have no effect.</param>
     public void ApplyInitialModifications(ActorStats? stats)
     {
-        var applier = new ModificationApplier(stats, Blueprint.RestoreChangesOnEnd, Owner as Doodad);
+        var applier = new ModificationApplier(stats, Blueprint.RestoreChangesOnEnd, Owner);
 
         _initialModifications = Blueprint.InitialModifications.Select(Resolved).ToList();
         foreach (var modification in _initialModifications)
@@ -94,7 +94,7 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
 
     public void ApplyFinalModifications(ActorStats? stats)
     {
-        var applier = new ModificationApplier(stats, false, Owner as Doodad);
+        var applier = new ModificationApplier(stats, false, Owner);
 
         foreach (var modification in Blueprint.FinalModifications.Select(Resolved))
             modification.Accept(applier);

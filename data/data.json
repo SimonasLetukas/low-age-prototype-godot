@@ -1721,7 +1721,8 @@
         "abilities": [
           "ability-shared-unit-in-production",
           "ability-engineer-assemble-machine",
-          "ability-engineer-operate"
+          "ability-engineer-operate",
+          "ability-engineer-repair"
         ],
         "displayName": "Engineer",
         "description": ""
@@ -7277,9 +7278,8 @@
       "turnPhase": "TurnPhase.Planning",
       "researchNeeded": [],
       "targetArea": {
-        "$type": "Circle",
-        "radius": 1,
-        "ignoreRadius": 0
+        "$type": "AttackReach",
+        "attackType": "AttackType.Melee"
       },
       "effects": [
         "effect-engineer-repair-structure-apply-behaviour",
@@ -7296,7 +7296,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Repair",
-      "description": "Select an adjacent structure, Machine or Horrior. At the start of the next planning phase the selected structure or Machine receives +2 Health and selected Horrior's mounting time is decreased by 1 turn. Multiple Engineers can stack their repairs. Repair can be interrupted."
+      "description": "Select an own or allied structure, Machine or mounting Horrior the Engineer's melee attack reaches. At the start of the next planning phase the selected structure or Machine receives +2 Health and selected Horrior's mounting time is decreased by 1 turn. Multiple Engineers can stack their repairs. Repair can be interrupted."
     },
     {
       "$type": "Passive",
@@ -15129,7 +15129,7 @@
           "$type": "StatModification",
           "statType": "StatType.Health",
           "change": "Change.AddCurrent",
-          "amount": 1.0
+          "amount": 2.0
         }
       ],
       "finalEffects": [],
@@ -15143,6 +15143,10 @@
       "triggers": [
         {
           "event": "Event.OriginIsInterrupted",
+          "validators": []
+        },
+        {
+          "event": "Event.OriginIsDestroyed",
           "validators": []
         }
       ],
@@ -15178,6 +15182,10 @@
       "triggers": [
         {
           "event": "Event.OriginIsInterrupted",
+          "validators": []
+        },
+        {
+          "event": "Event.OriginIsDestroyed",
           "validators": []
         }
       ],
