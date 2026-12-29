@@ -32,8 +32,8 @@ public static class BehaviourVisualsCollection
             new BehaviourVisual(BehaviourId.Shared.Uee.BuildingStructureBuildable, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Shared.Uee.PowerGeneratorBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Shared.Uee.PowerDependencyBuff, Icon.Placeholder),
-            new BehaviourVisual(BehaviourId.Shared.Uee.PowerDependencyBuffDisable, Icon.Placeholder),
-            new BehaviourVisual(BehaviourId.Shared.Uee.PowerDependencyBuffInactive, Icon.Placeholder),
+            new BehaviourVisual(BehaviourId.Shared.Uee.PowerDependencyBuffDisable, Icon.Placeholder,
+                Mark: new Mark(Tint: new MarkTint("#4f5a5d", Strength: 0.7f))),
             new BehaviourVisual(BehaviourId.Shared.Uee.PositiveFaithBuff, Icon.Placeholder),
 
             #endregion

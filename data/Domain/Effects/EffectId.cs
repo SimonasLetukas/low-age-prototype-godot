@@ -33,7 +33,6 @@ namespace LowAgeData
                 public static EffectId PowerDependencyApplyBehaviour => new EffectId($"{nameof(Shared)}{nameof(Uee)}{nameof(PowerDependencyApplyBehaviour)}".ToKebabCase(), true);
                 public static EffectId PowerDependencyDamage => new EffectId($"{nameof(Shared)}{nameof(Uee)}{nameof(PowerDependencyDamage)}".ToKebabCase(), true);
                 public static EffectId PowerDependencyApplyBehaviourDisable => new EffectId($"{nameof(Shared)}{nameof(Uee)}{nameof(PowerDependencyApplyBehaviourDisable)}".ToKebabCase(), true);
-                public static EffectId PowerDependencyApplyBehaviourInactive => new EffectId($"{nameof(Shared)}{nameof(Uee)}{nameof(PowerDependencyApplyBehaviourInactive)}".ToKebabCase(), true);
                 public static EffectId PositiveFaithSearch => new EffectId($"{nameof(Shared)}{nameof(Uee)}{nameof(PositiveFaithSearch)}".ToKebabCase(), true);
                 public static EffectId PositiveFaithApplyBehaviour => new EffectId($"{nameof(Shared)}{nameof(Uee)}{nameof(PositiveFaithApplyBehaviour)}".ToKebabCase(), true);
             }

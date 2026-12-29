@@ -1,5 +1,6 @@
 using FluentAssertions;
 using LowAgeCommon;
+using LowAgeRunner;
 using LowAgeTests.Core;
 using static LowAgeTests.Runner.GameplayTestBlueprint;
 
@@ -2600,4 +2601,211 @@ public class BehaviourScenarios
     #endregion
 
     private static Unit Seen(LowAgeRunner.Peer peer, Unit unit) => (Unit)peer.Game.Entities.GetById(unit.InstanceId)!;
+
+    /// <summary>A's dynamo and yard at the left, B's fighter (acting before A's units) in reach of what is raised.</summary>
+    private const string CurrentField = """
+        ............
+        .00......1..
+        .00......1..
+        ............
+        ............
+        """;
+
+    /// <summary>
+    /// A raises a mast as far right as the current reaches, then a structure only the mast reaches; both are complete
+    /// when the action phase starts.
+    /// </summary>
+    private static (Vector2Int Mast, Vector2Int Beyond) RaiseALine(Session session, EntityId beyond)
+    {
+        var peerA = session.Peer(A);
+        var ofTheDynamo = CurrentOf(peerA).ToHashSet();
+        var mastAt = Free(peerA, ofTheDynamo).MaxBy(at => at.X * 100 - at.Y);
+        Fortifications.RaiseOn(peerA, Mast, mastAt);
+        Play.Turn(session);
+        var beyondAt = Free(peerA, CurrentOf(peerA).Except(ofTheDynamo)).MinBy(at => at.X * 100 - at.Y);
+        Fortifications.RaiseOn(peerA, beyond, beyondAt);
+        Play.EndPlanningPhase(session);
+        return (mastAt, beyondAt);
+    }
+
+    private static IReadOnlySet<Vector2Int> CurrentOf(Peer peer) => peer.Game.Map!.Grid.MaskedPositions(Current, A.Team);
+
+    private static IEnumerable<Vector2Int> Free(Peer peer, IEnumerable<Vector2Int> positions) => positions
+        .Where(at => peer.Game.Map!.Grid.GetHighestTile(at) is { } tile && tile.IsOccupied() is false
+                                                                        && tile.IsVisibleTo(A));
+
+    /// <summary>B's fighter goes up to A's mast, which is about to fall, and fells it in its action.</summary>
+    private static void FellTheMastInAnActionPhase(Session session)
+    {
+        var peerB = session.Peer(B);
+        var fighter = (Unit)Play.Own(peerB, Fighter);
+        for (var turn = 0; turn < 8; turn++)
+        {
+            Play.UntilInAction(session, fighter);
+            foreach (var peer in session.Peers)
+                Play.EntityOf<Actor>(peer, A, Mast).Stats.Health!.Apply(Change.SetCurrent, 1);
+            var mast = Play.EntityOf<Actor>(peerB, A, Mast);
+            if (peerB.LocalPlayer.RequestAttack(fighter, mast, AttackType.Melee).IsValid is false)
+                peerB.LocalPlayer.RequestMove(fighter, peerB.Game.Movement.GetMoveTargets(fighter)
+                    .MinBy(point => Math.Abs(point.Position.X - mast.PrimaryPosition.X) * 10
+                                    + Math.Abs(point.Position.Y - mast.PrimaryPosition.Y))!).IsValid.Should().BeTrue();
+            session.Run();
+            if (peerB.Game.Entities.All.Any(entity => entity.Blueprint.Id.Equals(Mast)) is false)
+                return;
+
+            Play.EndTurnOf(session, fighter);
+        }
+
+        throw new InvalidOperationException("The mast never fell.");
+    }
+
+    /// <summary>The same on every peer: A's entity's health and whether its abilities are disabled.</summary>
+    private static void ShouldBe(Session session, EntityId blueprint, int health, bool starved, string because)
+    {
+        foreach (var peer in session.Peers)
+        {
+            var actor = Play.EntityOf<Actor>(peer, A, blueprint);
+            actor.Stats.Health!.CurrentAmount.Should().Be(health, because);
+            actor.Abilities.Select(ability => (ability.Blueprint.Id, ability.Disabled)).Should()
+                .Equal(actor.Abilities.Select(ability => (ability.Blueprint.Id, starved)), because);
+        }
+    }
+
+    [Fact]
+    public void I29_AStructureLosingItsCurrentInAnActionPhase_ShouldPlanOnceMore_ThenBeHurtAndStarvedEachTurn_UntilItIsBack()
+    {
+        var session = Scenario([Yard, Dynamo], [Fighter]).WithMap(CurrentField).Start();
+        var (mast, _) = RaiseALine(session, Kiln);
+        ShouldBe(session, Kiln, 10, false, "the mast reaches it");
+        FellTheMastInAnActionPhase(session);
+        ShouldBe(session, Kiln, 10, false, "nothing happens before an action phase starts");
+        Play.PlayActionPhase(session);
+        var pulse = (Instant)Play.Own(session.Peer(A), Kiln).GetAbility(Pulse)!;
+        session.Peer(A).LocalPlayer.UseInstant(pulse).Message.Should().BeNullOrEmpty("it plans once more");
+
+        Play.EndPlanningPhase(session);
+        ShouldBe(session, Kiln, 7, true, "the action phase started without current");
+        Play.EntityOf<Actor>(session.Peer(B), A, Kiln).Stats.Shields!.CurrentAmount.Should().Be(6, "past its shields");
+        Play.PlayActionPhase(session);
+        ShouldBe(session, Kiln, 7, true, "through the planning phase too");
+
+        session.Peer(A).LocalPlayer.UseInstant(pulse).Message.Should().Be("Ability is disabled.");
+        Play.EndPlanningPhase(session);
+        ShouldBe(session, Kiln, 4, true, "again each turn");
+        Play.PlayActionPhase(session);
+        Fortifications.RaiseOn(session.Peer(A), Mast, mast);
+        Play.EndPlanningPhase(session);
+        ShouldBe(session, Kiln, 4, false, "the current is back before the action phase starts");
+        Play.Turn(session);
+        Play.EndPlanningPhase(session);
+        ShouldBe(session, Kiln, 4, false, "and stays");
+
+        FellTheMastInAnActionPhase(session);
+        Play.PlayActionPhase(session);
+        Play.EndPlanningPhase(session);
+        ShouldBe(session, Kiln, 1, true, "it depends on it as before");
+    }
+
+    [Fact]
+    public void I29_AMastCutOff_ShouldFallInTheSecondActionPhase_InAContinuedGameToo()
+    {
+        ScenarioBuilder Field() => Scenario([Yard, Dynamo, Fighter], [Fighter]).WithMap(CurrentField);
+        var session = Field().Start();
+        var peerA = session.Peer(A);
+        var (first, second) = RaiseALine(session, Mast);
+        Play.PlayActionPhase(session);
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Actor>(peerA, A, Mast, first)).Message.Should().BeNullOrEmpty();
+
+        Play.EndPlanningPhase(session);
+        ShouldBe(session, Mast, 2, true, "cut off as the planned actions ran, it is hurt as the action phase starts");
+        Play.PlayActionPhase(session);
+
+        var save = LowAgeCore.Save.Of(peerA.Game, LowAgeRunner.SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+        foreach (var going in new[] { session, Field().Continuing(save).Start() })
+        {
+            Play.EntityOf<Actor>(going.Peer(A), A, Mast).PrimaryPosition.Should().Be(second);
+            ShouldBe(going, Mast, 2, true, "until the next action phase");
+            Play.EndPlanningPhase(going);
+            foreach (var peer in going.Peers)
+                peer.Game.Entities.All.Should().NotContain(entity => entity.Blueprint.Id.Equals(Mast));
+        }
+    }
+
+    [Fact]
+    public void I29_AUnitDependingOnAMask_ShouldBeHurtOnceATurn_AndHaveItsAbilitiesBackAsItComesOntoIt()
+    {
+        var session = Scenario([Yard, Dynamo, Tram], [Fighter]).WithMap(CurrentField).Start();
+        var peerA = session.Peer(A);
+        var tram = (Unit)Play.Own(peerA, Tram);
+        var (_, beyond) = RaiseALine(session, Rampart);
+        while (tram.PrimaryPosition.X < beyond.X || CurrentOf(peerA).Contains(tram.PrimaryPosition) is false)
+        {
+            Play.UntilInAction(session, tram);
+            var target = peerA.Game.Movement.GetMoveTargets(tram)
+                .Where(point => CurrentOf(peerA).Contains(point.Position)).MaxBy(point => point.Position.X)!;
+            peerA.LocalPlayer.RequestMove(tram, target).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, tram);
+        }
+
+        ShouldBe(session, Tram, 10, false, "on the mast's current");
+        FellTheMastInAnActionPhase(session);
+        Play.UntilInAction(session, tram);
+        ShouldBe(session, Tram, 10, false, "it still acts this turn");
+        Play.PlayActionPhase(session);
+
+        Play.EndPlanningPhase(session);
+        ShouldBe(session, Tram, 7, true, "the next action phase started");
+        Play.UntilInAction(session, tram);
+        ShouldBe(session, Tram, 7, true, "once a turn");
+
+        for (var turn = 0; turn < 4 && CurrentOf(peerA).Contains(tram.PrimaryPosition) is false; turn++)
+        {
+            tram.Stats.Health!.CurrentAmount.Should().BeGreaterThan(0);
+            peerA.LocalPlayer.RequestMove(tram, peerA.Game.Movement.GetMoveTargets(tram)
+                .MinBy(point => CurrentOf(peerA).Contains(point.Position) ? point.Position.X : 100 + point.Position.X)!);
+            session.Run();
+            if (CurrentOf(peerA).Contains(tram.PrimaryPosition) is false)
+                Play.EndTurnOf(session, tram);
+        }
+
+        ShouldBe(session, Tram, 7, false, "back on the dynamo's current, at once");
+    }
+
+    [Fact]
+    public void I30_WhatSwitchesWithAMask_ShouldSwitchAtOnce()
+    {
+        var session = Scenario([Yard, Dynamo, Fighter], [Fighter]).WithMap(CurrentField).Start();
+        var peerA = session.Peer(A);
+        var (mast, _) = RaiseALine(session, Kiln);
+        void ShouldBeHot(bool hot, string because)
+        {
+            foreach (var peer in session.Peers)
+            {
+                var kiln = Play.EntityOf<Actor>(peer, A, Kiln);
+                kiln.Stats.MeleeArmour!.MaxAmount.Should().Be(hot ? 3 : 1, because);
+                kiln.Behaviours.Where(each => new[] { StokeCold, StokeIncome, StokeArmour }.Contains(each.Blueprint.Id))
+                    .Select(each => each.Blueprint.Id).Should()
+                    .BeEquivalentTo(hot ? new[] { StokeIncome, StokeArmour } : [StokeCold], because);
+            }
+        }
+
+        ShouldBeHot(true, "complete on current");
+        var material = Play.Stockpile(peerA, A, Material);
+        Play.PlayActionPhase(session);
+        Play.Stockpile(peerA, A, Material).Should().Be(material + 2);
+
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Actor>(peerA, A, Mast)).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+        ShouldBeHot(false, "the mast is gone");
+        Play.PlayActionPhase(session);
+        Play.Stockpile(peerA, A, Material).Should().Be(material + 2, "no income without current");
+
+        Fortifications.RaiseOn(peerA, Mast, mast);
+        Play.EndPlanningPhase(session);
+        ShouldBeHot(true, "the current is back");
+    }
 }

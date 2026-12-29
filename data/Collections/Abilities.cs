@@ -197,8 +197,8 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Shared.Uee.PowerDependency,
                     displayName: nameof(AbilityId.Shared.Uee.PowerDependency).CamelCaseToWords(),
-                    description: "All abilities get disabled and loses 5 Health at the start of its action or action " +
-                                 "phase if not connected to Power.",
+                    description: "Loses 5 Health at the start of each action phase if not connected to Power, and " +
+                                 "all abilities get disabled until Power is back.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {

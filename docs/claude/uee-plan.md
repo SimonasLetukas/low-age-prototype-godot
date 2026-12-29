@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
-Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Step 1
-is done, step 2 is next.
+Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Steps 1
+and 2 are done, step 3 is next.
 
 ## Goal
 
@@ -24,13 +24,13 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **Scenario numbers:** the next free ones when a step starts; today C17, D13, E15, F44, G13, H40, I29, J5, L11.
+- **Scenario numbers:** the next free ones when a step starts; today C17, D13, E16, F44, G13, H40, I31, J5, L12.
 
 ## Where things stand (2026-12-29)
 
 | | State |
 |---|---|
-| Power | *Done in step 1* but for Power Dependency. Before: structures were built anywhere in vision, and the UEE lost nothing with its core |
+| Power | *Done in steps 1 and 2.* Before: structures were built anywhere in vision, and the UEE lost nothing with its core |
 | Cores | Each has its income and the shared Build; upgrades, Defence Protocol and Heightened Conductivity off. The upgraded cores can't be reached in a game |
 | Military Base, Factory, Laboratory, Armoury | Built and drawn, with nothing to do: Train and Research off, so the UEE's units and research come only from its starting entities |
 | Collector, Extractor, Power Pole, Temple | Built; only the Collector's and the Extractor's incomes work |
@@ -557,7 +557,14 @@ Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 
      the core's destruction losing the game; a continued save.
    - Blueprint: the dynamo (provides), the mast (relays). Smoke save `power.save`; looked at in the game (the grid while
      placing and selected; a menu entry's text).
-2. **Power Dependency** (core, data, visual data). Design 2.
+2. **Power Dependency** (core, data, visual data): *done.* Design 2.
+   - As built: two buffs instead of three, and only an action phase's start is looked at. As the data had it, the start
+     of the owner's action counted too, and a planned ability is its owner's action: a structure researching in the
+     planning phase it still had was hurt early and lost the research, and its abilities were back for the action phase.
+     Its descriptions say so.
+   - Fixed from step 1: the UEE started without its Gate and Watchtower, which needed Power before any core gave it.
+     Starting entities are judged by what those placed before them will provide.
+   - The log says that an entity hurting itself "took" the damage. `power-dependency.save` replaces `power.save`.
    - Scenarios (I): a structure loses Power in an action phase, plans once more, then loses 5 Health and its abilities
      each turn, past its Shields; Power back, at once; a mast cut off dies; a unit depending on it hurt once a turn; the
      two switching bonuses; a continued save.

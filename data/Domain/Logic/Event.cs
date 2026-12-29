@@ -22,7 +22,8 @@ namespace LowAgeData
         /// ability...), when the trigger's validators pass: once each time they come to pass, not again while they keep
         /// passing. E.g. with a <see cref="ResultValidator"/> whose search around the <see cref="Entity"/> (its self,
         /// in a trigger) no longer finds the <see cref="Location.Source"/>: a behaviour lost once whoever applied it is
-        /// out of the search's reach, however they came apart.
+        /// out of the search's reach, however they came apart; or with a <see cref="MaskCondition"/>: once the
+        /// <see cref="Mask"/> comes to the <see cref="Entity"/>, or no longer does.
         /// </summary>
         public static Event GameEventApplied => new Event(Events.GameEventApplied);
         /// <summary>
@@ -44,10 +45,6 @@ namespace LowAgeData
         public static Event EntityStartedActionPhase => new Event(Events.EntityStartedActionPhase);
         public static Event EntityStartedAction => new Event(Events.EntityStartedAction);
         
-        /// <summary>
-        /// Triggers when a <see cref="Mask"/> is added or removed. 
-        /// </summary>
-        public static Event EntityMaskChanged => new Event(Events.EntityMaskChanged);
         public static Event PlayerResourcesStockpileUpdated => new Event(Events.PlayerResourcesStockpileUpdated);
 
         /// <summary>
@@ -74,7 +71,6 @@ namespace LowAgeData
             EntityStartedPlanningPhase,
             EntityStartedActionPhase,
             EntityStartedAction,
-            EntityMaskChanged,
             PlayerResourcesStockpileUpdated,
             EntityBehaviourEnded
         }

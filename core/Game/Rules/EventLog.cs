@@ -222,6 +222,8 @@ public sealed class EventLog
         if (_applying > 0 && _damageBySource.TryGetValue(from, out var merged))
         {
             var total = merged.Total + amount;
+            if (merged.Entry.Kind is not EventLogEntry.Kinds.Attacked && from.Equals(to) is false)
+                merged.Brief = $"{NameOf(from)} dealt";
             _damageBySource[from] = merged with { Total = total };
             merged.Entry.Details += "\n" + line;
             merged.Entry.Brief = merged.Entry.Kind is EventLogEntry.Kinds.Attacked
@@ -230,7 +232,7 @@ public sealed class EventLog
             return;
         }
 
-        var brief = $"{NameOf(from)} dealt";
+        var brief = $"{NameOf(from)} {(from.Equals(to) ? "took" : "dealt")}";
         var entry = Add(EventLogEntry.Kinds.Damaged, $"{brief} {amount} damage",
             $"{(Sees(from) ? Owned(from) : NameOf(from))} dealt damage:\n{line}", from.Player, [from, to],
             to.PrimaryPosition);
