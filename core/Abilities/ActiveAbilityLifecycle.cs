@@ -83,9 +83,11 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
             _host.RequestExecution(focus);
     }
 
-    public void OnExecutionRequested(TFocus focus)
+    /// <param name="wasCancelledHere">Whether this peer no longer had the focus queued: if it activated it, it cancelled
+    /// (and refunded) it while the execution was on its way, so it pays it again, as every other peer does.</param>
+    public void OnExecutionRequested(TFocus focus, bool wasCancelledHere = false)
     {
-        SpendActionAndConsumableResources(focus);
+        SpendActionAndConsumableResources(focus, wasCancelledHere);
         _paidByEveryPeer.Add(focus);
 
         ExecuteNonConsumablePayment(focus, null);
@@ -152,9 +154,10 @@ public class ActiveAbilityLifecycle<TRequest, TFocus> where TFocus : IActiveAbil
         RequestExecution();
     }
 
-    private void SpendActionAndConsumableResources(TFocus focus)
+    private void SpendActionAndConsumableResources(TFocus focus, bool wasCancelledHere)
     {
-        if (focus.Reservation.PlayerStableId == _localPlayerStableId() && _loadingSavedGame() is false)
+        if (focus.Reservation.PlayerStableId == _localPlayerStableId() && _loadingSavedGame() is false
+                                                                       && wasCancelledHere is false)
             return; // Already spent when the reservation was made (in a game that is not loading)
 
         _host.HandleReservation(_host.ToActivationRequest(focus, false));

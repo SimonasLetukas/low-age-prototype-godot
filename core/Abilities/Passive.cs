@@ -223,6 +223,9 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
     public void RequestExecution(PassiveFocus focus) => ExecutionRequested(focus);
 
+    /// <summary>It judges what arrives as it executes it (<see cref="Execute(PassiveFocus)"/>), done with it either way.</summary>
+    public override bool StillStands(IAbilityFocus focus) => true;
+
     public override void Execute(IAbilityFocus focus)
     {
         if (focus is PassiveFocus passiveFocus)

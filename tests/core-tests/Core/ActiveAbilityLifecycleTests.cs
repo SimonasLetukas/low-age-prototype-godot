@@ -87,6 +87,18 @@ public class ActiveAbilityLifecycleTests
     }
 
     [Fact]
+    public void Execution_OfAnOwnFocusCancelledOnItsWay_ShouldSpendItAgain_AsEveryOtherPeerDoes()
+    {
+        var sut = Create(TurnPhase.Planning);
+        var focus = Focus(LocalPlayer, "mine");
+
+        sut.OnExecutionRequested(focus, wasCancelledHere: true);
+
+        _host.Log.Should().Equal("reserve mine", "execute mine");
+        sut.IsPaidByEveryPeer(focus).Should().BeTrue();
+    }
+
+    [Fact]
     public void Execution_OfALoopingAbility_ShouldRequeueAfterExecuting()
     {
         var sut = Create(TurnPhase.Planning, loops: true);

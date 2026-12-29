@@ -219,6 +219,10 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
         }
     }
 
+    /// <summary>Not once the entity it builds is gone either.</summary>
+    public override bool StillStands(IAbilityFocus focus) => base.StillStands(focus)
+        && (focus is not BuildFocus buildFocus || EntityOf(buildFocus) is not null);
+
     /// <summary>
     /// The owner stops helping; a candidate nobody helps anymore is destroyed.
     /// </summary>

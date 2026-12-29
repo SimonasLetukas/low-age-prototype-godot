@@ -35,8 +35,8 @@ namespace LowAgeRunner;
 /// conflict;</item>
 /// <item>cancelling a candidate refunds what placing it paid and the builder's action; stopping a build empties the
 /// ability's queue and gives the action back;</item>
-/// <item>an executed switch of a toggle leaves it in that mode on every peer (unless its effects no longer validated
-/// when it executed).</item>
+/// <item>an executed switch of a toggle leaves it in that mode on every peer (unless it was skipped, e.g. silenced
+/// on its way, see <see cref="Ability.StillStands"/>, or its effects no longer validated when it executed).</item>
 /// </list>
 /// See docs/claude/testing.md, bot games.
 /// </summary>
@@ -834,18 +834,13 @@ public sealed class CommandContracts
                 .ToDictionary(actor => actor.InstanceId, actor => (int)actor.Stats.GetCurrentVitals(false)), []);
     }
 
-    /// <summary>
-    /// Right after: every actor lost what the preview said, and those it said would die are gone. The preview leaves out
-    /// what a death during the execution sets off (an explosion, a population deficit ending, an aura leaving), which can
-    /// change every hit after it, also a lethal one: an execution during which something was destroyed isn't compared.
-    /// It previews damage only, not heals: an actor it said nothing about may have gained.
-    /// </summary>
     private void CheckToggleSwitched(Peer peer, AbilityExecutionRequestedEvent execution)
     {
         if (execution.Focus is not ToggleFocus focus
             || peer.Game.Entities.GetById(execution.SourceActorId) is not Actor { Lifecycle.IsBeingDestroyed: false } actor
             || actor.Abilities.OfType<Toggle>().FirstOrDefault(toggle => toggle.Blueprint.Id.Equals(execution.AbilityId))
                 is not { } toggle
+            || toggle.StillStands(focus) is false
             || (focus.SwitchesOn ? toggle.Blueprint.OnActivatedEffects : toggle.Blueprint.OnDeactivatedEffects).Count == 0)
             return;
 
@@ -856,6 +851,12 @@ public sealed class CommandContracts
                                           $", but it is {(toggle.IsOn ? "on" : "off")}"));
     }
 
+    /// <summary>
+    /// Right after: every actor lost what the preview said, and those it said would die are gone. The preview leaves out
+    /// what a death during the execution sets off (an explosion, a population deficit ending, an aura leaving), which can
+    /// change every hit after it, also a lethal one: an execution during which something was destroyed isn't compared.
+    /// It previews damage only, not heals: an actor it said nothing about may have gained.
+    /// </summary>
     private void CheckDamageAsPreviewed(Peer peer, AbilityExecutionRequestedEvent execution)
     {
         if (_previews.Remove(peer, out var previewed) is false || previewed.Execution != execution.Id)

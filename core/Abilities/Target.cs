@@ -310,6 +310,10 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             CancelActivation(ToActivationRequest(focus, false));
     }
 
+    /// <summary>Not once the entity it was aimed at is gone either.</summary>
+    public override bool StillStands(IAbilityFocus focus) => base.StillStands(focus)
+        && (focus is not TargetFocus { TargetEntity: not null } targetFocus || TargetsOf(targetFocus).Entity is not null);
+
     public override TargetRequest ToActivationRequest(TargetFocus focus, bool forRequeue)
     {
         var (tile, entity) = TargetsOf(focus);

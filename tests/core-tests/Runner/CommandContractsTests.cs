@@ -292,6 +292,31 @@ public class CommandContractsTests
     }
 
     [Fact]
+    public void AToggleSilencedBeforeItSwitches_ShouldBeNoFinding()
+    {
+        var session = Scenario([Leader], [Fighter]).WithMap("""
+            00..11
+            00..11
+            """).Start();
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Leader).GetAbility(Hex)!, null,
+            Play.EntityOf<Actor>(peerA, B, Fighter)).Message.Should().BeNullOrEmpty();
+
+        var fighter = Play.Own(peerB, Fighter);
+        var fury = (LowAgeCore.Toggle)fighter.GetAbility(Fury)!;
+        Give(contracts, peerB, new AiCommand("toggle") { Actor = fighter, Ability = fury },
+            () => peerB.LocalPlayer.UseToggle(fury)).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+        contracts.Verify();
+
+        fury.IsOn.Should().BeFalse("the hex landed first");
+        _found.Should().BeEmpty("a silenced ability is skipped");
+    }
+
+    [Fact]
     public void ACreationWhoseUserDiesAtItsPlannedActionsStart_ShouldBeNoFinding()
     {
         var session = Scenario([Spawner], [Archer]).WithMap("""

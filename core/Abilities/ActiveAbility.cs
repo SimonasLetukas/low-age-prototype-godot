@@ -119,17 +119,19 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     public virtual void RequestExecution(TFocus focus) => ExecutionRequested(focus);
 
     /// <summary>
-    /// A focus arrived to be executed (the queued one when this peer activated it; of equal ones, one still to execute).
+    /// A focus arrived to be executed: the queued one when this peer activated it (of equal ones, one still to execute),
+    /// unless it was cancelled here while its execution was on its way.
     /// </summary>
     public void OnExecutionRequested(TFocus focus)
     {
-        if (FocusQueue.Contains(focus))
+        var isQueued = FocusQueue.Contains(focus);
+        if (isQueued)
             focus = FocusQueue.FirstOrDefault(f => f.Equals(focus) && HasExecuted(f) is false)
                     ?? FocusQueue.First(f => f.Equals(focus));
         else
             FocusQueue.Add(focus);
 
-        Lifecycle.OnExecutionRequested(focus);
+        Lifecycle.OnExecutionRequested(focus, wasCancelledHere: isQueued is false);
     }
 
     public override void Execute(IAbilityFocus focus)
