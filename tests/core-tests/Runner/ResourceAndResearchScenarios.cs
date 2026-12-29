@@ -1,4 +1,5 @@
 using FluentAssertions;
+using LowAgeCommon;
 using LowAgeRunner;
 using LowAgeTests.Core;
 using static LowAgeTests.Runner.GameplayTestBlueprint;
@@ -441,7 +442,7 @@ public class ResourceAndResearchScenarios
         var study = (Research)Play.Own(peerB, GameplayTestBlueprint.Core).GetAbility(Study)!;
         var before = peerB.Game.ResearchProgress.Of(B);
         before.Select(status => status.Research.Id).Should()
-            .Equal([Sharpening, Masonry, Rope, Smoke, Brood, Piercing, Medicine]);
+            .Equal([Sharpening, Masonry, Rope, Smoke, Brood, Piercing, Medicine, Wiring]);
         before.Should().OnlyContain(status => status.Status == ResearchStatus.State.NotResearched);
         peerB.Game.ResearchProgress.Of(A).Should().BeEmpty("faction A has no research of its own");
 
@@ -516,5 +517,91 @@ public class ResourceAndResearchScenarios
         MovementAndVisionScenarios.GainResearch(session, B, Medicine);
         BehaviourScenarios.HealthShouldBe(session, hurt,
             (own, 1, "researched as a planning phase ends: healed from the next planning phase's start"));
+    }
+
+    [Fact]
+    public void D13_AResearch_ShouldImproveMastsBuiltBeforeAndAfter_WithTheCurrentNeverGoneInBetween()
+    {
+        var session = Scenario([Yard, Dynamo, GameplayTestBlueprint.Core], [Fighter]).WithMap(Fortifications.FortField)
+            .Start();
+        var peerA = session.Peer(A);
+        IReadOnlySet<Vector2Int> CurrentOf(Peer peer) => peer.Game.Map!.Grid.MaskedPositions(Current, A.Team);
+        IEnumerable<Vector2Int> Free(IEnumerable<Vector2Int> positions) => positions
+            .Where(at => peerA.Game.Map!.Grid.GetHighestTile(at) is { } tile && tile.IsOccupied() is false
+                                                                            && tile.IsVisibleTo(A));
+        var ofTheDynamo = CurrentOf(peerA).ToHashSet();
+        var first = Free(ofTheDynamo).OrderByDescending(at => at.X + at.Y).ThenBy(at => at.X).First();
+        Fortifications.RaiseOn(peerA, Mast, first);
+        Play.Turn(session);
+        Fortifications.RaiseOn(peerA, Kiln, Free(CurrentOf(peerA).Except(ofTheDynamo)).First());
+        Play.Turn(session);
+        var before = CurrentOf(peerA).Count;
+        var wentCold = 0;
+        Play.EntityOf<Actor>(peerA, A, Kiln).BehaviourStarted += behaviour =>
+        {
+            if (behaviour.Blueprint.Id.Equals(StokeCold))
+                wentCold++;
+        };
+
+        MovementAndVisionScenarios.GainResearch(session, A, Wiring);
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            CurrentOf(peer).Count.Should().BeGreaterThan(before);
+            ShouldBeImproved(Play.EntityOf<Actor>(peer, A, Mast));
+        }
+
+        wentCold.Should().Be(0, "the new grid came before the old one went");
+
+        var second = Free(CurrentOf(peerA).Except(ofTheDynamo)).OrderByDescending(at => at.X + at.Y).First();
+        var preview = peerA.LocalPlayer.BeginPlacement((LowAgeCore.Build)Play.Own(peerA, Yard).GetAbility(Raise)!, Mast);
+        preview.MoveTo(second).Should().BeTrue();
+        var shown = peerA.Game.Masks.AreasFor(preview.Entity, A).Single();
+        peerA.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            ShouldBeImproved(Play.EntityOf<Actor>(peer, A, Mast, second));
+            CurrentOf(peer).Should().BeEquivalentTo(shown.Covered.Concat(shown.Added), "as shown while placing it");
+        }
+
+        return;
+
+        static void ShouldBeImproved(Actor mast)
+        {
+            mast.Behaviours.OfType<LowAgeCore.MaskProvider>().Select(provider => provider.Blueprint.Id).Should()
+                .Equal(ConductingFar);
+            mast.Abilities.Select(ability => ability.Blueprint.Id).Should().Contain([ConductFar, RechargeFar])
+                .And.NotContain([Conduct, Recharge]);
+        }
+    }
+
+    [Fact]
+    public void D14_AnIncomeNeedingAMask_ShouldGiveItsEffectOncePerProvider_AndNoneWithoutIt()
+    {
+        var session = Scenario([Dynamo, Chapel, Chapel, Fighter]).WithMap(Fortifications.FortField).Start();
+        Play.Turn(session);
+        Play.EndPlanningPhase(session);
+        InitiativeShouldBe(7, "5 and a point of morale from each chapel");
+        Play.PlayActionPhase(session);
+
+        var peerB = session.Peer(B);
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Actor>(peerB, B, Dynamo)).Message.Should().BeNullOrEmpty();
+        Play.Turn(session);
+        Play.EndPlanningPhase(session);
+
+        InitiativeShouldBe(5, "no morale without current");
+        foreach (var peer in session.Peers)
+            Play.Stockpile(peer, B, Morale).Should().Be(0);
+        return;
+
+        void InitiativeShouldBe(int amount, string because)
+        {
+            foreach (var peer in session.Peers)
+                Play.EntityOf<Actor>(peer, B, Fighter).Stats.Initiative!.MaxAmount.Should().Be(amount, because);
+        }
     }
 }

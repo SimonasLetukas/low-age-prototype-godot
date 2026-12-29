@@ -734,7 +734,9 @@ namespace LowAgeData.Collections
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
-                        EffectId.PowerPole.PowerGridImprovedApplyBehaviour
+                        // First the new grid, then the old one goes, so that nothing goes dark in between
+                        EffectId.PowerPole.PowerGridImprovedApplyBehaviour,
+                        EffectId.PowerPole.PowerGridImprovedRemoveBehaviour
                     }),
                 
                 new Passive(
@@ -749,13 +751,13 @@ namespace LowAgeData.Collections
                     id: AbilityId.Temple.KeepingTheFaith,
                     displayName: nameof(AbilityId.Temple.KeepingTheFaith).CamelCaseToWords(),
                     description: "Provides +2 Movement to friendly units in 6 Distance at the start of each action " +
-                                 "phase. Additionally provides +1 Faith. Each point of Faith increases the " +
-                                 "Initiative of all owned units by 1.",
+                                 "phase until its end. Additionally provides +1 Faith if connected to Power. Each " +
+                                 "point of Faith increases the Initiative of all owned units by 1.",
                     hasButton: true,
                     periodicSearchEffect: EffectId.Temple.KeepingTheFaithSearch,
                     onBirthEffects: new List<EffectId>
                     {
-                        EffectId.Temple.KeepingTheFaithApplyBehaviourIncome
+                        EffectId.Temple.KeepingTheFaithApplyBehaviourInactive
                     }),
                 
                 new Build(

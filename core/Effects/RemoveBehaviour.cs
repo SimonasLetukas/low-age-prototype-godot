@@ -21,10 +21,20 @@ public class RemoveBehaviour : Effect, IClassFromBlueprint<Data.RemoveBehaviour>
         Blueprint = blueprint;
     }
 
+    /// <summary>It only takes back what the dry run noted as applied (<see cref="DryRun.Remove"/>).</summary>
+    public override bool ActsInDryRun => true;
+
     public override bool Execute()
     {
         if (IsValidated is false)
             return false;
+
+        if (History.DryRun is { } dryRun)
+        {
+            foreach (var entity in FoundTargets.OfType<Entity>())
+                dryRun.Remove(entity, Blueprint.BehavioursToRemove);
+            return true;
+        }
 
         foreach (var entity in FoundTargets.OfType<Entity>())
         {

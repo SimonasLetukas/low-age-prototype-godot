@@ -3369,7 +3369,9 @@
         "abilities": [
           "ability-shared-uee-building-structure",
           "ability-shared-uee-power-dependency",
-          "ability-power-pole-power-grid"
+          "ability-power-pole-power-grid",
+          "ability-power-pole-excess-distribution",
+          "ability-power-pole-improved-power-grid"
         ],
         "displayName": "Power Pole",
         "description": "Power Pole carries Power farther away from the core and restores Shields of nearby units and structures."
@@ -3446,7 +3448,8 @@
         ],
         "abilities": [
           "ability-shared-uee-building-structure",
-          "ability-shared-uee-power-dependency"
+          "ability-shared-uee-power-dependency",
+          "ability-temple-keeping-the-faith"
         ],
         "displayName": "Temple",
         "description": "Temple provides Faith, which increases initiative, and helps nearby units to move farther."
@@ -5745,7 +5748,8 @@
       "onHitEffects": [],
       "onHitAttackTypes": [],
       "onBirthEffects": [
-        "effect-power-pole-power-grid-improved-apply-behaviour"
+        "effect-power-pole-power-grid-improved-apply-behaviour",
+        "effect-power-pole-power-grid-improved-remove-behaviour"
       ],
       "onBuildBehaviour": null,
       "hasButton": true,
@@ -5781,7 +5785,7 @@
       "onHitEffects": [],
       "onHitAttackTypes": [],
       "onBirthEffects": [
-        "effect-temple-keeping-the-faith-apply-behaviour-income"
+        "effect-temple-keeping-the-faith-apply-behaviour-inactive"
       ],
       "onBuildBehaviour": null,
       "hasButton": true,
@@ -5789,7 +5793,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Keeping The Faith",
-      "description": "Provides +2 Movement to friendly units in 6 Distance at the start of each action phase. Additionally provides +1 Faith. Each point of Faith increases the Initiative of all owned units by 1."
+      "description": "Provides +2 Movement to friendly units in 6 Distance at the start of each action phase until its end. Additionally provides +1 Faith if connected to Power. Each point of Faith increases the Initiative of all owned units by 1."
     },
     {
       "$type": "Build",
@@ -8683,6 +8687,18 @@
       "validators": []
     },
     {
+      "$type": "RemoveBehaviour",
+      "id": "effect-power-pole-power-grid-improved-remove-behaviour",
+      "behavioursToRemove": [
+        "behaviour-power-pole-power-grid-mask-provider"
+      ],
+      "filters": [],
+      "treatAsDeath": false,
+      "behaviourOwner": null,
+      "target": "Location.Self",
+      "validators": []
+    },
+    {
       "$type": "Search",
       "id": "effect-power-pole-excess-distribution-improved-search",
       "shape": {
@@ -8746,7 +8762,7 @@
         "radius": 6,
         "ignoreRadius": -1
       },
-      "height": "SearchHeight.HighestPossible",
+      "height": "SearchHeight.All",
       "filters": [
         {
           "$type": "FilterGroup",
@@ -8790,6 +8806,19 @@
       "waitForInitialEffects": false,
       "areaOfEffect": false,
       "target": "Location.Entity",
+      "validators": []
+    },
+    {
+      "$type": "ApplyBehaviour",
+      "id": "effect-temple-keeping-the-faith-apply-behaviour-inactive",
+      "behavioursToApply": [
+        "behaviour-temple-keeping-the-faith-inactive-buff"
+      ],
+      "filters": [],
+      "behaviourOwner": null,
+      "waitForInitialEffects": false,
+      "areaOfEffect": false,
+      "target": "Location.Self",
       "validators": []
     },
     {
@@ -13366,12 +13395,18 @@
           "statType": "StatType.Movement",
           "change": "Change.AddMax",
           "amount": 2.0
+        },
+        {
+          "$type": "StatModification",
+          "statType": "StatType.Movement",
+          "change": "Change.AddCurrent",
+          "amount": 2.0
         }
       ],
       "initialEffects": [],
       "finalModifications": [],
       "finalEffects": [],
-      "restoreChangesOnEnd": false,
+      "restoreChangesOnEnd": true,
       "displayName": "Keeping The Faith Buff",
       "description": "This unit has +2 Movement because of a nearby Temple.",
       "endsAt": "EndsAt.EndOfThisActionPhase",
@@ -13379,8 +13414,47 @@
       "canStack": false,
       "canResetDuration": true,
       "triggers": [],
-      "removeOnConditionsMet": true,
+      "removeOnConditionsMet": false,
       "conditionalEffects": [],
+      "ownerAllowed": false,
+      "hasSameInstanceForAllOwners": false
+    },
+    {
+      "$type": "Buff",
+      "id": "behaviour-temple-keeping-the-faith-inactive-buff",
+      "modificationFlags": [],
+      "initialModifications": [],
+      "initialEffects": [],
+      "finalModifications": [],
+      "finalEffects": [],
+      "restoreChangesOnEnd": false,
+      "displayName": "Keeping The Faith Inactive Buff",
+      "description": "Will provide 1 Faith when connected to Power.",
+      "endsAt": "EndsAt.Death",
+      "alignment": "Alignment.Neutral",
+      "canStack": false,
+      "canResetDuration": false,
+      "triggers": [
+        {
+          "event": "Event.GameEventApplied",
+          "validators": [
+            {
+              "conditions": [
+                {
+                  "$type": "MaskCondition",
+                  "conditionedMask": "mask-power",
+                  "conditionFlag": "ConditionFlag.Exists"
+                }
+              ],
+              "filters": []
+            }
+          ]
+        }
+      ],
+      "removeOnConditionsMet": true,
+      "conditionalEffects": [
+        "effect-temple-keeping-the-faith-apply-behaviour-income"
+      ],
       "ownerAllowed": false,
       "hasSameInstanceForAllOwners": false
     },
@@ -13401,14 +13475,32 @@
       "waitForAvailableStorage": false,
       "payouts": null,
       "displayName": "Keeping The Faith Income",
-      "description": "Provides 1 Faith. Each point of Faith increases the Initiative of all of this player units.",
+      "description": "Provides 1 Faith because it's connected to Power. Each point of Faith increases the Initiative of all of this player's units.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,
       "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
+      "triggers": [
+        {
+          "event": "Event.GameEventApplied",
+          "validators": [
+            {
+              "conditions": [
+                {
+                  "$type": "MaskCondition",
+                  "conditionedMask": "mask-power",
+                  "conditionFlag": "ConditionFlag.DoesNotExist"
+                }
+              ],
+              "filters": []
+            }
+          ]
+        }
+      ],
+      "removeOnConditionsMet": true,
+      "conditionalEffects": [
+        "effect-temple-keeping-the-faith-apply-behaviour-inactive"
+      ],
       "ownerAllowed": false,
       "hasSameInstanceForAllOwners": false
     },

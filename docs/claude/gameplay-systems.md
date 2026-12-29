@@ -274,7 +274,7 @@ judged by what those placed before it will provide, so providers come first in a
 what is shown of them (data-pipeline.md, "Visual data"). What depends on Power (the UEE's structures but its cores, the
 Collector and the Extractor; the Radar) is hurt and disabled as an action phase starts without it, not as its own action
 does (decided: it plans once more, and a planned ability is its action too); the Collector's and the Extractor's bonuses
-follow Power at once (`GameEventApplied`).
+and the Temple's Faith follow Power at once (`GameEventApplied`).
 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
@@ -284,7 +284,8 @@ an entity with either, `EntityNode.SetRevealed`), `CannotBeHealed`, `MovesThroug
 `BlocksNobody`, and
 `FullyDisabled` (`Actor.FullyDisabled`: the first, the attack and move ones, and its actor sits out the action phase:
 skipped in the initiative order, its action ended at once when disabled after it was rolled). A disabled passive
-executes nothing, also what it requested before (`Passive.Execute`).
+executes nothing, also what it requested before (`Passive.Execute`); enabled again, it gives the on-birth effects it
+missed, and searches at once only when its search acts on entering (`Passive.SetDisabled`).
 `MustExecuteAttack` also makes its actor attack a unit while it has a legal attack (`LocalPlayer.LegalAttacks`: in the
 reach of its melee or ranged attack, seen, any team its rules allow), its action skipped when it has neither a legal
 attack nor a move (architecture.md, "Turn and phase flow"). A buff takes its flags and its initial modifications back
@@ -374,6 +375,7 @@ efficiencies, progress steps).
 - Movement left (`MovementStat`) is never more than the maximum as it is now plus the 0.5 it is restored with
   (`MovementRules.SearchIncrement`, for rounder movement areas): a slow landing between the phase's start and the unit's
   action (Quickdraw's Cripple) counts at once, also when it moves in parts. Its data allows overflow for that 0.5 only.
+  Movement given for a time (the Temple's) is spent as the rest and leaves nothing behind.
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` (a
   `SizeModification`: on a doodad) via the core `ModificationApplier`/`ModificationRestorer` (other modification types
   are not handled yet). A `DurationModification` changes what is left of the entity's named behaviours, for good

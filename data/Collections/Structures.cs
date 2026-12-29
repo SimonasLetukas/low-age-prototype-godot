@@ -461,8 +461,8 @@ namespace LowAgeData.Collections
                         AbilityId.Shared.Uee.BuildingStructure,
                         AbilityId.Shared.Uee.PowerDependency,
                         AbilityId.PowerPole.PowerGrid,
-                        //AbilityId.PowerPole.ExcessDistribution,
-                        //AbilityId.PowerPole.ImprovedPowerGrid
+                        AbilityId.PowerPole.ExcessDistribution,
+                        AbilityId.PowerPole.ImprovedPowerGrid
                     },
                     size: new Vector2Int(x: 1, y: 1)),
                 
@@ -489,7 +489,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
                         AbilityId.Shared.Uee.PowerDependency,
-                        //AbilityId.Temple.KeepingTheFaith
+                        AbilityId.Temple.KeepingTheFaith
                     },
                     size: new Vector2Int(x: 1, y: 2)),
                 

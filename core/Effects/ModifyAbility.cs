@@ -23,11 +23,20 @@ public class ModifyAbility : Effect, IClassFromBlueprint<Data.ModifyAbility>
         Blueprint = blueprint;
     }
 
+    /// <summary>It only notes what the ability would be turned into (<see cref="DryRun.Modified"/>).</summary>
+    public override bool ActsInDryRun => true;
+
     public override bool Execute()
     {
         if (IsValidated is false || TargetActor is not { } actor || Modified is not { } ability
             || Modification is not { } modification)
             return false;
+
+        if (History.DryRun is { } dryRun)
+        {
+            dryRun.Modify(actor, modification);
+            return true;
+        }
 
         Context.Host.ReplaceAbility(actor, ability, modification);
         return true;

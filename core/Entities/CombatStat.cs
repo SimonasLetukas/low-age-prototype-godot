@@ -15,6 +15,9 @@ public class CombatStat : Stat, IClassFromBlueprint<Data.CombatStat>
 
     private int _minimum;
 
+    /// <summary>The least its lasting current amount can become.</summary>
+    protected virtual float LeastLastingAmount => _minimum;
+
     public CombatStat(Data.CombatStat blueprint) : base(blueprint)
     {
         Blueprint = blueprint;
@@ -45,7 +48,7 @@ public class CombatStat : Stat, IClassFromBlueprint<Data.CombatStat>
                 BaseCurrentAmount, BaseMaxAmount);
             BaseMaxAmount = Math.Max(newMax, _minimum);
             BaseCurrentAmount = Math.Max(Blueprint.AllowsOverflow ? newAmount : Math.Min(newAmount, BaseMaxAmount),
-                _minimum);
+                LeastLastingAmount);
         }
         else
         {

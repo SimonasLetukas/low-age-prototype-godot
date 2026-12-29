@@ -2808,4 +2808,78 @@ public class BehaviourScenarios
         Play.EndPlanningPhase(session);
         ShouldBeHot(true, "the current is back");
     }
+
+    [Fact]
+    public void I31_MastsInReach_ShouldEachGiveBackAShield_AsAPlanningPhaseStarts_NotOverTheMaximum_NorWithoutCurrent()
+    {
+        var session = Scenario([Dynamo, Mast, Mast, Kiln, Fighter]).WithMap(Fortifications.FortField).Start();
+        var peerA = session.Peer(A);
+        void SetShields(int amount)
+        {
+            foreach (var peer in session.Peers)
+            foreach (var player in new[] { A, B })
+                Play.EntityOf<Actor>(peer, player, Kiln).Stats.Shields!.Apply(Change.SetCurrent, amount);
+        }
+        void ShieldsShouldBe(int amount, string because)
+        {
+            foreach (var peer in session.Peers)
+                Play.EntityOf<Actor>(peer, A, Kiln).Stats.Shields!.CurrentAmount.Should().Be(amount, because);
+        }
+
+        var kiln = Play.EntityOf<Actor>(peerA, A, Kiln);
+        var inReach = peerA.Game.Entities.All.Count(entity => entity.Player.Equals(A) && entity.Blueprint.Id.Equals(Mast)
+            && new Circle(3).ToPositions(entity, peerA.Game.Map!.Size).Contains(kiln.PrimaryPosition));
+        inReach.Should().Be(2);
+
+        SetShields(1);
+        Play.EndPlanningPhase(session);
+        ShieldsShouldBe(1, "not as an action phase starts");
+        Play.PlayActionPhase(session);
+        ShieldsShouldBe(3, "one from each mast");
+        SetShields(5);
+        Play.Turn(session);
+        ShieldsShouldBe(6, "its maximum");
+
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Actor>(peerA, A, Dynamo)).Message.Should().BeNullOrEmpty();
+        SetShields(1);
+        Play.Turn(session);
+        ShieldsShouldBe(1, "the masts' abilities are disabled");
+    }
+
+    [Fact]
+    public void I32_MovementGivenForAnActionPhase_ShouldBeUsableAtOnce_NotAddUp_AndBeGoneAfterIt()
+    {
+        var session = Scenario([Dynamo, Chapel, Chapel, Fighter]).WithMap(Fortifications.FortField).Start();
+        var peerA = session.Peer(A);
+        var fighter = (Unit)Play.Own(peerA, Fighter);
+        Play.Turn(session);
+        fighter.Movement.MaxAmount.Should().Be(3);
+        var reach = peerA.Game.Movement.GetReach(fighter).Count();
+
+        for (var turn = 0; turn < 3; turn++)
+        {
+            Play.EndPlanningPhase(session);
+            Play.UntilInAction(session, fighter);
+            foreach (var peer in session.Peers)
+            {
+                var movement = Play.EntityOf<Unit>(peer, A, Fighter).Movement;
+                movement.MaxAmount.Should().Be(5, "3 and 2 of a chapel's, two of them don't add up");
+                movement.CurrentAmount.Should().Be(5 + MovementRules.SearchIncrement, "to be moved with at once");
+            }
+
+            peerA.Game.Movement.GetReach(fighter).Count().Should().BeGreaterThan(reach);
+            var from = fighter.PrimaryPosition;
+            for (var moves = 0; turn == 2 && moves < 9 && peerA.Game.Movement.GetMoveTargets(fighter)
+                     .MaxBy(point => (Math.Abs(point.Position.X - from.X) + Math.Abs(point.Position.Y - from.Y), point.Id))
+                     is { } to && peerA.LocalPlayer.RequestMove(fighter, to).IsValid; moves++)
+                session.Run();
+            if (turn == 2)
+                foreach (var peer in session.Peers)
+                    Play.EntityOf<Unit>(peer, A, Fighter).Movement.CurrentAmount.Should().BeLessThan(1, "it is spent");
+            Play.PlayActionPhase(session);
+            foreach (var peer in session.Peers)
+                Play.EntityOf<Unit>(peer, A, Fighter).Movement.MaxAmount.Should().Be(3, "given back");
+        }
+    }
 }

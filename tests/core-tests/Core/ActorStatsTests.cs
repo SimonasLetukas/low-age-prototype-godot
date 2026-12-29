@@ -292,4 +292,39 @@ public class ActorStatsTests
         sut.Shields!.MaxAmount.Should().Be(5);
         updates.Should().Equal(sut.MeleeAttack);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MovementGivenForATime_ShouldBeSpentAsTheRest_AlsoWhenItWasThereAsMovementWasRestored(bool isThereBefore)
+    {
+        var sut = Create(Combat(StatType.Movement, 3, allowsOverflow: true)).Combat.Single();
+        var most = new StatModification(Change.AddMax, 2, StatType.Movement);
+        var left = new StatModification(Change.AddCurrent, 2, StatType.Movement);
+        void Give()
+        {
+            sut.Apply(most, false);
+            sut.Apply(left, false);
+        }
+
+        if (isThereBefore)
+            Give();
+        sut.Apply(Change.SetCurrent, sut.MaxAmount + MovementRules.SearchIncrement);
+        if (isThereBefore is false)
+            Give();
+
+        sut.CurrentAmount.Should().Be(5.5f);
+        sut.Apply(Change.SubtractCurrent, 1);
+        sut.CurrentAmount.Should().Be(4.5f);
+        sut.Apply(Change.SubtractCurrent, 4);
+        sut.CurrentAmount.Should().Be(0.5f, "more than its lasting movement is spent");
+        sut.Apply(Change.SubtractCurrent, 1);
+        sut.CurrentAmount.Should().Be(0);
+
+        sut.Remove(most);
+        sut.Remove(left);
+        sut.CurrentAmount.Should().Be(0, "nothing comes back as it goes");
+        sut.Apply(Change.SetCurrent, sut.MaxAmount + MovementRules.SearchIncrement);
+        sut.CurrentAmount.Should().Be(3.5f);
+    }
 }

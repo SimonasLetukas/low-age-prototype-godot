@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
 Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Steps 1
-and 2 are done, step 3 is next.
+to 3 are done, step 4 is next.
 
 ## Goal
 
@@ -24,7 +24,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **Scenario numbers:** the next free ones when a step starts; today C17, D13, E16, F44, G13, H40, I31, J5, L12.
+- **Scenario numbers:** the next free ones when a step starts; today C17, D15, E16, F44, G13, H40, I33, J5, L13.
 
 ## Where things stand (2026-12-29)
 
@@ -33,7 +33,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 | Power | *Done in steps 1 and 2.* Before: structures were built anywhere in vision, and the UEE lost nothing with its core |
 | Cores | Each has its income and the shared Build; upgrades, Defence Protocol and Heightened Conductivity off. The upgraded cores can't be reached in a game |
 | Military Base, Factory, Laboratory, Armoury | Built and drawn, with nothing to do: Train and Research off, so the UEE's units and research come only from its starting entities |
-| Collector, Extractor, Power Pole, Temple | Built; only the Collector's and the Extractor's incomes work |
+| Collector, Extractor, Power Pole, Temple | *Done in steps 2 and 3.* Before: only the Collector's and the Extractor's incomes worked |
 | Vessel | Operated by 3 Engineers, moves and attacks; both abilities off |
 | Omen | Two plain attacks; in nobody's starting entities |
 | Descriptions | *Done in step 1.* Before: blank on 28 of the 43 units and structures picked from a menu ("Descriptions") |
@@ -570,7 +570,17 @@ Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 
      two switching bonuses; a continued save.
    - Blueprint: the kiln (depends on Power). Smoke save `power-dependency.save`; looked at (a dark structure).
    - Bots: the report read for bases starving themselves.
-3. **The Power Pole and the Temple** (data). Design 3; decision 3.
+3. **The Power Pole and the Temple** (core, data): *done.* Design 3; decision 3.
+   - As built: the improved pole gets its new grid before the old one goes, so nothing goes dark in between; what a pole
+     being placed would add follows its player's research. Faith follows Power at once, and the Temple's text says that
+     it needs Power and that the Movement lasts until the end of the action phase. The log gathers what one source gives
+     several entities at once into one line (16 lines a turn for two poles and 8 entities before).
+   - Passives (core): on-birth effects due while disabled come once enabled, or a pole without Power as its research
+     finishes would never improve. Enabled again, only a search acting on entering runs at once: one at a phase's start
+     waits for it, or Power coming back would give a Shield more (Health Kit, Caltrops and Radio Location too).
+   - Movement given for a time (core): a move spent only the lasting movement, so the Temple's 2 were never used up and
+     a unit near it could move on and on. Found by the bot games.
+   - Until step 4 the research is in no reach (the Celestium Core gives it), so with research played no pole improves.
    - Scenarios (D, I): shields back, not over the maximum; the improved grid by research, on poles built before and
      after; the Movement usable at once and gone after; Faith's Initiative, none without Power.
    - Smoke save `temple.save`; looked at (the log with several poles).

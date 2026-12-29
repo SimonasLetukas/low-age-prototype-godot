@@ -90,6 +90,7 @@ public static class BehaviourVisualsCollection
             new BehaviourVisual(BehaviourId.PowerPole.ExcessDistributionBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.PowerPole.PowerGridImprovedMaskProvider, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Temple.KeepingTheFaithBuff, Icon.Placeholder),
+            new BehaviourVisual(BehaviourId.Temple.KeepingTheFaithInactiveBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Temple.KeepingTheFaithIncome, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Wall.HighGroundHighGround,
                 new Icon("res://assets/icons/icon_behaviour_high_ground.png"), HighGroundHeights: [16]),

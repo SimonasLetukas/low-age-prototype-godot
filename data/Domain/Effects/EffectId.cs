@@ -153,6 +153,7 @@ namespace LowAgeData
             public static EffectId ImprovedPowerGridModifyAbilityPowerGrid => new EffectId($"{nameof(PowerPole)}{nameof(ImprovedPowerGridModifyAbilityPowerGrid)}".ToKebabCase(), true);
             public static EffectId ImprovedPowerGridModifyAbilityExcessDistribution => new EffectId($"{nameof(PowerPole)}{nameof(ImprovedPowerGridModifyAbilityExcessDistribution)}".ToKebabCase(), true);
             public static EffectId PowerGridImprovedApplyBehaviour => new EffectId($"{nameof(PowerPole)}{nameof(PowerGridImprovedApplyBehaviour)}".ToKebabCase(), true);
+            public static EffectId PowerGridImprovedRemoveBehaviour => new EffectId($"{nameof(PowerPole)}{nameof(PowerGridImprovedRemoveBehaviour)}".ToKebabCase(), true);
             public static EffectId ExcessDistributionImprovedSearch => new EffectId($"{nameof(PowerPole)}{nameof(ExcessDistributionImprovedSearch)}".ToKebabCase(), true);
         }
         
@@ -160,6 +161,7 @@ namespace LowAgeData
         {
             public static EffectId KeepingTheFaithSearch => new EffectId($"{nameof(Temple)}{nameof(KeepingTheFaithSearch)}".ToKebabCase(), true);
             public static EffectId KeepingTheFaithApplyBehaviourBuff => new EffectId($"{nameof(Temple)}{nameof(KeepingTheFaithApplyBehaviourBuff)}".ToKebabCase(), true);
+            public static EffectId KeepingTheFaithApplyBehaviourInactive => new EffectId($"{nameof(Temple)}{nameof(KeepingTheFaithApplyBehaviourInactive)}".ToKebabCase(), true);
             public static EffectId KeepingTheFaithApplyBehaviourIncome => new EffectId($"{nameof(Temple)}{nameof(KeepingTheFaithApplyBehaviourIncome)}".ToKebabCase(), true);
         }
         

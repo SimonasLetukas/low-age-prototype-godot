@@ -15,6 +15,7 @@ public class PassiveTests
 {
     private static readonly EffectId Hit = new("test-hit");
     private static readonly EffectId Look = new("test-look");
+    private static readonly EffectId LookAtTimes = new("test-look-at-times");
 
     private readonly ResourceLedger _resources = new(TestContent.Default, [CoreTestData.Uee,
         CoreTestData.Revelators]);
@@ -33,8 +34,11 @@ public class PassiveTests
             Abilities = [],
             Tiles = TestContent.DefaultTiles,
             Effects = [new Data.Damage(Hit, DamageType.Melee, new Data.Amount(2), target: Location.Entity),
-                new Data.Search(Look, new Circle(1), SearchHeight.All, [], [SearchTriggerFlag.AppliedOnPlanningPhaseStart],
-                    target: Location.Self)]
+                new Data.Search(Look, new Circle(1), SearchHeight.All, [],
+                    [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnPlanningPhaseStart],
+                    target: Location.Self),
+                new Data.Search(LookAtTimes, new Circle(1), SearchHeight.All, [],
+                    [SearchTriggerFlag.AppliedOnPlanningPhaseStart], target: Location.Self)]
         };
         foreach (var position in IterateVector2Int.Positions(new Vector2Int(5, 5)))
         {
@@ -143,6 +147,45 @@ public class PassiveTests
         sut.SetDisabled(false);
 
         requested.Should().Be(expected, "every peer executes what one of them asks for");
+    }
+
+    [Fact]
+    public void Enabling_ShouldNotSearchAnew_WhenItSearchesOnlyAtCertainMoments()
+    {
+        var sut = Create(Place(CoreTestData.Uee, 0, 0, isCompleted: true), periodic: LookAtTimes);
+        var requested = 0;
+        sut.ExecutionRequested += _ => requested++;
+
+        sut.SetDisabled(true);
+        sut.SetDisabled(false);
+        requested.Should().Be(0, "it waits for the next planning phase");
+
+        sut.OnPhaseStarted(TurnPhase.Planning);
+        requested.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void BirthEffectsMissedWhileDisabled_ShouldComeOnceEnabled_AskedForByItsOwnersPeer(bool isOwnersPeer,
+        int expected)
+    {
+        var owner = Place(CoreTestData.Uee, 0, 0, isCompleted: true);
+        var sut = Create(owner, onBirth: [Hit]);
+        var requested = new List<EffectId>();
+        sut.ExecutionRequested += focus => requested.Add(focus.EffectToExecute);
+        _perspective = isOwnersPeer ? CoreTestData.Uee : CoreTestData.Revelators;
+
+        sut.SetDisabled(true);
+        sut.OnActorBirth(owner);
+        sut.Execute(sut.CreateFocus([owner], Hit));
+        requested.Should().BeEmpty();
+
+        sut.SetDisabled(false);
+        requested.Should().Equal(Enumerable.Repeat(Hit, expected), "once");
+        sut.SetDisabled(true);
+        sut.SetDisabled(false);
+        requested.Should().HaveCount(expected, "nothing is missed any more");
     }
 
     [Theory]
