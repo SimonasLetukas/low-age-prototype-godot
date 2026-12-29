@@ -60,6 +60,8 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   by side in one image (`Frames`), looping at `FrameSeconds` whatever the animation speed (each entity starts at its own
   point of the loop; the loop stops while a save loads). It may be see-through (`Opacity`), and an entity's may be
   drawn in front of every entity (`OnTop`, the danger zone's: whoever stands there sees it coming).
+- An entity's visual can ask for an **arrow** to it from the actor that created it (`ArrowFromCreator`, the danger
+  zone's), only while either is selected (decided) and both are shown.
 - A **patch** draws an entity as a tile look on the tiles it covers, connected within itself, drawn again when the
   entity resizes (`EntityPatch`, a layer of its own, so two patches overlap). A doodad whose look isn't drawn yet uses
   `Patch.Placeholder`.

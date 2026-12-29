@@ -13,7 +13,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/slave indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-leader",
@@ -28,7 +29,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/leader indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-quickdraw",
@@ -43,7 +45,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/quickdraw indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-gorger",
@@ -58,7 +61,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/gorger indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-camou",
@@ -73,7 +77,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/camou indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-shaman",
@@ -88,7 +93,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/shaman indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-pyre",
@@ -103,7 +109,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/pyre hauler_part indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-big-bad-bull",
@@ -118,7 +125,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/big bad bull indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-mummy",
@@ -133,7 +141,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/mummy indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-roach",
@@ -148,7 +157,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/roach indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-parasite",
@@ -163,7 +173,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/parasite indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-horrior",
@@ -178,7 +189,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/horrior indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-marksman",
@@ -193,7 +205,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/marksman indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-surfer",
@@ -208,7 +221,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/surfer indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-mortar",
@@ -223,7 +237,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/mortar 0 indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-hawk",
@@ -238,7 +253,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/hawk indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-engineer",
@@ -253,7 +269,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/engineer indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-cannon",
@@ -268,7 +285,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/cannon indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-ballista",
@@ -283,7 +301,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/ballista indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-radar",
@@ -298,7 +317,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/radar indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-vessel",
@@ -313,7 +333,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/vessel indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "unit-omen",
@@ -328,7 +349,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/uee/omen indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-citadel",
@@ -367,7 +389,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/boss post bottom indexed 2x3.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-hut",
@@ -382,7 +405,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/collectors hut indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-obelisk",
@@ -397,7 +421,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/obelisk indexed 2x2 or 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-shack",
@@ -412,7 +437,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/shack indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-smith",
@@ -427,7 +453,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/smith indexed 1x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-fletcher",
@@ -442,7 +469,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/fletchery indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-alchemy",
@@ -457,7 +485,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/alchemy indexed 2x3.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-depot",
@@ -472,7 +501,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/depot indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-workshop",
@@ -487,7 +517,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/workshop indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-outpost",
@@ -514,7 +545,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/outpost bottom indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-barricade",
@@ -541,7 +573,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/revs/barricade back indexed 2x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-battery-core",
@@ -556,7 +589,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/core low 3 indexed 3x3.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-fusion-core",
@@ -571,7 +605,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/core mid 3 indexed 3x3.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-celestium-core",
@@ -586,7 +621,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/core top 3 indexed 3x3.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-collector",
@@ -601,7 +637,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/collector1 indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-extractor",
@@ -616,7 +653,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/extractor3 indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-power-pole",
@@ -631,7 +669,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/pole3 indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-temple",
@@ -646,7 +685,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/faith indexed 2x2 or 1x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-military-base",
@@ -673,7 +713,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/military base indexed 1x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-factory",
@@ -700,7 +741,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/factory back indexed 3x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-laboratory",
@@ -727,7 +769,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/lab back indexed 3x3.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-armoury",
@@ -742,7 +785,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/armoury1 indexed 1x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-wall",
@@ -769,7 +813,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/wall bottom indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-stairs",
@@ -808,7 +853,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/stairs bottom indexed 2x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-gate",
@@ -835,7 +881,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/gate bottom indexed 1x4.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-watchtower",
@@ -862,7 +909,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/watchtower bottom indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "structure-bastion",
@@ -889,7 +937,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/structures/uee/tower bottom indexed 2x2.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "doodad-shaman-wondrous-goo",
@@ -922,7 +971,8 @@
           "easing": "In"
         },
         "image": "res://assets/sprites/tiles/goo.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "doodad-pyre-cargo",
@@ -937,7 +987,8 @@
         "opacity": 1.0,
         "onTop": false,
         "image": "res://assets/sprites/units/revs/pyre cargo_part indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "doodad-pyre-flames",
@@ -962,7 +1013,8 @@
         },
         "onTop": false,
         "image": "res://assets/sprites/doodads/pyre flames indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "doodad-cannon-heat-up-danger-zone",
@@ -987,7 +1039,8 @@
         },
         "onTop": true,
         "image": "res://assets/sprites/doodads/cannon heat up indexed 1x1.png"
-      }
+      },
+      "arrowFromCreator": true
     },
     {
       "id": "doodad-radar-resonating-sweep",
@@ -1014,7 +1067,8 @@
           "easing": "In"
         },
         "image": "res://assets/sprites/tiles/default-patch.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "doodad-radar-red-dot",
@@ -1041,7 +1095,8 @@
           "easing": "In"
         },
         "image": "res://assets/sprites/tiles/default-patch.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "doodad-vessel-fortification",
@@ -1068,7 +1123,8 @@
           "easing": "In"
         },
         "image": "res://assets/sprites/tiles/default-patch.png"
-      }
+      },
+      "arrowFromCreator": false
     },
     {
       "id": "doodad-omen-rendition",
@@ -1095,7 +1151,8 @@
           "easing": "In"
         },
         "image": "res://assets/sprites/tiles/default-patch.png"
-      }
+      },
+      "arrowFromCreator": false
     }
   ],
   "abilities": [

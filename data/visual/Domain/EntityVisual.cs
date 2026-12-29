@@ -12,4 +12,9 @@ namespace LowAgeVisualData;
 /// centre of the whole unrotated structure); in the other rotations that part stays on its own tiles, mirrored like the
 /// front and back sides. A structure without one shows its icon on its foundation there.
 /// </param>
-public sealed record EntityVisual(EntityId Id, Look Look, Look? BackSide = null, Look? Flattened = null);
+/// <param name="ArrowFromCreator">
+/// Whether an arrow goes to it from the actor that created it (the closest in the chain that did) while either of the two
+/// is selected (decided: only then) and both are shown, in front of every entity, e.g. to what that actor aims at.
+/// </param>
+public sealed record EntityVisual(EntityId Id, Look Look, Look? BackSide = null, Look? Flattened = null,
+    bool ArrowFromCreator = false);

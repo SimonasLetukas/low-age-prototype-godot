@@ -235,8 +235,8 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     }
 
     /// <summary>
-    /// The player's actor in action may do nothing (<see cref="HasNothingToDo"/>: fully disabled, or it must attack and
-    /// has neither a legal attack nor a move left): its action is ended at once, as "Next" would. Run when an action starts
+    /// The player's actor in action may do nothing (<see cref="HasNothingToDo"/>): its action is ended at once, as "Next"
+    /// would. Run when an action starts
     /// and after each move and attack; never while a save loads (its events hold the end).
     /// </summary>
     public void EndActionWithNothingToDo()
@@ -250,12 +250,14 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     }
 
     /// <summary>
-    /// Whether the actor may do nothing: it is fully disabled (<see cref="Actor.FullyDisabled"/>, e.g. stunned after the
-    /// action phase's order was rolled), or it must attack and has neither a legal attack nor a move left.
+    /// Whether the actor may do nothing, for any of these reasons: its action can hold nothing
+    /// (<see cref="Actor.ActionHoldsNothing"/>, e.g. stunned after the action phase's order was rolled, or heating up for
+    /// a blast), or it must attack and has neither a legal attack nor a move left.
     /// </summary>
-    public bool HasNothingToDo(Actor actor) => actor.FullyDisabled
-                                               || (MustAttack(actor) && LegalAttacks(actor).Count == 0
-                                                                     && CanMove(actor) is false);
+    public bool HasNothingToDo(Actor actor) => actor.ActionHoldsNothing || MustAttackButCannot(actor);
+
+    private bool MustAttackButCannot(Actor actor) => MustAttack(actor) && LegalAttacks(actor).Count == 0
+                                                                       && CanMove(actor) is false;
 
     private bool CanMove(Actor actor) => actor is Unit unit && unit.ActionEconomy.CanMove
                                                             && movement.GetMoveTargets(unit)

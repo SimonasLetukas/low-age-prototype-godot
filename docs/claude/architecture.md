@@ -128,11 +128,15 @@ Turn 0 is initialization only. Then per turn:
    emits `ActionEndedResponseEvent` → next actor. Empty queue → next planning phase.
    An actor that must attack (`MustExecuteAttack`, gameplay-systems.md) can't end its action while it has a legal
    attack (`LocalPlayer.CanEndTurn` refuses with the reason; whether the turn is the player's to end at all is
-   `HoldsTheTurn`, which drives *Next*), and its player's peer ends it at once, as *Next* does, when it has neither a
-   legal attack nor a move (`LocalPlayer.EndActionWithNothingToDo`, run by `Game` after the action starts and after
-   each move and attack it applies, never while a save loads, whose events hold the request; `TurnFlow.IsEndRequested`
-   tells it was asked). Checked only then, as during such an action only its own moves and attacks change what it may
-   do (its abilities are disabled, its on-hit effects come before its attack, planned actions run before).
+   `HoldsTheTurn`, which drives *Next*).
+   An actor with nothing to do has its action ended at once by its player's peer, as *Next* does
+   (`LocalPlayer.EndActionWithNothingToDo`; the reasons, one of which is enough, are `HasNothingToDo`'s, where a new one
+   goes): its action can hold nothing (`Actor.ActionHoldsNothing`: no attack, no move and no action-phase ability left
+   by its stats, flags and abilities, in whatever combination: stunned, heating up), or it must attack and has neither a
+   legal attack nor a move. Run by `Game` after the action starts and after each move and attack it applies, never while
+   a save loads, whose events hold the request; `TurnFlow.IsEndRequested` tells it was asked. Checked only then, as
+   during such an action only its own moves and attacks change what it may do (its abilities are disabled, its on-hit
+   effects come before its attack, planned actions run before).
 
 The core turn flow (`Context.TurnFlow`) raises two events at each start and end of a phase and an action: `When...`
 (`WhenPhaseStarted`, `WhenPhaseEnded`, `WhenActionStarted`, `WhenActionEnded`), the hooks most rules (cooldowns,
@@ -181,7 +185,7 @@ Panels that show the local player's state at all times:
   second.
 
 What the map draws beside the entities: `MapPreviews` (ability previews, data-pipeline.md "Previews") and `MapArrows`
-(arrows to targets and reservations), both driven by `ClientMap` from the same selection and core state; the previews
+(arrows to targets, reservations and what an actor created, e.g. its danger zone), both driven by `ClientMap` from the same selection and core state; the previews
 are updated before `ClientMap` checks its pause, since the map stays paused while a client waits for the other peers.
 
 How entities are drawn and pointed at:

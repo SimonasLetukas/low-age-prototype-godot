@@ -220,6 +220,30 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         => (attackType.Equals(AttackType.Melee) && ActionEconomy.CanMeleeAttack)
            || (attackType.Equals(AttackType.Ranged) && ActionEconomy.CanRangedAttack);
 
+    /// <summary>
+    /// Whether an action of the actor can hold nothing, whatever it does with it: its stats, flags and abilities leave it
+    /// no attack, no move of its own and no action-phase ability (<see cref="FullyDisabled"/>, or any other combination,
+    /// e.g. one that can neither attack nor move and has no ability for its action). What it has already done, its
+    /// targets, ammunition, cooldowns and resources don't count: those are its player's to judge.
+    /// </summary>
+    public bool ActionHoldsNothing => FullyDisabled
+                                      || (MayAttack(AttackType.Melee) is false
+                                          && MayAttack(AttackType.Ranged) is false
+                                          && MayMove is false
+                                          && MayUseActionAbility is false);
+
+    private bool MayAttack(AttackType attackType)
+        => HasModificationFlag(EntityModificationFlag.CannotAttack) is false
+           && Stats.GetAttack(attackType) is not null
+           && OverrideOf(attackType) is not { Disabled: true, Blueprint.FallbackToAttack: false };
+
+    private bool MayMove => this is Unit { Movement.MaxAmount: > 0 }
+                            && HasModificationFlag(EntityModificationFlag.MovementDisabled) is false;
+
+    private bool MayUseActionAbility => _abilities.Any(ability => ability is not AttackOverride
+                                                                  && ability.Disabled is false
+                                                                  && ability.Blueprint.TurnPhase.Equals(TurnPhase.Action));
+
     /// <summary>The ability standing in for its attack of the type, if any.</summary>
     public AttackOverride? OverrideOf(AttackType attackType) => _abilities.OfType<AttackOverride>()
         .FirstOrDefault(attackOverride => attackOverride.AttackType.Equals(attackType));

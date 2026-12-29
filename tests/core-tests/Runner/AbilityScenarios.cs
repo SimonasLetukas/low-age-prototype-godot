@@ -3095,28 +3095,35 @@ public class AbilityScenarios
         var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
         foreach (var played in new[] { session, DuelScenario(a, b, Range).Continuing(save).Start() })
         {
-            var player = played.Peer(A).LocalPlayer;
             var loading = Seen(played.Peer(A), bombard);
-            Play.UntilInAction(played, loading);
-            player.RequestAttack(loading, Ground(played.Peer(A), at), AttackType.Ranged).IsValid.Should().BeFalse();
-            loading.ActionEconomy.CanMove.Should().BeFalse("its action goes to loading");
+            var endedBefore = ActionsEnded(played, loading);
             HealthShouldBe(played, fighter, 10, "not until its action ends");
 
-            EndActionOf(played, loading);
+            Play.EndPlanningPhase(played);
+            while (played.Peers[0].Game.Turns.ActorInAction is { } inAction)
+            {
+                inAction.Should().NotBe(loading, "its action, which goes to loading, ends by itself");
+                HealthShouldBe(played, fighter, ActionsEnded(played, loading) > endedBefore ? 7 : 10,
+                    "the bombard's ranged damage, as its action ended");
+                Play.EndTurnOf(played, inAction);
+            }
 
-            HealthShouldBe(played, fighter, 7, "the bombard's ranged damage");
+            ActionsEnded(played, loading).Should().Be(endedBefore + 1);
+            HealthShouldBe(played, fighter, 7, "blasted once");
             foreach (var peer in played.Peers)
             {
                 ZonesOf(peer).Should().BeEmpty();
                 Ground(peer, at).IsVisibleTo(A).Should().BeFalse("the zone gave the vision");
             }
-            Play.PlayActionPhase(played);
             Play.UntilInAction(played, loading);
             loading.ActionEconomy.CanMove.Should().BeTrue("it is done loading");
             loading.ActionEconomy.CanRangedAttack.Should().BeTrue();
         }
         session.Log.OfType<EntityAttackedEvent>().Should().BeEmpty("the blast is no attack");
     }
+
+    private static int ActionsEnded(Session session, Actor actor) => session.Log.OfType<ActionEndedRequestEvent>()
+        .Count(end => end.ActorInAction == actor.InstanceId);
 
     [Theory]
     [InlineData("silenced")]
@@ -3201,8 +3208,7 @@ public class AbilityScenarios
 
         Bombards(session, bombard, new Vector2Int(5, 4));
         Play.PlayActionPhase(session);
-        Play.UntilInAction(session, bombard);
-        EndActionOf(session, bombard);
+        Play.Turn(session);
 
         HealthShouldBe(session, fighter, fightersHealth - 3, "its own player's, up on the rampart");
         HealthShouldBe(session, rampart, rampartsHealth - 6, "below, with the bonus against structures, less its armour");

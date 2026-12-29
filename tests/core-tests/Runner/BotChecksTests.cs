@@ -349,18 +349,24 @@ public class BotChecksTests
     }
 
     [Fact]
-    public void AnActionItsBehavioursTakeUp_ShouldBeFine()
+    public void AnActionItsBehavioursTakeUp_ShouldBeFine_OnlyWhereItsPlayersPeerEndsIt()
     {
         var session = Start();
         var fighter = Play.EntityOf<Actor>(session.Peer(A), A, Fighter);
         Play.UntilInAction(session, fighter);
-        var checks = new BotChecks(session.Peer(A).Game);
+        var actionStarts = new ActionEndedResponseEvent { ActorInAction = fighter.InstanceId };
 
-        fighter.AddModificationFlag(EntityModificationFlag.CannotAttack);
-        fighter.AddModificationFlag(EntityModificationFlag.MovementDisabled);
+        foreach (var peer in session.Peers)
+        {
+            var seen = Play.EntityOf<Actor>(peer, A, Fighter);
+            seen.AddModificationFlag(EntityModificationFlag.CannotAttack);
+            seen.AddModificationFlag(EntityModificationFlag.MovementDisabled);
+            seen.ActionEconomy.NumberOfPossibleActions.Should().Be(0);
+        }
 
-        fighter.ActionEconomy.NumberOfPossibleActions.Should().Be(0);
-        checks.After(new ActionEndedResponseEvent { ActorInAction = fighter.InstanceId }).Should().BeEmpty();
+        new BotChecks(session.Peer(B).Game).After(actionStarts).Should().BeEmpty("its player's peer ends it");
+        new BotChecks(session.Peer(A).Game).After(actionStarts).Select(finding => finding.Kind).Should()
+            .Equal("Turn flow: an action with nothing to do wasn't ended");
     }
 
     [Fact]

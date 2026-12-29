@@ -654,7 +654,9 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Bots: the tile-aimed attack's case, weight and contract.
    - The zone's look; smoke save `heat-up.save`; looked at in the game.
    - As built, unlike the design: the Cannon's wait keeps it from attacking and moving but doesn't disable its
-     abilities, which would interrupt it and call off its own blast; its player ends the heating action. The zone's size
+     abilities, which would interrupt it and call off its own blast; its action can hold nothing, so it ends by itself
+     (`Actor.ActionHoldsNothing`, which also covers the assembled Radar until its abilities come). While the Cannon is
+     selected an arrow goes to its zone (`EntityVisual.ArrowFromCreator`). The zone's size
      is its own, not copied (the Cannon's 2×2 would have blasted four tiles). The zone and the wait last "until the end
      of this action", as they are applied after the marking action's end was counted. A blast called off destroys the
      zone without its final effects. Vision is seen anew when an action is resolved too, so the zone gives it at once
@@ -669,7 +671,6 @@ content needs them (registered as known gaps in gameplay-systems.md).
      fog only, for the Radar's player and allies, through both phases, updated at each planning phase's start; with
      research played, none before the research; a continued save.
    - Gameplay test blueprint: the sounder (sweeps a tile, dots the enemies in the fog).
-   - `BotGames.KnownIssues`: the Radar's actions it can't use removed (its abilities give it actions).
    - Looks; smoke save `radar.save`; looked at in the game (the dots above the fog).
 10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
     against rule 6. Above all: no code naming this plan's content; the level, the areas (the attack reach only where an

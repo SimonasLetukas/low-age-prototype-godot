@@ -38,7 +38,8 @@ public static class DoodadVisualsCollection
                     Anchor: new LowAgeCommon.Vector2Int(8, 4), Frames: 4, FrameSeconds: 0.2f, Opacity: 0.85f,
                     OnTop: true,
                     Appear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.Out),
-                    Disappear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.In))),
+                    Disappear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.In)),
+                ArrowFromCreator: true),
 
             new EntityVisual(
                 Id: DoodadId.RadarResonatingSweep,

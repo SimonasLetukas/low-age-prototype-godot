@@ -53,7 +53,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_lines = GetNode<Node2D>($"Lines");
 		var reservationArrows = new Node2D { Name = "ReservationArrows" };
 		AddChild(reservationArrows);
-		_arrows = new MapArrows(Game, _tileMap, this, GetNode<Node2D>("Arrows"), reservationArrows);
+		var createdArrows = new Node2D { Name = "CreatedArrows" };
+		AddChild(createdArrows);
+		_arrows = new MapArrows(Game, _tileMap, this, GetNode<Node2D>("Arrows"), reservationArrows, createdArrows);
 		
 		ResetLines();
 		_arrows.Clear();
@@ -209,12 +211,14 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	{
 		_tileMap.HideVision(hidden);
 		_arrows.UpdateReservations();
+		_arrows.UpdateCreated();
 	}
 
 	void IMapView.ShowVision(Player player, IList<Core.Tile> revealed)
 	{
 		_tileMap.ShowVision(player, revealed);
 		_arrows.UpdateReservations();
+		_arrows.UpdateCreated();
 	}
 
 	void IMapView.HideOccupation(Core.Entity entity, IList<Core.Tile> left)
@@ -299,6 +303,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		
 		_tileMap.Elevatable.ClearCache();
 		_tileMap.ShowOccupation(entity.ToNode(), occupied);
+		_arrows.UpdateCreated();
 	}
 
 	#endregion IMapView
@@ -832,6 +837,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
 	{
+		_arrows.UpdateCreated();
 		if (Entities.IsEntitySelected(entity) is false)
 			return;
 

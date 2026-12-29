@@ -2044,7 +2044,8 @@ namespace LowAgeData.Collections
                     },
                     restoreChangesOnEnd: true),
 
-                // Decided: its next action is spent heating up. It doesn't disable its abilities: that would interrupt it
+                // Decided: its next action is spent heating up, ending by itself as it can hold nothing. It doesn't disable
+                // its abilities: that would interrupt it
                 new Buff(
                     id: BehaviourId.Cannon.HeatUpWait,
                     displayName: nameof(BehaviourId.Cannon.HeatUpWait).CamelCaseToWords(),

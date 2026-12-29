@@ -436,14 +436,13 @@ Not implemented yet (content or rules to add when needed):
   with research off.
 - **`FilterFlag.Self`'s summary says the other flags never include the initiator, but `Player` does**
   (`FilterEvaluator`): searches that must spare their initiator exclude `Self` (the Mortar's shell does).
-- **A skip for every actor with nothing to do**: decided as `MustExecuteAttack`'s alone (its decision area is small);
-  for any unit it needs a check intelligent enough to judge whether a move or an ability is worth something to its
-  player.
+- **A skip for every actor with nothing to do**: decided for an actor whose action can hold nothing at all
+  (`Actor.ActionHoldsNothing`, e.g. the Cannon heating up; the user, 2026-12-29) and for `MustExecuteAttack`'s (its
+  decision area is small). One that only has nothing worth doing left (it moved and attacked, its ability is on
+  cooldown) isn't skipped: that needs a check intelligent enough to judge whether a move or an ability is worth
+  something to its player.
 - **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit. Out of scope
   (preview accuracy, the user): a preview of where pushed units go, previewing more than damage (heals, buffs).
-- **An assembled Radar gets actions it can't use** (a known issue in `BotGames.KnownIssues`:
-  `$env:LOWAGE_BOT_SEEDS="1247926487:9638803"` replays it): movement 0, no attack and none of its own abilities yet, so
-  its action has nothing in it; it goes once its abilities come (Resonating Sweep).
 - **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
   `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): out of scope
   (preview accuracy, the user, 2026-12-27), kept registered so the bots don't count it as new.

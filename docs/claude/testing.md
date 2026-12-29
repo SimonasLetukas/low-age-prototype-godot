@@ -121,8 +121,8 @@ reason.
 - **Known issues** (`BotGames.KnownIssues`): listed apart; the test fails on new problems. A new problem may be an old
   bug a new random game found: replay it before blaming the change. A bug the change at hand doesn't fix is registered
   there, matched as narrowly as it can be, with a line here, and removed when fixed; one out of scope stays (a
-  preview's accuracy, the user). Currently: Unleash the Rage's damage against its preview (out of scope),
-  and an assembled Radar's actions it can't use (until its abilities come; gameplay-systems.md, Known gaps).
+  preview's accuracy, the user). Currently: Unleash the Rage's damage against its preview (out of scope;
+  gameplay-systems.md, Known gaps).
 - **Bot soak** (on demand, the repository has no CI): `./tools/bot-soak/Invoke-BotSoak.ps1 [-Groups 10]
   [-GamesPerGroup 50] [-Minutes 60] [-Turns 30] [-Research] [-Seeds "…"] [-Shrink] [-ShrinkKind <kind>]`.
   Shrinking cuts a game down to the fewest bot commands still showing a problem (`shrunk-<seed>-<kind>.md` and its

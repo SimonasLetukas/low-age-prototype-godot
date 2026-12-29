@@ -415,7 +415,7 @@ public class Game : IGameSession
     }
 
     /// <summary>
-    /// An actor that may do nothing (fully disabled, or it must attack and can't) has its action ended by its player's peer.
+    /// An actor that may do nothing (<see cref="LocalPlayer.HasNothingToDo"/>) has its action ended by its player's peer.
     /// </summary>
     private void OnAfterInitiativeActionStarted(Actor actor) => LocalPlayer?.EndActionWithNothingToDo();
 
