@@ -1622,14 +1622,15 @@ namespace LowAgeData.Collections
                     hasButton: false,
                     onBuildBehaviour: BehaviourId.Radar.AssemblingBuildable),
 
+                // Decided: on the tiles its melee attack reaches (as Assemble Machine).
                 new Target(
                     id: AbilityId.Engineer.Operate,
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Engineer.Operate).CamelCaseToWords(),
                     description:
-                    "Select an adjacent Machine and start operating it if the Machine is built and does not " +
-                    "have the maximum number of operating Engineers already.",
-                    targetArea: new Circle(radius: 1, ignoreRadius: 0),
+                    "Select an own or allied Machine the Engineer's melee attack reaches and start operating it, leaving " +
+                    "the game, if the Machine is built and does not have the maximum number of operating Engineers already.",
+                    targetArea: new AttackReach(attackType: AttackType.Melee),
                     effects: new List<EffectId>
                     {
                         EffectId.Engineer.OperateApplyBehaviour

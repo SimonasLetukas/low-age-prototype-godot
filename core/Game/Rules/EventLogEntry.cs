@@ -18,6 +18,7 @@ public sealed record EventLogEntry
         Placed,
         Completed,
         Destroyed,
+        Departed,
         AbilityUsed,
         BehaviourApplied,
         BehaviourEnded,

@@ -22,6 +22,8 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
     public void Destroy(Entity target, Entity? source, bool triggersOnDeathBehaviours)
         => target.Destroy(source, triggersOnDeathBehaviours);
 
+    public void Depart(Entity target, Entity? source, Ability? through) => target.Depart(source, through);
+
     public void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history)
         => target.AddBehaviours(behaviours, history, content);
 

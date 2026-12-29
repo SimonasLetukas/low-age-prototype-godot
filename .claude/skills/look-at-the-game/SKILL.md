@@ -42,4 +42,7 @@ Gotchas:
 - Crop around a node (`Shot`) instead of moving the camera; mouse input doesn't reach the window, so hover with
   `Hover`. Never change settings from a probe (`Config` writes to `user://`): switch views in memory
   (`ToggleFlattened`) and lengthen a look in memory (`with`).
+- After `SetupEvents`, the replayed player's own planned abilities (a build, a repair) don't hold their actors'
+  actions (a live peer reserved them when activating), so the initiative queue can drift and the replay log an error
+  the game doesn't have: check with the switch off before chasing it.
 - The probe runs every frame: guard one-off steps (a flag, the delivered count `_delivered`).

@@ -179,7 +179,8 @@
         "unit-horrior",
         "unit-surfer",
         "unit-hawk",
-        "unit-mortar"
+        "unit-mortar",
+        "unit-vessel"
       ],
       "bonusStartingResources": [
         {
@@ -1719,7 +1720,8 @@
         ],
         "abilities": [
           "ability-shared-unit-in-production",
-          "ability-engineer-assemble-machine"
+          "ability-engineer-assemble-machine",
+          "ability-engineer-operate"
         ],
         "displayName": "Engineer",
         "description": ""
@@ -1804,7 +1806,8 @@
           "ActorAttribute.Ranged"
         ],
         "abilities": [
-          "ability-cannon-assembling"
+          "ability-cannon-assembling",
+          "ability-cannon-machine"
         ],
         "displayName": "Cannon",
         "description": ""
@@ -1889,7 +1892,8 @@
           "ActorAttribute.Ranged"
         ],
         "abilities": [
-          "ability-ballista-assembling"
+          "ability-ballista-assembling",
+          "ability-ballista-machine"
         ],
         "displayName": "Ballista",
         "description": ""
@@ -1961,7 +1965,8 @@
           "ActorAttribute.Mechanical"
         ],
         "abilities": [
-          "ability-radar-assembling"
+          "ability-radar-assembling",
+          "ability-radar-machine"
         ],
         "displayName": "Radar",
         "description": ""
@@ -2045,7 +2050,8 @@
           "ActorAttribute.Mechanical"
         ],
         "abilities": [
-          "ability-shared-unit-in-production"
+          "ability-shared-unit-in-production",
+          "ability-vessel-machine"
         ],
         "displayName": "Vessel",
         "description": ""
@@ -7247,9 +7253,8 @@
       "turnPhase": "TurnPhase.Action",
       "researchNeeded": [],
       "targetArea": {
-        "$type": "Circle",
-        "radius": 1,
-        "ignoreRadius": 0
+        "$type": "AttackReach",
+        "attackType": "AttackType.Melee"
       },
       "effects": [
         "effect-engineer-operate-apply-behaviour"
@@ -7264,7 +7269,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Operate",
-      "description": "Select an adjacent Machine and start operating it if the Machine is built and does not have the maximum number of operating Engineers already."
+      "description": "Select an own or allied Machine the Engineer's melee attack reaches and start operating it, leaving the game, if the Machine is built and does not have the maximum number of operating Engineers already."
     },
     {
       "$type": "Target",
@@ -8384,6 +8389,7 @@
       "$type": "Destroy",
       "id": "effect-battery-core-fusion-core-upgrade-destroy",
       "blocksBehaviours": true,
+      "ignoreOnDeath": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -8470,6 +8476,7 @@
       "$type": "Destroy",
       "id": "effect-fusion-core-celestium-core-upgrade-destroy",
       "blocksBehaviours": true,
+      "ignoreOnDeath": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -9388,6 +9395,7 @@
       "$type": "Destroy",
       "id": "effect-gorger-fanatic-detonation-destroy",
       "blocksBehaviours": false,
+      "ignoreOnDeath": false,
       "target": "Location.Origin",
       "validators": []
     },
@@ -9907,6 +9915,7 @@
       "$type": "Destroy",
       "id": "effect-shaman-wondrous-goo-destroy",
       "blocksBehaviours": false,
+      "ignoreOnDeath": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -9952,6 +9961,7 @@
       "$type": "Destroy",
       "id": "effect-pyre-cargo-destroy",
       "blocksBehaviours": false,
+      "ignoreOnDeath": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -9971,6 +9981,7 @@
       "$type": "Destroy",
       "id": "effect-pyre-wall-of-flames-destroy",
       "blocksBehaviours": false,
+      "ignoreOnDeath": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -10794,6 +10805,21 @@
           ]
         },
         {
+          "$type": "FilterGroup",
+          "policy": "Include",
+          "quantifier": "Any",
+          "filters": [
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Player"
+            },
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Ally"
+            }
+          ]
+        },
+        {
           "$type": "SpecificFlag",
           "value": "FilterFlag.Unit"
         }
@@ -10806,10 +10832,7 @@
         {
           "conditions": [
             {
-              "$type": "BehaviourCondition",
-              "conditionedBehaviour": "behaviour-cannon-assembling-buildable",
-              "behaviourOwner": null,
-              "conditionFlag": "ConditionFlag.DoesNotExist"
+              "conditionFlag": "ConditionFlag.TargetIsCompleted"
             }
           ],
           "filters": []
@@ -10818,20 +10841,27 @@
           "conditions": [
             {
               "$type": "BehaviourCondition",
-              "conditionedBehaviour": "behaviour-ballista-assembling-buildable",
+              "conditionedBehaviour": "behaviour-cannon-machine-buff",
               "behaviourOwner": null,
-              "conditionFlag": "ConditionFlag.DoesNotExist"
-            }
-          ],
-          "filters": []
-        },
-        {
-          "conditions": [
+              "conditionFlag": "ConditionFlag.Exists"
+            },
             {
               "$type": "BehaviourCondition",
-              "conditionedBehaviour": "behaviour-radar-assembling-buildable",
+              "conditionedBehaviour": "behaviour-ballista-machine-buff",
               "behaviourOwner": null,
-              "conditionFlag": "ConditionFlag.DoesNotExist"
+              "conditionFlag": "ConditionFlag.Exists"
+            },
+            {
+              "$type": "BehaviourCondition",
+              "conditionedBehaviour": "behaviour-radar-machine-buff",
+              "behaviourOwner": null,
+              "conditionFlag": "ConditionFlag.Exists"
+            },
+            {
+              "$type": "BehaviourCondition",
+              "conditionedBehaviour": "behaviour-vessel-machine-buff",
+              "behaviourOwner": null,
+              "conditionFlag": "ConditionFlag.Exists"
             }
           ],
           "filters": []
@@ -10857,6 +10887,7 @@
       "$type": "Destroy",
       "id": "effect-engineer-operate-destroy",
       "blocksBehaviours": false,
+      "ignoreOnDeath": true,
       "target": "Location.Origin",
       "validators": []
     },
@@ -11167,6 +11198,7 @@
       "$type": "Destroy",
       "id": "effect-cannon-heat-up-destroy",
       "blocksBehaviours": false,
+      "ignoreOnDeath": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -11385,6 +11417,7 @@
       "$type": "Destroy",
       "id": "effect-radar-resonating-sweep-destroy",
       "blocksBehaviours": false,
+      "ignoreOnDeath": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -11427,6 +11460,7 @@
       "$type": "Destroy",
       "id": "effect-radar-radio-location-destroy",
       "blocksBehaviours": false,
+      "ignoreOnDeath": false,
       "target": "Location.Inherited",
       "validators": [
         {
@@ -11599,6 +11633,7 @@
       "$type": "Destroy",
       "id": "effect-vessel-fortify-destroy",
       "blocksBehaviours": false,
+      "ignoreOnDeath": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -11726,6 +11761,7 @@
       "$type": "Destroy",
       "id": "effect-omen-rendition-destroy",
       "blocksBehaviours": true,
+      "ignoreOnDeath": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -15278,8 +15314,8 @@
     {
       "$type": "Counter",
       "id": "behaviour-ballista-machine-counter",
-      "maxAmount": 3,
-      "triggerAmount": 3,
+      "maxAmount": 1,
+      "triggerAmount": 1,
       "triggerAtMultiples": false,
       "selfRemoveAfterAmountReached": false,
       "triggeredEffects": [
@@ -15365,8 +15401,8 @@
     {
       "$type": "Counter",
       "id": "behaviour-radar-machine-counter",
-      "maxAmount": 3,
-      "triggerAmount": 3,
+      "maxAmount": 1,
+      "triggerAmount": 1,
       "triggerAtMultiples": false,
       "selfRemoveAfterAmountReached": false,
       "triggeredEffects": [

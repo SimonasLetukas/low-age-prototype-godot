@@ -192,7 +192,7 @@ public sealed class Metrics
 
     private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
     {
-        if (source is null || source.Equals(entity) || RowOf(source.Player) is not { } row)
+        if (entity.Departure is not null || source is null || source.Equals(entity) || RowOf(source.Player) is not { } row)
             return;
 
         row.KilledAmount++;

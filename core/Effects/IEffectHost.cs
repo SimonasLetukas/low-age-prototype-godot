@@ -16,6 +16,9 @@ public interface IEffectHost
 
     void Destroy(Entity target, Entity? source, bool triggersOnDeathBehaviours);
 
+    /// <summary>The entity leaves the game without dying (see <see cref="Entity.Depart"/>).</summary>
+    void Depart(Entity target, Entity? source, Ability? through);
+
     void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history);
 
     /// <summary>

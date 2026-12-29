@@ -70,6 +70,9 @@ public class EffectChain : IEffectHistory
     /// </summary>
     public DryRun? DryRun { get; set; }
 
+    /// <summary>The ability that started the chain, if one did; chains continuing it carry it too.</summary>
+    public Ability? Ability { get; init; }
+
     /// <summary>
     /// When an attack's ammunition set the chain off (<see cref="Ammunition"/>): the actors the attack's own hit reached,
     /// which an area's damage in it counts as reached, so the attack and its area are one hit; chains continuing it
@@ -95,6 +98,7 @@ public class EffectChain : IEffectHistory
 
         Chain = previousEffects.Chain.ToList();
         DryRun = previousEffects.DryRun;
+        Ability = previousEffects.Ability;
         ReachedByAttack = previousEffects.ReachedByAttack;
         Chain.Add(effect);
         effect.UpdateFoundTargets();
@@ -190,6 +194,8 @@ public class EffectChain : IEffectHistory
             Data.Heal heal => new Heal(heal, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.ModifyAbility modifyAbility
                 => new ModifyAbility(modifyAbility, this, initialTargets, initiatorPlayer, initiatorEntity),
+            Data.ModifyCounter modifyCounter
+                => new ModifyCounter(modifyCounter, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.ModifyPlayer modifyPlayer
                 => new ModifyPlayer(modifyPlayer, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.RemoveBehaviour removeBehaviour

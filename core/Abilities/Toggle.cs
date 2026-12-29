@@ -133,5 +133,6 @@ public class Toggle : ActiveAbility<ToggleRequest, ToggleFocus>, IClassFromBluep
 
     private IEnumerable<EffectChain> GetEffects(bool switchingOn)
         => (switchingOn ? Blueprint.OnActivatedEffects : Blueprint.OnDeactivatedEffects)
-            .Select(effectId => new EffectChain(Services.Effects(), effectId, [Owner], Owner.Player, Owner));
+            .Select(effectId => new EffectChain(Services.Effects(), effectId, [Owner], Owner.Player, Owner)
+                { Ability = this });
 }

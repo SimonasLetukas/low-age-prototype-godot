@@ -116,7 +116,7 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyPlayer`, `Reload`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end; not `BehaviourOwner`, refused by a content check), `Search`, `Teleport` | `ExecuteAbility`, `ModifyCounter`, `ModifyResearch` |
+| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyCounter`, `ModifyPlayer`, `Reload`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end; not `BehaviourOwner`, refused by a content check), `Search`, `Teleport` | `ExecuteAbility`, `ModifyResearch` |
 
 `CreateEntity` (its summary) puts a doodad where its target is, on its level: by default on the initiator (`Self`), on a
 chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (decided). A unit gets the target tile as
@@ -209,7 +209,7 @@ Status effects / traits attached to entities. The core creates them (`Behaviour.
 
 | Implemented | Not implemented yet |
 |---|---|
-| `Ammunition`, `Ascendable`, `Buff`, `Buildable` (added separately), `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Tether`, `Wait` | `Counter`, `MaskProvider`, `MovementBlock` |
+| `Ammunition`, `Ascendable`, `Buff`, `Buildable` (added separately), `Counter`, `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `Tether`, `Wait` | `MaskProvider`, `MovementBlock` |
 
 `Ammunition` (its summary; out of it, an actor has no attack action of its types:
 `ActionEconomy.AttackTypesOutOfAmmunition`). Decided: the attack and what its ammunition sets off are one area hit (`EffectChain.ReachedByAttack`: an area's damage counts
@@ -221,6 +221,14 @@ dry run. The Mortar's shell (decided): its search covers the target's tiles and 
 so what stands above or below the target is hit too (with two levels, next in height is both; more levels would need a
 search height relative to the target's), every unit of any player but the Mortar, each by its own ranged armour; a
 reload at full changes nothing.
+
+`Counter` (its summary) is changed by `ModifyCounter` and runs its effects when it counts up to its trigger amount,
+nothing when it counts down; its count always shows in its box (`CounterNode`), 0 too. `ContentChecks.CounterProblems`
+refuses what isn't implemented. A machine (the Cannon, the Ballista, the Radar, the Vessel) counts its operators and
+is fully disabled until it has them all, acting from the next action phase; only its own player's and their allies'
+Engineers operate it (decided). Decided: an Engineer operating one leaves
+the game without dying (`Destroy.IgnoreOnDeath`, core `Entity.Depart`): no on-death behaviours and no kill, logged as
+leaving the game through its ability; what lasts only while it is there still ends.
 
 `Tether` (its summary): its source comes from the chain that applied it, and it ends with its source. Calculated for
 the source's pathfinding (false isn't implemented), its owner is the source's follower (architecture.md, "Movement and
@@ -362,7 +370,8 @@ Not implemented yet (content or rules to add when needed):
   `SizeModification` on units and structures (their size is a pathfinding matter).
 - **Duration modifications** (`DurationModification`) aren't applied (`ModificationApplier`): the Engineer's Repair
   taking a turn off a mounting Horrior's wait (its mounting buff ends with the wait, so it would shorten too).
-- **Entity conditions** aren't evaluated (see "Logic" above).
+- **Counters** whose changes last separately (`Counter.SeparateDurations`), and changing a counter's maximum or
+  multiplying its count (`ModifyCounter`): refused by a content check, no content needs them.
 - **A being-attacked trigger's effects** start from the attacked entity: none can be aimed at the attacker yet (no
   content needs it).
 - **Behaviours of one owner each** (`Behaviour.OwnerAllowed`, set by the UEE's Ballista aim and Vessel absorbent field)
@@ -421,10 +430,11 @@ lists them all):
   (content checks: `ContentChecks`). A unit placed onto high ground: `Placement`. An entity's level: `Entity.IsOnHighGround`, `Destruction`. A closing path's
   lock: `Data.Ascendable.ClosingEnabled`, `Locks`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
   `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`. An attacker destroyed before its
-  attack applies (it first has to arrive to deal damage): `Combat.Apply`.
+  attack applies (it first has to arrive to deal damage): `Combat.Apply`. Leaving the game without dying:
+  `Data.Destroy.IgnoreOnDeath`, `Departure`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
-  behaviour), Vantage Point, Battlement, Assemble Machine.
+  behaviour), Vantage Point, Battlement, Assemble Machine, Operate.
 
 Open:
 - The Revelators' empty descriptions (the faction, the Citadel, Leader, Pyre, Big Bad Bull, Mummy, Roach,

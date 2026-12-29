@@ -6,8 +6,9 @@ namespace LowAgeCore;
 /// <summary>
 /// <para>
 /// The game's happenings as the perspective's player saw them, oldest first: phases starting, moves, attacks (with the
-/// damage they did), damage and heals from anything else, entities placed, completed and destroyed (doodads left out,
-/// and an entity cancelled while the player was still placing it or waiting as a candidate), abilities used
+/// damage they did), damage and heals from anything else, entities placed, completed, destroyed and leaving without
+/// dying (doodads left out, and an entity cancelled while the player was still placing it or waiting as a candidate),
+/// abilities used
 /// (passives, a build's and a research's steps only through what they bring about), behaviours applied and ended,
 /// the player's research gained and resources running out, players defeated; an entity replacing another as one
 /// entry. A happening is logged when the player sees an entity
@@ -281,6 +282,14 @@ public sealed class EventLog
     {
         if (entity is Doodad || HasEnteredTheGame(entity) is false || Sees(entity) is false)
             return;
+
+        if (entity.Departure is { } departure)
+        {
+            var through = departure.Through is { } ability ? $" ({ability.Blueprint.DisplayName})" : string.Empty;
+            Add(EventLogEntry.Kinds.Departed, $"{entity.Blueprint.DisplayName} left the game{through}",
+                $"{Owned(entity)} left the game{through} at {entity.PrimaryPosition}.", entity.Player, [entity]);
+            return;
+        }
 
         var by = source is null || source.Equals(entity) ? string.Empty : $" by {NameOf(source)}";
         Add(EventLogEntry.Kinds.Destroyed, $"{entity.Blueprint.DisplayName} destroyed{by}",

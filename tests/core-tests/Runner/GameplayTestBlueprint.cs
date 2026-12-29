@@ -179,6 +179,9 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Assemble = new("test-assemble");
     public static readonly AbilityId RigAssembling = new("test-rig-assembling");
     public static readonly AbilityId TurretAssembling = new("test-turret-assembling");
+    public static readonly AbilityId Man = new("test-man");
+    public static readonly AbilityId RigMachine = new("test-rig-machine");
+    public static readonly AbilityId TurretMachine = new("test-turret-machine");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -265,6 +268,11 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId InProductionBuildable = new("test-in-production-buildable");
     public static readonly BehaviourId RigBuildable = new("test-rig-buildable");
     public static readonly BehaviourId TurretBuildable = new("test-turret-buildable");
+    public static readonly BehaviourId Manning = new("test-manning");
+    public static readonly BehaviourId RigCrew = new("test-rig-crew");
+    public static readonly BehaviourId RigUnmanned = new("test-rig-unmanned");
+    public static readonly BehaviourId TurretCrew = new("test-turret-crew");
+    public static readonly BehaviourId TurretUnmanned = new("test-turret-unmanned");
 
     #endregion
 
@@ -391,19 +399,20 @@ public static class GameplayTestBlueprint
             attributes: [ActorAttribute.Ranged]),
         // Faction B's mechanic: assembles machines on the tiles its melee attack reaches (by level and path), helped by
         // other mechanics up to each machine's limit, each adding its player's production (like the Engineer's
-        // Assemble Machine)
+        // Assemble Machine), and mans a machine it reaches, leaving the game (like the Engineer's Operate)
         TestBlueprints.Unit(Mechanic.ToString(), health: 6, movement: 4, initiative: 3, vision: 5, meleeAttack: 1,
-            abilities: [InProduction, Assemble]),
-        // A 2×2 machine assembled on unoccupied low ground by up to 3 mechanics (like the Cannon)
+            abilities: [InProduction, Assemble, Man]),
+        // A 2×2 machine assembled on unoccupied low ground by up to 3 mechanics, fully disabled until 2 man it (like the
+        // Cannon)
         TestBlueprints.Unit(Rig.ToString(), health: 10, movement: 1, initiative: 2, vision: 5, rangedAttack: 3,
-            rangedDistance: 5, size: 2, abilities: [RigAssembling], attributes: [ActorAttribute.Ranged]),
-        // A machine assembled only onto a belfry's or a keep's high ground, by 1 mechanic (like the Ballista)
+            rangedDistance: 5, size: 2, abilities: [RigAssembling, RigMachine], attributes: [ActorAttribute.Ranged]),
+        // A machine assembled only onto a belfry's or a keep's high ground, by 1 mechanic, manned by 1 (like the Ballista)
         new Data.Unit(Turret, "Turret", "",
         [
             new CombatStat(6, true, StatType.Health), new CombatStat(0, true, StatType.Movement),
             new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Bolt", 2, AttackType.Ranged, 1, 4)
-        ], FactionId.Uee, [ActorAttribute.Ranged], [TurretAssembling]),
+        ], FactionId.Uee, [ActorAttribute.Ranged], [TurretAssembling, TurretMachine]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -655,6 +664,10 @@ public static class GameplayTestBlueprint
         new Data.Passive(MarkerBuilding, "", "", onBuildBehaviour: MarkerBuildable),
         new Data.Passive(RigAssembling, "", "", onBuildBehaviour: RigBuildable),
         new Data.Passive(TurretAssembling, "", "", onBuildBehaviour: TurretBuildable),
+        new Data.Target(Man, TurnPhase.Action, "Man", "", new AttackReach(AttackType.Melee),
+            [new EffectId("test-man-apply")]),
+        new Data.Passive(RigMachine, "", "", onBirthEffects: [new EffectId("test-rig-machine-apply")]),
+        new Data.Passive(TurretMachine, "", "", onBirthEffects: [new EffectId("test-turret-machine-apply")]),
         // Units are produced (like the real units' shared "unit in production")
         new Data.Passive(InProduction, "", "", onBuildBehaviour: InProductionBuildable)
     ];
@@ -907,6 +920,24 @@ public static class GameplayTestBlueprint
         // The puddle's lingering effect on whom it reaches (like the goo's contamination)
         new Data.ApplyBehaviour(new EffectId("test-muddy"), [Muddied], areaOfEffect: true),
         new Data.Damage(new EffectId("test-mud-damage"), DamageType.Pure, new Data.Amount(1)),
+        // A machine is born counting its crew and unmanned; the crew complete, it is no longer unmanned
+        new Data.ApplyBehaviour(new EffectId("test-rig-machine-apply"), [RigCrew, RigUnmanned], target: Location.Self),
+        new Data.RemoveBehaviour(new EffectId("test-rig-machine-wake"), [RigUnmanned], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-turret-machine-apply"), [TurretCrew, TurretUnmanned],
+            target: Location.Self),
+        new Data.RemoveBehaviour(new EffectId("test-turret-machine-wake"), [TurretUnmanned], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-man-apply"), [Manning], target: Location.Entity,
+            filters: [new FilterGroup(Policy.Include, Quantifier.Any,
+                [new SpecificFlag(FilterFlag.Player), new SpecificFlag(FilterFlag.Ally)]), new SpecificFlag(FilterFlag.Unit)],
+            validators:
+            [
+                new Data.Validator([new Condition(ConditionFlag.TargetIsCompleted)]),
+                new Data.Validator([new BehaviourCondition(ConditionFlag.Exists, RigUnmanned),
+                    new BehaviourCondition(ConditionFlag.Exists, TurretUnmanned)])
+            ]),
+        new Data.ModifyCounter(new EffectId("test-man-count"), [RigCrew, TurretCrew], Change.AddCurrent, 1,
+            target: Location.Self),
+        new Data.Destroy(new EffectId("test-man-leave"), target: Location.Origin, ignoreOnDeath: true),
         // High ground behaviours refer to this shared search by default (their collision effect): units on high
         // ground get the high ground buff
         new Data.Search(EffectId.Shared.HighGroundSearch, new Circle(0), SearchHeight.OnlyHighGround,
@@ -1244,6 +1275,17 @@ public static class GameplayTestBlueprint
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
         new Data.Buildable(MarkerBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
+        // On a machine manned: its crew counts one more, then who manned it leaves
+        new Data.Buff(Manning, "", "", initialEffects: [new EffectId("test-man-count")],
+            finalEffects: [new EffectId("test-man-leave")], endsAt: EndsAt.Instant),
+        new Data.Counter(RigCrew, "Crew", "", maxAmount: 2, triggerAmount: 2,
+            triggeredEffects: [new EffectId("test-rig-machine-wake")]),
+        new Data.Buff(RigUnmanned, "Unmanned", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
+            endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Negative),
+        new Data.Counter(TurretCrew, "Crew", "", maxAmount: 1, triggerAmount: 1,
+            triggeredEffects: [new EffectId("test-turret-machine-wake")]),
+        new Data.Buff(TurretUnmanned, "Unmanned", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
+            endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Negative),
         new Data.Buildable(RigBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])], maximumHelpers: 3),
         new Data.Buildable(TurretBuildable, "", "",

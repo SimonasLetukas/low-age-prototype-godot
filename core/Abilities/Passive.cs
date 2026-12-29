@@ -434,9 +434,9 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
     private Search? GetPeriodicSearchEffect() => Blueprint.PeriodicSearchEffect is null
         ? null
-        : new EffectChain(Services.Effects(), Blueprint.PeriodicSearchEffect, [Owner], Owner.Player, Owner).Last
-            as Search;
+        : new EffectChain(Services.Effects(), Blueprint.PeriodicSearchEffect, [Owner], Owner.Player, Owner)
+            { Ability = this }.Last as Search;
 
     private EffectChain GetEffect(IList<ITarget> targets, EffectId effectId)
-        => new(Services.Effects(), effectId, targets, Owner.Player, Owner);
+        => new(Services.Effects(), effectId, targets, Owner.Player, Owner) { Ability = this };
 }

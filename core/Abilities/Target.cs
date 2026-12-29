@@ -272,7 +272,8 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             initialTargets.Add(entity.AimedAt);
 
         foreach (var effectId in Blueprint.Effects)
-            yield return new EffectChain(Services.Effects(), effectId, initialTargets, Owner.Player, Owner);
+            yield return new EffectChain(Services.Effects(), effectId, initialTargets, Owner.Player, Owner)
+                { Ability = this };
     }
 
     /// <summary>

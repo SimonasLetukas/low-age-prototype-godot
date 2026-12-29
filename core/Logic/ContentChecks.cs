@@ -42,4 +42,30 @@ public static class ContentChecks
             if (actor.Statistics.OfType<Data.AttackStat>().Any(attack => attack.AttackType.Equals(reaches[id])) is false)
                 yield return $"{actor.Id}: {id} follows its {reaches[id]} attack, which it doesn't have";
     }
+
+    /// <summary>
+    /// A counter's trigger amount is one it can count to, and all its counts share its duration; an effect modifying
+    /// counters names counters only, and changes what they counted by adding, subtracting or setting
+    /// (<see cref="ModifyCounter"/>).
+    /// </summary>
+    public static IEnumerable<string> CounterProblems(Blueprint content)
+    {
+        var counters = content.Behaviours.OfType<Data.Counter>().ToList();
+        foreach (var counter in counters)
+        {
+            if (counter.TriggerAmount < 1 || counter.TriggerAmount > counter.MaxAmount)
+                yield return $"{counter.Id}: it never counts to its trigger amount {counter.TriggerAmount}, only from " +
+                             $"1 to {counter.MaxAmount}";
+            if (counter.SeparateDurations)
+                yield return $"{counter.Id}: separate durations of its counts aren't implemented";
+        }
+
+        foreach (var modify in content.Effects.OfType<Data.ModifyCounter>())
+        {
+            if (ModifyCounter.IsSupported(modify.Change) is false)
+                yield return $"{modify.Id}: {modify.Change} of a counter isn't implemented";
+            foreach (var id in modify.CountersToModify.Where(id => counters.Any(counter => counter.Id.Equals(id)) is false))
+                yield return $"{modify.Id}: {id} is no counter";
+        }
+    }
 }

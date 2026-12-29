@@ -484,14 +484,14 @@ public class PlacementAndBuildingScenarios
     private static float Distance(Vector2Int position, (float X, float Y) point)
         => MathF.Sqrt(MathF.Pow(position.X - point.X, 2) + MathF.Pow(position.Y - point.Y, 2));
 
-    private static ScenarioBuilder MechanicScenario(params EntityId[] factionA)
+    internal static ScenarioBuilder MechanicScenario(params EntityId[] factionA)
         => Scenario([GameplayTestBlueprint.Yard, Leader, .. factionA], [Fighter]).WithMap(Fortifications.FortField);
 
-    private static IList<Unit> Mechanics(Peer peer) => peer.Game.Entities.All.OfType<Unit>()
+    internal static IList<Unit> Mechanics(Peer peer) => peer.Game.Entities.All.OfType<Unit>()
         .Where(unit => unit.Player.Equals(peer.Player) && unit.Blueprint.Id.Equals(Mechanic))
         .ToList();
 
-    private static Build AssembleOf(Unit mechanic) => (Build)mechanic.GetAbility(Assemble)!;
+    internal static Build AssembleOf(Unit mechanic) => (Build)mechanic.GetAbility(Assemble)!;
 
     //   0123456789
     // 4 ....MRRM..    four mechanics M around a rig R being placed: the first places it, two help, the fourth is

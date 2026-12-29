@@ -39,7 +39,7 @@
         public int MaxAmount { get; }
         
         /// <summary>
-        /// Amount at which the <see cref="TriggeredEffects"/> are executed.
+        /// Amount at which the <see cref="TriggeredEffects"/> are executed, once counted up to.
         /// </summary>
         public int TriggerAmount { get; }
         
