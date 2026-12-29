@@ -53,6 +53,7 @@ public sealed class BotChecks(Game game)
         .Concat(Reservations(game))
         .Concat(References(game))
         .Concat(AbilitiesAndBehaviours(game))
+        .Concat(ResearchAtOnePlace(game))
         .Concat(HighGroundBonus(game))
         .Concat(Masks(game))
         .Concat(GameEventTriggersFired(game))
@@ -524,6 +525,18 @@ public sealed class BotChecks(Game game)
             }
         }
     }
+
+    /// <summary>A player's research is worked on by one of their abilities at a time.</summary>
+    private static IEnumerable<BotFinding> ResearchAtOnePlace(Game game) => game.Entities.All.OfType<Actor>()
+        .Where(actor => InGame(game, actor))
+        .SelectMany(actor => actor.Abilities.OfType<Research>())
+        .SelectMany(ability => ability.FocusQueue.Select(focus => (Ability: ability, focus.ResearchId)))
+        .GroupBy(work => (work.Ability.Owner.Player, work.ResearchId))
+        .Where(works => works.Count() > 1)
+        .Select(works => new BotFinding("Research: worked on at several places at once", works.Key.ResearchId.ToString(),
+            $"{works.Key.Player.StableId}/{works.Key.ResearchId}/places",
+            $"player {works.Key.Player.StableId} works on it at " +
+            string.Join(" and ", works.Select(work => Describe(work.Ability.Owner)))));
 
     private static IEnumerable<BotFinding> AbilitiesAndBehaviours(Game game)
     {

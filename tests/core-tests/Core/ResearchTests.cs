@@ -109,4 +109,35 @@ public class ResearchTests
     private int Scraps() => _resources.GetCurrentPlayerStockpile(CoreTestData.Revelators)
         .Where(p => p.Resource.Equals(ResourceId.Scraps))
         .Sum(p => p.Amount);
+
+    [Fact]
+    public void AResearchWorkedOnElsewhere_ShouldBeRefused_WithoutPaying_UntilTheOtherStops()
+    {
+        _resources.RequestGain(CoreTestData.Revelators, [new Payment(ResourceId.Scraps, 10)]);
+        var (sut, other) = (Offered(), Offered());
+        other.Activate(Request(true)).Result.IsValid.Should().BeTrue();
+        var scraps = Scraps();
+
+        sut.IsResearchedElsewhere(Slits).Should().BeTrue();
+        other.IsResearchedElsewhere(Slits).Should().BeFalse("it works on it itself");
+        sut.IsSelectable(Slits).Should().BeFalse();
+        var (result, focus) = sut.Activate(Request(true));
+        result.Message.Should().Be("This is already being worked on elsewhere.");
+        focus.Should().BeNull();
+        sut.FocusQueue.Should().BeEmpty();
+        Scraps().Should().Be(scraps, "nothing is paid for it");
+
+        other.CancelActivations();
+        sut.IsSelectable(Slits).Should().BeTrue();
+        sut.Activate(Request(true)).Result.IsValid.Should().BeTrue();
+        return;
+
+        Research Offered()
+        {
+            var ability = Create();
+            ability.Owner.PopulateAbilities([ability.Blueprint.Id], new TestContent().With(ability.Blueprint).Build(),
+                ability.Services);
+            return (Research)ability.Owner.GetAbility(ability.Blueprint.Id)!;
+        }
+    }
 }

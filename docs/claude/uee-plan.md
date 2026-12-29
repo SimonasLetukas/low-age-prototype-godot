@@ -24,7 +24,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **Scenario numbers:** the next free ones when a step starts; today C17, D19, E20, F44, G13, H41, I33, J6, L13.
+- **Scenario numbers:** the next free ones when a step starts; today C17, D20, E20, F44, G13, H41, I33, J6, L13.
 
 ## Where things stand (2026-12-29)
 

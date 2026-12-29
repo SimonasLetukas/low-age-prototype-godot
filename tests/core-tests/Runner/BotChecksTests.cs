@@ -467,4 +467,34 @@ public class BotChecksTests
             .And.Contain("known: a known bug (the plan)")
             .And.Contain("| group 0 | 1 |");
     }
+
+    [Fact]
+    public void AResearchWorkedOnAtTwoPlaces_ShouldBeFound_ButNotTwoPlayersOwn()
+    {
+        var session = Scenario([Dynamo, Academy, Academy], [Dynamo, Academy]).WithMap(Fortifications.FortField).Start();
+        var game = session.Peer(A).Game;
+        List<LowAgeCore.Research> Ponders(Player player) => game.Entities.All.OfType<Actor>()
+            .Where(actor => actor.Player.Equals(player) && actor.Blueprint.Id.Equals(Academy))
+            .Select(actor => (LowAgeCore.Research)actor.GetAbility(Ponder)!)
+            .ToList();
+        Focus(Ponders(A)[0], Masonry);
+        Focus(Ponders(A)[1], Rope);
+        Focus(Ponders(B)[0], Masonry);
+        BotChecks.Check(game).Select(finding => finding.Kind).Should()
+            .NotContain("Research: worked on at several places at once");
+
+        Focus(Ponders(A)[1], Masonry);
+        BotChecks.Check(game).Select(finding => finding.Kind).Should()
+            .Contain("Research: worked on at several places at once");
+        return;
+
+        static void Focus(LowAgeCore.Research ability, ResearchId research) => ability.FocusQueue.Add(new ResearchFocus
+        {
+            ResearchId = research,
+            Reservation = new AbilityReservationResult
+            {
+                PlayerStableId = ability.Owner.Player.StableId, ActionWasReserved = false, ReservedConsumableResources = []
+            }
+        });
+    }
 }
