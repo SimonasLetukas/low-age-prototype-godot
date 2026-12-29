@@ -818,4 +818,101 @@ public class PlacementAndBuildingScenarios
 
         turnsTaken.Distinct().Should().ContainSingle("a continued game builds as the one it continues");
     }
+
+    /// <summary>A's barracks start training the unit inside them, placed when the planning phase ends.</summary>
+    private static Guid StartTraining(Peer peer, EntityId unit)
+    {
+        var barracks = (Structure)Play.Own(peer, Barracks);
+        var preview = peer.LocalPlayer.BeginPlacement((Build)barracks.GetAbility(Muster)!, unit);
+        barracks.Footprint.WalkablePositionsAt(barracks.PrimaryPosition).Any(preview.MoveTo).Should().BeTrue();
+        peer.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+        return preview.Entity.InstanceId;
+    }
+
+    private static int Paid(Entity entity) => entity.CreationProgress?.PaidSoFar.Sum(payment => payment.Amount) ?? 0;
+
+    [Fact]
+    public void E18_AUnitInTraining_ShouldStop_WhenItsStructureStarves_AndGoOnOnceTakenUpAgain_WithTheCurrentBack()
+    {
+        var session = Scenario([GameplayTestBlueprint.Yard, Dynamo], [Fighter])
+            .WithMap(BehaviourScenarios.CurrentField).Start();
+        var (mast, _) = BehaviourScenarios.RaiseALine(session, Barracks, new Vector2Int(3, 2));
+        Play.PlayActionPhase(session);
+        var peerA = session.Peer(A);
+        var muster = (Build)Play.Own(peerA, Barracks).GetAbility(Muster)!;
+        BehaviourScenarios.FellTheMastInAnActionPhase(session);
+        Play.PlayActionPhase(session);
+        var brute = StartTraining(peerA, Brute); // It plans once more
+        Play.EndPlanningPhase(session);
+        Play.PlayActionPhase(session);
+        muster.Disabled.Should().BeTrue();
+        muster.IsActivated.Should().BeFalse();
+        var paid = Paid(peerA.Game.Entities.GetById(brute)!);
+        paid.Should().BeInRange(1, 99);
+
+        peerA.LocalPlayer.HelpBuild(muster, peerA.Game.Entities.GetById(brute)).Message.Should().Be("Ability is disabled.");
+        Fortifications.RaiseOn(peerA, Mast, mast);
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+            Paid(peer.Game.Entities.GetById(brute)!).Should().Be(paid, "nobody trains it");
+
+        muster.Disabled.Should().BeFalse("the current is back");
+        var material = Play.Stockpile(peerA, A, Material);
+        peerA.LocalPlayer.HelpBuild(muster, peerA.Game.Entities.GetById(brute)).Message.Should().BeNullOrEmpty();
+        for (var turn = 0; turn < 6 && peerA.Game.Entities.GetById(brute)!.Lifecycle.IsCompleted is false; turn++)
+            Play.Turn(session);
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(brute)!.Lifecycle.IsCompleted.Should().BeTrue();
+            Play.Stockpile(peer, A, Material).Should().Be(material, "its material was paid as it was placed");
+        }
+
+        Play.UntilInAction(session, (Unit)peerA.Game.Entities.GetById(brute)!);
+    }
+
+    [Fact]
+    public void E19_AUnitInTraining_ShouldBeLostWithItsStructure_AndOneThatIsTrainedShouldNot()
+    {
+        var session = Scenario([Dynamo, Barracks], [Fighter]).WithMap(BehaviourScenarios.CurrentField).Start();
+        var peerA = session.Peer(A);
+        var trained = StartTraining(peerA, Archer);
+        for (var turn = 0; turn < 6 && peerA.Game.Entities.GetById(trained)!.Lifecycle.IsCompleted is false; turn++)
+            Play.Turn(session);
+        var inTraining = StartTraining(peerA, Archer);
+        Play.EndPlanningPhase(session);
+
+        BehaviourScenarios.FellInAnActionPhase(session, Barracks);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(inTraining).Should().BeNull("it was inside");
+            peer.Game.Entities.GetById(trained)!.Lifecycle.IsCompleted.Should().BeTrue();
+        }
+
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+    }
+
+    [Fact]
+    public void E19_AStructureOnlyBeingPlaced_ShouldLeaveWhatIsntFinishedAlone_WhereverItsPlacementIsCancelled()
+    {
+        var session = Scenario([GameplayTestBlueprint.Yard, Dynamo, Barracks], [Fighter]).WithMap(Fortifications.FortField)
+            .Start();
+        var peerA = session.Peer(A);
+        var inTraining = StartTraining(peerA, Archer);
+        Play.Turn(session);
+        var at = peerA.Game.Entities.GetById(inTraining)!.PrimaryPosition;
+
+        var preview = peerA.LocalPlayer.BeginPlacement((Build)Play.Own(peerA, GameplayTestBlueprint.Yard).GetAbility(Raise)!,
+            Barracks);
+        preview.MoveTo(at - new Vector2Int(1, 0));
+        ((Structure)preview.Entity).Footprint.WalkablePositionsAt(preview.Entity.PrimaryPosition).Should().Contain(at);
+        peerA.LocalPlayer.CancelPlacement(preview);
+        peerA.Game.Entities.GetById(inTraining).Should().NotBeNull("it only hovered over it");
+
+        for (var turn = 0; turn < 6; turn++)
+            Play.Turn(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(inTraining)!.Lifecycle.IsCompleted.Should().BeTrue();
+    }
 }

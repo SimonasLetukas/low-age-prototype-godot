@@ -3,9 +3,9 @@ using LowAgeCommon;
 namespace LowAgeCore;
 
 /// <summary>
-/// A destroyed entity first drops the units off the high ground it provided (with fall damage), then leaves its
-/// tiles; a destroyed actor leaves the turn flow. Runs first when an entity is destroyed (behaviours and the entity
-/// leave the game afterwards, see <see cref="Entity.Destroy"/>).
+/// A destroyed entity first drops the units off the high ground it provided (with fall damage), then leaves its tiles,
+/// and what isn't finished inside a structure goes with it; a destroyed actor leaves the turn flow. Runs first when an
+/// entity is destroyed (behaviours and the entity leave the game afterwards, see <see cref="Entity.Destroy"/>).
 /// </summary>
 public sealed class Destruction
 {
@@ -29,6 +29,33 @@ public sealed class Destruction
 
         if (entity is Actor actor)
             _world.Turns.OnActorDestroyed(actor);
+
+        if (entity is Structure { Lifecycle.IsCompleted: true } structure)
+            DestroyUnfinishedInside(structure, source);
+    }
+
+    /// <summary>
+    /// What isn't completed yet and stands on nothing but the structure's walkable tiles (a unit in training) is inside
+    /// it and is lost with it (decided), without its on-death behaviours: it was never born. A structure replaced by one
+    /// that goes on with its work (<see cref="Ability.WorkIsTakenOver"/>) leaves it what it could build. One only being
+    /// placed or built holds nothing: its player's peer alone destroys it when its placement is cancelled.
+    /// </summary>
+    private void DestroyUnfinishedInside(Structure structure, Entity? source)
+    {
+        var walkable = structure.Footprint.WalkablePositionsAt(structure.PrimaryPosition).ToHashSet();
+        if (walkable.Count == 0)
+            return;
+
+        var goingOn = structure.Abilities.OfType<Build>()
+            .Where(build => build.WorkIsTakenOver)
+            .SelectMany(build => build.Selection.Select(item => item.Name))
+            .ToHashSet();
+        foreach (var unfinished in _world.Entities.All
+                     .Where(entity => entity.Lifecycle.State is EntityLifecycleState.Placed
+                                      && goingOn.Contains(entity.Blueprint.Id) is false
+                                      && entity.OccupyingPositions.All(walkable.Contains))
+                     .ToList())
+            unfinished.Destroy(source, triggersOnDeathBehaviours: false);
     }
 
     /// <summary>

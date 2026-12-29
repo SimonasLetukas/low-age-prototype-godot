@@ -174,7 +174,7 @@ Panels that show the local player's state at all times:
   map's clicks) and the interface didn't use it (`Camera._UnhandledInput`), so panels scroll without zooming.
 - **Research** (`ResearchPanel`, below the resources in one container, so it follows the faction's number of resource
   rows): every research of the player (`Game.ResearchProgress`), greyed out until researched, the turns left while in
-  progress, the description on hover.
+  progress (in brackets while paused), the description on hover.
 - **Notifications** (`NotificationPanel`, left, above the hovering panel): the core `EventLog` (started by
   `ClientGame` before the game's first event, `Game.StartEventLog`) records what the player saw happen; its news
   (`EventLogEntry.IsNews`: nothing the player just commanded, `ICommandEvent`, nor a minor detail, a phase start, a
@@ -302,7 +302,8 @@ ascendables from `HighGroundProvider` behaviours) and puts its points onto the `
 tile's occupants (`GetOccupiedTiles`: a unit occupies its footprint's tiles, any other entity those of its level) and
 doodads (what a doodad that doesn't occupy space covers);
 `Movement` (`core/Game/Rules`) asks it for the reachable points (`GetAvailableMoves`) and keeps those the unit can stand
-on (`CanStandOn`, the pathfinding's). When a high ground's provider is destroyed (`Destruction`), an entity on it falls
+on (`CanStandOn`, the pathfinding's). What isn't finished inside a destroyed structure (a unit in training on its walkable
+tiles) goes with it (decided). When a high ground's provider is destroyed (`Destruction`), an entity on it falls
 to the low ground with fall damage only when none of its tiles is high ground without it (a larger unit standing
 partly on it from the low ground too); one with a high-ground tile left stays up, unhurt, on the low tiles where the
 provider was (its point too, when it stood there). It moves on from there only by a step to where it fits (each step's

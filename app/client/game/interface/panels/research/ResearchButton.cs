@@ -2,8 +2,8 @@ using Godot;
 using LowAgeCommon.Extensions;
 
 /// <summary>
-/// One research of the local player in the <see cref="ResearchPanel"/>: its icon, greyed out until researched, with
-/// the turns it still needs while in progress; hovering shows what it is and where it stands.
+/// One research of the local player in the <see cref="ResearchPanel"/>: its icon, greyed out until researched, with the
+/// turns it still needs while in progress (in brackets while paused); hovering shows what it is and where it stands.
 /// </summary>
 public partial class ResearchButton : BaseButton
 {
@@ -36,7 +36,10 @@ public partial class ResearchButton : BaseButton
         if (VisualData.Instance.Of(research.Id)?.Look is { } look)
             SetIcon(CachedResources.Load<Texture2D>(look.Image));
 
-        _turnsLeft.Text = status.TurnsLeft is { } turns ? "[b]" + TurnsText(turns) : string.Empty;
+        var isPaused = status.Status is Core.ResearchStatus.State.Paused;
+        _turnsLeft.Text = status.TurnsLeft is { } turns
+            ? "[b]" + (isPaused ? $"({TurnsText(turns)})" : TurnsText(turns))
+            : string.Empty;
         DisableVisually(status.Status is not Core.ResearchStatus.State.Researched);
 
         var state = status.Status switch
@@ -45,6 +48,12 @@ public partial class ResearchButton : BaseButton
             Core.ResearchStatus.State.InProgress => status.TurnsLeft == int.MaxValue
                 ? "In progress: the current income will never finish it"
                 : $"In progress: {status.TurnsLeft} turn(s) left",
+            Core.ResearchStatus.State.Paused => status.TurnsLeft switch
+            {
+                null => "Paused, its cost paid so far kept",
+                int.MaxValue => "Paused, its cost paid so far kept: the current income will never finish it",
+                _ => $"Paused, its cost paid so far kept: {status.TurnsLeft} turn(s) left once taken up again"
+            },
             _ => "Not researched"
         };
         TooltipText = $"{research.DisplayName}\n{state}\n\n{research.Description}"

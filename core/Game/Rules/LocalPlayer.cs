@@ -336,7 +336,7 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
             : owner;
     }
 
-    /// <summary>Starts researching (paying its consumable cost now).</summary>
+    /// <summary>Starts researching (paying its consumable cost now), or goes on with what its player started.</summary>
     public ValidationResult Research(Research ability, ResearchId researchId)
     {
         var owner = CanActWith(ability.Owner);
@@ -344,7 +344,7 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
             ? ability.Activate(new ResearchRequest
             {
                 IsRequeued = false,
-                UseConsumableResources = true,
+                UseConsumableResources = ability.IsStarted(researchId) is false,
                 ResearchId = researchId
             }).Result
             : owner;

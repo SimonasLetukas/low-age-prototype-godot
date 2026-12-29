@@ -34,6 +34,25 @@ public class ResearchStateTests
     }
 
     [Fact]
+    public void WhatWasPaid_ShouldBeKeptPerPlayer_UntilTheResearchIsGained()
+    {
+        _sut.GetPaidSoFar(CoreTestData.Revelators, Definition.Id).Should().BeNull("not started");
+
+        _sut.KeepPaidSoFar(CoreTestData.Revelators, Definition.Id, []);
+        _sut.GetPaidSoFar(CoreTestData.Revelators, Definition.Id).Should().BeEmpty("started, with nothing to pay with");
+        _sut.KeepPaidSoFar(CoreTestData.Revelators, Definition.Id, [new Payment(ResourceId.Celestium, 3)]);
+
+        _sut.GetPaidSoFar(CoreTestData.Revelators, Definition.Id).Should()
+            .BeEquivalentTo([new Payment(ResourceId.Celestium, 3)]);
+        _sut.GetPaidSoFar(CoreTestData.Uee, Definition.Id).Should().BeNull();
+        _sut.GetStartedByPlayer(CoreTestData.Revelators).Should().Equal(Definition.Id);
+
+        _sut.GainResearch(CoreTestData.Revelators, Definition.Id);
+        _sut.GetPaidSoFar(CoreTestData.Revelators, Definition.Id).Should().BeNull();
+        _sut.GetStartedByPlayer(CoreTestData.Revelators).Should().BeEmpty();
+    }
+
+    [Fact]
     public void GetResearchById_ShouldReturnDefinitionFromBlueprint()
     {
         _sut.GetResearchById(Definition.Id).Should().BeSameAs(Definition);

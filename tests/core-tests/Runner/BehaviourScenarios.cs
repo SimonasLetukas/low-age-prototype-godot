@@ -2603,7 +2603,7 @@ public class BehaviourScenarios
     private static Unit Seen(LowAgeRunner.Peer peer, Unit unit) => (Unit)peer.Game.Entities.GetById(unit.InstanceId)!;
 
     /// <summary>A's dynamo and yard at the left, B's fighter (acting before A's units) in reach of what is raised.</summary>
-    private const string CurrentField = """
+    internal const string CurrentField = """
         ............
         .00......1..
         .00......1..
@@ -2615,15 +2615,20 @@ public class BehaviourScenarios
     /// A raises a mast as far right as the current reaches, then a structure only the mast reaches; both are complete
     /// when the action phase starts.
     /// </summary>
-    private static (Vector2Int Mast, Vector2Int Beyond) RaiseALine(Session session, EntityId beyond)
+    /// <param name="size">The structure's size (1×1 unless given), none of it on the dynamo's current.</param>
+    internal static (Vector2Int Mast, Vector2Int Beyond) RaiseALine(Session session, EntityId beyond,
+        Vector2Int? size = null)
     {
         var peerA = session.Peer(A);
         var ofTheDynamo = CurrentOf(peerA).ToHashSet();
         var mastAt = Free(peerA, ofTheDynamo).MaxBy(at => at.X * 100 - at.Y);
         Fortifications.RaiseOn(peerA, Mast, mastAt);
         Play.Turn(session);
-        var beyondAt = Free(peerA, CurrentOf(peerA).Except(ofTheDynamo)).MinBy(at => at.X * 100 - at.Y);
-        Fortifications.RaiseOn(peerA, beyond, beyondAt);
+        var tiles = IterateVector2Int.Positions(size?.X ?? 1, size?.Y ?? 1).ToList();
+        var beyondAt = Free(peerA, CurrentOf(peerA).Except(ofTheDynamo))
+            .Where(at => tiles.All(offset => Free(peerA, [at + offset]).Any() && ofTheDynamo.Contains(at + offset) is false))
+            .MinBy(at => at.X * 100 - at.Y);
+        Fortifications.RaiseOn(peerA, beyond, tiles.Select(offset => beyondAt + offset).ToArray());
         Play.EndPlanningPhase(session);
         return (mastAt, beyondAt);
     }
@@ -2635,7 +2640,10 @@ public class BehaviourScenarios
                                                                         && tile.IsVisibleTo(A));
 
     /// <summary>B's fighter goes up to A's mast, which is about to fall, and fells it in its action.</summary>
-    private static void FellTheMastInAnActionPhase(Session session)
+    internal static void FellTheMastInAnActionPhase(Session session) => FellInAnActionPhase(session, Mast);
+
+    /// <summary>B's fighter goes up to A's structure, which is about to fall, and fells it in its action.</summary>
+    internal static void FellInAnActionPhase(Session session, EntityId structure)
     {
         var peerB = session.Peer(B);
         var fighter = (Unit)Play.Own(peerB, Fighter);
@@ -2643,20 +2651,20 @@ public class BehaviourScenarios
         {
             Play.UntilInAction(session, fighter);
             foreach (var peer in session.Peers)
-                Play.EntityOf<Actor>(peer, A, Mast).Stats.Health!.Apply(Change.SetCurrent, 1);
-            var mast = Play.EntityOf<Actor>(peerB, A, Mast);
-            if (peerB.LocalPlayer.RequestAttack(fighter, mast, AttackType.Melee).IsValid is false)
+                Play.EntityOf<Actor>(peer, A, structure).Stats.Health!.Apply(Change.SetCurrent, 1);
+            var target = Play.EntityOf<Actor>(peerB, A, structure);
+            if (peerB.LocalPlayer.RequestAttack(fighter, target, AttackType.Melee).IsValid is false)
                 peerB.LocalPlayer.RequestMove(fighter, peerB.Game.Movement.GetMoveTargets(fighter)
-                    .MinBy(point => Math.Abs(point.Position.X - mast.PrimaryPosition.X) * 10
-                                    + Math.Abs(point.Position.Y - mast.PrimaryPosition.Y))!).IsValid.Should().BeTrue();
+                    .MinBy(point => Math.Abs(point.Position.X - target.PrimaryPosition.X) * 10
+                                    + Math.Abs(point.Position.Y - target.PrimaryPosition.Y))!).IsValid.Should().BeTrue();
             session.Run();
-            if (peerB.Game.Entities.All.Any(entity => entity.Blueprint.Id.Equals(Mast)) is false)
+            if (peerB.Game.Entities.All.Any(entity => entity.Blueprint.Id.Equals(structure)) is false)
                 return;
 
             Play.EndTurnOf(session, fighter);
         }
 
-        throw new InvalidOperationException("The mast never fell.");
+        throw new InvalidOperationException($"{structure} never fell.");
     }
 
     /// <summary>The same on every peer: A's entity's health and whether its abilities are disabled.</summary>

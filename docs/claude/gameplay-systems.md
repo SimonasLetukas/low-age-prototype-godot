@@ -402,7 +402,9 @@ efficiencies, progress steps).
   count), e.g. the Shack's exchanges' outputs, given once (scenarios D10). A behaviour waiting for others to be gone
   (`EntityBehaviourEnded` and `DoesNotExist` conditions, one validator each, all must pass) names every behaviour
   applied with it, which a content check makes sure of.
-- Research (core, `core/Researches`): `ResearchState` — per-player research acquired + research definitions, and
+- Research (core, `core/Researches`): `ResearchState` — per-player research acquired, how far the started ones got
+  (kept whatever interrupts one, and taken up by any of the player's abilities offering it, one at a time: decided,
+  `Research`) + research definitions, and
   `ResearchGained` when a player gains research (while an event applies, on every peer); access via
   `Context.Research`. Whether research is played is a session option (`IGameOptions.ResearchEnabled`, the starting
   player's "Research enabled" setting, off by default): without it nothing is locked by research, neither abilities
@@ -452,9 +454,6 @@ Not implemented yet (content or rules to add when needed):
   once for that reason).
 - **An attack's area isn't drawn while aiming** (the Mortar's shell): the preview labels each unit it would hurt; draw
   the area too (its tiles on both levels, as an ability's preview does) only if the labels prove not enough in play.
-- **The UEE's units and research come only from starting entities**: the Military Base's Train and the Armoury's
-  Research are commented out ("Later"), so their research (e.g. Explosive Shrapnel for Piercing Blast) is played only
-  with research off.
 - **`FilterFlag.Self`'s summary says the other flags never include the initiator, but `Player` does**
   (`FilterEvaluator`): searches that must spare their initiator exclude `Self` (the Mortar's shell does).
 - **A skip for every actor with nothing to do**: decided for an actor whose action can hold nothing at all
@@ -480,7 +479,8 @@ lists them all):
   lock: `Data.Ascendable.ClosingEnabled`, `Locks`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
   `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`. An attacker destroyed before its
   attack applies (it first has to arrive to deal damage): `Combat.Apply`. Leaving the game without dying:
-  `Data.Destroy.IgnoreOnDeath`, `Departure`. Masks: `Data.MaskProvider.Relays`, `Data.MaskCondition`, `Data.Mask`.
+  `Data.Destroy.IgnoreOnDeath`, `Departure`. A research started: `Research`. A unit in training lost with its
+  structure: `Destruction`. Masks: `Data.MaskProvider.Relays`, `Data.MaskCondition`, `Data.Mask`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
   behaviour), Vantage Point, Battlement, Assemble Machine, Operate, Repair, Aim, Heat Up, Resonating

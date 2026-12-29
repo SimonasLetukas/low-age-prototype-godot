@@ -418,4 +418,22 @@ public class RealContentTests
                 actor.Abilities.Select(a => a.Blueprint.Id).Should().BeSubsetOf(blueprint.Abilities);
         }
     }
+
+    /// <summary>What isn't finished is lost with the structure it is wholly inside (<see cref="Destruction"/>).</summary>
+    [Fact]
+    public void EveryUnitTrainedInsideADestructibleStructure_ShouldFitItsWalkableTiles()
+    {
+        var content = RealContent.Blueprint;
+        var trained = content.Entities.Structures.Where(structure => structure.Destructible)
+            .SelectMany(structure => content.Abilities.OfType<Data.Build>()
+                .Where(build => structure.Abilities.Contains(build.Id) && build.UseWalkableTilesAsPlacementArea)
+                .SelectMany(build => build.Selection)
+                .Select(item => (Structure: structure, Unit: content.Entities.Units.Single(unit => unit.Id.Equals(item.Name)))))
+            .ToList();
+
+        trained.Select(item => item.Unit.Id).Should().Contain([UnitId.Vessel, UnitId.Omen, UnitId.Horrior]);
+        trained.Where(item => item.Structure.WalkableAreas
+                .Any(area => area.Size.X >= item.Unit.Size && area.Size.Y >= item.Unit.Size) is false)
+            .Select(item => $"{item.Unit.Id} in {item.Structure.Id}").Should().BeEmpty();
+    }
 }

@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
 Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Steps 1
-to 4 are done, step 5 is next.
+to 5 are done, step 6 is next.
 
 ## Goal
 
@@ -24,7 +24,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **Scenario numbers:** the next free ones when a step starts; today C17, D17, E18, F44, G13, H41, I33, J6, L13.
+- **Scenario numbers:** the next free ones when a step starts; today C17, D20, E20, F44, G13, H41, I33, J6, L13.
 
 ## Where things stand (2026-12-29)
 
@@ -32,7 +32,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 |---|---|
 | Power | *Done in steps 1 and 2.* Before: structures were built anywhere in vision, and the UEE lost nothing with its core |
 | Cores | *Done in step 4.* Before: the upgraded cores couldn't be reached in a game |
-| Military Base, Factory, Laboratory, Armoury | Built and drawn, with nothing to do: Train and Research off, so the UEE's units and research come only from its starting entities |
+| Military Base, Factory, Laboratory, Armoury | *Done in step 5.* Before: built and drawn, with nothing to do |
 | Collector, Extractor, Power Pole, Temple | *Done in steps 2 and 3.* Before: only the Collector's and the Extractor's incomes worked |
 | Vessel | Operated by 3 Engineers, moves and attacks; both abilities off |
 | Omen | Two plain attacks; in nobody's starting entities |
@@ -600,7 +600,10 @@ Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 
      hits; Heightened Conductivity refused the second time; a continued save.
    - Bots: a contract for costs over turns. Smoke save `core-upgrade.save`; looked at (the core changing, its
      selection).
-5. **Training and research** (core, client, data). Design 5; decisions 5, 6, 15.
+5. **Training and research** (core, client, data): *done.* Design 5; decisions 5, 6, 15.
+   - As built: a research is worked on at one structure at a time (two at once would pay its Scraps twice for nothing);
+     its player's own cancelling keeps what was paid too. In the research panel a paused one shows its turns in brackets.
+   - A structure replaced by one that goes on with its work leaves it the unit in training.
    - Scenarios (D, E): trained over turns and acting; its producer destroyed; Power lost and the unit taken up again; a
      blocked exit; a research interrupted and resumed, also at another Armoury, its Scraps paid once.
    - A Military Base among the UEE's starting entities. Smoke save `training.save`; looked at (the paused research).
