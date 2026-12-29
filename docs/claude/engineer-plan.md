@@ -707,10 +707,8 @@ content needs them (registered as known gaps in gameplay-systems.md).
      Vision given by a buff goes to the player who started its chain, not to allies: no vision is shared among allies
      anywhere yet. A size modification of units and structures and the timing of action-phase abilities stay known gaps
      (gameplay-systems.md).
-11. **Icons** (visual data; decision 12, the user: all of them here, once the concept art folder is at hand): every
-    ability and behaviour of this plan still on `Icon.Placeholder` (the Gate's, Vantage Point's, Battlement's, the
-    Engineer's, the machines' and their behaviours'), each cut from the concept art's icon sheets or taken from
-    `assets/icons/`, the candidates shown to the user to pick before committing (visual-identity.md, "Icons");
-    `RealVisualsTests`; looked at in the game (the panel's buttons, the behaviours' tints).
+11. **Icons:** moved to the UEE plan's step 10 (uee-plan.md, its decision 14, agreed with the user 2026-12-29), with
+    every ability and behaviour of this plan still on `Icon.Placeholder` (the Gate's, Vantage Point's, Battlement's, the
+    Engineer's, the machines' and their behaviours'). The clean-up doesn't wait for them.
 12. **The clean-up** (always last, `/implementation-plan`): what lasts moves into the permanent docs (with the findings
     for the Vessel's abilities as known gaps), the plan is deleted, the context files are trimmed.

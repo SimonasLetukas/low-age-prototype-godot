@@ -55,6 +55,7 @@ quick travel, per-faction mobility, orders, bloodthirst, a 3rd faction.
 - **Scraps** — main consumable currency (units, structures, research). **Celestium** — second shared resource.
 - **Population**, **Faith**, **weapons** — faction-specific resources; some are non-consumable (capacity-like).
 - **Actor** — unit or structure (has stats/abilities); **Doodad** — scenery entity.
+- **Adjacent** — within 1 Distance, corners included (gameplay-systems.md, "Shapes").
 - **Focus** — one queued use of an ability (target, item to build/research, ...). **Requeue** — carrying a focus over
   to the next phase/turn. **Helpers** — actors assisting a build/research.
 - **Initiative** — stat ordering actors in the action phase. **Action economy** — per-actor move/attack/ability budget.
