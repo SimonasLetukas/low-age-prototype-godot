@@ -24,6 +24,8 @@ public partial class PassiveNode : AbilityNode,
     
     private Core.Passive Passive => (Core.Passive)Ability;
     
+    public override bool IsUsedFromItsButton => false;
+
     public void SetBlueprint(Data.Passive blueprint) => base.SetBlueprint(blueprint);
 
     public bool WholeMapIsTargeted() => Passive.TargetArea is Data.Map;

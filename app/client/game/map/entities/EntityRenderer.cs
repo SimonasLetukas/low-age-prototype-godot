@@ -287,17 +287,28 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
         => _sprite.ToGlobal(_sprite.Offset + _padding + pixel.ToGodotVector2() + new Vector2(0.5f, 0.5f));
 
     /// <summary>
+    /// The centre pixel of what its sprite's image shows (its opaque pixels' bounds), counted from the image's top-left.
+    /// </summary>
+    public Vector2Int CentrePixel() => UsedRect() is { } used
+        ? new Vector2Int(used.Position.X + used.Size.X / 2, used.Position.Y + used.Size.Y / 2)
+        : new Vector2Int(0, 0);
+
+    /// <summary>
     /// The top-centre pixel of what its sprite's image shows (its opaque pixels' bounds), counted from the image's
     /// top-left: where its head is, whatever its size.
     /// </summary>
-    public Vector2Int TopCentrePixel()
+    public Vector2Int TopCentrePixel() => UsedRect() is { } used
+        ? new Vector2Int(used.Position.X + used.Size.X / 2, used.Position.Y)
+        : new Vector2Int(0, 0);
+
+    private Rect2I? UsedRect()
     {
         if (_sprite.Texture is not { } texture)
-            return new Vector2Int(0, 0);
+            return null;
 
         if (UsedRects.TryGetValue(texture, out var used) is false)
             UsedRects[texture] = used = texture.GetImage().GetUsedRect();
-        return new Vector2Int(used.Position.X + used.Size.X / 2, used.Position.Y);
+        return used;
     }
 
     /// <summary>The bounds of each sprite image's opaque pixels, by texture.</summary>

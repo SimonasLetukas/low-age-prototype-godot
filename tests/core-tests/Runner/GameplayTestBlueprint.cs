@@ -72,6 +72,8 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Mechanic = new("test-mechanic");
     public static readonly UnitId Rig = new("test-rig");
     public static readonly UnitId Turret = new("test-turret");
+    public static readonly UnitId Duellist = new("test-duellist");
+    public static readonly UnitId Arbalest = new("test-arbalest");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -183,6 +185,9 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Fix = new("test-fix");
     public static readonly AbilityId RigMachine = new("test-rig-machine");
     public static readonly AbilityId TurretMachine = new("test-turret-machine");
+    public static readonly AbilityId TakeAim = new("test-take-aim");
+    public static readonly AbilityId Lunge = new("test-lunge");
+    public static readonly AbilityId Volley = new("test-volley");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -277,6 +282,7 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId RigUnmanned = new("test-rig-unmanned");
     public static readonly BehaviourId TurretCrew = new("test-turret-crew");
     public static readonly BehaviourId TurretUnmanned = new("test-turret-unmanned");
+    public static readonly BehaviourId AimedAt = new("test-aimed-at");
 
     #endregion
 
@@ -412,13 +418,21 @@ public static class GameplayTestBlueprint
         // Cannon)
         TestBlueprints.Unit(Rig.ToString(), health: 10, movement: 1, initiative: 2, vision: 5, rangedAttack: 3,
             rangedDistance: 5, size: 2, abilities: [RigAssembling, RigMachine], attributes: [ActorAttribute.Ranged]),
-        // A machine assembled only onto a belfry's or a keep's high ground, by 1 mechanic, manned by 1 (like the Ballista)
+        // A machine assembled only onto a belfry's or a keep's high ground, by 1 mechanic, manned by 1, whose
+        // ranged attack aims at a new target and hits one it aimed at (like the Ballista)
         new Data.Unit(Turret, "Turret", "",
         [
             new CombatStat(6, true, StatType.Health), new CombatStat(0, true, StatType.Movement),
             new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Bolt", 2, AttackType.Ranged, 1, 4)
-        ], FactionId.Uee, [ActorAttribute.Ranged], [TurretAssembling, TurretMachine]),
+        ], FactionId.Uee, [ActorAttribute.Ranged], [TurretAssembling, TurretMachine, TakeAim]),
+        // Abilities stand in for both its attacks: a lunge farther than its melee attack, falling back to it while cooling
+        // down, and a volley as far as its ranged attack
+        TestBlueprints.Unit(Duellist.ToString(), health: 12, movement: 3, initiative: 5, vision: 6, meleeAttack: 3,
+            rangedAttack: 2, rangedDistance: 4, abilities: [InProduction, Lunge, Volley]),
+        // Aims like the turret, on foot
+        TestBlueprints.Unit(Arbalest.ToString(), health: 6, movement: 2, initiative: 2, vision: 6, rangedAttack: 2,
+            rangedDistance: 4, abilities: [InProduction, TakeAim]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -676,6 +690,12 @@ public static class GameplayTestBlueprint
             [new EffectId("test-fix-structure"), new EffectId("test-fix-machine"), new EffectId("test-fix-rider")]),
         new Data.Passive(RigMachine, "", "", onBirthEffects: [new EffectId("test-rig-machine-apply")]),
         new Data.Passive(TurretMachine, "", "", onBirthEffects: [new EffectId("test-turret-machine-apply")]),
+        new Data.AttackOverride(TakeAim, "Take Aim", "", AttackType.Ranged, new AttackReach(AttackType.Ranged),
+            [new EffectId("test-aim-damage"), new EffectId("test-aim-apply")]),
+        new Data.AttackOverride(Lunge, "Lunge", "", AttackType.Melee, new Circle(2, 0),
+            [new EffectId("test-lunge-damage")], fallbackToAttack: true, cooldown: EndsAt.EndOf.Second.ActionPhase),
+        new Data.AttackOverride(Volley, "Volley", "", AttackType.Ranged, new AttackReach(AttackType.Ranged),
+            [new EffectId("test-volley-damage")]),
         // Units are produced (like the real units' shared "unit in production")
         new Data.Passive(InProduction, "", "", onBuildBehaviour: InProductionBuildable)
     ];
@@ -937,6 +957,20 @@ public static class GameplayTestBlueprint
         new Data.ApplyBehaviour(new EffectId("test-turret-machine-apply"), [TurretCrew, TurretUnmanned],
             target: Location.Self),
         new Data.RemoveBehaviour(new EffectId("test-turret-machine-wake"), [TurretUnmanned], target: Location.Self),
+        // Hits only a target it aimed at before, itself
+        new Data.Damage(new EffectId("test-aim-damage"), DamageType.OverrideRanged, target: Location.Entity,
+            filters: Enemies,
+            validators:
+            [
+                new Data.Validator([new BehaviourCondition(ConditionFlag.Exists, AimedAt,
+                    behaviourOwner: Location.Origin)])
+            ]),
+        new Data.ApplyBehaviour(new EffectId("test-aim-apply"), [AimedAt], target: Location.Entity, filters: Enemies,
+            behaviourOwner: Location.Origin),
+        new Data.Damage(new EffectId("test-lunge-damage"), DamageType.Pure, new Data.Amount(5), target: Location.Entity,
+            filters: Enemies),
+        new Data.Damage(new EffectId("test-volley-damage"), DamageType.Pure, new Data.Amount(1),
+            target: Location.Entity, filters: Enemies),
         new Data.ApplyBehaviour(new EffectId("test-man-apply"), [Manning], target: Location.Entity,
             filters: [OwnOrAllied(), new SpecificFlag(FilterFlag.Unit)],
             validators:
@@ -1320,6 +1354,15 @@ public static class GameplayTestBlueprint
             triggeredEffects: [new EffectId("test-turret-machine-wake")]),
         new Data.Buff(TurretUnmanned, "Unmanned", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
             endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Negative),
+        new Data.Buff(AimedAt, "Aimed At", "", endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false,
+            canResetDuration: true, alignment: Alignment.Negative,
+            triggers:
+            [
+                new Trigger(Event.GameEventApplied, [new Data.Validator([new AttackDistanceCondition(
+                    ConditionFlag.DoesNotExist, AttackType.Ranged, Location.Origin)])]),
+                new Trigger(Event.OriginIsDestroyed)
+            ],
+            removeOnConditionsMet: true, ownerAllowed: true),
         new Data.Buildable(RigBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])], maximumHelpers: 3),
         new Data.Buildable(TurretBuildable, "", "",

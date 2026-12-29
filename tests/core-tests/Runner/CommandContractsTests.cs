@@ -405,6 +405,60 @@ public class CommandContractsTests
             "Command: an attack didn't use the attacker's action"]);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void BotsAttackingThroughAbilitiesStandingInForAttacks_ShouldKeepEveryContractAndInvariant(int seed)
+    {
+        var session = Scenario([Duellist, Arbalest, Arbalest, Archer], [Duellist, Arbalest, Archer])
+            .WithSeed(seed).WithMap("""
+                000.....
+                000.....
+                00......
+                ......11
+                .....111
+                .....111
+                """).Start();
+        var report = new BotReport("test", "");
+
+        var content = session.Peers[0].Game.Content;
+        var statistics = new BotStatistics();
+
+        new BotGame(session, seed).PlayAndCheck(12, content, report, "test", "in order", "default",
+            statistics: statistics);
+
+        // Without a leader's stash the stockpiles at the start have no storage
+        report.NewProblems.Where(problem => problem.Kind.StartsWith("Resources: more stored") is false).Select(problem => $"{problem.Kind}: {problem.Detail} ({problem.Where})").Should().BeEmpty();
+        report.ToMarkdown().Should().Contain(CommandContracts.AttacksOverridden);
+        statistics.ToMarkdown(content, [session.Peers[0].Player.Faction]).Should().NotContain($"- {TakeAim}: never");
+        session.Log.OfType<AbilityExecutionRequestedEvent>().Should()
+            .Contain(execution => execution.AbilityId.Equals(TakeAim));
+    }
+
+    [Fact]
+    public void AnAttackAnAbilityStandsInFor_KeepingTheAction_OrNeverQueued_ShouldBeFound()
+    {
+        var session = Scenario([Leader, Arbalest], [Leader]).WithMap("""
+            00.11...
+            00.11...
+            ........
+            """).Start();
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var peer = session.Peer(A);
+        var arbalest = Play.Own(peer, Arbalest);
+        var enemy = Play.EntityOf<Actor>(peer, B, Leader);
+        Play.UntilInAction(session, arbalest);
+
+        Give(contracts, peer, new AiCommand("attack") { Actor = arbalest, Target = enemy, AttackType = AttackType.Ranged },
+            () => ValidationResult.Valid); // accepted, but nothing done
+        contracts.Verify();
+
+        _found.Should().BeEquivalentTo("Command: an accepted ability wasn't queued",
+            "Command: an attack didn't use the attacker's action");
+    }
+
     [Fact]
     public void AnAttackWhoseAttackerDiesOfItsOwnOnHitEffects_ShouldDoNothing_WithoutAFinding()
     {

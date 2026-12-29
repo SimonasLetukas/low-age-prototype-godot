@@ -1665,24 +1665,18 @@ namespace LowAgeData.Collections
                         EffectId.Cannon.MachineApplyBehaviour
                     }),
 
-                new Target(
+                new AttackOverride(
                     id: AbilityId.Cannon.HeatUp,
-                    turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Cannon.HeatUp).CamelCaseToWords(),
                     description:
                     "Instead of a regular ranged attack, select any tile in Distance. This tile is " +
                     "revealed for allies and highlighted as dangerous for enemies. Instead of the next Cannon's " +
                     "action, the attack is triggered which deals massive Range Damage.",
-                    targetArea: new Circle(radius: 10, ignoreRadius: 0),
+                    attackType: AttackType.Ranged,
+                    targetArea: new AttackReach(attackType: AttackType.Ranged),
                     effects: new List<EffectId>
                     {
                         EffectId.Cannon.HeatUpCreateEntity
-                    },
-                    researchNeeded: null,
-                    cooldown: null,
-                    overridesAttacks: new List<AttackType>
-                    {
-                        AttackType.Ranged
                     },
                     fallbackToAttack: false),
 
@@ -1704,24 +1698,18 @@ namespace LowAgeData.Collections
                     hasButton: true
                     ),
 
-                new Target(
+                new AttackOverride(
                     id: AbilityId.Ballista.Aim,
-                    turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Ballista.Aim).CamelCaseToWords(),
                     description: "Spends 1 action aiming, when attacking a new target. A dotted line to the target " +
                                  "indicates aiming. The target can stop this process if it moves out of Ballista's Attack " +
                                  "Distance. Once aimed, same target can be attacked each action.",
-                    targetArea: new Circle(radius: 9, ignoreRadius: 0),
+                    attackType: AttackType.Ranged,
+                    targetArea: new AttackReach(attackType: AttackType.Ranged),
                     effects: new List<EffectId>
                     {
                         EffectId.Ballista.AimDamage,
                         EffectId.Ballista.AimApplyBehaviour
-                    },
-                    researchNeeded: null,
-                    cooldown: null,
-                    overridesAttacks: new List<AttackType>
-                    {
-                        AttackType.Ranged
                     },
                     fallbackToAttack: false),
 

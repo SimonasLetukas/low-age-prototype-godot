@@ -46,6 +46,10 @@ public class GameplayTestBlueprintTests
     }
 
     [Fact]
+    public void EveryAttackOverride_ShouldBeTheOnlyOneForAnAttackItsActorHas()
+        => LowAgeCore.ContentChecks.AttackOverrideProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void AnAttacksReach_ShouldBeUsedOnlyWhereItCanBe()
         => LowAgeCore.ContentChecks.AttackReachProblems(Content).Should().BeEmpty();
 

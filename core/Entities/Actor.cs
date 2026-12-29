@@ -74,7 +74,8 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// <see cref="EntityModificationFlag.AbilitiesDisabled"/>; one of the planning phase with
     /// <see cref="EntityModificationFlag.PlanningAbilitiesDisabled"/>; one of the action phase with
     /// <see cref="EntityModificationFlag.ActionAbilitiesDisabled"/> or <see cref="EntityModificationFlag.MustExecuteAttack"/>
-    /// (its action may hold only attacks and moves). Passives, of a phase of their own, only by the first.
+    /// (its action may hold only attacks and moves, so not one standing in for an attack). Passives, of a phase of their
+    /// own, only by the first.
     /// </summary>
     public bool Disables(Ability ability)
     {
@@ -87,7 +88,8 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
 
         return phase.Equals(TurnPhase.Action)
                && (HasModificationFlag(EntityModificationFlag.ActionAbilitiesDisabled)
-                   || HasModificationFlag(EntityModificationFlag.MustExecuteAttack));
+                   || (HasModificationFlag(EntityModificationFlag.MustExecuteAttack)
+                       && ability is not AttackOverride));
     }
 
     /// <summary>
@@ -142,11 +144,14 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         SetAbilityActions();
     }
 
-    /// <summary>One ability action per phase when the actor has abilities for that phase.</summary>
+    /// <summary>
+    /// One ability action per phase when the actor has abilities for that phase (those standing in for its attacks take
+    /// the attacks' actions).
+    /// </summary>
     private void SetAbilityActions()
     {
         ActionEconomy.Config.MaxAbilitiesInActionPhase = 
-            _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Action)) ? 1 : 0;
+            _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Action) && a is not AttackOverride) ? 1 : 0;
         ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 
             _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Planning)) ? 1 : 0;
     }
@@ -215,8 +220,27 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         => (attackType.Equals(AttackType.Melee) && ActionEconomy.CanMeleeAttack)
            || (attackType.Equals(AttackType.Ranged) && ActionEconomy.CanRangedAttack);
 
+    /// <summary>The ability standing in for its attack of the type, if any.</summary>
+    public AttackOverride? OverrideOf(AttackType attackType) => _abilities.OfType<AttackOverride>()
+        .FirstOrDefault(attackOverride => attackOverride.AttackType.Equals(attackType));
+
     /// <summary>
-    /// The tiles the actor can attack with its attack of the type: both ground levels at each position within the
+    /// The tiles where the actor can use its attack of the type: those the attack reaches, or those the ability standing
+    /// in for it covers (with both, where it falls back to the attack).
+    /// </summary>
+    public IList<Tile> GetAttackableTiles(AttackType attackType, GameMap map)
+    {
+        if (OverrideOf(attackType) is not { } attackOverride)
+            return GetAttackTargetTiles(attackType, map);
+
+        var covered = attackOverride.GetCoveredTiles(map);
+        return attackOverride.Blueprint.FallbackToAttack
+            ? covered.Union(GetAttackTargetTiles(attackType, map)).ToList()
+            : covered;
+    }
+
+    /// <summary>
+    /// The tiles the actor's attack of the type reaches: both ground levels at each position within the
     /// attack's distance (none without such an attack).
     /// </summary>
     public virtual IList<Tile> GetAttackTargetTiles(AttackType attackType, GameMap map)
@@ -484,10 +508,18 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// those sharing its damage (<see cref="Entity.HitReaches"/>), in that order, each with its attack damage, the
     /// attacker's on-hit damage and what this actor's reactions to the attack would deal (e.g. a mark consumed), resolved
     /// against itself, and whether that would destroy it; then what the attacker's ammunition for the attack type would
-    /// deal (<see cref="Ammunition"/>, a dry run of its on-hit effects), added to the actors already there.
+    /// deal (<see cref="Ammunition"/>, a dry run of its on-hit effects), added to the actors already there. Where an
+    /// ability stands in for the attack, that ability's damage instead (this actor's first).
     /// </summary>
     public IReadOnlyList<(Actor Actor, int Damage, bool IsLethal)> PreviewAttack(Actor attacker, AttackType attackType)
     {
+        if (attacker.OverrideOf(attackType) is { } attackOverride
+            && (attackOverride.ValidateAttackOn(this).IsValid || attackOverride.Blueprint.FallbackToAttack is false))
+            return attackOverride.PreviewDamageTo(this)
+                .OrderByDescending(pair => pair.Key.Equals(this))
+                .Select(pair => (pair.Key, pair.Value.Damage, pair.Value.IsLethal))
+                .ToList();
+
         var ammunitions = Combat.AmmunitionsFor(attacker, attackType);
         var preview = ammunitions.All(ammunition => ammunition.Blueprint.ApplyOriginalAttackToTarget)
             ? HitReaches()

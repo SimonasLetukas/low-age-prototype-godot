@@ -59,7 +59,7 @@ public partial class AbilityButton : BaseButton
             Ability.RemainingCooldown.Updated -= OnRemainingCooldownUpdated;
         
         Ability = ability;
-        if (Ability is PassiveNode)
+        if (Ability.IsUsedFromItsButton is false)
         {
             Texture = TextureNormal = TexturePassiveNormal;
             TextureClicked = TexturePassiveClicked;

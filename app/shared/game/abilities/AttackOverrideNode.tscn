@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://app/shared/game/abilities/AttackOverrideNode.cs" id="1_override"]
+
+[node name="AttackOverrideNode" type="Node2D"]
+script = ExtResource("1_override")

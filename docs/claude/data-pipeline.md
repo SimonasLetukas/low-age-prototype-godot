@@ -70,9 +70,10 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   of several shows. A tether's visual can give a **clinging place** (`Clinging`): a pixel of the one that came placed on
   an offset from the top centre of what its host's sprite shows, so it fits a host of any size; only for a tether
   holding the two on the same tiles (`RealVisualsTests`).
-- A tether's visual can have a **link**: a line drawn from a pixel of its entity's sprite to a pixel of its source's,
-  each mirrored with its sprite, in front of whichever of the two is further back, following both while they move
-  (`TetherNode`). While neither moves, each end can turn towards or away from the other (`LinkFacing`).
+- The visual of a behaviour tying its entity to another (a tether: its source; one kept apart by owner: its owner) can
+  have a **link** (`Link`, drawn by `LinkLine`): a line from a pixel of its entity's sprite (its centre when not given)
+  to a pixel of the other's, each mirrored with its sprite, in front of whichever of the two is further back, following
+  both while they move; dotted with a `Gap`, and shown to who sees either end with `ShownWithEither`. While neither moves, each end can turn towards or away from the other (`LinkFacing`).
 - A patch names a **transition** for when it appears, resizes and disappears (at once when not given): a kind (`Fade`,
   `Scale`, `RadialReveal`), a length in animation steps (one step: a unit moving one tile at the animation speed
   setting) and an easing. A sprite names one for when it appears and disappears, a `Fade` (to and from its opacity).

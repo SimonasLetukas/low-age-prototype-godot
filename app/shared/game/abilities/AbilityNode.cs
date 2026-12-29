@@ -21,6 +21,7 @@ public abstract partial class AbilityNode : Node2D, INodeFromBlueprint<Data.Abil
     public ActorNode OwnerActor { get; protected set; } = null!;
     public EndsAtNode RemainingCooldown { get; private set; } = null!;
     public bool HasButton { get; private set; }
+    public virtual bool IsUsedFromItsButton => true;
     public bool Disabled => Ability.Disabled;
     public Ability Ability { get; protected set; } = null!;
 

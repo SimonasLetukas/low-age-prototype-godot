@@ -12,8 +12,6 @@
             bool? loops = null,
             IList<ResearchId>? researchNeeded = null,
             EndsAt? cooldown = null,
-            IList<AttackType>? overridesAttacks = null,
-            bool? fallbackToAttack = false,
             IList<Payment>? cost = null,
             IShape? leashArea = null)
             : base(
@@ -29,8 +27,6 @@
         {
             TargetArea = targetArea;
             Effects = effects;
-            OverridesAttacks = overridesAttacks ?? new List<AttackType>();
-            FallbackToAttack = fallbackToAttack ?? false;
             LeashArea = leashArea ?? new Map();
         }
 
@@ -41,22 +37,6 @@
         /// </summary>
         public IList<EffectId> Effects { get; }
 
-        /// <summary>
-        /// Attacking using any of the listed <see cref="AttackType"/> will execute this <see cref="Target"/> ability
-        /// instead. Having any <see cref="AttackType"/> in this list will automatically change button of
-        /// <see cref="Target"/> to be <see cref="Passive"/>. <see cref="AttackType"/> could then target ground, depending
-        /// on underlying <see cref="Effects"/>.
-        /// </summary>
-        public IList<AttackType> OverridesAttacks { get; }
-
-        /// <summary>
-        /// If true, when <see cref="Target"/> cannot override an attack listed in <see cref="OverridesAttacks"/> (e.g.
-        /// when <see cref="TargetArea"/>, <see cref="Ability.Cooldown"/>, <see cref="ResearchId"/> or any
-        /// <see cref="Validator"/> in underlying <see cref="Effects"/> is not satisfied), the attack will be executed
-        /// instead. 
-        /// </summary>
-        public bool FallbackToAttack { get; }
-        
         /// <summary>
         /// <para>
         /// If the execution of this <see cref="Ability"/> is ever delayed (e.g. when <see cref="Ability.Cost"/> is

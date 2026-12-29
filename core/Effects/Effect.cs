@@ -52,6 +52,7 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
             .Validate(Blueprint.Validators, Context.Resources, Context.Research, Context.Content)
             .With(foundTargets)
             .WithInitiator(InitiatorEntity)
+            .WithAttackedTiles(Context.Host.GetAttackTargetTiles)
             .With(History, validator => History.SearchResult(validator, foundTargets))
             .Handle();
         if (result.IsValid)
@@ -122,6 +123,18 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
 
         return Filter(foundTargets);
     }
+
+    /// <summary>
+    /// The entity at a location naming one of the chain: its initiator, its source or its origin; none for any other.
+    /// </summary>
+    protected Entity? EntityOfChain(Location? location) => location switch
+    {
+        null => null,
+        _ when location.Equals(Location.Self) => InitiatorEntity,
+        _ when location.Equals(Location.Source) => History.SourceEntityOrNull,
+        _ when location.Equals(Location.Origin) => History.OriginEntityOrNull,
+        _ => null
+    };
 
     /// <summary>The targets its filters accept.</summary>
     protected IList<ITarget> Filter(IEnumerable<ITarget> targets) => FilterEvaluator

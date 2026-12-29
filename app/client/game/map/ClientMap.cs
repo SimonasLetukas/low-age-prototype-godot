@@ -507,10 +507,10 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_tileMap.Elevatable.ClearTargetTiles(false);
 		
 		var targetRangedTiles = showMelee is null or false && actor.ActionEconomy.CanRangedAttack
-			? actor.GetAttackTargetTiles(AttackType.Ranged) 
+			? actor.GetAttackableTiles(AttackType.Ranged) 
 			: [];
 		var targetMeleeTiles = showMelee is null or true && actor.ActionEconomy.CanMeleeAttack
-			? actor.GetAttackTargetTiles(AttackType.Melee) 
+			? actor.GetAttackableTiles(AttackType.Melee) 
 			: [];
 		
 		// The order is important here, because melee target tiles should always replace ranged ones when both overlap 
@@ -983,7 +983,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	/// </summary>
 	private void UpdateAimedPreview()
 	{
-		if (_selectionOverlay is SelectionOverlay.Target && _selectedAbility is TargetNode target
+		if (_selectionOverlay is SelectionOverlay.Target
+		    && _selectedAbility is TargetNode { IsUsedFromItsButton: true } target
 		    && _focusedTile.IsWithinTheMap && _focusedTile.CurrentTile is { } tile)
 			_previews.Aim((Core.Target)target.Ability, tile.Tile);
 		else
@@ -1011,7 +1012,8 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	/// </summary>
 	private void UpdateAimedDamage(EntityNode? hovered)
 	{
-		if (_selectionOverlay is not SelectionOverlay.Target || _selectedAbility is not TargetNode target
+		if (_selectionOverlay is not SelectionOverlay.Target
+		    || _selectedAbility is not TargetNode { IsUsedFromItsButton: true } target
 		    || _focusedTile.IsWithinTheMap is false || _focusedTile.CurrentTile is not { } tile)
 		{
 			ClearAimedDamage();

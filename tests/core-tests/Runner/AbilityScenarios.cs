@@ -2702,4 +2702,296 @@ public class AbilityScenarios
     }
 
     #endregion
+
+    #region H37: attack overrides, aiming
+
+    /// <summary>A's units in a row on the left, B's facing them, two tiles apart.</summary>
+    private static ScenarioBuilder DuelScenario(IList<EntityId> a, IList<EntityId> b, string map)
+        => Scenario(a, b).WithMap(map).WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false,
+            ResearchEnabled: true));
+
+    private const string Duel = """
+        00.11...
+        00.11...
+        ........
+        ........
+        """;
+
+    private static ValidationResult Attacks(Session session, Unit attacker, Entity target, AttackType type)
+    {
+        var peer = session.Peer(attacker.Player);
+        Play.UntilInAction(session, attacker);
+        var result = peer.LocalPlayer.RequestAttack(attacker, Seen(peer, target), type);
+        session.Run();
+        return result;
+    }
+
+    private static void EndActionOf(Session session, Unit unit)
+    {
+        if (session.Peers[0].Game.Turns.ActorInAction is { } inAction && inAction.Equals(unit))
+            Play.EndTurnOf(session, unit);
+    }
+
+    [Theory]
+    [InlineData(true, 5)]
+    [InlineData(false, 1)]
+    public void H37_AttackingWithAnAttackAnAbilityStandsInFor_ShouldExecuteIt_AsTheActionEnds_SpendingThatAttack(
+        bool melee, int damage)
+    {
+        var session = DuelScenario([Duellist], [Fighter], Duel).Start();
+        var peerA = session.Peer(A);
+        var duellist = Play.Own(peerA, Duellist).As<Unit>();
+        var fighter = Play.Own(session.Peer(B), Fighter).As<Unit>();
+        var type = melee ? AttackType.Melee : AttackType.Ranged;
+        Walk(session, duellist, fighter, 2);
+        Play.UntilInAction(session, duellist);
+        peerA.LocalPlayer.UseTarget((Target)duellist.GetAbility(melee ? Lunge : Volley)!, null, Seen(peerA, fighter))
+            .Message.Should().Be("This ability is used by attacking.");
+        peerA.LocalPlayer.CanUse(duellist.GetAbility(melee ? Lunge : Volley)!).Should().BeFalse();
+        Seen(peerA, fighter).As<Actor>().PreviewAttack(duellist, type).Should().ContainSingle()
+            .Which.Damage.Should().Be(damage, "what the ability does, not the attack");
+
+        Attacks(session, duellist, fighter, type).Message.Should().BeNullOrEmpty();
+
+        EndActionOf(session, duellist);
+        HealthShouldBe(session, fighter, 10 - damage, "the ability's damage, once");
+        session.Log.OfType<EntityAttackedEvent>().Should().BeEmpty("it isn't an attack");
+        session.Log.OfType<AbilityExecutionRequestedEvent>().Should()
+            .ContainSingle(execution => execution.SourceActorId == duellist.InstanceId);
+    }
+
+    [Fact]
+    public void H37_EachOverride_ShouldReachItsOwnArea_AndFallBackToTheAttack_OnlyWhereItsDataSays()
+    {
+        var session = DuelScenario([Duellist], [Fighter], Duel).Start();
+        var peerA = session.Peer(A);
+        var duellist = Play.Own(peerA, Duellist).As<Unit>();
+        var fighter = Play.Own(session.Peer(B), Fighter).As<Unit>();
+        Walk(session, duellist, fighter, 2);
+        Attacks(session, duellist, fighter, AttackType.Melee).IsValid.Should().BeTrue("2 away, in the lunge's circle");
+        EndActionOf(session, duellist);
+        HealthShouldBe(session, fighter, 5, "lunged at");
+
+        Attacks(session, duellist, fighter, AttackType.Melee).Message.Should()
+            .Be("Invalid attack target.", "the lunge cools down, and its melee attack doesn't reach 2 away");
+        Walk(session, duellist, fighter, 1);
+        Attacks(session, duellist, fighter, AttackType.Melee).Message.Should().BeNullOrEmpty();
+
+        session.Log.OfType<EntityAttackedEvent>().Should().ContainSingle("the attack itself, after the move");
+        HealthShouldBe(session, fighter, 2, "its melee attack");
+    }
+
+    [Fact]
+    public void H37_AUnitThatMustAttack_ShouldHaveToUseTheAbilityStandingIn_WhereItReaches()
+    {
+        var session = DuelScenario([Duellist], [Bomber, Fighter], Duel).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var duellist = Play.Own(peerA, Duellist).As<Unit>();
+        var fighter = Play.Own(peerB, Fighter).As<Unit>();
+        var bomber = Play.Own(peerB, Bomber).As<Unit>();
+        peerB.LocalPlayer.UseTarget((Target)bomber.GetAbility(Goad)!, null, Seen(peerB, duellist)).Message.Should()
+            .BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+        Play.UntilInAction(session, duellist);
+
+        LocalPlayer.MustAttack(duellist).Should().BeTrue();
+        peerA.LocalPlayer.EndTurn().Message.Should().Be("This unit must attack.");
+        peerA.LocalPlayer.LegalAttacks(duellist).Should().Contain(attack => attack.AttackType.Equals(AttackType.Ranged)
+                                                                            && attack.Target.Equals(fighter));
+        Attacks(session, duellist, fighter, AttackType.Ranged).Message.Should().BeNullOrEmpty();
+        EndActionOf(session, duellist);
+
+        HealthShouldBe(session, fighter, 9, "the volley");
+        session.Peers[0].Game.Turns.ActorInAction.Should().NotBe(duellist, "it attacked, so its action could end");
+    }
+
+    private const string AimField = """
+        00.11.....
+        00.11.....
+        ..........
+        ..........
+        """;
+
+    /// <summary>On every peer: the arbalests aiming at the unit.</summary>
+    private static void AimedAtBy(Session session, Unit target, string because, params Unit[] arbalests)
+    {
+        foreach (var peer in session.Peers)
+            Seen(peer, target).Behaviours.Where(behaviour => behaviour.Blueprint.Id.Equals(AimedAt))
+                .Select(behaviour => behaviour.BelongsTo!.InstanceId).Should()
+                .BeEquivalentTo(arbalests.Select(arbalest => arbalest.InstanceId), because);
+    }
+
+    private static void Shoots(Session session, Unit arbalest, Unit target)
+    {
+        Attacks(session, arbalest, target, AttackType.Ranged).Message.Should().BeNullOrEmpty();
+        EndActionOf(session, arbalest);
+    }
+
+    [Fact]
+    public void H37_AnArbalest_ShouldAimAtANewTarget_AndHitItEachActionAfter_AlsoInAContinuedGame()
+    {
+        IList<EntityId> a = [Arbalest], b = [Brute, Archer];
+        var session = DuelScenario(a, b, AimField).Start();
+        var arbalest = Play.Own(session.Peer(A), Arbalest).As<Unit>();
+        var brute = Play.Own(session.Peer(B), Brute).As<Unit>();
+        var archer = Play.Own(session.Peer(B), Archer).As<Unit>();
+
+        Shoots(session, arbalest, archer);
+        HealthShouldBe(session, archer, 6, "only aimed at");
+        AimedAtBy(session, archer, "aimed at", arbalest);
+        AimedAtBy(session, brute, "not aimed at");
+        Play.PlayActionPhase(session);
+
+        var save = LowAgeCore.Save.Of(session.Peer(A).Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        foreach (var played in new[] { session, DuelScenario(a, b, AimField).Continuing(save).Start() })
+        {
+            var shooter = Seen(played.Peer(A), arbalest);
+            Seen(played.Peer(A), archer).As<Actor>().PreviewAttack(shooter, AttackType.Ranged).Should()
+                .ContainSingle().Which.Damage.Should().Be(2);
+            Seen(played.Peer(A), brute).As<Actor>().PreviewAttack(shooter, AttackType.Ranged).Should().BeEmpty();
+
+            Shoots(played, shooter, archer);
+            HealthShouldBe(played, archer, 4, "hit: aimed at already");
+            Play.PlayActionPhase(played);
+            Shoots(played, shooter, archer);
+            HealthShouldBe(played, archer, 2, "hit each action");
+            Play.PlayActionPhase(played);
+        }
+    }
+
+    [Fact]
+    public void H37_AnAim_ShouldEnd_WhenTheTargetWalksOutOfTheArbalestsDistance_NotWhileItStaysWithin()
+    {
+        var session = DuelScenario([Arbalest], [Archer], AimField).Start();
+        var arbalest = Play.Own(session.Peer(A), Arbalest).As<Unit>();
+        var archer = Play.Own(session.Peer(B), Archer).As<Unit>();
+        Shoots(session, arbalest, archer);
+        Play.PlayActionPhase(session);
+
+        Fortifications.WalkTo(session, archer, new Vector2Int(3, 2), highGround: false);
+        AimedAtBy(session, archer, "still within the distance", arbalest);
+        Shoots(session, arbalest, archer);
+        HealthShouldBe(session, archer, 4, "hit");
+        Play.PlayActionPhase(session);
+
+        Fortifications.WalkTo(session, archer, new Vector2Int(6, 2), highGround: false);
+        AimedAtBy(session, archer, "out of the distance");
+    }
+
+    [Fact]
+    public void H37_AnAim_ShouldEnd_WhenTheTargetIsPushedOutOfTheArbalestsDistance()
+    {
+        var session = DuelScenario([Arbalest, Ram], [Archer], """
+            ..........
+            0000......
+            00001.....
+            0000......
+            """).Start();
+        var arbalest = Play.Own(session.Peer(A), Arbalest).As<Unit>();
+        var archer = Play.Own(session.Peer(B), Archer).As<Unit>();
+        var ram = Play.Own(session.Peer(A), Ram).As<Unit>();
+        Fortifications.WalkTo(session, arbalest, new Vector2Int(0, 2), highGround: false);
+        archer.PrimaryPosition.Should().Be(new Vector2Int(4, 2));
+        Shoots(session, arbalest, archer);
+        AimedAtBy(session, archer, "4 away", arbalest);
+        Play.PlayActionPhase(session);
+
+        Play.UntilInAction(session, ram);
+        UseAt(session, ram, Shove, archer.PrimaryPosition);
+
+        archer.PrimaryPosition.Should().Be(arbalest.PrimaryPosition + new Vector2Int(5, 0));
+        AimedAtBy(session, archer, "pushed out");
+    }
+
+    [Fact]
+    public void H37_TwoArbalests_ShouldAimEachOnItsOwn_AndADestroyedOnesAim_ShouldEnd()
+    {
+        var session = DuelScenario([Arbalest, Arbalest], [Brute, Bomber], AimField).Start();
+        var arbalests = UnitsOf(session.Peer(A), Arbalest);
+        var brute = Play.Own(session.Peer(B), Brute).As<Unit>();
+
+        Shoots(session, arbalests[0], brute);
+        AimedAtBy(session, brute, "one aims", arbalests[0]);
+        var (health, shields) = (brute.Stats.Health!.CurrentAmount, brute.Stats.Shields?.CurrentAmount);
+        Play.UntilInAction(session, arbalests[1]);
+        Shoots(session, arbalests[1], brute);
+        AimedAtBy(session, brute, "each its own", arbalests[0], arbalests[1]);
+        (brute.Stats.Health.CurrentAmount, brute.Stats.Shields?.CurrentAmount).Should()
+            .Be((health, shields), "the other's aim isn't its own");
+        Play.PlayActionPhase(session);
+
+        foreach (var peer in session.Peers)
+            Seen(peer, arbalests[0]).Destroy(null);
+
+        AimedAtBy(session, brute, "the destroyed one's ended", arbalests[1]);
+    }
+
+    //   0123456789
+    // 4 ...ssRB...    a turret on the belfry B shoots a tile farther than on the ground; the belfry destroyed, it falls:
+    //                 the aim it had only from up there ends
+    [Fact]
+    public void H37_ATurretOnABelfry_ShouldAimATileFarther_UntilTheBelfryIsDestroyed()
+    {
+        var session = Scenario([Yard, Leader, Mechanic, Mechanic], [Brute]).WithMap(Fortifications.FortField).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        Fortifications.RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        Fortifications.RaiseOn(peerA, Rampart, new Vector2Int(5, 4));
+        Fortifications.RaiseOn(peerA, Belfry, new Vector2Int(6, 4));
+        Play.EndPlanningPhase(session);
+        var mechanics = PlacementAndBuildingScenarios.Mechanics(peerA);
+        Fortifications.WalkTo(session, mechanics[0], new Vector2Int(5, 4), highGround: true);
+        Play.PlayActionPhase(session);
+        var preview = peerA.LocalPlayer.BeginPlacement(PlacementAndBuildingScenarios.AssembleOf(mechanics[0]), Turret);
+        preview.MoveTo(new Vector2Int(6, 4)).Should().BeTrue();
+        peerA.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+        var turret = (Unit)preview.Entity;
+        Play.Turn(session);
+        Play.UntilInAction(session, mechanics[0]);
+        peerA.LocalPlayer.UseTarget((Target)mechanics[0].GetAbility(Man)!, null, turret).Message.Should()
+            .BeNullOrEmpty();
+        session.Run();
+        EndActionOf(session, mechanics[0]);
+        var brute = Play.Own(peerB, Brute).As<Unit>();
+        Fortifications.WalkTo(session, brute, new Vector2Int(11, 4), highGround: false);
+        Play.PlayActionPhase(session);
+
+        turret.IsOnHighGround.Should().BeTrue();
+        Shoots(session, turret, brute);
+        AimedAtBy(session, brute, "5 away, from up there", turret);
+        Play.PlayActionPhase(session);
+
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.All.OfType<Structure>().Single(each => each.Blueprint.Id.Equals(Belfry)).Destroy(null);
+        Play.Turn(session);
+
+        turret.IsOnHighGround.Should().BeFalse("it fell");
+        AimedAtBy(session, brute, "out of its distance on the ground");
+        Play.UntilInAction(session, turret);
+        peerA.LocalPlayer.RequestAttack(turret, Seen(peerA, brute), AttackType.Ranged).Message.Should()
+            .Be("Target must be within the allowed range.");
+    }
+
+    /// <summary>The unit walks until it is so many tiles away from the target, its last action not ended.</summary>
+    private static void Walk(Session session, Unit unit, Entity target, int away)
+    {
+        var peer = session.Peer(unit.Player);
+        for (var turn = 0; turn < 5 && Away(unit.PrimaryPosition) != away; turn++)
+        {
+            Play.UntilInAction(session, unit);
+            var to = peer.Game.Movement.GetMoveTargets(unit).Where(point => Away(point.Position) >= away)
+                .MinBy(point => Away(point.Position))!;
+            peer.LocalPlayer.RequestMove(unit, to).Message.Should().BeNullOrEmpty();
+            session.Run();
+            if (away > 1 || Away(unit.PrimaryPosition) != away)
+                EndActionOf(session, unit);
+        }
+
+        Away(unit.PrimaryPosition).Should().Be(away);
+        return;
+
+        int Away(Vector2Int position) => Seen(peer, target).OccupyingPositions
+            .Min(at => Math.Max(Math.Abs(at.X - position.X), Math.Abs(at.Y - position.Y)));
+    }
+
+    #endregion
 }

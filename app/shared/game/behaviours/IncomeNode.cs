@@ -17,7 +17,11 @@ public partial class IncomeNode : BehaviourNode
 
     private IncomeProvider Provider => ((Income)Behaviour).Provider!;
 
-    public override void OnStarted() => Context.Resources.IncomeProviderPaymentUpdated += OnIncomeProviderPaymentUpdated;
+    public override void OnStarted()
+    {
+        base.OnStarted();
+        Context.Resources.IncomeProviderPaymentUpdated += OnIncomeProviderPaymentUpdated;
+    }
 
     public override void _ExitTree()
     {

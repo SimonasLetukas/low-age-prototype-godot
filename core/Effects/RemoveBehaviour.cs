@@ -7,7 +7,8 @@ namespace LowAgeCore;
 /// Takes the named behaviours off the entity targets (every stack of each): by default as a removal, giving back what
 /// they changed without their effects of ending (<see cref="Behaviour.TakeOff"/>); with
 /// <see cref="Data.RemoveBehaviour.TreatAsDeath"/>, as if their duration ran out, with their final modifications and
-/// effects (<see cref="Behaviour.Remove"/>). <see cref="Data.RemoveBehaviour.BehaviourOwner"/> isn't implemented.
+/// effects (<see cref="Behaviour.Remove"/>). With <see cref="Data.RemoveBehaviour.BehaviourOwner"/>, of a behaviour that
+/// allows an owner only that owner's.
 /// </summary>
 public class RemoveBehaviour : Effect, IClassFromBlueprint<Data.RemoveBehaviour>
 {
@@ -28,7 +29,8 @@ public class RemoveBehaviour : Effect, IClassFromBlueprint<Data.RemoveBehaviour>
         foreach (var entity in FoundTargets.OfType<Entity>())
         {
             foreach (var behaviour in entity.Behaviours
-                         .Where(behaviour => Blueprint.BehavioursToRemove.Contains(behaviour.Blueprint.Id)).ToList())
+                         .Where(behaviour => Blueprint.BehavioursToRemove.Contains(behaviour.Blueprint.Id)
+                                             && IsOfTheOwnerNamed(behaviour)).ToList())
             {
                 if (Blueprint.TreatAsDeath)
                     behaviour.Remove();
@@ -39,6 +41,11 @@ public class RemoveBehaviour : Effect, IClassFromBlueprint<Data.RemoveBehaviour>
 
         return true;
     }
+
+    private bool IsOfTheOwnerNamed(Behaviour behaviour) => Blueprint.BehaviourOwner is null
+                                                           || behaviour.Blueprint.OwnerAllowed is false
+                                                           || Equals(behaviour.BelongsTo,
+                                                               EntityOfChain(Blueprint.BehaviourOwner));
 
     protected override IList<IFilterItem> GetFilters() => Blueprint.Filters;
 }

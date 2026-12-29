@@ -13,6 +13,10 @@ public interface IAbilityNode
     ActorNode OwnerActor { get; }
     EndsAtNode RemainingCooldown { get; } 
     bool HasButton { get; }
+
+    /// <summary>Whether its button is for using it, not only to read about it (e.g. a passive's).</summary>
+    bool IsUsedFromItsButton { get; }
+
     bool Disabled { get; }
     Core.Ability Ability { get; }
 

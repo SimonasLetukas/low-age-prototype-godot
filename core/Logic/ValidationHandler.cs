@@ -29,6 +29,7 @@ public class ValidationHandler
     private Entity? _initiator;
     private Func<ResultValidator, IList<ITarget>?>? _resultSearch;
     private Func<Tile, IEnumerable<Entity>>? _entitiesOn;
+    private Func<Actor, AttackType, IList<Tile>>? _attackedTiles;
 
     private ValidationHandler(IList<Validator> validators, IResourceService resources, IResearchService research,
         Blueprint content)
@@ -78,6 +79,16 @@ public class ValidationHandler
     public ValidationHandler WithEntitiesOn(Func<Tile, IEnumerable<Entity>> entitiesOn)
     {
         _entitiesOn = entitiesOn;
+        return this;
+    }
+
+    /// <summary>
+    /// The tiles an attacker's attack of a type reaches, which an attack distance condition measures by (without it,
+    /// none passes).
+    /// </summary>
+    public ValidationHandler WithAttackedTiles(Func<Actor, AttackType, IList<Tile>> attackedTiles)
+    {
+        _attackedTiles = attackedTiles;
         return this;
     }
 
@@ -203,6 +214,7 @@ public class ValidationHandler
     {
         return condition switch
         {
+            AttackDistanceCondition attackDistanceCondition => Handle(attackDistanceCondition, targetSource),
             BehaviourCondition behaviourCondition => Handle(behaviourCondition, targetSource),
             MaskCondition maskCondition => ValidationResult.Valid, // TODO
             ResearchCondition researchCondition => Handle(researchCondition),
@@ -216,7 +228,13 @@ public class ValidationHandler
 
     private ValidationResult Handle(BehaviourCondition behaviourCondition, IList<ITarget>? targetSource)
     {
-        targetSource = OwnersOf(behaviourCondition) ?? targetSource ?? _targetSource;
+        var conditionedBehaviourId = behaviourCondition.ConditionedBehaviour;
+        var data = _content.Behaviours.First(b => b.Id.Equals(conditionedBehaviourId));
+        var named = behaviourCondition.BehaviourOwner is { } location ? EntityAt(location) : null;
+        if (behaviourCondition.BehaviourOwner is null || data.OwnerAllowed)
+            targetSource ??= _targetSource;
+        else
+            targetSource = named is null ? [] : [named];
         if (targetSource is null || targetSource.Count == 0)
             return ValidationResult.Invalid("Behaviour condition failed: no found targets.");
 
@@ -225,10 +243,10 @@ public class ValidationHandler
             .Cast<Entity>()
             .SelectMany(e => e.Behaviours)
             .ToHashSet();
-        var conditionedBehaviourId = behaviourCondition.ConditionedBehaviour;
-        var counter = behaviours.Count(b => b.Blueprint.Id.Equals(conditionedBehaviourId));
-        var data = _content.Behaviours.First(b => b.Id.Equals(conditionedBehaviourId));
-        
+        var counter = behaviours.Count(b => b.Blueprint.Id.Equals(conditionedBehaviourId)
+                                            && (behaviourCondition.BehaviourOwner is null || data.OwnerAllowed is false
+                                                || Equals(b.BelongsTo, named)));
+
         if (behaviourCondition.ConditionFlag.Equals(ConditionFlag.Exists))
             return counter > 0
                 ? ValidationResult.Valid 
@@ -243,23 +261,40 @@ public class ValidationHandler
     }
 
     /// <summary>
-    /// The entity whose behaviours the condition looks at when it names one (<see cref="BehaviourCondition.BehaviourOwner"/>):
-    /// the initiator, or the chain's source or origin; none when it names none (the targets are looked at).
+    /// The entity a condition names: the initiator, or the chain's source or origin (none at any other location).
     /// </summary>
-    private IList<ITarget>? OwnersOf(BehaviourCondition behaviourCondition)
+    private Entity? EntityAt(Location location) => location switch
     {
-        var owner = behaviourCondition.BehaviourOwner;
-        if (owner is null)
-            return null;
+        _ when location.Equals(Location.Self) => _initiator,
+        _ when location.Equals(Location.Source) => _effectHistorySource?.SourceEntityOrNull,
+        _ when location.Equals(Location.Origin) => _effectHistorySource?.OriginEntityOrNull,
+        _ => null
+    };
 
-        Entity? entity = owner switch
-        {
-            _ when owner.Equals(Location.Self) => _initiator,
-            _ when owner.Equals(Location.Source) => _effectHistorySource?.SourceEntityOrNull,
-            _ when owner.Equals(Location.Origin) => _effectHistorySource?.OriginEntityOrNull,
-            _ => null
-        };
-        return entity is null ? [] : [entity];
+    /// <summary>Whether any tile of the targets is one the attacker's attack reaches.</summary>
+    private ValidationResult Handle(AttackDistanceCondition condition, IList<ITarget>? targetSource)
+    {
+        targetSource ??= _targetSource;
+        if (targetSource is null || targetSource.Count == 0)
+            return ValidationResult.Invalid("Attack distance condition failed: no found targets.");
+
+        if (_attackedTiles is null || EntityAt(condition.Attacker) is not Actor attacker)
+            return ValidationResult.Invalid("Attack distance condition failed: no attacker found.");
+
+        var isWithin = _attackedTiles(attacker, condition.AttackType).Any(tile => targetSource.Any(target
+            => target.Equals(tile) || (target is Entity entity && tile.GetOccupants().Contains(entity))));
+
+        if (condition.ConditionFlag.Equals(ConditionFlag.Exists))
+            return isWithin
+                ? ValidationResult.Valid
+                : ValidationResult.Invalid("Target is out of the attack's distance.");
+
+        if (condition.ConditionFlag.Equals(ConditionFlag.DoesNotExist))
+            return isWithin
+                ? ValidationResult.Invalid("Target is within the attack's distance.")
+                : ValidationResult.Valid;
+
+        return ValidationResult.Invalid("Attack distance condition failed.");
     }
     
     private ValidationResult Handle(ResearchCondition researchCondition)

@@ -41,10 +41,14 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
 
     /// <summary>
     /// Whether the player can use (or cancel) the ability now: it is the player's, in the ability's phase, and in the
-    /// action phase during its owner's action.
+    /// action phase during its owner's action. Not one standing in for an attack (<see cref="AttackOverride"/>), which
+    /// only attacking uses.
     /// </summary>
     public bool CanUse(Ability ability)
     {
+        if (ability is AttackOverride)
+            return false;
+
         if (defeat.IsGameOver || Owns(ability.Owner) is false)
             return false;
 
@@ -137,7 +141,13 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
             return turn;
 
         var visible = CanTarget(target);
-        return visible.IsValid ? combat.RequestAttack(source, target, attackType) : visible;
+        if (visible.IsValid is false)
+            return visible;
+
+        var result = combat.RequestAttack(source, target, attackType);
+        if (source.OverrideOf(attackType) is { IsActivated: true })
+            EndActionWithNothingToDo();
+        return result;
     }
 
     /// <summary>
@@ -178,7 +188,8 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// <summary>
     /// The attacks the actor can make now that the player would see land: with its melee or its ranged attack, while
     /// its action economy allows it, on a unit in that attack's reach (or what stands for one) the player sees and the
-    /// actor's rules let it target (<see cref="Combat.ValidateAttack"/>).
+    /// actor's rules let it target (<see cref="Combat.ValidateAttack"/>); where an ability stands in for the attack, on
+    /// one that ability can be used on.
     /// </summary>
     public IList<(Entity Target, AttackType AttackType)> LegalAttacks(Actor actor)
     {
@@ -192,7 +203,7 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
                 continue;
 
             // In the order of the attack's tiles, which every game of the same seed shares (unlike instance ids)
-            foreach (var target in actor.GetAttackTargetTiles(attackType, map).SelectMany(tile => tile.GetOccupants())
+            foreach (var target in actor.GetAttackableTiles(attackType, map).SelectMany(tile => tile.GetOccupants())
                          .Distinct())
             {
                 if (target.AimedAt is Unit && Sees(target) && combat.ValidateAttack(actor, target, attackType).IsValid)
@@ -205,8 +216,8 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
 
     /// <summary>
     /// The player's actor in action may do nothing (<see cref="HasNothingToDo"/>: fully disabled, or it must attack and
-    /// has neither a legal attack nor a move left): its action is ended at once, as "Next" would. Run when an action starts and after each move and attack;
-    /// never while a save loads (its events hold the end).
+    /// has neither a legal attack nor a move left): its action is ended at once, as "Next" would. Run when an action starts
+    /// and after each move and attack; never while a save loads (its events hold the end).
     /// </summary>
     public void EndActionWithNothingToDo()
     {
@@ -264,10 +275,14 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
 
     /// <summary>
     /// Targets a tile and what stands on it with a targeted ability; an ability aimed at tiles
-    /// (<see cref="Target.TargetsTiles"/>) gets the tile only.
+    /// (<see cref="Target.TargetsTiles"/>) gets the tile only. One standing in for an attack is refused:
+    /// <see cref="RequestAttack"/> uses it.
     /// </summary>
     public ValidationResult UseTarget(Target ability, Tile? tile, Entity? entity)
     {
+        if (ability is AttackOverride)
+            return ValidationResult.Invalid("This ability is used by attacking.");
+
         if (ability.TargetsTiles)
             entity = null;
 

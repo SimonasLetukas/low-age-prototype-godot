@@ -56,6 +56,7 @@ not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `
 | `Passive` | core `Passive` → `PassiveNode` (view) | No button use; periodic `Search`, on-hit effects (requested before the attack itself: when they kill the target, the attack still uses the attacker's action), on-birth effects (an owner born before the research they need gets them when its player gains it: `ResearchState.ResearchGained`), on-build behaviour |
 | `Research` | core `Research` → `ResearchNode` (view) | Selection of researchable items, progress per player |
 | `Target` | core `Target` → `TargetNode` (view) | Target area/entity selection, then effects. Aimed at a tile when its first effect targets `Location.Point` (`Target.TargetsTiles`: the UI shows and focuses the highest tile at each position, `UseTarget` drops the entity), otherwise at an entity |
+| `AttackOverride` | core `AttackOverride : Target` → `AttackOverrideNode` (view) | A targeted ability standing in for one attack type of its actor (its summary), used by attacking |
 | `Toggle` | core `Toggle` → `ToggleNode` (view) | Two modes, off at first; a use switches it the other way (its cost and cooldown for switching on only), as the owner's action, executed like an instant: the switch's effects, then the mode (in the snapshot, replayed from saves). Silenced, a switched-on toggle stays on. Replaced (`ModifyAbility`), the new one starts off. The panel shows the mode and the next switch's description |
 | `Produce` | — | **Not implemented** |
 
@@ -94,7 +95,7 @@ looping ability's, ending its loop): an executed one stays queued until its phas
 isn't given back for the action phase (scenario H31).
 
 The core `AbilityValidator` (`core/Abilities`) provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`,
-`ActorHasEnoughAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
+`ActorHasEnoughAction`, `ActorHasAttackAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
 `HelpApplicableAndAllowed<THelper>`, `BuildableEntityCanBePlaced`, `EffectsFindTargets`, `EffectsValidatorsPass`); add
 new checks there. `AbilityReservationResult` (what an activation reserved) is core too.
 
@@ -104,6 +105,16 @@ refused with the reason, as it is activated and again as it executes (`AbilityVa
 owner keeps its action; "none of its effects", not its first, as the Engineer's Repair has one effect per kind of
 target. An ability aimed at a tile isn't checked so. For the same reason an effect that found no target while another
 did refuses nothing (`EffectsValidatorsPass`): the aim is judged by the effects that act on it.
+
+**Attack overrides** (decided; the Ballista's Aim): the player attacks as with any unit, and `Combat` uses the
+override instead (`Actor.OverrideOf`; the attack overlay, `LegalAttacks` and the attack preview take its area and
+damage: `Actor.GetAttackableTiles`, `Actor.PreviewAttack`), or, with `FallbackToAttack`, the plain attack where it
+can't be used. It spends that attack's action and, like an attack, can't be cancelled by the player; it executes as its
+owner's action ends, and is no attack for what reacts to attacks (on-hit passives, being-attacked triggers). Its button
+is there to read about it, as a passive's (`IAbilityNode.IsUsedFromItsButton`). Its effects are each judged on their own
+and those that validate run (all judged before the first runs, so one's result can't let another in), where a targeted
+ability is all or nothing: Aim's first use only aims, the next ones only hit. One override per attack type, of an attack
+the actor has (`ContentChecks.AttackOverrideProblems`).
 
 ## Effects (core: `core/Effects`)
 
@@ -117,7 +128,7 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyCounter`, `ModifyPlayer`, `Reload`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end; not `BehaviourOwner`, refused by a content check), `Search`, `Teleport` | `ExecuteAbility`, `ModifyResearch` |
+| `ApplyBehaviour`, `CreateEntity` (doodads and units), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyCounter`, `ModifyPlayer`, `Reload`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end), `Search`, `Teleport` | `ExecuteAbility`, `ModifyResearch` |
 
 `CreateEntity` (its summary) puts a doodad where its target is, on its level: by default on the initiator (`Self`), on a
 chosen tile (`Point`) or on an entity it was given (`Entity`), centred on it (decided). A unit gets the target tile as
@@ -231,6 +242,10 @@ Engineers operate it (decided). Decided: an Engineer operating one leaves
 the game without dying (`Destroy.IgnoreOnDeath`, core `Entity.Depart`): no on-death behaviours and no kill, logged as
 leaving the game through its ability; what lasts only while it is there still ends.
 
+A behaviour with `OwnerAllowed` is kept apart by its owner (`Behaviour.BelongsTo`, given by its effect's
+`BehaviourOwner`): one instance per owner on an entity, each with its own stacking and duration, unless
+`HasSameInstanceForAllOwners`; a condition or a removal naming an owner means that owner's.
+
 `Tether` (its summary): its source comes from the chain that applied it, and it ends with its source. Calculated for
 the source's pathfinding (false isn't implemented), its owner is the source's follower (architecture.md, "Movement and
 occupation"): the source is offered only moves leaving it where it may end, and drags it (never a structure). Its owner
@@ -288,11 +303,13 @@ efficiencies, progress steps).
   whoever applied the behaviour (`EffectChain.SearchResult`). A trigger's validators look at the owner's tiles as they
   are at each validation, wherever it stands then.
 - `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
-  `ResourceCondition`, `TileCondition`, `MaskCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
+  `ResourceCondition`, `TileCondition`, `MaskCondition`, `AttackDistanceCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
   `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent: `Validate(...).With(targets).With(history,
   resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`). An `EntityCondition` counts the entities
   on a tile (`WithEntitiesOn`, `TileGrid.EntitiesOn`: those occupying it and a high-ground tile's provider, so the
-  Ballista's "onto a Watchtower or Bastion"). Not evaluated yet: `MaskCondition` (always passes).
+  Ballista's "onto a Watchtower or Bastion"). An `AttackDistanceCondition` measures as that attack's reach is, with
+  all its modifications (the Ballista's aim: decided, looked at after every applied event, as the two come apart in
+  more ways than the target's move). Not evaluated yet: `MaskCondition` (always passes).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
   `OriginIsDestroyed` and `SourceIsDestroyed` (also fired at once when that entity was destroyed before the behaviour
@@ -376,9 +393,6 @@ Not implemented yet (content or rules to add when needed):
   multiplying its count (`ModifyCounter`): refused by a content check, no content needs them.
 - **A being-attacked trigger's effects** start from the attacked entity: none can be aimed at the attacker yet (no
   content needs it).
-- **Behaviours of one owner each** (`Behaviour.OwnerAllowed`, set by the UEE's Ballista aim and Vessel absorbent field)
-  aren't kept apart by owner, and a removal of one owner's behaviour (`RemoveBehaviour.BehaviourOwner`) isn't
-  implemented (a content check refuses it).
 - **A selection without any cost can't be built**: an entity without a cost has no build progress, and the build
   ability refuses it ("This entity cannot be built!"). No real selection is free; an entity with only a consumable
   cost completes at once.
@@ -391,7 +405,7 @@ Not implemented yet (content or rules to add when needed):
   trigger's search is centred on its owner's tiles; such searches are centred on `Self` (the owner's whole footprint),
   as Leadership's is.
 - **Creating beyond the Mummy's needs**: structures (also a structure replacing another, the UEE's core upgrades,
-  which could then replace as units do), `CreateEntity.BehaviourOwner`;
+  which could then replace as units do);
   while aiming a creating ability, showing only the tiles the unit could appear on; holding a waiting creation's tile
   (a reservation), if losing it to a placement feels wrong in play.
 - **Tethers and shared damage beyond the grasp's needs**: letting go (the data has no way to), a body dragging more

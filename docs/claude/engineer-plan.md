@@ -634,6 +634,14 @@ content needs them (registered as known gaps in gameplay-systems.md).
      data-pipeline.md (the line), the abilities diagram.
    - Smoke save `aim.save`; looked at in the game (the override's button opening its description without an
      aim, the attack overlay and cursor, the dotted line).
+   - **Done** (2026-12-29): data and core `AttackOverride` (derived from `Target`), its attacks through `Combat`, its
+     view `AttackOverrideNode`; `AttackDistanceCondition`; `Behaviour.BelongsTo`; `ContentChecks.AttackOverrideProblems`;
+     the line `LinkLine`, `TetherNode`'s before. No event changed shape. Its effects are each judged on their own (a
+     `Target`'s stay all or nothing), or Aim's damage would refuse the first aim. The aim lasts as the data had it, until
+     the end of the next action phase, so a Ballista that doesn't shoot its target for a turn aims again. Blueprint: the
+     duellist (a melee and a ranged override), the arbalest and the turret (the aim); scenarios H37 (eight). The tile-aimed
+     attack command is left to step 8. Found on the way, on `main` too: bot games on the test blueprint with its leader
+     and brute part (their peers' initiative orders), which the bot games on the real content don't.
 8. **The Cannon: Heat Up** (core, client, data, visual data, smoke save). Design 8; decisions 2, 10, 12.
    - Core tests: vision given to the chain's player (a doodad, a unit; ended with the flag), stats copied from the
      source; the tile-aimed attack.

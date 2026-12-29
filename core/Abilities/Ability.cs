@@ -49,6 +49,7 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     public static Ability Create(Data.Ability blueprint, IResourceService resources) => blueprint switch
     {
         Data.Instant instant => new Instant(instant, resources),
+        Data.AttackOverride attackOverride => new AttackOverride(attackOverride, resources),
         Data.Target target => new Target(target, resources),
         Data.Research research => new Research(research, resources),
         Data.Build build => new Build(build, resources),
