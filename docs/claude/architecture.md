@@ -65,8 +65,9 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   rules itself (turn events incl. cancelling rejected candidates, attacks, unit moves, seed/game id) and hands the
   parts that are not core yet to its `IGameHost` (`ClientGame`: the map's views, initialization extras, showing
   placed entities and a lost game, sending new events such as ability execution acknowledgements). Once an event is
-  applied, high ground acts on who came onto or left it (`HighGroundCollisions`), the triggers looking at the game
-  once an event is over do (`GameEventTriggers`), and the loss check runs (`Defeat.CheckEntitiesLeft`). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
+  applied, high ground acts on who came onto or left it (`HighGroundCollisions`), closing paths lock or open by who
+  stands on them (`Locks`), the triggers looking at the game once an event is over do (`GameEventTriggers`), and the
+  loss check runs (`Defeat.CheckEntitiesLeft`). `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.
   **A new event type must be added to whichever needs it** (both, often).
 - Server-originated events (e.g. `MapCreatedEvent`, `EntityPlacedResponseEvent`, `ActionPhaseStartedEvent`) go through
   `ServerGame.OnRegisterServerEvent`, same pipeline.
@@ -227,11 +228,9 @@ Where a unit can move or pass and what blocks it is decided by the pathfinding l
 (`pathfinding/multipurpose`, pure .NET, on `DijkstraMap`): one graph per team and per unit size (MxM), points on the
 low ground and on high ground, terrain weights, occupation (entities given with their own rules:
 `PathfindingEntity.CanBeMovedThroughAt` / `CanBeMovedOnAt` / `AllowsConnectionBetweenPoints`, per team), high ground
-and ascendables (paths up, a closing one with a lock: only its owner's side comes onto it from the low ground until it
-is open), and diagonals. The pathfinding asks an entity whether a connection is allowed when it builds the connections
-(`PathfindingEntity.AllowsConnectionBetweenPoints`), so a changed answer (a lock opening or locking: the core's
-`Locks`, by who stands on the owner, `Data.Ascendable.ClosingEnabled`) has the core build them again around the entity
-(`Entity.PassRuleChanged`, as for a pass rule; `GateTests`). A unit's footprint is its point and the highest point
+and ascendables (paths up), and diagonals. It asks an entity whether a connection is allowed when it builds the
+connections, so a changed answer (a closing path's lock: `Locks`, `Data.Ascendable.ClosingEnabled`) has the core build
+them again around the entity (`Entity.PassRuleChanged`, as for a pass rule; `GateTests`). A unit's footprint is its point and the highest point
 at each of its other positions; a unit standing there occupies the same points (`PathfindingEntity.OccupiesFootprint`,
 as `TileGrid.GetOccupiedTiles` has it), so one with its point on a step also keeps others off the low ground beside it. A point is passable for size s when that s×s footprint is passable for every entity
 nearby and its heights connect smoothly (`GetAvailablePoints`, `FindPath`); a unit can stand on it when every entity on
@@ -245,37 +244,31 @@ nothing from high ground without a path down (and nothing up there from below), 
 nothing past a structure or an enemy (decided; a closed ascendable connects only its allies). Ranged attacks ignore
 paths.
 
-Followers (decided): a moving entity may drag a `Follower` (`Follower`'s summary has its rules). For each step of its
-source it stays while within its leash of the source's footprint, otherwise it takes one step towards the point the
-source left, onto the neighbouring position within its leash closest to it, whatever connects them (up or down high
-ground, also when cut off). Where it ends depends on the whole path, so `GetAvailablePoints` and `FindPath` given a
-follower search pairs (the source's point, the follower's point) at the source's own costs (`Dijkstra.GetStepsFrom`):
-a point is offered when some path within range leaves the follower where it may end, and `FindPath` returns the
-cheapest such path, not necessarily the shortest; `GetFollowerPoints` is the one place the follow is computed along a
-path. In the core a unit's follower is what is tethered to it (`Movement.FollowerOf`, gameplay-systems.md `Tether`):
-its moves, reach and path (`Movement.FindPath`, also the path the client shows) take it, and `GameMap.MoveUnit` drags
-it. An occupying doodad (`OccupiesSpace`) is a pathfinding entity like a unit.
+Followers (decided): a moving entity may drag a `Follower` (its summary: how it trails its source). Where it ends
+depends on the whole path, so `GetAvailablePoints` and `FindPath` given a follower search pairs (the source's point,
+the follower's point) at the source's own costs (`Dijkstra.GetStepsFrom`): a point is offered when some path within
+range leaves the follower where it may end, and `FindPath` returns the cheapest such path, not necessarily the
+shortest; `GetFollowerPoints` is the one place the follow is computed along a path. In the core a unit's follower is
+what is tethered to it (`Movement.FollowerOf`, gameplay-systems.md `Tether`): its moves, reach and path
+(`Movement.FindPath`, also the path the client shows) take it, and `GameMap.MoveUnit` drags it. An occupying doodad
+(`OccupiesSpace`) is a pathfinding entity like a unit.
 
-Bodies (`Body`'s summary): entities standing on one another's tiles, in the core those a tether on a leash of 0 ties
-when both occupy space (`EntityBody`, `Tether.HoldsInBody`; any number of members, the data decides who may join).
-A query for one member is given the others at their offsets and takes and gives that member's points; the body's
-footprint is searched at its size and costs, each step one every member can take, ending where every member can stand,
-and it drags the follower of a member. Whichever member moves or is pushed, the body goes; `GameMap.MoveUnit` carries
-the members and the follower. A tether starting out of its leash brings the one its data names within it
-(`Movement.JoinTether`), and its own rules (`Movement.CanTether`) refuse the effect applying it. Who passes a unit is
-its pass rule (`Unit.CanBeMovedThroughAt`: the flags `BlocksEveryone`, `BlocksNobody`), decided again when they change
-(clearing the whole pathfinding cache, `GameMap.OnPassRuleChanged`: flags change rarely). Decided: the body is what a
-leash of 0 between two that occupy space means, so it is the tether's rule; who may pass it is the data's (the flags,
-not a tether property, which no pair-less content would use). A body drags one follower (the first by instance id), and
-a follower has no follower of its own: no content needs more.
+Bodies (`Body`'s summary: how they are queried and move): entities standing on one another's tiles, in the core those
+a tether on a leash of 0 ties when both occupy space (`EntityBody`, `Tether.HoldsInBody`; any number of members, the
+data decides who may join). `GameMap.MoveUnit` carries the members and the follower. A tether starting out of its
+leash brings the one its data names within it (`Movement.JoinTether`), and its own rules (`Movement.CanTether`) refuse
+the effect applying it. Who passes a unit is its pass rule (`Unit.CanBeMovedThroughAt`: the flags `BlocksEveryone`,
+`BlocksNobody`), decided again when they change (clearing the whole pathfinding cache, `GameMap.OnPassRuleChanged`:
+flags change rarely). Decided: the body is what a leash of 0 between two that occupy space means, so it is the
+tether's rule; who may pass it is the data's (the flags, not a tether property, which no pair-less content would use).
+A body drags one follower (the first by instance id), and a follower has no follower of its own: no content needs
+more.
 
-Passages: a mover may pass more than its team does (a `Passage`; the content's one: through units). Each entity's pass
-rule is given the mover's passage and decides; no entity blocks a mover for having one, and standing never depends on it.
+Passages (`Passage`'s summary; the content's one: through units): each entity's pass rule is given the mover's passage
+and decides (in the core `Entity.CanBeMovedThroughAt(point, team, passage)`, a unit's passage being `Unit.Passage`).
 Decided: no graphs per passage (they would multiply the graphs' memory, and one team shared by such movers couldn't
-judge team-dependent rules such as closing gates). A mover with a passage is searched on its team's graphs with steps of
-its own (`MoverSteps`), the points it can't pass decided again by the decision the graphs are built with. The queries
-take the passage; in the core, a unit's is `Unit.Passage` and each entity's rule `Entity.CanBeMovedThroughAt(point,
-team, passage)`.
+judge team-dependent rules such as closing gates): a mover with one is searched on its team's graphs with steps of its
+own (`MoverSteps`).
 
 Pushes (`GetPushPath`, its summary): step by step towards a direction, each step one the entity could take (with its
 connector, the corner rule for diagonals) onto a point it can stand on, its follower following and a tethered entity

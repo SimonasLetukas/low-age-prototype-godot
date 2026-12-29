@@ -493,7 +493,7 @@ public static class GameplayTestBlueprint
         // Income on a material tile, with a helper limit
         new(Mine, "Mine", "", StructureStats(20, 2), FactionId.Revelators,
             [ActorAttribute.Structure], [MineBuilding, Yield], size: new Vector2Int(1, 1)),
-        // Faction resource income (placing it onto a mine waits for entity conditions, see gameplay-systems.md)
+        // Faction resource income
         new(Shrine, "Shrine", "", StructureStats(20, 2), FactionId.Uee,
             [ActorAttribute.Structure], [ShrineBuilding, Devotion], size: new Vector2Int(1, 1)),
         // Without a build time (only a consumable cost): complete at once; carries the dread aura too (an aura owner

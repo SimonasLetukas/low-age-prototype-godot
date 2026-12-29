@@ -99,9 +99,10 @@ loadable in the game); `LOWAGE_BOT_FIXED=1` plays the same games every run, to c
 games. Without them: `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter
 "FullyQualifiedName!~BotGames"`. The Revelators' starting entities include structures so the bots play them from the
 first turn (the Outpost, the Shack; changes for testing that stay); the Obelisk (it needs Celestium next to it) and the
-Barricade (its spikes hurt the units placed next to it at setup) stay builds. The UEE's include its implemented units
-(the Horriors, the Surfer, the Marksman, the Mortar, the Vessel, the Hawk: its training is still commented out), for the same
-reason.
+Barricade (its spikes hurt the units placed next to it at setup) stay builds. For the same reason the UEE's include its
+implemented units (`Factions.cs`), a Gate and a Watchtower. The bots hardly ever operate a Cannon or a Ballista (three
+Engineers on one machine; a way up next to a tower), so Heat Up and Aim show as "never tried" and rest on their
+scenarios (H37 to H39) and smoke saves.
 - **What is checked**, on every peer after every event: rule invariants (`BotChecks`), the bots' commands against
   their contracts (`CommandContracts`: an accepted command takes effect on every peer, a refusal says why), liveness
   (`Liveness`), every relayed event surviving a serialization round trip; per game: consistent peers, progress,

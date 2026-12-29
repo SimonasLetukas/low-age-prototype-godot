@@ -16,8 +16,8 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
   interaction with other abilities, what happens on save/load or when the actor dies), **ask the user** before coding.
 - Classify the work (decides scope):
   1. Data-only: all needed types/flags already implemented at runtime.
-  2. Data + new flag/condition/event/filter handling in the core `ValidationHandler` / `TriggerHandler` / `FilterEvaluator` (`core/Logic`) /
-     search/effect nodes.
+  2. Data + new flag/condition/event/filter handling in the core `ValidationHandler` / `TriggerHandler` / `FilterEvaluator` (`core/Logic`) or
+     in an existing effect.
   3. New runtime type (effect/behaviour/ability type listed as "not implemented" in gameplay-systems.md).
 - Whatever the code needs must work for any content of that type, not only for the one being added (CLAUDE.md, rule 6,
   "No hard-coded solutions").
@@ -67,6 +67,8 @@ Ability buttons, info display (`InfoDisplay`, `AbilitySubtitle`), behaviour boxe
 
 ## 4. Docs and diagrams
 
+- What a new type doesn't do for some data, or data that must agree with other data: a check in `ContentChecks`
+  (gameplay-systems.md, "Logic"), so content can't use it silently.
 - Update the implementation-status tables in `docs/claude/gameplay-systems.md` when a type becomes implemented.
 - If an ability lifecycle step changed, update `docs/abilities.excalidraw` (text elements) accordingly.
 

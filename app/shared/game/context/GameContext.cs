@@ -7,7 +7,7 @@ using System.Collections.Generic;
 /// Rule code receives it explicitly: entities from <see cref="Entities"/> when created, abilities and behaviours from
 /// their owner entity, effect chains from whoever starts them. UI looks it up from the scene tree with
 /// <see cref="NodeExtensions.GetGameContext"/> (engine-side, so this class stays free of node lookups). See
-/// docs/claude/architecture.md (core refactor, step 2b).
+/// docs/claude/architecture.md, autoloads.
 /// Client-only services are unavailable on the server (which only coordinates and never runs the rules).
 /// </summary>
 public sealed class GameContext

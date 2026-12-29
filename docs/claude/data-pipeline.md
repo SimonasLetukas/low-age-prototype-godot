@@ -69,8 +69,9 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   a strength; the entity shader multiplies it in) and/or an overlay sprite above or below the entity's sprite. Of
   several marks on one entity the latest shows.
 - A behaviour's visual can switch its entity's **look** while it lasts (`EntityLook`, `EntityBackSide`), or by the
-  behaviour's count, each look from a count up (`EntityLooksByCount`, as the Mortar's sprite by its shells); the latest
-  of several shows. A tether's visual can give a **clinging place** (`Clinging`): a pixel of the one that came placed on
+  behaviour's count, each look from a count up (`EntityLooksByCount`, as the Mortar's sprite by its shells), or while a
+  closing path's lock is open (`EntityLookWhileOpen`, the Gate's; one look for both its sides); the latest of several
+  shows. A tether's visual can give a **clinging place** (`Clinging`): a pixel of the one that came placed on
   an offset from the top centre of what its host's sprite shows, so it fits a host of any size; only for a tether
   holding the two on the same tiles (`RealVisualsTests`).
 - The visual of a behaviour tying its entity to another (a tether: its source; one kept apart by owner: its owner) can
