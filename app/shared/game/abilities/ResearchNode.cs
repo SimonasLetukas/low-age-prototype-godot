@@ -101,13 +101,15 @@ public partial class ResearchNode : ActiveAbilityNode<ResearchRequest, ResearchF
             researchNeeded = researchNeeded.Remove(researchNeeded.Length - 2);
         }
 
-        var stockpile = Context.Resources.GetCurrentPlayerStockpile(OwnerActor.Player);
-        var turnsNeeded = Context.Resources.SimulateProductionLength(item.Cost, stockpile, [], 1);
-        
+        var turnsNeeded = Research.TurnsLeft(researchItem.Id);
         var turns = turnsNeeded == int.MaxValue
             ? "too long"
             : $"{turnsNeeded} turn(s) to produce";
         var finish = $"With the current income it will take {turns}.";
+        if (Research.IsResearchedElsewhere(researchItem.Id))
+            finish = "Already being researched elsewhere.";
+        else if (Research.IsStarted(researchItem.Id))
+            finish = $"Started before: it goes on from there, with nothing to pay at once. {finish}";
 
         var finalMessage = $"{researchItem.DisplayName} \n" +
                            $"{researchNeeded}" +

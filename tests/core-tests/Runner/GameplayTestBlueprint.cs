@@ -98,6 +98,8 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Mast = new("test-mast");
     public static readonly StructureId Kiln = new("test-kiln");
     public static readonly StructureId Chapel = new("test-chapel");
+    public static readonly StructureId Barracks = new("test-barracks");
+    public static readonly StructureId Academy = new("test-academy");
     public static readonly StructureId Reactor = new("test-reactor");
     public static readonly StructureId ReactorPrime = new("test-reactor-prime");
 
@@ -114,6 +116,8 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Construct = new("test-construct");
     public static readonly AbilityId Train = new("test-train");
     public static readonly AbilityId Study = new("test-study");
+    public static readonly AbilityId Muster = new("test-muster");
+    public static readonly AbilityId Ponder = new("test-ponder");
     public static readonly AbilityId Rally = new("test-rally");
     public static readonly AbilityId Focus = new("test-focus");
     public static readonly AbilityId Frenzy = new("test-frenzy");
@@ -592,6 +596,13 @@ public static class GameplayTestBlueprint
         // of morale (like the Temple)
         new(Chapel, "Chapel", "", StructureStats(20, 4), FactionId.Uee, [ActorAttribute.Structure],
             [MastBuilding, Depend, Procession], size: new Vector2Int(1, 1)),
+        // Depends on current and trains units inside it, as its action (like the Military Base and the Factory)
+        new(Barracks, "Barracks", "", StructureStats(20, 4), FactionId.Uee, [ActorAttribute.Structure],
+            [MastBuilding, Depend, Muster], size: new Vector2Int(3, 2),
+            walkableAreas: [new Area(new Vector2Int(1, 0), new Vector2Int(2, 2))]),
+        // Depends on current and researches (like the Armoury)
+        new(Academy, "Academy", "", StructureStats(20, 4), FactionId.Uee, [ActorAttribute.Structure],
+            [MastBuilding, Depend, Ponder], size: new Vector2Int(1, 1)),
         // A key structure like the core, creating current as the dynamo: its overhaul, paid over turns, turns it into its
         // prime, which goes on with what it was raising, gives a research and has more to use (like the UEE's Battery Core)
         new(Reactor, "Reactor", "", StructureStats(20, 6), FactionId.Uee, [ActorAttribute.Structure],
@@ -658,6 +669,8 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Gatehouse, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Mast, cost: [new Payment(Material, 1), new Payment(Essence, 5)]),
             new Selection<EntityId>(Kiln, cost: [new Payment(Material, 1), new Payment(Essence, 5)]),
+            new Selection<EntityId>(Barracks, cost: [new Payment(Material, 1), new Payment(Essence, 5)]),
+            new Selection<EntityId>(Academy, cost: [new Payment(Material, 1), new Payment(Essence, 5)]),
             new Selection<EntityId>(Chapel, cost: [new Payment(Material, 1), new Payment(Essence, 200)])
         ]),
         // A structure's production: no action, no helping (like a core building), a fighter at once, an archer over turns
@@ -666,6 +679,18 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Fighter, cost: [new Payment(Material, 6), new Payment(Weapons, 1)]),
             new Selection<EntityId>(Archer, cost: [new Payment(Material, 2), new Payment(Essence, 60)]),
             new Selection<EntityId>(Brute, cost: [new Payment(Material, 4)])
+        ]),
+        new Data.Build(Muster, "Muster", "", new MapShape(), true,
+        [
+            new Selection<EntityId>(Archer, cost: [new Payment(Material, 2), new Payment(Essence, 100)]),
+            new Selection<EntityId>(Brute, cost: [new Payment(Material, 4), new Payment(Essence, 100)])
+        ], casterConsumesAction: true),
+        new Data.Research(Ponder, "Ponder", "",
+        [
+            new Selection<ResearchId>(Masonry, cost: [new Payment(Material, 3), new Payment(Essence, 100)],
+                grayOutIfAlreadyExists: true),
+            new Selection<ResearchId>(Rope, cost: [new Payment(Material, 2), new Payment(Essence, 50)],
+                grayOutIfAlreadyExists: true)
         ]),
         new Data.Research(Study, "Study", "",
         [

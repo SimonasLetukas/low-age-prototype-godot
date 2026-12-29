@@ -1,4 +1,6 @@
 using FluentAssertions;
+using LowAgeCommon;
+using Moq;
 
 namespace LowAgeTests.Core;
 
@@ -18,10 +20,23 @@ public class ResearchTests
     private readonly ResearchState _research = new(Content, [CoreTestData.Revelators]);
     private TurnPhase _phase = TurnPhase.Planning;
 
+    private readonly EntityRegistry _registry = new();
+    private readonly EffectContext _effects;
+
+    public ResearchTests()
+    {
+        _effects = new EffectContext
+        {
+            Content = Content, Resources = _resources, Research = _research, Entities = _registry,
+            Tiles = new TileGrid(new Vector2Int(9, 9), Content.Tiles), MapSize = new Vector2Int(9, 9),
+            Host = Mock.Of<IEffectHost>()
+        };
+    }
+
     private Research Create()
     {
-        var owner = new LowAgeCore.Unit(TestBlueprints.Unit(faction: FactionId.Revelators), CoreTestData.Revelators,
-            Guid.NewGuid());
+        var owner = (LowAgeCore.Unit)_registry.Create(TestBlueprints.Unit(faction: FactionId.Revelators),
+            CoreTestData.Revelators, Guid.NewGuid());
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);
         return new Research(new Data.Research(new AbilityId("test-research"), "Test", "",
@@ -33,7 +48,7 @@ public class ResearchTests
                 Resources = _resources,
                 Research = _research,
                 CurrentPhase = () => _phase,
-                Effects = () => throw new InvalidOperationException("Research has no effects."),
+                Effects = () => _effects,
                 Perspective = () => CoreTestData.Revelators,
                 LoadingSavedGame = () => false,
                 TrackedEntitiesByPassive = new Dictionary<LowAgeCore.Passive, HashSet<LowAgeCore.Entity>>()

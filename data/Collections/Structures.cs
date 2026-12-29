@@ -515,7 +515,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
                         AbilityId.Shared.Uee.PowerDependency,
-                        //AbilityId.MilitaryBase.Train
+                        AbilityId.MilitaryBase.Train
                     },
                     size: new Vector2Int(x: 3, y: 1),
                     walkableAreas: new List<Area>
@@ -548,7 +548,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
                         AbilityId.Shared.Uee.PowerDependency,
-                        //AbilityId.Factory.Train
+                        AbilityId.Factory.Train
                     },
                     size: new Vector2Int(x: 5, y: 2),
                     walkableAreas: new List<Area>
@@ -580,7 +580,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
                         AbilityId.Shared.Uee.PowerDependency,
-                        //AbilityId.Laboratory.Train
+                        AbilityId.Laboratory.Train
                     },
                     size: new Vector2Int(x: 3, y: 3),
                     walkableAreas: new List<Area>
@@ -613,7 +613,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
                         AbilityId.Shared.Uee.PowerDependency,
-                        //AbilityId.Armoury.Research
+                        AbilityId.Armoury.Research
                     },
                     size: new Vector2Int(x: 1, y: 2)),
                 

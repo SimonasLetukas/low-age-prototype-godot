@@ -40,7 +40,11 @@ public static class GameSnapshot
                     Defeated = game.Defeat.IsDefeated(player),
                     Stockpile = Payments(game.Resources.GetCurrentPlayerStockpile(player)),
                     MaximumIncome = Payments(game.Resources.GetMaximumPlayerIncome(player)),
-                    Research = game.Research.GetResearchByPlayer(player).Select(r => r.ToString()).Order().ToList()
+                    Research = game.Research.GetResearchByPlayer(player).Select(r => r.ToString()).Order().ToList(),
+                    StartedResearch = game.Research.GetStartedByPlayer(player)
+                        .OrderBy(id => id.ToString())
+                        .Select(id => new { Id = id.ToString(), Paid = Payments(game.Research.GetPaidSoFar(player, id)!) })
+                        .ToList()
                 })
                 .ToList(),
             Entities = game.Entities.All

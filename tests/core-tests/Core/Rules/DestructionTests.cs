@@ -53,4 +53,55 @@ public class DestructionTests : GameTestBed
         View.Log.Should().Contain("dropped");
         Sut.Map.Grid.GetTile(new Vector2Int(1, 1), true).Should().BeNull("the high ground went after the drop");
     }
+
+    /// <summary>
+    /// A 4×2 structure (S) whose right half is walkable (W), with an unfinished building inside it (I), a finished one
+    /// inside it (F) and an unfinished one beside it (O).
+    /// <code>
+    /// S S I F
+    /// S S W W
+    /// . . O .
+    /// </code>
+    /// </summary>
+    private (LowAgeCore.Structure Around, LowAgeCore.Entity Inside, LowAgeCore.Entity Finished,
+        LowAgeCore.Entity Beside) StructureWithABuildingInside()
+    {
+        var around = (LowAgeCore.Structure)ReadyActor(TestBlueprints.Structure("test-around", size: new Vector2Int(4, 2),
+            abilities: [BuildSmall.Id], walkableAreas: [new Area(new Vector2Int(2, 0), new Vector2Int(2, 2))]),
+            CoreTestData.Uee, new Vector2Int(1, 1));
+        return (around, Placed([new Payment(ResourceId.Celestium, 4)], new Vector2Int(3, 1)),
+            Placed([], new Vector2Int(4, 1)), Placed([new Payment(ResourceId.Celestium, 4)], new Vector2Int(3, 3)));
+
+        LowAgeCore.Entity Placed(IList<Payment> cost, Vector2Int at)
+        {
+            var entity = Sut.CreateEntity(Small, CoreTestData.Uee, Guid.NewGuid(), cost);
+            entity.ForceCandidate(at, 1);
+            entity.TryPlace();
+            entity.Lifecycle.IsCompleted.Should().Be(cost.Count == 0);
+            return entity;
+        }
+    }
+
+    [Fact]
+    public void WhatIsntFinishedInsideAStructure_ShouldGoWithIt_AndNothingElse()
+    {
+        var (around, inside, finished, beside) = StructureWithABuildingInside();
+
+        around.Destroy(null);
+
+        Sut.Entities.GetById(inside.InstanceId).Should().BeNull("it was inside");
+        Sut.Entities.GetById(finished.InstanceId).Should().Be(finished);
+        Sut.Entities.GetById(beside.InstanceId).Should().Be(beside);
+    }
+
+    [Fact]
+    public void WhatIsntFinishedInsideAStructure_ShouldStay_ForTheOneReplacingItWithTheSameBuild()
+    {
+        var (around, inside, _, _) = StructureWithABuildingInside();
+
+        around.KeepWorkFor(around.Blueprint);
+        around.Destroy(null, triggersOnDeathBehaviours: false);
+
+        Sut.Entities.GetById(inside.InstanceId).Should().Be(inside);
+    }
 }

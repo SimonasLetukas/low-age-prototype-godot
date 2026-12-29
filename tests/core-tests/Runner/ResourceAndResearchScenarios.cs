@@ -696,4 +696,91 @@ public class ResourceAndResearchScenarios
             }
         }
     }
+
+    private static IList<Research> Academies(Peer peer) => peer.Game.Entities.All.OfType<Actor>()
+        .Where(actor => actor.Player.Equals(A) && actor.Blueprint.Id.Equals(Academy))
+        .Select(actor => (Research)actor.GetAbility(Ponder)!)
+        .ToList();
+
+    /// <summary>Null for a research of the other faction that A hasn't started.</summary>
+    private static ResearchStatus? StatusOf(Peer peer, ResearchId research)
+        => peer.Game.ResearchProgress.Of(A).SingleOrDefault(status => status.Research.Id.Equals(research));
+
+    [Fact]
+    public void D17_AResearchInterrupted_ShouldGoOnFromWhereItStood_AtAnyOfItsPlayersStructures_ItsMaterialPaidOnce()
+    {
+        ScenarioBuilder Field() => Scenario([Dynamo, Academy, Academy], [Fighter]).WithMap(Fortifications.FortField);
+        var session = Field().Start();
+        var peerA = session.Peer(A);
+        var (first, second) = (Academies(peerA)[0], Academies(peerA)[1]);
+        var material = Play.Stockpile(peerA, A, Material);
+        StatusOf(peerA, Masonry).Should().BeNull();
+
+        peerA.LocalPlayer.Research(first, Masonry).Message.Should().BeNullOrEmpty();
+        second.IsSelectable(Masonry).Should().BeFalse("the other works on it");
+        peerA.LocalPlayer.Research(second, Masonry).Message.Should().Be("This is already being worked on elsewhere.");
+        first.CancelActivations();
+        Play.Stockpile(peerA, A, Material).Should().Be(material, "only planned: refunded");
+        first.IsStarted(Masonry).Should().BeFalse();
+
+        peerA.LocalPlayer.Research(first, Masonry).Message.Should().BeNullOrEmpty();
+        Play.Turn(session);
+        Play.Turn(session);
+        first.CancelActivations();
+        var paused = StatusOf(peerA, Masonry)!;
+        paused.Status.Should().Be(ResearchStatus.State.Paused);
+        paused.TurnsLeft.Should().Be(2, "100 essence at 30 a turn, 60 paid");
+        Play.Turn(session);
+        StatusOf(session.Peer(B), Masonry)!.Status.Should().Be(ResearchStatus.State.Paused, "every peer keeps it");
+        StatusOf(peerA, Masonry)!.TurnsLeft.Should().Be(2, "nobody works on it");
+
+        var save = Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        foreach (var going in new[] { session, Field().Continuing(save).Start() })
+        {
+            var goingA = going.Peer(A);
+            goingA.LocalPlayer.Research(Academies(goingA)[1], Masonry).Message.Should().BeNullOrEmpty();
+            StatusOf(goingA, Masonry)!.Status.Should().Be(ResearchStatus.State.InProgress);
+            Play.Turn(going);
+            goingA.Game.Research.GetResearchByPlayer(A).Should().NotContain(Masonry);
+            Play.Turn(going);
+            foreach (var peer in going.Peers)
+            {
+                peer.Game.Research.GetResearchByPlayer(A).Should().Contain(Masonry);
+                peer.Game.Research.GetStartedByPlayer(A).Should().BeEmpty();
+                Play.Stockpile(peer, A, Material).Should().Be(material - 3, "paid once");
+            }
+        }
+    }
+
+    [Fact]
+    public void D18_AResearch_ShouldPause_WhenItsStructureStarves_AndGoOnWithTheCurrentBack()
+    {
+        var session = Scenario([Yard, Dynamo], [Fighter]).WithMap(BehaviourScenarios.CurrentField).Start();
+        var (mast, _) = BehaviourScenarios.RaiseALine(session, Academy);
+        Play.PlayActionPhase(session);
+        var peerA = session.Peer(A);
+        var ponder = Academies(peerA).Single();
+        BehaviourScenarios.FellTheMastInAnActionPhase(session);
+        Play.PlayActionPhase(session);
+        peerA.LocalPlayer.Research(ponder, Masonry).Message.Should().BeNullOrEmpty("it plans once more");
+        Play.Turn(session);
+        ponder.Disabled.Should().BeTrue();
+        var left = StatusOf(peerA, Masonry)!;
+        left.Status.Should().Be(ResearchStatus.State.Paused);
+
+        Fortifications.RaiseOn(peerA, Mast, mast);
+        var material = Play.Stockpile(peerA, A, Material);
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+            StatusOf(peer, Masonry).Should().BeEquivalentTo(left, "the paused research waits");
+
+        peerA.LocalPlayer.Research(ponder, Masonry).Message.Should().BeNullOrEmpty();
+        for (var turn = 0; turn < left.TurnsLeft; turn++)
+            Play.Turn(session);
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Research.GetResearchByPlayer(A).Should().Contain(Masonry);
+            Play.Stockpile(peer, A, Material).Should().Be(material);
+        }
+    }
 }

@@ -127,6 +127,16 @@ public sealed class AbilityValidator
         }
     }
 
+    /// <summary>What is worked on with one ability isn't worked on with another at the same time.</summary>
+    public sealed class NotWorkedOnElsewhere : IAbilityValidatorItem
+    {
+        public required bool IsWorkedOnElsewhere { get; init; }
+
+        public ValidationResult Validate() => IsWorkedOnElsewhere
+            ? ValidationResult.Invalid("This is already being worked on elsewhere.")
+            : ValidationResult.Valid;
+    }
+
     /// <summary>A selection item that greys out once it exists can be chosen only while it does not.</summary>
     public sealed class SelectionDoesNotExistYet : IAbilityValidatorItem
     {

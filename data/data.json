@@ -171,6 +171,7 @@
         "structure-battery-core",
         "structure-gate",
         "structure-watchtower",
+        "structure-military-base",
         "unit-engineer",
         "unit-engineer",
         "unit-engineer",
@@ -3531,7 +3532,8 @@
         ],
         "abilities": [
           "ability-shared-uee-building-structure",
-          "ability-shared-uee-power-dependency"
+          "ability-shared-uee-power-dependency",
+          "ability-military-base-train"
         ],
         "displayName": "Military Base",
         "description": "Military Base trains infantry units."
@@ -3608,7 +3610,8 @@
         ],
         "abilities": [
           "ability-shared-uee-building-structure",
-          "ability-shared-uee-power-dependency"
+          "ability-shared-uee-power-dependency",
+          "ability-factory-train"
         ],
         "displayName": "Factory",
         "description": "Factory trains Engineers and produces Vessels."
@@ -3685,7 +3688,8 @@
         ],
         "abilities": [
           "ability-shared-uee-building-structure",
-          "ability-shared-uee-power-dependency"
+          "ability-shared-uee-power-dependency",
+          "ability-laboratory-train"
         ],
         "displayName": "Laboratory",
         "description": "Laboratory works on the creation of Omens."
@@ -3762,7 +3766,8 @@
         ],
         "abilities": [
           "ability-shared-uee-building-structure",
-          "ability-shared-uee-power-dependency"
+          "ability-shared-uee-power-dependency",
+          "ability-armoury-research"
         ],
         "displayName": "Armoury",
         "description": "Armoury can be used to research various upgrades."
