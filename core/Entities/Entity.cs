@@ -82,6 +82,9 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// <summary>Its stats; none for most doodads (see <see cref="Doodad.Stats"/>).</summary>
     public virtual ActorStats? Stats => null;
 
+    /// <summary>How it is hurt and healed; none for an entity that can't be hurt.</summary>
+    public virtual Vitals? Vitals => null;
+
     /// <summary>
     /// Where the entity sees from and how far: its occupied positions, from high ground while it is on high ground
     /// (<see cref="IsOnHighGround"/>), plus the sources along a path it moves along; null when it has no vision.
@@ -282,19 +285,20 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
         .OfType<Actor>().FirstOrDefault() ?? (Entity)this;
 
     /// <summary>
-    /// The actor damage done to the entity is done to: itself if it is an actor, otherwise the actor a tether of the
-    /// entity shares damage with (<see cref="Tether.SharesDamageWith"/>); none if nothing takes it.
+    /// Whom damage done to the entity is done to: itself if it can be hurt, otherwise the actor a tether of the entity
+    /// shares damage with (<see cref="Tether.SharesDamageWith"/>); none if nothing takes it.
     /// </summary>
-    public Actor? TakesDamageAs => this as Actor ?? Behaviours.OfType<Tether>().Select(tether => tether.SharesDamageWith)
-        .OfType<Actor>().FirstOrDefault();
+    public Entity? TakesDamageAs => Vitals is not null
+        ? this
+        : Behaviours.OfType<Tether>().Select(tether => tether.SharesDamageWith).OfType<Actor>().FirstOrDefault();
 
     /// <summary>
-    /// The actors a hit on the entity hurts, in the order they are hurt: itself if it is an actor, then those the tethers
+    /// Whom a hit on the entity hurts, in the order they are hurt: itself if it can be hurt, then those the tethers
     /// sharing damage reach from it (<see cref="DamageSharing"/>).
     /// </summary>
-    /// <param name="areaReached">For a hit of an area, the actors it has reached so far, which this adds to; none for a
+    /// <param name="areaReached">For a hit of an area, whom it has reached so far, which this adds to; none for a
     /// single hit.</param>
-    public IReadOnlyList<Actor> HitReaches(ISet<Actor>? areaReached = null)
+    public IReadOnlyList<Entity> HitReaches(ISet<Entity>? areaReached = null)
         => DamageSharing.Reached(this, _notifications?.Entities.All ?? [], areaReached);
 
     /// <summary>
@@ -346,7 +350,7 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// Extra damage its behaviours' reactions to an attack on it by the attacker would deal to the actor hurt (it, or
     /// an actor sharing its damage), for attack previews (see <see cref="Behaviour.SimulateAttackedDamage"/>).
     /// </summary>
-    public int SimulateAttackedDamage(Actor attacker, Actor hurt)
+    public int SimulateAttackedDamage(Actor attacker, Entity hurt)
         => Behaviours.ToList().Sum(behaviour => behaviour.SimulateAttackedDamage(attacker, hurt));
 
     /// <summary>Whether a unit of the team can pass through the point (on its way elsewhere).</summary>

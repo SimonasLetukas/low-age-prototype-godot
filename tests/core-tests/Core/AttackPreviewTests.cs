@@ -64,7 +64,7 @@ public class AttackPreviewTests
 
         attacker.SimulateOnHitDamage(AttackType.Melee, target).Should().Be(2);
         attacker.SimulateOnHitDamage(AttackType.Ranged, target).Should().Be(0);
-        target.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((5, true), "3 attack + 2 on hit");
+        target.Vitals.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((5, true), "3 attack + 2 on hit");
         target.Stats.Health!.CurrentAmount.Should().Be(5);
     }
 
@@ -78,7 +78,7 @@ public class AttackPreviewTests
         brand.ExecuteLast();
 
         target.SimulateAttackedDamage(attacker, target).Should().Be(2, "its reaction's burst hurts it");
-        target.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((5, false), "3 attack + 2 from the burst");
+        target.Vitals.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((5, false), "3 attack + 2 from the burst");
         target.Stats.Health!.CurrentAmount.Should().Be(10);
     }
 }

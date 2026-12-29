@@ -54,7 +54,7 @@ public sealed class EventLog
         world.Turns.AfterPhaseStarted += OnPhaseStarted;
         world.Entities.UnitMoved += OnUnitMoved;
         world.Entities.FinalDamageDone += OnFinalDamageDone;
-        world.Entities.ActorHealed += OnActorHealed;
+        world.Entities.EntityHealed += OnEntityHealed;
         world.Entities.EntityPlaced += OnEntityPlaced;
         world.Entities.EntityDestroyed += OnEntityDestroyed;
         world.Entities.EntityReplaced += OnEntityReplaced;
@@ -249,7 +249,7 @@ public sealed class EventLog
             _damageBySource[source] = (entry, brief, 0);
     }
 
-    private void OnFinalDamageDone(Actor to, Actor from, int amount, DamageType type)
+    private void OnFinalDamageDone(Entity to, Actor from, int amount, DamageType type)
     {
         if (Sees(to) is false)
             return;
@@ -277,15 +277,15 @@ public sealed class EventLog
             _damageBySource[from] = (entry, brief, amount);
     }
 
-    private void OnActorHealed(Actor actor, int amount)
+    private void OnEntityHealed(Entity entity, int amount)
     {
-        if (amount <= 0 || Sees(actor) is false)
+        if (amount <= 0 || Sees(entity) is false)
             return;
 
-        Add(EventLogEntry.Kinds.Healed, $"{actor.Blueprint.DisplayName} healed {amount}",
-            $"{Owned(actor)} was healed by {amount}"
-            + (HealthOf(actor) == string.Empty ? "." : $" ({HealthOf(actor)})."),
-            null, [actor]);
+        Add(EventLogEntry.Kinds.Healed, $"{entity.Blueprint.DisplayName} healed {amount}",
+            $"{Owned(entity)} was healed by {amount}"
+            + (HealthOf(entity) == string.Empty ? "." : $" ({HealthOf(entity)})."),
+            null, [entity]);
     }
 
     private void OnEntityPlaced(Entity entity)

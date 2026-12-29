@@ -33,7 +33,7 @@ public class DamagePipelineTests
         var attacker = Actor(CoreTestData.Uee, 10, meleeAttack: 6);
         var target = Actor(CoreTestData.Revelators, 10, meleeArmour: 2, shields: 3);
 
-        target.ReceiveAttack(attacker, AttackType.Melee, false);
+        target.Vitals.ReceiveAttack(attacker, AttackType.Melee, false);
 
         target.Stats.Shields!.CurrentAmount.Should().Be(0);
         target.Stats.Health!.CurrentAmount.Should().Be(9, "6 - 2 armour = 4: 3 on shields, 1 on health");
@@ -45,11 +45,11 @@ public class DamagePipelineTests
         var attacker = Actor(CoreTestData.Uee, 10, meleeAttack: 5);
         var target = Actor(CoreTestData.Revelators, 4);
         var log = new List<string>();
-        target.RawDamageDone += (_, _, amount, type) => log.Add($"raw {amount} {type}");
-        target.FinalDamageDone += (_, _, amount, _) => log.Add($"final {amount}");
+        target.Vitals.RawDamageDone += (_, _, amount, type) => log.Add($"raw {amount} {type}");
+        target.Vitals.FinalDamageDone += (_, _, amount, _) => log.Add($"final {amount}");
         target.Destroyed += (_, source, _) => log.Add($"destroyed by {(source == attacker ? "attacker" : "?")}");
 
-        target.ReceiveAttack(attacker, AttackType.Melee, false);
+        target.Vitals.ReceiveAttack(attacker, AttackType.Melee, false);
 
         log.Should().Equal("raw 5 DamageType.Melee", "final 4", "destroyed by attacker");
         target.Lifecycle.IsBeingDestroyed.Should().BeTrue();
@@ -61,7 +61,7 @@ public class DamagePipelineTests
         var attacker = Actor(CoreTestData.Uee, 10, meleeAttack: 5);
         var target = Actor(CoreTestData.Revelators, 5);
 
-        target.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((5, true));
+        target.Vitals.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((5, true));
         target.Stats.Health!.CurrentAmount.Should().Be(5);
         target.Lifecycle.IsBeingDestroyed.Should().BeFalse();
     }
@@ -78,13 +78,13 @@ public class DamagePipelineTests
         interceptor.Ended += _ => ended++;
         target.ApplyBehaviour(interceptor, null, true);
 
-        target.ReceiveAttack(attacker, AttackType.Melee, false);
+        target.Vitals.ReceiveAttack(attacker, AttackType.Melee, false);
 
         target.Stats.Health!.CurrentAmount.Should().Be(9, "the interception dealt 1 instead of 6");
         ended.Should().Be(1);
         target.Behaviours.Should().BeEmpty("the behaviour ended itself after its last interception");
 
-        target.ReceiveAttack(attacker, AttackType.Melee, false);
+        target.Vitals.ReceiveAttack(attacker, AttackType.Melee, false);
         target.Stats.Health!.CurrentAmount.Should().Be(3);
     }
 
@@ -100,7 +100,7 @@ public class DamagePipelineTests
         interceptor.Ended += _ => ended++;
         target.ApplyBehaviour(interceptor, null, true);
 
-        target.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((1, false));
+        target.Vitals.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((1, false));
 
         interceptor.InterceptionsLeft.Should().Be(1, "a preview gives back what it used (it ran only on this peer)");
         ended.Should().Be(0);
@@ -113,7 +113,7 @@ public class DamagePipelineTests
         var source = Actor(CoreTestData.Uee, 10, meleeAttack: 4);
         var target = Actor(CoreTestData.Revelators, 10);
 
-        target.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
+        target.Vitals.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
 
         target.Stats.Health!.CurrentAmount.Should().Be(5, "1 + the source's melee attack of 4");
     }
@@ -126,7 +126,7 @@ public class DamagePipelineTests
         target.ApplyBehaviour(DoubleDamage(), null, true);
         var log = NotificationsOf(target);
 
-        target.ReceiveDamage(source, 3, DamageType.Melee, false, false, false);
+        target.Vitals.ReceiveDamage(source, 3, DamageType.Melee, false, false, false);
 
         target.Stats.Health!.CurrentAmount.Should().Be(15, "3 doubled is 6, less 1 armour");
         log.Should().Equal("raw 6 DamageType.Melee", "final 5");
@@ -140,7 +140,7 @@ public class DamagePipelineTests
         target.ApplyBehaviour(DoubleDamage(), null, true);
         var log = NotificationsOf(target);
 
-        target.ReceiveAttack(attacker, AttackType.Melee, false);
+        target.Vitals.ReceiveAttack(attacker, AttackType.Melee, false);
 
         target.Stats.Health!.CurrentAmount.Should().Be(15);
         log.Should().Equal("raw 6 DamageType.Melee", "final 5");
@@ -153,7 +153,7 @@ public class DamagePipelineTests
         var target = Actor(CoreTestData.Revelators, 10);
         var log = NotificationsOf(target);
 
-        target.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
+        target.Vitals.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
 
         log.Should().Equal("raw 5 DamageType.Melee", "final 5");
     }
@@ -168,7 +168,7 @@ public class DamagePipelineTests
             amountDealtInstead: new Data.Amount(1)));
         target.ApplyBehaviour(ward, null, true);
 
-        target.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
+        target.Vitals.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
 
         target.Stats.Health!.CurrentAmount.Should().Be(9, "the ward dealt 1 instead of 1 + 4");
         ward.InterceptionsLeft.Should().Be(1, "sizing the special type with the source's attack intercepts nothing");
@@ -182,7 +182,7 @@ public class DamagePipelineTests
         target.ApplyBehaviour(DoubleDamage(), null, true);
         var log = NotificationsOf(target);
 
-        target.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
+        target.Vitals.ReceiveDamage(source, 1, DamageType.CurrentMelee, false, false, false);
 
         target.Stats.Health!.CurrentAmount.Should().Be(11, "1 + 4 doubled is 10, less 1 armour");
         log.Should().Equal("raw 10 DamageType.Melee", "final 9");
@@ -196,7 +196,7 @@ public class DamagePipelineTests
         target.ApplyBehaviour(DoubleDamage(), null, true);
         var log = NotificationsOf(target);
 
-        target.ReceiveDamage(source, 3, DamageType.Pure, false, false, false);
+        target.Vitals.ReceiveDamage(source, 3, DamageType.Pure, false, false, false);
 
         log.Should().Equal("raw 6 DamageType.Pure", "final 4");
     }
@@ -207,8 +207,8 @@ public class DamagePipelineTests
     private static List<string> NotificationsOf(LowAgeCore.Actor target)
     {
         var log = new List<string>();
-        target.RawDamageDone += (_, _, amount, type) => log.Add($"raw {amount} {type}");
-        target.FinalDamageDone += (_, _, amount, _) => log.Add($"final {amount}");
+        target.Vitals.RawDamageDone += (_, _, amount, type) => log.Add($"raw {amount} {type}");
+        target.Vitals.FinalDamageDone += (_, _, amount, _) => log.Add($"final {amount}");
         return log;
     }
 }

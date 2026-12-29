@@ -14,7 +14,7 @@ each structure a core `Footprint` (`StructureFootprint`: size, center point, wal
 children `Abilities` and `Behaviours` containers, `ActionEconomy` (pure class: move / melee / ranged / ability actions
 per phase) and `StatBlock` (core `ActorStats`: core `CombatStat`s and `AttackStat`s with base values plus
 temporary modifications, and the vitals rules — healing, shields-then-health damage, armour, attack bonus damage, vitals
-while being built; the damage pipeline is core (`Actor`), notifications are `EntityRegistry` events, and `ActorNode` keeps the
+while being built; the damage pipeline is core (`Vitals`, of every entity that can be hurt), notifications are `EntityRegistry` events, and `ActorNode` keeps the
 health bars and views). Structures can be multi-tile and rotatable. The core `EntityRegistry` holds all entities;
 `Entities` (client map) creates their views and handles selection; the player's commands go through
 `Game.LocalPlayer`.
@@ -117,7 +117,7 @@ did refuses nothing (`EffectsValidatorsPass`): the aim is judged by the effects 
 **Attack overrides** (decided; the Ballista's Aim, the Cannon's Heat Up; the rules in both `AttackOverride`
 summaries): the player attacks as with any unit, and `Combat` uses the override instead (`Actor.OverrideOf`; the
 attack overlay, `LegalAttacks` and the attack preview take its area and damage: `Actor.GetAttackableTiles`,
-`Actor.PreviewAttack`), or, with `FallbackToAttack`, the plain attack where it can't be used. Like an attack, it can't
+`Vitals.PreviewAttack`), or, with `FallbackToAttack`, the plain attack where it can't be used. Like an attack, it can't
 be cancelled by the player. Its area is the data's, as any targeted ability's: the reach of the attack it replaces
 only when it says so (`AttackReach`). All its effects are judged before the first runs, so one's result can't let
 another in: Aim's first use only aims, the next ones only hit. One whose effects aim at a tile (`Target.TargetsTiles`;
@@ -210,7 +210,7 @@ outcome (a buff applied before a hit; what a death during it sets off: an explos
 aura leaving). Players are told previews may be off; making them more accurate is out of scope (decided),
 and a bot finding of a preview off is registered as a known issue, not fixed.
 
-**An attack's preview** (`Actor.PreviewAttack`): each actor it would hurt, with the attack's damage, the attacker's
+**An attack's preview** (`Vitals.PreviewAttack`): each actor it would hurt, with the attack's damage, the attacker's
 on-hit damage and what the target's reactions to the attack would deal (its being-attacked triggers that would fire for
 that attacker, their conditional effects as a dry run, e.g. a mark consumed: `Entity.SimulateAttackedDamage`). The
 attacker's on-hit passives count only through their own damage effects (`Passive.GetValidOnHitDamageEffects`), not
@@ -299,7 +299,7 @@ attack nor a move (architecture.md, "Turn and phase flow"). A buff takes its fla
 however it stops, removed by its trigger too (`Behaviour.Withdraw`); a `StatCopyModification` is resolved when its buff
 starts (`ModificationApplier.Resolve`) and given back as applied.
 
-Damage pipeline: core `Actor.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
+Damage pipeline: core `Vitals.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
 the actor's `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy).
 Decided rule: a special damage type (current/override/target melee or ranged) is sized with the raw attack damage
 against the target's attributes (no interception, no armour); the resolved total then goes once through each

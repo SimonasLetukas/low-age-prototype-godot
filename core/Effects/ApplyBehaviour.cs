@@ -26,11 +26,11 @@ public class ApplyBehaviour : Effect, IClassFromBlueprint<Data.ApplyBehaviour>
     /// <summary>It only notes the behaviours its targets would get (<see cref="DryRun.Applied"/>).</summary>
     public override bool ActsInDryRun => true;
 
-    public override bool Execute() => Execute(new HashSet<Actor>());
+    public override bool Execute() => Execute(new HashSet<Entity>());
 
     /// <param name="areaReached">For an area's lingering effect, the actors it has been applied to over the area's runs,
     /// which it adds to.</param>
-    public override bool Execute(ISet<Actor> areaReached)
+    public override bool Execute(ISet<Entity> areaReached)
     {
         if (IsValidated is false)
             return false;
@@ -50,7 +50,7 @@ public class ApplyBehaviour : Effect, IClassFromBlueprint<Data.ApplyBehaviour>
             if (target is not Entity entity)
                 continue;
 
-            IReadOnlyList<Actor> sharedWith = Blueprint.AreaOfEffect ? entity.HitReaches(areaReached) : [];
+            IReadOnlyList<Entity> sharedWith = Blueprint.AreaOfEffect ? entity.HitReaches(areaReached) : [];
             if (entity is Actor && Blueprint.AreaOfEffect && sharedWith.Contains(entity) is false)
                 continue;
 

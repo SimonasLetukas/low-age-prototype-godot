@@ -1,9 +1,9 @@
 namespace LowAgeCore;
 
 /// <summary>
-/// Whom a hit on an entity hurts through the tethers sharing damage (<see cref="Data.Tether.SharedDamage"/>): the actor
-/// the entity is first (an entity that isn't one is hurt only through its tethers, e.g. a doodad standing for an actor),
-/// then the actors the tethers reach from it, both ways and on along a chain (from a tether's owner to its source, then
+/// Whom a hit on an entity hurts through the tethers sharing damage (<see cref="Data.Tether.SharedDamage"/>): the entity
+/// itself first, if it can be hurt (<see cref="Entity.Vitals"/>; one that can't is hurt only through its tethers, e.g. a doodad standing for an actor),
+/// then those the tethers reach from it, both ways and on along a chain (from a tether's owner to its source, then
 /// from a source to the owners of its tethers by instance id), each once: nothing comes back. Each takes the hit as if
 /// hit itself (its armour, attributes, interceptions, shields), in that order, all decided before the first is hurt,
 /// so the first one's death doesn't spare the next (decided); other on-hit effects stay on the one hit.
@@ -21,14 +21,14 @@ public static class DamageSharing
     /// <param name="hit">The entity the hit landed on.</param>
     /// <param name="inGame">The entities in the game (their tethers to the entity count too).</param>
     /// <param name="areaReached">For a hit of an area, the actors it has reached so far; none for a single hit.</param>
-    public static IReadOnlyList<Actor> Reached(Entity hit, IEnumerable<Entity> inGame, ISet<Actor>? areaReached)
+    public static IReadOnlyList<Entity> Reached(Entity hit, IEnumerable<Entity> inGame, ISet<Entity>? areaReached)
     {
-        var reached = new List<Actor>();
-        if (hit is Actor actor)
+        var reached = new List<Entity>();
+        if (hit.Vitals is not null)
         {
-            if (areaReached is not null && areaReached.Add(actor) is false)
+            if (areaReached is not null && areaReached.Add(hit) is false)
                 return reached;
-            reached.Add(actor);
+            reached.Add(hit);
         }
 
         var tethers = SharingTethers(hit, inGame);
@@ -42,8 +42,8 @@ public static class DamageSharing
                     continue;
 
                 visited.Add(other);
-                if (other is Actor otherActor)
-                    reached.Add(otherActor);
+                if (other.Vitals is not null)
+                    reached.Add(other);
                 frontier.Enqueue(other);
             }
         }
@@ -56,7 +56,7 @@ public static class DamageSharing
                                                 && tether.Source is { Lifecycle.IsBeingDestroyed: false }
                                                 && tether.Owner.Lifecycle.IsBeingDestroyed is false;
 
-    private static bool Passes(Tether tether, Entity other, ISet<Actor>? areaReached)
+    private static bool Passes(Tether tether, Entity other, ISet<Entity>? areaReached)
     {
         if (areaReached is null)
             return true;
@@ -65,7 +65,7 @@ public static class DamageSharing
         if (sharing.Equals(Data.AreaOfEffectSharing.Never))
             return false;
 
-        return sharing.Equals(Data.AreaOfEffectSharing.Always) || other is not Actor actor || areaReached.Add(actor);
+        return sharing.Equals(Data.AreaOfEffectSharing.Always) || other.Vitals is null || areaReached.Add(other);
     }
 
     private static List<Tether> SharingTethers(Entity hit, IEnumerable<Entity> inGame) => inGame

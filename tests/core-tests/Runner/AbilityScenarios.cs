@@ -2818,7 +2818,7 @@ public class AbilityScenarios
         peerA.LocalPlayer.UseTarget((Target)duellist.GetAbility(melee ? Lunge : Volley)!, null, Seen(peerA, fighter))
             .Message.Should().Be("This ability is used by attacking.");
         peerA.LocalPlayer.CanUse(duellist.GetAbility(melee ? Lunge : Volley)!).Should().BeFalse();
-        Seen(peerA, fighter).As<Actor>().PreviewAttack(duellist, type).Should().ContainSingle()
+        Seen(peerA, fighter).As<Actor>().Vitals.PreviewAttack(duellist, type).Should().ContainSingle()
             .Which.Damage.Should().Be(damage, "what the ability does, not the attack");
 
         Attacks(session, duellist, fighter, type).Message.Should().BeNullOrEmpty();
@@ -2916,9 +2916,9 @@ public class AbilityScenarios
         foreach (var played in new[] { session, DuelScenario(a, b, AimField).Continuing(save).Start() })
         {
             var shooter = Seen(played.Peer(A), arbalest);
-            Seen(played.Peer(A), archer).As<Actor>().PreviewAttack(shooter, AttackType.Ranged).Should()
+            Seen(played.Peer(A), archer).As<Actor>().Vitals.PreviewAttack(shooter, AttackType.Ranged).Should()
                 .ContainSingle().Which.Damage.Should().Be(2);
-            Seen(played.Peer(A), brute).As<Actor>().PreviewAttack(shooter, AttackType.Ranged).Should().BeEmpty();
+            Seen(played.Peer(A), brute).As<Actor>().Vitals.PreviewAttack(shooter, AttackType.Ranged).Should().BeEmpty();
 
             Shoots(played, shooter, archer);
             HealthShouldBe(played, archer, 4, "hit: aimed at already");

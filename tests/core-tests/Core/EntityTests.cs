@@ -59,10 +59,10 @@ public class EntityTests
         sut.Stats.AbsorbDamage(1, ignoreShields: true);
 
         sut.AddModificationFlag(EntityModificationFlag.CannotBeHealed);
-        sut.Heal(5, isShields: false).Should().BeNull();
+        sut.Vitals.Heal(5, isShields: false).Should().BeNull();
 
         sut.RemoveModificationFlag(EntityModificationFlag.CannotBeHealed);
-        sut.Heal(5, isShields: false).Should().Be(1);
+        sut.Vitals.Heal(5, isShields: false).Should().Be(1);
     }
 
     [Fact]

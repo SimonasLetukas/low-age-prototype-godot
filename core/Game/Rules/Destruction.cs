@@ -109,10 +109,10 @@ public sealed class Destruction
             view.ShowDroppedToLowGround(entity);
         }
 
-        var fallReached = new HashSet<Actor>();
+        var fallReached = new HashSet<Entity>();
         var hurt = fell.SelectMany(entity => entity.HitReaches(fallReached)).ToList();
-        foreach (var actor in hurt.Where(actor => actor.Lifecycle.IsBeingDestroyed is false))
-            actor.TakeFallDamage();
+        foreach (var actor in hurt.OfType<Actor>().Where(actor => actor.Lifecycle.IsBeingDestroyed is false))
+            actor.Vitals.TakeFallDamage(actor);
 
         foreach (var entity in dropped.Where(entity => entity.Lifecycle.IsBeingDestroyed is false))
             view.ShowOccupation(entity, map.AddOccupation(entity, positions));

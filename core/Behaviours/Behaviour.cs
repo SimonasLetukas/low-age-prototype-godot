@@ -312,7 +312,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// previews): when a trigger of it would fire on that attack, what its conditional effects would deal that actor in
     /// a dry run (<see cref="DryRun"/>), through any chain of effects.
     /// </summary>
-    public int SimulateAttackedDamage(Actor attacker, Actor hurt)
+    public int SimulateAttackedDamage(Actor attacker, Entity hurt)
     {
         if (IsBeingDestroyed || _triggerHandlers.Any(handler => handler.WouldFireOnAttackBy(attacker)) is false)
             return 0;

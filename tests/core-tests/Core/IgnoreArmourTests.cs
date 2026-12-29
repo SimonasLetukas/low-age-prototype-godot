@@ -58,8 +58,8 @@ public class IgnoreArmourTests
         attacker.Stats.RangedAttack!.Apply(Piercing(AttackType.Ranged), toBaseValue);
 
         attacker.Stats.RangedAttack.IgnoresArmour.Should().BeTrue();
-        target.ReceiveAttack(attacker, AttackType.Ranged, true).Damage.Should().Be(5, "previewed without its armour");
-        target.ReceiveAttack(attacker, AttackType.Ranged, false);
+        target.Vitals.ReceiveAttack(attacker, AttackType.Ranged, true).Damage.Should().Be(5, "previewed without its armour");
+        target.Vitals.ReceiveAttack(attacker, AttackType.Ranged, false);
         target.Stats.Health!.CurrentAmount.Should().Be(20 - 5);
     }
 
@@ -69,11 +69,11 @@ public class IgnoreArmourTests
         var attacker = Placed(Attacker, CoreTestData.Uee, Vector2Int.Zero);
         var target = Placed(Armoured, CoreTestData.Revelators, new Vector2Int(1, 0));
 
-        target.ReceiveAttack(attacker, AttackType.Ranged, true).Damage.Should().Be(5 - 2);
+        target.Vitals.ReceiveAttack(attacker, AttackType.Ranged, true).Damage.Should().Be(5 - 2);
         attacker.Stats.RangedAttack!.Apply(Piercing(AttackType.Ranged), false);
 
         attacker.Stats.MeleeAttack!.IgnoresArmour.Should().BeFalse();
-        target.ReceiveAttack(attacker, AttackType.Melee, true).Damage.Should().Be(4 - 1, "the melee attack keeps it");
+        target.Vitals.ReceiveAttack(attacker, AttackType.Melee, true).Damage.Should().Be(4 - 1, "the melee attack keeps it");
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class IgnoreArmourTests
         attacker.Stats.RangedAttack.Remove(piercing);
 
         attacker.Stats.RangedAttack.IgnoresArmour.Should().BeFalse();
-        target.ReceiveAttack(attacker, AttackType.Ranged, true).Damage.Should().Be(5 - 2);
+        target.Vitals.ReceiveAttack(attacker, AttackType.Ranged, true).Damage.Should().Be(5 - 2);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class IgnoreArmourTests
         var target = Placed(Armoured, CoreTestData.Revelators, new Vector2Int(1, 0));
         attacker.Stats.RangedAttack!.Apply(Piercing(AttackType.Ranged), false);
 
-        target.ReceiveAttack(attacker, AttackType.Ranged, true).Damage.Should().Be(5 + (3 - 2),
+        target.Vitals.ReceiveAttack(attacker, AttackType.Ranged, true).Damage.Should().Be(5 + (3 - 2),
             "the attack without armour, its on-hit damage by its own flag");
     }
 }

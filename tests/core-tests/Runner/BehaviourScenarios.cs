@@ -662,7 +662,7 @@ public class BehaviourScenarios
         start.X.Should().BeGreaterThan(0, "the hauler walks back past where it started");
         Move(session, hauler, start + new Vector2Int(2, 0));
         EmberPositions(peerA).Should().BeEquivalentTo([start]);
-        var damage = new List<(Actor Target, Actor Source, int Amount)>();
+        var damage = new List<(LowAgeCore.Entity Target, Actor Source, int Amount)>();
         peerA.Game.Entities.FinalDamageDone += (target, source, amount, _) => damage.Add((target, source, amount));
 
         Move(session, hauler, start + new Vector2Int(-1, 0));
@@ -1724,7 +1724,7 @@ public class BehaviourScenarios
 
         Play.UntilInAction(session, attacker);
         var health = hoplite.Stats.Health!.CurrentAmount;
-        var preview = hoplite.PreviewAttack(attacker, attackType)[0].Damage;
+        var preview = hoplite.Vitals.PreviewAttack(attacker, attackType)[0].Damage;
         preview.Should().Be(3, "1 from the hit (its armour) and 2 from the mark (3 melee minus its melee armour)");
         var hurt = DamageTo(session, hoplite);
         Attack(session, attacker, hoplite, attackType);

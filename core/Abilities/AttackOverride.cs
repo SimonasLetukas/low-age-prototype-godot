@@ -52,7 +52,7 @@ public class AttackOverride : Target, IClassFromBlueprint<Data.AttackOverride>
     public static ValidationResult NothingToAttack => ValidationResult.Invalid("There is nothing to attack there.");
 
     /// <summary>The damage attacking the target would do (see <see cref="Target.PreviewDamage"/>).</summary>
-    public IReadOnlyDictionary<Actor, (int Damage, bool IsLethal)> PreviewDamageTo(Entity target)
+    public IReadOnlyDictionary<Entity, (int Damage, bool IsLethal)> PreviewDamageTo(Entity target)
     {
         var request = RequestFor(target);
         return PreviewDamage(request.Tile, request.Entity);
