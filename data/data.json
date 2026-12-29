@@ -15215,7 +15215,7 @@
           "$type": "StatModification",
           "statType": "StatType.Vision",
           "change": "Change.SetMax",
-          "amount": 1.0
+          "amount": 0.0
         }
       ],
       "initialEffects": [

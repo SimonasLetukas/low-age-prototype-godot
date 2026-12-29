@@ -4,7 +4,8 @@ namespace LowAgeCore;
 
 /// <summary>
 /// Runtime value of a <see cref="Data.CombatStat"/> (health, shields, armour, movement, initiative, vision). Never
-/// below the blueprint's minimum, neither lastingly nor with temporary modifications.
+/// below the blueprint's minimum, neither lastingly nor with temporary modifications; one that took another's amounts
+/// (<see cref="TakeAmountsOf"/>) has none but 0, as the minimum is there for the actor whose stat it is.
 /// </summary>
 public class CombatStat : Stat, IClassFromBlueprint<Data.CombatStat>
 {
@@ -12,10 +13,20 @@ public class CombatStat : Stat, IClassFromBlueprint<Data.CombatStat>
 
     public new Data.CombatStat Blueprint { get; }
 
+    private int _minimum;
+
     public CombatStat(Data.CombatStat blueprint) : base(blueprint)
     {
         Blueprint = blueprint;
         StatType = blueprint.CombatType;
+        _minimum = blueprint.MinAmount;
+    }
+
+    /// <inheritdoc/>
+    public override void TakeAmountsOf(Stat other)
+    {
+        base.TakeAmountsOf(other);
+        _minimum = 0;
     }
 
     public override void Apply(Change what, float amount) => Apply(
@@ -32,9 +43,9 @@ public class CombatStat : Stat, IClassFromBlueprint<Data.CombatStat>
         {
             var (newAmount, newMax) = GetUpdated(statModification.Change, statModification.Amount,
                 BaseCurrentAmount, BaseMaxAmount);
-            BaseMaxAmount = Math.Max(newMax, Blueprint.MinAmount);
+            BaseMaxAmount = Math.Max(newMax, _minimum);
             BaseCurrentAmount = Math.Max(Blueprint.AllowsOverflow ? newAmount : Math.Min(newAmount, BaseMaxAmount),
-                Blueprint.MinAmount);
+                _minimum);
         }
         else
         {
@@ -55,7 +66,7 @@ public class CombatStat : Stat, IClassFromBlueprint<Data.CombatStat>
         base.Remove(modification);
     }
 
-    protected override float GetCurrent() => Math.Max(base.GetCurrent(), Blueprint.MinAmount);
+    protected override float GetCurrent() => Math.Max(base.GetCurrent(), _minimum);
 
-    protected override int GetMax() => Math.Max(base.GetMax(), Blueprint.MinAmount);
+    protected override int GetMax() => Math.Max(base.GetMax(), _minimum);
 }

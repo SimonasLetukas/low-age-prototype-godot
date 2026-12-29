@@ -17,7 +17,8 @@
         public StatType CombatType { get; }
 
         /// <summary>
-        /// Neither the maximum nor the current amount goes below it, however much is subtracted. 0 by default.
+        /// Neither the maximum nor the current amount goes below it, however much is subtracted. 0 by default, and for a
+        /// copy of the stat on another entity (<see cref="Doodad.StatsCopiedFromSource"/>).
         /// </summary>
         public int MinAmount { get; }
     }

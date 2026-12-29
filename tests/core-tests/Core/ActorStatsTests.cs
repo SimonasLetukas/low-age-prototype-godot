@@ -117,6 +117,21 @@ public class ActorStatsTests
         copy.Attacks.Should().NotIntersectWith(sut.Attacks);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACopy_ShouldGoBelowTheMinimum_OfTheStatItWasCopiedFrom(bool lastingly)
+    {
+        var sut = Create(new Data.CombatStat(5, false, StatType.Vision, minAmount: 1));
+        var copy = sut.Copy();
+
+        foreach (var stats in new[] { sut, copy })
+            stats.Vision!.Apply(new Data.StatModification(Change.SetMax, 0, StatType.Vision), lastingly);
+
+        sut.Vision!.MaxAmount.Should().Be(1);
+        copy.Vision!.MaxAmount.Should().Be(0);
+    }
+
     [Fact]
     public void Heal_ShouldReturnOnlyTheMissingAmount_AndNotOverflow()
     {

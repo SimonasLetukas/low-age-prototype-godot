@@ -3041,8 +3041,8 @@ public class AbilityScenarios
     }
 
     //   01234567890
-    // 0 BB.....f...    the bombard marks a tile 6 away in the fog, where a fighter stands: its player sees it and the
-    // 1 BB...o.....    tiles around it (o its own fighter, out of the blast) until the blast at its next action's end
+    // 0 BB.....f...    the bombard marks a tile 6 away in the fog, where a fighter stands: its player sees that
+    // 1 BB.........    tile alone until the blast at its next action's end
     private const string Range = """
         00.....1...
         00.....1...
@@ -3064,7 +3064,7 @@ public class AbilityScenarios
     }
 
     [Fact]
-    public void H38_ABombard_ShouldMarkATileInTheFog_SeeAroundIt_AndBlastItAtTheEndOfItsNextAction()
+    public void H38_ABombard_ShouldMarkATileInTheFog_SeeThatTile_AndBlastItAtTheEndOfItsNextAction()
     {
         IList<EntityId> a = [Bombard], b = [Fighter];
         var session = DuelScenario(a, b, Range).Start();
@@ -3086,7 +3086,7 @@ public class AbilityScenarios
             (zone.PrimaryPosition, zone.Size).Should().Be((at, Vector2Int.One), "one tile, whatever the bombard's size");
             peer.LocalPlayer.Sees(zone).Should().BeTrue("both see its tile");
             foreach (var around in new[] { new Vector2Int(-1, 0), new Vector2Int(1, 0), new Vector2Int(0, 1) })
-                Ground(peer, at + around).IsVisibleTo(A).Should().BeTrue($"{at + around} is next to the zone");
+                Ground(peer, at + around).IsVisibleTo(A).Should().BeFalse($"{at + around} is only next to the zone");
         }
         HealthShouldBe(session, fighter, 10, "not blasted yet");
         peerA.LocalPlayer.Sees(Seen(peerA, fighter)).Should().BeTrue();
@@ -3120,6 +3120,37 @@ public class AbilityScenarios
             loading.ActionEconomy.CanRangedAttack.Should().BeTrue();
         }
         session.Log.OfType<EntityAttackedEvent>().Should().BeEmpty("the blast is no attack");
+    }
+
+    // Whatever is aimed at a tile (a targeted ability, an attack standing in for one: above) may be aimed into the fog;
+    // whatever is aimed at an entity needs it seen
+    [Fact]
+    public void H39_AnAbilityAimedAtATile_ShouldBeUsableInTheFog_OneAimedAtAnEntityNot()
+    {
+        var session = DuelScenario([Archer], [Fighter], """
+            00.11...
+            00.11...
+            ........
+            ........
+            """).Start();
+        var peerA = session.Peer(A);
+        var archer = Play.Own(peerA, Archer).As<Unit>();
+        var fighter = Seen(peerA, Play.Own(session.Peer(B), Fighter));
+        var at = fighter.PrimaryPosition;
+        Play.UntilInAction(session, archer);
+        foreach (var peer in session.Peers)
+            Ground(peer, at).ClearVisibleToPlayers();
+        peerA.LocalPlayer.Sees(fighter).Should().BeFalse();
+
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Strike)!, Ground(peerA, at), fighter).Message.Should()
+            .Be("The target is not visible.");
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Spill)!, Ground(peerA, at), fighter).Message.Should()
+            .BeNullOrEmpty();
+        EndActionOf(session, archer);
+
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.All.OfType<Doodad>().Should().ContainSingle(doodad
+                => doodad.Blueprint.Id.Equals(Puddle) && doodad.OccupyingPositions.Contains(at));
     }
 
     private static int ActionsEnded(Session session, Actor actor) => session.Log.OfType<ActionEndedRequestEvent>()

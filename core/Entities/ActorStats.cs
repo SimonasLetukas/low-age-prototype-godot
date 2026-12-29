@@ -55,7 +55,7 @@ public class ActorStats
 
     /// <summary>
     /// The stats as they are now (modifications included), on their own from here on: what becomes of these doesn't change
-    /// them.
+    /// them, and they may be lowered to 0, whatever minimums these have.
     /// </summary>
     public ActorStats Copy()
     {

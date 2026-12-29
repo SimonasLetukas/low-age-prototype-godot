@@ -31,7 +31,8 @@ but as the actor it stands for (`Tether`, below). Of the data's fields these wor
   enemies don't, nobody stops there). Otherwise it only covers its tiles (`Tile.GetDoodads`), blocking nothing.
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
 - **Stats copied from its source** (`StatsCopiedFromSource`; never its size): its creator's as they are when it appears
-  (`ActorStats.Copy`), which its buffs change, what it deals its damage with (`Damage`) and how far it sees. It gives its
+  (`ActorStats.Copy`), which its buffs change (below the source's minimums too, e.g. a vision of 0: its own tiles
+  only), what it deals its damage with (`Damage`) and how far it sees. It gives its
   player vision only with a buff saying so (`ProvidesVisionToOriginPlayer`, which works on any entity: for the player
   whose effects applied it).
 - **Moving:** only dragged by a tether. Any entity but a structure can be dragged (`Entity.MoveAlong`): it spends
@@ -121,8 +122,10 @@ is there to read about it, as a passive's (`IAbilityNode.IsUsedFromItsButton`). 
 and those that validate run (all judged before the first runs, so one's result can't let another in), where a targeted
 ability is all or nothing: Aim's first use only aims, the next ones only hit. One override per attack type, of an attack
 the actor has (`ContentChecks.AttackOverrideProblems`). One whose effects aim at a tile (`Target.TargetsTiles`; the
-Cannon's Heat Up) attacks tiles instead of entities (`Combat.RequestAttack` of a tile): empty ones and those in the fog
-too.
+Cannon's Heat Up) attacks tiles instead of entities (`Combat.RequestAttack` of a tile), empty ones too.
+
+**Aiming into the fog** (decided, one rule for targeted abilities and attack overrides): what is aimed at a tile may be
+aimed at one its player doesn't see; what is aimed at an entity needs it seen (`LocalPlayer`; scenarios H38, H39).
 
 ## Effects (core: `core/Effects`)
 

@@ -1395,7 +1395,7 @@ public static class GameplayTestBlueprint
         // (applied as its action ends, after that end was counted: "this action" is its next one)
         new Data.Buff(BlastComing, "Blast Coming", "",
             modificationFlags: [EntityModificationFlag.ProvidesVisionToOriginPlayer],
-            initialModifications: [new StatModification(Change.SetMax, 1, StatType.Vision)],
+            initialModifications: [new StatModification(Change.SetMax, 0, StatType.Vision)],
             initialEffects: [new EffectId("test-loading-apply")],
             finalEffects: [new EffectId("test-blast-zone-search"), new EffectId("test-blast-zone-destroy")],
             endsAt: EndsAt.EndOf.This.Action, canStack: false, alignment: Alignment.Neutral,

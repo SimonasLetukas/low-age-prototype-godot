@@ -2015,7 +2015,8 @@ namespace LowAgeData.Collections
                     },
                     initialModifications: new List<Modification>
                     {
-                        new StatModification(change: Change.SetMax, amount: 1, statType: StatType.Vision)
+                        // Decided: only the tile itself
+                        new StatModification(change: Change.SetMax, amount: 0, statType: StatType.Vision)
                     },
                     initialEffects: new List<EffectId>
                     {
