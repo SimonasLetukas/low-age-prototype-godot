@@ -2182,7 +2182,8 @@ namespace LowAgeData.Collections
                     {
                         EffectId.Radar.ResonatingSweepDestroy
                     },
-                    endsAt: EndsAt.StartOf.Next.Planning,
+                    // Decided: through the coming planning phase, so a Radar acting last doesn't sweep for nothing
+                    endsAt: EndsAt.EndOf.This.Planning,
                     canStack: false,
                     canResetDuration: false,
                     alignment: Alignment.Positive),

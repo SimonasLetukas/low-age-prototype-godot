@@ -676,15 +676,17 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Looks; smoke save `radar.save`; looked at in the game (the dots above the fog).
    - As built: the sweep's vision is 0, the 3×3 tiles it covers, as its description says (1 showed 5×5). A located
      unit gets one dot, in the middle of its footprint, also where that is between tiles (decided by the user,
-     2026-12-29; `Doodad.OffsetToMiddleOfCreatedOn`). The dots go by their own
-     duration (`StartOf.Next.Planning`), so the data's search for the old ones went. A Radar an Engineer starts
-     operating locates the enemies at once, as any periodic search does when its passive is enabled. Vision is seen
-     anew after a planning phase started. Marks on tiles (the danger zone, the sweep, the dots) share them with any
-     other kind of doodad (`Doodad.OtherKindsCanStack`): before, the Cannon couldn't mark a tile with goo, flames or a
-     cargo on it. Scenarios F40, F41, H38. Older bugs found and fixed: a passive enabled again had its periodic search
-     asked for by every player's peer, so it ran once per player (a Hawk would heal twice as a silence ends); an
-     entity still being built had its periodic searches run (a Radar being assembled located enemies). Open: a Radar
-     acting last in the action phase sweeps for nothing, as the next planning phase starts right away.
+     2026-12-29; `Doodad.OffsetToMiddleOfCreatedOn`). The dots go by their own duration (`StartOf.Next.Planning`), so
+     the data's search for the old ones went. A Radar an Engineer starts operating locates the enemies at once, as any
+     periodic search does when its passive is enabled. Vision is seen anew after a planning phase started. Doodads of
+     different types never block each other (decided by the user, 2026-12-29): `AlliesCanStack` and `OnlyOneCanExist`
+     are only about the same type, which their summaries now say, their values in the data unchanged; before, the
+     Cannon couldn't mark a tile with goo, flames or a cargo on it, nor could flames and goo share one (scenario I28).
+     Scenarios F40, F41, H38. Older bugs found and fixed: a passive enabled again had its periodic search asked for by
+     every player's peer, so it ran once per player (a Hawk would heal twice as a silence ends); an entity still being
+     built had its periodic searches run (a Radar being assembled located enemies). The sweep lasts through the next
+     planning phase (decided by the user, 2026-12-29: ending as it starts, a Radar acting last swept for nothing), and
+     nothing blocks it: each tile it covers sees itself.
 10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`; *Done.*): the whole change read
     against rule 6. Above all: no code naming this plan's content; the level, the areas (the attack reach only where an
     ability's data takes it), conditions, counters, duration modifications, the attack override, owner-kept behaviours

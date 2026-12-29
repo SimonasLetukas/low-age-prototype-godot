@@ -1729,7 +1729,7 @@ namespace LowAgeData.Collections
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Radar.ResonatingSweep).CamelCaseToWords(),
                     description:
-                    "Selected tile in 15 Distance and all adjacent tiles are revealed until the start " +
+                    "Selected tile in 15 Distance and all adjacent tiles are revealed until the end " +
                     "of the next planning phase.",
                     targetArea: new Circle(radius: 15),
                     effects: new List<EffectId>

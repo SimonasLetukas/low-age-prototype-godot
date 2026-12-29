@@ -151,7 +151,7 @@ the initiative queue is built; with an empty queue (or turn 0) the action phase'
 `WhenPhaseEnded`. On `AfterActionEnded`, so after the durations that ended with the action, doodads affect who stands
 on them, then vision is seen anew; and once more when the action is resolved (`WhenActionResolved`: what it executed as
 it ended has run on every peer, before the next action or phase starts), so what an ability created gives vision at once.
-It is seen anew after a planning phase started too, so what gave vision until then (the Radar's sweep) no longer does.
+It is seen anew after a planning phase started too, so what gave vision until then no longer does.
 
 ## Client composition (`app/client/game`)
 
