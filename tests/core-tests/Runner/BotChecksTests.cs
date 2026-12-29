@@ -349,6 +349,21 @@ public class BotChecksTests
     }
 
     [Fact]
+    public void AnActionItsBehavioursTakeUp_ShouldBeFine()
+    {
+        var session = Start();
+        var fighter = Play.EntityOf<Actor>(session.Peer(A), A, Fighter);
+        Play.UntilInAction(session, fighter);
+        var checks = new BotChecks(session.Peer(A).Game);
+
+        fighter.AddModificationFlag(EntityModificationFlag.CannotAttack);
+        fighter.AddModificationFlag(EntityModificationFlag.MovementDisabled);
+
+        fighter.ActionEconomy.NumberOfPossibleActions.Should().Be(0);
+        checks.After(new ActionEndedResponseEvent { ActorInAction = fighter.InstanceId }).Should().BeEmpty();
+    }
+
+    [Fact]
     public void BrokenTurnFlowAndVision_ShouldEachBeFound()
     {
         var session = Start();

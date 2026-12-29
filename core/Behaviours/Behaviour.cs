@@ -281,7 +281,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         HandleEffects(Blueprint.ConditionalEffects, at);
 
         if (Blueprint.RemoveOnConditionsMet)
-            Destroy();
+            TakeOff();
     }
 
     /// <summary>Its triggers hear that a game event is over (<see cref="GameEventTriggers"/>).</summary>

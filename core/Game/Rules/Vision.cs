@@ -1,8 +1,8 @@
 namespace LowAgeCore;
 
 /// <summary>
-/// When vision is seen anew: when the action phase starts and after each action (every actor, in the registry's
-/// order; see <see cref="GameMap.UpdateVision"/>).
+/// When vision is seen anew: when the action phase starts, after each action and after the abilities it executed as it
+/// ended, e.g. what they created (every entity, in the registry's order; see <see cref="GameMap.UpdateVision"/>).
 /// </summary>
 public sealed class Vision
 {
@@ -13,6 +13,7 @@ public sealed class Vision
         _world = world;
         world.Turns.WhenPhaseStarted += OnWhenPhaseStarted;
         world.Turns.AfterActionEnded += OnAfterActionEnded;
+        world.Turns.WhenActionResolved += Update;
     }
 
     /// <summary>
@@ -46,6 +47,6 @@ public sealed class Vision
         if (_world.Map is not { } map || _world.MapView is not { } view)
             return;
 
-        map.UpdateVision(_world.Entities.All.OfType<Actor>().ToList(), view);
+        map.UpdateVision(_world.Entities.All.ToList(), view);
     }
 }

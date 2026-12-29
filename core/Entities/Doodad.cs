@@ -7,8 +7,8 @@ namespace LowAgeCore;
 /// ground). Usually it covers that level's tiles without occupying them (<see cref="Tile.GetDoodads"/>), so it blocks no
 /// moving, standing, placing or targeting; one whose blueprint occupies space stands on its tiles like a unit: an
 /// occupant there, which allies pass through and nobody stops on. It moves only when a tether drags it. No actor: it
-/// has no stats and doesn't act; it can be targeted only as the actor a tether of its extends selection to
-/// (<see cref="Entity.AimedAt"/>), and takes damage only as the actor it shares damage with
+/// doesn't act, and has only the stats it copied from who created it, if its blueprint says so; it can be targeted only
+/// as the actor a tether of its extends selection to (<see cref="Entity.AimedAt"/>), and takes damage only as the actor it shares damage with
 /// (<see cref="Entity.TakesDamageAs"/>). What it does to the entities on it, see <see cref="Collisions"/>.
 /// </summary>
 public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
@@ -29,6 +29,14 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         _baseSize = blueprint.Size;
     }
 
+    /// <summary>
+    /// The stats its creator had when it was created (<see cref="Data.Doodad.StatsCopiedFromSource"/>): what it deals with
+    /// its source's attack is dealt with them, whatever became of the source's own. None otherwise.
+    /// </summary>
+    public override ActorStats? Stats => _stats;
+
+    private ActorStats? _stats;
+
     /// <summary>Puts a new doodad around the position, on the level given, as created by the effect chain.</summary>
     public void CreateAround(Vector2Int centre, bool isOnHighGround, Vector2Int mapSize, EffectChain? createdBy)
     {
@@ -36,6 +44,8 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         _mapSize = mapSize;
         IsPointOnHighGround = isOnHighGround;
         CreatedBy = createdBy;
+        if (Blueprint.StatsCopiedFromSource)
+            _stats = createdBy?.Last.InitiatorEntity?.Stats?.Copy();
         UpdateArea();
     }
 

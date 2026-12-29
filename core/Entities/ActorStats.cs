@@ -5,8 +5,9 @@ using System.Linq;
 namespace LowAgeCore;
 
 /// <summary>
-/// All stats of an actor (combat stats and attacks) and the rules working on them: healing, absorbing damage with
-/// shields then health, armour, attack damage and the vitals of an actor still being built.
+/// All stats of an actor, or those a doodad copied from one (combat stats and attacks), and the rules working on them:
+/// healing, absorbing damage with shields then health, armour, attack damage and the vitals of an actor still being
+/// built.
 /// </summary>
 public class ActorStats
 {
@@ -50,6 +51,20 @@ public class ActorStats
             attack.Updated += OnStatUpdated;
         foreach (var stat in Combat)
             stat.Updated += OnStatUpdated;
+    }
+
+    /// <summary>
+    /// The stats as they are now (modifications included), on their own from here on: what becomes of these doesn't change
+    /// them.
+    /// </summary>
+    public ActorStats Copy()
+    {
+        var copy = new ActorStats(_blueprint);
+        foreach (var (attack, original) in copy.Attacks.Zip(Attacks))
+            attack.TakeAmountsOf(original);
+        foreach (var (stat, original) in copy.Combat.Zip(Combat))
+            stat.TakeAmountsOf(original);
+        return copy;
     }
 
     public bool Has(StatType statType) => Combat.Any(x => x.StatType.Equals(statType));

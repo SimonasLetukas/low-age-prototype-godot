@@ -12,6 +12,8 @@ public class ToggleFocus : IActiveAbilityFocus
     /// <summary>Whether it switches the toggle on (otherwise off).</summary>
     public required bool SwitchesOn { get; init; }
 
+    public IActiveAbilityFocus Copy() => (ToggleFocus)MemberwiseClone();
+
     private bool Equals(ToggleFocus other) => SwitchesOn == other.SwitchesOn;
 
     public bool Equals(IActiveAbilityFocus? other) => Equals((object?)other);

@@ -39,6 +39,12 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     public event Action<TActor> AfterActionStarted = delegate { };
     public event Action<TActor> WhenActionEnded = delegate { };
     public event Action<TActor> AfterActionEnded = delegate { };
+
+    /// <summary>
+    /// An action of the queue is over on every peer, the abilities it executed as it ended included, before the next
+    /// action or phase starts.
+    /// </summary>
+    public event Action WhenActionResolved = delegate { };
     public event Action<TActor> WhenInitiativeActionStarted = delegate { };
     public event Action<TActor> AfterInitiativeActionStarted = delegate { };
     public event Action<TActor> WhenInitiativeActionEnded = delegate { };
@@ -206,6 +212,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
 
     public void HandleEvent(ActionEndedResponseEvent @event)
     {
+        WhenActionResolved();
         if (_initiativeQueue.IsEmpty())
         {
             InitiativeQueueUpdated([]);

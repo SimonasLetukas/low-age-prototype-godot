@@ -11,6 +11,8 @@ public class BuildFocus : IActiveAbilityFocus
     public float? EfficiencyFactor { get; set; }
     public required Guid EntityToBuildId { get; init; }
 
+    public IActiveAbilityFocus Copy() => (BuildFocus)MemberwiseClone();
+
     private bool Equals(BuildFocus other) => EntityToBuildId.Equals(other.EntityToBuildId);
 
     public bool Equals(IActiveAbilityFocus? other) => Equals((object?)other);

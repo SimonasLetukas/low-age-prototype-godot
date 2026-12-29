@@ -577,7 +577,10 @@ public sealed class BotChecks(Game game)
                 $"{actor.InstanceId}/not skipped",
                 "it may do nothing (fully disabled, or it must attack and has neither a legal attack nor a move), but " +
                 "its player's peer didn't end its action");
-        else if (actor.ActionEconomy.NumberOfPossibleActions == 0 && actor.FullyDisabled is false)
+        // Its own behaviours may keep it from moving and attacking: its action is spent on them (e.g. heating up)
+        else if (actor.ActionEconomy.NumberOfPossibleActions == 0 && actor.FullyDisabled is false
+                 && (actor.HasModificationFlag(Data.EntityModificationFlag.CannotAttack)
+                     && actor.HasModificationFlag(Data.EntityModificationFlag.MovementDisabled)) is false)
             yield return new BotFinding("Turn flow: the actor whose action starts has no actions", Describe(actor),
                 $"{actor.InstanceId}/no actions",
                 "its action starts, but it can't move, attack or use an ability action" +

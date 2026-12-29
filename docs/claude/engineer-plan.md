@@ -1,6 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 6 done.** Builds on the clean-ups of the
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 8 done.** Builds on the clean-ups of the
 Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
@@ -644,7 +644,7 @@ content needs them (registered as known gaps in gameplay-systems.md).
      command is left to step 8. Found on the way, on `main` too: bot games on the test blueprint with its leader and
      brute part (their peers' initiative orders), which the bot games on the real content don't: fixed in a PR of its
      own.
-8. **The Cannon: Heat Up** (core, client, data, visual data, smoke save). Design 8; decisions 2, 10, 12.
+8. **The Cannon: Heat Up** (core, client, data, visual data, smoke save). Design 8; decisions 2, 10, 12. *Done.*
    - Core tests: vision given to the chain's player (a doodad, a unit; ended with the flag), stats copied from the
      source; the tile-aimed attack.
    - Scenarios (H, F): the Cannon heats a tile 10 away, its player sees around it, its next action spent, then the
@@ -653,6 +653,16 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Gameplay test blueprint: the bombard (its ranged attack marks a tile and blasts it at the end of its next action).
    - Bots: the tile-aimed attack's case, weight and contract.
    - The zone's look; smoke save `heat-up.save`; looked at in the game.
+   - As built, unlike the design: the Cannon's wait keeps it from attacking and moving but doesn't disable its
+     abilities, which would interrupt it and call off its own blast; its player ends the heating action. The zone's size
+     is its own, not copied (the Cannon's 2×2 would have blasted four tiles). The zone and the wait last "until the end
+     of this action", as they are applied after the marking action's end was counted. A blast called off destroys the
+     zone without its final effects. Vision is seen anew when an action is resolved too, so the zone gives it at once
+     (before, what an ability created gave none until another action ended). Scenarios H38; core tests of the vision
+     given, the copied stats and the tile attack.
+   - Bug found on the way and fixed: a save made by one player could replay another player's research (or any cost paid
+     over turns) a step early, as paying for an arrived execution changed the recorded event (scenario D12; the bot
+     games compare every player's save).
 9. **The Radar** (core, data, visual data, smoke save). Design 9; decisions 2, 11, 12.
    - Core tests: the visibility flags (allies only, fog only), on every peer.
    - Scenarios (F, D): the sweep's tiles seen until the next planning phase; dots on the enemy units within 15 in the

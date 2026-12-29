@@ -105,7 +105,8 @@ reason.
 - **What is checked**, on every peer after every event: rule invariants (`BotChecks`), the bots' commands against
   their contracts (`CommandContracts`: an accepted command takes effect on every peer, a refusal says why), liveness
   (`Liveness`), every relayed event surviving a serialization round trip; per game: consistent peers, progress,
-  combat (in a game that didn't end: a loss may come without a fight), the save replaying to the same state, and some
+  combat (in a game that didn't end: a loss may come without a fight), the save replaying to the same state, every
+  player's save holding the same events, and some
   games played twice giving the same events (the runner's peers draw the ids of the entities they place from a
   source seeded by the game, `Game.NewEntityId`, as the initiative order may break a tie by instance id). Each check
   is broken on purpose in its tests.

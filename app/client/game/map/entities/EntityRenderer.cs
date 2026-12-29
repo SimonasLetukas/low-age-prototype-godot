@@ -182,6 +182,9 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
         _sprite.Texture = _frames.Current;
         _icon.Texture = _frames.Current;
 
+        _spriteContainer.ZAsRelative = sprite.OnTop is false;
+        _spriteContainer.ZIndex = sprite.OnTop ? Constants.OnTopZIndex : 0;
+
         _sprite.RegionRect = new Rect2(_padding * -1, SpriteSize + (_padding * 2));
         
         UpdateSpriteBounds();

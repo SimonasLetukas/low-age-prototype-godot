@@ -416,6 +416,24 @@ public class ResourceAndResearchScenarios
     }
 
     [Fact]
+    public void D12_AResearchPaidOverTurns_ShouldBeTheSame_InEveryPlayersSave()
+    {
+        var session = Scenario([GameplayTestBlueprint.Core]).WithMap(Field).Start();
+        var peerB = session.Peer(B);
+        peerB.LocalPlayer.Research((Research)Play.Own(peerB, GameplayTestBlueprint.Core).GetAbility(Study)!, Masonry)
+            .IsValid.Should().BeTrue();
+        for (var turn = 0; turn < 5 && peerB.Game.Research.GetResearchByPlayer(B).Count == 0; turn++)
+            Play.Turn(session);
+        peerB.Game.Research.GetResearchByPlayer(B).Should().Equal([Masonry]);
+        session.Log.OfType<AbilityExecutionRequestedEvent>().Should().HaveCountGreaterThan(1, "it was paid in steps");
+
+        var relayed = session.Log.Select(SaveReplay.Serializer.Serialize).ToList();
+        foreach (var peer in session.Peers)
+            peer.Game.Events.Events.Select(SaveReplay.Serializer.Serialize).Should()
+                .Equal(relayed, "applying an event doesn't change it, whoever's ability it executes");
+    }
+
+    [Fact]
     public void D9_ResearchProgress_ShouldShowThePlayersResearch_InProgressWithTurnsLeft_ThenResearched_OnEveryPeer()
     {
         var session = Scenario([GameplayTestBlueprint.Core]).WithMap(Field).Start();

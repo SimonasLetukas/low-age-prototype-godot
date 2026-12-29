@@ -129,7 +129,10 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
             focus = FocusQueue.FirstOrDefault(f => f.Equals(focus) && HasExecuted(f) is false)
                     ?? FocusQueue.First(f => f.Equals(focus));
         else
+        {
+            focus = (TFocus)focus.Copy();
             FocusQueue.Add(focus);
+        }
 
         Lifecycle.OnExecutionRequested(focus, wasCancelledHere: isQueued is false);
     }

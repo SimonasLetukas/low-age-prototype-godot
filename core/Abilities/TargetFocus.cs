@@ -13,6 +13,8 @@ public class TargetFocus : IActiveAbilityFocus
     public required Guid? TargetEntity { get; init; }
     public required Point? TargetTile { get; init; }
 
+    public IActiveAbilityFocus Copy() => (TargetFocus)MemberwiseClone();
+
     private bool Equals(TargetFocus other) => Equals(TargetEntity, other.TargetEntity) 
                                               && Equals(TargetTile, other.TargetTile);
 

@@ -74,6 +74,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Turret = new("test-turret");
     public static readonly UnitId Duellist = new("test-duellist");
     public static readonly UnitId Arbalest = new("test-arbalest");
+    public static readonly UnitId Bombard = new("test-bombard");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -96,6 +97,7 @@ public static class GameplayTestBlueprint
     public static readonly DoodadId Cart = new("test-cart");
     public static readonly DoodadId Wagon = new("test-wagon");
     public static readonly DoodadId Ember = new("test-ember");
+    public static readonly DoodadId BlastZone = new("test-blast-zone");
 
     public static readonly AbilityId Construct = new("test-construct");
     public static readonly AbilityId Train = new("test-train");
@@ -188,6 +190,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId TakeAim = new("test-take-aim");
     public static readonly AbilityId Lunge = new("test-lunge");
     public static readonly AbilityId Volley = new("test-volley");
+    public static readonly AbilityId Bombardment = new("test-bombardment");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -283,6 +286,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId TurretCrew = new("test-turret-crew");
     public static readonly BehaviourId TurretUnmanned = new("test-turret-unmanned");
     public static readonly BehaviourId AimedAt = new("test-aimed-at");
+    public static readonly BehaviourId BlastComing = new("test-blast-coming");
+    public static readonly BehaviourId Loading = new("test-loading");
 
     #endregion
 
@@ -436,6 +441,14 @@ public static class GameplayTestBlueprint
         // Aims like the turret, on foot
         TestBlueprints.Unit(Arbalest.ToString(), health: 6, movement: 2, initiative: 2, vision: 6, rangedAttack: 2,
             rangedDistance: 4, abilities: [InProduction, TakeAim]),
+        // A 2×2 unit whose ranged attack marks a tile, also one it doesn't see, and blasts it at the end of its next
+        // action, which goes to loading (like the Cannon's Heat Up); hits structures harder
+        new Data.Unit(Bombard, "Bombard", "",
+        [
+            new CombatStat(10, true, StatType.Health), new CombatStat(2, true, StatType.Movement, allowsOverflow: true),
+            new CombatStat(9, true, StatType.Initiative), new CombatStat(3, false, StatType.Vision, minAmount: 1),
+            new AttackStat("Shell", 3, AttackType.Ranged, 1, 6, ActorAttribute.Structure, 4)
+        ], FactionId.Uee, [ActorAttribute.Ranged], [InProduction, Bombardment], size: 2),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -523,7 +536,10 @@ public static class GameplayTestBlueprint
         // Left by the cart on every tile it moves off (like Pyre's flames): hurts the units that come onto or over it or
         // start an action on it (the cart too, judged as its hauler), never when it appears; one per tile
         new(Ember, "Ember", "", onCollisionEffect: new EffectId("test-ember-search"),
-            collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true)
+            collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true),
+        // On the tile the bombard marked: seen around by its player, blasting everything on the tile, on both levels, with
+        // the attack the bombard had when it marked it
+        new(BlastZone, "Blast Zone", "", statsCopiedFromSource: true, alliesCanStack: true)
     ];
 
     #endregion
@@ -699,6 +715,8 @@ public static class GameplayTestBlueprint
             [new EffectId("test-lunge-damage")], fallbackToAttack: true, cooldown: EndsAt.EndOf.Second.ActionPhase),
         new Data.AttackOverride(Volley, "Volley", "", AttackType.Ranged, new AttackReach(AttackType.Ranged),
             [new EffectId("test-volley-damage")]),
+        new Data.AttackOverride(Bombardment, "Bombardment", "", AttackType.Ranged, new AttackReach(AttackType.Ranged),
+            [new EffectId("test-blast-zone-create")]),
         // Units are produced (like the real units' shared "unit in production")
         new Data.Passive(InProduction, "", "", onBuildBehaviour: InProductionBuildable)
     ];
@@ -709,6 +727,15 @@ public static class GameplayTestBlueprint
     private static IList<IFilterItem> Enemies =>
     [
         new SpecificFlag(FilterFlag.Enemy)
+    ];
+
+    /// <summary>The units and structures of every player.</summary>
+    private static IList<IFilterItem> Anyone =>
+    [
+        new FilterGroup(Policy.Include, Quantifier.Any,
+            [new SpecificFlag(FilterFlag.Player), new SpecificFlag(FilterFlag.Ally), new SpecificFlag(FilterFlag.Enemy)]),
+        new FilterGroup(Policy.Include, Quantifier.Any,
+            [new SpecificFlag(FilterFlag.Unit), new SpecificFlag(FilterFlag.Structure)])
     ];
 
     private static IList<IFilterItem> AnyoneButSelf =>
@@ -974,6 +1001,13 @@ public static class GameplayTestBlueprint
             filters: Enemies),
         new Data.Damage(new EffectId("test-volley-damage"), DamageType.Pure, new Data.Amount(1),
             target: Location.Entity, filters: Enemies),
+        new Data.CreateEntity(new EffectId("test-blast-zone-create"), BlastZone, [BlastComing], target: Location.Point),
+        new Data.ApplyBehaviour(new EffectId("test-loading-apply"), [Loading], target: Location.Origin),
+        new Data.RemoveBehaviour(new EffectId("test-loading-remove"), [Loading], target: Location.Origin),
+        new Data.Search(new EffectId("test-blast-zone-search"), new Circle(0), SearchHeight.All, Anyone,
+            effects: [new EffectId("test-blast-zone-damage")], target: Location.Self),
+        new Data.Damage(new EffectId("test-blast-zone-damage"), DamageType.OverrideRanged, areaOfEffect: true),
+        new Data.Destroy(new EffectId("test-blast-zone-destroy"), blocksBehaviours: true),
         new Data.ApplyBehaviour(new EffectId("test-man-apply"), [Manning], target: Location.Entity,
             filters: [OwnOrAllied(), new SpecificFlag(FilterFlag.Unit)],
             validators:
@@ -1357,6 +1391,20 @@ public static class GameplayTestBlueprint
             triggeredEffects: [new EffectId("test-turret-machine-wake")]),
         new Data.Buff(TurretUnmanned, "Unmanned", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
             endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Negative),
+        // The blast is called off when the bombard is interrupted or destroyed; it can neither attack nor move until then
+        // (applied as its action ends, after that end was counted: "this action" is its next one)
+        new Data.Buff(BlastComing, "Blast Coming", "",
+            modificationFlags: [EntityModificationFlag.ProvidesVisionToOriginPlayer],
+            initialModifications: [new StatModification(Change.SetMax, 1, StatType.Vision)],
+            initialEffects: [new EffectId("test-loading-apply")],
+            finalEffects: [new EffectId("test-blast-zone-search"), new EffectId("test-blast-zone-destroy")],
+            endsAt: EndsAt.EndOf.This.Action, canStack: false, alignment: Alignment.Neutral,
+            triggers: [new Trigger(Event.OriginIsInterrupted), new Trigger(Event.OriginIsDestroyed)],
+            removeOnConditionsMet: true,
+            conditionalEffects: [new EffectId("test-loading-remove"), new EffectId("test-blast-zone-destroy")]),
+        new Data.Buff(Loading, "Loading", "",
+            modificationFlags: [EntityModificationFlag.CannotAttack, EntityModificationFlag.MovementDisabled],
+            endsAt: EndsAt.EndOf.This.Action, canStack: false),
         new Data.Buff(AimedAt, "Aimed At", "", endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false,
             canResetDuration: true, alignment: Alignment.Negative,
             triggers:

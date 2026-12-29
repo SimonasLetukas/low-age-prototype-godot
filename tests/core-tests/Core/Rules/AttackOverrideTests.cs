@@ -17,6 +17,9 @@ public class AttackOverrideTests
     private static readonly Data.Damage NeverValid = new(new EffectId("test-never-valid"), DamageType.Pure,
         new Data.Amount(1), validators: [new Validator([new Condition(ConditionFlag.TargetIsHighGround)])]);
 
+    private static readonly Data.CreateEntity Mark = new(new EffectId("test-mark"), new DoodadId("test-marker"),
+        target: Location.Point);
+
     private static Data.AttackOverride Override(string id, IShape? area = null, bool fallback = false,
         AttackType? type = null, params EffectId[] effects)
         => new(new AbilityId(id), "", "", type ?? AttackType.Melee, area ?? new Data.AttackReach(type ?? AttackType.Melee),
@@ -40,7 +43,7 @@ public class AttackOverrideTests
         var attacking = TestBlueprints.Unit("test-attacking", vision: 8, meleeAttack: 3, abilities: [ability.Id]);
         var plain = TestBlueprints.Unit("test-plain");
         var game = new Game(new TestContent().With(attacking, plain).With(ability).With(Strike)
-            .With(NeverValid).Build(), [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
+            .With(NeverValid).With(Mark).With(new Data.Doodad(new DoodadId("test-marker"), "", "")).Build(), [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
         var view = new FakeMapView();
         game.CreateMap(new Vector2Int(8, 8), view).Initialize(IterateVector2Int
             .Positions(new Vector2Int(8, 8)).Select(position => (position, TileId.Grass)).ToList());
@@ -86,6 +89,23 @@ public class AttackOverrideTests
         circling.Attack().Message.Should().BeNullOrEmpty();
         Of(Override("test-reaching"), away: 2).Attack().Message.Should()
             .Be("Target must be within the allowed range.");
+    }
+
+    [Fact]
+    public void ATile_CanBeAttacked_OnlyWithAnOverrideAimedAtTiles()
+    {
+        var at = new Vector2Int(2, 2);
+        var (onEntities, onTiles) = (Of(Override("test-override")),
+            Of(Override("test-marking", new Circle(3, 0), effects: [Mark.Id])));
+
+        AttackTile(onEntities).Message.Should().Be("There is nothing to attack there.");
+        AttackTile(onTiles).Message.Should().BeNullOrEmpty("an empty tile is a target too");
+
+        onTiles.Attacker.ActionEconomy.CanMeleeAttack.Should().BeFalse("spent as the attack");
+        return;
+
+        ValidationResult AttackTile(Scene scene) => scene.Player.RequestAttack(scene.Attacker,
+            scene.Game.Map!.Grid.GetTile(at, false)!, AttackType.Melee);
     }
 
     [Fact]

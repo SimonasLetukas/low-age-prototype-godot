@@ -9,6 +9,8 @@ public class InstantFocus : IActiveAbilityFocus
     public required AbilityReservationResult Reservation { get; set; }
     public IList<Payment> NonConsumableResourcesPaidSoFar { get; set; } = [];
 
+    public IActiveAbilityFocus Copy() => (InstantFocus)MemberwiseClone();
+
     private bool Equals(InstantFocus other) => true;
 
     public bool Equals(IActiveAbilityFocus? other) => Equals((object?)other);

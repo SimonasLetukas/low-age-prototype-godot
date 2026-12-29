@@ -54,6 +54,22 @@ public class AttackStat : Stat, IClassFromBlueprint<Data.AttackStat>
         _baseBonusDamage = blueprint.BonusAmount;
     }
 
+    /// <inheritdoc/>
+    /// <remarks>Its distances, bonus damage and flags too.</remarks>
+    public override void TakeAmountsOf(Stat other)
+    {
+        base.TakeAmountsOf(other);
+        if (other is not AttackStat attack)
+            return;
+
+        _baseMinimumDistance = attack.MinimumDistance;
+        _baseMaximumDistance = attack.MaximumDistance;
+        _baseBonusDamage = attack.BonusDamage;
+        _baseFlags.AddRange(attack._baseFlags);
+        _baseFlags.AddRange(attack.Modifications.OfType<AttackModification>()
+            .SelectMany(modification => modification.ModificationFlags));
+    }
+
     public override void Apply(Change what, float amount) => Apply(
         new AttackModification(what, amount, Blueprint.AttackType, AttackAttribute.MaxAmount),
         true);

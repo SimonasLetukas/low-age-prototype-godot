@@ -42,6 +42,10 @@ public sealed record BotWeights
     // Action phase
     /// <summary>The actor attacks a valid target when it has one (each attack it could make).</summary>
     public double Attack { get; init; } = 0.75;
+    /// <summary>
+    /// The actor attacks a random tile in its reach first, with an attack aimed at tiles (an ability standing in for it).
+    /// </summary>
+    public double AttackTile { get; init; } = 0.3;
     /// <summary>The actor tries to attack an entity of its own team (usually refused).</summary>
     public double AttackAlly { get; init; } = 0.02;
     /// <summary>The actor uses an action ability before moving (otherwise maybe after).</summary>

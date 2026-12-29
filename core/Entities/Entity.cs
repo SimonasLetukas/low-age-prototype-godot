@@ -79,6 +79,37 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// </summary>
     public bool IsOnHighGround { get; internal set; }
 
+    /// <summary>Its stats; none for most doodads (see <see cref="Doodad.Stats"/>).</summary>
+    public virtual ActorStats? Stats => null;
+
+    /// <summary>
+    /// Where the entity sees from and how far: its occupied positions, from high ground while it is on high ground
+    /// (<see cref="IsOnHighGround"/>), plus the sources along a path it moves along; null when it has no vision.
+    /// </summary>
+    public (ISet<VisionSource> From, int Range)? GetVision(IEnumerable<VisionSource>? alongPath = null)
+    {
+        if (Stats?.Vision is not { } vision)
+            return null;
+
+        var from = OccupyingPositions.Select(position => new VisionSource(position, IsOnHighGround)).ToHashSet();
+        foreach (var source in alongPath ?? [])
+            from.Add(source);
+
+        return (from, (int)vision.CurrentAmount);
+    }
+
+    /// <summary>
+    /// The players who see what the entity sees: for each of its buffs that says so
+    /// (<see cref="Data.EntityModificationFlag.ProvidesVisionToOriginPlayer"/>), the player who started the chain that
+    /// applied the buff.
+    /// </summary>
+    public virtual IEnumerable<Player> PlayersSeeingWithIt => Behaviours.OfType<Buff>()
+        .Where(buff => buff.IsBeingDestroyed is false && buff.Blueprint.ModificationFlags
+            .Contains(Data.EntityModificationFlag.ProvidesVisionToOriginPlayer))
+        .Select(buff => buff.History?.First.InitiatorPlayer)
+        .OfType<Player>()
+        .Distinct();
+
     /// <summary>The entities on the ground tiles right below its high-ground tiles (each once).</summary>
     public List<Entity> GetEntitiesBelow(TileGrid grid)
     {

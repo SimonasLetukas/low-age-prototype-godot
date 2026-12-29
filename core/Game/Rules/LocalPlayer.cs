@@ -123,14 +123,14 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
         return turn.IsValid ? movement.RequestMove(unit, to) : turn;
     }
 
-    /// <inheritdoc cref="Combat.ValidateAttack"/>
+    /// <inheritdoc cref="Combat.ValidateAttack(Actor, Entity, AttackType)"/>
     public ValidationResult ValidateAttack(Actor source, Entity target, AttackType attackType)
     {
         var visible = CanTarget(target);
         return visible.IsValid ? combat.ValidateAttack(source, target, attackType) : visible;
     }
 
-    /// <inheritdoc cref="Combat.RequestAttack"/>
+    /// <inheritdoc cref="Combat.RequestAttack(Actor, Entity, AttackType)"/>
     public ValidationResult RequestAttack(Actor source, Entity target, AttackType attackType)
     {
         if (defeat.IsGameOver)
@@ -146,6 +146,26 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
 
         var result = combat.RequestAttack(source, target, attackType);
         if (source.OverrideOf(attackType) is { IsActivated: true })
+            EndActionWithNothingToDo();
+        return result;
+    }
+
+    /// <inheritdoc cref="Combat.RequestAttack(Actor, Tile, AttackType)"/>
+    /// <remarks>Also a tile the player doesn't see, unless the actor must attack a unit.</remarks>
+    public ValidationResult RequestAttack(Actor source, Tile target, AttackType attackType)
+    {
+        if (defeat.IsGameOver)
+            return GameIsOver;
+
+        var turn = IsTurnOf(source);
+        if (turn.IsValid is false)
+            return turn;
+
+        if (MustAttack(source) && target.IsVisibleTo(Player) is false)
+            return ValidationResult.Invalid("The target is not visible.");
+
+        var result = Combat.RequestAttack(source, target, attackType);
+        if (result.IsValid)
             EndActionWithNothingToDo();
         return result;
     }
