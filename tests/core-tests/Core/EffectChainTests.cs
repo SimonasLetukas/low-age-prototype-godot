@@ -25,6 +25,9 @@ public class EffectChainTests
         public void Destroy(LowAgeCore.Entity target, LowAgeCore.Entity? source, bool triggersOnDeathBehaviours)
             => Log.Add($"destroy {target.CreationToken}");
 
+        public void Depart(LowAgeCore.Entity target, LowAgeCore.Entity? source, LowAgeCore.Ability? through)
+            => Log.Add($"depart {target.CreationToken}");
+
         public void AddBehaviours(LowAgeCore.Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history)
             => Log.Add($"behaviours {string.Join(",", behaviours)} on {target.CreationToken} origin {history.OriginEntityOrNull?.CreationToken}");
 

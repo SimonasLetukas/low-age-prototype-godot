@@ -1,6 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 4 done.** Builds on the clean-ups of the
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 5 done.** Builds on the clean-ups of the
 Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
@@ -593,6 +593,14 @@ content needs them (registered as known gaps in gameplay-systems.md).
      shows Operate never accepted; `BotChecks`: a counter's count within 0 and its maximum.
    - Docs: gameplay-systems.md's tables (`Counter`, `ModifyCounter`) and known gaps.
    - Smoke save `operate.save`; looked at in the game (the count, the machine waking).
+   - **Done** (2026-12-29): core `Counter`, `ModifyCounter`, `Departure` (`Entity.Depart`, `Destroy.IgnoreOnDeath`; the
+     chain knows its ability, `EffectChain.Ability`, for the log's "left the game (Operate)");
+     `ContentChecks.CounterProblems`; `CounterNode`. Data: Operate on the Engineer (`AttackReach(Melee)`), the machines'
+     Machine passives, a Vessel among the UEE's starting entities; Operate's validators: the machine is completed, and
+     it still has one of the machines' disabling buffs. Blueprint: the mechanic mans the rig (2) and the turret (1);
+     scenarios I27 (two), L10. As Operate takes the ability action, an Engineer walks up in one action and operates in
+     the next. Open (the user's): Operate's filter doesn't restrict whose machine it is, so an enemy's can be operated
+     (a UEE mirror), while Repair's filters do.
 6. **Repair** (core, data, smoke save). Design 6; decisions 2, 7, 13.
    - Core tests: `DurationModification` (a wait shortened, ending at once at nothing left, counted in actions, lasting
      until death unchanged).

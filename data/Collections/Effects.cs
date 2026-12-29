@@ -1836,21 +1836,23 @@ namespace LowAgeData.Collections
                     {
                         new Validator(conditions: new List<Condition>
                         {
-                            new BehaviourCondition(
-                                conditionFlag: ConditionFlag.DoesNotExist,
-                                conditionedBehaviour: BehaviourId.Cannon.AssemblingBuildable)
+                            new Condition(conditionFlag: ConditionFlag.TargetIsCompleted)
                         }),
+                        // Not fully operated yet: each machine is born with its buff, gone at its number of operators
                         new Validator(conditions: new List<Condition>
                         {
                             new BehaviourCondition(
-                                conditionFlag: ConditionFlag.DoesNotExist,
-                                conditionedBehaviour: BehaviourId.Ballista.AssemblingBuildable)
-                        }),
-                        new Validator(conditions: new List<Condition>
-                        {
+                                conditionFlag: ConditionFlag.Exists,
+                                conditionedBehaviour: BehaviourId.Cannon.MachineBuff),
                             new BehaviourCondition(
-                                conditionFlag: ConditionFlag.DoesNotExist,
-                                conditionedBehaviour: BehaviourId.Radar.AssemblingBuildable)
+                                conditionFlag: ConditionFlag.Exists,
+                                conditionedBehaviour: BehaviourId.Ballista.MachineBuff),
+                            new BehaviourCondition(
+                                conditionFlag: ConditionFlag.Exists,
+                                conditionedBehaviour: BehaviourId.Radar.MachineBuff),
+                            new BehaviourCondition(
+                                conditionFlag: ConditionFlag.Exists,
+                                conditionedBehaviour: BehaviourId.Vessel.MachineBuff)
                         })
                     }),
 
@@ -1867,9 +1869,11 @@ namespace LowAgeData.Collections
                     amount: 1,
                     target: Location.Self),
 
+                // Decided: an operating Engineer leaves the game without dying.
                 new Destroy(
                     id: EffectId.Engineer.OperateDestroy,
-                    target: Location.Origin),
+                    target: Location.Origin,
+                    ignoreOnDeath: true),
 
                 new ApplyBehaviour(
                     id: EffectId.Engineer.RepairStructureApplyBehaviour,

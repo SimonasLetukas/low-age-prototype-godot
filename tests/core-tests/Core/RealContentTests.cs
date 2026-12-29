@@ -164,6 +164,10 @@ public class RealContentTests
         => LowAgeCore.ContentChecks.AttackReachProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EveryCounter_ShouldBeCountedAsItCanBe()
+        => LowAgeCore.ContentChecks.CounterProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryHighGroundsCollisionEffect_ShouldBeASearch()
     {
         var searches = Content.Effects.OfType<Data.Search>().Select(search => search.Id).ToHashSet();
@@ -242,8 +246,8 @@ public class RealContentTests
             LowAgeCore.Ability.Create(blueprint, resources).Blueprint.Should().BeSameAs(blueprint);
     }
 
-    /// <summary>Behaviour types the content uses before they are implemented (power, the machines' counters).</summary>
-    private static readonly Type[] NotImplementedYet = [typeof(Data.MaskProvider), typeof(Data.Counter)];
+    /// <summary>Behaviour types the content uses before they are implemented (power).</summary>
+    private static readonly Type[] NotImplementedYet = [typeof(Data.MaskProvider)];
 
     [Fact]
     public void EveryBehaviourTheContentApplies_ShouldBeOfAnImplementedType()

@@ -2340,5 +2340,135 @@ public class BehaviourScenarios
 
     #endregion
 
+    #region I27 A machine manned by its crew
+
+    private static ValidationResult ManIt(LowAgeRunner.Peer peer, Unit mechanic, Unit machine)
+        => peer.LocalPlayer.UseTarget((Target)mechanic.GetAbility(Man)!, null, machine);
+
+    /// <summary>On every peer: how many man the machine, and whether it is still disabled for want of its crew.</summary>
+    private static void CrewShouldBe(LowAgeRunner.Session session, Unit machine, BehaviourId crew, int count,
+        bool disabled)
+    {
+        foreach (var peer in session.Peers)
+        {
+            var seen = Seen(peer, machine);
+            seen.Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(crew)).Count.Should().Be(count);
+            seen.FullyDisabled.Should().Be(disabled);
+        }
+    }
+
+    //   0123456789
+    // 4 ....MRRM..    three mechanics M assemble a rig R that 2 man, a fourth beside it: refused while it is assembled,
+    // 5 ....MRRM..    then two man it and leave; a third is refused, keeping its action; the rig acts from the next
+    //                 action phase on
+    [Fact]
+    public void I27_AMachine_ShouldSitOutTheActionPhases_UntilItsCrewManIt_EachOneLeavingTheGame()
+    {
+        EntityId[] units = [Mechanic, Mechanic, Mechanic, Mechanic];
+        var session = PlacementAndBuildingScenarios.MechanicScenario(units).Start();
+        var peerA = session.Peer(A);
+        var mechanics = PlacementAndBuildingScenarios.Mechanics(peerA);
+        Vector2Int[] spots = [new(4, 4), new(4, 5), new(7, 4), new(7, 5)];
+        foreach (var (mechanic, spot) in mechanics.Zip(spots))
+            Fortifications.WalkTo(session, mechanic, spot, highGround: false);
+        Play.PlayActionPhase(session);
+        var preview = peerA.LocalPlayer.BeginPlacement(PlacementAndBuildingScenarios.AssembleOf(mechanics[0]), Rig);
+        preview.MoveTo(new Vector2Int(5, 4)).Should().BeTrue();
+        peerA.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+        var rig = (Unit)preview.Entity;
+        foreach (var helper in mechanics.Skip(1).Take(2))
+            peerA.LocalPlayer.HelpBuild(PlacementAndBuildingScenarios.AssembleOf(helper), rig).Message.Should()
+                .BeNullOrEmpty();
+
+        Play.UntilInAction(session, mechanics[3]);
+        ManIt(peerA, mechanics[3], rig).Message.Should().Be("Target is not yet completed.");
+        Play.PlayActionPhase(session);
+        Play.EndPlanningPhase(session);
+        CrewShouldBe(session, rig, RigCrew, 0, disabled: true);
+
+        var started = new List<Guid>();
+        session.Peers[0].Game.Turns.AfterInitiativeActionStarted += actor => started.Add(actor.InstanceId);
+        Play.PlayActionPhase(session);
+        started.Should().NotContain(rig.InstanceId, "nobody mans it");
+        ManIt(peerA, mechanics[0], rig).IsValid.Should().BeFalse("only in its action");
+
+        Play.UntilInAction(session, mechanics[0]);
+        ManIt(peerA, mechanics[0], rig).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, mechanics[0]);
+        CrewShouldBe(session, rig, RigCrew, 1, disabled: true);
+        ShouldHaveLeft(session, mechanics[0]);
+
+        var save = LowAgeCore.Save.Of(peerA.Game, LowAgeRunner.SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow);
+        var continued = PlacementAndBuildingScenarios.MechanicScenario(units).Continuing(save).Start();
+        CrewShouldBe(continued, rig, RigCrew, 1, disabled: true);
+        peerA = continued.Peer(A);
+        var (second, third) = (Seen(peerA, mechanics[1]), Seen(peerA, mechanics[2]));
+
+        started.Clear();
+        continued.Peers[0].Game.Turns.AfterInitiativeActionStarted += actor => started.Add(actor.InstanceId);
+        Play.UntilInAction(continued, second);
+        ManIt(peerA, second, Seen(peerA, rig)).Message.Should().BeNullOrEmpty();
+        continued.Run();
+        Play.EndTurnOf(continued, second);
+        CrewShouldBe(continued, rig, RigCrew, 2, disabled: false);
+        ShouldHaveLeft(continued, second);
+
+        Play.UntilInAction(continued, third);
+        ManIt(peerA, third, Seen(peerA, rig)).Message.Should().Be("Could not find Unmanned which must exist.");
+        third.ActionEconomy.AbilityActions.Should().BeGreaterThan(0, "refused, it keeps its action");
+        Play.PlayActionPhase(continued);
+        started.Should().NotContain(rig.InstanceId, "the order of this action phase was rolled without it");
+
+        Play.Turn(continued);
+        started.Should().Contain(rig.InstanceId, "manned, it acts from the next action phase on");
+        CrewShouldBe(continued, rig, RigCrew, 2, disabled: false);
+    }
+
+    //   0123456789
+    // 4 ...ssRB...    steps s up to a rampart R next to a belfry B with a turret: one mechanic on the rampart, one below
+    // 5 ......m...    the belfry (m): only the one up next to the turret mans it
+    [Fact]
+    public void I27_AMachineOnATower_ShouldBeManned_OnlyFromUpNextToIt()
+    {
+        var session = PlacementAndBuildingScenarios.MechanicScenario(Mechanic, Mechanic, Mechanic).Start();
+        var peerA = session.Peer(A);
+        Fortifications.RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        Fortifications.RaiseOn(peerA, Rampart, new Vector2Int(5, 4));
+        Fortifications.RaiseOn(peerA, Belfry, new Vector2Int(6, 4));
+        Play.EndPlanningPhase(session);
+        var mechanics = PlacementAndBuildingScenarios.Mechanics(peerA);
+        var (up, below) = (mechanics[0], mechanics[1]);
+        Fortifications.WalkTo(session, up, new Vector2Int(5, 4), highGround: true);
+        Fortifications.WalkTo(session, below, new Vector2Int(6, 5), highGround: false);
+        Play.PlayActionPhase(session);
+        var preview = peerA.LocalPlayer.BeginPlacement(PlacementAndBuildingScenarios.AssembleOf(up), Turret);
+        preview.MoveTo(new Vector2Int(6, 4)).Should().BeTrue();
+        peerA.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+        var turret = (Unit)preview.Entity;
+        Play.Turn(session);
+        CrewShouldBe(session, turret, TurretCrew, 0, disabled: true);
+
+        Play.UntilInAction(session, below);
+        ManIt(peerA, below, turret).IsValid.Should().BeFalse("its crowbar doesn't reach up there");
+        Play.UntilInAction(session, up);
+        ManIt(peerA, up, turret).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, up);
+
+        CrewShouldBe(session, turret, TurretCrew, 1, disabled: false);
+        ShouldHaveLeft(session, up);
+        Play.UntilInAction(session, turret);
+    }
+
+    private static void ShouldHaveLeft(LowAgeRunner.Session session, Unit mechanic)
+    {
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(mechanic.InstanceId).Should().BeNull("it mans the machine");
+    }
+
+    #endregion
+
     private static Unit Seen(LowAgeRunner.Peer peer, Unit unit) => (Unit)peer.Game.Entities.GetById(unit.InstanceId)!;
 }

@@ -35,4 +35,26 @@ public class ContentChecksTests
         problems.Should().Contain(problem => problem.StartsWith("test-reach-into-itself"));
         problems.Should().Contain(problem => problem.StartsWith("test-without-melee"), "it has no melee attack");
     }
+
+    [Fact]
+    public void ACounter_ShouldBeFound_WhenItCantBePlayedAsWritten_AndAModificationOfWhatIsNoCounterOrOfItsMaximum()
+    {
+        static Data.Counter Counting(string id, int max, int trigger, bool separateDurations = false)
+            => new(new BehaviourId(id), "", "", max, trigger, [], separateDurations: separateDurations);
+        var fine = Counting("test-fine", 3, 3);
+        var buff = new Data.Buff(new BehaviourId("test-buff"), "", "");
+        var content = new TestContent()
+            .With(fine, Counting("test-unreachable", 3, 4), Counting("test-never", 3, 0),
+                Counting("test-separate", 3, 1, separateDurations: true), buff)
+            .With(
+                new Data.ModifyCounter(new EffectId("test-add"), [fine.Id], Change.AddCurrent, 1),
+                new Data.ModifyCounter(new EffectId("test-add-max"), [fine.Id], Change.AddMax, 1),
+                new Data.ModifyCounter(new EffectId("test-add-to-buff"), [buff.Id], Change.AddCurrent, 1))
+            .Build();
+
+        var problems = LowAgeCore.ContentChecks.CounterProblems(content).ToList();
+
+        problems.Select(problem => problem.Split(':')[0]).Should().BeEquivalentTo("test-unreachable", "test-never",
+            "test-separate", "test-add-max", "test-add-to-buff");
+    }
 }

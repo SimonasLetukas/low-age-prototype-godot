@@ -214,6 +214,14 @@ public sealed class BotChecks(Game game)
                         $"{actor.InstanceId}/{name}", $"{name} {count} (must be ≥ 0)");
             }
 
+            foreach (var counter in actor.Behaviours.OfType<Counter>())
+            {
+                if (counter.Amount < 0 || counter.Amount > counter.Blueprint.MaxAmount)
+                    yield return new BotFinding("Counter: count outside 0..maximum", Describe(actor),
+                        $"{actor.InstanceId}/{counter.Blueprint.Id}/count",
+                        $"{counter.Blueprint.Id} counted {counter.Amount} of {counter.Blueprint.MaxAmount}");
+            }
+
             foreach (var ammunition in actor.Behaviours.OfType<Ammunition>())
             {
                 if (ammunition.Amount < 0 || ammunition.Amount > ammunition.Blueprint.MaxAmmunitionAmount)

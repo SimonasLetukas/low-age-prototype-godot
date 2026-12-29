@@ -73,6 +73,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         Data.Wait wait => new Wait(wait),
         Data.Tether tether => new Tether(tether),
         Data.Ammunition ammunition => new Ammunition(ammunition),
+        Data.Counter counter => new Counter(counter),
         _ => null
     };
 

@@ -524,6 +524,24 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
             BehaviourEnded(behaviour);
     }
 
+    /// <summary>How the entity left the game without dying (see <see cref="Depart"/>); none while it is in it, or died.</summary>
+    public Departure? Departure { get; private set; }
+
+    /// <summary>
+    /// The entity leaves the game without dying, once, through the ability given: it is destroyed as far as everything
+    /// that needs it there goes (e.g. behaviours lasting as long as it does), but nothing that happens on a death does:
+    /// its on-death behaviours don't run and nobody killed it. Those told of the destruction find its
+    /// <see cref="Departure"/>.
+    /// </summary>
+    public void Depart(Entity? source, Ability? through)
+    {
+        if (Lifecycle.IsBeingDestroyed)
+            return;
+
+        Departure = new Departure(through);
+        Destroy(source, triggersOnDeathBehaviours: false);
+    }
+
     /// <summary>
     /// Destroys the entity once; later calls are ignored.
     /// </summary>

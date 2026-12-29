@@ -292,4 +292,31 @@ public class EventLogScenarios
                                                      || entry.Brief == "Hoplite appeared");
         }
     }
+
+    [Fact]
+    public void L10_AUnitManningAMachine_ShouldBeLoggedAsLeavingTheGame_ThroughItsAbility_NotAsDestroyed()
+    {
+        var session = Logged(Scenario([Rig, Mechanic], [Fighter]).WithMap("""
+            ........
+            .000....
+            .000....
+            .000....
+            ....1...
+            ........
+            """));
+        var peerA = session.Peer(A);
+        var (mechanic, rig) = ((Unit)Play.Own(peerA, Mechanic), (Unit)Play.Own(peerA, Rig));
+        Play.UntilInAction(session, mechanic);
+        peerA.LocalPlayer.UseTarget((LowAgeCore.Target)mechanic.GetAbility(Man)!, null, rig).Message.Should()
+            .BeNullOrEmpty();
+        Play.EndTurnOf(session, mechanic);
+
+        foreach (var peer in session.Peers)
+        {
+            var left = LogOf(peer).Should().ContainSingle(entry => entry.Kind == Kinds.Departed).Subject;
+            left.Brief.Should().Be("test-mechanic left the game (Man)");
+            left.Commanded.Should().Be(peer.Player.Equals(A));
+            LogOf(peer).Should().NotContain(entry => entry.Kind == Kinds.Destroyed);
+        }
+    }
 }

@@ -2051,8 +2051,8 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Ballista.MachineCounter,
                     displayName: nameof(BehaviourId.Ballista.MachineCounter).CamelCaseToWords(),
                     description: "Needs 1 Engineer to operate this machine.",
-                    maxAmount: 3,
-                    triggerAmount: 3,
+                    maxAmount: 1,
+                    triggerAmount: 1,
                     triggeredEffects: new List<EffectId>
                     {
                         EffectId.Ballista.MachineRemoveBehaviour
@@ -2118,8 +2118,8 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Radar.MachineCounter,
                     displayName: nameof(BehaviourId.Radar.MachineCounter).CamelCaseToWords(),
                     description: "Needs 1 Engineer to operate this machine.",
-                    maxAmount: 3,
-                    triggerAmount: 3,
+                    maxAmount: 1,
+                    triggerAmount: 1,
                     triggeredEffects: new List<EffectId>
                     {
                         EffectId.Radar.MachineRemoveBehaviour

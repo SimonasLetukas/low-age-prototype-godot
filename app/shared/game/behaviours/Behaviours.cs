@@ -67,6 +67,7 @@ public partial class Behaviours : Node2D
             Data.Buildable => BuildableNode.InstantiateAsChild((Buildable<Core.Ability>)behaviour, this, Parent),
             Data.Income => IncomeNode.InstantiateAsChild((Core.Income)behaviour, this, Parent),
             Data.Ammunition => AmmunitionNode.InstantiateAsChild((Core.Ammunition)behaviour, this, Parent),
+            Data.Counter => CounterNode.InstantiateAsChild((Core.Counter)behaviour, this, Parent),
             Data.Tether => TetherNode.InstantiateAsChild((Core.Tether)behaviour, this, Parent),
             _ => BehaviourNode.InstantiateAsChild(behaviour, this, Parent)
         };

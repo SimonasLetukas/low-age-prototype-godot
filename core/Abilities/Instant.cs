@@ -108,5 +108,6 @@ public class Instant : ActiveAbility<InstantRequest, InstantFocus>, IClassFromBl
     };
 
     private IEnumerable<EffectChain> GetEffects() => Blueprint.Effects
-        .Select(effectId => new EffectChain(Services.Effects(), effectId, [Owner], Owner.Player, Owner));
+        .Select(effectId => new EffectChain(Services.Effects(), effectId, [Owner], Owner.Player, Owner)
+            { Ability = this });
 }

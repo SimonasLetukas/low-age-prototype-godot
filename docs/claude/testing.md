@@ -100,7 +100,7 @@ games. Without them: `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filt
 "FullyQualifiedName!~BotGames"`. The Revelators' starting entities include structures so the bots play them from the
 first turn (the Outpost, the Shack; changes for testing that stay); the Obelisk (it needs Celestium next to it) and the
 Barricade (its spikes hurt the units placed next to it at setup) stay builds. The UEE's include its implemented units
-(the Horriors, the Surfer, the Marksman, the Mortar, the Hawk: its training is still commented out), for the same
+(the Horriors, the Surfer, the Marksman, the Mortar, the Vessel, the Hawk: its training is still commented out), for the same
 reason.
 - **What is checked**, on every peer after every event: rule invariants (`BotChecks`), the bots' commands against
   their contracts (`CommandContracts`: an accepted command takes effect on every peer, a refusal says why), liveness
