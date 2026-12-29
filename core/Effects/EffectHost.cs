@@ -55,7 +55,33 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
         Player player, Tile tile, Entity? replacing = null)
         => map().CanStandOn(blueprint, climbing, player, tile, replacing);
 
-    public void AnnounceReplacement(Entity replaced, Entity by) => registry().RaiseEntityReplaced(replaced, by);
+    public Structure CreateStructure(Data.Structure blueprint, Player player, Vector2Int position,
+        IsometricRotation rotation, EffectChain createdBy)
+    {
+        var token = registry().NextCreationToken();
+        var structure = (Structure)createEntity(blueprint, player, random.NextGuid(), []);
+        structure.CreateAt(position, rotation, createdBy);
+        structure.ForceCandidate(position, token);
+        structure.TryPlace();
+        view().ShowCreated(structure);
+        return structure;
+    }
+
+    public bool CanCreateStructureOn(Data.Structure blueprint, Vector2Int position, IsometricRotation rotation,
+        Entity? replacing = null) => map().CanStandOn(blueprint, position, rotation, replacing);
+
+    public void KeepWork(Actor of, Data.Actor forReplacement) => of.KeepWorkFor(forReplacement);
+
+    public void AnnounceReplacement(Entity replaced, Entity by, bool takesOverWork = false)
+    {
+        if (takesOverWork && replaced is Actor from && by is Actor to)
+        {
+            to.TakeOverWork(from);
+            registry().SetSuccessor(from, to);
+        }
+
+        registry().RaiseEntityReplaced(replaced, by);
+    }
 
     public void ReplaceAbility(Actor actor, Ability replaced, Data.Ability by) => actor.ReplaceAbility(replaced, by);
 

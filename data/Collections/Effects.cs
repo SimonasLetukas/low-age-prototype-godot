@@ -437,22 +437,16 @@ namespace LowAgeData.Collections
                     },
                     target: Location.Self),
                 
-                new ApplyBehaviour(
-                    id: EffectId.BatteryCore.FusionCoreUpgradeApplyBehaviour,
-                    behavioursToApply: new List<BehaviourId>
-                    {
-                        BehaviourId.BatteryCore.FusionCoreUpgradeBuff
-                    },
-                    target: Location.Self),
-
+                // The new core provides its Power as it comes, not only once born, so that nothing goes dark in between
                 new CreateEntity(
                     id: EffectId.BatteryCore.FusionCoreUpgradeCreateEntity,
-                    entityToCreate: StructureId.FusionCore),
-
-                new Destroy(
-                    id: EffectId.BatteryCore.FusionCoreUpgradeDestroy,
-                    target: Location.Self,
-                    blocksBehaviours: true),
+                    entityToCreate: StructureId.FusionCore,
+                    initialEntityBehaviours: new List<BehaviourId>
+                    {
+                        BehaviourId.FusionCore.PowerGridMaskProvider
+                    },
+                    replaces: true,
+                    takesOverWork: true),
                 
                 new ModifyResearch(
                     id: EffectId.BatteryCore.FusionCoreUpgradeModifyResearch,
@@ -480,22 +474,16 @@ namespace LowAgeData.Collections
                         new SpecificFlag(value: FilterFlag.Unit)
                     }),
 
-                new ApplyBehaviour(
-                    id: EffectId.FusionCore.CelestiumCoreUpgradeApplyBehaviour,
-                    behavioursToApply: new List<BehaviourId>
-                    {
-                        BehaviourId.FusionCore.CelestiumCoreUpgradeBuff
-                    },
-                    target: Location.Self),
-
+                // The new core provides its Power as it comes, not only once born, so that nothing goes dark in between
                 new CreateEntity(
                     id: EffectId.FusionCore.CelestiumCoreUpgradeCreateEntity,
-                    entityToCreate: StructureId.CelestiumCore),
-
-                new Destroy(
-                    id: EffectId.FusionCore.CelestiumCoreUpgradeDestroy,
-                    target: Location.Self,
-                    blocksBehaviours: true),
+                    entityToCreate: StructureId.CelestiumCore,
+                    initialEntityBehaviours: new List<BehaviourId>
+                    {
+                        BehaviourId.CelestiumCore.PowerGridMaskProvider
+                    },
+                    replaces: true,
+                    takesOverWork: true),
                 
                 new ModifyResearch(
                     id: EffectId.FusionCore.CelestiumCoreUpgradeModifyResearch,
@@ -528,6 +516,16 @@ namespace LowAgeData.Collections
                     researchToAdd: new List<ResearchId>
                     {
                         ResearchId.Uee.HeightenedConductivity
+                    },
+                    validators: new List<Validator>
+                    {
+                        new Validator(conditions: new List<Condition>
+                        {
+                            new ResearchCondition(
+                                conditionFlag: ConditionFlag.DoesNotExist,
+                                conditionedResearchId: ResearchId.Uee.HeightenedConductivity,
+                                researchOwner: Location.Self)
+                        })
                     }),
                 
                 new ApplyBehaviour(

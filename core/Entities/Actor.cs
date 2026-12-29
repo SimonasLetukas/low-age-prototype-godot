@@ -448,6 +448,38 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     }
 
     /// <summary>
+    /// The actor is about to be replaced by one of the blueprint: what it works on with an ability that one has too waits
+    /// for it (<see cref="TakeOverWork"/>) instead of being cancelled as this one goes.
+    /// </summary>
+    public void KeepWorkFor(Data.Actor replacement)
+    {
+        foreach (var ability in _abilities)
+            ability.WorkIsTakenOver = replacement.Abilities.Contains(ability.Blueprint.Id);
+    }
+
+    /// <summary>
+    /// Goes on with what the actor it replaced worked on (<see cref="KeepWorkFor"/>), with the same abilities of its own:
+    /// their activations as they are (what they paid and built so far), the action they took taken from it too.
+    /// </summary>
+    public void TakeOverWork(Actor replaced)
+    {
+        foreach (var from in replaced._abilities.Where(ability => ability.WorkIsTakenOver))
+        {
+            if (GetAbility(from.Blueprint.Id) is not { } ability)
+                continue;
+
+            ability.TakeOverWork(from);
+            foreach (var work in replaced.WorkingOn.Where(work => ReferenceEquals(work.Ability, from)).ToList())
+            {
+                replaced.WorkingOn.Remove(work);
+                if (AddWorkingOnAbility(ability, work.Timing, work.ConsumesAction) && work.ConsumesAction
+                    && ActionEconomy.AbilityActions > 0)
+                    ActionEconomy.UsedAbilityAction();
+            }
+        }
+    }
+
+    /// <summary>
     /// Restores the actor's actions for the phase (or only its ability action), unless it is not completed yet or
     /// works on an ability that consumed its action.
     /// </summary>

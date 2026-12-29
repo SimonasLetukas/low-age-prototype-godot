@@ -317,7 +317,7 @@ namespace LowAgeData.Collections
                         AbilityId.Shared.PassiveIncome,
                         AbilityId.BatteryCore.PowerGrid,
                         AbilityId.Shared.Uee.Build,
-                        //AbilityId.BatteryCore.FusionCoreUpgrade
+                        AbilityId.BatteryCore.FusionCoreUpgrade
                     },
                     size: new Vector2Int(x: 3, y: 3)),
                 
@@ -346,8 +346,8 @@ namespace LowAgeData.Collections
                         AbilityId.Shared.PassiveIncome,
                         AbilityId.FusionCore.PowerGrid,
                         AbilityId.Shared.Uee.Build,
-                        //AbilityId.FusionCore.DefenceProtocol,
-                        //AbilityId.FusionCore.CelestiumCoreUpgrade
+                        AbilityId.FusionCore.DefenceProtocol,
+                        AbilityId.FusionCore.CelestiumCoreUpgrade
                     },
                     size: new Vector2Int(x: 3, y: 3)),
                 
@@ -377,8 +377,8 @@ namespace LowAgeData.Collections
                         AbilityId.Shared.PassiveIncome,
                         AbilityId.CelestiumCore.PowerGrid,
                         AbilityId.Shared.Uee.Build,
-                        //AbilityId.CelestiumCore.DefenceProtocol,
-                        //AbilityId.CelestiumCore.HeightenedConductivity
+                        AbilityId.CelestiumCore.DefenceProtocol,
+                        AbilityId.CelestiumCore.HeightenedConductivity
                     },
                     size: new Vector2Int(x: 3, y: 3)),
                 

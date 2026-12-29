@@ -582,10 +582,12 @@ namespace LowAgeData.Collections
                     id: AbilityId.BatteryCore.FusionCoreUpgrade,
                     displayName: nameof(AbilityId.BatteryCore.FusionCoreUpgrade).CamelCaseToWords(),
                     turnPhase: TurnPhase.Planning,
-                    description: "Upgrade this Battery Core to Fusion Core.",
+                    description: "Upgrade this Battery Core to Fusion Core, which starts with full Health and " +
+                                 "Shields.",
                     effects: new List<EffectId>
                     {
-                        EffectId.BatteryCore.FusionCoreUpgradeApplyBehaviour
+                        EffectId.BatteryCore.FusionCoreUpgradeModifyResearch,
+                        EffectId.BatteryCore.FusionCoreUpgradeCreateEntity
                     },
                     cost: new List<Payment>
                     {
@@ -621,10 +623,12 @@ namespace LowAgeData.Collections
                     id: AbilityId.FusionCore.CelestiumCoreUpgrade,
                     displayName: nameof(AbilityId.FusionCore.CelestiumCoreUpgrade).CamelCaseToWords(),
                     turnPhase: TurnPhase.Planning,
-                    description: "Upgrade this Fusion Core to Celestium Core.",
+                    description: "Upgrade this Fusion Core to Celestium Core, which starts with full Health and " +
+                                 "Shields.",
                     effects: new List<EffectId>
                     {
-                        EffectId.FusionCore.CelestiumCoreUpgradeApplyBehaviour
+                        EffectId.FusionCore.CelestiumCoreUpgradeModifyResearch,
+                        EffectId.FusionCore.CelestiumCoreUpgradeCreateEntity
                     },
                     cost: new List<Payment>
                     {

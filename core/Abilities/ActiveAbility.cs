@@ -63,6 +63,22 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
 
     public override void CancelActivations() => Lifecycle.CancelActivations();
 
+    /// <inheritdoc/>
+    internal override void TakeOverWork(Ability from)
+    {
+        if (from is not ActiveAbility<TRequest, TFocus> old)
+            return;
+
+        foreach (var focus in old.FocusQueue)
+            OnFocusTakenOver(focus, from);
+        Lifecycle.TakeOver(old.Lifecycle);
+    }
+
+    /// <summary>What the ability type keeps besides the focus of the ability it is taken over from.</summary>
+    protected virtual void OnFocusTakenOver(TFocus focus, Ability from)
+    {
+    }
+
     /// <summary>Cancels the focus of the request (if queued), refunding what applies.</summary>
     public abstract void CancelActivation(TRequest request);
 
@@ -218,7 +234,7 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     /// <summary>The owner was destroyed: its activations are cancelled.</summary>
     public virtual void OnEntityDestroyed(Entity entity)
     {
-        if (entity is not Actor actor || Owner.Equals(actor) is false)
+        if (entity is not Actor actor || Owner.Equals(actor) is false || WorkIsTakenOver)
             return;
 
         CancelActivations();
@@ -238,6 +254,14 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
         Services.Resources.RequestPayment(Owner.Player, ConsumableCost, false);
         return ConsumableCost;
     }
+
+    /// <summary>
+    /// Whether the focus's request pays the consumable cost: as the focus did when it was activated; queued again, only
+    /// when it has executed (a loop starting anew), not while its cost over several turns is still being paid.
+    /// </summary>
+    protected bool PaysConsumableCost(TFocus focus, bool forRequeue) => forRequeue
+        ? HasExecuted(focus)
+        : focus.Reservation.ReservedConsumableResources.Any();
 
     protected abstract TFocus CreateFocus(TRequest request, AbilityReservationResult reservation);
 

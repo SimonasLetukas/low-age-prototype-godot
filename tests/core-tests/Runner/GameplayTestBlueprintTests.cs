@@ -67,6 +67,10 @@ public class GameplayTestBlueprintTests
         => LowAgeCore.ContentChecks.DoodadStatsProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EveryCreationAndResearchGiven_ShouldBeOneTheRulesPlay()
+        => LowAgeCore.ContentChecks.CreationProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryMask_ShouldBeOneTheRulesPlay_CreatedBySomeProvider()
         => LowAgeCore.ContentChecks.MaskProblems(Content).Should().BeEmpty();
 

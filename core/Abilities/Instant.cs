@@ -68,7 +68,9 @@ public class Instant : ActiveAbility<InstantRequest, InstantFocus>, IClassFromBl
             RefundAction();
     }
 
-    protected override IList<Payment> ReserveResources(InstantRequest request) => ReserveConsumableCost();
+    /// <summary>Pays the consumable cost when it is to be used: with the activation, not again while the rest is paid.</summary>
+    protected override IList<Payment> ReserveResources(InstantRequest request)
+        => request.UseConsumableResources ? ReserveConsumableCost() : [];
 
     protected override InstantFocus CreateFocus(InstantRequest request, AbilityReservationResult reservation) => new()
     {
@@ -104,7 +106,7 @@ public class Instant : ActiveAbility<InstantRequest, InstantFocus>, IClassFromBl
     public override InstantRequest ToActivationRequest(InstantFocus focus, bool forRequeue) => new()
     {
         IsRequeued = forRequeue,
-        UseConsumableResources = true,
+        UseConsumableResources = PaysConsumableCost(focus, forRequeue)
     };
 
     private IEnumerable<EffectChain> GetEffects() => Blueprint.Effects

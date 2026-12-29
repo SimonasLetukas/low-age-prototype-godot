@@ -148,15 +148,8 @@ public class RealContentTests
         => LowAgeCore.ContentChecks.AttackOverrideProblems(Content).Should().BeEmpty();
 
     [Fact]
-    public void EveryReplacingCreation_ShouldCreateAUnitOnAnEntity()
-    {
-        var units = Content.Entities.Units.Select(unit => unit.Id).ToHashSet();
-        Content.Effects.OfType<Data.CreateEntity>().Where(creation => creation.Replaces)
-            .Where(creation => units.Contains(creation.EntityToCreate) is false
-                               || creation.Target.Equals(Location.Point))
-            .Select(creation => creation.Id.ToString()).Should()
-            .BeEmpty("a creation replaces the entity it is created on, and only units can be created so");
-    }
+    public void EveryCreationAndResearchGiven_ShouldBeOneTheRulesPlay()
+        => LowAgeCore.ContentChecks.CreationProblems(Content).Should().BeEmpty();
 
     [Fact]
     public void AnAttacksReach_ShouldBeUsedOnlyWhereItCanBe()

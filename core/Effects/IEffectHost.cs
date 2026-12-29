@@ -51,9 +51,32 @@ public interface IEffectHost
         Tile tile, Entity? replacing = null);
 
     /// <summary>
-    /// The entity took another's place: everyone is told (<see cref="EntityRegistry.EntityReplaced"/>).
+    /// Creates a structure of the player with its primary tile at the position, turned so, placed and complete at once, as
+    /// the last effect of the chain. Its id comes from the game's random source, so this is only called while effects
+    /// execute (every peer does).
     /// </summary>
-    void AnnounceReplacement(Entity replaced, Entity by);
+    Structure CreateStructure(Data.Structure blueprint, Player player, LowAgeCommon.Vector2Int position,
+        IsometricRotation rotation, EffectChain createdBy);
+
+    /// <summary>
+    /// Whether a structure of the blueprint could be created there, turned so (see
+    /// <see cref="GameMap.CanStandOn(Data.Structure, LowAgeCommon.Vector2Int, IsometricRotation, Entity?)"/>), as if the
+    /// entity it would replace, if any, weren't there.
+    /// </summary>
+    bool CanCreateStructureOn(Data.Structure blueprint, LowAgeCommon.Vector2Int position, IsometricRotation rotation,
+        Entity? replacing = null);
+
+    /// <summary>
+    /// What the actor works on waits for the one about to replace it (<see cref="Actor.KeepWorkFor"/>).
+    /// </summary>
+    void KeepWork(Actor of, Data.Actor forReplacement);
+
+    /// <summary>
+    /// The entity took another's place: with the work kept for it, if any (<see cref="Actor.TakeOverWork"/>; executions
+    /// still on their way to the replaced one are its too), and everyone is told
+    /// (<see cref="EntityRegistry.EntityReplaced"/>).
+    /// </summary>
+    void AnnounceReplacement(Entity replaced, Entity by, bool takesOverWork = false);
 
     /// <summary>Turns the actor's ability into another (see <see cref="Actor.ReplaceAbility"/>).</summary>
     void ReplaceAbility(Actor actor, Ability replaced, Data.Ability by);

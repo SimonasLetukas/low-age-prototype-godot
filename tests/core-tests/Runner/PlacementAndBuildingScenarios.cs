@@ -694,4 +694,128 @@ public class PlacementAndBuildingScenarios
         _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
         return peer.LocalPlayer.ConfirmPlacement(preview);
     }
+
+    /// <summary>
+    /// A's reactor is overhauled over the turns it takes, with what is done in each planning phase before it ends; until
+    /// the action phase of the last turn started.
+    /// </summary>
+    internal static void Overhauled(LowAgeRunner.Session session, Action<int>? inPlanningPhase = null)
+    {
+        var peerA = session.Peer(A);
+        peerA.LocalPlayer.UseInstant((LowAgeCore.Instant)Play.Own(peerA, Reactor).GetAbility(Overhaul)!).Message.Should()
+            .BeNullOrEmpty();
+        for (var turn = 1; turn <= 8; turn++)
+        {
+            inPlanningPhase?.Invoke(turn);
+            Play.EndPlanningPhase(session);
+            if (peerA.Game.Entities.All.Any(entity => entity.Blueprint.Id.Equals(ReactorPrime)))
+                return;
+
+            Play.PlayActionPhase(session);
+        }
+
+        throw new InvalidOperationException("The overhaul never finished.");
+    }
+
+    private static Entity RaiseFrom(Peer peer, EntityId builder, EntityId structure)
+    {
+        var preview = peer.LocalPlayer.BeginPlacement((Build)Play.Own(peer, builder).GetAbility(Raise)!, structure);
+        IterateVector2Int.Positions(14, 10).Any(preview.MoveTo).Should().BeTrue();
+        peer.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+        return preview.Entity;
+    }
+
+    [Fact]
+    public void E16_AStructureReplacingAnother_ShouldStandInItsPlace_New_AndGoOnWithItsBuilds_TheCurrentNeverGone()
+    {
+        ScenarioBuilder Field() => Scenario([Reactor, Kiln], [Fighter]).WithMap(Fortifications.FortField);
+        var session = Field().Start();
+        var peerA = session.Peer(A);
+        var reactor = (Structure)Play.Own(peerA, Reactor);
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Structure>(peer, A, Reactor).Stats.Health!.Apply(Change.SubtractCurrent, 7);
+        var wentCold = 0;
+        Play.Own(peerA, Kiln).BehaviourStarted += behaviour => wentCold += behaviour.Blueprint.Id.Equals(StokeCold) ? 1 : 0;
+        Entity? early = null, late = null;
+
+        Overhauled(session, turn =>
+        {
+            if (turn == 2)
+                early = RaiseFrom(peerA, Reactor, Chapel);
+            if (turn == 4)
+                late = RaiseFrom(peerA, Reactor, Chapel);
+        });
+
+        foreach (var peer in session.Peers)
+        {
+            var prime = Play.EntityOf<Structure>(peer, A, ReactorPrime);
+            prime.PrimaryPosition.Should().Be(reactor.PrimaryPosition);
+            prime.Rotation.Should().Be(reactor.Rotation);
+            prime.OccupyingPositions.Should().BeEquivalentTo(reactor.OccupyingPositions);
+            prime.Stats.Health!.CurrentAmount.Should().Be(40, "a new one, whatever the old one had lost");
+            prime.Lifecycle.IsCompleted.Should().BeTrue();
+            peer.Game.Entities.GetById(reactor.InstanceId).Should().BeNull();
+            peer.Game.Research.GetResearchByPlayer(A).Should().Contain(Masonry);
+        }
+
+        wentCold.Should().Be(0, "its current is there as it comes");
+        var progress = new[] { early!, late! }.ToDictionary(entity => entity, PaidFor);
+        progress.Values.Should().OnlyContain(paid => paid > 0);
+
+        // The builds of the turn it was replaced in, which were still on their way to the old one, went on too
+        var raise = (Build)Play.Own(peerA, ReactorPrime).GetAbility(Raise)!;
+        raise.FocusQueue.Select(focus => focus.EntityToBuildId).Should()
+            .BeEquivalentTo([early!.InstanceId, late!.InstanceId]);
+        foreach (var entity in progress.Keys)
+            entity.CreationProgress!.Helpers.Keys.Should().Equal(raise);
+
+        Play.PlayActionPhase(session);
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var turns = 0;
+        for (; turns < 12 && new[] { early, late }.Any(entity => entity.Lifecycle.IsCompleted is false); turns++)
+            Play.Turn(session);
+        turns.Should().BeInRange(1, 11, "both are built without a command from their player");
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(early.InstanceId)!.Lifecycle.IsCompleted.Should().BeTrue();
+
+        var continued = Field().Continuing(save).Start().Peer(A);
+        Play.Own(continued, ReactorPrime).PrimaryPosition.Should().Be(reactor.PrimaryPosition);
+        PaidFor(continued.Game.Entities.GetById(early.InstanceId)!).Should().Be(progress[early]);
+        return;
+
+        static int PaidFor(Entity entity) => entity.CreationProgress?.PaidSoFar.Sum(payment => payment.Amount) ?? 0;
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void E17_ABuildOverSeveralTurns_ShouldGoOnInAContinuedGame_WithoutPayingItsConsumablePartAgain(int turnsBefore)
+    {
+        ScenarioBuilder Field() => Scenario([Reactor], [Fighter]).WithMap(Fortifications.FortField);
+        var session = Field().Start();
+        var peerA = session.Peer(A);
+        var material = Play.Stockpile(peerA, A, Material);
+        var chapel = RaiseFrom(peerA, Reactor, Chapel).InstanceId;
+        for (var turn = 0; turn < turnsBefore; turn++)
+            Play.Turn(session);
+
+        var saves = session.Peers.Select(peer => LowAgeCore.Save.Of(peer.Game, SaveReplay.Serializer.Serialize, "test",
+            DateTimeOffset.UtcNow)).ToList();
+        var turnsTaken = new List<int>();
+        foreach (var going in saves.Select(save => Field().Continuing(save).Start()).Prepend(session))
+        {
+            var turns = turnsBefore;
+            for (; turns < 15 && going.Peer(A).Game.Entities.GetById(chapel)!.Lifecycle.IsCompleted is false; turns++)
+                Play.Turn(going);
+
+            turnsTaken.Add(turns);
+            foreach (var peer in going.Peers)
+            {
+                peer.Game.Entities.GetById(chapel)!.Lifecycle.IsCompleted.Should().BeTrue();
+                Play.Stockpile(peer, A, Material).Should().Be(material - 1);
+            }
+        }
+
+        turnsTaken.Distinct().Should().ContainSingle("a continued game builds as the one it continues");
+    }
 }

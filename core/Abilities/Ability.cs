@@ -69,6 +69,17 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     public virtual void SetDisabled(bool disabled) => Disabled = disabled;
 
     /// <summary>
+    /// Its owner is being replaced by an actor with the same ability, which goes on with its activations
+    /// (<see cref="Actor.TakeOverWork"/>): they aren't cancelled as its owner goes.
+    /// </summary>
+    internal bool WorkIsTakenOver { get; set; }
+
+    /// <summary>Goes on with the activations of the same ability of a replaced actor (none by default).</summary>
+    internal virtual void TakeOverWork(Ability from)
+    {
+    }
+
+    /// <summary>
     /// The research the ability needs that its owner's player does not have yet, while research is played (without
     /// research every ability is available).
     /// </summary>

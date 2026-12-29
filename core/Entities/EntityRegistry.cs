@@ -35,6 +35,22 @@ public class EntityRegistry
 
     internal void RaiseEntityReplaced(Entity replaced, Entity by) => EntityReplaced(replaced, by);
 
+    private readonly Dictionary<Guid, Actor> _successors = [];
+
+    /// <summary>The actor goes on with the work of the one it replaced (<see cref="Actor.TakeOverWork"/>).</summary>
+    internal void SetSuccessor(Actor of, Actor successor) => _successors[of.InstanceId] = successor;
+
+    /// <summary>
+    /// The actor doing the work of the one with the id: itself, or who took it over as it was replaced (through any number
+    /// of replacements); none when it is gone.
+    /// </summary>
+    public Actor? GetWorkingActor(Guid instanceId)
+    {
+        while (_successors.TryGetValue(instanceId, out var successor))
+            instanceId = successor.InstanceId;
+        return GetById(instanceId) as Actor;
+    }
+
     /// <summary>A unit of the game moved (spending the given movement, over the given tiles: see
     /// <see cref="Unit.Moved"/>).</summary>
     public event Action<Unit, float, IReadOnlyList<Tile>> UnitMoved = delegate { };

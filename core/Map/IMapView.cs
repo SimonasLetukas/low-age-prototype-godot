@@ -44,8 +44,10 @@ public interface IMapView
     /// </summary>
     void ShowDroppedToLowGround(Entity entity);
 
-    /// <summary>An effect created the unit where it stands (its occupation is shown as for a placed entity).</summary>
-    void ShowCreated(Unit unit);
+    /// <summary>
+    /// An effect created the unit or structure where it stands (its occupation is shown as for a placed entity).
+    /// </summary>
+    void ShowCreated(Actor actor);
 
     /// <summary>The entity newly occupies these tiles (a resized doodad: all it covers).</summary>
     void ShowOccupation(Entity entity, IList<Tile> occupied);

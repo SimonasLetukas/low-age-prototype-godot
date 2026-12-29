@@ -16,10 +16,11 @@ namespace LowAgeCore;
 /// (<see cref="IEffectHost.CanCreateUnitOn"/>; so never on the entity itself, unless it replaces it).
 /// Unlike a built one it has no cost, help or progress: it is born at once.</item>
 /// </list>
-/// Replacing (<see cref="Data.CreateEntity.Replaces"/>), the unit may stand where its target entity stands as if that
-/// one weren't there; executed, the replaced entity is destroyed without its on-death behaviours, then the unit is
-/// created on its primary tile and everyone is told (<see cref="IEffectHost.AnnounceReplacement"/>).
-/// Creating structures is not implemented.
+/// Replacing (<see cref="Data.CreateEntity.Replaces"/>), the unit or structure may stand where its target entity stands as
+/// if that one weren't there; executed, the replaced entity is destroyed without its on-death behaviours, then the other is
+/// created on its primary tile (a structure turned as it was), with its work when the data says so
+/// (<see cref="Data.CreateEntity.TakesOverWork"/>), and everyone is told (<see cref="IEffectHost.AnnounceReplacement"/>).
+/// Creating a structure that replaces nothing is not implemented (refused by a content check).
 /// </summary>
 public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 {
@@ -29,10 +30,10 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
                                 ?? FoundTargets.OfType<Entity>().Select(EntityTileOf).FirstOrDefault();
 
     /// <summary>
-    /// Where on the entity it creates: a unit on the tile of its point, a doodad on the tile it stands on in its centre,
+    /// Where on the entity it creates: a unit or a structure on the tile of its point, a doodad on the tile it stands on in its centre,
     /// at that tile's level (a larger unit may stand on both, see <see cref="TileGrid.GetOccupiedTiles"/>).
     /// </summary>
-    private Tile? EntityTileOf(Entity entity) => UnitToCreate is not null
+    private Tile? EntityTileOf(Entity entity) => DoodadToCreate is null
         ? Context.Tiles.GetTileOf(entity)
         : Context.Tiles.GetOccupiedTiles(entity).FirstOrDefault(tile => tile.Position.Equals(
             entity.PrimaryPosition + new Vector2Int(entity.Size.X / 2, entity.Size.Y / 2)));
@@ -42,6 +43,9 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 
     private Data.Unit? UnitToCreate => Context.Content.Entities.Units
         .FirstOrDefault(unit => unit.Id.Equals(Blueprint.EntityToCreate));
+
+    private Data.Structure? StructureToCreate => Context.Content.Entities.Structures
+        .FirstOrDefault(structure => structure.Id.Equals(Blueprint.EntityToCreate));
 
     public CreateEntity(Data.CreateEntity blueprint, EffectChain history, IList<ITarget> initialTargets,
         Player initiatorPlayer, Entity? initiatorEntity)
@@ -59,6 +63,10 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
             return false;
 
         var replaced = Replaced;
+        var rotation = RotationOf(replaced);
+        if (Blueprint.TakesOverWork && replaced is Actor working
+                                    && (UnitToCreate ?? (Data.Actor?)StructureToCreate) is { } replacement)
+            Context.Host.KeepWork(working, replacement);
         if (replaced is not null)
             Context.Host.Destroy(replaced, History.SourceEntityOrNull, triggersOnDeathBehaviours: false);
 
@@ -67,27 +75,33 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
             created = Context.Host.CreateDoodad(doodad, InitiatorPlayer, tile.Position, tile.IsHighGroundTile, History);
         else if (UnitToCreate is { } unit)
             created = Context.Host.CreateUnit(unit, InitiatorPlayer, tile, History);
+        else if (StructureToCreate is { } structure)
+            created = Context.Host.CreateStructure(structure, InitiatorPlayer, tile.Position, rotation, History);
         else
             return false;
 
         Context.Host.AddBehaviours(created, Blueprint.InitialEntityBehaviours, History,
             EntityOfChain(Blueprint.BehaviourOwner));
         if (replaced is not null)
-            Context.Host.AnnounceReplacement(replaced, created);
+            Context.Host.AnnounceReplacement(replaced, created, Blueprint.TakesOverWork);
         return true;
     }
 
+    private static IsometricRotation RotationOf(Entity? entity)
+        => entity is Actor actor ? actor.Rotation : IsometricRotation.BottomRight;
+
     /// <summary>
-    /// The unit that wasn't created, and why: a player waits for a unit to appear. A doodad left out is no news (e.g.
+    /// The unit or structure that wasn't created, and why: a player waits for it to appear. A doodad left out is no news (e.g.
     /// where one of its type that can't stack lies already, as Pyre's flames on a tile it walks back over).
     /// </summary>
-    public override string? RefusalToTell(ValidationResult refusal) => UnitToCreate is { } unit
-        ? $"{unit.DisplayName} couldn't be created: {refusal.Message}"
+    public override string? RefusalToTell(ValidationResult refusal)
+        => (UnitToCreate ?? (Data.Actor?)StructureToCreate) is { } actor
+        ? $"{actor.DisplayName} couldn't be created: {refusal.Message}"
         : null;
 
     protected override ValidationResult ValidateOwnRules()
     {
-        if (DoodadToCreate is null && UnitToCreate is null)
+        if (DoodadToCreate is null && UnitToCreate is null && (StructureToCreate is null || Replaced is null))
             return ValidationResult.Invalid("Creating this is not implemented.");
 
         if (TargetTile is not { } tile)
@@ -95,7 +109,9 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 
         var fits = DoodadToCreate is { } doodad
             ? DoodadFits(doodad, tile)
-            : Context.Host.CanCreateUnitOn(UnitToCreate!, ClimbingOfCreated, InitiatorPlayer, tile, Replaced);
+            : StructureToCreate is { } structure
+                ? Context.Host.CanCreateStructureOn(structure, tile.Position, RotationOf(Replaced), Replaced)
+                : Context.Host.CanCreateUnitOn(UnitToCreate!, ClimbingOfCreated, InitiatorPlayer, tile, Replaced);
 
         return fits
             ? ValidationResult.Valid

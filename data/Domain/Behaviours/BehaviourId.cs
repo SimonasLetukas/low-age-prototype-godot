@@ -103,13 +103,11 @@ namespace LowAgeData
         public static class BatteryCore
         {
             public static BehaviourId PowerGridMaskProvider => new BehaviourId($"{nameof(BatteryCore)}{nameof(PowerGridMaskProvider)}".ToKebabCase(), true);
-            public static BehaviourId FusionCoreUpgradeBuff => new BehaviourId($"{nameof(BatteryCore)}{nameof(FusionCoreUpgradeBuff)}".ToKebabCase(), true);
         }
         
         public static class FusionCore
         {
             public static BehaviourId PowerGridMaskProvider => new BehaviourId($"{nameof(FusionCore)}{nameof(PowerGridMaskProvider)}".ToKebabCase(), true);
-            public static BehaviourId CelestiumCoreUpgradeBuff => new BehaviourId($"{nameof(FusionCore)}{nameof(CelestiumCoreUpgradeBuff)}".ToKebabCase(), true);
         }
         
         public static class CelestiumCore

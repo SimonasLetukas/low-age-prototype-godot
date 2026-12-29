@@ -2977,7 +2977,8 @@
           "ability-shared-uee-power-generator",
           "ability-shared-passive-income",
           "ability-battery-core-power-grid",
-          "ability-shared-uee-build"
+          "ability-shared-uee-build",
+          "ability-battery-core-fusion-core-upgrade"
         ],
         "displayName": "Battery Core",
         "description": "Battery Core provides Power, a small income and the construction of other structures. UEE loses when it is destroyed."
@@ -3056,7 +3057,9 @@
           "ability-shared-uee-power-generator",
           "ability-shared-passive-income",
           "ability-fusion-core-power-grid",
-          "ability-shared-uee-build"
+          "ability-shared-uee-build",
+          "ability-fusion-core-defence-protocol",
+          "ability-fusion-core-celestium-core-upgrade"
         ],
         "displayName": "Fusion Core",
         "description": "Fusion Core provides Power farther away, attacks nearby enemies and unlocks new units and structures."
@@ -3135,7 +3138,9 @@
           "ability-shared-uee-power-generator",
           "ability-shared-passive-income",
           "ability-celestium-core-power-grid",
-          "ability-shared-uee-build"
+          "ability-shared-uee-build",
+          "ability-celestium-core-defence-protocol",
+          "ability-celestium-core-heightened-conductivity"
         ],
         "displayName": "Celestium Core",
         "description": "Celestium Core provides Power the farthest, attacks nearby enemies harder and unlocks the most advanced units and structures."
@@ -5488,7 +5493,8 @@
       "turnPhase": "TurnPhase.Planning",
       "researchNeeded": [],
       "effects": [
-        "effect-battery-core-fusion-core-upgrade-apply-behaviour"
+        "effect-battery-core-fusion-core-upgrade-modify-research",
+        "effect-battery-core-fusion-core-upgrade-create-entity"
       ],
       "hasButton": true,
       "loops": false,
@@ -5504,7 +5510,7 @@
         }
       ],
       "displayName": "Fusion Core Upgrade",
-      "description": "Upgrade this Battery Core to Fusion Core."
+      "description": "Upgrade this Battery Core to Fusion Core, which starts with full Health and Shields."
     },
     {
       "$type": "Passive",
@@ -5556,7 +5562,8 @@
       "turnPhase": "TurnPhase.Planning",
       "researchNeeded": [],
       "effects": [
-        "effect-fusion-core-celestium-core-upgrade-apply-behaviour"
+        "effect-fusion-core-celestium-core-upgrade-modify-research",
+        "effect-fusion-core-celestium-core-upgrade-create-entity"
       ],
       "hasButton": true,
       "loops": false,
@@ -5572,7 +5579,7 @@
         }
       ],
       "displayName": "Celestium Core Upgrade",
-      "description": "Upgrade this Fusion Core to Celestium Core."
+      "description": "Upgrade this Fusion Core to Celestium Core, which starts with full Health and Shields."
     },
     {
       "$type": "Passive",
@@ -8340,33 +8347,15 @@
       "validators": []
     },
     {
-      "$type": "ApplyBehaviour",
-      "id": "effect-battery-core-fusion-core-upgrade-apply-behaviour",
-      "behavioursToApply": [
-        "behaviour-battery-core-fusion-core-upgrade-buff"
-      ],
-      "filters": [],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
       "$type": "CreateEntity",
       "id": "effect-battery-core-fusion-core-upgrade-create-entity",
       "entityToCreate": "structure-fusion-core",
-      "initialEntityBehaviours": [],
+      "initialEntityBehaviours": [
+        "behaviour-fusion-core-power-grid-mask-provider"
+      ],
       "behaviourOwner": null,
-      "replaces": false,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
-      "$type": "Destroy",
-      "id": "effect-battery-core-fusion-core-upgrade-destroy",
-      "blocksBehaviours": true,
-      "ignoreOnDeath": false,
+      "replaces": true,
+      "takesOverWork": true,
       "target": "Location.Self",
       "validators": []
     },
@@ -8427,33 +8416,15 @@
       "validators": []
     },
     {
-      "$type": "ApplyBehaviour",
-      "id": "effect-fusion-core-celestium-core-upgrade-apply-behaviour",
-      "behavioursToApply": [
-        "behaviour-fusion-core-celestium-core-upgrade-buff"
-      ],
-      "filters": [],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
       "$type": "CreateEntity",
       "id": "effect-fusion-core-celestium-core-upgrade-create-entity",
       "entityToCreate": "structure-celestium-core",
-      "initialEntityBehaviours": [],
+      "initialEntityBehaviours": [
+        "behaviour-celestium-core-power-grid-mask-provider"
+      ],
       "behaviourOwner": null,
-      "replaces": false,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
-      "$type": "Destroy",
-      "id": "effect-fusion-core-celestium-core-upgrade-destroy",
-      "blocksBehaviours": true,
-      "ignoreOnDeath": false,
+      "replaces": true,
+      "takesOverWork": true,
       "target": "Location.Self",
       "validators": []
     },
@@ -8521,7 +8492,19 @@
       ],
       "researchToRemove": [],
       "target": "Location.Inherited",
-      "validators": []
+      "validators": [
+        {
+          "conditions": [
+            {
+              "$type": "ResearchCondition",
+              "conditionedResearchId": "research-uee-heightened-conductivity",
+              "researchOwner": "Location.Self",
+              "conditionFlag": "ConditionFlag.DoesNotExist"
+            }
+          ],
+          "filters": []
+        }
+      ]
     },
     {
       "$type": "ApplyBehaviour",
@@ -9841,6 +9824,7 @@
       ],
       "behaviourOwner": null,
       "replaces": false,
+      "takesOverWork": false,
       "target": "Location.Point",
       "validators": [
         {
@@ -9956,6 +9940,7 @@
       ],
       "behaviourOwner": null,
       "replaces": false,
+      "takesOverWork": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -9976,6 +9961,7 @@
       ],
       "behaviourOwner": null,
       "replaces": false,
+      "takesOverWork": false,
       "target": "Location.Point",
       "validators": []
     },
@@ -10161,6 +10147,7 @@
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
       "replaces": false,
+      "takesOverWork": false,
       "target": "Location.Point",
       "validators": []
     },
@@ -10442,6 +10429,7 @@
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
       "replaces": true,
+      "takesOverWork": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -10511,6 +10499,7 @@
       "initialEntityBehaviours": [],
       "behaviourOwner": null,
       "replaces": false,
+      "takesOverWork": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -11093,6 +11082,7 @@
       ],
       "behaviourOwner": null,
       "replaces": false,
+      "takesOverWork": false,
       "target": "Location.Point",
       "validators": []
     },
@@ -11397,6 +11387,7 @@
       ],
       "behaviourOwner": null,
       "replaces": false,
+      "takesOverWork": false,
       "target": "Location.Point",
       "validators": []
     },
@@ -11447,6 +11438,7 @@
       ],
       "behaviourOwner": null,
       "replaces": false,
+      "takesOverWork": false,
       "target": "Location.Entity",
       "validators": []
     },
@@ -11568,6 +11560,7 @@
       ],
       "behaviourOwner": null,
       "replaces": false,
+      "takesOverWork": false,
       "target": "Location.Self",
       "validators": []
     },
@@ -11696,6 +11689,7 @@
       ],
       "behaviourOwner": null,
       "replaces": false,
+      "takesOverWork": false,
       "target": "Location.Point",
       "validators": []
     },
@@ -13048,32 +13042,6 @@
       "hasSameInstanceForAllOwners": false
     },
     {
-      "$type": "Buff",
-      "id": "behaviour-battery-core-fusion-core-upgrade-buff",
-      "modificationFlags": [],
-      "initialModifications": [],
-      "initialEffects": [
-        "effect-battery-core-fusion-core-upgrade-create-entity",
-        "effect-battery-core-fusion-core-upgrade-modify-research"
-      ],
-      "finalModifications": [],
-      "finalEffects": [
-        "effect-battery-core-fusion-core-upgrade-destroy"
-      ],
-      "restoreChangesOnEnd": false,
-      "displayName": "Fusion Core Upgrade Buff",
-      "description": "This Battery Core is upgraded to Fusion Core.",
-      "endsAt": "EndsAt.Instant",
-      "alignment": "Alignment.Neutral",
-      "canStack": false,
-      "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
       "$type": "MaskProvider",
       "id": "behaviour-fusion-core-power-grid-mask-provider",
       "maskCreated": "mask-power",
@@ -13086,32 +13054,6 @@
       "displayName": "Power Grid Mask Provider",
       "description": "Provides Power in 6 Distance.",
       "endsAt": "EndsAt.Death",
-      "alignment": "Alignment.Neutral",
-      "canStack": false,
-      "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
-      "$type": "Buff",
-      "id": "behaviour-fusion-core-celestium-core-upgrade-buff",
-      "modificationFlags": [],
-      "initialModifications": [],
-      "initialEffects": [
-        "effect-fusion-core-celestium-core-upgrade-create-entity",
-        "effect-fusion-core-celestium-core-upgrade-modify-research"
-      ],
-      "finalModifications": [],
-      "finalEffects": [
-        "effect-fusion-core-celestium-core-upgrade-destroy"
-      ],
-      "restoreChangesOnEnd": false,
-      "displayName": "Celestium Core Upgrade Buff",
-      "description": "This Fusion Core is upgraded to Celestium Core.",
-      "endsAt": "EndsAt.Instant",
       "alignment": "Alignment.Neutral",
       "canStack": false,
       "canResetDuration": false,
