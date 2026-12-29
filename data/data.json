@@ -1971,6 +1971,7 @@
         "abilities": [
           "ability-radar-assembling",
           "ability-radar-machine",
+          "ability-shared-uee-power-dependency",
           "ability-radar-resonating-sweep",
           "ability-radar-radio-location"
         ],
@@ -3211,7 +3212,8 @@
         ],
         "abilities": [
           "ability-collector-building",
-          "ability-shared-scraps-income"
+          "ability-shared-scraps-income",
+          "ability-collector-direct-transit-system"
         ],
         "displayName": "Collector",
         "description": "Collector brings Scraps income, which increases when connected to Power, and should be built on top of Scraps resources."
@@ -3288,7 +3290,8 @@
         ],
         "abilities": [
           "ability-extractor-building",
-          "ability-shared-celestium-income"
+          "ability-shared-celestium-income",
+          "ability-extractor-reinforced-infrastructure"
         ],
         "displayName": "Extractor",
         "description": "Extractor provides Celestium income, becomes sturdier when connected to Power, and should be built on top of Celestium resources."
@@ -3365,6 +3368,7 @@
         ],
         "abilities": [
           "ability-shared-uee-building-structure",
+          "ability-shared-uee-power-dependency",
           "ability-power-pole-power-grid"
         ],
         "displayName": "Power Pole",
@@ -3441,7 +3445,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-shared-uee-power-dependency"
         ],
         "displayName": "Temple",
         "description": "Temple provides Faith, which increases initiative, and helps nearby units to move farther."
@@ -3517,7 +3522,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-shared-uee-power-dependency"
         ],
         "displayName": "Military Base",
         "description": "Military Base trains infantry units."
@@ -3593,7 +3599,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-shared-uee-power-dependency"
         ],
         "displayName": "Factory",
         "description": "Factory trains Engineers and produces Vessels."
@@ -3669,7 +3676,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-shared-uee-power-dependency"
         ],
         "displayName": "Laboratory",
         "description": "Laboratory works on the creation of Omens."
@@ -3745,7 +3753,8 @@
           "ActorAttribute.Structure"
         ],
         "abilities": [
-          "ability-shared-uee-building-structure"
+          "ability-shared-uee-building-structure",
+          "ability-shared-uee-power-dependency"
         ],
         "displayName": "Armoury",
         "description": "Armoury can be used to research various upgrades."
@@ -3822,6 +3831,7 @@
         ],
         "abilities": [
           "ability-wall-building",
+          "ability-shared-uee-power-dependency",
           "ability-wall-high-ground"
         ],
         "displayName": "Wall",
@@ -3899,6 +3909,7 @@
         ],
         "abilities": [
           "ability-shared-uee-building-structure",
+          "ability-shared-uee-power-dependency",
           "ability-stairs-ascendable"
         ],
         "displayName": "Stairs",
@@ -3976,6 +3987,7 @@
         ],
         "abilities": [
           "ability-shared-uee-building-structure",
+          "ability-shared-uee-power-dependency",
           "ability-gate-high-ground",
           "ability-gate-ascendable",
           "ability-gate-entrance"
@@ -4055,6 +4067,7 @@
         ],
         "abilities": [
           "ability-shared-uee-building-structure",
+          "ability-shared-uee-power-dependency",
           "ability-watchtower-vantage-point"
         ],
         "displayName": "Watchtower",
@@ -4132,6 +4145,7 @@
         ],
         "abilities": [
           "ability-shared-uee-building-structure",
+          "ability-shared-uee-power-dependency",
           "ability-bastion-battlement"
         ],
         "displayName": "Bastion",
@@ -4759,7 +4773,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Power Dependency",
-      "description": "All abilities get disabled and loses 5 Health at the start of its action or action phase if not connected to Power."
+      "description": "Loses 5 Health at the start of each action phase if not connected to Power, and all abilities get disabled until Power is back."
     },
     {
       "$type": "Passive",
@@ -7763,19 +7777,6 @@
       "id": "effect-shared-uee-power-dependency-apply-behaviour-disable",
       "behavioursToApply": [
         "behaviour-shared-uee-power-dependency-buff-disable"
-      ],
-      "filters": [],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
-      "$type": "ApplyBehaviour",
-      "id": "effect-shared-uee-power-dependency-apply-behaviour-inactive",
-      "behavioursToApply": [
-        "behaviour-shared-uee-power-dependency-buff-inactive"
       ],
       "filters": [],
       "behaviourOwner": null,
@@ -12186,7 +12187,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": false,
       "displayName": "Power Dependency Buff",
-      "description": "If this unit is not connected to Power, all abilities get disabled and it loses 5 Health at the start of its action or action phase.",
+      "description": "If this unit is not connected to Power at the start of an action phase, it loses 5 Health and all abilities get disabled until Power is back.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Neutral",
       "canStack": false,
@@ -12206,28 +12207,12 @@
               "filters": []
             }
           ]
-        },
-        {
-          "event": "Event.EntityStartedAction",
-          "validators": [
-            {
-              "conditions": [
-                {
-                  "$type": "MaskCondition",
-                  "conditionedMask": "mask-power",
-                  "conditionFlag": "ConditionFlag.DoesNotExist"
-                }
-              ],
-              "filters": []
-            }
-          ]
         }
       ],
-      "removeOnConditionsMet": true,
+      "removeOnConditionsMet": false,
       "conditionalEffects": [
         "effect-shared-uee-power-dependency-damage",
-        "effect-shared-uee-power-dependency-apply-behaviour-disable",
-        "effect-shared-uee-power-dependency-apply-behaviour-inactive"
+        "effect-shared-uee-power-dependency-apply-behaviour-disable"
       ],
       "ownerAllowed": false,
       "hasSameInstanceForAllOwners": false
@@ -12245,13 +12230,13 @@
       "restoreChangesOnEnd": true,
       "displayName": "Power Dependency Buff Disable",
       "description": "All abilities are disabled because Power is not supplied.",
-      "endsAt": "EndsAt.StartOfNextActionPhase",
+      "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Negative",
       "canStack": false,
-      "canResetDuration": true,
+      "canResetDuration": false,
       "triggers": [
         {
-          "event": "Event.EntityMaskChanged",
+          "event": "Event.GameEventApplied",
           "validators": [
             {
               "conditions": [
@@ -12268,47 +12253,6 @@
       ],
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
-      "$type": "Buff",
-      "id": "behaviour-shared-uee-power-dependency-buff-inactive",
-      "modificationFlags": [],
-      "initialModifications": [],
-      "initialEffects": [],
-      "finalModifications": [],
-      "finalEffects": [
-        "effect-shared-uee-power-dependency-apply-behaviour"
-      ],
-      "restoreChangesOnEnd": false,
-      "displayName": "Power Dependency Buff Inactive",
-      "description": "If this unit is not connected to Power, all abilities get disabled and it loses 5 Health at the start of its action or action phase.",
-      "endsAt": "EndsAt.StartOfNextPlanning",
-      "alignment": "Alignment.Neutral",
-      "canStack": false,
-      "canResetDuration": false,
-      "triggers": [
-        {
-          "event": "Event.EntityMaskChanged",
-          "validators": [
-            {
-              "conditions": [
-                {
-                  "$type": "MaskCondition",
-                  "conditionedMask": "mask-power",
-                  "conditionFlag": "ConditionFlag.Exists"
-                }
-              ],
-              "filters": []
-            }
-          ]
-        }
-      ],
-      "removeOnConditionsMet": true,
-      "conditionalEffects": [
-        "effect-shared-uee-power-dependency-apply-behaviour"
-      ],
       "ownerAllowed": false,
       "hasSameInstanceForAllOwners": false
     },
@@ -13187,7 +13131,7 @@
       "canResetDuration": false,
       "triggers": [
         {
-          "event": "Event.EntityStartedActionPhase",
+          "event": "Event.GameEventApplied",
           "validators": [
             {
               "conditions": [
@@ -13233,7 +13177,7 @@
       "canResetDuration": false,
       "triggers": [
         {
-          "event": "Event.EntityStartedActionPhase",
+          "event": "Event.GameEventApplied",
           "validators": [
             {
               "conditions": [
@@ -13272,7 +13216,7 @@
       "canResetDuration": false,
       "triggers": [
         {
-          "event": "Event.EntityStartedActionPhase",
+          "event": "Event.GameEventApplied",
           "validators": [
             {
               "conditions": [
@@ -13318,7 +13262,7 @@
       "canResetDuration": false,
       "triggers": [
         {
-          "event": "Event.EntityStartedActionPhase",
+          "event": "Event.GameEventApplied",
           "validators": [
             {
               "conditions": [

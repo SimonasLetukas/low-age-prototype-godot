@@ -137,14 +137,6 @@ namespace LowAgeData.Collections
                     },
                     target: Location.Self),
                 
-                new ApplyBehaviour(
-                    id: EffectId.Shared.Uee.PowerDependencyApplyBehaviourInactive,
-                    behavioursToApply: new List<BehaviourId>
-                    {
-                        BehaviourId.Shared.Uee.PowerDependencyBuffInactive
-                    },
-                    target: Location.Self),
-                
                 new Search(
                     id: EffectId.Shared.Uee.PositiveFaithSearch,
                     shape: new Map(),

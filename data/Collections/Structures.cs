@@ -405,7 +405,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Collector.Building,
                         AbilityId.Shared.ScrapsIncome,
-                        //AbilityId.Collector.DirectTransitSystem
+                        AbilityId.Collector.DirectTransitSystem
                     },
                     size: new Vector2Int(x: 2, y: 2)),
                 
@@ -433,7 +433,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Extractor.Building,
                         AbilityId.Shared.CelestiumIncome,
-                        //AbilityId.Extractor.ReinforcedInfrastructure
+                        AbilityId.Extractor.ReinforcedInfrastructure
                     },
                     size: new Vector2Int(x: 2, y: 2)),
                 
@@ -459,7 +459,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         AbilityId.PowerPole.PowerGrid,
                         //AbilityId.PowerPole.ExcessDistribution,
                         //AbilityId.PowerPole.ImprovedPowerGrid
@@ -488,7 +488,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         //AbilityId.Temple.KeepingTheFaith
                     },
                     size: new Vector2Int(x: 1, y: 2)),
@@ -514,7 +514,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         //AbilityId.MilitaryBase.Train
                     },
                     size: new Vector2Int(x: 3, y: 1),
@@ -547,7 +547,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         //AbilityId.Factory.Train
                     },
                     size: new Vector2Int(x: 5, y: 2),
@@ -579,7 +579,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         //AbilityId.Laboratory.Train
                     },
                     size: new Vector2Int(x: 3, y: 3),
@@ -612,7 +612,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         //AbilityId.Armoury.Research
                     },
                     size: new Vector2Int(x: 1, y: 2)),
@@ -639,7 +639,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Wall.Building,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         AbilityId.Wall.HighGround
                     },
                     size: new Vector2Int(x: 1, y: 1)),
@@ -666,7 +666,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         AbilityId.Stairs.Ascendable
                     },
                     size: new Vector2Int(x: 2, y: 1)),
@@ -693,7 +693,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         AbilityId.Gate.HighGround,
                         AbilityId.Gate.Ascendable,
                         AbilityId.Gate.Entrance
@@ -722,7 +722,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         AbilityId.Watchtower.VantagePoint,
                     },
                     size: new Vector2Int(x: 1, y: 1)),
@@ -749,7 +749,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.Uee.BuildingStructure,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         AbilityId.Bastion.Battlement,
                     },
                     size: new Vector2Int(x: 2, y: 2)), 

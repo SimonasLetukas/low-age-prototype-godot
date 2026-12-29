@@ -2181,7 +2181,7 @@ public class MovementAndVisionScenarios
         {
             Id = B.Id, StableId = B.StableId, Name = B.Name, Faction = B.Faction, Team = A.Team, Ready = true
         };
-        var session = new ScenarioBuilder(Content([Yard, Builder], [Dynamo, Builder])).WithPlayers(A, ally).WithMap("""
+        var session = new ScenarioBuilder(Content([Yard, GameplayTestBlueprint.Core], [Dynamo, Builder])).WithPlayers(A, ally).WithMap("""
             ........
             .00..11.
             .00..11.

@@ -773,7 +773,7 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Radar.Assembling,
                         AbilityId.Radar.Machine,
-                        //AbilityId.Shared.Uee.PowerDependency,
+                        AbilityId.Shared.Uee.PowerDependency,
                         AbilityId.Radar.ResonatingSweep,
                         AbilityId.Radar.RadioLocation
                     }),                

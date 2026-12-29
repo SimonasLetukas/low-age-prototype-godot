@@ -264,13 +264,17 @@ of an entity following another source, from one held in a body, or where the one
 application refused). `RealContentTests` checks that a tether's choices are ones it acts on (`Joining` only when
 calculated for the source's pathfinding, a way of sharing area damage only with `SharedDamage`).
 
-**Masks** (`Masks`' summary; the content's one is Power): areas a side has something in, from the `MaskProvider`s in play.
-One creates its mask around its owner (the UEE's cores), one with `Relays` passes it on only while the mask comes to a
-tile of its owner, through any chain from one creating it (the Power Pole): cut off, it provides nothing at once, with
-everything behind it. A `MaskCondition` asks for it (`Exists`: one tile of the targets is enough; `DoesNotExist`: none
-has it): a buildable's placement, a trigger's or an effect's validator. Decided: allies share a mask, enemies have
-nothing of it; what is judged within an event uses the masks as of the event before. `Masks.AreasFor` says what is
-shown of them (data-pipeline.md, "Visual data").
+**Masks** (`Masks`' summary; the content's one is Power): areas a side has something in, from the `MaskProvider`s in
+play. One creates its mask around its owner (the UEE's cores), one with `Relays` passes it on only while the mask comes
+to a tile of its owner, through any chain from one creating it (the Power Pole): cut off, it provides nothing at once,
+with everything behind it. A `MaskCondition` asks for it (`Exists`: one tile of the targets is enough; `DoesNotExist`:
+none has it): a buildable's placement, a trigger's or an effect's validator. Decided: allies share a mask, enemies have
+nothing of it; what is judged within an event uses the masks as of the event before. A starting entity needing one is
+judged by what those placed before it will provide, so providers come first in a faction's list. `Masks.AreasFor` says
+what is shown of them (data-pipeline.md, "Visual data"). What depends on Power (the UEE's structures but its cores, the
+Collector and the Extractor; the Radar) is hurt and disabled as an action phase starts without it, not as its own action
+does (decided: it plans once more, and a planned ability is its action too); the Collector's and the Extractor's bonuses
+follow Power at once (`GameEventApplied`).
 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
@@ -472,7 +476,7 @@ lists them all):
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
   behaviour), Vantage Point, Battlement, Assemble Machine, Operate, Repair, Aim, Heat Up, Resonating
-  Sweep, Radio Location.
+  Sweep, Radio Location, Power Dependency.
 
 Open:
 - The Trello card "Research should consume caster's action" (no description): the Workshop's research already takes

@@ -9,10 +9,12 @@ namespace LowAgeCore;
 public sealed class Placement
 {
     private readonly GameWorld _world;
+    private readonly Func<Masks> _masks;
 
-    public Placement(GameWorld world)
+    public Placement(GameWorld world, Func<Masks> masks)
     {
         _world = world;
+        _masks = masks;
         world.Entities.Added += OnEntityAdded;
         world.Entities.EntityPlaced += OnEntityPlaced;
     }
@@ -49,7 +51,8 @@ public sealed class Placement
 
     /// <summary>
     /// Places the player's starting entities as candidates in their starting area (see
-    /// <see cref="StartingPlacement"/>).
+    /// <see cref="StartingPlacement"/>). None of them is complete yet, so one that needs a mask is placed on what those
+    /// placed before it will provide (<see cref="Masks.Expect"/>), e.g. the UEE's Gate on its core's Power.
     /// </summary>
     public void PlaceStartingEntities(Player player, Area startingArea)
     {
@@ -61,12 +64,20 @@ public sealed class Placement
             areaCenter);
 
         var startingEntities = _world.Content.Factions.First(x => x.Id.Equals(player.Faction)).StartingEntities;
+        var placed = new List<Actor>();
         for (var i = 0; i < startingEntities.Count; i++)
         {
             var blueprint = _world.EntityBlueprint(startingEntities[i]);
             var seedPosition = orderedPositions[i % orderedPositions.Count];
-            PlaceStartingEntityUntilSuccessful(blueprint, player, seedPosition, facing, mapCenter, areaCenter);
+            if (PlaceStartingEntityUntilSuccessful(blueprint, player, seedPosition, facing, mapCenter, areaCenter)
+                is not Actor actor)
+                continue;
+
+            placed.Add(actor);
+            _masks().Expect(placed);
         }
+
+        _masks().Update();
     }
 
     /// <summary>
@@ -121,11 +132,12 @@ public sealed class Placement
         }
     }
 
-    private void PlaceStartingEntityUntilSuccessful(Data.Entity blueprint, Player player, Vector2Int seedPosition,
+    /// <returns>The entity placed; none where it fits nowhere.</returns>
+    private Entity? PlaceStartingEntityUntilSuccessful(Data.Entity blueprint, Player player, Vector2Int seedPosition,
         IsometricRotation facing, (float X, float Y) mapCenter, (float X, float Y) areaCenter)
     {
-        if (TryPlaceStartingEntity(blueprint, player, seedPosition, facing))
-            return;
+        if (TryPlaceStartingEntity(blueprint, player, seedPosition, facing) is { } atSeed)
+            return atSeed;
 
         var mapSize = _world.RequiredMap.Size;
         for (var radius = 1; radius < StartingPlacement.MaxPlacementRadius; radius++)
@@ -133,13 +145,15 @@ public sealed class Placement
             var positions = new Circle(radius, radius - 1).ToPositions(seedPosition, mapSize);
             foreach (var position in StartingPlacement.OrderedFarthestFromMapCenter(positions, mapCenter, areaCenter))
             {
-                if (TryPlaceStartingEntity(blueprint, player, position, facing))
-                    return;
+                if (TryPlaceStartingEntity(blueprint, player, position, facing) is { } nearby)
+                    return nearby;
             }
         }
+
+        return null;
     }
 
-    private bool TryPlaceStartingEntity(Data.Entity blueprint, Player player, Vector2Int position,
+    private Entity? TryPlaceStartingEntity(Data.Entity blueprint, Player player, Vector2Int position,
         IsometricRotation facing)
     {
         var entity = _world.CreateEntity(blueprint, player, _world.NewEntityId(), []);
@@ -150,7 +164,7 @@ public sealed class Placement
         entity.DeterminePlacementValidity(_world.RequiredMap.Grid.GetHighestTiles(entity.OccupyingPositions), null,
             false, _world.Resources, _world.Research, _world.Content, _world.RequiredMap.Grid.EntitiesOn,
             _world.RequiredMap.CanStandWhereItIs);
-        return PlaceCandidate(entity);
+        return PlaceCandidate(entity) ? entity : null;
     }
 
     /// <summary>A placed entity occupies its tiles.</summary>

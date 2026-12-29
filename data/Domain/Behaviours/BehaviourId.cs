@@ -33,7 +33,6 @@ namespace LowAgeData
                 public static BehaviourId PowerGeneratorBuff => new BehaviourId($"{nameof(Shared)}{nameof(Uee)}{nameof(PowerGeneratorBuff)}".ToKebabCase(), true);
                 public static BehaviourId PowerDependencyBuff => new BehaviourId($"{nameof(Shared)}{nameof(Uee)}{nameof(PowerDependencyBuff)}".ToKebabCase(), true);
                 public static BehaviourId PowerDependencyBuffDisable => new BehaviourId($"{nameof(Shared)}{nameof(Uee)}{nameof(PowerDependencyBuffDisable)}".ToKebabCase(), true);
-                public static BehaviourId PowerDependencyBuffInactive => new BehaviourId($"{nameof(Shared)}{nameof(Uee)}{nameof(PowerDependencyBuffInactive)}".ToKebabCase(), true);
                 public static BehaviourId PositiveFaithBuff => new BehaviourId($"{nameof(Shared)}{nameof(Uee)}{nameof(PositiveFaithBuff)}".ToKebabCase(), true);
             }
         }

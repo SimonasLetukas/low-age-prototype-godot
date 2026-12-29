@@ -76,6 +76,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Arbalest = new("test-arbalest");
     public static readonly UnitId Bombard = new("test-bombard");
     public static readonly UnitId Sounder = new("test-sounder");
+    public static readonly UnitId Tram = new("test-tram");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -95,6 +96,7 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Gatehouse = new("test-gatehouse");
     public static readonly StructureId Dynamo = new("test-dynamo");
     public static readonly StructureId Mast = new("test-mast");
+    public static readonly StructureId Kiln = new("test-kiln");
 
     public static readonly MaskId Current = new("test-current");
 
@@ -203,6 +205,8 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId MastBuilding = new("test-mast-building");
     public static readonly AbilityId Generate = new("test-generate");
     public static readonly AbilityId Conduct = new("test-conduct");
+    public static readonly AbilityId Depend = new("test-depend");
+    public static readonly AbilityId Stoke = new("test-stoke");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -305,6 +309,11 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId MastBuildable = new("test-mast-buildable");
     public static readonly BehaviourId Generating = new("test-generating");
     public static readonly BehaviourId Conducting = new("test-conducting");
+    public static readonly BehaviourId Depending = new("test-depending");
+    public static readonly BehaviourId Starved = new("test-starved");
+    public static readonly BehaviourId StokeCold = new("test-stoke-cold");
+    public static readonly BehaviourId StokeIncome = new("test-stoke-income");
+    public static readonly BehaviourId StokeArmour = new("test-stoke-armour");
 
     #endregion
 
@@ -474,6 +483,9 @@ public static class GameplayTestBlueprint
             new CombatStat(10, true, StatType.Health), new CombatStat(0, true, StatType.Movement),
             new CombatStat(9, true, StatType.Initiative), new CombatStat(2, false, StatType.Vision, minAmount: 1)
         ], FactionId.Uee, [ActorAttribute.Mechanical], [InProduction, Sound, Listen]),
+        // Depends on current as the kiln does, and rallies itself (a unit, as the Radar)
+        TestBlueprints.Unit(Tram.ToString(), health: 10, movement: 4, initiative: 3, vision: 3, meleeAttack: 1,
+            abilities: [InProduction, Depend, Rally]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -546,12 +558,18 @@ public static class GameplayTestBlueprint
         // alone locks it again
         new(Gatehouse, "Gatehouse", "", StructureStats(30, 2), FactionId.Uee, [ActorAttribute.Structure],
             [MarkerBuilding, Gateway], size: new Vector2Int(1, 3)),
-        // Creates current within 2 of it, for its side (like the UEE's cores)
+        // Creates current within 2 of it, for its side, and gives essence (like the UEE's cores)
         new(Dynamo, "Dynamo", "", StructureStats(20, 6), FactionId.Uee, [ActorAttribute.Structure], [Generate],
             size: new Vector2Int(2, 2)),
-        // Raised only on current, which it passes on farther, within 3 of it, while it comes to it (like the Power Pole)
-        new(Mast, "Mast", "", StructureStats(5, 4), FactionId.Uee, [ActorAttribute.Structure], [MastBuilding, Conduct],
-            size: new Vector2Int(1, 1))
+        // Raised only on current, which it passes on farther, within 3 of it, while it comes to it, and which it depends
+        // on itself (like the Power Pole)
+        new(Mast, "Mast", "", StructureStats(5, 4), FactionId.Uee, [ActorAttribute.Structure],
+            [MastBuilding, Conduct, Depend], size: new Vector2Int(1, 1)),
+        // Depends on current: without it, at each action phase's start it loses 3 health, past its shields, and its
+        // abilities until the current is back (like the UEE's structures); with it, an income and
+        // armour, switched at once (like the Collector's and the Extractor's)
+        new(Kiln, "Kiln", "", [..StructureStats(10, 4), new CombatStat(6, true, StatType.Shields)], FactionId.Uee,
+            [ActorAttribute.Structure], [MastBuilding, Depend, Stoke, Pulse], size: new Vector2Int(1, 1))
     ];
 
     private static IEnumerable<Data.Doodad> Doodads() =>
@@ -605,7 +623,8 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Belfry, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Keep, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Gatehouse, cost: [new Payment(Material, 1)]),
-            new Selection<EntityId>(Mast, cost: [new Payment(Material, 1)])
+            new Selection<EntityId>(Mast, cost: [new Payment(Material, 1), new Payment(Essence, 5)]),
+            new Selection<EntityId>(Kiln, cost: [new Payment(Material, 1), new Payment(Essence, 5)])
         ]),
         // A structure's production: no action, no helping (like a core building), a fighter at once, an archer over turns
         new Data.Build(Train, "Train", "", new MapShape(), true,
@@ -739,6 +758,8 @@ public static class GameplayTestBlueprint
         new Data.Passive(MastBuilding, "", "", onBuildBehaviour: MastBuildable),
         new Data.Passive(Generate, "Generate", "", onBirthEffects: [new EffectId("test-generate")]),
         new Data.Passive(Conduct, "Conduct", "", onBirthEffects: [new EffectId("test-conduct")]),
+        new Data.Passive(Depend, "Depend", "", onBirthEffects: [new EffectId("test-depend")]),
+        new Data.Passive(Stoke, "Stoke", "", onBirthEffects: [new EffectId("test-stoke-cold")]),
         new Data.Passive(RigAssembling, "", "", onBuildBehaviour: RigBuildable),
         new Data.Passive(TurretAssembling, "", "", onBuildBehaviour: TurretBuildable),
         new Data.Target(Man, TurnPhase.Action, "Man", "", new AttackReach(AttackType.Melee),
@@ -946,8 +967,13 @@ public static class GameplayTestBlueprint
         new Data.ApplyBehaviour(new EffectId("test-barter-apply"), [BarterIncome, Bartering], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-haggle-apply"), [HaggleIncome, Bartering], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-core-apply"), [CoreBuff, CoreIncome], target: Location.Self),
-        new Data.ApplyBehaviour(new EffectId("test-generate"), [Generating], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-generate"), [Generating, CoreIncome], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-conduct"), [Conducting], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-depend"), [Depending], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-starve"), [Starved], target: Location.Self),
+        new Data.Damage(new EffectId("test-starve-damage"), DamageType.Pure, new Data.Amount(3), ignoresShield: true),
+        new Data.ApplyBehaviour(new EffectId("test-stoke-cold"), [StokeCold], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-stoke-hot"), [StokeIncome, StokeArmour], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-heights-apply"), [TowerHighGround], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-path-apply"), [TowerAscendable], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-mound-heights-apply"), [MoundHighGround], target: Location.Self),
@@ -1421,6 +1447,24 @@ public static class GameplayTestBlueprint
             new Data.Validator([new MaskCondition(ConditionFlag.Exists, Current)])]),
         new Data.MaskProvider(Generating, "Generating", "", Current, new Circle(2, 0)),
         new Data.MaskProvider(Conducting, "Conducting", "", Current, new Circle(3, 0), relays: true),
+        new Data.Buff(Depending, "Depending", "", endsAt: EndsAt.Death, canStack: false,
+            triggers: [new Trigger(Event.EntityStartedActionPhase, [WithoutCurrent()])],
+            conditionalEffects: [new EffectId("test-starve-damage"), new EffectId("test-starve")]),
+        new Data.Buff(Starved, "Starved", "", modificationFlags: [EntityModificationFlag.AbilitiesDisabled],
+            endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Negative,
+            triggers: [new Trigger(Event.GameEventApplied, [WithCurrent()])], removeOnConditionsMet: true,
+            restoreChangesOnEnd: true),
+        new Data.Buff(StokeCold, "Cold", "", endsAt: EndsAt.Death, canStack: false,
+            triggers: [new Trigger(Event.GameEventApplied, [WithCurrent()])], removeOnConditionsMet: true,
+            conditionalEffects: [new EffectId("test-stoke-hot")]),
+        new Data.Income(StokeIncome, "Hot", "", [new ResourceModification(2, Material)],
+            triggers: [new Trigger(Event.GameEventApplied, [WithoutCurrent()])], removeOnConditionsMet: true,
+            conditionalEffects: [new EffectId("test-stoke-cold")]),
+        new Data.Buff(StokeArmour, "Hot", "",
+            initialModifications: [new StatModification(Change.AddMax, 2, StatType.MeleeArmour)],
+            endsAt: EndsAt.Death, canStack: false,
+            triggers: [new Trigger(Event.GameEventApplied, [WithoutCurrent()])], removeOnConditionsMet: true,
+            restoreChangesOnEnd: true),
         // On a machine manned: its crew counts one more, then who manned it leaves
         new Data.Buff(Manning, "", "", initialEffects: [new EffectId("test-man-count")],
             finalEffects: [new EffectId("test-man-leave")], endsAt: EndsAt.Instant),
@@ -1488,6 +1532,10 @@ public static class GameplayTestBlueprint
     ];
 
     #endregion
+
+    private static Data.Validator WithCurrent() => new([new MaskCondition(ConditionFlag.Exists, Current)]);
+
+    private static Data.Validator WithoutCurrent() => new([new MaskCondition(ConditionFlag.DoesNotExist, Current)]);
 
     #region Factions and content
 

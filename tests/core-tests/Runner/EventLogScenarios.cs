@@ -295,6 +295,17 @@ public class EventLogScenarios
     }
 
     [Fact]
+    public void L11_AnEntityHurtingItself_ShouldBeLoggedAsTakingTheDamage()
+    {
+        var session = Logged(Scenario([Tram, Fighter]).WithMap("00..11"));
+
+        Play.EndPlanningPhase(session);
+
+        LogOf(session.Peer(A)).Where(entry => entry.Kind == Kinds.Damaged).Select(entry => entry.Brief).Distinct()
+            .Should().Equal("test-tram took 3 damage");
+    }
+
+    [Fact]
     public void L10_AUnitManningAMachine_ShouldBeLoggedAsLeavingTheGame_ThroughItsAbility_NotAsDestroyed()
     {
         var session = Logged(Scenario([Rig, Mechanic], [Fighter]).WithMap("""

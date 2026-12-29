@@ -654,6 +654,24 @@ public class PlacementAndBuildingScenarios
                 .BeEquivalentTo(powered.Concat(shown.Added), "as shown");
     }
 
+    [Fact]
+    public void E15_AStartingEntityNeedingAMask_ShouldStandOnWhatThoseBeforeItProvide_OrNotAtAll()
+    {
+        var session = Scenario([Dynamo, Mast, Kiln], [Kiln, Fighter]).WithMap(Fortifications.FortField).Start();
+
+        foreach (var peer in session.Peers)
+        {
+            var grid = peer.Game.Map!.Grid;
+            peer.Game.Entities.All.Where(entity => entity.Player.Equals(A)).Select(entity => entity.Blueprint.Id)
+                .Should().Equal(Dynamo, Mast, Kiln);
+            Play.EntityOf<Structure>(peer, A, Kiln).OccupyingPositions.Should()
+                .OnlyContain(at => grid.HasMask(Current, A.Team, at));
+            peer.Game.Entities.All.Should().NotContain(entity => entity.Player.Equals(B)
+                                                                 && entity.Blueprint.Id.Equals(Kiln), "B has no dynamo");
+            grid.MaskedPositions(Current, B.Team).Should().BeEmpty();
+        }
+    }
+
     private static IList<Build> Builders(Peer peer) => peer.Game.Entities.All.OfType<Actor>()
         .Where(actor => actor.Player.Equals(peer.Player) && actor.Blueprint.Id.Equals(Builder))
         .Select(builder => (Build)builder.GetAbility(Construct)!)

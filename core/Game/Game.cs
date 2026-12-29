@@ -216,7 +216,7 @@ public class Game : IGameSession
         Movement = new Movement(world, () => Collisions);
         Entities.Added += OnEntityAdded;
         Destruction = new Destruction(world);
-        Placement = new Placement(world);
+        Placement = new Placement(world, () => Masks!);
         Auras = new Auras(world, TrackedEntitiesByPassive);
         Collisions = new Collisions(world);
         HighGroundCollisions = new HighGroundCollisions(world);

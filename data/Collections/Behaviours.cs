@@ -215,11 +215,13 @@ namespace LowAgeData.Collections
                         EffectId.Shared.Uee.PowerGeneratorModifyPlayer
                     }),
                 
+                // Decided: a structure (or the Radar) that lost Power still works in the next planning phase. So it isn't
+                // looked at when its action starts, as a planned ability is its action too and would be lost
                 new Buff(
                     id: BehaviourId.Shared.Uee.PowerDependencyBuff,
                     displayName: nameof(BehaviourId.Shared.Uee.PowerDependencyBuff).CamelCaseToWords(),
-                    description: "If this unit is not connected to Power, all abilities get disabled and it loses 5 " +
-                                 "Health at the start of its action or action phase.",
+                    description: "If this unit is not connected to Power at the start of an action phase, it loses 5 " +
+                                 "Health and all abilities get disabled until Power is back.",
                     endsAt: EndsAt.Death,
                     canStack: false,
                     canResetDuration: false,
@@ -234,24 +236,13 @@ namespace LowAgeData.Collections
                                     conditionFlag: ConditionFlag.DoesNotExist, 
                                     conditionedMask: MaskId.Power)
                             })
-                        }), 
-                        // OR
-                        new Trigger(@event: Event.EntityStartedAction, validators: new List<Validator>
-                        {
-                            new Validator(conditions: new List<Condition>
-                            {
-                                new MaskCondition(
-                                    conditionFlag: ConditionFlag.DoesNotExist, 
-                                    conditionedMask: MaskId.Power)
-                            })
                         })
                     },
-                    removeOnConditionsMet: true, // this buff will get recreated after PowerDependencyBuffInactive ends
+                    removeOnConditionsMet: false,
                     conditionalEffects: new List<EffectId>
                     {
                         EffectId.Shared.Uee.PowerDependencyDamage,
-                        EffectId.Shared.Uee.PowerDependencyApplyBehaviourDisable,
-                        EffectId.Shared.Uee.PowerDependencyApplyBehaviourInactive
+                        EffectId.Shared.Uee.PowerDependencyApplyBehaviourDisable
                     }),
 
                 new Buff(
@@ -262,13 +253,13 @@ namespace LowAgeData.Collections
                     {
                         EntityModificationFlag.AbilitiesDisabled
                     },
-                    endsAt: EndsAt.StartOf.Next.ActionPhase,
+                    endsAt: EndsAt.Death,
                     canStack: false,
-                    canResetDuration: true,
+                    canResetDuration: false,
                     alignment: Alignment.Negative,
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.EntityMaskChanged, validators: new List<Validator>
+                        new Trigger(@event: Event.GameEventApplied, validators: new List<Validator>
                         {
                             new Validator(conditions: new List<Condition>
                             {
@@ -280,37 +271,6 @@ namespace LowAgeData.Collections
                     },
                     removeOnConditionsMet: true,
                     restoreChangesOnEnd: true),
-                
-                new Buff( // needed so that damage is not applied twice per action phase when there is no power
-                    id: BehaviourId.Shared.Uee.PowerDependencyBuffInactive,
-                    displayName: nameof(BehaviourId.Shared.Uee.PowerDependencyBuffInactive).CamelCaseToWords(),
-                    description: "If this unit is not connected to Power, all abilities get disabled and it loses 5 " +
-                                 "Health at the start of its action or action phase.",
-                    finalEffects: new List<EffectId>
-                    {
-                        EffectId.Shared.Uee.PowerDependencyApplyBehaviour
-                    },
-                    endsAt: EndsAt.StartOf.Next.Planning,
-                    canStack: false,
-                    canResetDuration: false,
-                    alignment: Alignment.Neutral,
-                    triggers: new List<Trigger>
-                    {
-                        new Trigger(@event: Event.EntityMaskChanged, validators: new List<Validator>
-                        {
-                            new Validator(conditions: new List<Condition>
-                            {
-                                new MaskCondition(
-                                    conditionFlag: ConditionFlag.Exists, 
-                                    conditionedMask: MaskId.Power)
-                            })
-                        })
-                    },
-                    removeOnConditionsMet: true,
-                    conditionalEffects: new List<EffectId>
-                    {
-                        EffectId.Shared.Uee.PowerDependencyApplyBehaviour
-                    }),
                 
                 new Buff(
                     id: BehaviourId.Shared.Uee.PositiveFaithBuff,
@@ -756,7 +716,7 @@ namespace LowAgeData.Collections
                     alignment: Alignment.Neutral,
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.EntityStartedActionPhase, validators: new List<Validator>
+                        new Trigger(@event: Event.GameEventApplied, validators: new List<Validator>
                         {
                             new Validator(conditions: new List<Condition>
                             {
@@ -786,7 +746,7 @@ namespace LowAgeData.Collections
                     },
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.EntityStartedActionPhase, validators: new List<Validator>
+                        new Trigger(@event: Event.GameEventApplied, validators: new List<Validator>
                         {
                             new Validator(conditions: new List<Condition>
                             {
@@ -812,7 +772,7 @@ namespace LowAgeData.Collections
                     alignment: Alignment.Neutral,
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.EntityStartedActionPhase, validators: new List<Validator>
+                        new Trigger(@event: Event.GameEventApplied, validators: new List<Validator>
                         {
                             new Validator(conditions: new List<Condition>
                             {
@@ -846,7 +806,7 @@ namespace LowAgeData.Collections
                     alignment: Alignment.Positive,
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.EntityStartedActionPhase, validators: new List<Validator>
+                        new Trigger(@event: Event.GameEventApplied, validators: new List<Validator>
                         {
                             new Validator(conditions: new List<Condition>
                             {
