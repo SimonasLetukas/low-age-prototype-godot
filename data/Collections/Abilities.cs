@@ -1568,14 +1568,16 @@ namespace LowAgeData.Collections
                     },
                     periodicSearchEffect: EffectId.Hawk.HealthKitSearch),
 
+                // Decided: on the tiles its melee attack reaches (by level and path), so it builds a Ballista onto a
+                // tower from up next to it.
                 new Build(
                     id: AbilityId.Engineer.AssembleMachine,
                     displayName: nameof(AbilityId.Engineer.AssembleMachine).CamelCaseToWords(),
                     description:
-                    "Start building a Machine on an adjacent tile. Multiple Engineers can build the Machine, " +
-                    "up to a number needed to operate the Machine. Each Engineer provides current Celestium " +
-                    "production to the construction.",
-                    placementArea: new Circle(radius: 1, ignoreRadius: 0),
+                    "Start building a Machine on a tile the Engineer's melee attack reaches. Multiple Engineers " +
+                    "can build the Machine, up to a number needed to operate the Machine. Each Engineer provides " +
+                    "current Celestium production to the construction.",
+                    placementArea: new AttackReach(attackType: AttackType.Melee),
                     useWalkableTilesAsPlacementArea: false,
                     selection: new List<Selection<EntityId>>
                     {

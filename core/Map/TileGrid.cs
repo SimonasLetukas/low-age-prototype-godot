@@ -109,6 +109,20 @@ public class TileGrid
     }
 
     /// <summary>
+    /// The entities on the tile: those occupying it at its level and, for a high-ground tile, the one providing it
+    /// (standing on the ground there).
+    /// </summary>
+    public IEnumerable<Entity> EntitiesOn(Tile tile)
+    {
+        var occupants = tile.GetOccupants();
+        if (tile.IsHighGroundTile is false || GetTile(tile.Position, false) is not { } ground)
+            return occupants;
+
+        return occupants.Concat(ground.GetOccupants().Where(entity => entity.Behaviours.OfType<HighGroundProvider>()
+            .Any(provider => provider.LevelByPosition.ContainsKey(tile.Position))));
+    }
+
+    /// <summary>
     /// The entity occupies its tiles (those it does not occupy yet).
     /// </summary>
     /// <returns>The tiles it newly occupies.</returns>

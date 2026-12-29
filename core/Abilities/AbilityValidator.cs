@@ -223,6 +223,21 @@ public sealed class AbilityValidator
     }
 
     /// <summary>
+    /// Whether a target's tiles (at their levels) are among the tiles an area that is an attack's reach covers
+    /// (<see cref="Data.AttackReach"/>): one of them is enough.
+    /// </summary>
+    public sealed class TargetWithinTiles : IAbilityValidatorItem
+    {
+        public required IEnumerable<Tile> AvailableTiles { get; init; }
+        public required IEnumerable<Tile> TargetTiles { get; init; }
+
+        public ValidationResult Validate() => AvailableTiles.ToHashSet() is var available
+                                              && TargetTiles.Any(available.Contains)
+            ? ValidationResult.Valid
+            : ValidationResult.Invalid("Target must be within the allowed range.");
+    }
+
+    /// <summary>
     /// Whether <see cref="Helper"/> may start or help building: the entity must be buildable, the helper not already
     /// helping, the helper limit not reached, helping allowed, and the help still needed (it would not finish in
     /// one turn without this helper anyway). A requeued builder that is the only one building goes on, also where

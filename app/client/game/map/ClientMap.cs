@@ -862,9 +862,11 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_tileMap.Elevatable.ClearPath();
 		_focusedTile.Disable();
 
-		var targetTiles = buildAbility.GetTargetPositions(Entities.SelectedEntity!)
-			.Select(position => _tileMap.GetTile(position, false))
-			.WhereNotNull();
+		var targetTiles = ((IAbilityHasTargetArea)buildAbility).GetTargetTiles(Entities.SelectedEntity!)?
+			                  .Select(tile => tile.ToNode())
+		                  ?? buildAbility.GetTargetPositions(Entities.SelectedEntity!)
+			                  .Select(position => _tileMap.GetTile(position, false))
+			                  .WhereNotNull();
 		var wholeMapIsTargeted = buildAbility.WholeMapIsTargeted();
 		_tileMap.Elevatable.SetTargetTiles(targetTiles, wholeMapIsTargeted, false, 
 			ElevatableTiles.TargetPurpose.Placement);
@@ -951,9 +953,12 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			_tileMap.Elevatable.ClearPath();
 			
 			var targetsTiles = ability is TargetNode { TargetsTiles: true };
-			var tiles = abilityWithTargetArea.GetTargetPositions(Entities.SelectedEntity!)
-				.Select(position => targetsTiles ? _tileMap.GetHighestTile(position) : _tileMap.GetTile(position, false))
-				.WhereNotNull();
+			var tiles = abilityWithTargetArea.GetTargetTiles(Entities.SelectedEntity!)?.Select(tile => tile.ToNode())
+			            ?? abilityWithTargetArea.GetTargetPositions(Entities.SelectedEntity!)
+				            .Select(position => targetsTiles
+					            ? _tileMap.GetHighestTile(position)
+					            : _tileMap.GetTile(position, false))
+				            .WhereNotNull();
 			var wholeMapIsTargeted = abilityWithTargetArea.WholeMapIsTargeted();
 			var targetPurpose = ability switch
 			{

@@ -484,6 +484,115 @@ public class PlacementAndBuildingScenarios
     private static float Distance(Vector2Int position, (float X, float Y) point)
         => MathF.Sqrt(MathF.Pow(position.X - point.X, 2) + MathF.Pow(position.Y - point.Y, 2));
 
+    private static ScenarioBuilder MechanicScenario(params EntityId[] factionA)
+        => Scenario([GameplayTestBlueprint.Yard, Leader, .. factionA], [Fighter]).WithMap(Fortifications.FortField);
+
+    private static IList<Unit> Mechanics(Peer peer) => peer.Game.Entities.All.OfType<Unit>()
+        .Where(unit => unit.Player.Equals(peer.Player) && unit.Blueprint.Id.Equals(Mechanic))
+        .ToList();
+
+    private static Build AssembleOf(Unit mechanic) => (Build)mechanic.GetAbility(Assemble)!;
+
+    //   0123456789
+    // 4 ....MRRM..    four mechanics M around a rig R being placed: the first places it, two help, the fourth is
+    // 5 ....MRRM..    refused (the rig takes 3); the three sit out the action phases until it is assembled
+    [Fact]
+    public void E12_AMachine_ShouldBeAssembledOverTurns_ByMechanicsReachingIt_UpToItsLimit_SittingOutTheActionPhases()
+    {
+        var session = MechanicScenario(Mechanic, Mechanic, Mechanic, Mechanic).Start();
+        var peerA = session.Peer(A);
+        var mechanics = Mechanics(peerA);
+        Vector2Int[] spots = [new(4, 4), new(4, 5), new(7, 4), new(7, 5)];
+        foreach (var (mechanic, spot) in mechanics.Zip(spots))
+            Fortifications.WalkTo(session, mechanic, spot, highGround: false);
+        Play.PlayActionPhase(session);
+
+        var preview = peerA.LocalPlayer.BeginPlacement(AssembleOf(mechanics[0]), Rig);
+        preview.MoveTo(new Vector2Int(5, 4)).Should().BeTrue("its tiles next to the mechanic, in its crowbar's reach");
+        peerA.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+        var rig = preview.Entity;
+        peerA.LocalPlayer.HelpBuild(AssembleOf(mechanics[1]), rig).Message.Should().BeNullOrEmpty();
+        peerA.LocalPlayer.HelpBuild(AssembleOf(mechanics[2]), rig).Message.Should().BeNullOrEmpty();
+        peerA.LocalPlayer.HelpBuild(AssembleOf(mechanics[3]), rig).Message
+            .Should().Be("Maximum amount of workers are already working on this.", "the rig takes 3");
+        RemainingTurns(peerA, rig).Should().Be(2, "120 essence, 30 a turn from each of the three");
+
+        var started = new List<Guid>();
+        session.Peers[0].Game.Turns.AfterInitiativeActionStarted += actor => started.Add(actor.InstanceId);
+        Play.Turn(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(rig.InstanceId)!.Lifecycle.IsCompleted.Should().BeFalse("90 of 120");
+        started.Should().NotContain(mechanics.Take(3).Select(mechanic => mechanic.InstanceId),
+            "the assembling mechanics sit out the action phase")
+            .And.Contain(mechanics[3].InstanceId, "the one refused acts");
+
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(rig.InstanceId)!.Lifecycle.IsCompleted.Should().BeTrue();
+    }
+
+    //   0123456789
+    // 4 ...ssRB...    steps s up to a rampart R next to a belfry B; one mechanic on the rampart, another below the
+    // 5 ......m...    belfry (m): the turret goes onto the belfry only from up next to it, never onto the ground; it
+    //                 stands there with the belfry's buff, also in a continued game, and falls with it
+    [Fact]
+    public void E13_AMachineForATower_ShouldBeAssembledOnlyOntoIt_ByAMechanicUpNextToIt_AndFallWithIt()
+    {
+        var session = MechanicScenario(Mechanic, Mechanic, Fighter).Start();
+        var peerA = session.Peer(A);
+        Fortifications.RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        Fortifications.RaiseOn(peerA, Rampart, new Vector2Int(5, 4));
+        Fortifications.RaiseOn(peerA, Belfry, new Vector2Int(6, 4));
+        Play.EndPlanningPhase(session);
+        var mechanics = Mechanics(peerA);
+        var (up, below) = (mechanics[0], mechanics[1]);
+        Fortifications.WalkTo(session, up, new Vector2Int(5, 4), highGround: true);
+        Fortifications.WalkTo(session, below, new Vector2Int(6, 5), highGround: false);
+        Play.PlayActionPhase(session);
+        var belfryTop = new Vector2Int(6, 4);
+
+        var fromBelow = peerA.LocalPlayer.BeginPlacement(AssembleOf(below), Turret);
+        fromBelow.MoveTo(belfryTop).Should().BeFalse("from the ground below, its crowbar doesn't reach the top");
+        fromBelow.MoveTo(new Vector2Int(7, 5)).Should().BeFalse("only onto a tower");
+        peerA.LocalPlayer.CancelPlacement(fromBelow);
+
+        var preview = peerA.LocalPlayer.BeginPlacement(AssembleOf(up), Turret);
+        preview.MoveTo(belfryTop).Should().BeTrue("onto the belfry, from up next to it");
+        peerA.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+        var turret = preview.Entity;
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var built = (Unit)peer.Game.Entities.GetById(turret.InstanceId)!;
+            built.Lifecycle.IsCompleted.Should().BeTrue("30 essence in a turn");
+            built.PrimaryPosition.Should().Be(belfryTop);
+            built.IsOnHighGround.Should().BeTrue();
+            Fortifications.CountOf(built, Overlooking).Should().Be(1, "the belfry's buff");
+            built.Stats.RangedAttack!.MaximumDistance.Should().Be(5);
+        }
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = MechanicScenario(Mechanic, Mechanic, Fighter).Continuing(save).Start();
+        var continuedTurret = (Unit)continued.Peer(A).Game.Entities.GetById(turret.InstanceId)!;
+        continuedTurret.IsOnHighGround.Should().BeTrue("in a continued game too");
+        Fortifications.CountOf(continuedTurret, Overlooking).Should().Be(1);
+
+        Play.PlayActionPhase(continued);
+        var continuedA = continued.Peer(A);
+        var belfry = continuedA.Game.Entities.All.OfType<Structure>().Single(each => each.Blueprint.Id.Equals(Belfry));
+        continuedA.LocalPlayer.UseTarget((Target)Play.Own(continuedA, Fighter).GetAbility(Smite)!, null, belfry)
+            .Message.Should().BeNullOrEmpty("A smites its own belfry");
+        Play.EndPlanningPhase(continued);
+        foreach (var peer in continued.Peers)
+        {
+            var fallen = (Unit)peer.Game.Entities.GetById(turret.InstanceId)!;
+            fallen.IsOnHighGround.Should().BeFalse("it fell with the belfry");
+            fallen.Stats.Health!.CurrentAmount.Should().Be(3, "half its maximum health");
+            Fortifications.CountOf(fallen, Overlooking).Should().Be(0);
+        }
+    }
+
     private static IList<Build> Builders(Peer peer) => peer.Game.Entities.All.OfType<Actor>()
         .Where(actor => actor.Player.Equals(peer.Player) && actor.Blueprint.Id.Equals(Builder))
         .Select(builder => (Build)builder.GetAbility(Construct)!)

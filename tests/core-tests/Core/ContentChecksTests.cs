@@ -1,0 +1,38 @@
+using FluentAssertions;
+
+namespace LowAgeTests.Core;
+
+/// <summary>Content the rules can't play as written is found (<see cref="LowAgeCore.ContentChecks"/>).</summary>
+public class ContentChecksTests
+{
+    private static readonly Data.AttackReach MeleeReach = new(AttackType.Melee);
+
+    [Fact]
+    public void AnAttacksReach_ShouldBeFound_WhereThereIsNoOwnersAttackToFollow_OrOnAnOwnerWithoutThatAttack()
+    {
+        var search = new Data.Search(new EffectId("test-reach-search"), MeleeReach, SearchHeight.HighestPossible, [], [],
+            [], Location.Self);
+        var mask = new Data.MaskProvider(new BehaviourId("test-reach-mask"), "", "", new MaskId("test-mask"), MeleeReach);
+        var leashed = new Data.Target(new AbilityId("test-reach-leash"), TurnPhase.Action, "", "", new Data.Circle(2),
+            [], leashArea: MeleeReach);
+        var intoItself = new Data.Build(new AbilityId("test-reach-into-itself"), "", "", MeleeReach, true, []);
+        var reaching = new Data.Build(new AbilityId("test-reach-build"), "", "", MeleeReach, false, []);
+        var withMelee = TestBlueprints.Unit("test-with-melee", meleeAttack: 1, abilities: [reaching.Id]);
+        var withoutMelee = TestBlueprints.Unit("test-without-melee", rangedAttack: 1, abilities: [reaching.Id]);
+        var content = new TestContent()
+            .With(withMelee, withoutMelee)
+            .With(search)
+            .With(mask)
+            .With(leashed, intoItself, reaching)
+            .Build();
+
+        var problems = LowAgeCore.ContentChecks.AttackReachProblems(content).ToList();
+
+        problems.Should().HaveCount(5);
+        problems.Should().Contain(problem => problem.StartsWith("test-reach-search"));
+        problems.Should().Contain(problem => problem.StartsWith("test-reach-mask"));
+        problems.Should().Contain(problem => problem.StartsWith("test-reach-leash"));
+        problems.Should().Contain(problem => problem.StartsWith("test-reach-into-itself"));
+        problems.Should().Contain(problem => problem.StartsWith("test-without-melee"), "it has no melee attack");
+    }
+}

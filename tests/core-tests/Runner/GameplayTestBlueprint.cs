@@ -69,6 +69,9 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Spotter = new("test-spotter");
     public static readonly UnitId Captain = new("test-captain");
     public static readonly UnitId Grenadier = new("test-grenadier");
+    public static readonly UnitId Mechanic = new("test-mechanic");
+    public static readonly UnitId Rig = new("test-rig");
+    public static readonly UnitId Turret = new("test-turret");
 
     public static readonly StructureId Core = new("test-core");
     public static readonly StructureId Hall = new("test-hall");
@@ -173,6 +176,9 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Overlook = new("test-overlook");
     public static readonly AbilityId Garrison = new("test-garrison");
     public static readonly AbilityId Gateway = new("test-gateway");
+    public static readonly AbilityId Assemble = new("test-assemble");
+    public static readonly AbilityId RigAssembling = new("test-rig-assembling");
+    public static readonly AbilityId TurretAssembling = new("test-turret-assembling");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -257,6 +263,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId ShrineBuildable = new("test-shrine-buildable");
     public static readonly BehaviourId MarkerBuildable = new("test-marker-buildable");
     public static readonly BehaviourId InProductionBuildable = new("test-in-production-buildable");
+    public static readonly BehaviourId RigBuildable = new("test-rig-buildable");
+    public static readonly BehaviourId TurretBuildable = new("test-turret-buildable");
 
     #endregion
 
@@ -381,6 +389,21 @@ public static class GameplayTestBlueprint
         TestBlueprints.Unit(Grenadier.ToString(), health: 8, movement: 3, initiative: 8, vision: 7, meleeAttack: 1,
             rangedAttack: 3, rangedDistance: 4, abilities: [InProduction, Shells, Rearm, Shrapnel],
             attributes: [ActorAttribute.Ranged]),
+        // Faction B's mechanic: assembles machines on the tiles its melee attack reaches (by level and path), helped by
+        // other mechanics up to each machine's limit, each adding its player's production (like the Engineer's
+        // Assemble Machine)
+        TestBlueprints.Unit(Mechanic.ToString(), health: 6, movement: 4, initiative: 3, vision: 5, meleeAttack: 1,
+            abilities: [InProduction, Assemble]),
+        // A 2×2 machine assembled on unoccupied low ground by up to 3 mechanics (like the Cannon)
+        TestBlueprints.Unit(Rig.ToString(), health: 10, movement: 1, initiative: 2, vision: 5, rangedAttack: 3,
+            rangedDistance: 5, size: 2, abilities: [RigAssembling], attributes: [ActorAttribute.Ranged]),
+        // A machine assembled only onto a belfry's or a keep's high ground, by 1 mechanic (like the Ballista)
+        new Data.Unit(Turret, "Turret", "",
+        [
+            new CombatStat(6, true, StatType.Health), new CombatStat(0, true, StatType.Movement),
+            new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
+            new AttackStat("Bolt", 2, AttackType.Ranged, 1, 4)
+        ], FactionId.Uee, [ActorAttribute.Ranged], [TurretAssembling]),
         // Faction A's key unit: an aura, healing, silencing, resources; the game is lost when it dies
         TestBlueprints.Unit(Leader.ToString(), health: 15, movement: 3, initiative: 6, vision: 6, meleeAttack: 2,
             abilities: [Champion, Stash, Dread, Mend, Hex, Tithe, Plague, Awe])
@@ -488,6 +511,11 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Marker, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Palisade, cost: [new Payment(Material, 1)])
         ], casterConsumesAction: true, canHelp: true, helpEfficiency: 0.5f),
+        new Data.Build(Assemble, "Assemble", "", new AttackReach(AttackType.Melee), false,
+        [
+            new Selection<EntityId>(Rig, cost: [new Payment(Material, 2), new Payment(Essence, 120)]),
+            new Selection<EntityId>(Turret, cost: [new Payment(Material, 1), new Payment(Essence, 30)])
+        ], casterConsumesAction: true, canHelp: true, helpEfficiency: 1f),
         new Data.Build(Raise, "Raise", "", new MapShape(), false,
         [
             new Selection<EntityId>(Rampart, cost: [new Payment(Material, 1)]),
@@ -625,6 +653,8 @@ public static class GameplayTestBlueprint
         new Data.Passive(MineBuilding, "", "", onBuildBehaviour: MineBuildable),
         new Data.Passive(ShrineBuilding, "", "", onBuildBehaviour: ShrineBuildable),
         new Data.Passive(MarkerBuilding, "", "", onBuildBehaviour: MarkerBuildable),
+        new Data.Passive(RigAssembling, "", "", onBuildBehaviour: RigBuildable),
+        new Data.Passive(TurretAssembling, "", "", onBuildBehaviour: TurretBuildable),
         // Units are produced (like the real units' shared "unit in production")
         new Data.Passive(InProduction, "", "", onBuildBehaviour: InProductionBuildable)
     ];
@@ -1214,6 +1244,11 @@ public static class GameplayTestBlueprint
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
         new Data.Buildable(MarkerBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
             new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])]),
+        new Data.Buildable(RigBuildable, "", "", [OnLowGroundUnoccupied(), NotOnMountains(),
+            new Data.Validator([new Condition(ConditionFlag.TargetIsUnoccupied)])], maximumHelpers: 3),
+        new Data.Buildable(TurretBuildable, "", "",
+            [new Data.Validator([new EntityCondition(ConditionFlag.Exists, Belfry),
+                new EntityCondition(ConditionFlag.Exists, Keep)])], maximumHelpers: 1),
         new Data.Buildable(InProductionBuildable, "", "",
         [
             OnLowGroundUnoccupied(),

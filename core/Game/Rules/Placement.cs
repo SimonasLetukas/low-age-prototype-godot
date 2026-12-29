@@ -30,8 +30,21 @@ public sealed class Placement
         _world.Request(entity.ToPlacementRequest());
         var view = _world.RequiredMapView;
         view.ShowCandidate(entity);
+        StandWherePlaced(entity);
         view.ShowOccupation(entity, _world.RequiredMap.AddOccupation(entity));
         return true;
+    }
+
+    /// <summary>
+    /// A unit placed (as a candidate, or confirmed) stands on the highest tile at its position, where its placement was
+    /// judged (<see cref="GameMap.CanStandWhereItIs"/>), e.g. onto a tower's high ground. A unit an effect creates
+    /// stands where the effect put it.
+    /// </summary>
+    private void StandWherePlaced(Entity entity)
+    {
+        if (entity is Unit { CreatedBy: null } unit)
+            unit.IsPointOnHighGround = _world.RequiredMap.Grid.GetHighestTile(unit.PrimaryPosition)?.IsHighGroundTile
+                                       is true;
     }
 
     /// <summary>
@@ -129,11 +142,12 @@ public sealed class Placement
     private bool TryPlaceStartingEntity(Data.Entity blueprint, Player player, Vector2Int position,
         IsometricRotation facing)
     {
-        var entity = _world.CreateEntity(blueprint, player, Guid.NewGuid(), []);
+        var entity = _world.CreateEntity(blueprint, player, _world.NewEntityId(), []);
         entity.PrimaryPosition = position;
         entity.AddOnBuildBehaviour(BehaviourId.Shared.StartingEntityBuildable, _world.Content, _world.Resources);
         entity.DeterminePlacementValidity(_world.RequiredMap.Grid.GetHighestTiles(entity.OccupyingPositions), null,
-            false, _world.Resources, _world.Research, _world.Content, _world.RequiredMap.CanStandWhereItIs);
+            false, _world.Resources, _world.Research, _world.Content, _world.RequiredMap.Grid.EntitiesOn,
+            _world.RequiredMap.CanStandWhereItIs);
         if (entity is Actor actor)
             actor.RotateTo(facing);
         return PlaceCandidate(entity);
@@ -141,7 +155,10 @@ public sealed class Placement
 
     /// <summary>A placed entity occupies its tiles.</summary>
     private void OnEntityPlaced(Entity entity)
-        => _world.RequiredMapView.ShowOccupation(entity, _world.RequiredMap.AddOccupation(entity));
+    {
+        StandWherePlaced(entity);
+        _world.RequiredMapView.ShowOccupation(entity, _world.RequiredMap.AddOccupation(entity));
+    }
 
     /// <summary>This peer's candidates are cancelled with the server when destroyed.</summary>
     private void OnEntityAdded(Entity entity) => entity.Destroyed += OnEntityDestroyedAfterNotifications;

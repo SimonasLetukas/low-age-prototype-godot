@@ -170,6 +170,10 @@
       "startingEntities": [
         "structure-battery-core",
         "structure-gate",
+        "structure-watchtower",
+        "unit-engineer",
+        "unit-engineer",
+        "unit-engineer",
         "unit-marksman",
         "unit-horrior",
         "unit-horrior",
@@ -1714,7 +1718,8 @@
           "ActorAttribute.Biological"
         ],
         "abilities": [
-          "ability-shared-unit-in-production"
+          "ability-shared-unit-in-production",
+          "ability-engineer-assemble-machine"
         ],
         "displayName": "Engineer",
         "description": ""
@@ -1798,7 +1803,9 @@
           "ActorAttribute.Mechanical",
           "ActorAttribute.Ranged"
         ],
-        "abilities": [],
+        "abilities": [
+          "ability-cannon-assembling"
+        ],
         "displayName": "Cannon",
         "description": ""
       },
@@ -1881,7 +1888,9 @@
           "ActorAttribute.Mechanical",
           "ActorAttribute.Ranged"
         ],
-        "abilities": [],
+        "abilities": [
+          "ability-ballista-assembling"
+        ],
         "displayName": "Ballista",
         "description": ""
       },
@@ -1951,7 +1960,9 @@
           "ActorAttribute.Light",
           "ActorAttribute.Mechanical"
         ],
-        "abilities": [],
+        "abilities": [
+          "ability-radar-assembling"
+        ],
         "displayName": "Radar",
         "description": ""
       },
@@ -7115,9 +7126,8 @@
       "turnPhase": "TurnPhase.Planning",
       "researchNeeded": [],
       "placementArea": {
-        "$type": "Circle",
-        "radius": 1,
-        "ignoreRadius": 0
+        "$type": "AttackReach",
+        "attackType": "AttackType.Melee"
       },
       "useWalkableTilesAsPlacementArea": false,
       "selection": [
@@ -7178,7 +7188,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Assemble Machine",
-      "description": "Start building a Machine on an adjacent tile. Multiple Engineers can build the Machine, up to a number needed to operate the Machine. Each Engineer provides current Celestium production to the construction."
+      "description": "Start building a Machine on a tile the Engineer's melee attack reaches. Multiple Engineers can build the Machine, up to a number needed to operate the Machine. Each Engineer provides current Celestium production to the construction."
     },
     {
       "$type": "Passive",

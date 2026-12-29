@@ -160,6 +160,10 @@ public class RealContentTests
     }
 
     [Fact]
+    public void AnAttacksReach_ShouldBeUsedOnlyWhereItCanBe()
+        => LowAgeCore.ContentChecks.AttackReachProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryHighGroundsCollisionEffect_ShouldBeASearch()
     {
         var searches = Content.Effects.OfType<Data.Search>().Select(search => search.Id).ToHashSet();

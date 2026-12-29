@@ -84,6 +84,13 @@ public class Game : IGameSession
     /// </summary>
     public Dictionary<Passive, HashSet<Entity>> TrackedEntitiesByPassive { get; } = [];
 
+    /// <inheritdoc cref="GameWorld.NewEntityId"/>
+    public Func<Guid> NewEntityId
+    {
+        get => _world.NewEntityId;
+        set => _world.NewEntityId = value;
+    }
+
     /// <summary>What the actors' abilities need from this game.</summary>
     public AbilityServices AbilityServices => _abilityServices ??= new AbilityServices
     {
@@ -95,7 +102,8 @@ public class Game : IGameSession
         LoadingSavedGame = () => LoadingSavedGame,
         TrackedEntitiesByPassive = TrackedEntitiesByPassive,
         Notifications = Notifications,
-        Options = Options
+        Options = Options,
+        Map = () => Map
     };
 
     /// <summary>

@@ -31,8 +31,18 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
         if (Blueprint.UseWalkableTilesAsPlacementArea && Owner is Structure structure)
             return structure.Footprint.WalkablePositionsAt(structure.PrimaryPosition);
 
-        return Blueprint.PlacementArea.ToPositions(Owner, Services.Effects().MapSize);
+        return GetTargetTiles()?.Select(tile => tile.Position).Distinct()
+               ?? Blueprint.PlacementArea.ToPositions(Owner, Services.Effects().MapSize);
     }
+
+    /// <summary>
+    /// The tiles the owner can build on from where it is, at their levels, when its placement area is an attack's reach
+    /// (<see cref="Data.AttackReach"/>; an entity is placed where one of its tiles is one of them); null for any other
+    /// area (see <see cref="GetTargetPositions"/>).
+    /// </summary>
+    public IList<Tile>? GetTargetTiles() => Blueprint.UseWalkableTilesAsPlacementArea
+        ? null
+        : ReachedTiles(Blueprint.PlacementArea);
 
     /// <summary>
     /// Whether the selection item can be chosen: not while research is played and the player lacks research it needs,
@@ -94,11 +104,19 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
                 AlreadyPlaced = request.EntityAlreadyPlaced,
                 Selection = Selection
             },
-            new AbilityValidator.TargetWithinArea
-            {
-                AvailablePositions = GetTargetPositions(),
-                TargetPositions = request.EntityToBuild?.OccupyingPositions!
-            },
+            GetTargetTiles() is { } reached
+                ? new AbilityValidator.TargetWithinTiles
+                {
+                    AvailableTiles = reached,
+                    TargetTiles = request.EntityToBuild is { } built && Services.Map() is { } map
+                        ? map.Grid.GetHighestTiles(built.OccupyingPositions).OfType<Tile>()
+                        : []
+                }
+                : new AbilityValidator.TargetWithinArea
+                {
+                    AvailablePositions = GetTargetPositions(),
+                    TargetPositions = request.EntityToBuild?.OccupyingPositions!
+                },
             new AbilityValidator.HasEnoughConsumableResources
             {
                 Resources = Services.Resources,

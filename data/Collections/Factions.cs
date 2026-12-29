@@ -57,6 +57,10 @@ namespace LowAgeData.Collections
                     {
                         StructureId.BatteryCore,
                         StructureId.Gate,
+                        StructureId.Watchtower,
+                        UnitId.Engineer,
+                        UnitId.Engineer,
+                        UnitId.Engineer,
                         UnitId.Marksman,
                         UnitId.Horrior,
                         UnitId.Horrior,

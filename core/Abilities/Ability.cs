@@ -129,6 +129,15 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     {
     }
 
+    /// <summary>
+    /// The tiles an area that is its owner's attack reach covers (<see cref="Data.AttackReach"/>): where that attack
+    /// reaches from where the owner stands now, at their levels (none for an owner without that attack, or before the
+    /// map exists); null for any other area, which covers positions.
+    /// </summary>
+    protected IList<Tile>? ReachedTiles(IShape area) => area is Data.AttackReach reach
+        ? Owner is Actor actor && Services.Map() is { } map ? actor.GetAttackTargetTiles(reach.AttackType, map) : []
+        : null;
+
     /// <summary>The game's notifications (only once attached).</summary>
     protected GameNotifications Notifications => Services.Notifications
         ?? throw new InvalidOperationException($"{Blueprint.Id} has no game notifications to attach to.");

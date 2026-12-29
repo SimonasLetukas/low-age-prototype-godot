@@ -25,13 +25,16 @@ public sealed class PlacementPreview
         _world = world;
         _placementArea = ability.WholeMapIsTargeted
             ? []
-            : ability.GetTargetPositions()
+            : ability.GetTargetTiles()?.ToHashSet() ?? ability.GetTargetPositions()
                 .Select(position => world.RequiredMap.Grid.GetTile(position, false))
                 .OfType<Tile>()
                 .ToHashSet();
     }
 
-    /// <summary>The ground tiles of the ability's placement area (none when it can go anywhere).</summary>
+    /// <summary>
+    /// The tiles of the ability's placement area: the ground tiles of its positions, or for an attack's reach the tiles
+    /// it reaches at their levels (none when it can go anywhere).
+    /// </summary>
     public IReadOnlyCollection<Tile> PlacementArea => _placementArea;
 
     /// <summary>The entity stands at the position: whether it can be placed there.</summary>
@@ -54,5 +57,6 @@ public sealed class PlacementPreview
     /// </summary>
     public bool DetermineValidity() => Entity.DeterminePlacementValidity(
         _world.RequiredMap.Grid.GetHighestTiles(Entity.OccupyingPositions), _placementArea.Contains, true,
-        _world.Resources, _world.Research, _world.Content, _world.RequiredMap.CanStandWhereItIs);
+        _world.Resources, _world.Research, _world.Content, _world.RequiredMap.Grid.EntitiesOn,
+        _world.RequiredMap.CanStandWhereItIs);
 }

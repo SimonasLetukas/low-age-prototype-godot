@@ -33,10 +33,12 @@ public static class PlacementRules
 
     /// <summary>
     /// Whether the entity can be placed on the given (highest) tiles: the general rules, then the placement
-    /// validators of its buildables (on the existing tiles).
+    /// validators of its buildables (on the existing tiles; an entity condition looks at the entities on them).
     /// </summary>
+    /// <param name="entitiesOn">The entities on a tile (see <see cref="TileGrid.EntitiesOn"/>).</param>
     public static bool IsValid(Entity entity, IList<Tile?> tiles, Func<Tile, bool>? isInPlacementArea, 
-        bool requiresVision, IResourceService resources, IResearchService research, Blueprint content)
+        bool requiresVision, IResourceService resources, IResearchService research, Blueprint content,
+        Func<Tile, IEnumerable<Entity>> entitiesOn)
         => IsGenerallyValid(tiles, entity.Player, isInPlacementArea, requiresVision)
            && entity.Behaviours
                .Select(behaviour => behaviour.Blueprint)
@@ -44,6 +46,7 @@ public static class PlacementRules
                .All(buildable => ValidationHandler
                    .Validate(buildable.PlacementValidators, resources, research, content)
                    .With(tiles.OfType<Tile>())
+                   .WithEntitiesOn(entitiesOn)
                    .Handle()
                    .IsValid);
 }
