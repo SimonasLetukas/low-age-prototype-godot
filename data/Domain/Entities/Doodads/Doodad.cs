@@ -13,6 +13,7 @@
             bool? canBeAttacked = null,
             bool? occupiesSpace = null,
             bool? statsCopiedFromSource = null,
+            bool? alliesCanStack = null,
             bool? onlyOneCanExist = null) : base(id, displayName, description)
         {
             OnCollisionEffect = onCollisionEffect;
@@ -22,6 +23,7 @@
             CanBeAttacked = canBeAttacked ?? false;
             OccupiesSpace = occupiesSpace ?? false;
             StatsCopiedFromSource = statsCopiedFromSource ?? false;
+            AlliesCanStack = alliesCanStack ?? false;
             OnlyOneCanExist = onlyOneCanExist ?? false;
         }
 
@@ -60,9 +62,21 @@
         public bool StatsCopiedFromSource { get; }
         
         /// <summary>
-        /// If true, only one of this <see cref="Doodad"/> can be created on the same <see cref="Tile"/>, whichever team's
-        /// it is. False by default: any number can co-exist there. Decided: different <see cref="Doodad"/>s never block
-        /// each other, whatever they say here (e.g. flames on goo).
+        /// If true, any number of this <see cref="Doodad"/> type, from the same team and from others, can co-exist on the
+        /// same <see cref="Tile"/> (unless <see cref="OnlyOneCanExist"/>). False by default: a team can have only one of
+        /// this type on a <see cref="Tile"/>, but one from each team can co-exist there.
+        /// <para>
+        /// This and <see cref="OnlyOneCanExist"/> are only about <see cref="Doodad"/>s of the same type (decided).
+        /// Different types never block each other, whatever either says (e.g. flames on goo). What occupies its
+        /// <see cref="Tile"/>s (<see cref="OccupiesSpace"/>) may still not be placed where occupation is checked.
+        /// </para>
+        /// </summary>
+        public bool AlliesCanStack { get; }
+        
+        /// <summary>
+        /// If true, only one <see cref="Doodad"/> of this type can exist on the same <see cref="Tile"/> across all teams,
+        /// whatever <see cref="AlliesCanStack"/> says (it is overridden). A <see cref="Doodad"/> of another type can
+        /// still co-exist with it there. False by default.
         /// </summary>
         public bool OnlyOneCanExist { get; }
     }

@@ -554,10 +554,10 @@ public static class GameplayTestBlueprint
             collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true),
         // On the tile the bombard marked: seen by its player, blasting everything on the tile, on both levels, with
         // the attack the bombard had when it marked it
-        new(BlastZone, "Blast Zone", "", statsCopiedFromSource: true),
-        new(Ping, "Ping", "", size: 3, statsCopiedFromSource: true),
-        // One echo per tile, seen only by its side, in the fog
-        new(Echo, "Echo", "", onlyOneCanExist: true)
+        new(BlastZone, "Blast Zone", "", statsCopiedFromSource: true, alliesCanStack: true),
+        new(Ping, "Ping", "", size: 3, statsCopiedFromSource: true, alliesCanStack: true),
+        // One echo of each team per tile, seen only by its side, in the fog
+        new(Echo, "Echo", "")
     ];
 
     #endregion

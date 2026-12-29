@@ -1963,7 +1963,7 @@ public class MovementAndVisionScenarios
         Play.Turn(session);
 
         foreach (var peer in session.Peers)
-            Doodads(peer, Echo).Should().ContainSingle("only one of it can be on a tile").Which.PrimaryPosition.Should()
+            Doodads(peer, Echo).Should().ContainSingle("a team has only one of it on a tile").Which.PrimaryPosition.Should()
                 .Be(Play.EntityOf<Unit>(peer, A, Fighter).PrimaryPosition);
     }
 

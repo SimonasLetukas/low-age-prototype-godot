@@ -145,11 +145,14 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     }
 
     /// <summary>
-    /// Whether two doodads can be created on one tile, whichever teams' they are (decided): always, unless they are the
-    /// same one and only one of it can be there (<see cref="Data.Doodad.OnlyOneCanExist"/>).
+    /// Whether two doodads can be created on one tile (decided). Of different types: always. Of the same type: never when
+    /// only one of it can exist there (<see cref="Data.Doodad.OnlyOneCanExist"/>); otherwise two teams' always, and two of
+    /// one team when it stacks (<see cref="Data.Doodad.AlliesCanStack"/>).
     /// </summary>
-    public static bool CanShareTile(Data.Doodad one, Data.Doodad other)
-        => one.OnlyOneCanExist is false || one.Id.Equals(other.Id) is false;
+    /// <param name="areAllied">Whether they are of the same team.</param>
+    public static bool CanShareTile(Data.Doodad one, Data.Doodad other, bool areAllied)
+        => one.Id.Equals(other.Id) is false
+           || (one.OnlyOneCanExist is false && (areAllied is false || one.AlliesCanStack));
 
     /// <summary>Only as the actor it stands for when aimed at, judged as that actor.</summary>
     public override ValidationResult CanBeTargetedBy(Entity source, bool allowSameTeamCombat) 

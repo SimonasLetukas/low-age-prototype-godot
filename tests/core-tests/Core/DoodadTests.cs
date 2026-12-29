@@ -8,8 +8,9 @@ using Doodad = LowAgeCore.Doodad;
 /// <summary>Doodads and the effect creating them, where the scenarios (H17, H18) don't reach.</summary>
 public class DoodadTests : GameTestBed
 {
-    private static Data.Doodad Blueprint(int size = 1, bool onlyOne = false, string id = "test-doodad")
-        => new(new DoodadId(id), "", "", size: size, onlyOneCanExist: onlyOne);
+    private static Data.Doodad Blueprint(int size = 1, bool onlyOne = false, bool alliesStack = false,
+        string id = "test-doodad")
+        => new(new DoodadId(id), "", "", size: size, onlyOneCanExist: onlyOne, alliesCanStack: alliesStack);
 
     [Theory]
     [InlineData(4, 4, 1, 4, 4, 1, 1)]
@@ -49,18 +50,33 @@ public class DoodadTests : GameTestBed
     }
 
     [Theory]
-    [InlineData(false, false, true)]
-    [InlineData(false, true, true)]
-    [InlineData(true, false, true)]
-    [InlineData(true, true, false)]
-    public void TwoDoodads_ShouldShareATile_UnlessTheyAreTheSameOne_OfWhichOnlyOneCanBeThere(bool onlyOne, bool isSame,
+    [InlineData(false, false, true, false)] // the default: one of each team
+    [InlineData(false, false, false, true)]
+    [InlineData(false, true, true, true)] // stacking: any number, whoever's
+    [InlineData(false, true, false, true)]
+    [InlineData(true, false, true, false)] // the only one, across all teams, whether it stacks or not
+    [InlineData(true, false, false, false)]
+    [InlineData(true, true, true, false)]
+    [InlineData(true, true, false, false)]
+    public void TwoOfTheSameType_ShouldShareATile_AsTheirBlueprintSays(bool onlyOne, bool alliesStack, bool areAllied,
         bool expected)
     {
-        var one = Blueprint(onlyOne: onlyOne);
-        var other = Blueprint(onlyOne: onlyOne, id: isSame ? "test-doodad" : "test-other");
+        var doodad = Blueprint(onlyOne: onlyOne, alliesStack: alliesStack);
 
-        Doodad.CanShareTile(one, other).Should().Be(expected);
-        Doodad.CanShareTile(other, one).Should().Be(expected);
+        Doodad.CanShareTile(doodad, doodad, areAllied).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TwoOfDifferentTypes_ShouldAlwaysShareATile_WhateverTheirBlueprintsSay(bool areAllied)
+    {
+        var settings = new[] { (false, false), (false, true), (true, false), (true, true) };
+        foreach (var (onlyOne, stacks) in settings)
+        foreach (var (otherOnlyOne, otherStacks) in settings)
+            Doodad.CanShareTile(Blueprint(onlyOne: onlyOne, alliesStack: stacks),
+                    Blueprint(onlyOne: otherOnlyOne, alliesStack: otherStacks, id: "test-other"), areAllied).Should()
+                .BeTrue();
     }
 
     [Fact]

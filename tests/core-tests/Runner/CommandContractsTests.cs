@@ -549,8 +549,10 @@ public class CommandContractsTests
         _found.Should().Contain("Command: an ability's activation was dropped without executing");
     }
 
-    [Fact]
-    public void ABuildStoppedByItsAbilityBeingDisabled_ShouldNotBeFound()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // e.g. what disabled it died within the same action
+    public void ABuildStoppedByItsAbilityBeingDisabled_ShouldNotBeFound(bool isEnabledAgainAtOnce)
     {
         var (session, contracts) = Start();
         var peer = session.Peer(A);
@@ -560,14 +562,17 @@ public class CommandContractsTests
         preview.PlacementArea.Any(tile => preview.MoveTo(tile.Position)).Should().BeTrue();
         Give(contracts, peer, new AiCommand("build") { Actor = builder, Ability = construct, Target = preview.Entity },
             () => peer.LocalPlayer.ConfirmPlacement(preview)).IsValid.Should().BeTrue();
-        session.Run();
+        Play.EndPlanningPhase(session); // from then on, what it builds stays when the build stops
         contracts.Verify();
 
         builder.AddModificationFlag(EntityModificationFlag.PlanningAbilitiesDisabled);
         construct.FocusQueue.Should().BeEmpty("a disabled ability's activations are dropped");
         preview.Entity.CreationProgress!.ClearHelpers();
+        if (isEnabledAgainAtOnce)
+            builder.RemoveModificationFlag(EntityModificationFlag.PlanningAbilitiesDisabled);
         contracts.Verify();
 
+        preview.Entity.Lifecycle.IsBeingDestroyed.Should().BeFalse("it stays, unfinished");
         _found.Should().NotContain("Command: a build stopped before its building was complete")
             .And.NotContain("Command: an ability's activation was dropped without executing");
     }
