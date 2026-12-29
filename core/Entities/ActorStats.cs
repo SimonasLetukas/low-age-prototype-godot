@@ -43,7 +43,7 @@ public class ActorStats
             .ToList();
         Combat = statistics
             .OfType<Data.CombatStat>()
-            .Select(stat => new CombatStat(stat))
+            .Select(stat => stat.CombatType.Equals(StatType.Movement) ? new MovementStat(stat) : new CombatStat(stat))
             .ToList();
 
         foreach (var attack in Attacks)

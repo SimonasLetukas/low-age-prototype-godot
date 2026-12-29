@@ -133,7 +133,7 @@ public static class TestBlueprints
         if (shields > 0)
             stats.Add(new Data.CombatStat(shields, true, StatType.Shields));
         if (movement > 0)
-            stats.Add(new Data.CombatStat(movement, true, StatType.Movement));
+            stats.Add(new Data.CombatStat(movement, true, StatType.Movement, allowsOverflow: true));
         if (initiative > 0)
             stats.Add(new Data.CombatStat(initiative, true, StatType.Initiative));
         if (vision > 0)

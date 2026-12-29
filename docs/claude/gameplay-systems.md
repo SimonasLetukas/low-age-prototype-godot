@@ -353,6 +353,9 @@ efficiencies, progress steps).
   vision), and an attack's maximum distance never below its minimum distance, however much is subtracted. Vision has
   no current amount (every actor's, the test content's too): its maximum is how far the actor sees, so a change of its
   maximum (the High Ground Buff's, Tactical Goggles') is seen from the next time vision is seen anew.
+- Movement left (`MovementStat`) is never more than the maximum as it is now plus the 0.5 it is restored with
+  (`MovementRules.SearchIncrement`, for rounder movement areas): a slow landing between the phase's start and the unit's
+  action (Quickdraw's Cripple) counts at once, also when it moves in parts. Its data allows overflow for that 0.5 only.
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` (a
   `SizeModification`: on a doodad) via the core `ModificationApplier`/`ModificationRestorer` (other modification types
   are not handled yet). A `DurationModification` changes what is left of the entity's named behaviours, for good
