@@ -459,8 +459,9 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     }
 
     /// <summary>
-    /// The behaviours it would get were it born now, where it stands: those its passives' on-birth effects would apply
-    /// to it, and those applied by the initial effects of the buffs among them, through any chain of effects. Nothing
+    /// The behaviours it would have were it born now, where it stands: those its passives' on-birth effects would apply
+    /// to it, with the passives these turn its abilities into (<see cref="ModifyAbility"/>, e.g. by a research its player
+    /// has), and those applied by the initial effects of the buffs among them, through any chain of effects. Nothing
     /// changes (a dry run). For showing what an entity will be before it is there.
     /// </summary>
     public IReadOnlyList<Data.Behaviour> PreviewBirth()
@@ -471,14 +472,25 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             foreach (var passive in _abilities.OfType<Passive>())
                 passive.SimulateBirth(dryRun);
 
-            var born = new List<Data.Behaviour>();
-            for (var i = 0; i < dryRun.Applied.Count; i++)
+            var bornInto = new HashSet<AbilityId>();
+            for (var i = 0; i < dryRun.Modified.Count; i++)
             {
-                var (to, behaviour, by) = dryRun.Applied[i];
-                if (ReferenceEquals(to, this) is false || born.Contains(behaviour))
+                var (of, into) = dryRun.Modified[i];
+                if (ReferenceEquals(of, this) is false || bornInto.Add(into.Id) is false
+                    || Ability.Create(into, _services!.Resources) is not Passive passive)
                     continue;
 
-                born.Add(behaviour);
+                passive.Owner = this;
+                passive.Services = _services;
+                passive.SimulateBirth(dryRun);
+            }
+
+            var started = new HashSet<BehaviourId>();
+            while (dryRun.Applied.FirstOrDefault(applied => ReferenceEquals(applied.To, this)
+                                                            && started.Contains(applied.Behaviour.Id) is false) is
+                   { Behaviour: { } behaviour, By: { } by })
+            {
+                started.Add(behaviour.Id);
                 foreach (var effectId in behaviour is Data.Buff buff ? buff.InitialEffects : [])
                 {
                     var chain = new EffectChain(by, effectId, [this], Player, this);
@@ -487,7 +499,8 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
                 }
             }
 
-            return born;
+            return dryRun.Applied.Where(applied => ReferenceEquals(applied.To, this))
+                .Select(applied => applied.Behaviour).Distinct().ToList();
         }
         finally
         {

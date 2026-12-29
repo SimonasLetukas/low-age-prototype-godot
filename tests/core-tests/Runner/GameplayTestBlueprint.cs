@@ -97,6 +97,7 @@ public static class GameplayTestBlueprint
     public static readonly StructureId Dynamo = new("test-dynamo");
     public static readonly StructureId Mast = new("test-mast");
     public static readonly StructureId Kiln = new("test-kiln");
+    public static readonly StructureId Chapel = new("test-chapel");
 
     public static readonly MaskId Current = new("test-current");
 
@@ -207,6 +208,11 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Conduct = new("test-conduct");
     public static readonly AbilityId Depend = new("test-depend");
     public static readonly AbilityId Stoke = new("test-stoke");
+    public static readonly AbilityId Recharge = new("test-recharge");
+    public static readonly AbilityId Rewire = new("test-rewire");
+    public static readonly AbilityId ConductFar = new("test-conduct-far");
+    public static readonly AbilityId RechargeFar = new("test-recharge-far");
+    public static readonly AbilityId Procession = new("test-procession");
 
     public static readonly ResearchId Sharpening = new("test-sharpening");
     public static readonly ResearchId Masonry = new("test-masonry");
@@ -215,6 +221,7 @@ public static class GameplayTestBlueprint
     public static readonly ResearchId Brood = new("test-brood");
     public static readonly ResearchId Piercing = new("test-piercing");
     public static readonly ResearchId Medicine = new("test-medicine");
+    public static readonly ResearchId Wiring = new("test-wiring");
 
     public static readonly BehaviourId RallyBuff = new("test-rally-buff");
     public static readonly BehaviourId FrenzyAttack = new("test-frenzy-attack");
@@ -314,6 +321,11 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId StokeCold = new("test-stoke-cold");
     public static readonly BehaviourId StokeIncome = new("test-stoke-income");
     public static readonly BehaviourId StokeArmour = new("test-stoke-armour");
+    public static readonly BehaviourId Recharged = new("test-recharged");
+    public static readonly BehaviourId ConductingFar = new("test-conducting-far");
+    public static readonly BehaviourId ProcessionBuff = new("test-procession-buff");
+    public static readonly BehaviourId ChapelSilent = new("test-chapel-silent");
+    public static readonly BehaviourId ChapelMorale = new("test-chapel-morale");
 
     #endregion
 
@@ -562,14 +574,19 @@ public static class GameplayTestBlueprint
         new(Dynamo, "Dynamo", "", StructureStats(20, 6), FactionId.Uee, [ActorAttribute.Structure], [Generate],
             size: new Vector2Int(2, 2)),
         // Raised only on current, which it passes on farther, within 3 of it, while it comes to it, and which it depends
-        // on itself (like the Power Pole)
+        // on itself; gives back a shield to everyone of its side within 3 as each planning phase starts; both reach 5 once
+        // its player has the research (like the Power Pole)
         new(Mast, "Mast", "", StructureStats(5, 4), FactionId.Uee, [ActorAttribute.Structure],
-            [MastBuilding, Conduct, Depend], size: new Vector2Int(1, 1)),
+            [MastBuilding, Conduct, Depend, Recharge, Rewire], size: new Vector2Int(1, 1)),
         // Depends on current: without it, at each action phase's start it loses 3 health, past its shields, and its
         // abilities until the current is back (like the UEE's structures); with it, an income and
         // armour, switched at once (like the Collector's and the Extractor's)
         new(Kiln, "Kiln", "", [..StructureStats(10, 4), new CombatStat(6, true, StatType.Shields)], FactionId.Uee,
-            [ActorAttribute.Structure], [MastBuilding, Depend, Stoke, Pulse], size: new Vector2Int(1, 1))
+            [ActorAttribute.Structure], [MastBuilding, Depend, Stoke, Pulse], size: new Vector2Int(1, 1)),
+        // Gives the units of its side around it, on both levels, 2 movement in each action phase, and with current a point
+        // of morale (like the Temple)
+        new(Chapel, "Chapel", "", StructureStats(20, 4), FactionId.Uee, [ActorAttribute.Structure],
+            [MastBuilding, Depend, Procession], size: new Vector2Int(1, 1))
     ];
 
     private static IEnumerable<Data.Doodad> Doodads() =>
@@ -624,7 +641,8 @@ public static class GameplayTestBlueprint
             new Selection<EntityId>(Keep, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Gatehouse, cost: [new Payment(Material, 1)]),
             new Selection<EntityId>(Mast, cost: [new Payment(Material, 1), new Payment(Essence, 5)]),
-            new Selection<EntityId>(Kiln, cost: [new Payment(Material, 1), new Payment(Essence, 5)])
+            new Selection<EntityId>(Kiln, cost: [new Payment(Material, 1), new Payment(Essence, 5)]),
+            new Selection<EntityId>(Chapel, cost: [new Payment(Material, 1), new Payment(Essence, 5)])
         ]),
         // A structure's production: no action, no helping (like a core building), a fighter at once, an archer over turns
         new Data.Build(Train, "Train", "", new MapShape(), true,
@@ -641,7 +659,8 @@ public static class GameplayTestBlueprint
             new Selection<ResearchId>(Smoke, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Brood, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
             new Selection<ResearchId>(Piercing, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
-            new Selection<ResearchId>(Medicine, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
+            new Selection<ResearchId>(Medicine, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true),
+            new Selection<ResearchId>(Wiring, cost: [new Payment(Material, 2)], grayOutIfAlreadyExists: true)
         ]),
         new Data.Instant(Rally, TurnPhase.Planning, "Rally", "", [new EffectId("test-rally-apply")],
             cooldown: EndsAt.EndOf.Second.ActionPhase),
@@ -760,6 +779,14 @@ public static class GameplayTestBlueprint
         new Data.Passive(Conduct, "Conduct", "", onBirthEffects: [new EffectId("test-conduct")]),
         new Data.Passive(Depend, "Depend", "", onBirthEffects: [new EffectId("test-depend")]),
         new Data.Passive(Stoke, "Stoke", "", onBirthEffects: [new EffectId("test-stoke-cold")]),
+        new Data.Passive(Recharge, "Recharge", "", periodicSearchEffect: new EffectId("test-recharge-search")),
+        new Data.Passive(Rewire, "Rewire", "", researchNeeded: [Wiring],
+            onBirthEffects: [new EffectId("test-rewire-conduct"), new EffectId("test-rewire-recharge")]),
+        new Data.Passive(ConductFar, "Conduct Far", "",
+            onBirthEffects: [new EffectId("test-conduct-far"), new EffectId("test-conduct-far-remove")]),
+        new Data.Passive(RechargeFar, "Recharge Far", "", periodicSearchEffect: new EffectId("test-recharge-far-search")),
+        new Data.Passive(Procession, "Procession", "", periodicSearchEffect: new EffectId("test-procession-search"),
+            onBirthEffects: [new EffectId("test-chapel-silent")]),
         new Data.Passive(RigAssembling, "", "", onBuildBehaviour: RigBuildable),
         new Data.Passive(TurretAssembling, "", "", onBuildBehaviour: TurretBuildable),
         new Data.Target(Man, TurnPhase.Action, "Man", "", new AttackReach(AttackType.Melee),
@@ -974,6 +1001,21 @@ public static class GameplayTestBlueprint
         new Data.Damage(new EffectId("test-starve-damage"), DamageType.Pure, new Data.Amount(3), ignoresShield: true),
         new Data.ApplyBehaviour(new EffectId("test-stoke-cold"), [StokeCold], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-stoke-hot"), [StokeIncome, StokeArmour], target: Location.Self),
+        new Data.Search(new EffectId("test-recharge-search"), new Circle(3), SearchHeight.All, [OwnOrAllied()],
+            [SearchTriggerFlag.AppliedOnPlanningPhaseStart], [new EffectId("test-recharge")], Location.Self),
+        new Data.Search(new EffectId("test-recharge-far-search"), new Circle(5), SearchHeight.All, [OwnOrAllied()],
+            [SearchTriggerFlag.AppliedOnPlanningPhaseStart], [new EffectId("test-recharge")], Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-recharge"), [Recharged], target: Location.Entity),
+        new Data.ModifyAbility(new EffectId("test-rewire-conduct"), Conduct, ConductFar),
+        new Data.ModifyAbility(new EffectId("test-rewire-recharge"), Recharge, RechargeFar),
+        new Data.ApplyBehaviour(new EffectId("test-conduct-far"), [ConductingFar], target: Location.Self),
+        new Data.RemoveBehaviour(new EffectId("test-conduct-far-remove"), [Conducting], target: Location.Self),
+        new Data.Search(new EffectId("test-procession-search"), new Circle(3), SearchHeight.All,
+            [OwnOrAllied(), new SpecificFlag(FilterFlag.Unit)], [SearchTriggerFlag.AppliedOnActionPhaseStart],
+            [new EffectId("test-procession-apply")], Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-procession-apply"), [ProcessionBuff], target: Location.Entity),
+        new Data.ApplyBehaviour(new EffectId("test-chapel-silent"), [ChapelSilent], target: Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-chapel-morale"), [ChapelMorale], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-heights-apply"), [TowerHighGround], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-path-apply"), [TowerAscendable], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-mound-heights-apply"), [MoundHighGround], target: Location.Self),
@@ -1454,6 +1496,21 @@ public static class GameplayTestBlueprint
             endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Negative,
             triggers: [new Trigger(Event.GameEventApplied, [WithCurrent()])], removeOnConditionsMet: true,
             restoreChangesOnEnd: true),
+        new Data.MaskProvider(ConductingFar, "Conducting Far", "", Current, new Circle(5, 0), relays: true),
+        new Data.Buff(Recharged, "Recharged", "",
+            initialModifications: [new StatModification(Change.AddCurrent, 1, StatType.Shields)],
+            endsAt: EndsAt.Instant, canStack: false),
+        new Data.Buff(ProcessionBuff, "Procession", "",
+            initialModifications: [new StatModification(Change.AddMax, 2, StatType.Movement),
+                new StatModification(Change.AddCurrent, 2, StatType.Movement)],
+            endsAt: EndsAt.EndOf.This.ActionPhase, canStack: false, canResetDuration: true,
+            alignment: Alignment.Positive, restoreChangesOnEnd: true),
+        new Data.Buff(ChapelSilent, "Silent", "", endsAt: EndsAt.Death, canStack: false,
+            triggers: [new Trigger(Event.GameEventApplied, [WithCurrent()])], removeOnConditionsMet: true,
+            conditionalEffects: [new EffectId("test-chapel-morale")]),
+        new Data.Income(ChapelMorale, "Morale", "", [new ResourceModification(1, Morale)],
+            triggers: [new Trigger(Event.GameEventApplied, [WithoutCurrent()])], removeOnConditionsMet: true,
+            conditionalEffects: [new EffectId("test-chapel-silent")]),
         new Data.Buff(StokeCold, "Cold", "", endsAt: EndsAt.Death, canStack: false,
             triggers: [new Trigger(Event.GameEventApplied, [WithCurrent()])], removeOnConditionsMet: true,
             conditionalEffects: [new EffectId("test-stoke-hot")]),
@@ -1567,7 +1624,8 @@ public static class GameplayTestBlueprint
             new ResearchDefinition(Smoke, "Smoke", "", FactionId.Uee),
             new ResearchDefinition(Brood, "Brood", "", FactionId.Uee),
             new ResearchDefinition(Piercing, "Piercing", "", FactionId.Uee),
-            new ResearchDefinition(Medicine, "Medicine", "", FactionId.Uee))
+            new ResearchDefinition(Medicine, "Medicine", "", FactionId.Uee),
+            new ResearchDefinition(Wiring, "Wiring", "", FactionId.Uee))
         .With(startingEntities is null
             ? [FactionA, FactionB]
             : [Starting(FactionA, startingEntities), 

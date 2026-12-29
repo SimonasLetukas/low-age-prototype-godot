@@ -630,6 +630,14 @@ namespace LowAgeData.Collections
                     },
                     target: Location.Self),
                 
+                new RemoveBehaviour(
+                    id: EffectId.PowerPole.PowerGridImprovedRemoveBehaviour,
+                    behavioursToRemove: new List<BehaviourId>
+                    {
+                        BehaviourId.PowerPole.PowerGridMaskProvider
+                    },
+                    target: Location.Self),
+                
                 new Search(
                     id: EffectId.PowerPole.ExcessDistributionImprovedSearch,
                     shape: new Circle(radius: 6),
@@ -667,7 +675,7 @@ namespace LowAgeData.Collections
                 new Search(
                     id: EffectId.Temple.KeepingTheFaithSearch,
                     shape: new Circle(radius: 6),
-                    height: SearchHeight.HighestPossible,
+                    height: SearchHeight.All,
                     filters: new List<IFilterItem>
                     {
                         new FilterGroup(
@@ -697,6 +705,14 @@ namespace LowAgeData.Collections
                         BehaviourId.Temple.KeepingTheFaithBuff
                     },
                     target: Location.Entity),
+                
+                new ApplyBehaviour(
+                    id: EffectId.Temple.KeepingTheFaithApplyBehaviourInactive,
+                    behavioursToApply: new List<BehaviourId>
+                    {
+                        BehaviourId.Temple.KeepingTheFaithInactiveBuff
+                    },
+                    target: Location.Self),
                 
                 new ApplyBehaviour(
                     id: EffectId.Temple.KeepingTheFaithApplyBehaviourIncome,

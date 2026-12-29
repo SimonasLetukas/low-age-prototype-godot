@@ -169,8 +169,15 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     /// </summary>
     public void Execute(PassiveFocus focus)
     {
-        if (Disabled || Services.Effects().Content.Effects.Any(effect => effect.Id.Equals(focus.EffectToExecute)) is false)
+        if (Services.Effects().Content.Effects.Any(effect => effect.Id.Equals(focus.EffectToExecute)) is false)
             return;
+
+        if (Disabled)
+        {
+            if (Blueprint.OnBirthEffects.Contains(focus.EffectToExecute))
+                MissAtBirth(focus.EffectToExecute);
+            return;
+        }
 
         var effect = GetEffect(TargetsOf(focus), focus.EffectToExecute);
         var validationResult = AbilityValidator
@@ -253,7 +260,9 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
     }
 
     /// <summary>
-    /// Disabling resets the periodic search's effects; enabling activates it again (its owner's player asks for it).
+    /// Disabling resets the periodic search's effects; enabling activates it again when it acts on who is in its area
+    /// (<see cref="SearchTriggerFlag.AppliedOnEnter"/>; one acting only at certain moments waits for its next), and the
+    /// on-birth effects it missed while disabled (its owner's player asks for them).
     /// </summary>
     public override void SetDisabled(bool disabled)
     {
@@ -270,8 +279,25 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
             return;
         }
 
-        if (CanSearch)
+        var missed = _missedAtBirth.ToList();
+        _missedAtBirth.Clear();
+        if (CanBeTriggered)
+            ActivateAll(missed.Select(effectId => ((IList<ITarget>)[Owner], effectId)));
+
+        if (CanSearch && GetPeriodicSearchEffect()?.TriggerFlags.Contains(SearchTriggerFlag.AppliedOnEnter) is true)
             ActivatePeriodic(1);
+    }
+
+    /// <summary>
+    /// The on-birth effects due while it was disabled (its owner born, or its player gaining the research it needs),
+    /// known alike on every peer: given once it is enabled again.
+    /// </summary>
+    private readonly List<EffectId> _missedAtBirth = [];
+
+    private void MissAtBirth(EffectId effectId)
+    {
+        if (_missedAtBirth.Contains(effectId) is false)
+            _missedAtBirth.Add(effectId);
     }
 
     /// <summary>The owner attacked the target: activates the on-hit effects.</summary>
@@ -283,9 +309,16 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         ActivateAll(Blueprint.OnHitEffects.Select(effectId => ((IList<ITarget>)[target], effectId)));
     }
 
-    /// <summary>The owner was born: activates the on-birth effects.</summary>
+    /// <summary>The owner was born: activates the on-birth effects, or once enabled when it is disabled.</summary>
     public void OnActorBirth(Entity actor)
     {
+        if (Disabled)
+        {
+            foreach (var effectId in Blueprint.OnBirthEffects)
+                MissAtBirth(effectId);
+            return;
+        }
+
         if (CanBeTriggered is false)
             return;
 

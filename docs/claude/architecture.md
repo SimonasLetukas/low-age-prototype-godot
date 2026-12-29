@@ -183,7 +183,9 @@ Panels that show the local player's state at all times:
   lines) in their place. Details on hover. Backgrounds are scaled 4× like the rest of the interface, text is not.
   Decided: every player's happenings are logged alike, only what the player saw; a toast only for what the player did
   not just do themselves (a finished research is a reminder, so it is news); no entry for a doodad appearing or going
-  (the ability making it is logged) nor for a placement cancelled before it entered the game.
+  (the ability making it is logged) nor for a placement cancelled before it entered the game. A behaviour one source
+  gives several entities at once (a Power Pole's shields), or that ends on several at once, is one line naming them all
+  in its details; one an enemy puts on the player's entities keeps a line, and a toast, of its own for each.
   The panels that follow state without one notification for it (research, planning actors) look at it four times a
   second.
 

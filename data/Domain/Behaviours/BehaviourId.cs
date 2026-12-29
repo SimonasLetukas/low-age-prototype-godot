@@ -141,6 +141,7 @@ namespace LowAgeData
         public static class Temple
         {
             public static BehaviourId KeepingTheFaithBuff => new BehaviourId($"{nameof(Temple)}{nameof(KeepingTheFaithBuff)}".ToKebabCase(), true);
+            public static BehaviourId KeepingTheFaithInactiveBuff => new BehaviourId($"{nameof(Temple)}{nameof(KeepingTheFaithInactiveBuff)}".ToKebabCase(), true);
             public static BehaviourId KeepingTheFaithIncome => new BehaviourId($"{nameof(Temple)}{nameof(KeepingTheFaithIncome)}".ToKebabCase(), true);
         }
         

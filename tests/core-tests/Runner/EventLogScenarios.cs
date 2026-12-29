@@ -306,6 +306,21 @@ public class EventLogScenarios
     }
 
     [Fact]
+    public void L12_ABehaviourGivenToSeveralByOneSource_ShouldBeOneEntry_NamingThemAll()
+    {
+        var session = Logged(Scenario([Dynamo, Mast, Kiln, Fighter], [Fighter]).WithMap(Fortifications.FortField));
+
+        Play.Turn(session);
+
+        var given = LogOf(session.Peer(A)).Where(entry => entry.Kind == Kinds.BehaviourApplied && entry.Turn == 2
+            && entry.Details.Contains("Recharged")).ToList();
+        given.Should().ContainSingle("one mast").Which.Brief.Should().EndWith(" and 3 others got Recharged");
+        given[0].Details.Should().ContainAll("test-fighter", "Dynamo", "Mast", "Kiln").And.Contain("from Mast");
+        given[0].IsNews.Should().BeFalse();
+        LogOf(session.Peer(B)).Should().NotContain(entry => entry.Details.Contains("Recharged"), "B sees none of them");
+    }
+
+    [Fact]
     public void L10_AUnitManningAMachine_ShouldBeLoggedAsLeavingTheGame_ThroughItsAbility_NotAsDestroyed()
     {
         var session = Logged(Scenario([Rig, Mechanic], [Fighter]).WithMap("""

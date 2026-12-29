@@ -37,7 +37,8 @@ public sealed class EventLog
     private readonly List<EventLogEntry> _entries = [];
     private readonly List<EventLogEntry> _pending = [];
     private readonly Dictionary<Entity, (EventLogEntry Entry, string Brief, int Total)> _damageBySource = [];
-    private readonly Dictionary<EventLogEntry, (Entity Owner, BehaviourId Behaviour)> _behaviourEntries = [];
+    private readonly Dictionary<EventLogEntry, (Entity Owner, Data.Behaviour Behaviour, Entity? Source)>
+        _behaviourEntries = [];
     private readonly HashSet<ResourceId> _negative = [];
     private readonly HashSet<Entity> _placedNow = [];
     private readonly Dictionary<Entity, (int Turn, TurnPhase Phase)> _placedAt = [];
@@ -96,7 +97,7 @@ public sealed class EventLog
 
     private void Flush()
     {
-        var pending = _pending.Except(BehavioursRenewed()).ToList();
+        var pending = Gathered(_pending.Except(BehavioursRenewed()).ToList());
         _pending.Clear();
         _behaviourEntries.Clear();
         _damageBySource.Clear();
@@ -114,7 +115,7 @@ public sealed class EventLog
     /// anew as its source moves) didn't change: both entries go.
     /// </summary>
     private IEnumerable<EventLogEntry> BehavioursRenewed() => _behaviourEntries
-        .GroupBy(pair => pair.Value)
+        .GroupBy(pair => (pair.Value.Owner, pair.Value.Behaviour.Id))
         .SelectMany(group =>
         {
             var ended = group.Where(pair => pair.Key.Kind is EventLogEntry.Kinds.BehaviourEnded)
@@ -124,6 +125,42 @@ public sealed class EventLog
             var renewed = Math.Min(ended.Count, applied.Count);
             return ended.Take(renewed).Concat(applied.Take(renewed));
         });
+
+    /// <summary>
+    /// A behaviour that came to, or ended on, several entities within one game event by the same source (e.g. a Power
+    /// Pole's shields for everyone around it) is one entry naming them all, where the first was; not for what stands out
+    /// on its own (<see cref="EventLogEntry.Minor"/>: an enemy's behaviour on the player's entity).
+    /// </summary>
+    private List<EventLogEntry> Gathered(List<EventLogEntry> pending)
+    {
+        var groups = pending.Where(entry => entry.Minor && _behaviourEntries.ContainsKey(entry))
+            .GroupBy(entry => (entry.Kind, _behaviourEntries[entry].Behaviour.Id, _behaviourEntries[entry].Source))
+            .Where(group => group.Select(entry => _behaviourEntries[entry].Owner).Distinct().Count() > 1);
+        foreach (var group in groups.ToList())
+        {
+            var first = group.First();
+            var (_, behaviour, source) = _behaviourEntries[first];
+            var owners = group.Select(entry => _behaviourEntries[entry].Owner).ToList();
+            var others = owners.Distinct().Count() - 1;
+            var who = $"{owners[0].Blueprint.DisplayName} and {others} other{(others > 1 ? "s" : "")}";
+            var isApplied = first.Kind is EventLogEntry.Kinds.BehaviourApplied;
+            var from = source is null || isApplied is false ? string.Empty : $" from {NameOf(source)}";
+            var all = string.Join("\n", owners.GroupBy(owner => owner)
+                .Select(times => Owned(times.Key) + (times.Count() > 1 ? $" (×{times.Count()})" : "")));
+            pending[pending.IndexOf(first)] = first with
+            {
+                Brief = isApplied ? $"{who} got {behaviour.DisplayName}" : $"{behaviour.DisplayName} ended on {who}",
+                Details = isApplied
+                    ? $"Got {behaviour.DisplayName}{from}:\n{all}\n\n{behaviour.Description}"
+                    : $"{behaviour.DisplayName} ended on:\n{all}",
+                Entities = group.SelectMany(entry => entry.Entities).Distinct().ToList()
+            };
+            foreach (var entry in group.Skip(1))
+                pending.Remove(entry);
+        }
+
+        return pending;
+    }
 
     private EventLogEntry? Add(EventLogEntry.Kinds kind, string brief, string details, Player? player,
         IList<Entity> entities, Vector2Int? position = null, bool minor = false, bool reminder = false)
@@ -346,7 +383,7 @@ public sealed class EventLog
             source?.Player, source is null ? [owner] : [owner, source],
             minor: (owner.Player.Equals(_player) && byAnotherPlayer) is false);
         if (entry is not null && _applying > 0)
-            _behaviourEntries[entry] = (owner, behaviour.Blueprint.Id);
+            _behaviourEntries[entry] = (owner, behaviour.Blueprint, source);
     }
 
     private void OnBehaviourEnded(Behaviour behaviour)
@@ -360,7 +397,7 @@ public sealed class EventLog
             $"{behaviour.Blueprint.DisplayName} ended on {owner.Blueprint.DisplayName}",
             $"{behaviour.Blueprint.DisplayName} ended on {Owned(owner)}.", null, [owner], minor: true);
         if (entry is not null && _applying > 0)
-            _behaviourEntries[entry] = (owner, behaviour.Blueprint.Id);
+            _behaviourEntries[entry] = (owner, behaviour.Blueprint, behaviour.Applied?.SourceEntityOrNull);
     }
 
     private void OnResearchGained(Player player, ResearchId researchId)

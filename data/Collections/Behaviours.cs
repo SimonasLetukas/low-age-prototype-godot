@@ -861,22 +861,66 @@ namespace LowAgeData.Collections
                     description: "This unit has +2 Movement because of a nearby Temple.",
                     initialModifications: new List<Modification>
                     {
-                        new StatModification(change: Change.AddMax, amount: 2, statType: StatType.Movement)
+                        new StatModification(change: Change.AddMax, amount: 2, statType: StatType.Movement),
+                        new StatModification(change: Change.AddCurrent, amount: 2, statType: StatType.Movement)
                     },
                     endsAt: EndsAt.EndOf.This.ActionPhase,
                     canStack: false,
                     canResetDuration: true,
                     alignment: Alignment.Positive,
-                    removeOnConditionsMet: true),
+                    restoreChangesOnEnd: true),
+                
+                new Buff(
+                    id: BehaviourId.Temple.KeepingTheFaithInactiveBuff,
+                    displayName: nameof(BehaviourId.Temple.KeepingTheFaithInactiveBuff).CamelCaseToWords(),
+                    description: "Will provide 1 Faith when connected to Power.",
+                    endsAt: EndsAt.Death,
+                    canStack: false,
+                    canResetDuration: false,
+                    alignment: Alignment.Neutral,
+                    triggers: new List<Trigger>
+                    {
+                        new Trigger(@event: Event.GameEventApplied, validators: new List<Validator>
+                        {
+                            new Validator(conditions: new List<Condition>
+                            {
+                                new MaskCondition(
+                                    conditionFlag: ConditionFlag.Exists, 
+                                    conditionedMask: MaskId.Power)
+                            })
+                        }), 
+                    },
+                    removeOnConditionsMet: true,
+                    conditionalEffects: new List<EffectId>
+                    {
+                        EffectId.Temple.KeepingTheFaithApplyBehaviourIncome
+                    }),
                 
                 new Income(
                     id: BehaviourId.Temple.KeepingTheFaithIncome,
                     displayName: nameof(BehaviourId.Temple.KeepingTheFaithIncome).CamelCaseToWords(),
-                    description: "Provides 1 Faith. Each point of Faith increases the Initiative of all of this " +
-                                 "player units.",
+                    description: "Provides 1 Faith because it's connected to Power. Each point of Faith increases " +
+                                 "the Initiative of all of this player's units.",
                     resources: new List<ResourceModification>
                     {
                         new ResourceModification(amount: 1, resource: ResourceId.Faith)
+                    },
+                    triggers: new List<Trigger>
+                    {
+                        new Trigger(@event: Event.GameEventApplied, validators: new List<Validator>
+                        {
+                            new Validator(conditions: new List<Condition>
+                            {
+                                new MaskCondition(
+                                    conditionFlag: ConditionFlag.DoesNotExist, 
+                                    conditionedMask: MaskId.Power)
+                            })
+                        }), 
+                    },
+                    removeOnConditionsMet: true,
+                    conditionalEffects: new List<EffectId>
+                    {
+                        EffectId.Temple.KeepingTheFaithApplyBehaviourInactive
                     }),
                 
                 new HighGround(
