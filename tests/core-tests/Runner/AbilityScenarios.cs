@@ -8,6 +8,7 @@ namespace LowAgeTests.Runner;
 
 using Actor = LowAgeCore.Actor;
 using Doodad = LowAgeCore.Doodad;
+using Entity = LowAgeCore.Entity;
 using Instant = LowAgeCore.Instant;
 using LowHighGroundConnector = MultipurposePathfinding.LowHighGroundConnector;
 using Research = LowAgeCore.Research;
@@ -2202,7 +2203,8 @@ public class AbilityScenarios
             RiderOf(peer).FullyDisabled.Should().BeTrue("unable to act while it alights");
         Play.PlayActionPhase(session);
         Play.Turn(session);
-        started.Should().NotContain(rider.InstanceId, "it sits out both action phases it alights through");
+        Play.Turn(session);
+        started.Should().NotContain(rider.InstanceId, "it sits out the three action phases it alights through");
 
         foreach (var peer in session.Peers)
         {
@@ -2228,6 +2230,7 @@ public class AbilityScenarios
         peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null, RiderOf(peerA))
             .IsValid.Should().BeTrue();
         Play.Turn(session);
+        Play.Turn(session);
 
         foreach (var peer in session.Peers)
             HoplitesOf(peer, B).Should().ContainSingle("only the one its death brought back: the turning never came");
@@ -2244,6 +2247,7 @@ public class AbilityScenarios
         var peerA = session.Peer(A);
         peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Leader).GetAbility(Hex)!, null, RiderOf(peerA))
             .IsValid.Should().BeTrue();
+        Play.Turn(session);
         Play.Turn(session);
 
         foreach (var peer in session.Peers)
@@ -2262,6 +2266,7 @@ public class AbilityScenarios
         Play.PlayActionPhase(session);
 
         var told = RefusalsTold(session);
+        Play.Turn(session);
         Play.Turn(session);
 
         foreach (var peer in session.Peers)
@@ -2287,6 +2292,7 @@ public class AbilityScenarios
         var continued = Scenario([Fighter], [Rider]).WithMap("0...1").Continuing(save).Start();
         foreach (var peer in continued.Peers)
             RiderOf(peer).FullyDisabled.Should().BeTrue("still alighting");
+        Play.Turn(continued);
         Play.Turn(continued);
         foreach (var peer in continued.Peers)
             HoplitesOf(peer, B).Should().ContainSingle();
@@ -2409,6 +2415,290 @@ public class AbilityScenarios
 
         peerA.LocalPlayer.UseTarget(inspire, null, Play.Own(peerA, Archer)).Message
             .Should().BeNullOrEmpty("its effect takes the archer");
+    }
+
+    #endregion
+
+    #region A repair (the mechanic's fix, like the Engineer's Repair) (H36)
+
+    /// <summary>A walks its mechanics next to what they fix, the others in B's way as little as they can.</summary>
+    private static ScenarioBuilder FixScenario(IList<EntityId> a, IList<EntityId> b)
+        => Scenario(a, b).WithMap("""
+            ...00...
+            ...00...
+            .1.00.1.
+            .1....1.
+            ........
+            """);
+
+    private static bool Fixes(Peer peer, Unit mechanic, Entity target, out string? why)
+    {
+        var result = peer.LocalPlayer.UseTarget((Target)Seen(peer, mechanic).GetAbility(Fix)!, null, Seen(peer, target));
+        why = result.Message;
+        return result.IsValid;
+    }
+
+    private static T Seen<T>(Peer peer, T entity) where T : Entity => (T)peer.Game.Entities.GetById(entity.InstanceId)!;
+
+    private static List<Unit> UnitsOf(Peer peer, EntityId blueprint) => peer.Game.Entities.All.OfType<Unit>()
+        .Where(unit => unit.Player.Equals(peer.Player) && unit.Blueprint.Id.Equals(blueprint)).ToList();
+
+    /// <summary>The unit walks, an action a turn, until it stands next to the target.</summary>
+    private static void ComeNextTo(Session session, Unit unit, Entity target)
+    {
+        var peer = session.Peer(unit.Player);
+        for (var turn = 0; turn < 5 && DistanceFrom(unit.PrimaryPosition) > 1; turn++)
+        {
+            Play.UntilInAction(session, unit);
+            peer.LocalPlayer.RequestMove(unit, peer.Game.Movement.GetMoveTargets(unit)
+                .MinBy(point => DistanceFrom(point.Position))!).Message.Should().BeNullOrEmpty();
+            session.Run();
+            if (DistanceFrom(unit.PrimaryPosition) > 1)
+                Play.EndTurnOf(session, unit);
+        }
+
+        DistanceFrom(unit.PrimaryPosition).Should().BeLessThanOrEqualTo(1, "it came next to it");
+        return;
+
+        int DistanceFrom(Vector2Int position) => target.OccupyingPositions.Min(tile =>
+            Math.Max(Math.Abs(tile.X - position.X), Math.Abs(tile.Y - position.Y)));
+    }
+
+    /// <summary>The fighter comes next to the target and hits it, in its action.</summary>
+    private static void Hits(Session session, Unit fighter, Entity target)
+    {
+        var peer = session.Peer(fighter.Player);
+        ComeNextTo(session, fighter, Seen(peer, target));
+        Play.UntilInAction(session, fighter);
+        peer.LocalPlayer.RequestAttack(fighter, Seen(peer, target), AttackType.Melee).Message.Should().BeNullOrEmpty();
+        session.Run();
+        if (session.Peers[0].Game.Turns.ActorInAction is { } inAction && inAction.Equals(fighter))
+            Play.EndTurnOf(session, fighter);
+    }
+
+    private static void HealthShouldBe(Session session, Actor actor, int health, string because)
+    {
+        foreach (var peer in session.Peers)
+            Seen(peer, actor).Stats.Health!.CurrentAmount.Should().Be(health, because);
+    }
+
+    [Fact]
+    public void H36_AFix_ShouldGiveHealth_AtTheNextPlanningPhasesStart_EachItsOwn_UpToTheMaximum_AlsoInAContinuedGame()
+    {
+        IList<EntityId> a = [Yard, Mechanic, Mechanic], b = [Fighter, Fighter];
+        var session = FixScenario(a, b).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var yard = Play.EntityOf<Actor>(peerA, A, Yard);
+        var mechanics = UnitsOf(peerA, Mechanic);
+        Play.EndPlanningPhase(session);
+        foreach (var mechanic in mechanics)
+            ComeNextTo(session, mechanic, yard);
+        Fixes(peerA, mechanics[0], yard, out _).Should().BeFalse("only in the planning phase");
+        foreach (var fighter in UnitsOf(peerB, Fighter))
+            ComeNextTo(session, fighter, Seen(peerB, yard));
+        Play.PlayActionPhase(session);
+        Fixes(peerA, mechanics[0], yard, out var why).Should().BeFalse();
+        why.Should().Be("Target has full health.");
+        Fixes(peerA, mechanics[0], UnitsOf(peerB, Fighter)[0], out _).Should().BeFalse("no structure, and an enemy's");
+
+        foreach (var fighter in UnitsOf(peerB, Fighter))
+            Hits(session, fighter, yard);
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, yard, 14, "each 3 against 1 armour, and 1 on hit");
+
+        var started = new List<Guid>();
+        session.Peers[0].Game.Turns.AfterInitiativeActionStarted += actor => started.Add(actor.InstanceId);
+        Fixes(peerA, mechanics[0], yard, out why).Should().BeTrue(why);
+        Play.EndPlanningPhase(session);
+        HealthShouldBe(session, yard, 14, "not yet");
+        foreach (var peer in session.Peers)
+            Seen(peer, yard).Behaviours.Should().ContainSingle(behaviour => behaviour.Blueprint.Id.Equals(Fixed));
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, yard, 16, "fixed by one");
+        started.Should().NotContain(mechanics[0].InstanceId, "fixing took its action").And
+            .Contain(mechanics[1].InstanceId);
+
+        Hits(session, UnitsOf(peerB, Fighter)[0], yard);
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, yard, 13, "hit again");
+        foreach (var mechanic in mechanics)
+            Fixes(peerA, mechanic, yard, out why).Should().BeTrue(why);
+        Play.EndPlanningPhase(session);
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = FixScenario(a, b).Continuing(save).Start();
+        Hits(continued, UnitsOf(continued.Peer(B), Fighter)[0], yard);
+        Play.PlayActionPhase(continued);
+        HealthShouldBe(continued, yard, 14, "hit once more, fixed by both");
+
+        foreach (var expected in new[] { 18, 20 })
+        {
+            foreach (var mechanic in mechanics)
+                Fixes(continued.Peer(A), mechanic, yard, out why).Should().BeTrue(why);
+            Play.Turn(continued);
+            HealthShouldBe(continued, yard, expected, "fixed by both, not over its maximum");
+        }
+
+        Play.Turn(continued);
+        HealthShouldBe(continued, yard, 20, "a fix gives once");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void H36_AFix_ShouldGiveNothing_WhenItsMechanicIsSilencedOrKilledBeforeThen(bool silenced)
+    {
+        var session = FixScenario([Yard, Mechanic], [Fighter, Fighter, Bomber]).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var yard = Play.EntityOf<Actor>(peerA, A, Yard);
+        var mechanic = Play.Own(peerA, Mechanic).As<Unit>();
+        var fighters = UnitsOf(peerB, Fighter);
+        ComeNextTo(session, mechanic, yard);
+        Play.PlayActionPhase(session);
+        foreach (var fighter in fighters)
+        {
+            ComeNextTo(session, fighter, Seen(peerB, mechanic));
+            Play.PlayActionPhase(session);
+        }
+
+        Hits(session, fighters[0], yard);
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, yard, 17, "hit");
+
+        Fixes(peerA, mechanic, yard, out var why).Should().BeTrue(why);
+        Play.EndPlanningPhase(session);
+        if (silenced)
+        {
+            var bomber = Play.Own(peerB, Bomber);
+            Play.UntilInAction(session, bomber);
+            peerB.LocalPlayer.UseTarget((Target)bomber.GetAbility(Hush)!, null, Seen(peerB, mechanic)).Message.Should()
+                .BeNullOrEmpty();
+            Play.EndTurnOf(session, bomber);
+        }
+        else
+        {
+            foreach (var fighter in fighters)
+                Hits(session, fighter, mechanic);
+            foreach (var peer in session.Peers)
+                peer.Game.Entities.GetById(mechanic.InstanceId).Should().BeNull("killed: 6 health, 3 damage twice");
+        }
+
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, yard, 17, "the fix never landed");
+    }
+
+    [Fact]
+    public void H36_AMachine_ShouldBeFixed_AlsoWhenItCantBeHealed_AnEnemysNot()
+    {
+        var session = FixScenario([Rig, Mechanic], [Fighter, Bomber, Mechanic]).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var rig = Play.Own(peerA, Rig);
+        var mechanic = Play.Own(peerA, Mechanic).As<Unit>();
+        var enemys = Play.Own(peerB, Mechanic).As<Unit>();
+        ComeNextTo(session, mechanic, rig);
+        Play.PlayActionPhase(session);
+        ComeNextTo(session, enemys, Seen(peerB, rig));
+        Play.PlayActionPhase(session);
+        Hits(session, Play.Own(peerB, Fighter).As<Unit>(), rig);
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, rig, 6, "3 without armour, and 1 on hit");
+        Fixes(peerB, enemys, rig, out _).Should().BeFalse("A's rig");
+
+        Fixes(peerA, mechanic, rig, out var why).Should().BeTrue(why);
+        var bomber = Play.Own(peerB, Bomber);
+        Play.UntilInAction(session, bomber);
+        peerB.LocalPlayer.UseTarget((Target)bomber.GetAbility(Hush)!, null, Seen(peerB, rig)).Message.Should()
+            .BeNullOrEmpty();
+        Play.PlayActionPhase(session);
+
+        HealthShouldBe(session, rig, 8, "a change of its health, not a heal");
+    }
+
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(1, 2)]
+    public void H36_ATurningUnit_ShouldTurnATurnSooner_WhenFixed(int fixes, int turns)
+    {
+        IList<EntityId> a = [Rider, Mechanic], b = [Fighter, Mechanic];
+        var session = FixScenario(a, b).Start();
+        var peerA = session.Peer(A);
+        var rider = Play.Own(peerA, Rider).As<Unit>();
+        var mechanic = Play.Own(peerA, Mechanic).As<Unit>();
+        ComeNextTo(session, mechanic, rider);
+        Play.PlayActionPhase(session);
+        Fixes(peerA, mechanic, rider, out var why).Should().BeFalse();
+        why.Should().Be("Could not find Alighting which must exist.");
+
+        peerA.LocalPlayer.UseInstant((Instant)rider.GetAbility(Alight)!).IsValid.Should().BeTrue();
+        Play.Turn(session);
+        for (var fix = 0; fix < fixes; fix++)
+            Fixes(peerA, mechanic, rider, out why).Should().BeTrue(why);
+        Play.EndPlanningPhase(session);
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        foreach (var played in new[] { session, FixScenario(a, b).Continuing(save).Start() })
+        {
+            for (var turn = 2; turn < turns; turn++)
+            {
+                Play.PlayActionPhase(played);
+                foreach (var peer in played.Peers)
+                    HoplitesOf(peer, A).Should().BeEmpty("still alighting");
+                Play.EndPlanningPhase(played);
+            }
+
+            Play.PlayActionPhase(played);
+            foreach (var peer in played.Peers)
+            {
+                HoplitesOf(peer, A).Should().ContainSingle("it turned as its wait ran out")
+                    .Which.FullyDisabled.Should().BeFalse();
+                peer.Game.Entities.GetById(rider.InstanceId).Should().BeNull();
+            }
+        }
+    }
+
+    //   0123456789
+    // 4 ...ssRB...    steps s up to a rampart R next to a belfry B with a turret on it, both hurt: the mechanic below
+    // 5 ......m...    the belfry (m) fixes the belfry, not the turret; the one up on the rampart fixes the turret
+    [Fact]
+    public void H36_ATower_ShouldBeFixedFromTheGround_TheMachineOnIt_OnlyFromUpNextToIt()
+    {
+        var session = Scenario([Yard, Leader, Mechanic, Mechanic], [Archer]).WithMap(Fortifications.FortField)
+            .Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        Fortifications.RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        Fortifications.RaiseOn(peerA, Rampart, new Vector2Int(5, 4));
+        Fortifications.RaiseOn(peerA, Belfry, new Vector2Int(6, 4));
+        Play.EndPlanningPhase(session);
+        var mechanics = PlacementAndBuildingScenarios.Mechanics(peerA);
+        var (up, below) = (mechanics[0], mechanics[1]);
+        Fortifications.WalkTo(session, up, new Vector2Int(5, 4), highGround: true);
+        Fortifications.WalkTo(session, below, new Vector2Int(6, 5), highGround: false);
+        Play.PlayActionPhase(session);
+        var preview = peerA.LocalPlayer.BeginPlacement(PlacementAndBuildingScenarios.AssembleOf(up), Turret);
+        preview.MoveTo(new Vector2Int(6, 4)).Should().BeTrue();
+        peerA.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
+        var turret = (Unit)preview.Entity;
+        var belfry = peerA.Game.Entities.All.OfType<Structure>().Single(each => each.Blueprint.Id.Equals(Belfry));
+        var archer = UnitsOf(peerB, Archer).Single();
+        Fortifications.WalkTo(session, archer, new Vector2Int(9, 6), highGround: false);
+        Play.PlayActionPhase(session);
+
+        HealthShouldBe(session, turret, 6, "assembled");
+        Play.UntilInAction(session, archer);
+        peerB.LocalPlayer.RequestAttack(archer, Seen(peerB, turret), AttackType.Ranged).Message.Should()
+            .BeNullOrEmpty();
+        session.Run();
+        Play.PlayActionPhase(session);
+        HealthShouldBe(session, turret, 4, "no armour against 2 damage");
+        var towersHealth = (int)belfry.Stats.Health!.CurrentAmount;
+
+        Fixes(peerA, below, turret, out _).Should().BeFalse("its crowbar doesn't reach up there");
+        Fixes(peerA, below, belfry, out var why).Should().BeTrue(why);
+        Fixes(peerA, up, turret, out why).Should().BeTrue(why);
+        Play.Turn(session);
+
+        HealthShouldBe(session, turret, 6, "fixed from up next to it");
+        HealthShouldBe(session, belfry, towersHealth + 2, "fixed from the ground");
     }
 
     #endregion

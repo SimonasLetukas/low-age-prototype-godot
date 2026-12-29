@@ -168,6 +168,10 @@ public class RealContentTests
         => LowAgeCore.ContentChecks.CounterProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EveryDurationModification_ShouldChangeADurationThatCountsDown()
+        => LowAgeCore.ContentChecks.DurationModificationProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryHighGroundsCollisionEffect_ShouldBeASearch()
     {
         var searches = Content.Effects.OfType<Data.Search>().Select(search => search.Id).ToHashSet();

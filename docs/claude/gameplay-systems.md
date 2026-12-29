@@ -102,7 +102,8 @@ new checks there. `AbilityReservationResult` (what an activation reserved) is co
 effects finds a target for (each effect's filters rejecting it, and none acting on another target, e.g. its owner) is
 refused with the reason, as it is activated and again as it executes (`AbilityValidator.EffectsFindTargets`), so its
 owner keeps its action; "none of its effects", not its first, as the Engineer's Repair has one effect per kind of
-target. An ability aimed at a tile isn't checked so.
+target. An ability aimed at a tile isn't checked so. For the same reason an effect that found no target while another
+did refuses nothing (`EffectsValidatorsPass`): the aim is judged by the effects that act on it.
 
 ## Effects (core: `core/Effects`)
 
@@ -335,7 +336,8 @@ efficiencies, progress steps).
   maximum (the High Ground Buff's, Tactical Goggles') is seen from the next time vision is seen anew.
 - Modifications (`StatModification`, `AttackModification`, ...) applied/restored on an actor's core `ActorStats` (a
   `SizeModification`: on a doodad) via the core `ModificationApplier`/`ModificationRestorer` (other modification types
-  are not handled yet).
+  are not handled yet). A `DurationModification` changes what is left of the entity's named behaviours, for good
+  (`EndsAt.Modify`); with nothing left they end as if run out (the Engineer's Repair on a mounting Horrior).
   `ClimbingModification` (up and down extra cost, null = not allowed) in a buff's initial modifications makes the unit
   climb straight up or down where no ascendable leads (`Unit.Climbing`: the cheapest cost per direction of its buffs);
   melee reaches where it could climb. Graphs and movement cost: architecture.md, "Movement and occupation".
@@ -368,8 +370,8 @@ Not implemented yet (content or rules to add when needed):
 - **Doodads beyond the goo's and the cargo's needs**: being attacked, stats copied from their source (the Cannon),
   periodic effects (the Vessel), revealing tiles (the Radar), and
   `SizeModification` on units and structures (their size is a pathfinding matter).
-- **Duration modifications** (`DurationModification`) aren't applied (`ModificationApplier`): the Engineer's Repair
-  taking a turn off a mounting Horrior's wait (its mounting buff ends with the wait, so it would shorten too).
+- **What costs only consumables to build** completes at once, but with the 1 health it started with (health grows with
+  the non-consumable part paid, `Buildable.Advance`): only the test content's; everything real costs Celestium too.
 - **Counters** whose changes last separately (`Counter.SeparateDurations`), and changing a counter's maximum or
   multiplying its count (`ModifyCounter`): refused by a content check, no content needs them.
 - **A being-attacked trigger's effects** start from the attacked entity: none can be aimed at the attacker yet (no

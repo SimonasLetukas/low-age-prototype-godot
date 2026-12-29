@@ -284,6 +284,7 @@ public class EventLogScenarios
             .BeTrue();
         Play.Turn(session);
         Play.Turn(session);
+        Play.Turn(session);
 
         foreach (var peer in session.Peers)
         {

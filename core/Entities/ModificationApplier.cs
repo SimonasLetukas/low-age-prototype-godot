@@ -3,12 +3,14 @@ namespace LowAgeCore;
 /// <summary>
 /// Applies stat and attack modifications to an actor's stats and size modifications to a doodad: to the base values
 /// when the changes are permanent, otherwise as temporary modifications that a <see cref="ModificationRestorer"/> can
-/// remove again. A stat copy applies once resolved into the stat modification it makes (<see cref="Resolve"/>, by its
-/// buff); other modification types are not handled here.
+/// remove again. A duration modification changes what is left of the entity's behaviours it names
+/// (<see cref="EndsAt.Modify"/>), always for good: time taken off or added isn't given back. A stat copy applies once
+/// resolved into the stat modification it makes (<see cref="Resolve"/>, by its buff); other modification types are not
+/// handled here.
 /// </summary>
 /// <param name="stats">Null when the entity has no stats; nothing is applied then.</param>
-/// <param name="doodad">Null when the entity is no doodad; its size stays then.</param>
-public class ModificationApplier(ActorStats? stats, bool restoreChanges, Doodad? doodad = null) : IModificationVisitor
+/// <param name="entity">The entity modified: its size (only a doodad's) and its behaviours' durations.</param>
+public class ModificationApplier(ActorStats? stats, bool restoreChanges, Entity? entity = null) : IModificationVisitor
 {
     public void Visit(AttackModification modification)
     {
@@ -25,13 +27,21 @@ public class ModificationApplier(ActorStats? stats, bool restoreChanges, Doodad?
 
     public void Visit(DurationModification modification)
     {
+        if (entity is null)
+            return;
+
+        foreach (var behaviour in entity.Behaviours
+                     .Where(behaviour => behaviour.Blueprint.Id.Equals(modification.BehaviourToModify)
+                                         && behaviour.IsBeingDestroyed is false && behaviour.IsEnding is false)
+                     .ToList())
+            behaviour.Duration.Modify(modification.Change, (int)modification.Amount);
     }
 
     public void Visit(ResourceModification modification)
     {
     }
 
-    public void Visit(SizeModification modification) => doodad?.Apply(modification, restoreChanges is false);
+    public void Visit(SizeModification modification) => (entity as Doodad)?.Apply(modification, restoreChanges is false);
 
     public void Visit(StatCopyModification modification)
     {

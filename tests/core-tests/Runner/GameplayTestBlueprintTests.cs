@@ -54,6 +54,10 @@ public class GameplayTestBlueprintTests
         => LowAgeCore.ContentChecks.CounterProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EveryDurationModification_ShouldChangeADurationThatCountsDown()
+        => LowAgeCore.ContentChecks.DurationModificationProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryAbilityAndBehaviour_ShouldCreateItsCoreObject()
     {
         var resources = new ResourceLedger(Content, [CoreTestData.Uee, CoreTestData.Revelators]);

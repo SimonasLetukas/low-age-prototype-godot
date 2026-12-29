@@ -641,7 +641,7 @@ namespace LowAgeData.Collections
                         AbilityId.Shared.UnitInProduction,
                         AbilityId.Engineer.AssembleMachine,
                         AbilityId.Engineer.Operate,
-                        //AbilityId.Engineer.Repair
+                        AbilityId.Engineer.Repair
                     }),                
                 
                 new Unit(

@@ -68,4 +68,26 @@ public static class ContentChecks
                 yield return $"{modify.Id}: {id} is no counter";
         }
     }
+
+    /// <summary>
+    /// A buff's duration modification adds to, subtracts from or sets what is left (<see cref="EndsAt.Modify"/>), by a
+    /// whole amount, of a behaviour that counts down (one lasting until death or instant has nothing to change).
+    /// </summary>
+    public static IEnumerable<string> DurationModificationProblems(Blueprint content)
+    {
+        foreach (var buff in content.Behaviours.OfType<Data.Buff>())
+        foreach (var modification in buff.InitialModifications.Concat(buff.FinalModifications)
+                     .OfType<DurationModification>())
+        {
+            var id = modification.BehaviourToModify;
+            if (EndsAt.IsSupported(modification.Change) is false)
+                yield return $"{buff.Id}: {modification.Change} of a duration isn't implemented";
+            if (modification.Amount % 1 != 0)
+                yield return $"{buff.Id}: a duration of {id} can't change by {modification.Amount}, only by whole counts";
+            if (content.Behaviours.FirstOrDefault(behaviour => behaviour.Id.Equals(id)) is not { } modified)
+                yield return $"{buff.Id}: {id} is no behaviour";
+            else if (new EndsAt(modified.EndsAt).CountsDown is false)
+                yield return $"{buff.Id}: {id} doesn't count down, so its duration can't change";
+        }
+    }
 }

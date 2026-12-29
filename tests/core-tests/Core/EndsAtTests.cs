@@ -126,6 +126,64 @@ public class EndsAtTests
         _log.Should().NotContain("completed");
     }
 
+    public static TheoryData<Change, int, int> Modifications => new()
+    {
+        { Change.SubtractCurrent, 1, 2 }, { Change.AddCurrent, 2, 5 }, { Change.SetCurrent, 1, 1 },
+        { Change.MultiplyCurrent, 2, 3 }, { Change.SubtractMax, 1, 3 }
+    };
+
+    [Theory]
+    [MemberData(nameof(Modifications))]
+    public void Modify_ShouldChangeWhatIsLeft_InItsOwnCounts(Change change, int amount, int left)
+    {
+        var sut = Create(Data.EndsAt.EndOf.Second.Action);
+        sut.ResetDuration();
+
+        sut.Modify(change, amount);
+
+        sut.Counter.Should().Be(left);
+        for (var actions = 0; actions < left; actions++)
+        {
+            _log.Should().NotContain("completed");
+            sut.OnOwnerActionEnded();
+        }
+
+        _log.Should().EndWith("completed");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(5)]
+    public void Modify_ShouldCompleteAtOnce_WithNothingLeft_AndOnlyOnce(int amount)
+    {
+        var sut = Create(Data.EndsAt.StartOf.Second.Planning);
+        sut.ResetDuration();
+        _log.Clear();
+
+        sut.Modify(Change.SubtractCurrent, amount);
+        sut.Modify(Change.AddCurrent, 3);
+        sut.OnPhaseStarted(TurnPhase.Planning);
+
+        sut.HasCompleted().Should().BeTrue();
+        _log.Should().Equal("updated 0", "completed");
+    }
+
+    [Fact]
+    public void Modify_ShouldChangeNothing_OfOneLastingUntilDeath_OrInstant()
+    {
+        foreach (var endsAt in new[] { Data.EndsAt.Death, Data.EndsAt.Instant })
+        {
+            var sut = Create(endsAt);
+            var counter = sut.Counter;
+
+            sut.Modify(Change.SetCurrent, 0);
+
+            sut.Counter.Should().Be(counter);
+        }
+
+        _log.Should().BeEmpty();
+    }
+
     [Fact]
     public void GetText_ShouldDescribeTheRemainingOrFullDuration()
     {

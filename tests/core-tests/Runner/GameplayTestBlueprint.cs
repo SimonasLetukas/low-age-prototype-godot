@@ -180,6 +180,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId RigAssembling = new("test-rig-assembling");
     public static readonly AbilityId TurretAssembling = new("test-turret-assembling");
     public static readonly AbilityId Man = new("test-man");
+    public static readonly AbilityId Fix = new("test-fix");
     public static readonly AbilityId RigMachine = new("test-rig-machine");
     public static readonly AbilityId TurretMachine = new("test-turret-machine");
 
@@ -269,6 +270,9 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId RigBuildable = new("test-rig-buildable");
     public static readonly BehaviourId TurretBuildable = new("test-turret-buildable");
     public static readonly BehaviourId Manning = new("test-manning");
+    public static readonly BehaviourId Fixed = new("test-fixed");
+    public static readonly BehaviourId Hastened = new("test-hastened");
+    public static readonly BehaviourId Fixing = new("test-fixing");
     public static readonly BehaviourId RigCrew = new("test-rig-crew");
     public static readonly BehaviourId RigUnmanned = new("test-rig-unmanned");
     public static readonly BehaviourId TurretCrew = new("test-turret-crew");
@@ -399,9 +403,11 @@ public static class GameplayTestBlueprint
             attributes: [ActorAttribute.Ranged]),
         // Faction B's mechanic: assembles machines on the tiles its melee attack reaches (by level and path), helped by
         // other mechanics up to each machine's limit, each adding its player's production (like the Engineer's
-        // Assemble Machine), and mans a machine it reaches, leaving the game (like the Engineer's Operate)
+        // Assemble Machine), mans a machine it reaches, leaving the game (like the Engineer's Operate), and fixes a
+        // hurt structure or machine it reaches, or takes a turn off a rider's alighting, at the next planning phase's
+        // start (like the Engineer's Repair)
         TestBlueprints.Unit(Mechanic.ToString(), health: 6, movement: 4, initiative: 3, vision: 5, meleeAttack: 1,
-            abilities: [InProduction, Assemble, Man]),
+            abilities: [InProduction, Assemble, Man, Fix]),
         // A 2×2 machine assembled on unoccupied low ground by up to 3 mechanics, fully disabled until 2 man it (like the
         // Cannon)
         TestBlueprints.Unit(Rig.ToString(), health: 10, movement: 1, initiative: 2, vision: 5, rangedAttack: 3,
@@ -666,11 +672,16 @@ public static class GameplayTestBlueprint
         new Data.Passive(TurretAssembling, "", "", onBuildBehaviour: TurretBuildable),
         new Data.Target(Man, TurnPhase.Action, "Man", "", new AttackReach(AttackType.Melee),
             [new EffectId("test-man-apply")]),
+        new Data.Target(Fix, TurnPhase.Planning, "Fix", "", new AttackReach(AttackType.Melee),
+            [new EffectId("test-fix-structure"), new EffectId("test-fix-machine"), new EffectId("test-fix-rider")]),
         new Data.Passive(RigMachine, "", "", onBirthEffects: [new EffectId("test-rig-machine-apply")]),
         new Data.Passive(TurretMachine, "", "", onBirthEffects: [new EffectId("test-turret-machine-apply")]),
         // Units are produced (like the real units' shared "unit in production")
         new Data.Passive(InProduction, "", "", onBuildBehaviour: InProductionBuildable)
     ];
+
+    private static FilterGroup OwnOrAllied() => new(Policy.Include, Quantifier.Any,
+        [new SpecificFlag(FilterFlag.Player), new SpecificFlag(FilterFlag.Ally)]);
 
     private static IList<IFilterItem> Enemies =>
     [
@@ -927,8 +938,7 @@ public static class GameplayTestBlueprint
             target: Location.Self),
         new Data.RemoveBehaviour(new EffectId("test-turret-machine-wake"), [TurretUnmanned], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-man-apply"), [Manning], target: Location.Entity,
-            filters: [new FilterGroup(Policy.Include, Quantifier.Any,
-                [new SpecificFlag(FilterFlag.Player), new SpecificFlag(FilterFlag.Ally)]), new SpecificFlag(FilterFlag.Unit)],
+            filters: [OwnOrAllied(), new SpecificFlag(FilterFlag.Unit)],
             validators:
             [
                 new Data.Validator([new Condition(ConditionFlag.TargetIsCompleted)]),
@@ -938,6 +948,17 @@ public static class GameplayTestBlueprint
         new Data.ModifyCounter(new EffectId("test-man-count"), [RigCrew, TurretCrew], Change.AddCurrent, 1,
             target: Location.Self),
         new Data.Destroy(new EffectId("test-man-leave"), target: Location.Origin, ignoreOnDeath: true),
+        new Data.ApplyBehaviour(new EffectId("test-fix-structure"), [Fixed], target: Location.Entity,
+            filters: [OwnOrAllied(), new SpecificFlag(FilterFlag.Structure)],
+            validators: [new Data.Validator([new Condition(ConditionFlag.TargetDoesNotHaveFullHealth)])]),
+        new Data.ApplyBehaviour(new EffectId("test-fix-machine"), [Fixed], target: Location.Entity,
+            filters: [OwnOrAllied(), new FilterGroup(Policy.Include, Quantifier.Any,
+                [new SpecificEntity(Rig), new SpecificEntity(Turret)])],
+            validators: [new Data.Validator([new Condition(ConditionFlag.TargetDoesNotHaveFullHealth)])]),
+        new Data.ApplyBehaviour(new EffectId("test-fix-rider"), [Hastened], target: Location.Entity,
+            filters: [OwnOrAllied(), new SpecificEntity(Rider)],
+            validators: [new Data.Validator([new BehaviourCondition(ConditionFlag.Exists, AlightingWait)])]),
+        new Data.ApplyBehaviour(new EffectId("test-fix-self"), [Fixing], target: Location.Origin),
         // High ground behaviours refer to this shared search by default (their collision effect): units on high
         // ground get the high ground buff
         new Data.Search(EffectId.Shared.HighGroundSearch, new Circle(0), SearchHeight.OnlyHighGround,
@@ -1073,8 +1094,8 @@ public static class GameplayTestBlueprint
         new Data.Buff(Dazed, "Dazed", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
             endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false, canResetDuration: true,
             alignment: Alignment.Negative),
-        // The alighting rider's wait: when it completes (at the second planning phase's start), it turns
-        new Data.Wait(AlightingWait, "Alighting", "", EndsAt.StartOf.Second.Planning, Alit),
+        // The alighting rider's wait: when it completes (at the third planning phase's start), it turns
+        new Data.Wait(AlightingWait, "Alighting", "", EndsAt.StartOf.Third.Planning, Alit),
         // The grenadier's two shells: one a ranged attack, both back on a reload
         new Data.Ammunition(ShellsAmmunition, "Shells", "", maxAmmunitionAmount: 2,
             ammunitionAttackTypes: [AttackType.Ranged], ammunitionAmountLostOnHit: 1,
@@ -1278,6 +1299,19 @@ public static class GameplayTestBlueprint
         // On a machine manned: its crew counts one more, then who manned it leaves
         new Data.Buff(Manning, "", "", initialEffects: [new EffectId("test-man-count")],
             finalEffects: [new EffectId("test-man-leave")], endsAt: EndsAt.Instant),
+        // Being fixed until the next planning phase's start, unless who fixes it is interrupted or destroyed: then it
+        // gains health, or its alighting takes one turn less
+        new Data.Buff(Fixed, "Fixed", "", initialEffects: [new EffectId("test-fix-self")],
+            finalModifications: [new StatModification(Change.AddCurrent, 2, StatType.Health)],
+            endsAt: EndsAt.StartOf.Next.Planning, canStack: true, canResetDuration: false,
+            triggers: [new Trigger(Event.OriginIsInterrupted), new Trigger(Event.OriginIsDestroyed)],
+            removeOnConditionsMet: true),
+        new Data.Buff(Hastened, "Hastened", "", initialEffects: [new EffectId("test-fix-self")],
+            finalModifications: [new DurationModification(Change.SubtractCurrent, 1, AlightingWait)],
+            endsAt: EndsAt.StartOf.Next.Planning, canStack: true, canResetDuration: false,
+            triggers: [new Trigger(Event.OriginIsInterrupted), new Trigger(Event.OriginIsDestroyed)],
+            removeOnConditionsMet: true),
+        new Data.Wait(Fixing, "Fixing", "", EndsAt.StartOf.Next.Planning),
         new Data.Counter(RigCrew, "Crew", "", maxAmount: 2, triggerAmount: 2,
             triggeredEffects: [new EffectId("test-rig-machine-wake")]),
         new Data.Buff(RigUnmanned, "Unmanned", "", modificationFlags: [EntityModificationFlag.FullyDisabled],
