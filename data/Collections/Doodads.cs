@@ -50,9 +50,7 @@ namespace LowAgeData.Collections
                     "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's " +
                     "owner has vision of this tile.",
                     size: 1,
-                    statsCopiedFromSource: true,
-                    alliesCanStack: true,
-                    otherKindsCanStack: true),
+                    statsCopiedFromSource: true),
 
                 new Doodad(
                     id: DoodadId.RadarResonatingSweep,
@@ -60,9 +58,7 @@ namespace LowAgeData.Collections
                     description:
                     "These tiles are revealed for Radar's owner until the end of the next planning phase.",
                     size: 3,
-                    statsCopiedFromSource: true,
-                    alliesCanStack: true,
-                    otherKindsCanStack: true),
+                    statsCopiedFromSource: true),
 
                 new Doodad(
                     id: DoodadId.RadarRedDot,
@@ -70,7 +66,7 @@ namespace LowAgeData.Collections
                     description: "Shows where an enemy unit was located in the fog of war. Updated at the start of each " +
                                  "planning phase.",
                     size: 1,
-                    otherKindsCanStack: true),
+                    onlyOneCanExist: true),
 
                 new Doodad(
                     id: DoodadId.VesselFortification,
@@ -79,9 +75,7 @@ namespace LowAgeData.Collections
                     "Provides +3 Melee Armour and +3 Range Armour to all friendly units until the start of " +
                     "Vessel's action.",
                     periodicEffect: EffectId.Vessel.FortifySearch,
-                    size: 7,
-                    alliesCanStack: true,
-                    onlyOneCanExist: false),
+                    size: 7),
 
                 new Doodad(
                     id: DoodadId.OmenRendition,

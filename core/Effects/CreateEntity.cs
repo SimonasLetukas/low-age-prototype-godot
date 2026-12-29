@@ -9,7 +9,7 @@ namespace LowAgeCore;
 /// <list type="bullet">
 /// <item>a doodad in its centre, on its level: a target tile, or the centre of a target entity, as a doodad of the
 /// entity's size would have it (so one of that size covers the entity, see <see cref="Doodad.AreaAround"/>; by default
-/// the initiator itself, see <see cref="Data.CreateEntity"/>). It can't be created where another doodad on that level
+/// the initiator itself, see <see cref="Data.CreateEntity"/>). It can't be created where another of its kind on that level
 /// doesn't share its tile (<see cref="Doodad.CanShareTile"/>);</item>
 /// <item>a unit with its primary tile on the target tile (on its level) or on a target entity's primary tile, where a
 /// unit of its size and player could stand, climbing as the initial behaviours make it climb
@@ -79,7 +79,7 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 
     /// <summary>
     /// The unit that wasn't created, and why: a player waits for a unit to appear. A doodad left out is no news (e.g.
-    /// where one that can't stack lies already, as Pyre's flames on a tile it walks back over).
+    /// where one of its kind that can't stack lies already, as Pyre's flames on a tile it walks back over).
     /// </summary>
     public override string? RefusalToTell(ValidationResult refusal) => UnitToCreate is { } unit
         ? $"{unit.DisplayName} couldn't be created: {refusal.Message}"
@@ -111,8 +111,7 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         .GetTiles(Doodad.AreaAround(tile.Position, blueprint.Size, Context.MapSize).ToList(), tile.IsHighGroundTile)
         .OfType<Tile>()
         .SelectMany(covered => covered.GetDoodads())
-        .All(there => Doodad.CanShareTile(blueprint, there.Blueprint,
-            InitiatorPlayer.Team.IsAllyTo(there.Player.Team)));
+        .All(there => Doodad.CanShareTile(blueprint, there.Blueprint));
 
     protected override IList<IFilterItem> GetFilters() => [];
 }

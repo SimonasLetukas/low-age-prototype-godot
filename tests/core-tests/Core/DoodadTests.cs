@@ -8,8 +8,8 @@ using Doodad = LowAgeCore.Doodad;
 /// <summary>Doodads and the effect creating them, where the scenarios (H17, H18) don't reach.</summary>
 public class DoodadTests : GameTestBed
 {
-    private static Data.Doodad Blueprint(int size = 1, bool onlyOne = false, bool alliesStack = false)
-        => new(new DoodadId("test-doodad"), "", "", size: size, onlyOneCanExist: onlyOne, alliesCanStack: alliesStack);
+    private static Data.Doodad Blueprint(int size = 1, bool onlyOne = false, string id = "test-doodad")
+        => new(new DoodadId(id), "", "", size: size, onlyOneCanExist: onlyOne);
 
     [Theory]
     [InlineData(4, 4, 1, 4, 4, 1, 1)]
@@ -49,31 +49,18 @@ public class DoodadTests : GameTestBed
     }
 
     [Theory]
-    [InlineData(false, false, false, true)] // two enemies' doodads share a tile
-    [InlineData(false, false, true, false)] // two allied ones don't by default
-    [InlineData(false, true, true, true)]
-    [InlineData(true, true, false, false)]
-    [InlineData(true, true, true, false)]
-    public void SharingATile_ShouldDependOnBothDoodads(bool onlyOne, bool alliesStack, bool areAllied, bool expected)
+    [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    public void TwoDoodads_ShouldShareATile_UnlessTheyAreTheSameOne_OfWhichOnlyOneCanBeThere(bool onlyOne, bool isSame,
+        bool expected)
     {
-        var one = Blueprint(onlyOne: onlyOne, alliesStack: alliesStack);
-        var other = Blueprint(alliesStack: alliesStack);
+        var one = Blueprint(onlyOne: onlyOne);
+        var other = Blueprint(onlyOne: onlyOne, id: isSame ? "test-doodad" : "test-other");
 
-        Doodad.CanShareTile(one, other, areAllied).Should().Be(expected);
-        Doodad.CanShareTile(other, one, areAllied).Should().Be(expected);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void AKindAnyOtherMayStackOn_ShouldShareItsTile_ItsOwnKindGoingByItsOwnRule(bool areAllied)
-    {
-        var alone = Blueprint(onlyOne: true);
-        var mark = new Data.Doodad(new DoodadId("test-mark"), "", "", otherKindsCanStack: true);
-
-        Doodad.CanShareTile(alone, mark, areAllied).Should().BeTrue();
-        Doodad.CanShareTile(mark, alone, areAllied).Should().BeTrue();
-        Doodad.CanShareTile(mark, mark, areAllied).Should().Be(areAllied is false, "allied ones of a kind don't stack");
+        Doodad.CanShareTile(one, other).Should().Be(expected);
+        Doodad.CanShareTile(other, one).Should().Be(expected);
     }
 
     [Fact]

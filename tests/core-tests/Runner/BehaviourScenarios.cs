@@ -605,6 +605,51 @@ public class BehaviourScenarios
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void I28_DoodadsOfDifferentTypes_ShouldShareATile_WhicheverComesFirst_EachDoingItsPart(bool isPuddleFirst)
+    {
+        var session = Scenario([Hauler, Archer, Scout, Builder], [Brute]).WithMap(TrailMap)
+            .WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false)).Start();
+        var peerA = session.Peer(A);
+        var hauler = Play.EntityOf<Unit>(peerA, A, Hauler);
+        var start = hauler.PrimaryPosition;
+        if (isPuddleFirst)
+        {
+            Spill(session, A, start);
+            foreach (var peer in session.Peers)
+                CoveringTypes(peer, start).Should().BeEquivalentTo([Puddle], "spilled under the cart, which occupies it");
+        }
+
+        Play.UntilInAction(session, hauler);
+        Move(session, hauler, start + new Vector2Int(3, 0));
+        Play.EndTurnOf(session, hauler);
+        if (isPuddleFirst is false)
+            Spill(session, A, start);
+
+        foreach (var peer in session.Peers)
+        {
+            CoveringTypes(peer, start).Should().BeEquivalentTo([Puddle, Ember]);
+            EmberPositions(peer).Should().OnlyHaveUniqueItems("one ember per tile all the same");
+        }
+
+        // Acting before the hauler does again (its embers go then): after it, or between the archer and it
+        var next = Play.EntityOf<Unit>(peerA, A, isPuddleFirst ? Builder : Scout);
+        Play.UntilInAction(session, next);
+        var health = next.Stats.Health!.CurrentAmount;
+        Move(session, next, start);
+
+        foreach (var seen in OnEveryPeer(session, next))
+        {
+            IsMuddied(seen).Should().BeTrue("by the puddle");
+            seen.Stats.Health!.CurrentAmount.Should().BeLessThanOrEqualTo(health - 2, "by the ember");
+        }
+    }
+
+    private static List<DoodadId> CoveringTypes(LowAgeRunner.Peer peer, Vector2Int at) => peer.Game.Map!.Grid
+        .GetTile(at, false)!.GetDoodads().Select(doodad => (DoodadId)doodad.Blueprint.Id).ToList();
+
     [Fact]
     public void I12_GoingOntoOrOverAnEmber_ShouldHurt_CreditedToTheHauler_OnceThroughTheHaulerAndItsCart()
     {

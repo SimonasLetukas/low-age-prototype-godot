@@ -25,9 +25,10 @@ filters decide); they are seen like units (by their player always, by others whi
 drop with the high ground under them, are hovered after the actors over them, drawn by their look (architecture.md,
 "Client composition"), and named without the actor they come from ("Wondrous Goo"). No attack or ability targets one
 but as the actor it stands for (`Tether`, below). Of the data's fields these work:
-- **Stacking** (`OnlyOneCanExist`, `AlliesCanStack`), checked on its level when one is created; growing over another
-  is fine. What only marks tiles (the danger zone, the sweep, a red dot) takes no room for other kinds
-  (`OtherKindsCanStack`), so it can be put on goo, flames or a cargo, and they on it.
+- **Stacking** (`OnlyOneCanExist`, `Doodad.CanShareTile`; decided): with it, only one of that doodad can be created on a
+  tile, whichever team's, checked on its level then (growing over another is fine); without it, any number can. Different
+  doodads never block each other (flames on goo, goo under a cargo, a danger zone on either), and each does its part to
+  who is there.
 - **Occupying space** (`OccupiesSpace`): an occupant of its tiles and a pathfinding entity like a unit (allies pass,
   enemies don't, nobody stops there). Otherwise it only covers its tiles (`Tile.GetDoodads`), blocking nothing.
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.

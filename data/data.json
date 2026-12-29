@@ -4146,9 +4146,7 @@
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": false,
-        "alliesCanStack": false,
         "onlyOneCanExist": true,
-        "otherKindsCanStack": false,
         "displayName": "Wondrous Goo",
         "description": "Any unit in or passing through this area is contaminated: has its Vision and attack Distance reduced by 4 (up to a minimum) until the end of its next action and receives 3 Pure Damage at the start of it."
       },
@@ -4161,9 +4159,7 @@
         "canBeAttacked": true,
         "occupiesSpace": true,
         "statsCopiedFromSource": false,
-        "alliesCanStack": false,
         "onlyOneCanExist": true,
-        "otherKindsCanStack": false,
         "displayName": "Cargo",
         "description": "Follows Pyre and stands for it: attacking or targeting the cargo targets Pyre, and damage done to it is done to Pyre. Leaves a path of flames when moved, which stay until the start of the next Pyre's action or until Pyre's death."
       },
@@ -4181,9 +4177,7 @@
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": false,
-        "alliesCanStack": false,
         "onlyOneCanExist": true,
-        "otherKindsCanStack": false,
         "displayName": "Flames",
         "description": "Any unit, Pyre included, which moves onto or over the flames or starts its action on them receives 5 Melee Damage. Flames never hurt as they appear."
       },
@@ -4196,9 +4190,7 @@
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": true,
-        "alliesCanStack": true,
         "onlyOneCanExist": false,
-        "otherKindsCanStack": true,
         "displayName": "Heat Up Danger Zone",
         "description": "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's owner has vision of this tile."
       },
@@ -4211,9 +4203,7 @@
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": true,
-        "alliesCanStack": true,
         "onlyOneCanExist": false,
-        "otherKindsCanStack": true,
         "displayName": "Resonating Sweep",
         "description": "These tiles are revealed for Radar's owner until the end of the next planning phase."
       },
@@ -4226,9 +4216,7 @@
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": false,
-        "alliesCanStack": false,
-        "onlyOneCanExist": false,
-        "otherKindsCanStack": true,
+        "onlyOneCanExist": true,
         "displayName": "Red Dot",
         "description": "Shows where an enemy unit was located in the fog of war. Updated at the start of each planning phase."
       },
@@ -4241,9 +4229,7 @@
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": false,
-        "alliesCanStack": true,
         "onlyOneCanExist": false,
-        "otherKindsCanStack": false,
         "displayName": "Fortification",
         "description": "Provides +3 Melee Armour and +3 Range Armour to all friendly units until the start of Vessel's action."
       },
@@ -4256,9 +4242,7 @@
         "canBeAttacked": true,
         "occupiesSpace": true,
         "statsCopiedFromSource": true,
-        "alliesCanStack": false,
         "onlyOneCanExist": false,
-        "otherKindsCanStack": false,
         "displayName": "Rendition",
         "description": "50% of all damage done to this rendition will be done as Pure Damage to the original target."
       }

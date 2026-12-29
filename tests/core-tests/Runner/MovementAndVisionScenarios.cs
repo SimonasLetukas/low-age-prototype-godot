@@ -1951,6 +1951,23 @@ public class MovementAndVisionScenarios
     }
 
     [Fact]
+    public void F41_TwoListeners_ShouldLocateAnEnemyWithOneMark()
+    {
+        var session = Scenario([Fighter], [GameplayTestBlueprint.Core, Sounder, Sounder])
+            .WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false))
+            .WithMap("""
+                111...0.
+                111.....
+                """).Start();
+
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+            Doodads(peer, Echo).Should().ContainSingle("only one of it can be on a tile").Which.PrimaryPosition.Should()
+                .Be(Play.EntityOf<Unit>(peer, A, Fighter).PrimaryPosition);
+    }
+
+    [Fact]
     public void F40_ASoundedTile_ShouldBeSeenWithThoseAdjacent_ThroughTheNextPlanningPhase()
     {
         var session = SounderScenario(researchEnabled: true).Start();

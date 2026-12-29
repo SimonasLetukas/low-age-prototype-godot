@@ -3139,8 +3139,38 @@ public class AbilityScenarios
 
         foreach (var peer in session.Peers)
         {
-            ZonesOf(peer).Should().ContainSingle("a mark takes no room").Which.PrimaryPosition.Should().Be(at);
+            ZonesOf(peer).Should().ContainSingle("a puddle there doesn't block it").Which.PrimaryPosition.Should().Be(at);
             peer.Game.Entities.All.OfType<Doodad>().Should().Contain(doodad => doodad.Blueprint.Id.Equals(Puddle));
+        }
+    }
+
+    [Fact]
+    public void H38_TwoBombards_ShouldBothMarkTheSameTile_AndBothBlastIt()
+    {
+        var session = DuelScenario([Bombard, Bombard], [Brute], """
+            0000..11
+            0000..11
+            ........
+            """).Start();
+        var peerA = session.Peer(A);
+        var brute = Play.Own(session.Peer(B), Brute).As<Unit>();
+        var at = brute.PrimaryPosition;
+        foreach (var bombard in UnitsOf(peerA, Bombard))
+            Bombards(session, bombard, at);
+
+        foreach (var peer in session.Peers)
+            ZonesOf(peer).Should().HaveCount(2, "any number of it can be on a tile")
+                .And.OnlyContain(zone => zone.PrimaryPosition.Equals(at));
+        var before = brute.Stats.Health!.CurrentAmount + brute.Stats.Shields!.CurrentAmount;
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            ZonesOf(peer).Should().BeEmpty();
+            var seen = (Actor)Seen(peer, brute);
+            (seen.Stats.Health!.CurrentAmount + seen.Stats.Shields!.CurrentAmount).Should()
+                .Be(before - 2 * (3 - 1), "3 ranged damage less 1 armour, twice");
         }
     }
 

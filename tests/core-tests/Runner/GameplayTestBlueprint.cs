@@ -540,7 +540,7 @@ public static class GameplayTestBlueprint
 
     private static IEnumerable<Data.Doodad> Doodads() =>
     [
-        // One per tile; muddies every unit in it
+        // One puddle per tile; muddies every unit in it
         new(Puddle, "Puddle", "", onCollisionEffect: new EffectId("test-puddle-search"),
             collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true),
         // Stands on its tile like a unit (allies pass, nobody stops on it); the hauler drags it, and it stands for the
@@ -549,15 +549,15 @@ public static class GameplayTestBlueprint
         // The cart's 2×2 kind, hitched to the ox and leaving embers like the cart
         new(Wagon, "Wagon", "", size: 2, canBeAttacked: true, occupiesSpace: true, onlyOneCanExist: true),
         // Left by the cart on every tile it moves off (like Pyre's flames): hurts the units that come onto or over it or
-        // start an action on it (the cart too, judged as its hauler), never when it appears; one per tile
+        // start an action on it (the cart too, judged as its hauler), never when it appears; one ember per tile
         new(Ember, "Ember", "", onCollisionEffect: new EffectId("test-ember-search"),
             collisionFilters: [new SpecificFlag(FilterFlag.Unit)], onlyOneCanExist: true),
         // On the tile the bombard marked: seen by its player, blasting everything on the tile, on both levels, with
         // the attack the bombard had when it marked it
-        new(BlastZone, "Blast Zone", "", statsCopiedFromSource: true, alliesCanStack: true, otherKindsCanStack: true),
-        new(Ping, "Ping", "", size: 3, statsCopiedFromSource: true, alliesCanStack: true, otherKindsCanStack: true),
-        // One per tile and team, seen only by its side, in the fog
-        new(Echo, "Echo", "", otherKindsCanStack: true)
+        new(BlastZone, "Blast Zone", "", statsCopiedFromSource: true),
+        new(Ping, "Ping", "", size: 3, statsCopiedFromSource: true),
+        // One echo per tile, seen only by its side, in the fog
+        new(Echo, "Echo", "", onlyOneCanExist: true)
     ];
 
     #endregion

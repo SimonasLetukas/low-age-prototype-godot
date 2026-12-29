@@ -13,9 +13,7 @@
             bool? canBeAttacked = null,
             bool? occupiesSpace = null,
             bool? statsCopiedFromSource = null,
-            bool? alliesCanStack = null,
-            bool? onlyOneCanExist = null,
-            bool? otherKindsCanStack = null) : base(id, displayName, description)
+            bool? onlyOneCanExist = null) : base(id, displayName, description)
         {
             OnCollisionEffect = onCollisionEffect;
             CollisionFilters = collisionFilters ?? new List<IFilterItem>();
@@ -24,9 +22,7 @@
             CanBeAttacked = canBeAttacked ?? false;
             OccupiesSpace = occupiesSpace ?? false;
             StatsCopiedFromSource = statsCopiedFromSource ?? false;
-            AlliesCanStack = alliesCanStack ?? false;
             OnlyOneCanExist = onlyOneCanExist ?? false;
-            OtherKindsCanStack = otherKindsCanStack ?? false;
         }
 
         public EffectId? OnCollisionEffect { get; }
@@ -64,23 +60,10 @@
         public bool StatsCopiedFromSource { get; }
         
         /// <summary>
-        /// If true, multiple <see cref="Doodad"/>s from the same team can co-exist on the same <see cref="Tile"/>.
-        /// By default, allies cannot stack <see cref="Doodad"/>s, but <see cref="Doodad"/>s from different teams
-        /// can co-exist.
-        /// </summary>
-        public bool AlliesCanStack { get; }
-        
-        /// <summary>
-        /// If true, only one <see cref="Doodad"/> can exist on the same <see cref="Tile"/> across any number of
-        /// teams and <see cref="AlliesCanStack"/> input is overriden. 
+        /// If true, only one of this <see cref="Doodad"/> can be created on the same <see cref="Tile"/>, whichever team's
+        /// it is. False by default: any number can co-exist there. Decided: different <see cref="Doodad"/>s never block
+        /// each other, whatever they say here (e.g. flames on goo).
         /// </summary>
         public bool OnlyOneCanExist { get; }
-        
-        /// <summary>
-        /// If true, this <see cref="Doodad"/> and any other kind of <see cref="Doodad"/> can co-exist on the same
-        /// <see cref="Tile"/>, whatever either says (e.g. a mark on a tile, which takes no room there). Those of its own
-        /// kind still go by <see cref="AlliesCanStack"/> and <see cref="OnlyOneCanExist"/>. False by default.
-        /// </summary>
-        public bool OtherKindsCanStack { get; }
     }
 }
