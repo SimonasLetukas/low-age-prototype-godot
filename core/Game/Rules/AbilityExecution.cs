@@ -14,19 +14,22 @@ public sealed class AbilityExecution(GameWorld world)
     /// <summary>
     /// Executes the focus of the source actor's ability, then acknowledges the execution. A planned action
     /// (<see cref="Ability.IsPlannedAction"/>) starts its actor's action of the turn first; an actor that doesn't survive
-    /// that start doesn't execute it. An unknown actor (e.g. destroyed by an execution just before) or ability is
-    /// skipped, but still acknowledged: every peer skips it alike, and the server waits for every peer's
-    /// acknowledgement.
+    /// that start doesn't execute it. An execution that doesn't stand anymore (<see cref="Ability.StillStands"/>) isn't
+    /// executed either, nor does its planned action start. These, an unknown actor (e.g. destroyed by an execution just
+    /// before) and an unknown ability are skipped, but still acknowledged: every peer skips them alike, and the server
+    /// waits for every peer's acknowledgement.
     /// </summary>
     public void Apply(AbilityExecutionRequestedEvent @event)
     {
         if (world.Entities.GetById(@event.SourceActorId) is Actor source
-            && source.GetAbility(@event.AbilityId) is { } ability)
+            && source.GetAbility(@event.AbilityId) is { } ability
+            && ability.StillStands(@event.Focus))
         {
             if (ability.IsPlannedAction)
                 world.Turns.StartPlannedAction(source);
 
-            if (source.Lifecycle.IsBeingDestroyed is false && world.Entities.GetById(source.InstanceId) is not null)
+            if (source.Lifecycle.IsBeingDestroyed is false && world.Entities.GetById(source.InstanceId) is not null
+                                                           && ability.StillStands(@event.Focus))
             {
                 Executing(ability, @event.Focus);
                 ability.Execute(@event.Focus);

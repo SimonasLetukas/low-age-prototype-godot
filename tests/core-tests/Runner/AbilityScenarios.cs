@@ -1904,6 +1904,74 @@ public class AbilityScenarios
     }
 
     [Fact]
+    public void H31_AnAbilityDisabledBeforeItExecutes_ShouldNotExecuteOnAnyPeer_ItsActorKeepingItsActionAndCost()
+    {
+        // The hex lands before the fury executes (both when the planning phase ends): it is already on its way
+        var scenario = () => Scenario([Leader, Builder], [Fighter, Builder]).WithMap("""
+            00..11
+            00..11
+            00..11
+            """);
+        var session = scenario().Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var material = Play.Stockpile(peerB, B, Material);
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Leader).GetAbility(Hex)!, null,
+            Play.EntityOf<Actor>(peerA, B, Fighter)).Message.Should().BeNullOrEmpty();
+        peerB.LocalPlayer.UseToggle(ToggleOf(peerB, B, Fighter, Fury)).IsValid.Should().BeTrue();
+        Play.Stockpile(peerB, B, Material).Should().Be(material - 2, "the fury is paid when it is used");
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var fighter = Play.EntityOf<Actor>(peer, B, Fighter);
+            Has(fighter, Hexed).Should().BeTrue();
+            ToggleOf(peer, B, Fighter, Fury).IsOn.Should().BeFalse("it was silenced first");
+            Play.Stockpile(peer, B, Material).Should().Be(material, "what never executed costs nothing");
+            fighter.WorkingOn.Should().BeEmpty();
+            peer.Game.Turns.CurrentInitiativeQueue.Should().Contain(fighter, "it still has its action");
+        }
+
+        var save = LowAgeCore.Save.Of(peerB.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        var continued = scenario().Continuing(save).Start();
+        foreach (var peer in continued.Peers)
+        {
+            Play.Stockpile(peer, B, Material).Should().Be(material, "the loaded game skips it too");
+            peer.Game.Turns.CurrentInitiativeQueue.Should().Contain(Play.EntityOf<Actor>(peer, B, Fighter));
+        }
+
+        Play.PlayActionPhase(continued);
+    }
+
+    [Fact]
+    public void H31_AnAbilityWhoseTargetIsDestroyedBeforeItExecutes_ShouldNotExecuteOnAnyPeer_ItsActorKeepingItsAction()
+    {
+        // The smite lands before the plague executes (both when the planning phase ends)
+        var session = Scenario([Fighter, Builder], [Leader, Archer]).WithMap("""
+            00..11
+            00..11
+            00..11
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null,
+            Play.EntityOf<Actor>(peerA, B, Archer)).Message.Should().BeNullOrEmpty();
+        peerB.LocalPlayer.UseTarget((Target)Play.Own(peerB, Leader).GetAbility(Plague)!, null, Play.Own(peerB, Archer))
+            .Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.OfType<Unit>().Should().NotContain(unit => unit.Blueprint.Id.Equals(Archer));
+            var leader = Play.EntityOf<Actor>(peer, B, Leader);
+            leader.WorkingOn.Should().BeEmpty();
+            peer.Game.Turns.CurrentInitiativeQueue.Should().Contain(leader, "it still has its action");
+        }
+
+        Play.PlayActionPhase(session);
+    }
+
+    [Fact]
     public void H29_AToggle_ShouldSwitchWhenThePlanningPhaseEnds_HurtingFromThatTurn_UntilSwitchedOff_AndCancelBeforeIt()
     {
         var session = Scenario([Palisade], [Fighter]).WithMap("0........1").Start();

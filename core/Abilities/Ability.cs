@@ -158,6 +158,13 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     {
     }
 
+    /// <summary>
+    /// Whether an execution that arrives is still to be executed, decided alike on every peer: not once what cancels an
+    /// activation (and refunds it on its player's peer, the only one that has paid it by then) happened on its way, e.g.
+    /// in an execution just before: the ability disabled, what it was aimed at or builds destroyed.
+    /// </summary>
+    public virtual bool StillStands(IAbilityFocus focus) => Disabled is false;
+
     public void StartCooldown() => Cooldown.ResetDuration();
 
     /// <summary>

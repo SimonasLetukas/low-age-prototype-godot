@@ -84,8 +84,10 @@ Post-payment** → **Execute focus** (run effects, start cooldown) → **Requeue
 
 Who pays: the activating player's peer pays the reservation when it activates; every other peer (and a loading game)
 pays it when the execution arrives (`ActiveAbilityLifecycle.IsPaidByEveryPeer` from then on). A focus cancelled before
-that, e.g. because its owner died earlier in the planned actions or when its planned action started (its execution is
-then skipped everywhere), refunds what its activation paid, so no peer has paid it; a build's entity already placed
+that refunds what its activation paid, and its execution, if already on its way, is skipped on every peer, so no peer
+has paid it: its owner died earlier in the planned actions or when its planned action started, its ability was disabled,
+or what it was aimed at or builds was destroyed (`Ability.StillStands`, judged alike on every peer; scenarios H31, E6).
+Whatever cancels a focus on its player's peer belongs there too, or the peers part. A build's entity already placed
 stays, unpaid. A focus every peer has paid is never refunded: cleaned up when the action phase ends, or its ability
 disabled after it executed (silenced, or by its own effect, as the Shack's exchanges disable the Shack's planning
 abilities), its cost is spent (scenarios D10). Disabling an ability cancels only the focuses still to execute (and a

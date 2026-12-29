@@ -234,6 +234,30 @@ public class PlacementAndBuildingScenarios
     }
 
     [Fact]
+    public void E6_ABuildingDestroyedBeforeItsBuildersWork_ShouldLeaveTheBuilderItsAction_OnEveryPeer()
+    {
+        var session = Scenario([Fighter, Builder], [Leader]).WithMap(Yard).Start();
+        var peerA = session.Peer(A);
+        var mine = PlaceMine(peerA, Builders(peerA)[0]);
+        Play.Turn(session); // 30 of 80
+
+        // The smite lands before the builder's next step (both when the planning phase ends)
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Fighter).GetAbility(Smite)!, null, mine)
+            .Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.GetById(mine.InstanceId).Should().BeNull();
+            var builder = Play.EntityOf<Actor>(peer, A, Builder);
+            builder.WorkingOn.Should().BeEmpty();
+            peer.Game.Turns.CurrentInitiativeQueue.Should().Contain(builder, "it still has its action");
+        }
+
+        Play.PlayActionPhase(session);
+    }
+
+    [Fact]
     public void E6_Helping_ShouldBeRefused_WhenOneTurnIsEnough_AndBuildingShouldStopAndResume()
     {
         var session = Scenario([Leader, Builder, Builder]).WithMap(Yard).Start();
