@@ -30,6 +30,17 @@ public abstract class Stat : IClassFromBlueprint<Data.Stat>
         BaseMaxAmount = Blueprint.MaxAmount;
     }
 
+    /// <summary>
+    /// Its lasting amounts become the other's present ones (temporary modifications included), and stay so whatever
+    /// becomes of the other.
+    /// </summary>
+    /// <param name="other">A stat of the same blueprint.</param>
+    public virtual void TakeAmountsOf(Stat other)
+    {
+        BaseCurrentAmount = other.CurrentAmount;
+        BaseMaxAmount = other.MaxAmount;
+    }
+
     public virtual void Apply(Change what, float amount) => Updated(this);
 
     public virtual void Apply(Modification modification, bool applyToBaseValue) => Updated(this);

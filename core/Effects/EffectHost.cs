@@ -14,8 +14,8 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
     Func<Collisions> collisions, Func<EntityRegistry> registry) : IEffectHost
 {
     public (int Damage, bool IsLethal) ReceiveDamage(Actor target, Actor source, int amount, DamageType type,
-        bool ignoreArmour, bool ignoreShields, bool isSimulation)
-        => target.ReceiveDamage(source, amount, type, ignoreArmour, ignoreShields, isSimulation);
+        bool ignoreArmour, bool ignoreShields, bool isSimulation, ActorStats? dealtWith = null)
+        => target.ReceiveDamage(source, amount, type, ignoreArmour, ignoreShields, isSimulation, dealtWith);
 
     public void Heal(Actor target, int amount, bool isShields) => target.Heal(amount, isShields);
 

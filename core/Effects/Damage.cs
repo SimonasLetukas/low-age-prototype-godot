@@ -8,7 +8,8 @@ namespace LowAgeCore;
 /// Damages the actors a hit on each target reaches (<see cref="Entity.HitReaches"/>: an actor itself and those its
 /// tethers share damage with, in that order, a doodad's actor), each as if hit itself: an amount (and a bonus against an
 /// attribute) of a damage type, optionally ignoring armour or shields; dealt by the chain's source (or the initiator), or
-/// when that is no actor (a doodad) by the actor closest before it in the chain (who made the doodad). A hit of an area
+/// when that is no actor (a doodad) by the actor closest before it in the chain (who made the doodad), with the stats the
+/// doodad copied, if it did (<see cref="Doodad.Stats"/>). A hit of an area
 /// (<see cref="Data.Damage.AreaOfEffect"/>) hurts each actor once over the area's runs and is shared as each tether says;
 /// a hit dealt by what an area's lingering effect left is its target's own (<see cref="EffectChain.LeftByAreaOfEffect"/>);
 /// an area set off by an attack's ammunition counts the actors the attack's own hit reached as reached
@@ -36,7 +37,7 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
         var finalDamage = applyBonus ? damage + bonusDamage : damage;
 
         var (appliedDamage, _) = Context.Host.ReceiveDamage(target, source, finalDamage, Blueprint.DamageType,
-            Blueprint.IgnoresArmour, Blueprint.IgnoresShield, isSimulation);
+            Blueprint.IgnoresArmour, Blueprint.IgnoresShield, isSimulation, (DealtBySource as Doodad)?.Stats);
 
         return appliedDamage;
     }
@@ -48,7 +49,9 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
     /// The actor dealing its damage: the chain's source (or the initiator), or when that is no actor (a doodad) the
     /// actor closest before it in the chain; none when there is no such actor.
     /// </summary>
-    private Actor? DealtBy => (History.SourceEntityOrNull ?? InitiatorEntity) as Actor ?? History.ClosestActorBeforeOrNull;
+    private Actor? DealtBy => DealtBySource as Actor ?? History.ClosestActorBeforeOrNull;
+
+    private Entity? DealtBySource => History.SourceEntityOrNull ?? InitiatorEntity;
 
     public override bool Execute() => Execute(new HashSet<Actor>());
 

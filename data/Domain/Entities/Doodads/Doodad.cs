@@ -53,10 +53,11 @@
         public bool OccupiesSpace { get; }
         
         /// <summary>
-        /// If true, this <see cref="Doodad"/> receives a shadow copy of the <see cref="StatType"/> that the
+        /// If true, this <see cref="Doodad"/> receives a shadow copy of the stats (and attacks) that the
         /// <see cref="Location.Source"/> had at the point of <see cref="CreateEntity"/>. This is useful when
         /// further <see cref="Effect"/>s that this <see cref="Doodad"/> executes should be based on
-        /// <see cref="Location.Source"/>'s <see cref="StatType"/>. This also includes the <see cref="Unit.Size"/>.
+        /// <see cref="Location.Source"/>'s stats (e.g. <see cref="DamageType.OverrideRanged"/>), or when a
+        /// <see cref="Buff"/> changes them (e.g. its vision). Its <see cref="Size"/> stays its own.
         /// </summary>
         public bool StatsCopiedFromSource { get; }
         

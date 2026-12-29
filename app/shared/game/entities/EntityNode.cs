@@ -191,6 +191,11 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         UpdateVisuals();
     }
 
+    /// <summary>
+    /// The actor that created it, when an arrow goes from that actor to it (<see cref="EntityVisual.ArrowFromCreator"/>).
+    /// </summary>
+    public Core.Entity? ArrowFrom => Visual.ArrowFromCreator ? Entity.CreatedBy?.ClosestActorOrNull : null;
+
     public bool IsRevealed() => Visible;
 
     public virtual void SetRevealed(bool to)

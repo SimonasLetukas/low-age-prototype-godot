@@ -2015,7 +2015,8 @@ namespace LowAgeData.Collections
                     },
                     initialModifications: new List<Modification>
                     {
-                        new StatModification(change: Change.SetMax, amount: 1, statType: StatType.Vision)
+                        // Decided: only the tile itself
+                        new StatModification(change: Change.SetMax, amount: 0, statType: StatType.Vision)
                     },
                     initialEffects: new List<EffectId>
                     {
@@ -2027,7 +2028,7 @@ namespace LowAgeData.Collections
                         EffectId.Cannon.HeatUpSearch,
                         EffectId.Cannon.HeatUpDestroy
                     },
-                    endsAt: EndsAt.EndOf.Next.Action,
+                    endsAt: EndsAt.EndOf.This.Action, // applied as an action ends: until the end of the next one
                     canStack: false,
                     canResetDuration: false,
                     alignment: Alignment.Positive,
@@ -2039,16 +2040,25 @@ namespace LowAgeData.Collections
                     removeOnConditionsMet: true,
                     conditionalEffects: new List<EffectId>
                     {
-                        EffectId.Cannon.MachineRemoveBehaviour,
+                        EffectId.Cannon.HeatUpRemoveBehaviour,
                         EffectId.Cannon.HeatUpDestroy
                     },
                     restoreChangesOnEnd: true),
 
-                new Wait(
+                // Decided: its next action is spent heating up, ending by itself as it can hold nothing. It doesn't disable
+                // its abilities: that would interrupt it
+                new Buff(
                     id: BehaviourId.Cannon.HeatUpWait,
                     displayName: nameof(BehaviourId.Cannon.HeatUpWait).CamelCaseToWords(),
-                    description: "This Cannon is heating up for a blast at the danger zone.",
-                    endsAt: EndsAt.EndOf.Next.Action),
+                    description: "This Cannon is heating up for a blast at the danger zone: it can neither move nor " +
+                                 "attack until the end of its next action.",
+                    modificationFlags: new List<EntityModificationFlag>
+                    {
+                        EntityModificationFlag.CannotAttack,
+                        EntityModificationFlag.MovementDisabled
+                    },
+                    endsAt: EndsAt.EndOf.This.Action, // applied as an action ends: until the end of the next one
+                    alignment: Alignment.Neutral),
 
                 new Counter(
                     id: BehaviourId.Ballista.MachineCounter,

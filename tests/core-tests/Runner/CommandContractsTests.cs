@@ -484,6 +484,35 @@ public class CommandContractsTests
             "Command: an attack didn't use the attacker's action");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAttackOnATile_ThatWasNeverQueued_ShouldBeFound(bool isQueued)
+    {
+        var session = Scenario([Leader, Bombard], [Leader]).WithMap("""
+            0000....11
+            0000....11
+            ..........
+            """).Start();
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var peer = session.Peer(A);
+        var bombard = Play.Own(peer, Bombard);
+        Play.UntilInAction(session, bombard);
+        var tile = bombard.GetAttackableTiles(AttackType.Ranged, peer.Game.Map!).First();
+
+        Give(contracts, peer, new AiCommand("attack tile")
+                { Actor = bombard, Tile = tile, AttackType = AttackType.Ranged },
+            () => isQueued
+                ? peer.LocalPlayer.RequestAttack(bombard, tile, AttackType.Ranged)
+                : ValidationResult.Valid).IsValid.Should().BeTrue();
+        contracts.Verify();
+
+        _found.Should().BeEquivalentTo(isQueued
+            ? Array.Empty<string>()
+            : ["Command: an accepted ability wasn't queued", "Command: an attack didn't use the attacker's action"]);
+    }
+
     [Fact]
     public void AnAttackWhoseAttackerDiesOfItsOwnOnHitEffects_ShouldDoNothing_WithoutAFinding()
     {

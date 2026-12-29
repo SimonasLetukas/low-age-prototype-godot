@@ -17,8 +17,8 @@ namespace LowAgeRunner;
 /// was destroyed before it applied, e.g. by its own on-hit effects, see <see cref="Combat.Apply"/>) and uses the attacker's
 /// attack action (all of them when that left too little ammunition for another), a forced attack (an actor that must
 /// attack) on any team's unit too, and uses the attacker's ammunition for its type on every peer;</item>
-/// <item>an attack an ability stands in for (<see cref="AttackOverride"/>) is that ability queued on the target or
-/// executed, and uses the attack's action;</item>
+/// <item>an attack an ability stands in for (<see cref="AttackOverride"/>), also one on a tile, is that ability queued on
+/// the target or executed, and uses the attack's action;</item>
 /// <item>an actor that must attack can't end its action while it has a legal attack ("This unit must attack.");</item>
 /// <item>an attack whose on-hit effects tied the target to the attacker in one body (a grasp) brought the two onto the
 /// same tiles;</item>
@@ -185,6 +185,9 @@ public sealed class CommandContracts
                     break;
                 case "attack" or "attack ally" or "forced attack":
                     CheckAttack(pending);
+                    break;
+                case "attack tile":
+                    CheckOverride(pending, pending.Command.Actor!.OverrideOf(pending.Command.AttackType!)!);
                     break;
                 case "research" or "instant" or "toggle" or "target" or "target tile" or "help" or "help abandoned"
                     or "build" or "build retried":

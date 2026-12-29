@@ -35,8 +35,21 @@ public class AttackOverride : Target, IClassFromBlueprint<Data.AttackOverride>
         ? DisabledRefusal
         : ValidateActivation(RequestFor(target));
 
+    /// <summary>Whether attacking the tile can activate it now: only when its effects aim at a tile.</summary>
+    public ValidationResult ValidateAttackOn(Tile tile) => Disabled
+        ? DisabledRefusal
+        : TargetsTiles
+            ? ValidateActivation(RequestFor(tile))
+            : NothingToAttack;
+
     /// <summary>Attacks the target: activates it there, if it can be.</summary>
     public ValidationResult Attack(Entity target) => Activate(RequestFor(target)).Result;
+
+    /// <summary>Attacks the tile, whatever stands on it (see <see cref="ValidateAttackOn(Tile)"/>).</summary>
+    public ValidationResult Attack(Tile tile) => TargetsTiles ? Activate(RequestFor(tile)).Result : NothingToAttack;
+
+    /// <summary>An attack aimed at a tile where only an entity can be attacked.</summary>
+    public static ValidationResult NothingToAttack => ValidationResult.Invalid("There is nothing to attack there.");
 
     /// <summary>The damage attacking the target would do (see <see cref="Target.PreviewDamage"/>).</summary>
     public IReadOnlyDictionary<Actor, (int Damage, bool IsLethal)> PreviewDamageTo(Entity target)
@@ -54,14 +67,16 @@ public class AttackOverride : Target, IClassFromBlueprint<Data.AttackOverride>
             return new TargetRequest { IsRequeued = false, UseConsumableResources = true, Tile = null, Entity = target };
 
         var tiles = Services.Map()?.Grid.GetOccupiedTiles(target).ToList() ?? [];
-        return new TargetRequest
-        {
-            IsRequeued = false,
-            UseConsumableResources = true,
-            Tile = tiles.FirstOrDefault(tile => IsWithinTargetArea(tile, null)) ?? tiles.FirstOrDefault(),
-            Entity = null
-        };
+        return RequestFor(tiles.FirstOrDefault(tile => IsWithinTargetArea(tile, null)) ?? tiles.FirstOrDefault());
     }
+
+    private static TargetRequest RequestFor(Tile? tile) => new()
+    {
+        IsRequeued = false,
+        UseConsumableResources = true,
+        Tile = tile,
+        Entity = null
+    };
 
     protected override AbilityValidator.IAbilityValidatorItem HasAction(bool isRequeued)
         => new AbilityValidator.ActorHasAttackAction

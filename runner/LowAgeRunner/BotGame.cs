@@ -257,6 +257,17 @@ public sealed class BotGame
         {
             var save = Save.FromJson(Save.Of(first.Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch)
                 .ToJson());
+            foreach (var peer in Session.Peers.Skip(1))
+            {
+                var events = Save.Of(peer.Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch).Events;
+                var index = save.Events.Zip(events).ToList().FindIndex(pair => pair.First != pair.Second);
+                if (index >= 0)
+                    report.Add(Seed, "Save: the players' saves differ", $"the save of player {peer.Player.StableId}",
+                        $"save/{peer.Player.StableId}", $"event {index} is `{events[index]}`, in player " +
+                                                        $"{first.Player.StableId}'s save `{save.Events[index]}`",
+                        Where(first, "at the end"));
+            }
+
             checkpoints.Add((turn, first.AppliedCount, GameSnapshot.Capture(first.Game, sharedOnly: true)));
             foreach (var player in first.Game.Players)
             {
@@ -300,6 +311,7 @@ public sealed class BotGame
 
         report.AddChecks(contracts.Checked.Append(new KeyValuePair<string, int>(
             "events survive a serialization round trip", roundTrips)).Append(new KeyValuePair<string, int>(
+            "the players' saves hold the same events", Session.Peers.Count - 1)).Append(new KeyValuePair<string, int>(
             "save replays match the live game at checkpoints", checkpoints.Count * first.Game.Players.Count))
             .ToDictionary());
         report.AddTurns(Seed, liveness.Turns);

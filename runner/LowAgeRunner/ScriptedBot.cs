@@ -90,6 +90,17 @@ public sealed class ScriptedBot(Game game, IReadOnlyList<ScriptedCommand> comman
                 Issue(new AiCommand(command.Kind) { Actor = actor, Target = target, AttackType = command.AttackType },
                     () => Player.RequestAttack(actor!, target!, command.AttackType!));
                 return;
+            case "attack tile":
+                var attacked = game.Map!.Grid.GetTile(command.Position!.Value, command.HighGround);
+                if (attacked is null)
+                {
+                    Skip(command);
+                    return;
+                }
+
+                Issue(new AiCommand(command.Kind) { Actor = actor, Tile = attacked, AttackType = command.AttackType },
+                    () => Player.RequestAttack(actor!, attacked, command.AttackType!));
+                return;
             case "research" when ability is Research research:
                 Issue(new AiCommand(command.Kind) { Actor = actor, Ability = ability, Research = command.Research },
                     () => Player.Research(research, command.Research!));

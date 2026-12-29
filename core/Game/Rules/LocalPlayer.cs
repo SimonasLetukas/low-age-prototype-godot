@@ -123,14 +123,14 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
         return turn.IsValid ? movement.RequestMove(unit, to) : turn;
     }
 
-    /// <inheritdoc cref="Combat.ValidateAttack"/>
+    /// <inheritdoc cref="Combat.ValidateAttack(Actor, Entity, AttackType)"/>
     public ValidationResult ValidateAttack(Actor source, Entity target, AttackType attackType)
     {
         var visible = CanTarget(target);
         return visible.IsValid ? combat.ValidateAttack(source, target, attackType) : visible;
     }
 
-    /// <inheritdoc cref="Combat.RequestAttack"/>
+    /// <inheritdoc cref="Combat.RequestAttack(Actor, Entity, AttackType)"/>
     public ValidationResult RequestAttack(Actor source, Entity target, AttackType attackType)
     {
         if (defeat.IsGameOver)
@@ -146,6 +146,29 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
 
         var result = combat.RequestAttack(source, target, attackType);
         if (source.OverrideOf(attackType) is { IsActivated: true })
+            EndActionWithNothingToDo();
+        return result;
+    }
+
+    /// <inheritdoc cref="Combat.RequestAttack(Actor, Tile, AttackType)"/>
+    /// <remarks>
+    /// Also a tile the player doesn't see (decided; as for any ability aimed at a tile, <see cref="UseTarget"/>), unless
+    /// the actor must attack a unit.
+    /// </remarks>
+    public ValidationResult RequestAttack(Actor source, Tile target, AttackType attackType)
+    {
+        if (defeat.IsGameOver)
+            return GameIsOver;
+
+        var turn = IsTurnOf(source);
+        if (turn.IsValid is false)
+            return turn;
+
+        if (MustAttack(source) && target.IsVisibleTo(Player) is false)
+            return ValidationResult.Invalid("The target is not visible.");
+
+        var result = Combat.RequestAttack(source, target, attackType);
+        if (result.IsValid)
             EndActionWithNothingToDo();
         return result;
     }
@@ -215,8 +238,8 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     }
 
     /// <summary>
-    /// The player's actor in action may do nothing (<see cref="HasNothingToDo"/>: fully disabled, or it must attack and
-    /// has neither a legal attack nor a move left): its action is ended at once, as "Next" would. Run when an action starts
+    /// The player's actor in action may do nothing (<see cref="HasNothingToDo"/>): its action is ended at once, as "Next"
+    /// would. Run when an action starts
     /// and after each move and attack; never while a save loads (its events hold the end).
     /// </summary>
     public void EndActionWithNothingToDo()
@@ -230,12 +253,14 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     }
 
     /// <summary>
-    /// Whether the actor may do nothing: it is fully disabled (<see cref="Actor.FullyDisabled"/>, e.g. stunned after the
-    /// action phase's order was rolled), or it must attack and has neither a legal attack nor a move left.
+    /// Whether the actor may do nothing, for any of these reasons: its action can hold nothing
+    /// (<see cref="Actor.ActionHoldsNothing"/>, e.g. stunned after the action phase's order was rolled, or heating up for
+    /// a blast), or it must attack and has neither a legal attack nor a move left.
     /// </summary>
-    public bool HasNothingToDo(Actor actor) => actor.FullyDisabled
-                                               || (MustAttack(actor) && LegalAttacks(actor).Count == 0
-                                                                     && CanMove(actor) is false);
+    public bool HasNothingToDo(Actor actor) => actor.ActionHoldsNothing || MustAttackButCannot(actor);
+
+    private bool MustAttackButCannot(Actor actor) => MustAttack(actor) && LegalAttacks(actor).Count == 0
+                                                                       && CanMove(actor) is false;
 
     private bool CanMove(Actor actor) => actor is Unit unit && unit.ActionEconomy.CanMove
                                                             && movement.GetMoveTargets(unit)
@@ -275,7 +300,8 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
 
     /// <summary>
     /// Targets a tile and what stands on it with a targeted ability; an ability aimed at tiles
-    /// (<see cref="Target.TargetsTiles"/>) gets the tile only. One standing in for an attack is refused:
+    /// (<see cref="Target.TargetsTiles"/>) gets the tile only. The entity must be seen, the tile needn't (decided; as for
+    /// attacks aimed at tiles). One standing in for an attack is refused:
     /// <see cref="RequestAttack"/> uses it.
     /// </summary>
     public ValidationResult UseTarget(Target ability, Tile? tile, Entity? entity)

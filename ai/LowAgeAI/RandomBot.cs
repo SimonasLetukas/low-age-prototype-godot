@@ -184,6 +184,23 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
                 }
             }
 
+            var tileAttacks = new[] { Data.AttackType.Melee, Data.AttackType.Ranged }
+                .Where(type => actor.OverrideOf(type) is { TargetsTiles: true, Disabled: false } && actor.CanAttack(type))
+                .ToList();
+            if (tileAttacks.Count > 0 && Chance(Weights.AttackTile))
+            {
+                var tileType = Pick(tileAttacks);
+                var tiles = actor.GetAttackableTiles(tileType, game.Map!);
+                if (tiles.Count > 0)
+                {
+                    var tile = Pick(tiles);
+                    Issue(new AiCommand("attack tile") { Actor = actor, Tile = tile, AttackType = tileType },
+                        () => Player.RequestAttack(actor, tile, tileType));
+                    yield return AiStep.Wait;
+                    continue;
+                }
+            }
+
             var options = Enemies()
                 .SelectMany(enemy => new[] { Data.AttackType.Melee, Data.AttackType.Ranged }
                     .Select(type => (Enemy: enemy, Type: type)))

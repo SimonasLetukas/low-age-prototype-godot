@@ -79,6 +79,9 @@ public static class Constants
 
     public const int FlattenedHighGroundHeight = 2;
 
+    /// <summary>The z-index of what is drawn in front of every entity.</summary>
+    public const int OnTopZIndex = 4000;
+
     public const int MaxTooltipCharCount = 40;
     
     public const long MaxIterationLengthMs = 40;

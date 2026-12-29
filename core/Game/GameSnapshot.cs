@@ -85,12 +85,12 @@ public static class GameSnapshot
             Rotation = actor?.Rotation.ToString(),
             OnHighGround = unit?.IsPointOnHighGround,
             Flags = entity.ModificationFlags.Select(flag => flag.ToString()).Order().ToList(),
-            Stats = actor?.Stats.Combat
+            Stats = entity.Stats?.Combat
                 .Select(stat => new { Type = stat.StatType.ToString(), Current = Round(stat.CurrentAmount),
                     Max = stat.MaxAmount })
                 .OrderBy(stat => stat.Type)
                 .ToList(),
-            Attacks = actor?.Stats.Attacks
+            Attacks = entity.Stats?.Attacks
                 .Select(attack => new
                 {
                     Type = attack.IsMelee ? "melee" : "ranged",

@@ -575,9 +575,10 @@ public sealed class BotChecks(Game game)
                  && local.HasNothingToDo(actor) && turns.IsEndRequested is false)
             yield return new BotFinding("Turn flow: an action with nothing to do wasn't ended", Describe(actor),
                 $"{actor.InstanceId}/not skipped",
-                "it may do nothing (fully disabled, or it must attack and has neither a legal attack nor a move), but " +
+                "it may do nothing (its action can hold nothing, or it must attack and has neither a legal attack nor a " +
+                "move), but " +
                 "its player's peer didn't end its action");
-        else if (actor.ActionEconomy.NumberOfPossibleActions == 0 && actor.FullyDisabled is false)
+        else if (actor.ActionEconomy.NumberOfPossibleActions == 0 && actor.ActionHoldsNothing is false)
             yield return new BotFinding("Turn flow: the actor whose action starts has no actions", Describe(actor),
                 $"{actor.InstanceId}/no actions",
                 "its action starts, but it can't move, attack or use an ability action" +

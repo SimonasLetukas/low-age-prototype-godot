@@ -41,6 +41,10 @@ namespace LowAgeData
         /// <see cref="BlocksEveryone"/> wins over it.
         /// </summary>
         public static EntityModificationFlag BlocksNobody => new(EntityModificationFlags.BlocksNobody);
+        /// <summary>
+        /// The player who started the chain that applied it sees what the entity sees (as far as its own vision, if it has
+        /// any), besides the entity's own player (a doodad's own sees nothing with it otherwise).
+        /// </summary>
         public static EntityModificationFlag ProvidesVisionToOriginPlayer => new(EntityModificationFlags.ProvidesVisionToOriginPlayer);
         public static EntityModificationFlag OnlyVisibleToAllies => new(EntityModificationFlags.OnlyVisibleToAllies);
         public static EntityModificationFlag OnlyVisibleInFogOfWar => new(EntityModificationFlags.OnlyVisibleInFogOfWar);

@@ -93,6 +93,20 @@ public class TileGridTests
         tile.GetFirstOccupantOrNull().Should().Be(second);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AVisionOfZero_ShouldRevealOnlyWhereItIsSeenFrom(bool useLineOfSight)
+    {
+        var sut = Grass(9);
+        var at = new Vector2Int(4, 4);
+        var revealed = new List<LowAgeCore.Tile>();
+
+        sut.AddVision([new VisionSource(at, false)], 0, CoreTestData.Uee, useLineOfSight, revealed.Add);
+
+        revealed.Select(tile => tile.Position).Should().Equal(at);
+    }
+
     [Fact]
     public void AddVision_ShouldRevealACircle_ToThePlayer_AndClearVisionShouldHideAll()
     {

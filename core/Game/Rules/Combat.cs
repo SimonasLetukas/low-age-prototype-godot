@@ -25,6 +25,34 @@ public sealed class Combat(GameWorld world)
             : ValidatePlainAttack(source, target, attackType);
     }
 
+    /// <summary>
+    /// Whether the source can attack the tile itself, whatever is on it: only with an attack an ability aimed at tiles
+    /// stands in for (<see cref="AttackOverride"/>), and only where a unit is when it must attack
+    /// (<see cref="EntityModificationFlag.MustExecuteAttack"/>).
+    /// </summary>
+    public static ValidationResult ValidateAttack(Actor source, Tile target, AttackType attackType)
+    {
+        if (source.OverrideOf(attackType) is not { TargetsTiles: true } attackOverride)
+            return AttackOverride.NothingToAttack;
+
+        return source.HasModificationFlag(EntityModificationFlag.MustExecuteAttack)
+               && target.GetOccupants().Any(occupant => occupant.AimedAt is Unit) is false
+            ? MustAttackAUnit
+            : attackOverride.ValidateAttackOn(target);
+    }
+
+    /// <summary>
+    /// The actor attacks the tile (see <see cref="ValidateAttack(Actor, Tile, AttackType)"/>): the ability standing in for
+    /// the attack is activated on it.
+    /// </summary>
+    public static ValidationResult RequestAttack(Actor source, Tile target, AttackType attackType)
+    {
+        var validation = ValidateAttack(source, target, attackType);
+        return validation.IsValid ? source.OverrideOf(attackType)!.Attack(target) : validation;
+    }
+
+    private static ValidationResult MustAttackAUnit => ValidationResult.Invalid("This unit must attack a unit.");
+
     /// <summary>What an attack may be aimed at, then what the ability standing in for it says.</summary>
     private ValidationResult ValidateOverride(AttackOverride attackOverride, Entity target)
     {
@@ -54,7 +82,7 @@ public sealed class Combat(GameWorld world)
             return ValidationResult.Invalid("This unit cannot attack what it stands as one with.");
 
         return source.HasModificationFlag(EntityModificationFlag.MustExecuteAttack) && target.AimedAt is not Unit
-            ? ValidationResult.Invalid("This unit must attack a unit.")
+            ? MustAttackAUnit
             : ValidationResult.Valid;
     }
 

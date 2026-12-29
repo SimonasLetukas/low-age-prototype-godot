@@ -677,7 +677,7 @@ namespace LowAgeData.Collections
                     { 
                         AbilityId.Cannon.Assembling,
                         AbilityId.Cannon.Machine,
-                        //AbilityId.Cannon.HeatUp
+                        AbilityId.Cannon.HeatUp
                     },
                     size: 2),                
                 

@@ -395,32 +395,35 @@ public class GameMap
     }
 
     /// <summary>
-    /// Vision is seen anew: every tile is hidden, then each actor (in the given order) reveals what it sees.
+    /// Vision is seen anew: every tile is hidden, then each entity (in the given order) reveals what it sees.
     /// </summary>
-    public void UpdateVision(IEnumerable<Actor> actors, IMapView view)
+    public void UpdateVision(IEnumerable<Entity> entities, IMapView view)
     {
         var hidden = new List<Tile>();
         Grid.ClearVision(hidden.Add);
         view.HideVision(hidden);
 
-        foreach (var actor in actors)
-            AddVision(actor, null, view);
+        foreach (var entity in entities)
+            AddVision(entity, null, view);
     }
 
     /// <summary>
-    /// The actor reveals what it sees to its player (also along the path it moves on, if given); see
-    /// <see cref="Actor.GetVision"/>.
+    /// The entity reveals what it sees (also along the path it moves on, if given; see <see cref="Entity.GetVision"/>) to
+    /// the players seeing with it (<see cref="Entity.PlayersSeeingWithIt"/>).
     /// </summary>
-    public void AddVision(Actor actor, IEnumerable<VisionSource>? alongPath, IMapView view)
+    public void AddVision(Entity entity, IEnumerable<VisionSource>? alongPath, IMapView view)
     {
-        if (actor.GetVision(alongPath) is not { } vision)
+        if (entity.GetVision(alongPath) is not { } vision)
             return;
 
-        var revealed = new List<Tile>();
-        Grid.AddVision(vision.From, vision.Range, actor.Player, _options.UseLineOfSight, revealed.Add);
-        foreach (var structure in revealed.SelectMany(tile => tile.Occupants).OfType<Structure>().ToList())
-            _seenStructures.Add((actor.Player, structure));
-        view.ShowVision(actor.Player, revealed);
+        foreach (var player in entity.PlayersSeeingWithIt)
+        {
+            var revealed = new List<Tile>();
+            Grid.AddVision(vision.From, vision.Range, player, _options.UseLineOfSight, revealed.Add);
+            foreach (var structure in revealed.SelectMany(tile => tile.Occupants).OfType<Structure>().ToList())
+                _seenStructures.Add((player, structure));
+            view.ShowVision(player, revealed);
+        }
     }
 
     private void OnPathfindingPointAdded(Point point)

@@ -54,8 +54,8 @@ public class ModificationApplier(ActorStats? stats, bool restoreChanges, Entity?
     /// </summary>
     public static StatModification? Resolve(StatCopyModification copy, Entity? copiedFrom)
     {
-        if (copiedFrom is not Actor actor
-            || actor.Stats.Combat.FirstOrDefault(stat => stat.StatType.Equals(copy.StatType)) is not { } stat)
+        if (copiedFrom?.Stats is not { } stats
+            || stats.Combat.FirstOrDefault(stat => stat.StatType.Equals(copy.StatType)) is not { } stat)
             return null;
 
         var change = copy.Change;

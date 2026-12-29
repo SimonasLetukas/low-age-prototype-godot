@@ -101,6 +101,38 @@ public class ActorStatsTests
     }
 
     [Fact]
+    public void Copy_ShouldTakeTheStatsAsTheyAre_AndNotFollowThem()
+    {
+        var sut = Soldier();
+        sut.Vision!.Apply(Change.AddMax, 2);
+        sut.AbsorbDamage(3, ignoreShields: true);
+
+        var copy = sut.Copy();
+        sut.Vision.Apply(Change.AddMax, 1);
+        sut.AbsorbDamage(4, ignoreShields: true);
+
+        copy.Vision!.MaxAmount.Should().Be(8);
+        copy.Health!.CurrentAmount.Should().Be(7);
+        copy.MeleeAttack!.DisplayName.Should().Be("Sword");
+        copy.Attacks.Should().NotIntersectWith(sut.Attacks);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACopy_ShouldGoBelowTheMinimum_OfTheStatItWasCopiedFrom(bool lastingly)
+    {
+        var sut = Create(new Data.CombatStat(5, false, StatType.Vision, minAmount: 1));
+        var copy = sut.Copy();
+
+        foreach (var stats in new[] { sut, copy })
+            stats.Vision!.Apply(new Data.StatModification(Change.SetMax, 0, StatType.Vision), lastingly);
+
+        sut.Vision!.MaxAmount.Should().Be(1);
+        copy.Vision!.MaxAmount.Should().Be(0);
+    }
+
+    [Fact]
     public void Heal_ShouldReturnOnlyTheMissingAmount_AndNotOverflow()
     {
         var sut = Soldier();

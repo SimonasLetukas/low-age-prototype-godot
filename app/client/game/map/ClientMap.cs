@@ -53,7 +53,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_lines = GetNode<Node2D>($"Lines");
 		var reservationArrows = new Node2D { Name = "ReservationArrows" };
 		AddChild(reservationArrows);
-		_arrows = new MapArrows(Game, _tileMap, this, GetNode<Node2D>("Arrows"), reservationArrows);
+		var createdArrows = new Node2D { Name = "CreatedArrows" };
+		AddChild(createdArrows);
+		_arrows = new MapArrows(Game, _tileMap, this, GetNode<Node2D>("Arrows"), reservationArrows, createdArrows);
 		
 		ResetLines();
 		_arrows.Clear();
@@ -209,12 +211,14 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	{
 		_tileMap.HideVision(hidden);
 		_arrows.UpdateReservations();
+		_arrows.UpdateCreated();
 	}
 
 	void IMapView.ShowVision(Player player, IList<Core.Tile> revealed)
 	{
 		_tileMap.ShowVision(player, revealed);
 		_arrows.UpdateReservations();
+		_arrows.UpdateCreated();
 	}
 
 	void IMapView.HideOccupation(Core.Entity entity, IList<Core.Tile> left)
@@ -299,6 +303,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		
 		_tileMap.Elevatable.ClearCache();
 		_tileMap.ShowOccupation(entity.ToNode(), occupied);
+		_arrows.UpdateCreated();
 	}
 
 	#endregion IMapView
@@ -516,10 +521,14 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		// The order is important here, because melee target tiles should always replace ranged ones when both overlap 
 		if (targetRangedTiles.Count > 0)
 			_tileMap.Elevatable.SetTargetTiles(targetRangedTiles, false, false, 
-				ElevatableTiles.TargetPurpose.AttackRanged);
+				actor.Actor.AttacksOnlyTiles(AttackType.Ranged)
+					? ElevatableTiles.TargetPurpose.AbilityOnTiles
+					: ElevatableTiles.TargetPurpose.AttackRanged);
 		if (targetMeleeTiles.Count > 0)
 			_tileMap.Elevatable.SetTargetTiles(targetMeleeTiles, false, false, 
-				ElevatableTiles.TargetPurpose.AttackMelee);
+				actor.Actor.AttacksOnlyTiles(AttackType.Melee)
+					? ElevatableTiles.TargetPurpose.AttackMeleeOnTiles
+					: ElevatableTiles.TargetPurpose.AttackMelee);
 		
 		_selectionOverlay = SelectionOverlay.Attack;
 	}
@@ -563,7 +572,6 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	{
 		if (_focusedTile.CurrentTile is not { } focusedTile
 		    || focusedTile.TargetType is TargetType.None
-		    || Entities.HoveredEntity is not { } targetEntity
 		    || Entities.SelectedEntity is not { } selectedEntity)
 			return ValidationResult.Invalid("Invalid attack target.");
 		
@@ -576,7 +584,16 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (selectedEntity is not ActorNode selectedActor) // TODO how would doodads be able to execute attack?
 			return ValidationResult.Invalid("This unit cannot attack!");
 
-		return Game.LocalPlayer!.RequestAttack(selectedActor.Actor, targetEntity.Entity, attackType);
+		if (selectedActor.Actor.OverrideOf(attackType) is { TargetsTiles: true })
+		{
+			var onTile = Game.LocalPlayer!.RequestAttack(selectedActor.Actor, focusedTile.Tile, attackType);
+			if (onTile.IsValid || selectedActor.Actor.AttacksOnlyTiles(attackType))
+				return onTile;
+		}
+
+		return Entities.HoveredEntity is { } targetEntity
+			? Game.LocalPlayer!.RequestAttack(selectedActor.Actor, targetEntity.Entity, attackType)
+			: ValidationResult.Invalid("Invalid attack target.");
 	}
 
 	private ValidationResult ExecuteTarget()
@@ -741,7 +758,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 						var line = new Line2D();
 						line.Width = 1;
-						line.ZIndex = 4000;
+						line.ZIndex = Constants.OnTopZIndex;
 						line.Points =
 						[
 							_tileMap.GetGlobalPositionFromMapPosition(position) - Position,
@@ -820,6 +837,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	private void OnEntityDestroyed(EntityNode entity, EntityNode? source, bool triggersOnDeathBehaviours)
 	{
+		_arrows.UpdateCreated();
 		if (Entities.IsEntitySelected(entity) is false)
 			return;
 

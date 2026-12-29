@@ -3040,6 +3040,211 @@ public class AbilityScenarios
             .Be("Target must be within the allowed range.");
     }
 
+    //   01234567890
+    // 0 BB.....f...    the bombard marks a tile 6 away in the fog, where a fighter stands: its player sees that
+    // 1 BB.........    tile alone until the blast at its next action's end
+    private const string Range = """
+        00.....1...
+        00.....1...
+        ...........
+        ...........
+        """;
+
+    private static List<Doodad> ZonesOf(Peer peer) => peer.Game.Entities.All.OfType<Doodad>()
+        .Where(doodad => doodad.Blueprint.Id.Equals(BlastZone)).ToList();
+
+    private static void Bombards(Session session, Unit bombard, Vector2Int at, bool highGround = false)
+    {
+        var peer = session.Peer(bombard.Player);
+        Play.UntilInAction(session, bombard);
+        peer.LocalPlayer.RequestAttack(bombard, peer.Game.Map!.Grid.GetTile(at, highGround)!, AttackType.Ranged).Message
+            .Should().BeNullOrEmpty();
+        session.Run();
+        EndActionOf(session, bombard);
+    }
+
+    [Fact]
+    public void H38_ABombard_ShouldMarkATileInTheFog_SeeThatTile_AndBlastItAtTheEndOfItsNextAction()
+    {
+        IList<EntityId> a = [Bombard], b = [Fighter];
+        var session = DuelScenario(a, b, Range).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var bombard = Play.Own(peerA, Bombard).As<Unit>();
+        var fighter = Play.Own(peerB, Fighter).As<Unit>();
+        var at = fighter.PrimaryPosition;
+        bombard.Size.Should().Be(new Vector2Int(2, 2));
+        Play.UntilInAction(session, bombard);
+        peerA.LocalPlayer.Sees(Seen(peerA, fighter)).Should().BeFalse("it is in the fog");
+        peerA.LocalPlayer.RequestAttack(bombard, Seen(peerA, fighter), AttackType.Ranged).Message.Should()
+            .Be("The target is not visible.");
+
+        Bombards(session, bombard, at);
+
+        foreach (var peer in session.Peers)
+        {
+            var zone = ZonesOf(peer).Should().ContainSingle().Subject;
+            (zone.PrimaryPosition, zone.Size).Should().Be((at, Vector2Int.One), "one tile, whatever the bombard's size");
+            peer.LocalPlayer.Sees(zone).Should().BeTrue("both see its tile");
+            foreach (var around in new[] { new Vector2Int(-1, 0), new Vector2Int(1, 0), new Vector2Int(0, 1) })
+                Ground(peer, at + around).IsVisibleTo(A).Should().BeFalse($"{at + around} is only next to the zone");
+        }
+        HealthShouldBe(session, fighter, 10, "not blasted yet");
+        peerA.LocalPlayer.Sees(Seen(peerA, fighter)).Should().BeTrue();
+        Play.PlayActionPhase(session);
+
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        foreach (var played in new[] { session, DuelScenario(a, b, Range).Continuing(save).Start() })
+        {
+            var loading = Seen(played.Peer(A), bombard);
+            var endedBefore = ActionsEnded(played, loading);
+            HealthShouldBe(played, fighter, 10, "not until its action ends");
+
+            Play.EndPlanningPhase(played);
+            while (played.Peers[0].Game.Turns.ActorInAction is { } inAction)
+            {
+                inAction.Should().NotBe(loading, "its action, which goes to loading, ends by itself");
+                HealthShouldBe(played, fighter, ActionsEnded(played, loading) > endedBefore ? 7 : 10,
+                    "the bombard's ranged damage, as its action ended");
+                Play.EndTurnOf(played, inAction);
+            }
+
+            ActionsEnded(played, loading).Should().Be(endedBefore + 1);
+            HealthShouldBe(played, fighter, 7, "blasted once");
+            foreach (var peer in played.Peers)
+            {
+                ZonesOf(peer).Should().BeEmpty();
+                Ground(peer, at).IsVisibleTo(A).Should().BeFalse("the zone gave the vision");
+            }
+            Play.UntilInAction(played, loading);
+            loading.ActionEconomy.CanMove.Should().BeTrue("it is done loading");
+            loading.ActionEconomy.CanRangedAttack.Should().BeTrue();
+        }
+        session.Log.OfType<EntityAttackedEvent>().Should().BeEmpty("the blast is no attack");
+    }
+
+    // Whatever is aimed at a tile (a targeted ability, an attack standing in for one: above) may be aimed into the fog;
+    // whatever is aimed at an entity needs it seen
+    [Fact]
+    public void H39_AnAbilityAimedAtATile_ShouldBeUsableInTheFog_OneAimedAtAnEntityNot()
+    {
+        var session = DuelScenario([Archer], [Fighter], """
+            00.11...
+            00.11...
+            ........
+            ........
+            """).Start();
+        var peerA = session.Peer(A);
+        var archer = Play.Own(peerA, Archer).As<Unit>();
+        var fighter = Seen(peerA, Play.Own(session.Peer(B), Fighter));
+        var at = fighter.PrimaryPosition;
+        Play.UntilInAction(session, archer);
+        foreach (var peer in session.Peers)
+            Ground(peer, at).ClearVisibleToPlayers();
+        peerA.LocalPlayer.Sees(fighter).Should().BeFalse();
+
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Strike)!, Ground(peerA, at), fighter).Message.Should()
+            .Be("The target is not visible.");
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Spill)!, Ground(peerA, at), fighter).Message.Should()
+            .BeNullOrEmpty();
+        EndActionOf(session, archer);
+
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.All.OfType<Doodad>().Should().ContainSingle(doodad
+                => doodad.Blueprint.Id.Equals(Puddle) && doodad.OccupyingPositions.Contains(at));
+    }
+
+    private static int ActionsEnded(Session session, Actor actor) => session.Log.OfType<ActionEndedRequestEvent>()
+        .Count(end => end.ActorInAction == actor.InstanceId);
+
+    [Theory]
+    [InlineData("silenced")]
+    [InlineData("stunned")]
+    [InlineData("destroyed")]
+    public void H38_AnInterruptedOrDestroyedBombard_ShouldNotBlast_AndItsZoneShouldGo(string how)
+    {
+        var session = DuelScenario([Bombard, Fighter], [Fighter, Bomber], Range).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var bombard = Play.Own(peerA, Bombard).As<Unit>();
+        var fighter = Play.Own(peerB, Fighter).As<Unit>();
+        var bomber = Play.Own(peerB, Bomber).As<Unit>();
+        Bombards(session, bombard, fighter.PrimaryPosition);
+        ZonesOf(peerB).Should().ContainSingle();
+
+        if (how == "destroyed")
+            foreach (var peer in session.Peers)
+                Seen(peer, bombard).Destroy(null);
+        else
+        {
+            Play.UntilInAction(session, bomber);
+            Ground(peerB, bombard.PrimaryPosition).AddVisibleTo(B);
+            peerB.LocalPlayer.UseTarget((Target)bomber.GetAbility(how == "silenced" ? Hush : Daze)!, null,
+                Seen(peerB, bombard)).Message.Should().BeNullOrEmpty();
+            Play.EndTurnOf(session, bomber);
+        }
+
+        foreach (var peer in session.Peers)
+        {
+            ZonesOf(peer).Should().BeEmpty(how);
+            peer.Game.Entities.All.OfType<Actor>().Any(actor => Has(actor, Loading)).Should().BeFalse("nothing to load");
+        }
+        for (var turn = 0; turn < 3; turn++)
+            Play.Turn(session);
+        HealthShouldBe(session, fighter, 10, "never blasted");
+    }
+
+    [Fact]
+    public void H38_ALedBombard_ShouldReachATileFarther()
+    {
+        var session = DuelScenario([Bombard, Captain], [Fighter], """
+            00.......1..
+            00.......1..
+            ............
+            ............
+            """).Start();
+        var peerA = session.Peer(A);
+        var bombard = Play.Own(peerA, Bombard).As<Unit>();
+        var captain = Play.Own(peerA, Captain).As<Unit>();
+        var tooFar = Ground(peerA, bombard.PrimaryPosition + new Vector2Int(8, 0));
+        Play.UntilInAction(session, bombard);
+        peerA.LocalPlayer.RequestAttack(bombard, tooFar, AttackType.Ranged).Message.Should()
+            .Be("Target must be within the allowed range.");
+        EndActionOf(session, bombard);
+        Play.UntilInAction(session, captain);
+        peerA.LocalPlayer.UseTarget((Target)captain.GetAbility(Inspire)!, null, bombard).Message.Should()
+            .BeNullOrEmpty();
+        Play.EndTurnOf(session, captain);
+        Play.PlayActionPhase(session);
+
+        Bombards(session, bombard, tooFar.Position);
+
+        ZonesOf(session.Peer(B)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void H38_ABlast_ShouldHitEverythingOnItsTile_OnBothLevels_StructuresHarder()
+    {
+        var session = Scenario([Yard, Leader, Bombard, Fighter], [Brute]).WithMap(Fortifications.FortField).Start();
+        var peerA = session.Peer(A);
+        Fortifications.RaiseSteps(peerA, new Vector2Int(3, 4), new Vector2Int(4, 4));
+        Fortifications.RaiseOn(peerA, Rampart, new Vector2Int(5, 4));
+        Play.EndPlanningPhase(session);
+        var bombard = Play.Own(peerA, Bombard).As<Unit>();
+        var fighter = Play.Own(peerA, Fighter).As<Unit>();
+        Fortifications.WalkTo(session, fighter, new Vector2Int(5, 4), highGround: true);
+        var rampart = peerA.Game.Entities.All.OfType<Structure>().Single(each => each.Blueprint.Id.Equals(Rampart));
+        foreach (var peer in session.Peers)
+            Seen(peer, rampart).Stats.Heal(20, isShields: false);
+        var (fightersHealth, rampartsHealth) = (Health(fighter), (int)rampart.Stats.Health!.CurrentAmount);
+        Play.PlayActionPhase(session);
+
+        Bombards(session, bombard, new Vector2Int(5, 4));
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+
+        HealthShouldBe(session, fighter, fightersHealth - 3, "its own player's, up on the rampart");
+        HealthShouldBe(session, rampart, rampartsHealth - 6, "below, with the bonus against structures, less its armour");
+    }
+
     /// <summary>The unit walks until it is so many tiles away from the target, its last action not ended.</summary>
     private static void Walk(Session session, Unit unit, Entity target, int away)
     {

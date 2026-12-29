@@ -18,7 +18,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     public event Action<Actor, Actor, int, DamageType> FinalDamageDone = delegate { };
 
     public new Data.Actor Blueprint { get; }
-    public ActorStats Stats { get; }
+    public override ActorStats Stats { get; }
     public ActionEconomy ActionEconomy { get; }
     public IList<ActorAttribute> Attributes => Blueprint.ActorAttributes;
     public IsometricRotation Rotation { get; private set; } = IsometricRotation.BottomRight;
@@ -220,9 +220,40 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
         => (attackType.Equals(AttackType.Melee) && ActionEconomy.CanMeleeAttack)
            || (attackType.Equals(AttackType.Ranged) && ActionEconomy.CanRangedAttack);
 
+    /// <summary>
+    /// Whether an action of the actor can hold nothing, whatever it does with it: its stats, flags and abilities leave it
+    /// no attack, no move of its own and no action-phase ability (<see cref="FullyDisabled"/>, or any other combination,
+    /// e.g. one that can neither attack nor move and has no ability for its action). What it has already done, its
+    /// targets, ammunition, cooldowns and resources don't count: those are its player's to judge.
+    /// </summary>
+    public bool ActionHoldsNothing => FullyDisabled
+                                      || (MayAttack(AttackType.Melee) is false
+                                          && MayAttack(AttackType.Ranged) is false
+                                          && MayMove is false
+                                          && MayUseActionAbility is false);
+
+    private bool MayAttack(AttackType attackType)
+        => HasModificationFlag(EntityModificationFlag.CannotAttack) is false
+           && Stats.GetAttack(attackType) is not null
+           && OverrideOf(attackType) is not { Disabled: true, Blueprint.FallbackToAttack: false };
+
+    private bool MayMove => this is Unit { Movement.MaxAmount: > 0 }
+                            && HasModificationFlag(EntityModificationFlag.MovementDisabled) is false;
+
+    private bool MayUseActionAbility => _abilities.Any(ability => ability is not AttackOverride
+                                                                  && ability.Disabled is false
+                                                                  && ability.Blueprint.TurnPhase.Equals(TurnPhase.Action));
+
     /// <summary>The ability standing in for its attack of the type, if any.</summary>
     public AttackOverride? OverrideOf(AttackType attackType) => _abilities.OfType<AttackOverride>()
         .FirstOrDefault(attackOverride => attackOverride.AttackType.Equals(attackType));
+
+    /// <summary>
+    /// Whether its attack of the type is aimed at tiles only: an ability aimed at tiles stands in for it and never falls
+    /// back to the attack.
+    /// </summary>
+    public bool AttacksOnlyTiles(AttackType attackType)
+        => OverrideOf(attackType) is { TargetsTiles: true, Blueprint.FallbackToAttack: false };
 
     /// <summary>
     /// The tiles where the actor can use its attack of the type: those the attack reaches, or those the ability standing
@@ -427,28 +458,15 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
             ActionEconomy.Restore(phase, restoringOnlyAbilityAction);
     }
 
-    /// <returns>The amount that could actually be healed, or null when the actor cannot be healed or has no such
-    /// stat.</returns>
-    /// <summary>
-    /// Where the actor sees from and how far: its occupied positions, from high ground while it is on high ground
-    /// (<see cref="Entity.IsOnHighGround"/>), plus the sources along a path it moves along; null when it has no vision.
-    /// </summary>
-    public (ISet<VisionSource> From, int Range)? GetVision(IEnumerable<VisionSource>? alongPath = null)
-    {
-        if (Stats.HasVision is false)
-            return null;
-
-        var onHighGround = IsOnHighGround;
-        var from = OccupyingPositions.Select(position => new VisionSource(position, onHighGround)).ToHashSet();
-        foreach (var source in alongPath ?? [])
-            from.Add(source);
-
-        return (from, (int)Stats.Vision!.CurrentAmount);
-    }
+    /// <inheritdoc/>
+    /// <remarks>Its own player too.</remarks>
+    public override IEnumerable<Player> PlayersSeeingWithIt => base.PlayersSeeingWithIt.Prepend(Player).Distinct();
 
     /// <summary>The actor was healed (by the given amount).</summary>
     public event Action<Actor, int> Healed = delegate { };
 
+    /// <returns>The amount that could actually be healed, or null when the actor cannot be healed or has no such
+    /// stat.</returns>
     public int? Heal(int amount, bool isShields)
     {
         var healed = CannotBeHealed ? null : Stats.Heal(amount, isShields);
@@ -575,10 +593,12 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// <summary>
     /// Damage of a type from a source: resolved, intercepted and reduced by armour, then absorbed.
     /// </summary>
+    /// <param name="dealtWith">The stats it is dealt with (for a type taking the source's attack damage), when not the
+    /// source's own (e.g. those a doodad copied from it).</param>
     public (int Damage, bool IsLethal) ReceiveDamage(Actor source, int amount, DamageType type,
-        bool ignoreArmour, bool ignoreShields, bool isSimulation)
+        bool ignoreArmour, bool ignoreShields, bool isSimulation, ActorStats? dealtWith = null)
     {
-        var (finalAmount, finalType) = GetDamage(source, amount, type, ignoreArmour, isSimulation);
+        var (finalAmount, finalType) = GetDamage(source, amount, type, ignoreArmour, isSimulation, dealtWith);
 
         if (isSimulation is false)
         {
@@ -615,11 +635,11 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// (<see cref="RawDamageDone"/>) unless it is a preview.
     /// </summary>
     public (int Amount, DamageType Type) GetDamage(Actor from, int damage, DamageType type, bool ignoreArmour,
-        bool isSimulation)
+        bool isSimulation, ActorStats? dealtWith = null)
     {
-        var (initialAmount, initialType) = ResolveDamageType(damage, type, from);
+        var (initialAmount, initialType) = ResolveDamageType(damage, type, from, dealtWith);
         var (interceptedAmount, interceptedType) = InterceptDamage(initialAmount, initialType, from, isSimulation);
-        var (adjustedAmount, adjustedType) = ResolveDamageType(interceptedAmount, interceptedType, from);
+        var (adjustedAmount, adjustedType) = ResolveDamageType(interceptedAmount, interceptedType, from, dealtWith);
 
         if (isSimulation is false)
             RawDamageDone(this, from, adjustedAmount, adjustedType);
@@ -630,21 +650,22 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
 
     /// <summary>
     /// Resolves special damage types (current/override/target melee or ranged) with the raw attack damage of the
-    /// source or of this actor against this actor's attributes: not intercepted, not reduced by armour and not
-    /// dealt itself, so resolving has no side effects.
+    /// source (or of the stats it is dealt with) or of this actor against this actor's attributes: not intercepted, not
+    /// reduced by armour and not dealt itself, so resolving has no side effects.
     /// </summary>
-    public (int Amount, DamageType Type) ResolveDamageType(int damage, DamageType type, Actor from) =>
+    public (int Amount, DamageType Type) ResolveDamageType(int damage, DamageType type, Actor from,
+        ActorStats? dealtWith = null) =>
         DamageTypeResolver.Resolve(damage, type,
-            attackType => GetRawAttackDamage(from, attackType),
-            attackType => GetRawAttackDamage(this, attackType));
+            attackType => GetRawAttackDamage(dealtWith ?? from.Stats, attackType),
+            attackType => GetRawAttackDamage(Stats, attackType));
 
     /// <summary>
-    /// The attack damage of the attacker's attack of the type against this actor's attributes, before interception
-    /// and armour; 0 when it has no such attack.
+    /// The attack damage of the stats' attack of the type against this actor's attributes, before interception and armour;
+    /// 0 when they have no such attack.
     /// </summary>
-    private int GetRawAttackDamage(Actor attacker, AttackType attackType)
+    private int GetRawAttackDamage(ActorStats stats, AttackType attackType)
     {
-        var attack = attackType.Equals(AttackType.Melee) ? attacker.Stats.MeleeAttack : attacker.Stats.RangedAttack;
+        var attack = stats.GetAttack(attackType);
         return attack is null ? 0 : ActorStats.GetAttackDamage(attack, Attributes);
     }
 

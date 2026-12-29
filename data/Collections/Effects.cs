@@ -2049,7 +2049,14 @@ namespace LowAgeData.Collections
                                 new SpecificFlag(value: FilterFlag.Ally),
                                 new SpecificFlag(value: FilterFlag.Enemy)
                             }),
-                        new SpecificFlag(value: FilterFlag.Unit)
+                        new FilterGroup(
+                            policy: Policy.Include, 
+                            quantifier: Quantifier.Any, 
+                            filters: new List<IFilterItem>
+                            {
+                                new SpecificFlag(value: FilterFlag.Unit),
+                                new SpecificFlag(value: FilterFlag.Structure)
+                            })
                     },
                     effects: new List<EffectId>
                     {
@@ -2064,7 +2071,8 @@ namespace LowAgeData.Collections
 
                 new Destroy(
                     id: EffectId.Cannon.HeatUpDestroy,
-                    target: Location.Self),
+                    target: Location.Self,
+                    blocksBehaviours: true),
 
                 new RemoveBehaviour(
                     id: EffectId.Cannon.HeatUpRemoveBehaviour,

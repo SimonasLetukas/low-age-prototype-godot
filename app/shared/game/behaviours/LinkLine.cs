@@ -10,9 +10,6 @@ using LowAgeVisualData;
 /// </summary>
 public class LinkLine(Link link, EntityNode owner)
 {
-    /// <summary>In front of every entity, as the map's arrows (<see cref="ParabolicArrow"/>).</summary>
-    private const int OnTopZIndex = 4000;
-
     private Line2D? _line;
 
     /// <summary>Draws the line to the other as the two are shown (none: hidden).</summary>
@@ -84,7 +81,7 @@ public class LinkLine(Link link, EntityNode owner)
             if (link.OnTop)
             {
                 _line.ZAsRelative = false;
-                _line.ZIndex = OnTopZIndex;
+                _line.ZIndex = Constants.OnTopZIndex;
             }
 
             if (link.Gap > 0)

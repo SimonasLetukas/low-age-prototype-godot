@@ -14,7 +14,8 @@ public class EffectChainTests
         public List<string> Log { get; } = [];
 
         public (int Damage, bool IsLethal) ReceiveDamage(LowAgeCore.Actor target, LowAgeCore.Actor source, int amount,
-            DamageType type, bool ignoreArmour, bool ignoreShields, bool isSimulation)
+            DamageType type, bool ignoreArmour, bool ignoreShields, bool isSimulation,
+            LowAgeCore.ActorStats? dealtWith = null)
         {
             Log.Add($"damage {amount} to {target.CreationToken} from {source.CreationToken} sim {isSimulation}");
             return (amount, false);

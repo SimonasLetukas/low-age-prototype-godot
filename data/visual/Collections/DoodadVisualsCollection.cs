@@ -30,9 +30,16 @@ public static class DoodadVisualsCollection
                     Appear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.Out),
                     Disappear: new Transition(TransitionKind.Fade, Steps: 2, TransitionEasing.In))),
 
+            // Four frames of 16x8 side by side, a tile's diamond: rings of heat closing in on its centre, over whoever
+            // stands there, so they see it coming
             new EntityVisual(
                 Id: DoodadId.CannonHeatUpDangerZone,
-                Look: Patch.Placeholder),
+                Look: new Sprite("res://assets/sprites/doodads/cannon heat up indexed 1x1.png",
+                    Anchor: new LowAgeCommon.Vector2Int(8, 4), Frames: 4, FrameSeconds: 0.2f, Opacity: 0.85f,
+                    OnTop: true,
+                    Appear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.Out),
+                    Disappear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.In)),
+                ArrowFromCreator: true),
 
             new EntityVisual(
                 Id: DoodadId.RadarResonatingSweep,

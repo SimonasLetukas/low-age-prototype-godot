@@ -30,6 +30,11 @@ but as the actor it stands for (`Tether`, below). Of the data's fields these wor
 - **Occupying space** (`OccupiesSpace`): an occupant of its tiles and a pathfinding entity like a unit (allies pass,
   enemies don't, nobody stops there). Otherwise it only covers its tiles (`Tile.GetDoodads`), blocking nothing.
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
+- **Stats copied from its source** (`StatsCopiedFromSource`; never its size): its creator's as they are when it appears
+  (`ActorStats.Copy`), which its buffs change (below the source's minimums too, e.g. a vision of 0: its own tiles
+  only), what it deals its damage with (`Damage`) and how far it sees. It gives its
+  player vision only with a buff saying so (`ProvidesVisionToOriginPlayer`, which works on any entity: for the player
+  whose effects applied it).
 - **Moving:** only dragged by a tether. Any entity but a structure can be dragged (`Entity.MoveAlong`): it spends
   nothing, an actor sees along its way, and it is reported only with the move of what drags it (`Unit.Dragging`), so
   it is no move of its own for its passives or the metrics (defaults for a tethered unit, scenario F17).
@@ -116,7 +121,11 @@ owner's action ends, and is no attack for what reacts to attacks (on-hit passive
 is there to read about it, as a passive's (`IAbilityNode.IsUsedFromItsButton`). Its effects are each judged on their own
 and those that validate run (all judged before the first runs, so one's result can't let another in), where a targeted
 ability is all or nothing: Aim's first use only aims, the next ones only hit. One override per attack type, of an attack
-the actor has (`ContentChecks.AttackOverrideProblems`).
+the actor has (`ContentChecks.AttackOverrideProblems`). One whose effects aim at a tile (`Target.TargetsTiles`; the
+Cannon's Heat Up) attacks tiles instead of entities (`Combat.RequestAttack` of a tile), empty ones too.
+
+**Aiming into the fog** (decided, one rule for targeted abilities and attack overrides): what is aimed at a tile may be
+aimed at one its player doesn't see; what is aimed at an entity needs it seen (`LocalPlayer`; scenarios H38, H39).
 
 ## Effects (core: `core/Effects`)
 
@@ -342,7 +351,8 @@ efficiencies, progress steps).
 
 - data `EndsAt` → core `EndsAt` (shown by `EndsAtNode`) — durations & cooldowns counting down at the start/end of
   planning phases, action phases or the owner's actions, until death, or instant (once attached to the game,
-  `EndsAt.Attach`); `GetText()` for UI.
+  `EndsAt.Attach`); `GetText()` for UI. What an action-phase ability applies counts from the owner's next action
+  ("Known gaps").
 - Shapes (`ShapeExtensions`): a circle around an entity's footprint is "bubbly" (radius 1 has the corners: adjacent
   always includes them, decided); custom areas are offsets from the entity's first tile written for its default
   rotation, and turn with it about its footprint (a tile (x, y) of a W×H footprint goes to (H − 1 − y, x) a quarter
@@ -389,8 +399,8 @@ efficiencies, progress steps).
 ## Known gaps and decided rules
 
 Not implemented yet (content or rules to add when needed):
-- **Doodads beyond the goo's and the cargo's needs**: being attacked, stats copied from their source (the Cannon),
-  periodic effects (the Vessel), revealing tiles (the Radar), and
+- **Doodads beyond the goo's, the cargo's and the danger zone's needs**: being attacked, periodic effects (the Vessel),
+  revealing tiles (the Radar), and
   `SizeModification` on units and structures (their size is a pathfinding matter).
 - **What costs only consumables to build** completes at once, but with the 1 health it started with (health grows with
   the non-consumable part paid, `Buildable.Advance`): only the test content's; everything real costs Celestium too.
@@ -419,7 +429,8 @@ Not implemented yet (content or rules to add when needed):
   behaviours' stacking decides); the area mark isn't carried into the actor's own pipeline (`ReceiveAttack`,
   `ReceiveDamage`; the Vessel's Absorbent Field would read the mark, sharing `Always`).
 - **An action-phase ability executes as its action ends**, after durations counted that end, so a behaviour it applies
-  "until the end of this action" lasts to the end of its owner's next action (the Mortar's Reload applies its reload at
+  "until the end of this action" lasts to the end of its owner's next action (the Cannon's Heat Up uses it so: its
+  blast and its wait end with the Cannon's next action; the Mortar's Reload applies its reload at
   once for that reason).
 - **An attack's area isn't drawn while aiming** (the Mortar's shell): the preview labels each unit it would hurt; draw
   the area too (its tiles on both levels, as an ability's preview does) only if the labels prove not enough in play.
@@ -428,14 +439,13 @@ Not implemented yet (content or rules to add when needed):
   with research off.
 - **`FilterFlag.Self`'s summary says the other flags never include the initiator, but `Player` does**
   (`FilterEvaluator`): searches that must spare their initiator exclude `Self` (the Mortar's shell does).
-- **A skip for every actor with nothing to do**: decided as `MustExecuteAttack`'s alone (its decision area is small);
-  for any unit it needs a check intelligent enough to judge whether a move or an ability is worth something to its
-  player.
+- **A skip for every actor with nothing to do**: decided for an actor whose action can hold nothing at all
+  (`Actor.ActionHoldsNothing`, e.g. the Cannon heating up; the user, 2026-12-29) and for `MustExecuteAttack`'s (its
+  decision area is small). One that only has nothing worth doing left (it moved and attacked, its ability is on
+  cooldown) isn't skipped: that needs a check intelligent enough to judge whether a move or an ability is worth
+  something to its player.
 - **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit. Out of scope
   (preview accuracy, the user): a preview of where pushed units go, previewing more than damage (heals, buffs).
-- **An assembled Radar gets actions it can't use** (a known issue in `BotGames.KnownIssues`:
-  `$env:LOWAGE_BOT_SEEDS="1247926487:9638803"` replays it): movement 0, no attack and none of its own abilities yet, so
-  its action has nothing in it; it goes once its abilities come (Resonating Sweep).
 - **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
   `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): out of scope
   (preview accuracy, the user, 2026-12-27), kept registered so the bots don't count it as new.

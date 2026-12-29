@@ -26,7 +26,7 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
         foreach (var flag in Blueprint.ModificationFlags)
             Owner.AddModificationFlag(flag);
 
-        ApplyInitialModifications((Owner as Actor)?.Stats);
+        ApplyInitialModifications(Owner.Stats);
         HandleEffects(Blueprint.InitialEffects);
     }
 
@@ -45,7 +45,7 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
 
         if (triggersOnDeathBehaviours)
         {
-            ApplyFinalModifications((Owner as Actor)?.Stats);
+            ApplyFinalModifications(Owner.Stats);
             HandleEffects(Blueprint.FinalEffects);
         }
 
@@ -69,7 +69,7 @@ public class Buff : Behaviour, IClassFromBlueprint<Data.Buff>
             Owner.RemoveModificationFlag(flag);
 
         if (Blueprint.RestoreChangesOnEnd)
-            RestoreInitialModifications((Owner as Actor)?.Stats);
+            RestoreInitialModifications(Owner.Stats);
     }
 
     private bool _isWithdrawn;

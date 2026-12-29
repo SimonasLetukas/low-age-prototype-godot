@@ -102,11 +102,7 @@ public class BotGames(ITestOutputHelper output)
         new("Unleash the Rage's damage differs from its preview (seen on a target losing less than previewed; out of "
             + "scope: a preview's accuracy)", "gameplay-systems.md, Known gaps",
             problem => problem.Kind is "Command: an ability's damage isn't what its preview said"
-                       && problem.Subject.Contains("ability-big-bad-bull-unleash-the-rage")),
-        new("An assembled Radar gets actions it can't use (no move, no attack and none of its own abilities yet)",
-            "gameplay-systems.md, Known gaps",
-            problem => problem.Kind is "Turn flow: the actor whose action starts has no actions"
-                       && problem.Subject.StartsWith("unit-radar"))
+                       && problem.Subject.Contains("ability-big-bad-bull-unleash-the-rage"))
     ];
 
     [Fact]

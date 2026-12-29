@@ -42,6 +42,28 @@ public class VisionTests : GameTestBed
     }
 
     [Fact]
+    public void AnEntityGivingVision_ShouldShowWhatItSees_ToThePlayerWhoseEffectsGaveIt_WhileItDoes()
+    {
+        var own = PlacedUnit(CoreTestData.Uee, at: new Vector2Int(7, 7));
+        var seeing = ReadyActor(Plain, CoreTestData.Revelators, Vector2Int.Zero);
+        var tile = Sut.Map!.Grid.GetTile(new Vector2Int(2, 0), false)!;
+        tile.IsVisibleTo(CoreTestData.Uee).Should().BeFalse();
+        var watched = new LowAgeCore.Buff(new Data.Buff(new BehaviourId("test-watched"), "", "",
+            modificationFlags: [EntityModificationFlag.ProvidesVisionToOriginPlayer], endsAt: Data.EndsAt.Death));
+
+        seeing.ApplyBehaviour(watched, new EffectChain(Sut.Effects, TeleportToHighGround.Id, [seeing], CoreTestData.Uee, own), false);
+        Sut.Map.UpdateVision(Sut.Entities.All.ToList(), View);
+
+        tile.IsVisibleTo(CoreTestData.Uee).Should().BeTrue();
+        tile.IsVisibleTo(CoreTestData.Revelators).Should().BeTrue("its own player sees with it too");
+
+        watched.TakeOff();
+        Sut.Map.UpdateVision(Sut.Entities.All.ToList(), View);
+
+        tile.IsVisibleTo(CoreTestData.Uee).Should().BeFalse();
+    }
+
+    [Fact]
     public void Attacks_ShouldOnlyReachVisibleTargets()
     {
         var own = PlacedUnit(CoreTestData.Uee, meleeAttack: 3);

@@ -1808,7 +1808,8 @@
         ],
         "abilities": [
           "ability-cannon-assembling",
-          "ability-cannon-machine"
+          "ability-cannon-machine",
+          "ability-cannon-heat-up"
         ],
         "displayName": "Cannon",
         "description": ""
@@ -11119,8 +11120,19 @@
           ]
         },
         {
-          "$type": "SpecificFlag",
-          "value": "FilterFlag.Unit"
+          "$type": "FilterGroup",
+          "policy": "Include",
+          "quantifier": "Any",
+          "filters": [
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Unit"
+            },
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Structure"
+            }
+          ]
         }
       ],
       "triggerFlags": [],
@@ -11159,7 +11171,7 @@
     {
       "$type": "Destroy",
       "id": "effect-cannon-heat-up-destroy",
-      "blocksBehaviours": false,
+      "blocksBehaviours": true,
       "ignoreOnDeath": false,
       "target": "Location.Self",
       "validators": []
@@ -15203,7 +15215,7 @@
           "$type": "StatModification",
           "statType": "StatType.Vision",
           "change": "Change.SetMax",
-          "amount": 1.0
+          "amount": 0.0
         }
       ],
       "initialEffects": [
@@ -15217,7 +15229,7 @@
       "restoreChangesOnEnd": true,
       "displayName": "Heat Up Danger Zone Buff",
       "description": "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's owner has vision of this tile.",
-      "endsAt": "EndsAt.EndOfNextAction",
+      "endsAt": "EndsAt.EndOfThisAction",
       "alignment": "Alignment.Positive",
       "canStack": false,
       "canResetDuration": false,
@@ -15233,19 +15245,27 @@
       ],
       "removeOnConditionsMet": true,
       "conditionalEffects": [
-        "effect-cannon-machine-remove-behaviour",
+        "effect-cannon-heat-up-remove-behaviour",
         "effect-cannon-heat-up-destroy"
       ],
       "ownerAllowed": false,
       "hasSameInstanceForAllOwners": false
     },
     {
-      "$type": "Wait",
+      "$type": "Buff",
       "id": "behaviour-cannon-heat-up-wait",
-      "nextBehaviour": null,
+      "modificationFlags": [
+        "EntityModificationFlag.CannotAttack",
+        "EntityModificationFlag.MovementDisabled"
+      ],
+      "initialModifications": [],
+      "initialEffects": [],
+      "finalModifications": [],
+      "finalEffects": [],
+      "restoreChangesOnEnd": false,
       "displayName": "Heat Up Wait",
-      "description": "This Cannon is heating up for a blast at the danger zone.",
-      "endsAt": "EndsAt.EndOfNextAction",
+      "description": "This Cannon is heating up for a blast at the danger zone: it can neither move nor attack until the end of its next action.",
+      "endsAt": "EndsAt.EndOfThisAction",
       "alignment": "Alignment.Neutral",
       "canStack": false,
       "canResetDuration": false,

@@ -1,6 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 6 done.** Builds on the clean-ups of the
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 8 done.** Builds on the clean-ups of the
 Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
@@ -644,7 +644,7 @@ content needs them (registered as known gaps in gameplay-systems.md).
      command is left to step 8. Found on the way, on `main` too: bot games on the test blueprint with its leader and
      brute part (their peers' initiative orders), which the bot games on the real content don't: fixed in a PR of its
      own.
-8. **The Cannon: Heat Up** (core, client, data, visual data, smoke save). Design 8; decisions 2, 10, 12.
+8. **The Cannon: Heat Up** (core, client, data, visual data, smoke save). Design 8; decisions 2, 10, 12. *Done.*
    - Core tests: vision given to the chain's player (a doodad, a unit; ended with the flag), stats copied from the
      source; the tile-aimed attack.
    - Scenarios (H, F): the Cannon heats a tile 10 away, its player sees around it, its next action spent, then the
@@ -653,13 +653,28 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Gameplay test blueprint: the bombard (its ranged attack marks a tile and blasts it at the end of its next action).
    - Bots: the tile-aimed attack's case, weight and contract.
    - The zone's look; smoke save `heat-up.save`; looked at in the game.
+   - As built, unlike the design: the Cannon's wait keeps it from attacking and moving but doesn't disable its
+     abilities, which would interrupt it and call off its own blast; its action can hold nothing, so it ends by itself
+     (`Actor.ActionHoldsNothing`, which also covers the assembled Radar until its abilities come). While the Cannon is
+     selected an arrow goes to its zone (`EntityVisual.ArrowFromCreator`). The zone's size
+     is its own, not copied (the Cannon's 2×2 would have blasted four tiles), and its vision 0, only its own tile
+     (decided by the user, 2026-12-29; a copied stat has no minimum but 0). A tile in the fog may be marked, as any
+     targeted ability aimed at a tile may be (decided; scenario H39). The zone and the wait last "until the end
+     of this action", as they are applied after the marking action's end was counted. A blast called off destroys the
+     zone without its final effects. Vision is seen anew when an action is resolved too, so the zone gives it at once
+     (before, what an ability created gave none until another action ended). Scenarios H38; core tests of the vision
+     given, the copied stats and the tile attack.
+   - Bug found on the way and fixed: a save made by one player could replay another player's research (or any cost paid
+     over turns) a step early, as paying for an arrived execution changed the recorded event (scenario D12; the bot
+     games compare every player's save).
 9. **The Radar** (core, data, visual data, smoke save). Design 9; decisions 2, 11, 12.
+   - The sweep's zone is 3×3, "the tile and all adjacent tiles", and its buff's vision 1 would show 5×5: ask whether it
+     should be 0, as the danger zone's.
    - Core tests: the visibility flags (allies only, fog only), on every peer.
    - Scenarios (F, D): the sweep's tiles seen until the next planning phase; dots on the enemy units within 15 in the
      fog only, for the Radar's player and allies, through both phases, updated at each planning phase's start; with
      research played, none before the research; a continued save.
    - Gameplay test blueprint: the sounder (sweeps a tile, dots the enemies in the fog).
-   - `BotGames.KnownIssues`: the Radar's actions it can't use removed (its abilities give it actions).
    - Looks; smoke save `radar.save`; looked at in the game (the dots above the fog).
 10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
     against rule 6. Above all: no code naming this plan's content; the level, the areas (the attack reach only where an

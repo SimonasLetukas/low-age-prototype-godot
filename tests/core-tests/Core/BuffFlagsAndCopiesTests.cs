@@ -127,6 +127,26 @@ public class BuffFlagsAndCopiesTests
         owner.Abilities.Should().OnlyContain(ability => ability.Disabled == false);
     }
 
+    [Theory]
+    [InlineData(false, nameof(EntityModificationFlag.CannotAttack), nameof(EntityModificationFlag.MovementDisabled))]
+    [InlineData(false, nameof(EntityModificationFlag.CannotAttack), nameof(EntityModificationFlag.ActionAbilitiesDisabled))]
+    [InlineData(false, nameof(EntityModificationFlag.MovementDisabled), nameof(EntityModificationFlag.ActionAbilitiesDisabled))]
+    [InlineData(true, nameof(EntityModificationFlag.CannotAttack), nameof(EntityModificationFlag.MovementDisabled),
+        nameof(EntityModificationFlag.ActionAbilitiesDisabled))]
+    [InlineData(true, nameof(EntityModificationFlag.FullyDisabled))]
+    public void AnActionCanHoldNothing_OnlyWithoutAttackMoveAndAbilityForIt(bool nothing, params string[] flagNames)
+    {
+        var owner = Placed(Slow, new Vector2Int(1, 1));
+        owner.Stats.GetAttack(AttackType.Melee).Should().NotBeNull();
+        owner.ActionHoldsNothing.Should().BeFalse();
+
+        foreach (var name in flagNames)
+            owner.AddModificationFlag((EntityModificationFlag)typeof(EntityModificationFlag).GetProperty(name)!
+                .GetValue(null)!);
+
+        owner.ActionHoldsNothing.Should().Be(nothing);
+    }
+
     private Unit Placed(Data.Unit blueprint, Vector2Int at)
     {
         var unit = (Unit)_game.CreateEntity(blueprint, CoreTestData.Uee, Guid.NewGuid(), []);
