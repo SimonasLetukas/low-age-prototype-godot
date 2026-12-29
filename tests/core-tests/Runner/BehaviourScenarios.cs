@@ -2890,4 +2890,90 @@ public class BehaviourScenarios
                 Play.EntityOf<Unit>(peer, A, Fighter).Movement.MaxAmount.Should().Be(3, "given back");
         }
     }
+
+    /// <summary>The wardens whose field covers the unit, the same on every peer.</summary>
+    private static List<Guid> CoveringWardens(Session session, Unit unit)
+    {
+        var covering = session.Peers.Select(peer => Seen(peer, unit).Behaviours
+            .Where(behaviour => behaviour.Blueprint.Id.Equals(Shielded))
+            .Select(behaviour => behaviour.BelongsTo!.InstanceId).Order().ToList()).ToList();
+        covering.Should().AllSatisfy(each => each.Should().Equal(covering[0]));
+        return covering[0];
+    }
+
+    private static void Move(Session session, Unit unit, Func<MultipurposePathfinding.Point, bool> to)
+    {
+        var peer = session.Peer(unit.Player);
+        Play.UntilInAction(session, unit);
+        peer.LocalPlayer.RequestMove(unit, peer.Game.Movement.GetMoveTargets(unit).First(to)).IsValid.Should().BeTrue();
+        session.Run();
+    }
+
+    private static int DistanceTo(Unit warden, LowAgeCommon.Vector2Int at)
+        => MultipurposePathfinding.Follower.FootprintDistance(at, 1, warden.PrimaryPosition, warden.Size.X);
+
+    [Fact]
+    public void I33_AField_ShouldCoverTheUnitsStandingInItFromTheFirstPhase_NeverItsOwnWarden()
+    {
+        var session = Scenario([Crusher], [Fighter, Warden, Warden]).WithMap(CombatScenarios.WardenField).Start();
+        var peerB = session.Peer(B);
+        var wardens = CombatScenarios.Wardens(peerB);
+        Play.EndPlanningPhase(session);
+
+        CoveringWardens(session, Play.EntityOf<Unit>(peerB, B, Fighter)).Should()
+            .Equal(wardens.Select(warden => warden.InstanceId).Order());
+        CoveringWardens(session, wardens[0]).Should().Equal(wardens[1].InstanceId);
+        CoveringWardens(session, wardens[1]).Should().Equal(wardens[0].InstanceId);
+        CoveringWardens(session, Play.EntityOf<Unit>(peerB, A, Crusher)).Should().BeEmpty("an enemy");
+    }
+
+    [Fact]
+    public void I33_LeavingOneField_ShouldEndItsCover_WhileTheOthersStays_WhoeverMoves()
+    {
+        var session = Scenario([Crusher], [Fighter, Warden, Warden]).WithMap(CombatScenarios.WardenField).Start();
+        var peerB = session.Peer(B);
+        var fighter = Play.EntityOf<Unit>(peerB, B, Fighter);
+        var wardens = CombatScenarios.Wardens(peerB);
+        var (staying, leaving) = (wardens[0], wardens[1]);
+        Play.EndPlanningPhase(session);
+
+        Move(session, leaving, point => MultipurposePathfinding.Follower.FootprintDistance(fighter.PrimaryPosition, 1,
+            point.Position, 2) > 2);
+        CoveringWardens(session, fighter).Should().Equal(staying.InstanceId);
+
+        for (var turn = 0; turn < 4 && CoveringWardens(session, fighter).Count > 0; turn++)
+        {
+            Move(session, fighter, point => DistanceTo(staying, point.Position) == peerB.Game.Movement
+                .GetMoveTargets(fighter).Max(target => DistanceTo(staying, target.Position)));
+            Play.EndTurnOf(session, fighter);
+        }
+
+        CoveringWardens(session, fighter).Should().BeEmpty("out of both");
+        Play.PlayActionPhase(session);
+        Play.EndPlanningPhase(session);
+        CoveringWardens(session, fighter).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void I33_AWardenThatCantUseItsAbilities_OrIsGone_ShouldCoverNobody()
+    {
+        var session = Scenario([Crusher, Leader], [Fighter, Warden, Warden]).WithMap(CombatScenarios.WardenField).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var fighter = Play.EntityOf<Unit>(peerB, B, Fighter);
+        var wardens = CombatScenarios.Wardens(peerB);
+        Play.EndPlanningPhase(session);
+        CoveringWardens(session, fighter).Should().HaveCount(2);
+        CombatScenarios.Approach(session, Play.EntityOf<Unit>(peerA, A, Crusher), fighter);
+        Play.PlayActionPhase(session);
+
+        peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Crusher).GetAbility(Smite)!, null,
+            peerA.Game.Entities.GetById(wardens[0].InstanceId)).Message.Should().BeNullOrEmpty();
+        Play.EndPlanningPhase(session);
+        CoveringWardens(session, fighter).Should().Equal(wardens[1].InstanceId);
+
+        foreach (var peer in session.Peers)
+            Seen(peer, wardens[1]).ApplyBehaviour(LowAgeCore.Behaviour.Create(peer.Game.Content.Behaviours
+                .First(each => each.Id.Equals(RigUnmanned))), null, false);
+        CoveringWardens(session, fighter).Should().BeEmpty("fully disabled, as a machine nobody operates");
+    }
 }

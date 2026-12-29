@@ -48,26 +48,33 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
     /// </remarks>
     /// <param name="hit">In a preview, the entity the attack hits, whose damage this one shares (the attacker's on-hit
     /// effects are validated on it); by default this one.</param>
+    /// <param name="dryRun">The dry run the preview is part of, given what those taking a share of the damage would take;
+    /// it gives the interceptions used back itself.</param>
     public (int Damage, bool IsLethal) ReceiveAttack(Actor attacker, AttackType attackType, bool isSimulation,
-        Entity? hit = null)
+        Entity? hit = null, DryRun? dryRun = null)
     {
         if (isSimulation is false)
-            return AbsorbDamage(attacker, GetAttackDamage(attacker, attackType, false).Amount, false, false);
+        {
+            var (damage, _, shares) = GetAttackDamage(attacker, attackType, false);
+            var received = AbsorbDamage(attacker, damage, false, false);
+            DealShares(attacker, shares, null);
+            return received;
+        }
 
-        var interceptionsLeft = owner.Behaviours.OfType<InterceptDamage>()
-            .Select(interceptor => (Interceptor: interceptor, interceptor.InterceptionsLeft))
-            .ToList();
+        var preview = dryRun ?? new DryRun();
+        preview.Hitting(owner);
         try
         {
-            var simulatedOnHitDamage = attacker.SimulateOnHitDamage(attackType, hit ?? owner, owner);
-            var simulatedReactionDamage = (hit ?? owner).SimulateAttackedDamage(attacker, owner);
-            var (attackDamage, _) = GetAttackDamage(attacker, attackType, true);
+            var simulatedOnHitDamage = attacker.SimulateOnHitDamage(attackType, hit ?? owner, owner, preview);
+            var simulatedReactionDamage = (hit ?? owner).SimulateAttackedDamage(attacker, owner, preview);
+            var (attackDamage, _, shares) = GetAttackDamage(attacker, attackType, true);
+            DealShares(attacker, shares, preview);
             return AbsorbDamage(attacker, attackDamage + simulatedOnHitDamage + simulatedReactionDamage, false, true);
         }
         finally
         {
-            foreach (var (interceptor, left) in interceptionsLeft)
-                interceptor.RestoreInterceptionsLeft(left);
+            if (dryRun is null)
+                preview.Restore();
         }
     }
 
@@ -80,16 +87,18 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
         var vitalsAmount = _stats.HasShields
             ? _stats.Shields!.MaxAmount + _stats.Health!.MaxAmount
             : _stats.Health?.MaxAmount ?? 0;
-        var (damage, _) = GetDamage(from, vitalsAmount / 2, DamageType.Pure, true, false);
+        var (damage, _, shares) = GetDamage(from, vitalsAmount / 2, DamageType.Pure, true, false);
         AbsorbDamage(from, damage, false, false);
+        DealShares(from, shares, null);
     }
 
     /// <summary>
     /// The preview of an attack of the type from the attacker on its owner, for each entity it would hurt: this one and
     /// those sharing its damage (<see cref="Entity.HitReaches"/>), in that order, each with its attack damage, the
     /// attacker's on-hit damage and what its owner's reactions to the attack would deal (e.g. a mark consumed), resolved
-    /// against itself, and whether that would destroy it; then what the attacker's ammunition for the attack type would
-    /// deal (<see cref="Ammunition"/>, a dry run of its on-hit effects), added to the entities already there. Where an
+    /// against itself, and whether that would destroy it; then those taking a share of that damage
+    /// (<see cref="Data.InterceptDamage.ShareWith"/>) and what the attacker's ammunition for the attack type would deal
+    /// (<see cref="Ammunition"/>, a dry run of its on-hit effects), added to the entities already there. Where an
     /// ability stands in for the attack, that ability's damage instead (its owner's first).
     /// </summary>
     public IReadOnlyList<(Entity Entity, int Damage, bool IsLethal)> PreviewAttack(Actor attacker, AttackType attackType)
@@ -102,19 +111,20 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
                 .ToList();
 
         var ammunitions = Combat.AmmunitionsFor(attacker, attackType);
-        var preview = ammunitions.All(ammunition => ammunition.Blueprint.ApplyOriginalAttackToTarget)
-            ? owner.HitReaches()
-                .Select(hurt => (hurt, hurt.Vitals!.ReceiveAttack(attacker, attackType, true, owner)))
-                .Select(pair => (pair.hurt, pair.Item2.Damage, pair.Item2.IsLethal))
-                .ToList()
-            : [];
-        if (ammunitions.Count == 0)
-            return preview;
-
-        var reached = preview.Select(entry => entry.hurt).ToHashSet();
+        var preview = new List<(Entity Hurt, int Damage, bool IsLethal)>();
         var dryRun = new DryRun();
         try
         {
+            if (ammunitions.All(ammunition => ammunition.Blueprint.ApplyOriginalAttackToTarget))
+            {
+                foreach (var hurt in owner.HitReaches())
+                {
+                    var (damage, isLethal) = hurt.Vitals!.ReceiveAttack(attacker, attackType, true, owner, dryRun);
+                    preview.Add((hurt, damage, isLethal));
+                }
+            }
+
+            var reached = preview.Select(entry => entry.Hurt).ToHashSet();
             foreach (var chain in ammunitions.SelectMany(ammunition => ammunition.OnHitChains(owner, reached)))
             {
                 chain.DryRun = dryRun;
@@ -129,7 +139,7 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
 
         foreach (var (hurt, (damage, isLethal)) in dryRun.Damage)
         {
-            var index = preview.FindIndex(entry => entry.hurt.Equals(hurt));
+            var index = preview.FindIndex(entry => entry.Hurt.Equals(hurt));
             if (index < 0)
             {
                 preview.Add((hurt, damage, isLethal));
@@ -149,10 +159,16 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
     /// </summary>
     /// <param name="dealtWith">The stats it is dealt with (for a type taking the source's attack damage), when not the
     /// source's own (e.g. those a doodad copied from it).</param>
+    /// <param name="dryRun">The dry run a simulation is part of, given what those taking a share of it would take.</param>
     public (int Damage, bool IsLethal) ReceiveDamage(Actor source, int amount, DamageType type,
-        bool ignoreArmour, bool ignoreShields, bool isSimulation, ActorStats? dealtWith = null)
+        bool ignoreArmour, bool ignoreShields, bool isSimulation, ActorStats? dealtWith = null, DryRun? dryRun = null)
+        => Receive(source, amount, type, ignoreArmour, ignoreShields, isSimulation, dealtWith, dryRun, true);
+
+    private (int Damage, bool IsLethal) Receive(Actor source, int amount, DamageType type, bool ignoreArmour,
+        bool ignoreShields, bool isSimulation, ActorStats? dealtWith, DryRun? dryRun, bool sharesOn)
     {
-        var (finalAmount, finalType) = GetDamage(source, amount, type, ignoreArmour, isSimulation, dealtWith);
+        var (finalAmount, finalType, shares) = GetDamage(source, amount, type, ignoreArmour, isSimulation, dealtWith,
+            sharesOn);
 
         if (isSimulation is false)
         {
@@ -161,14 +177,35 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
             FinalDamageDone(owner, source, (int)finalDamageAmount, finalType);
         }
 
-        return AbsorbDamage(source, finalAmount, ignoreShields, isSimulation);
+        var received = AbsorbDamage(source, finalAmount, ignoreShields, isSimulation);
+        if (isSimulation is false || dryRun is not null)
+            DealShares(source, shares, dryRun);
+        return received;
+    }
+
+    /// <summary>
+    /// Deals the shares of a damage the owner received, by who dealt it, to those taking them: through their own
+    /// interceptions, armour and shields, whatever the damage ignored, and never shared on. All were decided before the
+    /// owner was hurt, so its death doesn't spare them. In a dry run, records what they would take.
+    /// </summary>
+    private void DealShares(Actor from, IReadOnlyList<Share> shares, DryRun? dryRun)
+    {
+        foreach (var (to, amount, type) in shares)
+        {
+            if (to.Lifecycle.IsBeingDestroyed || dryRun?.IsDestroyed(to) is true)
+                continue;
+
+            dryRun?.Hitting(to);
+            var (damage, _) = to.Vitals!.Receive(from, amount, type, false, false, dryRun is not null, null, dryRun, false);
+            dryRun?.Shared(owner, to, damage);
+        }
     }
 
     /// <summary>
     /// Takes the damage on shields, then health; destroys the owner when its health is gone. A simulation only
     /// tells whether it would be lethal.
     /// </summary>
-    public (int Damage, bool IsLethal) AbsorbDamage(Actor source, int amount, bool ignoreShields, bool isSimulation)
+    private (int Damage, bool IsLethal) AbsorbDamage(Actor source, int amount, bool ignoreShields, bool isSimulation)
     {
         if (isSimulation)
             return _stats.SimulateDamage(amount, ignoreShields);
@@ -186,20 +223,21 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
     /// <summary>
     /// Damage after type resolution, interception by the owner's behaviours (each once, the damage resolved again
     /// after an interception that deals a special type instead) and armour; notifies the damage dealt
-    /// (<see cref="RawDamageDone"/>) unless it is a preview.
+    /// (<see cref="RawDamageDone"/>) unless it is a preview. With the shares others take of it.
     /// </summary>
-    public (int Amount, DamageType Type) GetDamage(Actor from, int damage, DamageType type, bool ignoreArmour,
-        bool isSimulation, ActorStats? dealtWith = null)
+    private (int Amount, DamageType Type, IReadOnlyList<Share> Shares) GetDamage(Actor from, int damage, DamageType type,
+        bool ignoreArmour, bool isSimulation, ActorStats? dealtWith = null, bool sharesOn = true)
     {
         var (initialAmount, initialType) = ResolveDamageType(damage, type, from, dealtWith);
-        var (interceptedAmount, interceptedType) = InterceptDamage(initialAmount, initialType, from, isSimulation);
+        var (interceptedAmount, interceptedType, shares) = InterceptDamage(initialAmount, initialType, from, isSimulation,
+            sharesOn);
         var (adjustedAmount, adjustedType) = ResolveDamageType(interceptedAmount, interceptedType, from, dealtWith);
 
         if (isSimulation is false)
             RawDamageDone(owner, from, adjustedAmount, adjustedType);
 
         var amountAfterArmour = _stats.ResolveArmour(adjustedAmount, adjustedType, ignoreArmour);
-        return (amountAfterArmour, adjustedType);
+        return (amountAfterArmour, adjustedType, shares);
     }
 
     /// <summary>
@@ -223,11 +261,12 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
         return attack is null ? 0 : ActorStats.GetAttackDamage(attack, attributes);
     }
 
-    private (int Amount, DamageType Type) GetAttackDamage(Actor from, AttackType attackType, bool isSimulation)
+    private (int Amount, DamageType Type, IReadOnlyList<Share> Shares) GetAttackDamage(Actor from, AttackType attackType,
+        bool isSimulation)
     {
         var attack = attackType.Equals(AttackType.Melee) ? from.Stats.MeleeAttack : from.Stats.RangedAttack;
         if (attack is null)
-            return (0, DamageType.Pure);
+            return (0, DamageType.Pure, []);
 
         var damage = ActorStats.GetAttackDamage(attack, attributes);
         var damageType = attackType.Equals(AttackType.Melee) ? DamageType.Melee : DamageType.Ranged;
@@ -243,27 +282,35 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
 
     /// <summary>
     /// The owner's damage-intercepting behaviours in turn (those with multiplied amounts last); each sees the damage
-    /// resolved again.
+    /// resolved again, as the one before left it. Those reduced once for all their owners
+    /// (<see cref="Data.InterceptDamage.ReduceOnceForAllOwners"/>) all see the same damage and each share their amount of
+    /// it, but it is replaced and reduced once.
     /// </summary>
-    private (int Amount, DamageType Type) InterceptDamage(int damage, DamageType type, Actor from,
-        bool isSimulation)
+    private (int Amount, DamageType Type, IReadOnlyList<Share> Shares) InterceptDamage(int damage, DamageType type,
+        Actor from, bool isSimulation, bool sharesOn)
     {
-        var interceptDamageBehaviours = owner.Behaviours.OfType<InterceptDamage>()
-            .OrderBy(i => i.HasMultiplication())
+        var interceptors = owner.Behaviours.OfType<InterceptDamage>()
+            .OrderBy(interceptor => interceptor.HasMultiplication())
             .ToList();
-
-        if (interceptDamageBehaviours.Count == 0)
-            return (damage, type);
-
-        var currentDamage = damage;
-        var currentType = type;
-        foreach (var interceptDamage in interceptDamageBehaviours)
+        var shares = new List<Share>();
+        while (interceptors.Count > 0)
         {
-            var (resolvedDamage, resolvedType) = ResolveDamageType(currentDamage, currentType, from);
-            (currentDamage, currentType) = interceptDamage.Resolve(resolvedDamage, resolvedType, from, owner,
-                isSimulation);
+            var next = interceptors[0];
+            var together = next.Blueprint.ReduceOnceForAllOwners
+                ? interceptors.Where(interceptor => interceptor.Blueprint.Id.Equals(next.Blueprint.Id)).ToList()
+                : [next];
+            interceptors.RemoveAll(together.Contains);
+
+            var (resolvedDamage, resolvedType) = ResolveDamageType(damage, type, from);
+            var results = together
+                .Select(interceptor => interceptor.Resolve(resolvedDamage, resolvedType, from, owner, sharesOn, isSimulation))
+                .ToList();
+            shares.AddRange(results.Select(result => result.Share).OfType<Share>());
+            (damage, type, _) = results.FirstOrDefault(result => result.Share is not null) is { Share: not null } sharing
+                ? sharing
+                : results[0];
         }
 
-        return (currentDamage, currentType);
+        return (damage, type, shares);
     }
 }

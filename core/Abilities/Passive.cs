@@ -464,16 +464,25 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         return activations;
     }
 
+    /// <summary>
+    /// What the periodic search applied goes from those it no longer finds: what another passive of the kind still finds
+    /// them with stays, but for a behaviour each owner has their own of (<see cref="Behaviour.BelongsTo"/>), of which this
+    /// owner's goes.
+    /// </summary>
     private void UpdateTrackedEntities(HashSet<Entity> newTrackedEntities, Search search)
     {
         foreach (var trackedEntity in TrackedEntities)
         {
-            if (newTrackedEntities.Contains(trackedEntity) || IsTrackedByAnotherPassive(trackedEntity))
+            if (newTrackedEntities.Contains(trackedEntity))
                 continue;
 
+            var isTrackedByAnother = IsTrackedByAnotherPassive(trackedEntity);
             var behavioursToRemove = trackedEntity.Behaviours
                 // History is null for behaviours not created by an effect chain (e.g. Buildable)
-                .Where(b => b.History?.First.Id.Equals(search.Id) is true)
+                .Where(behaviour => behaviour.History?.First.Id.Equals(search.Id) is true
+                                    && (IsKeptApartByOwner(behaviour)
+                                        ? Owner.Equals(behaviour.History.First.InitiatorEntity)
+                                        : isTrackedByAnother is false))
                 .ToList();
 
             foreach (var behaviour in behavioursToRemove)
@@ -483,6 +492,9 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
         TrackedEntities.Clear();
         TrackedEntities.UnionWith(newTrackedEntities);
     }
+
+    private static bool IsKeptApartByOwner(Behaviour behaviour)
+        => behaviour.BelongsTo is not null && behaviour.Blueprint.HasSameInstanceForAllOwners is false;
 
     private bool IsTrackedByAnotherPassive(Entity entity) => Services.TrackedEntitiesByPassive
         .Where(kvp => kvp.Value.Contains(entity))

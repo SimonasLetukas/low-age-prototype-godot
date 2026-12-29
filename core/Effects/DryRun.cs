@@ -57,6 +57,20 @@ public sealed class DryRun
         _damage[entity] = (int)Math.Min(total, Math.Ceiling(entity.Stats!.GetCurrentVitals(false)));
     }
 
+    private readonly List<(Entity Of, Entity To, int Damage)> _shares = [];
+
+    /// <summary>Somebody would take a share of the damage done to the entity.</summary>
+    public void Shared(Entity of, Entity to, int damage)
+    {
+        _shares.Add((of, to, damage));
+        Damaged(to, damage);
+    }
+
+    /// <summary>What others would take of the damage done to the entity.</summary>
+    public IEnumerable<(Entity To, int Damage)> SharesOf(Entity entity) => _shares
+        .Where(share => share.Of.Equals(entity))
+        .Select(share => (share.To, share.Damage));
+
     /// <summary>The chain would apply the behaviour to the entity.</summary>
     public void Apply(Entity to, Data.Behaviour behaviour, EffectChain by) => _applied.Add((to, behaviour, by));
 

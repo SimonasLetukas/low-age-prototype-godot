@@ -10,7 +10,7 @@ public interface IEffectHost
 {
     /// <summary>The damage pipeline of the target: type resolution, interception, armour, shields, health.</summary>
     (int Damage, bool IsLethal) ReceiveDamage(Entity target, Actor source, int amount, DamageType type,
-        bool ignoreArmour, bool ignoreShields, bool isSimulation, ActorStats? dealtWith = null);
+        bool ignoreArmour, bool ignoreShields, bool isSimulation, ActorStats? dealtWith = null, DryRun? dryRun = null);
 
     void Heal(Entity target, int amount, bool isShields);
 

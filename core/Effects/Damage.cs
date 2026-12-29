@@ -27,7 +27,8 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
     }
 
     /// <returns>The damage applied (in a simulation: that would be applied).</returns>
-    public int ApplyDamage(Actor source, Entity target, bool isSimulation)
+    /// <param name="dryRun">The dry run a simulation is part of, given what those taking a share of it would take.</param>
+    public int ApplyDamage(Actor source, Entity target, bool isSimulation, DryRun? dryRun = null)
     {
         var statsAt = History.StatsAt(InitiatorEntity, target);
         var damage = (int)Math.Floor(new Amount(Blueprint.Amount).Resolve(0, statsAt));
@@ -37,7 +38,7 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
         var finalDamage = applyBonus ? damage + bonusDamage : damage;
 
         var (appliedDamage, _) = Context.Host.ReceiveDamage(target, source, finalDamage, Blueprint.DamageType,
-            Blueprint.IgnoresArmour, Blueprint.IgnoresShield, isSimulation, (DealtBySource as Doodad)?.Stats);
+            Blueprint.IgnoresArmour, Blueprint.IgnoresShield, isSimulation, (DealtBySource as Doodad)?.Stats, dryRun);
 
         return appliedDamage;
     }
@@ -89,7 +90,7 @@ public class Damage : Effect, IClassFromBlueprint<Data.Damage>
                 else
                 {
                     dryRun.Hitting(hurt);
-                    dryRun.Damaged(hurt, ApplyDamage(sourceActor, hurt, true));
+                    dryRun.Damaged(hurt, ApplyDamage(sourceActor, hurt, true, dryRun));
                 }
             }
         }

@@ -2219,8 +2219,8 @@ namespace LowAgeData.Collections
                     id: BehaviourId.Vessel.AbsorbentFieldInterceptDamage,
                     displayName: nameof(BehaviourId.Vessel.AbsorbentFieldInterceptDamage).CamelCaseToWords(),
                     description:
-                    "The melee and ranged damage this unit receives is reduced by 50%, but this amount is " +
-                    "also dealt to a nearby Vessel.",
+                    "The Melee and Ranged Damage this unit receives is reduced by 50%, which is dealt to each nearby " +
+                    "Vessel covering it instead.",
                     endsAt: EndsAt.Death,
                     interceptedDamageTypes: new List<DamageType>
                     {
@@ -2233,6 +2233,8 @@ namespace LowAgeData.Collections
                     amountShared: new Amount(flat: 0, multiplier: 0.5f),
                     damageTypeShared: null,
                     reduceByTheSharedAmount: true,
+                    // Decided: a hit is reduced once however many Vessels cover the unit, each taking half of it
+                    reduceOnceForAllOwners: true,
                     ownerAllowed: true,
                     hasSameInstanceForAllOwners: false),
 

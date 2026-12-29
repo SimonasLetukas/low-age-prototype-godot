@@ -77,7 +77,7 @@ public class AttackPreviewTests
         brand.ValidateLast().IsValid.Should().BeTrue();
         brand.ExecuteLast();
 
-        target.SimulateAttackedDamage(attacker, target).Should().Be(2, "its reaction's burst hurts it");
+        target.SimulateAttackedDamage(attacker, target, new DryRun()).Should().Be(2, "its reaction's burst hurts it");
         target.Vitals.ReceiveAttack(attacker, AttackType.Melee, true).Should().Be((5, false), "3 attack + 2 from the burst");
         target.Stats.Health!.CurrentAmount.Should().Be(10);
     }

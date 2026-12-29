@@ -1286,4 +1286,121 @@ public class CombatScenarios
 
     private static bool Poisoned(Peer peer, Unit unit) => peer.Game.Entities.GetById(unit.InstanceId)!.Behaviours
         .Any(behaviour => behaviour.Blueprint.Id.Equals(Poison));
+
+    /// <summary>A's crusher close to B's units, whose starting place holds all of them side by side.</summary>
+    internal const string WardenField = """
+        ............
+        .0......111.
+        .0......111.
+        ........111.
+        ........111.
+        ............
+        """;
+
+    internal static List<Unit> Wardens(Peer peer) => peer.Game.Entities.All.OfType<Unit>()
+        .Where(unit => unit.Blueprint.Id.Equals(Warden))
+        .OrderBy(unit => unit.InstanceId)
+        .ToList();
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void G13_AHitOnAUnitUnderWardens_ShouldBeHalvedOnce_EachWardenTakingHalfOfIt_AsPreviewed_OnEveryPeer(
+        int wardens)
+    {
+        var session = Scenario([Crusher], [Fighter, .. Enumerable.Repeat(Warden, wardens)]).WithMap(WardenField).Start();
+        var peerA = session.Peer(A);
+        var crusher = Play.EntityOf<Unit>(peerA, A, Crusher);
+        var fighter = Play.EntityOf<Unit>(peerA, B, Fighter);
+        Approach(session, crusher, fighter);
+
+        var expected = Wardens(peerA).Select(warden => (warden.InstanceId, 5)).Prepend((fighter.InstanceId, 4)).ToList();
+        fighter.Vitals.PreviewAttack(crusher, AttackType.Melee).Select(entry => (entry.Entity.InstanceId, entry.Damage))
+            .Should().BeEquivalentTo(expected);
+        peerA.LocalPlayer.RequestAttack(crusher, fighter, AttackType.Melee).Message.Should().BeNullOrEmpty();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            LostOf(peer, fighter).Should().Be(4);
+            Wardens(peer).Select(warden => LostOf(peer, warden)).Should().OnlyContain(lost => lost == 5)
+                .And.HaveCount(wardens);
+        }
+    }
+
+    [Fact]
+    public void G13_AWardenHitUnderAnother_ShouldShareToo_AndARangedShareShouldMeetItsArmour()
+    {
+        var session = Scenario([Crusher], [Warden, Warden]).WithMap(WardenField).Start();
+        var peerA = session.Peer(A);
+        var crusher = Play.EntityOf<Unit>(peerA, A, Crusher);
+        var (hit, other) = (Wardens(peerA)[0], Wardens(peerA)[1]);
+        Approach(session, crusher, hit);
+        Play.EndTurnOf(session, crusher);
+        Play.UntilInAction(session, crusher);
+
+        hit.Vitals.PreviewAttack(crusher, AttackType.Ranged).Select(entry => (entry.Entity.InstanceId, entry.Damage))
+            .Should().Equal((hit.InstanceId, 2 - 1), (other.InstanceId, 3 - 1));
+        peerA.LocalPlayer.RequestAttack(crusher, hit, AttackType.Ranged).Message.Should().BeNullOrEmpty();
+        session.Run();
+        Play.EndTurnOf(session, crusher);
+        Play.UntilInAction(session, crusher);
+        peerA.LocalPlayer.RequestAttack(crusher, hit, AttackType.Melee).Message.Should().BeNullOrEmpty();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            LostOf(peer, hit).Should().Be(1 + 4);
+            LostOf(peer, other).Should().Be(2 + 5, "never shared back on");
+        }
+    }
+
+    [Fact]
+    public void G13_AWarden_ShouldFallByTheSharesItTakes_AndTheNextHitShouldBeWhole_InAContinuedGameToo()
+    {
+        ScenarioBuilder Field() => Scenario([Crusher], [Hauler, Warden]).WithMap(WardenField);
+        var session = Field().Start();
+        var peerA = session.Peer(A);
+        var crusher = Play.EntityOf<Unit>(peerA, A, Crusher);
+        var hauler = Play.EntityOf<Unit>(peerA, B, Hauler);
+        var warden = Wardens(peerA).Single();
+        Approach(session, crusher, warden);
+        for (var turn = 0; turn < 3; turn++)
+        {
+            Approach(session, crusher, warden);
+            peerA.LocalPlayer.RequestAttack(crusher, warden, AttackType.Melee).Message.Should().BeNullOrEmpty();
+            session.Run();
+            Play.EndTurnOf(session, crusher);
+        }
+
+        LostOf(peerA, warden).Should().Be(27);
+        Play.UntilInAction(session, crusher);
+        var save = LowAgeCore.Save.Of(peerA.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        foreach (var going in new[] { session, Field().Continuing(save).Start() })
+        {
+            var peer = going.Peer(A);
+            var (attacker, target) = (Play.EntityOf<Unit>(peer, A, Crusher), Play.EntityOf<Unit>(peer, B, Hauler));
+            target.Vitals.PreviewAttack(attacker, AttackType.Ranged)
+                .Select(entry => (entry.Entity.Blueprint.Id, entry.IsLethal)).Should().Contain((Warden, false));
+            Approach(going, attacker, target);
+            target.Vitals.PreviewAttack(attacker, AttackType.Melee)
+                .Select(entry => (entry.Entity.Blueprint.Id, entry.IsLethal)).Should().Contain((Warden, true));
+            peer.LocalPlayer.RequestAttack(attacker, target, AttackType.Melee).Message.Should().BeNullOrEmpty();
+            going.Run();
+            foreach (var each in going.Peers)
+            {
+                Wardens(each).Should().BeEmpty("its share was its last");
+                each.Game.Entities.All.OfType<Unit>().Where(unit => unit.Player.Equals(B))
+                    .SelectMany(unit => unit.Behaviours.OfType<LowAgeCore.InterceptDamage>()).Should().BeEmpty();
+            }
+        }
+
+        hauler.Lifecycle.IsBeingDestroyed.Should().BeFalse();
+    }
+
+    private static int LostOf(Peer peer, Unit unit)
+    {
+        var health = ((Unit)peer.Game.Entities.GetById(unit.InstanceId)!).Stats.Health!;
+        return (int)(health.MaxAmount - health.CurrentAmount);
+    }
 }

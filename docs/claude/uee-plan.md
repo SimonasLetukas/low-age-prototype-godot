@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
 Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Steps 1
-to 5 are done, step 6 is next.
+to 6 are done, step 7 is next.
 
 ## Goal
 
@@ -24,7 +24,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **Scenario numbers:** the next free ones when a step starts; today C17, D20, E20, F44, G13, H41, I33, J6, L13.
+- **Scenario numbers:** the next free ones when a step starts; today C17, D20, E20, F44, G14, H41, I34, J6, L13.
 
 ## Where things stand (2026-12-29)
 
@@ -34,7 +34,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 | Cores | *Done in step 4.* Before: the upgraded cores couldn't be reached in a game |
 | Military Base, Factory, Laboratory, Armoury | *Done in step 5.* Before: built and drawn, with nothing to do |
 | Collector, Extractor, Power Pole, Temple | *Done in steps 2 and 3.* Before: only the Collector's and the Extractor's incomes worked |
-| Vessel | Operated by 3 Engineers, moves and attacks; both abilities off |
+| Vessel | Operated by 3 Engineers, moves and attacks; Absorbent Field *done in step 6*, Fortify off |
 | Omen | Two plain attacks; in nobody's starting entities |
 | Descriptions | *Done in step 1.* Before: blank on 28 of the 43 units and structures picked from a menu ("Descriptions") |
 | Icons | 44 abilities with a button, 56 behaviours and 8 researches show the placeholder, all of them the UEE's; the fortification and the rendition have no look |
@@ -608,14 +608,17 @@ Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 
      blocked exit; a research interrupted and resumed, also at another Armoury, its Scraps paid once.
    - A Military Base among the UEE's starting entities. Smoke save `training.save`; looked at (the paused research).
    - Docs: the known gap of the UEE's units and research gone.
-6. **The Vessel's Absorbent Field** (core, client, data). Design 6; decision 7. The damage pipeline moves first, as a
-   commit of its own that changes no behaviour (every test, the bot games and the smoke test as before).
+6. **The Vessel's Absorbent Field** (core, client, data): *done.* Design 6; decision 7. The damage pipeline moves first,
+   as a commit of its own that changes no behaviour (every test, the bot games and the smoke test as before).
    - Core tests: sharing (types, reducing or not, odd points, a hit of 1, armour on both sides, never shared on, a dead
      receiver), once for all owners and each in turn, auras by owner.
    - Scenarios (G, I): **9 on a unit under two Vessels: 4, 5 and 5**, also with the Vessels covering each other; a
      Vessel hit under another; leaving one field; a unit trained into it; an area hitting the unit and the Vessel; the
      preview equal to the hit; a Vessel not operated covers nobody.
    - Blueprint: the warden. Bots: the attack contract counts shares. Smoke save `absorbent-field.save`.
+   - As built: `Entity.Vitals` as designed, the hurt side named as the `Entity`; a fall still counts as done by the actor
+     that fell, so step 8 says who a falling rendition's damage counts for. A share goes through armour and shields even
+     where the hit ignored them. With who applied it gone, a hit is whole. A flat share is at most the hit it reduces.
 7. **The Vessel's Fortify** (core, client, data, visual data). Design 7; decision 8.
    - Scenarios (F, I): armour on entering, gone on leaving, at the start of the Vessel's next action and with its
      destruction; two fortifications; the area around a unit of size 1 and 2.

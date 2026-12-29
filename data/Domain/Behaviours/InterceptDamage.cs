@@ -20,6 +20,7 @@
             Amount? amountShared = null,
             DamageType? damageTypeShared = null,
             bool? reduceByTheSharedAmount = null,
+            bool? reduceOnceForAllOwners = null,
             IList<Trigger>? triggers = null,
             bool? ownerAllowed = null,
             bool? hasSameInstanceForAllOwners = null) 
@@ -43,6 +44,7 @@
             AmountShared = amountShared;
             DamageTypeShared = damageTypeShared;
             ReduceByTheSharedAmount = reduceByTheSharedAmount ?? false;
+            ReduceOnceForAllOwners = reduceOnceForAllOwners ?? false;
         }
         
         /// <summary>
@@ -76,15 +78,17 @@
         public DamageType? DamageTypeDealtInstead { get; }
         
         /// <summary>
-        /// Specifies who will receive the damage that the <see cref="Actor"/> with this <see cref="InterceptDamage"/>
-        /// receives.
+        /// Who takes a share (<see cref="AmountShared"/>) of the damage its owner receives, dealt by who dealt that
+        /// damage: who applied this <see cref="Behaviour"/> (<see cref="Location.Source"/>) or the start of its effect
+        /// chain (<see cref="Location.Origin"/>). It takes the share through its own armour, shields and other
+        /// interceptions, and never shares it on.
         /// </summary>
         public Location? ShareWith { get; }
         
         /// <summary>
         /// Specifies the amount of damage dealt to the <see cref="Actor"/> specified in <see cref="ShareWith"/>.
         /// <see cref="AmountShared"/> can be set to deal <see cref="Amount.Flat"/> or a <see cref="Amount.Multiplier"/>
-        /// of the received damage.
+        /// of the received damage. A fraction is rounded up.
         /// </summary>
         public Amount? AmountShared { get; }
         
@@ -99,5 +103,13 @@
         /// in <see cref="AmountShared"/>.
         /// </summary>
         public bool ReduceByTheSharedAmount { get; }
+
+        /// <summary>
+        /// For an interception each owner has their own of (<see cref="Behaviour.OwnerAllowed"/>): if true, the damage is
+        /// reduced (and replaced) once however many owners' interceptions there are, and each of them shares its amount of
+        /// the damage as it came in (half of 9 with two owners: 4 is left, each takes 5; decided for the Vessels'
+        /// Absorbent Fields). If false, each looks at what the one before left.
+        /// </summary>
+        public bool ReduceOnceForAllOwners { get; }
     }
 }

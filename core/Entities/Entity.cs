@@ -350,8 +350,8 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// Extra damage its behaviours' reactions to an attack on it by the attacker would deal to the actor hurt (it, or
     /// an actor sharing its damage), for attack previews (see <see cref="Behaviour.SimulateAttackedDamage"/>).
     /// </summary>
-    public int SimulateAttackedDamage(Actor attacker, Entity hurt)
-        => Behaviours.ToList().Sum(behaviour => behaviour.SimulateAttackedDamage(attacker, hurt));
+    public int SimulateAttackedDamage(Actor attacker, Entity hurt, DryRun preview)
+        => Behaviours.ToList().Sum(behaviour => behaviour.SimulateAttackedDamage(attacker, hurt, preview));
 
     /// <summary>Whether a unit of the team can pass through the point (on its way elsewhere).</summary>
     public virtual bool CanBeMovedThroughAt(Point point, Team forTeam) => true;

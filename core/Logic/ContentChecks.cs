@@ -185,6 +185,27 @@ public static class ContentChecks
     }
 
     /// <summary>
+    /// An interception sharing damage (<see cref="Data.InterceptDamage.ShareWith"/>) says how much, with who applied it or
+    /// its chain's origin; one reduced once for all owners has an instance for each.
+    /// </summary>
+    public static IEnumerable<string> InterceptionProblems(Blueprint content)
+    {
+        foreach (var intercept in content.Behaviours.OfType<Data.InterceptDamage>())
+        {
+            if (intercept.ShareWith is { } with && with.Equals(Location.Origin) is false
+                                                && with.Equals(Location.Source) is false)
+                yield return $"{intercept.Id}: damage is shared with its source or origin, not {with}";
+            if (intercept.ShareWith is null != intercept.AmountShared is null)
+                yield return $"{intercept.Id}: sharing damage needs both whom with and how much";
+            if (intercept.ShareWith is null && (intercept.ReduceByTheSharedAmount || intercept.DamageTypeShared is not null))
+                yield return $"{intercept.Id}: it shares nothing its damage could be reduced by or have a type for";
+            if (intercept.ReduceOnceForAllOwners
+                && (intercept.OwnerAllowed is false || intercept.HasSameInstanceForAllOwners))
+                yield return $"{intercept.Id}: only one kept apart by its owners can be reduced once for all of them";
+        }
+    }
+
+    /// <summary>
     /// A mask has no behaviours of its own (they aren't implemented), and each mask provided or asked for by a
     /// condition is defined and created by some provider: one only passed on (<see cref="Data.MaskProvider.Relays"/>)
     /// never comes.

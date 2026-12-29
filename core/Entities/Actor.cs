@@ -545,7 +545,8 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// attack previews): those valid on it, resolved against the entity hurt (the target by default, or one sharing its
     /// damage).
     /// </summary>
-    public int SimulateOnHitDamage(AttackType attackType, Entity target, Entity? hurt = null) => Abilities.OfType<Passive>()
+    public int SimulateOnHitDamage(AttackType attackType, Entity target, Entity? hurt = null,
+        DryRun? dryRun = null) => Abilities.OfType<Passive>()
         .Select(passive => passive.GetValidOnHitDamageEffects(attackType, target))
-        .Sum(damageEffects => damageEffects.Sum(damageEffect => damageEffect.ApplyDamage(this, hurt ?? target, true)));
+        .Sum(damageEffects => damageEffects.Sum(damageEffect => damageEffect.ApplyDamage(this, hurt ?? target, true, dryRun)));
 }

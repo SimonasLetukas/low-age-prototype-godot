@@ -747,4 +747,30 @@ public class CommandContractsTests
         contracts.Verify();
         _found.Should().Contain("Command: a consumable cost paid again");
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAttackWhoseShareNobodyTook_ShouldBeFound(bool isLost)
+    {
+        var session = Scenario([Crusher], [Fighter, Warden]).WithMap(CombatScenarios.WardenField).Start();
+        var peer = session.Peer(A);
+        var contracts = new CommandContracts(session, new BotGame(session, 1).Controllers);
+        contracts.Found += (_, finding) => _found.Add(finding.Kind);
+        var crusher = Play.EntityOf<Unit>(peer, A, Crusher);
+        var fighter = Play.EntityOf<Unit>(peer, B, Fighter);
+        CombatScenarios.Approach(session, crusher, fighter);
+
+        Give(contracts, peer, new AiCommand("attack") { Actor = crusher, Target = fighter, AttackType = AttackType.Melee },
+            () =>
+            {
+                foreach (var each in isLost ? session.Peers : [])
+                    Play.EntityOf<Unit>(each, B, Fighter).Behaviours.OfType<LowAgeCore.InterceptDamage>().Single().Remove();
+                return peer.LocalPlayer.RequestAttack(crusher, fighter, AttackType.Melee);
+            }).Message.Should().BeNullOrEmpty();
+        session.Run();
+        contracts.Verify();
+
+        _found.Distinct().Should().Equal(isLost ? ["Command: an attack didn't hurt whom its preview said"] : []);
+    }
 }
