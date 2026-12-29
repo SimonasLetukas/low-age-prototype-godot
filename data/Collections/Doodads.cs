@@ -58,7 +58,7 @@ namespace LowAgeData.Collections
                     id: DoodadId.RadarResonatingSweep,
                     displayName: "Resonating Sweep",
                     description:
-                    "These tiles are revealed for Radar's owner until the start of the next planning phase.",
+                    "These tiles are revealed for Radar's owner until the end of the next planning phase.",
                     size: 3,
                     statsCopiedFromSource: true,
                     alliesCanStack: true,

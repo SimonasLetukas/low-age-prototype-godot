@@ -1951,7 +1951,7 @@ public class MovementAndVisionScenarios
     }
 
     [Fact]
-    public void F40_ASoundedTile_ShouldBeSeenWithThoseAdjacent_UntilTheNextPlanningPhase()
+    public void F40_ASoundedTile_ShouldBeSeenWithThoseAdjacent_ThroughTheNextPlanningPhase()
     {
         var session = SounderScenario(researchEnabled: true).Start();
         var peerB = session.Peer(B);
@@ -1979,9 +1979,51 @@ public class MovementAndVisionScenarios
             foreach (var peer in played.Peers)
             {
                 peer.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning);
-                Doodads(peer, Ping).Should().BeEmpty();
-                SeenBy(peer, B).Should().NotIntersectWith(area, "as soon as the planning phase starts");
+                Doodads(peer, Ping).Should().ContainSingle();
+                SeenBy(peer, B).Should().Contain(area, "through the planning phase");
             }
+
+            Play.EndPlanningPhase(played);
+            foreach (var peer in played.Peers)
+            {
+                Doodads(peer, Ping).Should().BeEmpty();
+                SeenBy(peer, B).Should().NotIntersectWith(area, "gone as the action phase starts");
+            }
+        }
+    }
+
+    //   0123456789
+    // 0 CC.^......    B's core C and sounder S west of a mountain ridge ^, A's core K and another mountain on the
+    // 1 CC.^..KK..    sounded tiles east of it: all nine are seen, also behind the core and the mountains, which block
+    // 2 S..^..KK..    what the units see themselves
+    // 3 ...^....^.
+    [Fact]
+    public void F40_SoundedTiles_ShouldBeSeen_WhateverStandsInTheWay()
+    {
+        var session = Scenario([GameplayTestBlueprint.Core], [GameplayTestBlueprint.Core, Sounder])
+            .WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: true))
+            .WithMap("""
+                11.^......
+                11.^..00..
+                11.^..00..
+                ...^....^.
+                """).Start();
+        var peerB = session.Peer(B);
+        var sounder = Play.Own(peerB, Sounder);
+        Play.UntilInAction(session, sounder);
+        var area = Footprint(new Vector2Int(6, 1), 3).ToHashSet();
+        SeenBy(peerB, B).Should().Contain(new Vector2Int(2, 1)).And.NotContain(new Vector2Int(4, 1),
+            "within its core's vision, but behind the ridge").And.NotIntersectWith(area);
+
+        peerB.LocalPlayer.UseTarget((Target)sounder.GetAbility(Sound)!,
+            peerB.Game.Map!.Grid.GetTile(new Vector2Int(7, 2), false), null).Message.Should().BeNullOrEmpty();
+        Play.EndTurnOf(session, sounder);
+
+        foreach (var peer in session.Peers)
+        {
+            SeenBy(peer, B).Should().Contain(area).And.NotContain(new Vector2Int(5, 2), "only the sounded tiles");
+            peer.Game.Vision.IsVisibleTo(Play.EntityOf<Structure>(peer, A, GameplayTestBlueprint.Core), B).Should()
+                .BeTrue();
         }
     }
 

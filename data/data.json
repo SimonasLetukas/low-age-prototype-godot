@@ -4215,7 +4215,7 @@
         "onlyOneCanExist": false,
         "otherKindsCanStack": true,
         "displayName": "Resonating Sweep",
-        "description": "These tiles are revealed for Radar's owner until the start of the next planning phase."
+        "description": "These tiles are revealed for Radar's owner until the end of the next planning phase."
       },
       {
         "id": "doodad-radar-red-dot",
@@ -7427,7 +7427,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Resonating Sweep",
-      "description": "Selected tile in 15 Distance and all adjacent tiles are revealed until the start of the next planning phase."
+      "description": "Selected tile in 15 Distance and all adjacent tiles are revealed until the end of the next planning phase."
     },
     {
       "$type": "Passive",
@@ -15396,7 +15396,7 @@
       "restoreChangesOnEnd": false,
       "displayName": "Resonating Sweep Buff",
       "description": "Provides vision to the Radar's owner.",
-      "endsAt": "EndsAt.StartOfNextPlanning",
+      "endsAt": "EndsAt.EndOfThisPlanning",
       "alignment": "Alignment.Positive",
       "canStack": false,
       "canResetDuration": false,

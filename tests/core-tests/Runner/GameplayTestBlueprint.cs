@@ -456,7 +456,7 @@ public static class GameplayTestBlueprint
             new CombatStat(9, true, StatType.Initiative), new CombatStat(3, false, StatType.Vision, minAmount: 1),
             new AttackStat("Shell", 3, AttackType.Ranged, 1, 6, ActorAttribute.Structure, 4)
         ], FactionId.Uee, [ActorAttribute.Ranged], [InProduction, Bombardment], size: 2),
-        // Can't move or attack: shows its player a tile and those adjacent to it until the next planning phase and, once
+        // Can't move or attack: shows its player a tile and those adjacent to it through the next planning phase and, once
         // its player has the research, where the enemy units around it stood in the fog when the planning phase started
         // (like the Radar)
         new Data.Unit(Sounder, "Sounder", "",
@@ -1432,7 +1432,7 @@ public static class GameplayTestBlueprint
         new Data.Buff(Pinging, "Pinging", "",
             modificationFlags: [EntityModificationFlag.ProvidesVisionToOriginPlayer],
             initialModifications: [new StatModification(Change.SetMax, 0, StatType.Vision)],
-            finalEffects: [new EffectId("test-sounded-destroy")], endsAt: EndsAt.StartOf.Next.Planning),
+            finalEffects: [new EffectId("test-sounded-destroy")], endsAt: EndsAt.EndOf.This.Planning),
         new Data.Buff(Echoing, "Echoing", "",
             modificationFlags: [EntityModificationFlag.OnlyVisibleToAllies, EntityModificationFlag.OnlyVisibleInFogOfWar],
             finalEffects: [new EffectId("test-sounded-destroy")], endsAt: EndsAt.StartOf.Next.Planning),

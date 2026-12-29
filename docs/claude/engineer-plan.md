@@ -683,8 +683,9 @@ content needs them (registered as known gaps in gameplay-systems.md).
      other kind of doodad (`Doodad.OtherKindsCanStack`): before, the Cannon couldn't mark a tile with goo, flames or a
      cargo on it. Scenarios F40, F41, H38. Older bugs found and fixed: a passive enabled again had its periodic search
      asked for by every player's peer, so it ran once per player (a Hawk would heal twice as a silence ends); an
-     entity still being built had its periodic searches run (a Radar being assembled located enemies). Open: a Radar
-     acting last in the action phase sweeps for nothing, as the next planning phase starts right away.
+     entity still being built had its periodic searches run (a Radar being assembled located enemies). The sweep
+     lasts through the next planning phase (decided by the user, 2026-12-29: ending as it starts, a Radar acting last
+     swept for nothing), and nothing blocks it: each tile it covers sees itself.
 10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`; *Done.*): the whole change read
     against rule 6. Above all: no code naming this plan's content; the level, the areas (the attack reach only where an
     ability's data takes it), conditions, counters, duration modifications, the attack override, owner-kept behaviours
