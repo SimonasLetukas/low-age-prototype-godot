@@ -13,8 +13,8 @@
       clean    - replay finished, no errors or exceptions, no events that failed to apply.
       degraded - replay finished, but errors/exceptions were logged or events could not be applied.
       broken   - replay did not finish: setup failed, timed out, crashed, or the save file is empty/invalid.
-    On Windows each replay has its own user data folder (user://, under -OutDir): replays running at the same time
-    don't share the game's config file, and none of them reads or writes the player's own config, logs or saves.
+    Each replay has its own user data folder (user://, under -OutDir): replays running at the same time don't share the
+    game's config file, and none of them reads or writes the player's own config, logs or saves.
     Build the game first (dotnet build LowAge.csproj). See docs/claude/testing.md. Exit code 1 if any replay isn't
     clean.
 
@@ -35,9 +35,8 @@ param(
     # Wall-clock time after which a replay's process is stopped (process-hung).
     [int]$HangSeconds = 600,
     [switch]$NoLiveDelivery,
-    # Replays run at the same time (one Godot process each), the longest saves first. Elsewhere than on Windows one at
-    # a time, as they would share the user data folder.
-    [int]$Parallel = $(if ($IsMacOS -or $IsLinux) { 1 } else { [Math]::Max(1, [Environment]::ProcessorCount / 2) })
+    # Replays run at the same time (one Godot process each), the longest saves first.
+    [int]$Parallel = [Math]::Max(1, [Environment]::ProcessorCount / 2)
 )
 
 $ErrorActionPreference = "Stop"
@@ -61,8 +60,10 @@ function Get-FolderFingerprint {
         ForEach-Object { "{0}|{1}|{2}" -f $_.Name, $_.Length, $_.LastWriteTimeUtc.Ticks }
 }
 
-# Starts one replay in its own Godot process, with its own engine log and (on Windows, where Godot finds user:// through
-# APPDATA) its own user data folder.
+# Where Godot finds user://: through APPDATA on Windows, HOME elsewhere.
+$userDataVariable = if ($IsMacOS -or $IsLinux) { "HOME" } else { "APPDATA" }
+
+# Starts one replay in its own Godot process, with its own engine log and its own user data folder.
 function Start-Replay([System.IO.FileInfo]$Save, [string]$Tag, [string]$LiveDelivery = $null) {
     $stdout = Join-Path $OutDir "$($Save.BaseName).$Tag.out.log"
     $stderr = Join-Path $OutDir "$($Save.BaseName).$Tag.err.log"
@@ -73,13 +74,15 @@ function Start-Replay([System.IO.FileInfo]$Save, [string]$Tag, [string]$LiveDeli
     $arguments = @("--headless", "--path", "`"$projectPath`"", "--log-file", "`"$engineLog`"",
         "res://tools/save-replay/SaveReplayRunner.tscn", "--") + $userArgs
 
-    $appData = $env:APPDATA
-    if (-not ($IsMacOS -or $IsLinux)) { $env:APPDATA = Join-Path $userDataRoot "$($Save.BaseName).$Tag" }
+    $userData = Join-Path $userDataRoot "$($Save.BaseName).$Tag"
+    New-Item -ItemType Directory -Force -Path $userData | Out-Null
+    $before = [Environment]::GetEnvironmentVariable($userDataVariable)
+    [Environment]::SetEnvironmentVariable($userDataVariable, $userData)
     try {
         $process = Start-Process -FilePath $Godot -ArgumentList $arguments -NoNewWindow -PassThru `
             -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     }
-    finally { $env:APPDATA = $appData }
+    finally { [Environment]::SetEnvironmentVariable($userDataVariable, $before) }
     [pscustomobject]@{ Save = $Save; Mode = $Tag; Process = $process; Stdout = $stdout; Stderr = $stderr
         Started = [DateTime]::UtcNow }
 }
