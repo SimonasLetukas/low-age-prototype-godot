@@ -1,8 +1,8 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
-Status: **decisions agreed with the user 2026-12-29, but for 12** (how the Rendition is aimed: explained in "The
-Rendition's second aim", for the user to decide). The texts in "Descriptions" are drafts, the user's to change. Nothing
-is implemented yet. Builds on the Engineer plan's review (#249).
+Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Open: only how the data
+writes the Rendition's second aim (decision 12: a field or an area sequence, compared in "The Rendition's second aim").
+Nothing is implemented yet. Builds on #249.
 
 ## Goal
 
@@ -27,8 +27,8 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 - **#249** (the Engineer plan's review) is open; this plan's branch holds its latest state. Merge it first, or with this
   one.
-- **The Engineer plan's icons** (its step 11) are done in this plan's step 10 (decision 14), so its clean-up (step 12)
-  can be done now and this plan's steps start on clean docs.
+- **The Engineer plan's clean-up** can be done now: nothing here needs that plan. Its icons are part of step 10, which
+  takes every placeholder there is (decision 14).
 - **Scenario numbers:** the next free ones when a step starts; today C17, D13, E14, F42, G13, H40, I29, J5, L11.
 
 ## Where things stand (2026-12-29)
@@ -42,7 +42,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 | Vessel | Operated by 3 Engineers, moves and attacks; both abilities off |
 | Omen | Two plain attacks; in nobody's starting entities |
 | Descriptions | Blank on 28 of the 43 units and structures picked from a menu ("Descriptions") |
-| Icons | 44 abilities with a button, 56 behaviours and 8 researches show the placeholder (17 and 26 of them the Engineer plan's); the fortification and the rendition have no look |
+| Icons | 44 abilities with a button, 56 behaviours and 8 researches show the placeholder, all of them the UEE's; the fortification and the rendition have no look |
 
 Every ability's data was read against the core's handlers; those the rules can run were then switched on in memory and
 played headlessly on the real content (what was seen there is marked *run*). The descriptions are taken as the rule.
@@ -125,12 +125,14 @@ the pole's abilities turning into the improved ones, Faith's Initiative.
     Absorbent Field, as the data type says), so hitting the rendition gets around its target's armour.
 11. **The rendition's blast** hits the units of the target's side next to the target, not the target. "Adjacent" always
     has the corners in it (decided before: gameplay-systems.md, "Shapes").
-12. **Open: Rendition is one ability aimed twice** (the enemy unit, then a tile near it) instead of an ability executing
-    another; `RenditionPlacement` and the `ExecuteAbility` type go. The user confirmed what the data is meant to do and
-    wants the design explained before deciding: "The Rendition's second aim".
+12. **Rendition is one ability aimed twice** (the enemy unit, then a tile near it) instead of an ability executing
+    another; `RenditionPlacement` and the `ExecuteAbility` type go. **Open:** whether the data writes the second aim as
+    a field of the ability, named so that its order is clear, or as a sequence of areas (both asked for by the user):
+    "The Rendition's second aim".
 13. **The data slips above** are fixed to their descriptions, which are the source of truth (the user), and the
     Collector's and the Extractor's bonuses follow Power at once instead of at the next action phase's start.
-14. **Icons** all in step 10, the Engineer plan's step 11 included.
+14. **Icons:** step 10 draws every placeholder left, of both factions (the user), so no list of them is kept: what still
+    says `Icon.Placeholder` in the visual data is the list.
 15. **Starting entities:** a Military Base (step 5) and the Omen (step 8) join the UEE's, so that both are played from
     the first turn. Which testing entities stay for real play is the user's to say at the clean-up.
 16. **Names** of new data fields and types, and message texts: as proposed in each step's PR, the user's to change.
@@ -149,35 +151,35 @@ the pole's abilities turning into the improved ones, Faith's Initiative.
 
 **The drafts** follow the Revelators' texts: a unit has a few words on what it is, then what it does and what it is good
 against, last what research adds; a structure has one sentence starting with its name. No numbers, which the panel and
-the abilities give.
+the abilities give. Attributes and machines are written small (the user). Armour and Damage are named as their types
+are, in every text of the game: Melee and **Ranged**, never "Range" (the user; `StatType.RangedArmour`).
 
 *UEE units:*
-- **Horrior:** A sturdy front line fighter. Horriors are slow but hit hard, especially Armoured enemies, and withstand
+- **Horrior:** A sturdy front line fighter. Horriors are slow but hit hard, especially armoured enemies, and withstand
   ranged attacks better when fighting side by side. They can be upgraded to mount hoverboards and turn into Surfers.
-- **Surfer:** A fast hoverboard raider. Surfers are fragile but cover long distances and excel at hunting down Light
+- **Surfer:** A fast hoverboard raider. Surfers are fragile but cover long distances and excel at hunting down light
   enemies. When killed, they carry on fighting on foot as Horriors.
-- **Marksman:** A long range shooter. Marksmen excel at taking out other Ranged units and mark everyone they hit, so
+- **Marksman:** A long range shooter. Marksmen excel at taking out other ranged units and mark everyone they hit, so
   that the next attack from a different kind of friendly unit deals additional damage.
 - **Mortar:** A mobile artillery unit. Mortars blast everyone around their target, friend or foe, and are most effective
-  against Armoured enemies, but have to reload after every two shots. Their shells can be upgraded to pierce the
+  against armoured enemies, but have to reload after every two shots. Their shells can be upgraded to pierce the
   target's armour.
-- **Hawk:** A forward scout and support unit. Hawks see farther than other units and extend the attack range of a Ranged
+- **Hawk:** A forward scout and support unit. Hawks see farther than other units and extend the attack range of a ranged
   unit next to them. They can be upgraded to heal nearby friendly units.
-- **Engineer:** The technical backbone of the UEE. Engineers assemble and operate Machines, working together to finish
-  them faster and to control the largest ones. They can also repair structures and Machines, and speed up the mounting
-  of Horriors.
-- **Cannon:** A devastating siege Machine. Cannons aim at a tile far away, warning everyone before the blast lands, and
+- **Engineer:** The technical backbone of the UEE. Engineers assemble and operate machines, working together to finish
+  them faster and to control them. They can also repair structures and machines, and speed up the mounting of Horriors.
+- **Cannon:** A devastating siege machine. Cannons aim at a tile far away, warning everyone before the blast lands, and
   are most effective against structures. They barely move and need three Engineers to operate.
-- **Ballista:** A defensive Machine built on top of a Watchtower or Bastion. Ballistas cannot move and take time to aim
-  at a new target, but then hit it over and over from a long range. They are most effective against Giant enemies and
+- **Ballista:** A defensive machine built on top of a Watchtower or Bastion. Ballistas cannot move and take time to aim
+  at a new target, but then hit it over and over from a long range. They are most effective against giant enemies and
   need one Engineer to operate.
-- **Radar:** A stationary reconnaissance Machine. Radars reveal distant areas of the map and need one Engineer to
+- **Radar:** A stationary reconnaissance machine. Radars reveal distant areas of the map and need one Engineer to
   operate. They can be upgraded to locate enemy units hidden in the fog of war.
-- **Vessel:** A massive protective Machine. Vessels absorb half of the damage done to friendly units around them and
+- **Vessel:** A massive protective machine. Vessels absorb half of the damage done to friendly units around them and
   need three Engineers to operate. They can be upgraded to fortify nearby units with additional armour.
-- **Omen:** An eerie celestial being. Omens create ghostly renditions of enemy units and hurt the originals through
-  them, which is most punishing when enemies stay close together. Their own attacks are most effective against
-  Biological targets.
+- **Omen:** An experimental celestial being. Omens create ghostly renditions of enemy units and hurt the originals
+  through them, which is most punishing when enemies stay close together. Their own attacks are most effective against
+  all biological targets.
 
 *UEE structures:*
 - **Collector:** Collector brings Scraps income, which increases when connected to Power, and should be built on top of
@@ -186,7 +188,7 @@ the abilities give.
   top of Celestium resources.
 - **Power Pole:** Power Pole carries Power farther away from the core and restores Shields of nearby units and
   structures.
-- **Temple:** Temple provides Faith, which makes all units act sooner, and helps nearby units to move farther.
+- **Temple:** Temple provides Faith, which increases initiative, and helps nearby units to move farther.
 - **Military Base:** Military Base trains infantry units.
 - **Factory:** Factory trains Engineers and produces Vessels.
 - **Laboratory:** Laboratory works on the creation of Omens.
@@ -201,9 +203,9 @@ the abilities give.
 
 *Revelators units:*
 - **Pyre:** A reckless arsonist. Pyres drag a burning cargo, which leaves a path of flames hurting anyone who crosses
-  it, and excel at shooting down Armoured enemies. They can be upgraded to move through enemy units.
+  it, and excel at shooting down armoured enemies. They can be upgraded to move through enemy units.
 - **Big Bad Bull:** An enormous brawler. Big Bad Bulls strike everyone next to one of their sides, friend or foe,
-  pushing them away and hurting those with nowhere to go even more. They are most effective against Giant enemies.
+  pushing them away and hurting those with nowhere to go even more. They are most effective against other giant enemies.
 - **Mummy:** A slow breeder of Roaches. Mummies keep spawning short-lived Roaches next to themselves and are best kept
   behind the front line. Their reach can be upgraded to spawn Roaches farther away.
 - **Parasite:** A clinging saboteur. Parasites leap onto their target, decide where it goes and force it to attack
@@ -214,7 +216,7 @@ the abilities give.
 - **Leader:** The heart of the Revelators, who lose when their Leader dies. Leader weakens the attacks of all units
   nearby, friend or foe, and can sap Obelisks to heal every friendly unit.
 - **Roach:** A short-lived attacker spawned by Mummies. Roaches wither away a little more with every action and are most
-  effective against Mechanical enemies. They can be upgraded to spit acid from a distance.
+  effective against mechanical enemies. They can be upgraded to spit acid from a distance.
 - **Citadel:** Citadel promotes new units, provides the first Population and storage for Weapons, and can be climbed and
   used as high ground.
 - **Battery Core:** Battery Core provides Power, a small income and the construction of other structures. UEE loses when
@@ -235,17 +237,17 @@ the abilities give.
 **Slips in texts that are there:** the Extractor's Celestium Income counts "each subsequently constructed Obelisk" (it
 becomes "each subsequent construction", as its behaviour says); Power Generator on all cores ("UEE faction loses if this
 structure is destroyed."); full stops missing on the Obelisk, Accommodation and Fortify Buff; "defenses" on the Camou.
-"Md Practice" would read better as "MD Practice". The texts mix Range (18 times) and Ranged (8) Armour and Damage: left
-as they are unless the user wants one of them.
+"Light" on the Quickdraw, small as the others; "Range Armour" (11 times) and "Range Damage" (9) in abilities, behaviours
+and the fortification become Ranged. "Md Practice" would read better as "MD Practice".
 
 **Texts that change with the decisions**, each in its step:
 - **Power Grid** of the pole (step 3): Passes Power on in 4 Distance while connected to Power itself. (Improved: 6.)
 - **Fusion Core Upgrade** (step 4): Upgrade this Battery Core to Fusion Core, which starts with full Health and Shields.
   (The Celestium Core's alike.)
-- **Absorbent Field** (step 6): Reduces Melee and Range Damage done to other friendly units in 3 Distance by 50% and
+- **Absorbent Field** (step 6): Reduces Melee and Ranged Damage done to other friendly units in 3 Distance by 50% and
   takes the reduced amount instead. Several Vessels covering a unit reduce the damage only once, but each of them takes
   the reduced amount.
-- **Fortify** (step 7): Provide +3 Melee Armour and +3 Range Armour to all friendly units in 3 Distance, Vessel
+- **Fortify** (step 7): Provide +3 Melee Armour and +3 Ranged Armour to all friendly units in 3 Distance, Vessel
   included, until the start of Vessel's next action. Does not stack.
 - **Rendition** (step 8): Place a ghostly rendition of a selected enemy unit in 7 Distance to an unoccupied space in 3
   Distance from it. The rendition has the size and all current stats of the selected unit, provides vision to its owner,
@@ -389,7 +391,7 @@ button, behaviours (the log names every one), researches, resources.
 - **Bots:** an enemy in reach, then a tile around it; its weight, and their contracts that doodads can't be targeted
   leave such a doodad out.
 
-### The Rendition's second aim (decision 12, open)
+### The Rendition's second aim (decision 12)
 
 **What the data has to say:** which unit; which place, within 3 *of that unit*; that the rendition takes the unit's size
 there, 1×1, 2×2 or 3×3; and that it is the unit's (its player's, its stats, its hurt), not the Omen's.
@@ -404,36 +406,38 @@ makes the rendition the unit's, and stays. The second ability is where it gets s
   when an effect executes it. It has a button, a phase and a cooldown nobody ever uses.
 - Nothing in it says the size: the doodad is 1×1 in the data, and its stats are copied but not its size.
 
-**Proposed:** one ability with two aims. Two new fields, both off by default; `RenditionPlacement`,
-`RenditionPlacementExecuteAbility` and the `ExecuteAbility` type go:
+**Agreed:** one ability with two aims. `RenditionPlacement`, `RenditionPlacementExecuteAbility` and the `ExecuteAbility`
+type go. Written with a field:
 
 ```csharp
-new Target(                                                // Abilities.cs
+new Target(                                                          // Abilities.cs
     id: AbilityId.Omen.Rendition,
-    targetArea: new Circle(radius: 7, ignoreRadius: 0),    // first the unit, around the Omen (as today)
-    pointArea: new Circle(radius: 3, ignoreRadius: 0),     // NEW: then a tile, around that unit
+    targetArea: new Circle(radius: 7, ignoreRadius: 0),              // first the unit, around the Omen (as today)
+    pointAreaAfterTarget: new Circle(radius: 3, ignoreRadius: 0),    // NEW: then a tile, around that unit
     effects: [EffectId.Omen.RenditionPlacementApplyBehaviour], ...),
 
-new Buff(                                                  // Behaviours.cs: on the unit, as today
+new Buff(                                                            // Behaviours.cs: on the unit, as today
     id: BehaviourId.Omen.RenditionPlacementBuff,
     initialEffects: [EffectId.Omen.RenditionPlacementCreateEntity], ...),     // was: execute the second ability
 
-new CreateEntity(                                          // Effects.cs: unchanged
+new CreateEntity(                                                    // Effects.cs: unchanged
     id: EffectId.Omen.RenditionPlacementCreateEntity,
     entityToCreate: DoodadId.OmenRendition,
-    target: Location.Point, ...),                          // the tile of the second aim
+    target: Location.Point, ...),                                    // the tile of the second aim
 
-new Doodad(                                                // Doodads.cs
+new Doodad(                                                          // Doodads.cs
     id: DoodadId.OmenRendition,
     canBeAttacked: true, occupiesSpace: true, statsCopiedFromSource: true,    // as today
-    sizeCopiedFromSource: true, ...),                      // NEW: as large as the unit; the fortification uses it too
+    sizeCopiedFromSource: true, ...),                                // NEW: as large as the unit; the fortification too
 ```
 
 **What each piece means**, for any content:
-- `Target.PointArea`: after its target, the ability is aimed at a tile within this area around that target. The chain
-  then has both: `Location.Entity` is the unit, `Location.Point` the tile, for each of its effects, at any depth (an
-  effect with no tile of its own takes the one its chain was aimed at, as a push's `From` does today).
-- `Doodad.SizeCopiedFromSource`: it is as large as who created it, on a tile starting at that tile as a unit would.
+- `Target.PointAreaAfterTarget` (`IShape?`, null by default). Null: the ability is aimed once, as every other one. Set:
+  once the target is selected, and only then, a tile is selected within this area around it. The chain then has both:
+  `Location.Entity` is the unit, `Location.Point` the tile, for each of its effects, at any depth (an effect with no
+  tile of its own takes the one its chain was aimed at, as a push's `From` does today).
+- `Doodad.SizeCopiedFromSource` (false by default): it is as large as who created it, on a tile starting at that tile as
+  a unit would.
 
 **How the place follows the size:** the unit is known before the second aim, so nothing has to guess. For the hovered
 tile the client asks the core what the ability would create with these two aims (a dry run of its effects, as damage
@@ -453,13 +457,53 @@ refused on another unit or too far away; its preview of a Mortar's blast on it a
 result, and the Bull pushes it; the 1,200 core tests still pass. The activation's event has room for both aims
 already, so saves keep their version.
 
-**What it can't do:** three aims, a tile first and an entity then, or a second area around the ability's owner. Each is
-a small step from here if content asks for it (e.g. where the second area is measured from, as a `Location`).
+**An area sequence instead of the field** (the user's idea, tried as well):
 
-**Instead of it:** keeping the two abilities, with the client looking ahead for the second one before sending anything,
-plays the same, but the code then has to search the first ability's chain (ability, behaviour, effect, ability) for
-another aim. Two abilities used one after the other (the second enabled by the first) need no new type, but an actor has
-one ability an action, so a rendition would take two turns, half done in between.
+```csharp
+    targetArea: new AreaSequence(
+    [
+        new AreaStep(selects: Location.Entity, area: new Circle(radius: 7, ignoreRadius: 0)),
+        new AreaStep(selects: Location.Point, area: new Circle(radius: 3, ignoreRadius: 0))
+    ]),
+```
+
+In the core both are the same: the ability has a list of aims, in order, each with what it selects and within which
+area, the first around its owner, each next one around what the one before selected; everything that asks for the target
+area asks that list. Both gave the same renditions on the same tiles. So the choice is only about the data.
+
+For it:
+- The order is the list's and each step says what it selects. No name has to explain it, and no field stays null on the
+  17 other targeted abilities.
+- It is one way of writing for longer sequences and other orders: a tile first and a unit then worked without another
+  line of code, where the field would need another field beside it.
+- `AttackReach` is an area type of that kind already: one that only some fields take.
+
+Against it:
+- An area says *where*; a sequence says *what* and *in which order* too. Five fields take an area (a target area, a
+  leash area, a building's placement area, a search's shape, a mask's shape), and it means something in one. The other
+  four have to refuse it by a content check, as `AttackReach`; nothing else would, and a search given one crashes the
+  game as it runs (tried).
+- It promises more than it can do. An activation holds one entity and one tile, and an effect can only say "the entity"
+  and "the tile". Two units or two tiles need names for the second one in the effects and a list in the event (a new
+  save version), however the areas are written. Until then a check limits it to one of each, and all it has over the
+  field is the tile first.
+- Two new types and four checks (the other fields, one of each, no sequence in a sequence, an attack's reach only first)
+  against one field and two checks (not for an ability aimed at tiles, not an attack's reach).
+
+Who would use it: one of the 18 targeted abilities, and none of the 19 ability ideas on the Trello board as they are
+written there. Two may once they are designed: quick travel between hubs (a unit, then a hub: two entities) and
+Overwatch if its area is drawn freely (two corners: two tiles). Both need the second of a kind, which neither way has.
+
+**Recommended:** the field. It says what the one ability needs and can't be written in a wrong place. It is no dead end:
+the ability that needs a second unit or tile makes the event and the effects grow anyway, and the steps can become a
+list then, on the ability itself rather than as an area (`followUps: [new FollowUp(selects: Location.Point, area:
+...)]`: it reads like the sequence and can't end up in a search). The core has the list from the start, so only the
+Rendition's one definition would change.
+
+**Also considered:** keeping the two abilities, with the client looking ahead for the second one before sending
+anything, plays the same, but the code then has to search the first ability's chain (ability, behaviour, effect,
+ability) for another aim. Two abilities used one after the other (the second enabled by the first) need no new type, but
+an actor has one ability an action, so a rendition would take two turns, half done in between.
 
 ### What still works when only the data changes (rule 6)
 
@@ -472,7 +516,7 @@ one ability an action, so a rendition would take two turns, half done in between
 - any aura kept apart by owner; a doodad's aura of any shape, on a creator of any size;
 - a doodad standing in for a unit or a structure of any size, with or without any of its parts (attackable, in the way,
   stats, size);
-- a second aim for any targeted ability, its effects landing on either choice, creating anything there.
+- a second aim for any ability aimed at an entity, its effects landing on either choice, creating anything there.
 
 Shortcuts: none planned. Refused by content checks until content needs them: a mask's own behaviours, taking research
 away, a structure created from nothing, a doodad's search with other trigger flags, a second aim for an ability aimed at
@@ -503,7 +547,8 @@ tiles, a doodad that can be attacked with neither copied stats nor a tether shar
 Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 8 needs both.
 
 1. **Power** (core, client, data, visual data), **and the descriptions** (data). Design 1; decisions 1, 2;
-   "Descriptions": every agreed text and the slips, and the content check that nothing a player reads is blank.
+   "Descriptions": every agreed text, the slips (Ranged everywhere), and the content check that nothing a player reads
+   is blank.
    - Core tests: masks (chains, a cut, two sources, a ring of poles without a source, allies, the edge of the map), the
      condition both ways, phase-start triggers with validators, a starting structure turned.
    - Scenarios (E, F, J): built only on Power, a pole reaching farther, a cut line dark behind the cut, an ally's Power,
@@ -557,9 +602,11 @@ Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 
    - Docs: the abilities diagram (a second aim).
 9. **The hard-coded solutions review** (`/implementation-plan`): the whole change against rule 6; above all that masks,
    sharing, auras, replacing, standing in and the second aim name no content and fit the lists above.
-10. **Icons** (visual data; the user: once the concept art folder is at hand): every icon still on the placeholder, the
-    Engineer plan's included (decision 14), cut from the concept art's icon sheets or taken from `assets/icons/`, the
-    candidates shown to the user before committing (visual-identity.md, "Icons"). `RealVisualsTests` then checks every
-    UEE entity instead of a list of done ones. Looked at in the game (buttons, behaviour boxes, the research panel).
+10. **Icons** (visual data; the user: once the concept art folder is at hand): every icon still on the placeholder,
+    whichever faction's (decision 14). `git grep "Icon.Placeholder" data/visual/Collections` lists them: 108 today (44
+    abilities, 56 behaviours, 8 researches), and what the steps above add. Each is cut from the concept art's icon
+    sheets or taken from `assets/icons/`, the candidates shown to the user before committing (visual-identity.md,
+    "Icons"). `RealVisualsTests` then checks everything both factions show, researches too (which it doesn't look at
+    today), so that none is left behind. Looked at in the game (buttons, behaviour boxes, the research panel).
 11. **The clean-up** (always last, `/implementation-plan`): what lasts moves into the permanent docs, this plan is
     deleted, the context files are trimmed.
