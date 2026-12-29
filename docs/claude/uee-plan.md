@@ -1,8 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
-Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Open: only how the data
-writes the Rendition's second aim (decision 12: a field or an area sequence, compared in "The Rendition's second aim").
-Nothing is implemented yet. Builds on #249.
+Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Nothing is implemented yet:
+step 1 is next, once the Engineer plan's clean-up is done.
 
 ## Goal
 
@@ -25,8 +24,6 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **#249** (the Engineer plan's review) is open; this plan's branch holds its latest state. Merge it first, or with this
-  one.
 - **The Engineer plan's clean-up** can be done now: nothing here needs that plan. Its icons are part of step 10, which
   takes every placeholder there is (decision 14).
 - **Scenario numbers:** the next free ones when a step starts; today C17, D13, E14, F42, G13, H40, I29, J5, L11.
@@ -126,9 +123,9 @@ the pole's abilities turning into the improved ones, Faith's Initiative.
 11. **The rendition's blast** hits the units of the target's side next to the target, not the target. "Adjacent" always
     has the corners in it (decided before: gameplay-systems.md, "Shapes").
 12. **Rendition is one ability aimed twice** (the enemy unit, then a tile near it) instead of an ability executing
-    another; `RenditionPlacement` and the `ExecuteAbility` type go. **Open:** whether the data writes the second aim as
-    a field of the ability, named so that its order is clear, or as a sequence of areas (both asked for by the user):
-    "The Rendition's second aim".
+    another; `RenditionPlacement` and the `ExecuteAbility` type go. The data writes the second aim as a field,
+    `Target.PointAreaAfterTarget`, not as a sequence of areas (the user, after comparing them): "The Rendition's second
+    aim".
 13. **The data slips above** are fixed to their descriptions, which are the source of truth (the user), and the
     Collector's and the Extractor's bonuses follow Power at once instead of at the next action phase's start.
 14. **Icons:** step 10 draws every placeholder left, of both factions (the user), so no list of them is kept: what still
@@ -494,7 +491,7 @@ Who would use it: one of the 18 targeted abilities, and none of the 19 ability i
 written there. Two may once they are designed: quick travel between hubs (a unit, then a hub: two entities) and
 Overwatch if its area is drawn freely (two corners: two tiles). Both need the second of a kind, which neither way has.
 
-**Recommended:** the field. It says what the one ability needs and can't be written in a wrong place. It is no dead end:
+**Decided:** the field. It says what the one ability needs and can't be written in a wrong place. It is no dead end:
 the ability that needs a second unit or tile makes the event and the effects grow anyway, and the steps can become a
 list then, on the ability itself rather than as an area (`followUps: [new FollowUp(selects: Location.Point, area:
 ...)]`: it reads like the sequence and can't end up in a search). The core has the list from the start, so only the
