@@ -10,24 +10,57 @@ public sealed class Combat(GameWorld world)
     /// Whether the source can attack the target with an attack of the type: the target can be targeted by it (any
     /// team's for a source that <see cref="Actor.CanAttackAnyTeam"/>), doesn't stand as one with it
     /// (<see cref="EntityBody"/>), is a unit (or stands for one) when the source must attack
-    /// (<see cref="EntityModificationFlag.MustExecuteAttack"/>), and it has an action left for the attack.
+    /// (<see cref="EntityModificationFlag.MustExecuteAttack"/>), and it has an action left for the attack. An attack an
+    /// ability stands in for (<see cref="AttackOverride"/>) is judged as that ability is, and as the attack only where the
+    /// ability can't be used and falls back to it.
     /// </summary>
     public ValidationResult ValidateAttack(Actor source, Entity target, AttackType attackType)
+    {
+        if (source.OverrideOf(attackType) is not { } attackOverride)
+            return ValidatePlainAttack(source, target, attackType);
+
+        var overriding = ValidateOverride(attackOverride, target);
+        return overriding.IsValid || attackOverride.Blueprint.FallbackToAttack is false
+            ? overriding
+            : ValidatePlainAttack(source, target, attackType);
+    }
+
+    /// <summary>What an attack may be aimed at, then what the ability standing in for it says.</summary>
+    private ValidationResult ValidateOverride(AttackOverride attackOverride, Entity target)
+    {
+        var mayAttack = MayAttack(attackOverride.Owner, target);
+        return mayAttack.IsValid ? attackOverride.ValidateAttackOn(target) : mayAttack;
+    }
+
+    private ValidationResult ValidatePlainAttack(Actor source, Entity target, AttackType attackType)
     {
         var canBeTargeted = target.CanBeTargetedBy(source,
             world.Options.AllowSameTeamCombat || source.CanAttackAnyTeam);
         if (canBeTargeted.IsValid is false)
             return canBeTargeted;
 
+        var mayAttack = MayAttack(source, target);
+        if (mayAttack.IsValid is false)
+            return mayAttack;
+
+        return IsInRange(source, target, attackType)
+            ? HasAttackLeft(source, attackType)
+            : ValidationResult.Invalid("Invalid attack target.");
+    }
+
+    private ValidationResult MayAttack(Actor source, Entity target)
+    {
         if (EntityBody.Of(source, world.Entities.All).Members.Contains(target.AimedAt))
             return ValidationResult.Invalid("This unit cannot attack what it stands as one with.");
 
-        if (source.HasModificationFlag(EntityModificationFlag.MustExecuteAttack) && target.AimedAt is not Unit)
-            return ValidationResult.Invalid("This unit must attack a unit.");
+        return source.HasModificationFlag(EntityModificationFlag.MustExecuteAttack) && target.AimedAt is not Unit
+            ? ValidationResult.Invalid("This unit must attack a unit.")
+            : ValidationResult.Valid;
+    }
 
-        if (IsInRange(source, target, attackType) is false)
-            return ValidationResult.Invalid("Invalid attack target.");
-
+    /// <summary>Whether the source has the ammunition and an action left for an attack of the type.</summary>
+    public static ValidationResult HasAttackLeft(Actor source, AttackType attackType)
+    {
         if (source.Behaviours.OfType<Ammunition>().Any(ammunition => ammunition.IsFor(attackType) && ammunition.IsShort))
             return ValidationResult.Invalid("Out of ammunition.");
 
@@ -45,10 +78,14 @@ public sealed class Combat(GameWorld world)
     /// <summary>
     /// The actor attacks the target: if valid, its passives react to the attack (e.g. on-hit effects) and the attack
     /// is requested from all peers, on what the target stands for (<see cref="Entity.AimedAt"/>: in range where the
-    /// target is, resolved against the actor it stands for).
+    /// target is, resolved against the actor it stands for). An ability standing in for the attack is activated on the
+    /// target instead, where it can be used; no attack happens then, so nothing reacts to one.
     /// </summary>
     public ValidationResult RequestAttack(Actor source, Entity target, AttackType attackType)
     {
+        if (source.OverrideOf(attackType) is { } attackOverride && ValidateOverride(attackOverride, target).IsValid)
+            return attackOverride.Attack(target);
+
         var validation = ValidateAttack(source, target, attackType);
         if (validation.IsValid is false)
             return validation;

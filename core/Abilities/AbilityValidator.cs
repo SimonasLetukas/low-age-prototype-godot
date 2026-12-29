@@ -39,24 +39,29 @@ public sealed class AbilityValidator
     /// <summary>
     /// The validators of all effects that act pass (each chain's last effect). One that found no target of its own while
     /// another did does nothing, so it refuses nothing: an ability can have an effect for each kind of target (e.g. a
-    /// repair of structures, of machines). With no target found by any, all are judged.
+    /// repair of structures, of machines). With no target found by any, all are judged. With <see cref="OneIsEnough"/>,
+    /// each is judged on its own: one that passes is enough (<see cref="AttackOverride"/>).
     /// </summary>
     public sealed class EffectsValidatorsPass : IAbilityValidatorItem
     {
         public required IEnumerable<EffectChain> Effects { get; init; }
+        public bool OneIsEnough { get; init; }
 
         public ValidationResult Validate()
         {
             var effects = Effects.ToList();
             var anyFoundTargets = effects.Any(FoundTargets);
-            foreach (var effect in effects)
+            ValidationResult? refusal = null;
+            foreach (var effect in effects.Where(effect => FoundTargets(effect) || anyFoundTargets is false))
             {
                 var result = effect.ValidateLast();
-                if (result.IsValid is false && (FoundTargets(effect) || anyFoundTargets is false))
+                if (result.IsValid && OneIsEnough)
                     return result;
+                if (result.IsValid is false)
+                    refusal ??= result;
             }
 
-            return ValidationResult.Valid;
+            return refusal ?? ValidationResult.Valid;
 
             static bool FoundTargets(EffectChain effect) => effect.Last.FoundTargets.Count > 0;
         }
@@ -194,6 +199,18 @@ public sealed class AbilityValidator
                 ? ValidationResult.Valid
                 : ValidationResult.Invalid("Ability action is not available.");
         }
+    }
+
+    /// <summary>The actor has an attack of the type left and the ammunition for it (see <see cref="Combat.HasAttackLeft"/>).</summary>
+    public sealed class ActorHasAttackAction : IAbilityValidatorItem
+    {
+        public required Actor Actor { get; init; }
+        public required AttackType AttackType { get; init; }
+        public required bool IsRequeued { get; init; }
+
+        public ValidationResult Validate() => IsRequeued
+            ? ValidationResult.Valid
+            : Combat.HasAttackLeft(Actor, AttackType);
     }
 
     public sealed class HasEnoughConsumableResources : IAbilityValidatorItem

@@ -19,7 +19,12 @@ public interface IEffectHost
     /// <summary>The entity leaves the game without dying (see <see cref="Entity.Depart"/>).</summary>
     void Depart(Entity target, Entity? source, Ability? through);
 
-    void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history);
+    /// <param name="belongsTo">Whose they are, for those that allow an owner (see <see cref="Behaviour.BelongsTo"/>).</param>
+    void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history,
+        Entity? belongsTo = null);
+
+    /// <summary>The tiles the attacker's attack of the type reaches (see <see cref="Actor.GetAttackTargetTiles"/>).</summary>
+    IList<Tile> GetAttackTargetTiles(Actor attacker, AttackType attackType);
 
     /// <summary>
     /// Creates a doodad of the player around the position (see <see cref="Doodad.AreaAround"/>), on the level given,

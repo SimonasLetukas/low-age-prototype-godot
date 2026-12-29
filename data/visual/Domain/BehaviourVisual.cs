@@ -12,7 +12,8 @@ namespace LowAgeVisualData;
 /// What the behaviour will do, shown on its entity while the entity is selected: areas drawn like an ability's preview
 /// (<see cref="AbilityVisual.Preview"/>), the first layer's top-most tile on the entity's primary tile.
 /// </param>
-/// <param name="Link">For a tether: the line drawn between its entity and its source while it lasts.</param>
+/// <param name="Link">The line drawn while it lasts between its entity and a tether's source, or for any other behaviour
+/// the entity it belongs to (see <see cref="LowAgeVisualData.Link"/>).</param>
 /// <param name="EntityLook">
 /// The look its entity takes while the behaviour lasts, seen from its front side, in place of its own (drawn, hovered,
 /// selected and sorted as the entity's own); its own comes back when the behaviour ends. With several such behaviours,

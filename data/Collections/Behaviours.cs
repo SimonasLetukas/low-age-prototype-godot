@@ -2100,14 +2100,17 @@ namespace LowAgeData.Collections
                     alignment: Alignment.Negative,
                     triggers: new List<Trigger>
                     {
-                        new Trigger(@event: Event.EntityFinishedMoving, validators: new List<Validator>
+                        // Decided: kept while the unit is in the Ballista's Attack Distance (its ranged attack's, with
+                        // its modifications), however the two come apart
+                        new Trigger(@event: Event.GameEventApplied, validators: new List<Validator>
                         {
-                            new ResultValidator(
-                                searchEffect: EffectId.Ballista.AimSearch,
-                                conditions: new List<Condition>
-                                {
-                                    new Condition(conditionFlag: ConditionFlag.NoActorTargetsFound)
-                                })
+                            new Validator(conditions: new List<Condition>
+                            {
+                                new AttackDistanceCondition(
+                                    conditionFlag: ConditionFlag.DoesNotExist,
+                                    attackType: AttackType.Ranged,
+                                    attacker: Location.Origin)
+                            })
                         }),
                         new Trigger(@event: Event.OriginIsDestroyed)
                     },

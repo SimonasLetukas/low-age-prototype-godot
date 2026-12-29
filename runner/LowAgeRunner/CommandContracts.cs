@@ -17,6 +17,8 @@ namespace LowAgeRunner;
 /// was destroyed before it applied, e.g. by its own on-hit effects, see <see cref="Combat.Apply"/>) and uses the attacker's
 /// attack action (all of them when that left too little ammunition for another), a forced attack (an actor that must
 /// attack) on any team's unit too, and uses the attacker's ammunition for its type on every peer;</item>
+/// <item>an attack an ability stands in for (<see cref="AttackOverride"/>) is that ability queued on the target or
+/// executed, and uses the attack's action;</item>
 /// <item>an actor that must attack can't end its action while it has a legal attack ("This unit must attack.");</item>
 /// <item>an attack whose on-hit effects tied the target to the attacker in one body (a grasp) brought the two onto the
 /// same tiles;</item>
@@ -356,6 +358,30 @@ public sealed class CommandContracts
         }
     }
 
+    /// <summary>The contract counted for each accepted attack an ability stood in for.</summary>
+    public const string AttacksOverridden = "attacks an ability stands in for queue (or execute) it";
+
+    /// <summary>
+    /// The attack was an ability standing in for it: it is queued on the target (or executed), and the attack's action is
+    /// spent on the peer whose command it was (the others hear of it as it executes).
+    /// </summary>
+    private void CheckOverride(Pending pending, AttackOverride attackOverride)
+    {
+        var (peer, command, before) = pending;
+        CheckQueued(pending with { Command = command with { Ability = attackOverride } });
+        Count(AttacksOverridden);
+        var source = attackOverride.Owner;
+        if (peer.Game.Entities.GetById(source.InstanceId) is null || source.Lifecycle.IsBeingDestroyed)
+            return;
+
+        var actions = AttackActions(source, command.AttackType!);
+        if (actions != before.AttackActions - 1)
+            Found(peer, new BotFinding("Command: an attack didn't use the attacker's action",
+                BotChecks.Describe(source), $"{source.InstanceId}/attack action",
+                $"{command.AttackType} attack actions went from {before.AttackActions} to {actions} with " +
+                $"{attackOverride.Blueprint.Id}"));
+    }
+
     private void CheckAttack(Pending pending)
     {
         var (_, command, before) = pending;
@@ -365,6 +391,12 @@ public sealed class CommandContracts
         var targetId = aimedAt.InstanceId;
         var attackEvent = _session.Log.Skip(before.LogIndex).OfType<EntityAttackedEvent>()
             .FirstOrDefault(attack => attack.SourceId == sourceId && attack.TargetId == targetId);
+        if (attackEvent is null && command.Actor.OverrideOf(command.AttackType!) is { } attackOverride)
+        {
+            CheckOverride(pending, attackOverride);
+            return;
+        }
+
         if (attackEvent is null)
         {
             Found(pending.Peer, new BotFinding("Command: an accepted attack never reached the game",

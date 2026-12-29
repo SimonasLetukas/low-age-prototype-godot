@@ -16,7 +16,11 @@ public partial class AmmunitionNode : BehaviourNode
 
     public override int? Counter => Ammunition.Amount;
 
-    public override void OnStarted() => UpdateDescription();
+    public override void OnStarted()
+    {
+        base.OnStarted();
+        UpdateDescription();
+    }
 
     protected override void OnCountChanged() => UpdateDescription();
 

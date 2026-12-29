@@ -3,14 +3,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LowAgeCommon.Extensions;
+using LowAgeVisualData;
 using Behaviour = LowAgeCore.Behaviour;
 
 /// <summary>
 /// The view of a core <see cref="Core.Behaviour"/> on its entity, one per behaviour, created when the core puts the
 /// behaviour on the entity and freed when it ends: what the behaviour shows on the entity in the world (animations,
 /// overlays) lives here, and the entity panels read it for the behaviour boxes. The rules are the core behaviour's.
-/// A behaviour type gets a subclass only for view work of its own (<see cref="OnStarted"/>, e.g. building progress,
-/// a changing description); every other type uses this class.
+/// With a <see cref="Link"/> in its visual, it draws the line between its entity and the one it links it to
+/// (<see cref="LinkedTo"/>). A behaviour type gets a subclass only for view work of its own (<see cref="OnStarted"/>,
+/// e.g. building progress, a changing description); every other type uses this class.
 /// </summary>
 public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>, IBehaviour
 {
@@ -42,7 +44,11 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     protected GameContext Context => Parent.Context;
     protected bool IsBeingDestroyed => Behaviour.IsBeingDestroyed;
 
+    /// <summary>The entity its line is drawn to: whose behaviour it is (<see cref="Core.Behaviour.BelongsTo"/>).</summary>
+    protected virtual Core.Entity? LinkedTo => Behaviour.BelongsTo;
+
     private Data.Behaviour Blueprint { get; set; } = null!;
+    private LinkLine? _linkLine;
 
     /// <summary>
     /// Creates the view of a core behaviour that was just put on the entity, as a child of the entity's behaviours.
@@ -86,10 +92,27 @@ public partial class BehaviourNode : Node2D, INodeFromBlueprint<Data.Behaviour>,
     /// <summary>
     /// View work once the core behaviour started (the game-side work is the core's, <see cref="Behaviour.StartInGame"/>).
     /// </summary>
-    public virtual void OnStarted() { }
+    public virtual void OnStarted()
+    {
+        if (VisualData.Instance.Of(BlueprintId)?.Link is not { } link)
+            return;
+
+        _linkLine = new LinkLine(link, Parent);
+        SetProcess(true);
+    }
+
+    public override void _Ready()
+    {
+        base._Ready();
+        SetProcess(false);
+    }
+
+    public override void _Process(double delta) => _linkLine?.Update(LinkedTo?.ToNode());
 
     public override void _ExitTree()
     {
+        _linkLine?.Free();
+        _linkLine = null;
         Behaviour.Ended -= OnEnded;
         Behaviour.CountChanged -= OnCoreCountChanged;
 

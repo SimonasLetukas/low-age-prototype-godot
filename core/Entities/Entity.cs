@@ -164,7 +164,9 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// Puts the behaviours (each once, in the content's order) on the entity, as applied by an effect chain; types
     /// that are not implemented yet are skipped.
     /// </summary>
-    public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, EffectChain history, Blueprint content)
+    /// <param name="belongsTo">Whose they are (see <see cref="Behaviour.BelongsTo"/>).</param>
+    public void AddBehaviours(IEnumerable<BehaviourId> behaviourIds, EffectChain history, Blueprint content,
+        Entity? belongsTo = null)
     {
         foreach (var blueprint in content.Behaviours.Join(behaviourIds.Distinct(), behaviour => behaviour.Id,
                      id => id, (behaviour, _) => behaviour))
@@ -173,7 +175,7 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
             if (behaviour is null)
                 continue;
 
-            ApplyBehaviour(behaviour, history, true);
+            ApplyBehaviour(behaviour, history, true, belongsTo);
         }
     }
 
@@ -476,9 +478,10 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// with it, and one ending with what already happened (<see cref="Behaviour.CatchUp"/>) ends at once: nothing more of
     /// it happens.
     /// </summary>
-    public void ApplyBehaviour(Behaviour behaviour, EffectChain? history, bool notifyOtherBehaviours)
+    public void ApplyBehaviour(Behaviour behaviour, EffectChain? history, bool notifyOtherBehaviours,
+        Entity? belongsTo = null)
     {
-        behaviour.Attach(this, history);
+        behaviour.Attach(this, history, belongsTo);
         _behaviours.Add(behaviour);
         BehaviourAttached(behaviour);
         if (_notifications is not null)
@@ -509,6 +512,14 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
             var outcome = otherBehaviour.OnBehaviourAdded(behaviour);
             if (outcome is Behaviour.AddedOutcome.Ignored)
                 continue;
+
+            if (outcome is Behaviour.AddedOutcome.Replaced)
+            {
+                if (otherBehaviour.Blueprint.CanResetDuration is false)
+                    behaviour.Duration.CarryOver(otherBehaviour.Duration);
+                otherBehaviour.TakeOff();
+                continue;
+            }
 
             if (outcome is Behaviour.AddedOutcome.AddedMustEnd)
                 behaviour.End(false);

@@ -15,7 +15,11 @@ public partial class CounterNode : BehaviourNode
 
     public override int? Counter => CoreCounter.Amount;
 
-    public override void OnStarted() => UpdateDescription();
+    public override void OnStarted()
+    {
+        base.OnStarted();
+        UpdateDescription();
+    }
 
     protected override void OnCountChanged() => UpdateDescription();
 

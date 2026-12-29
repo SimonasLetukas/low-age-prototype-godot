@@ -174,7 +174,7 @@ public sealed class BotStatistics
 
     private static void Count(GameCounts counts, AiCommand command, ValidationResult result)
     {
-        var ability = command.Ability?.Blueprint.Id.ToString();
+        var ability = (command.Ability ?? OverrideUsed(command))?.Blueprint.Id.ToString();
         if (result.IsValid)
         {
             if (command.Kind == "forced attack")
@@ -197,6 +197,12 @@ public sealed class BotStatistics
             : counts.RefusedAbilities[ability] = [];
         reasons[result.Message] = reasons.GetValueOrDefault(result.Message) + 1;
     }
+
+    /// <summary>The ability an attack command used in the attack's stead, if any.</summary>
+    private static Ability? OverrideUsed(AiCommand command)
+        => command.AttackType is { } attackType && command.Actor?.OverrideOf(attackType) is { IsActivated: true } used
+            ? used
+            : null;
 
     private static void Merge(Dictionary<string, int> into, Dictionary<string, int> from)
     {

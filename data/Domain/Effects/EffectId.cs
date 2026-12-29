@@ -371,7 +371,6 @@ namespace LowAgeData
             public static EffectId MachineRemoveBehaviour => new EffectId($"{nameof(Ballista)}{nameof(MachineRemoveBehaviour)}".ToKebabCase(), true);
             public static EffectId AimDamage => new EffectId($"{nameof(Ballista)}{nameof(AimDamage)}".ToKebabCase(), true);
             public static EffectId AimApplyBehaviour => new EffectId($"{nameof(Ballista)}{nameof(AimApplyBehaviour)}".ToKebabCase(), true);
-            public static EffectId AimSearch => new EffectId($"{nameof(Ballista)}{nameof(AimSearch)}".ToKebabCase(), true);
         }
         
         public static class Radar

@@ -24,8 +24,11 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
 
     public void Depart(Entity target, Entity? source, Ability? through) => target.Depart(source, through);
 
-    public void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history)
-        => target.AddBehaviours(behaviours, history, content);
+    public void AddBehaviours(Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history,
+        Entity? belongsTo = null) => target.AddBehaviours(behaviours, history, content, belongsTo);
+
+    public IList<Tile> GetAttackTargetTiles(Actor attacker, AttackType attackType)
+        => attacker.GetAttackTargetTiles(attackType, map());
 
     public Doodad CreateDoodad(Data.Doodad blueprint, Player player, Vector2Int centre, bool isOnHighGround, 
         EffectChain createdBy)

@@ -1894,7 +1894,9 @@
         ],
         "abilities": [
           "ability-ballista-assembling",
-          "ability-ballista-machine"
+          "ability-ballista-machine",
+          "ability-ballista-add-on",
+          "ability-ballista-aim"
         ],
         "displayName": "Ballista",
         "description": ""
@@ -5511,8 +5513,6 @@
         "effect-fusion-core-defence-protocol-damage",
         "effect-fusion-core-defence-protocol-damage"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -5582,8 +5582,6 @@
         "effect-celestium-core-defence-protocol-damage",
         "effect-celestium-core-defence-protocol-damage"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -6259,8 +6257,6 @@
       "effects": [
         "effect-leader-one-for-all-apply-behaviour-obelisk"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -6501,8 +6497,6 @@
       "effects": [
         "effect-slave-repair-apply-behaviour-structure"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -6526,8 +6520,6 @@
       "effects": [
         "effect-slave-manual-labour-apply-behaviour-hut"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -6674,8 +6666,6 @@
       "effects": [
         "effect-camou-infiltration-teleport"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -6720,8 +6710,6 @@
       "effects": [
         "effect-shaman-wondrous-goo-create-entity"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -6785,8 +6773,6 @@
       "effects": [
         "effect-big-bad-bull-unleash-the-rage-search"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -6810,8 +6796,6 @@
       "effects": [
         "effect-mummy-spawn-roach-create-entity"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -6856,8 +6840,6 @@
       "effects": [
         "effect-mummy-spawn-roach-create-entity"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -6902,8 +6884,6 @@
       "effects": [
         "effect-roach-corrosive-spit-damage"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -7096,8 +7076,6 @@
       "effects": [
         "effect-hawk-leadership-apply-behaviour"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -7260,8 +7238,6 @@
       "effects": [
         "effect-engineer-operate-apply-behaviour"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -7286,8 +7262,6 @@
         "effect-engineer-repair-machine-apply-behaviour",
         "effect-engineer-repair-horrior-apply-behaviour"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -7318,22 +7292,19 @@
       "description": "Can be built and operated by Engineers only. The Machine is functional and can act only if maximum number of 3 Engineers are operating it."
     },
     {
-      "$type": "Target",
+      "$type": "AttackOverride",
       "id": "ability-cannon-heat-up",
       "turnPhase": "TurnPhase.Action",
       "researchNeeded": [],
+      "attackType": "AttackType.Ranged",
+      "fallbackToAttack": false,
       "targetArea": {
-        "$type": "Circle",
-        "radius": 10,
-        "ignoreRadius": 0
+        "$type": "AttackReach",
+        "attackType": "AttackType.Ranged"
       },
       "effects": [
         "effect-cannon-heat-up-create-entity"
       ],
-      "overridesAttacks": [
-        "AttackType.Ranged"
-      ],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -7381,23 +7352,20 @@
       "description": "Can only be built on a Watchtower or Bastion."
     },
     {
-      "$type": "Target",
+      "$type": "AttackOverride",
       "id": "ability-ballista-aim",
       "turnPhase": "TurnPhase.Action",
       "researchNeeded": [],
+      "attackType": "AttackType.Ranged",
+      "fallbackToAttack": false,
       "targetArea": {
-        "$type": "Circle",
-        "radius": 9,
-        "ignoreRadius": 0
+        "$type": "AttackReach",
+        "attackType": "AttackType.Ranged"
       },
       "effects": [
         "effect-ballista-aim-damage",
         "effect-ballista-aim-apply-behaviour"
       ],
-      "overridesAttacks": [
-        "AttackType.Ranged"
-      ],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -7440,8 +7408,6 @@
       "effects": [
         "effect-radar-resonating-sweep-create-entity"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -7537,8 +7503,6 @@
       "effects": [
         "effect-omen-rendition-placement-apply-behaviour"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -7562,8 +7526,6 @@
       "effects": [
         "effect-omen-rendition-placement-create-entity"
       ],
-      "overridesAttacks": [],
-      "fallbackToAttack": false,
       "leashArea": {
         "$type": "Map"
       },
@@ -11347,32 +11309,6 @@
       "waitForInitialEffects": false,
       "areaOfEffect": false,
       "target": "Location.Entity",
-      "validators": []
-    },
-    {
-      "$type": "Search",
-      "id": "effect-ballista-aim-search",
-      "shape": {
-        "$type": "Circle",
-        "radius": 9,
-        "ignoreRadius": -1
-      },
-      "height": "SearchHeight.HighestPossible",
-      "filters": [
-        {
-          "$type": "SpecificFlag",
-          "value": "FilterFlag.Origin"
-        },
-        {
-          "$type": "SpecificEntity",
-          "value": "unit-ballista"
-        }
-      ],
-      "triggerFlags": [],
-      "effects": [],
-      "location": "Location.Self",
-      "usedForValidator": true,
-      "target": "Location.Self",
       "validators": []
     },
     {
@@ -15382,14 +15318,15 @@
       "canResetDuration": true,
       "triggers": [
         {
-          "event": "Event.EntityFinishedMoving",
+          "event": "Event.GameEventApplied",
           "validators": [
             {
-              "$type": "ResultValidator",
-              "searchEffect": "effect-ballista-aim-search",
               "conditions": [
                 {
-                  "conditionFlag": "ConditionFlag.NoActorTargetsFound"
+                  "$type": "AttackDistanceCondition",
+                  "attackType": "AttackType.Ranged",
+                  "attacker": "Location.Origin",
+                  "conditionFlag": "ConditionFlag.DoesNotExist"
                 }
               ],
               "filters": []

@@ -44,6 +44,25 @@ public static class ContentChecks
     }
 
     /// <summary>
+    /// An ability standing in for an attack (<see cref="Data.AttackOverride"/>) is on actors with that attack, and the
+    /// only one for it.
+    /// </summary>
+    public static IEnumerable<string> AttackOverrideProblems(Blueprint content)
+    {
+        var overrides = content.Abilities.OfType<Data.AttackOverride>().ToDictionary(ability => ability.Id);
+        foreach (var actor in content.Entities.Units.Cast<Data.Actor>().Concat(content.Entities.Structures))
+        foreach (var ofType in actor.Abilities.Distinct().Where(overrides.ContainsKey).Select(id => overrides[id])
+                     .GroupBy(ability => ability.AttackType))
+        {
+            if (ofType.Count() > 1)
+                yield return $"{actor.Id}: {string.Join(" and ", ofType.Select(ability => ability.Id))} both stand in " +
+                             $"for its {ofType.Key} attack";
+            if (actor.Statistics.OfType<Data.AttackStat>().Any(attack => attack.AttackType.Equals(ofType.Key)) is false)
+                yield return $"{actor.Id}: {ofType.First().Id} stands in for its {ofType.Key} attack, which it doesn't have";
+        }
+    }
+
+    /// <summary>
     /// A counter's trigger amount is one it can count to, and all its counts share its duration; an effect modifying
     /// counters names counters only, and changes what they counted by adding, subtracting or setting
     /// (<see cref="ModifyCounter"/>).

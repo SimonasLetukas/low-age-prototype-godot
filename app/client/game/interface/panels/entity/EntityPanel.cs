@@ -127,7 +127,8 @@ public partial class EntityPanel : Control
             var context = _selectedAbility.OwnerActor.Context;
             var research = _selectedAbility.Ability.MissingResearch();
             var cooldown = _selectedAbility.RemainingCooldown;
-            var hasAbilityToCancel = _selectedAbility is IActiveAbilityNode { IsActivated: true };
+            var hasAbilityToCancel = _selectedAbility is IActiveAbilityNode { IsActivated: true }
+                                     && _selectedAbility.IsUsedFromItsButton;
             var hasAbilityToActivate = _selectedAbility is InstantNode or ToggleNode
                                        && _selectedAbility.TurnPhase.Equals(context.Turns.CurrentPhase)
                                        && hasAbilityToCancel is false;

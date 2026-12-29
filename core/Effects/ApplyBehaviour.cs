@@ -3,7 +3,8 @@ using System.Collections.Generic;
 namespace LowAgeCore;
 
 /// <summary>
-/// Adds behaviours to the entity targets, continuing this chain. A tether among them has rules of its own, validated
+/// Adds behaviours to the entity targets, continuing this chain, as the owner's its data names
+/// (<see cref="Data.ApplyBehaviour.BehaviourOwner"/>) for those that allow one. A tether among them has rules of its own, validated
 /// with the effect's validators, so a tether that can't take hold refuses the whole application
 /// (<see cref="Movement.CanTether"/>); starting out of its leash, the one coming comes first (<see cref="Movement.JoinTether"/>).
 /// An area's lingering effect (<see cref="Data.ApplyBehaviour.AreaOfEffect"/>) is applied once to each actor over the
@@ -31,6 +32,7 @@ public class ApplyBehaviour : Effect, IClassFromBlueprint<Data.ApplyBehaviour>
         if (IsValidated is false)
             return false;
 
+        var belongsTo = EntityOfChain(Blueprint.BehaviourOwner);
         foreach (var target in FoundTargets)
         {
             if (target is not Entity entity)
@@ -43,10 +45,10 @@ public class ApplyBehaviour : Effect, IClassFromBlueprint<Data.ApplyBehaviour>
             foreach (var (tether, source) in Tethers(entity))
                 Context.Host.JoinTether(tether, entity, source);
 
-            Context.Host.AddBehaviours(entity, Blueprint.BehavioursToApply, History);
+            Context.Host.AddBehaviours(entity, Blueprint.BehavioursToApply, History, belongsTo);
             foreach (var other in sharedWith.Where(other => other.Equals(entity) is false
                                                             && other.Lifecycle.IsBeingDestroyed is false))
-                Context.Host.AddBehaviours(other, Blueprint.BehavioursToApply, History);
+                Context.Host.AddBehaviours(other, Blueprint.BehavioursToApply, History, belongsTo);
         }
 
         return true;

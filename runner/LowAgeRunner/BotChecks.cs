@@ -503,23 +503,24 @@ public sealed class BotChecks(Game game)
             }
 
             foreach (var sameKind in behaviours.Where(behaviour => behaviour.IsBeingDestroyed is false)
-                         .GroupBy(behaviour => behaviour.Blueprint.Id))
+                         .GroupBy(behaviour => (behaviour.Blueprint.Id,
+                             Whose: behaviour.Blueprint.HasSameInstanceForAllOwners ? null : behaviour.BelongsTo)))
             {
                 var instances = sameKind.ToHashSet();
                 if (sameKind.First().Blueprint.CanStack is false)
                 {
                     if (instances.Count > 1)
                         yield return new BotFinding("Behaviours: a behaviour that doesn't stack is there twice",
-                            Describe(entity), $"{entity.InstanceId}/{sameKind.Key}/stack",
-                            $"{sameKind.Key} is on it {instances.Count} times, but doesn't stack");
+                            Describe(entity), $"{entity.InstanceId}/{sameKind.Key.Id}/stack",
+                            $"{sameKind.Key.Id} is on it {instances.Count} times (of one owner), but doesn't stack");
                     continue;
                 }
 
                 foreach (var behaviour in instances.Where(behaviour => behaviour.Stack.ToHashSet()
                              .SetEquals(instances) is false))
                     yield return new BotFinding("Behaviours: a stack that doesn't match its instances",
-                        Describe(entity), $"{entity.InstanceId}/{sameKind.Key}/stack",
-                        $"{sameKind.Key} is on it {instances.Count} times, but one of them counts a stack of " +
+                        Describe(entity), $"{entity.InstanceId}/{sameKind.Key.Id}/stack",
+                        $"{sameKind.Key.Id} is on it {instances.Count} times, but one of them counts a stack of " +
                         $"{behaviour.Stack.Count} ({behaviour.Stack.Count(instances.Contains)} of them on it)");
             }
         }
