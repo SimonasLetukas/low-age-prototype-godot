@@ -474,10 +474,9 @@ lists them all):
   behaviour), Vantage Point, Battlement, Assemble Machine, Operate.
 
 Open:
-- The Revelators' empty descriptions (the faction, the Citadel, Leader, Pyre, Big Bad Bull, Mummy, Roach,
-  Parasite) are the user's to write; the Trello card "Research should consume caster's action" (no description): the
-  Workshop's research already takes its action (`AbilityValidator.ActorHasEnoughAction`), so what is wrong is the
-  user's to say.
+- Both factions' empty descriptions are drafted in uee-plan.md ("Descriptions"), for the user to agree; its step 1
+  puts them in the data. The Trello card "Research should consume caster's action" (no description): the Workshop's
+  research already takes its action (`AbilityValidator.ActorHasEnoughAction`), so what is wrong is the user's to say.
 - Validation knows every entity, so a creation (or a move, a placement) aimed at a tile with a unit its player
   doesn't see is refused, which tells them something is there. Kept so unless the user wants a rule for what
   validation may reveal.
