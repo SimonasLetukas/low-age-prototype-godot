@@ -72,8 +72,9 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   holding the two on the same tiles (`RealVisualsTests`).
 - The visual of a behaviour tying its entity to another (a tether: its source; one kept apart by owner: its owner) can
   have a **link** (`Link`, drawn by `LinkLine`): a line from a pixel of its entity's sprite (its centre when not given)
-  to a pixel of the other's, each mirrored with its sprite, in front of whichever of the two is further back, following
-  both while they move; dotted with a `Gap`, and shown to who sees either end with `ShownWithEither`. While neither moves, each end can turn towards or away from the other (`LinkFacing`).
+  to a pixel of the other's, each mirrored with its sprite, in front of whichever of the two is further back (of every
+  entity with `OnTop`), following both while they move; dotted with a `Gap`, and shown to who sees either end with
+  `ShownWithEither`. While neither moves, each end can turn towards or away from the other (`LinkFacing`).
 - A patch names a **transition** for when it appears, resizes and disappears (at once when not given): a kind (`Fade`,
   `Scale`, `RadialReveal`), a length in animation steps (one step: a unit moving one tile at the animation speed
   setting) and an easing. A sprite names one for when it appears and disappears, a `Fade` (to and from its opacity).

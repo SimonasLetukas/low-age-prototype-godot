@@ -2385,7 +2385,8 @@
         "otherFacing": "Away",
         "dot": 1,
         "gap": 0,
-        "shownWithEither": false
+        "shownWithEither": false,
+        "onTop": false
       }
     },
     {
@@ -2712,7 +2713,8 @@
         "otherFacing": "Free",
         "dot": 2,
         "gap": 2,
-        "shownWithEither": true
+        "shownWithEither": true,
+        "onTop": true
       }
     },
     {

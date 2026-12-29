@@ -4,11 +4,15 @@ using LowAgeVisualData;
 
 /// <summary>
 /// The line a behaviour's <see cref="Link"/> draws between its entity and another while both are shown (or either, with
-/// <see cref="Link.ShownWithEither"/>): in front of whichever of the two is further back and behind the other, following
-/// both while they move, and turning each by where the other is while neither moves.
+/// <see cref="Link.ShownWithEither"/>): in front of whichever of the two is further back and behind the other (or of
+/// every entity, with <see cref="Link.OnTop"/>), following both while they move, and turning each by where the other is
+/// while neither moves.
 /// </summary>
 public class LinkLine(Link link, EntityNode owner)
 {
+    /// <summary>In front of every entity, as the map's arrows (<see cref="ParabolicArrow"/>).</summary>
+    private const int OnTopZIndex = 4000;
+
     private Line2D? _line;
 
     /// <summary>Draws the line to the other as the two are shown (none: hidden).</summary>
@@ -77,6 +81,12 @@ public class LinkLine(Link link, EntityNode owner)
                 Antialiased = false,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest
             };
+            if (link.OnTop)
+            {
+                _line.ZAsRelative = false;
+                _line.ZIndex = OnTopZIndex;
+            }
+
             if (link.Gap > 0)
             {
                 _line.Texture = Dots(link.Dot, link.Gap);
