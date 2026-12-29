@@ -30,7 +30,9 @@ but as the actor it stands for (`Tether`, below). Of the data's fields these wor
   Checked on the tile's level when one is created (growing over another is fine).
 - **Occupying space** (`OccupiesSpace`): an occupant of its tiles and a pathfinding entity like a unit (allies pass,
   enemies don't, nobody stops there). Otherwise it only covers its tiles (`Tile.GetDoodads`), blocking nothing.
-- **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
+- **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges; or its creator's
+  (`SizeCopiedFromSource`), so that a search around it reaches as far as one around the creator.
+- **A periodic effect** (`PeriodicEffect`): a search acting on who enters and leaves its area (`LastingAreas`).
 - **Stats copied from its source** (`StatsCopiedFromSource`; never its size): its creator's as they are when it appears
   (`ActorStats.Copy`), which its buffs change (below the source's minimums too, e.g. a vision of 0: its own tiles
   only), what it deals its damage with (`Damage`) and how far it sees.
@@ -175,15 +177,16 @@ is cancelled and refunded (research completes when the planning phase ends, afte
 content doesn't meet it). A passive taken off takes back what its periodic search applied; a new one is born with its
 owner.
 
-**High ground and auras** (their rules: `HighGroundCollisions`, `Auras`). A high ground's collision effects are searches
-only (`HighGround.OnCollisionSearchEffects`, by default the shared search giving the High Ground Buff; a content check
-refuses other effects: a search says who is on the high ground and when what it applies comes and goes), for the units
-of every player, a larger one by its own level (decided; two high grounds give one non-stacking buff, scenarios F30).
-What an aura gave goes with leaving it; of a behaviour each owner has their own of (`Behaviour.BelongsTo`), the owner's
-whose aura is left, while another's stays. An aura (a periodic search acting on entering or leaving) acts on a move as
-it happens (decided), so a unit stepping out of one onto Pyre's flames is burnt without it; it judges every entity the
-move carried along (`Unit.Dragging`: a body's other member, a hitched unit) as well as the mover, and its whole area
-when its owner moved (scenarios I21 to I23).
+**High ground, doodads' areas and auras** (their rules: `LastingAreas`, `Auras`). A doodad's periodic effect (the
+Vessel's Fortification) acts as a high ground's collision effects do, in the area of its search. A high ground's
+collision effects are searches only (`HighGround.OnCollisionSearchEffects`, by default the shared search giving the High
+Ground Buff; a content check refuses other effects: a search says who is on the high ground and when what it applies
+comes and goes), for the units of every player, a larger one by its own level (decided; two high grounds give one
+non-stacking buff, scenarios F30). What an aura gave goes with leaving it; of a behaviour each owner has their own of
+(`Behaviour.BelongsTo`), the owner's whose aura is left, while another's stays. An aura (a periodic search acting on
+entering or leaving) acts on a move as it happens (decided), so a unit stepping out of one onto Pyre's flames is burnt
+without it; it judges every entity the move carried along (`Unit.Dragging`: a body's other member, a hitched unit) as
+well as the mover, and its whole area when its owner moved (scenarios I21 to I23).
 
 `Damage` is dealt by the chain's source; when that is no actor (a doodad), by the closest actor before it in the chain:
 who made the doodad, also once they are gone.
@@ -423,7 +426,7 @@ efficiencies, progress steps).
 ## Known gaps and decided rules
 
 Not implemented yet (content or rules to add when needed):
-- **Doodads beyond the content's needs so far**: being attacked, periodic effects (the Vessel), and
+- **Doodads beyond the content's needs so far**: being attacked, and
   `SizeModification` on units and structures (their size is a pathfinding matter).
 - **What costs only consumables to build** completes at once, but with the 1 health it started with (health grows with
   the non-consumable part paid, `Buildable.Advance`): only the test content's; everything real costs Celestium too.

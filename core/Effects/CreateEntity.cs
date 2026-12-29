@@ -124,7 +124,8 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         .SelectMany(buff => buff.InitialModifications.OfType<ClimbingModification>()));
 
     private bool DoodadFits(Data.Doodad blueprint, Tile tile) => Context.Tiles
-        .GetTiles(Doodad.AreaAround(tile.Position, blueprint.Size, Context.MapSize).ToList(), tile.IsHighGroundTile)
+        .GetTiles(Doodad.AreaAround(tile.Position, Doodad.SizeOf(blueprint, InitiatorEntity), Context.MapSize).ToList(),
+            tile.IsHighGroundTile)
         .OfType<Tile>()
         .SelectMany(covered => covered.GetDoodads())
         .All(there => Doodad.CanShareTile(blueprint, there.Blueprint,

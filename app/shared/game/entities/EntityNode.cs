@@ -273,7 +273,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         if (_patch is not null)
         {
             if (HasAppeared)
-                _patch.Show(new Area(Entity.PrimaryPosition, EntitySize));
+                ShowPatch();
             else if (_appearanceHeld is false)
                 Appear();
             return;
@@ -297,6 +297,10 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
             Renderer.HideUntilAppearing();
     }
 
+    /// <summary>Its patch is on the tiles it covers, or on those its search looks on (<see cref="Patch.Search"/>).</summary>
+    private void ShowPatch() => _patch!.Show(new Area(Entity.PrimaryPosition, EntitySize),
+        Visual.Look is Patch { Search: { } search } ? Context.Game.Areas.OfSearchBy(Entity, search) : null);
+
     /// <summary>It appears, if it was held and has been put on the map already.</summary>
     public void ReleaseAppearance()
     {
@@ -313,7 +317,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         HasAppeared = true;
         if (_patch is not null)
         {
-            _patch.Show(new Area(Entity.PrimaryPosition, EntitySize));
+            ShowPatch();
             return;
         }
 

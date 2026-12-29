@@ -49,6 +49,21 @@ public class DoodadTests : GameTestBed
             .Where(position => Sut.Map!.Grid.GetTile(position, false)!.Doodads.Contains(sut));
     }
 
+    [Fact]
+    public void ACopiedSize_ShouldBeItsCreators_WhateverItsOwn_OnTheSameTiles()
+    {
+        var copying = new Data.Doodad(new DoodadId("test-copying"), "", "", size: 5, sizeCopiedFromSource: true);
+        var creator = ReadyActor(TestBlueprints.Structure("test-long", size: new Vector2Int(3, 2)), CoreTestData.Uee,
+            new Vector2Int(2, 3));
+
+        Doodad.SizeOf(Blueprint(size: 2), creator).Should().Be(new Vector2Int(2, 2));
+        Doodad.SizeOf(copying, null).Should().Be(new Vector2Int(5, 5), "nobody to copy it from");
+        var size = Doodad.SizeOf(copying, creator);
+        size.Should().Be(creator.Size);
+        Doodad.AreaAround(creator.PrimaryPosition + new Vector2Int(creator.Size.X / 2, creator.Size.Y / 2), size, new Vector2Int(MapSize, MapSize)).ToList()
+            .Should().BeEquivalentTo(creator.OccupyingPositions);
+    }
+
     [Theory]
     [InlineData(false, false, true, false)] // the default: one of each team
     [InlineData(false, false, false, true)]

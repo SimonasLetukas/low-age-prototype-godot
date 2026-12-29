@@ -206,6 +206,32 @@ public static class ContentChecks
     }
 
     /// <summary>
+    /// What a lasting area does (a high ground's collision effects, a doodad's periodic one, see
+    /// <see cref="LastingAreas"/>) is a search from its owner acting on entering or leaving only.
+    /// </summary>
+    public static IEnumerable<string> LastingAreaProblems(Blueprint content)
+    {
+        var areas = content.Behaviours.OfType<Data.HighGround>()
+            .SelectMany(highGround => highGround.OnCollisionSearchEffects.Select(effect => (Of: highGround.Id.ToString(), effect)))
+            .Concat(content.Entities.Doodads.Where(doodad => doodad.PeriodicEffect is not null)
+                .Select(doodad => (Of: doodad.Id.ToString(), effect: doodad.PeriodicEffect!)));
+        foreach (var (of, effect) in areas)
+        {
+            if (content.Effects.FirstOrDefault(each => each.Id.Equals(effect)) is not Data.Search search)
+            {
+                yield return $"{of}: {effect} is no search, which says who is in the area and when what it applies comes and goes";
+                continue;
+            }
+
+            if (search.Target.Equals(Location.Self) is false)
+                yield return $"{of}: {effect} doesn't look around its owner";
+            if (search.TriggerFlags.Any(flag => flag.Equals(SearchTriggerFlag.AppliedOnEnter) is false
+                                                && flag.Equals(SearchTriggerFlag.RemovedOnExit) is false))
+                yield return $"{of}: {effect} acts on more than entering and leaving, which isn't implemented";
+        }
+    }
+
+    /// <summary>
     /// A mask has no behaviours of its own (they aren't implemented), and each mask provided or asked for by a
     /// condition is defined and created by some provider: one only passed on (<see cref="Data.MaskProvider.Relays"/>)
     /// never comes.

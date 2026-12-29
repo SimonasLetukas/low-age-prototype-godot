@@ -13,6 +13,7 @@
             bool? canBeAttacked = null,
             bool? occupiesSpace = null,
             bool? statsCopiedFromSource = null,
+            bool? sizeCopiedFromSource = null,
             bool? alliesCanStack = null,
             bool? onlyOneCanExist = null) : base(id, displayName, description)
         {
@@ -23,6 +24,7 @@
             CanBeAttacked = canBeAttacked ?? false;
             OccupiesSpace = occupiesSpace ?? false;
             StatsCopiedFromSource = statsCopiedFromSource ?? false;
+            SizeCopiedFromSource = sizeCopiedFromSource ?? false;
             AlliesCanStack = alliesCanStack ?? false;
             OnlyOneCanExist = onlyOneCanExist ?? false;
         }
@@ -31,11 +33,21 @@
         public IList<IFilterItem> CollisionFilters { get; }
         
         /// <summary>
-        /// Executes effect as often as possible
+        /// A <see cref="Search"/> around this <see cref="Doodad"/> (<see cref="Location.Self"/>) for as long as it exists,
+        /// which acts on who comes into its area (<see cref="SearchTriggerFlag.AppliedOnEnter"/>) or leaves it
+        /// (<see cref="SearchTriggerFlag.RemovedOnExit"/>: what it applied goes, also when this <see cref="Doodad"/> does).
         /// </summary>
         public EffectId? PeriodicEffect { get; }
         
+        /// <summary>The length of each of its sides, in tiles (unless <see cref="SizeCopiedFromSource"/>).</summary>
         public int Size { get; }
+
+        /// <summary>
+        /// If true, this <see cref="Doodad"/> is as large as the <see cref="Location.Source"/> was at the point of
+        /// <see cref="CreateEntity"/>, whatever <see cref="Size"/> says: created on it, it covers the same tiles, so a
+        /// search around it looks as far as one around the source.
+        /// </summary>
+        public bool SizeCopiedFromSource { get; }
         
         /// <summary>
         /// If true, this <see cref="Doodad"/> can be attacked. <see cref="StatType.Health"/> can be set indirectly
@@ -57,7 +69,8 @@
         /// <see cref="Location.Source"/> had at the point of <see cref="CreateEntity"/>. This is useful when
         /// further <see cref="Effect"/>s that this <see cref="Doodad"/> executes should be based on
         /// <see cref="Location.Source"/>'s stats (e.g. <see cref="DamageType.OverrideRanged"/>), or when a
-        /// <see cref="Buff"/> changes them (e.g. its vision). Its <see cref="Size"/> stays its own.
+        /// <see cref="Buff"/> changes them (e.g. its vision). Its <see cref="Size"/> stays its own (see
+        /// <see cref="SizeCopiedFromSource"/>).
         /// </summary>
         public bool StatsCopiedFromSource { get; }
         

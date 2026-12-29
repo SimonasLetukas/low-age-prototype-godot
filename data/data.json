@@ -2060,7 +2060,8 @@
         "abilities": [
           "ability-shared-unit-in-production",
           "ability-vessel-machine",
-          "ability-vessel-absorbent-field"
+          "ability-vessel-absorbent-field",
+          "ability-vessel-fortify"
         ],
         "displayName": "Vessel",
         "description": "A massive protective machine. Vessels absorb half of the damage done to friendly units around them and need three Engineers to operate. They can be upgraded to fortify nearby units with additional armour."
@@ -4178,6 +4179,7 @@
         ],
         "periodicEffect": null,
         "size": 1,
+        "sizeCopiedFromSource": false,
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": false,
@@ -4192,6 +4194,7 @@
         "collisionFilters": [],
         "periodicEffect": null,
         "size": 1,
+        "sizeCopiedFromSource": false,
         "canBeAttacked": true,
         "occupiesSpace": true,
         "statsCopiedFromSource": false,
@@ -4211,6 +4214,7 @@
         ],
         "periodicEffect": null,
         "size": 1,
+        "sizeCopiedFromSource": false,
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": false,
@@ -4225,6 +4229,7 @@
         "collisionFilters": [],
         "periodicEffect": null,
         "size": 1,
+        "sizeCopiedFromSource": false,
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": true,
@@ -4239,6 +4244,7 @@
         "collisionFilters": [],
         "periodicEffect": null,
         "size": 3,
+        "sizeCopiedFromSource": false,
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": true,
@@ -4253,6 +4259,7 @@
         "collisionFilters": [],
         "periodicEffect": null,
         "size": 1,
+        "sizeCopiedFromSource": false,
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": false,
@@ -4266,14 +4273,15 @@
         "onCollisionEffect": null,
         "collisionFilters": [],
         "periodicEffect": "effect-vessel-fortify-search",
-        "size": 7,
+        "size": 1,
+        "sizeCopiedFromSource": true,
         "canBeAttacked": false,
         "occupiesSpace": false,
         "statsCopiedFromSource": false,
         "alliesCanStack": true,
         "onlyOneCanExist": false,
         "displayName": "Fortification",
-        "description": "Provides +3 Melee Armour and +3 Ranged Armour to all friendly units until the start of Vessel's action."
+        "description": "Provides +3 Melee Armour and +3 Ranged Armour to all friendly units in 3 Distance until the start of Vessel's next action."
       },
       {
         "id": "doodad-omen-rendition",
@@ -4281,6 +4289,7 @@
         "collisionFilters": [],
         "periodicEffect": null,
         "size": 1,
+        "sizeCopiedFromSource": false,
         "canBeAttacked": true,
         "occupiesSpace": true,
         "statsCopiedFromSource": true,
@@ -7512,7 +7521,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Absorbent Field",
-      "description": "Reduces Melee and Ranged Damage done by 50% to all friendly units in 3 Distance, which is instead dealt to Vessel."
+      "description": "Reduces Melee and Ranged Damage done to other friendly units in 3 Distance by 50% and takes the reduced amount instead. Several Vessels covering a unit reduce the damage only once, but each of them takes the reduced amount."
     },
     {
       "$type": "Instant",
@@ -7529,7 +7538,7 @@
       "cooldown": "EndsAt.EndOfSecondActionPhase",
       "cost": [],
       "displayName": "Fortify",
-      "description": "Provide +3 Melee Armour and +3 Ranged Armour to all friendly units in 3 Attack Distance until the start of the next Vessel's action."
+      "description": "Provide +3 Melee Armour and +3 Ranged Armour to all friendly units in 3 Distance, Vessel included, until the start of Vessel's next action. Does not stack."
     },
     {
       "$type": "Target",
@@ -11596,7 +11605,7 @@
       "id": "effect-vessel-fortify-search",
       "shape": {
         "$type": "Circle",
-        "radius": 0,
+        "radius": 3,
         "ignoreRadius": -1
       },
       "height": "SearchHeight.All",
@@ -15524,14 +15533,21 @@
       ],
       "restoreChangesOnEnd": false,
       "displayName": "Fortify Destroy Buff",
-      "description": "Provides +3 Melee Armour and +3 Ranged Armour to all friendly units until the start of Vessel's action.",
+      "description": "Provides +3 Melee Armour and +3 Ranged Armour to all friendly units in 3 Distance until the start of Vessel's next action.",
       "endsAt": "EndsAt.StartOfNextAction",
       "alignment": "Alignment.Positive",
       "canStack": false,
       "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
+      "triggers": [
+        {
+          "event": "Event.OriginIsDestroyed",
+          "validators": []
+        }
+      ],
+      "removeOnConditionsMet": true,
+      "conditionalEffects": [
+        "effect-vessel-fortify-destroy"
+      ],
       "ownerAllowed": false,
       "hasSameInstanceForAllOwners": false
     },
@@ -15559,7 +15575,7 @@
       "restoreChangesOnEnd": true,
       "displayName": "Fortify Buff",
       "description": "Has +3 Melee Armour and +3 Ranged Armour due to a nearby fortified Vessel.",
-      "endsAt": "EndsAt.StartOfNextAction",
+      "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,
       "canResetDuration": false,

@@ -83,6 +83,26 @@ public class ContentChecksTests
     }
 
     [Fact]
+    public void ALastingAreaTheRulesCantPlay_ShouldBeFound()
+    {
+        static Data.Search Looking(string id, Location target, params SearchTriggerFlag[] flags)
+            => new(new EffectId(id), new Circle(1), SearchHeight.All, [], flags, target: target);
+        static Data.Doodad Area(string id, string effect)
+            => new(new DoodadId(id), "", "", periodicEffect: new EffectId(effect));
+        var content = new TestContent()
+            .With(Looking("test-fine", Location.Self, SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.RemovedOnExit),
+                Looking("test-elsewhere", Location.Point, SearchTriggerFlag.AppliedOnEnter),
+                Looking("test-each-turn", Location.Self, SearchTriggerFlag.AppliedOnPlanningPhaseStart),
+                new Data.Destroy(new EffectId("test-no-search")))
+            .With(Area("test-a", "test-fine")).With(Area("test-b", "test-elsewhere")).With(Area("test-c", "test-each-turn"))
+            .With(Area("test-d", "test-no-search")).With(new Data.HighGround(new BehaviourId("test-e"), "", "",
+                [new Area(Vector2Int.Zero, Vector2Int.One)], [new EffectId("test-each-turn")])).Build();
+
+        LowAgeCore.ContentChecks.LastingAreaProblems(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo(["test-b", "test-c", "test-d", "test-e"]);
+    }
+
+    [Fact]
     public void AMaskTheRulesCantPlay_ShouldBeFound()
     {
         var (created, relayed) = (new MaskId("test-created"), new MaskId("test-relayed"));

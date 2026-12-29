@@ -73,10 +73,10 @@ namespace LowAgeData.Collections
                     id: DoodadId.VesselFortification,
                     displayName: "Fortification",
                     description:
-                    "Provides +3 Melee Armour and +3 Ranged Armour to all friendly units until the start of " +
-                    "Vessel's action.",
+                    "Provides +3 Melee Armour and +3 Ranged Armour to all friendly units in 3 Distance until the start " +
+                    "of Vessel's next action.",
                     periodicEffect: EffectId.Vessel.FortifySearch,
-                    size: 7,
+                    sizeCopiedFromSource: true,
                     alliesCanStack: true,
                     onlyOneCanExist: false),
 

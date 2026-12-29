@@ -16,7 +16,8 @@ public class MapTileSetTests
 
     /// <summary>The patches of the entities, each once (those sharing an image share their tiles).</summary>
     private static IEnumerable<Patch> Patches => VisualBlueprint.FromCollections().Entities
-        .Select(visual => visual.Look).OfType<Patch>().Distinct();
+        .Select(visual => visual.Look).OfType<Patch>()
+        .DistinctBy(patch => (patch.Tiles.Image, patch.Tiles.Layout));
 
     [GodotFact]
     public void EveryLook_ShouldHaveItsOwnTerrainAndImage()

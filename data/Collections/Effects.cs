@@ -2319,7 +2319,7 @@ namespace LowAgeData.Collections
 
                 new Search(
                     id: EffectId.Vessel.FortifySearch,
-                    shape: new Circle(radius: 0),
+                    shape: new Circle(radius: 3),
                     height: SearchHeight.All,
                     filters: new List<IFilterItem>
                     {
