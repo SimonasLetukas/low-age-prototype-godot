@@ -1829,6 +1829,15 @@ namespace LowAgeData.Collections
                                 new SpecificEntity(value: UnitId.Radar),
                                 new SpecificEntity(value: UnitId.Vessel),
                             }),
+                        // Decided: own and allied machines only
+                        new FilterGroup(
+                            policy: Policy.Include, 
+                            quantifier: Quantifier.Any, 
+                            filters: new List<IFilterItem>
+                            {
+                                new SpecificFlag(value: FilterFlag.Player),
+                                new SpecificFlag(value: FilterFlag.Ally),
+                            }),
                         new SpecificFlag(value: FilterFlag.Unit)
                     },
                     behaviourOwner: null,

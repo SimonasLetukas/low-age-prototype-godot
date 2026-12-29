@@ -1628,8 +1628,8 @@ namespace LowAgeData.Collections
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Engineer.Operate).CamelCaseToWords(),
                     description:
-                    "Select a Machine the Engineer's melee attack reaches and start operating it, leaving the game, if the " +
-                    "Machine is built and does not have the maximum number of operating Engineers already.",
+                    "Select an own or allied Machine the Engineer's melee attack reaches and start operating it, leaving " +
+                    "the game, if the Machine is built and does not have the maximum number of operating Engineers already.",
                     targetArea: new AttackReach(attackType: AttackType.Melee),
                     effects: new List<EffectId>
                     {

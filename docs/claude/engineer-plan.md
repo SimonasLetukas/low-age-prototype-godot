@@ -599,8 +599,7 @@ content needs them (registered as known gaps in gameplay-systems.md).
      Machine passives, a Vessel among the UEE's starting entities; Operate's validators: the machine is completed, and
      it still has one of the machines' disabling buffs. Blueprint: the mechanic mans the rig (2) and the turret (1);
      scenarios I27 (two), L10. As Operate takes the ability action, an Engineer walks up in one action and operates in
-     the next. Open (the user's): Operate's filter doesn't restrict whose machine it is, so an enemy's can be operated
-     (a UEE mirror), while Repair's filters do.
+     the next. Decided (the user, 2026-12-29): only own and allied machines can be operated, as Repair's filters do.
 6. **Repair** (core, data, smoke save). Design 6; decisions 2, 7, 13.
    - Core tests: `DurationModification` (a wait shortened, ending at once at nothing left, counted in actions, lasting
      until death unchanged).

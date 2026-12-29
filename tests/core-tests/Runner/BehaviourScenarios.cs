@@ -2462,6 +2462,49 @@ public class BehaviourScenarios
         Play.UntilInAction(session, turret);
     }
 
+    //   01234567
+    // 0 0...11.1    A's mechanic walks up to the other player's rig: an ally's is manned, an enemy's isn't
+    // 1 ....11.1
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void I27_AnotherPlayersMachine_ShouldBeManned_OnlyWhenTheyAreAnAlly(bool allied)
+    {
+        var other = new Player
+        {
+            Id = B.Id, StableId = B.StableId, Name = B.Name, Faction = B.Faction, Ready = true,
+            Team = allied ? A.Team : B.Team
+        };
+        var session = new LowAgeRunner.ScenarioBuilder(Content([Mechanic], [Rig, Fighter])).WithPlayers(A, other)
+            .WithOptions(new GameOptions(UseLineOfSight: false, ResearchEnabled: true)).WithMap("""
+            0...11.1
+            ....11.1
+            ........
+            """).Start();
+        var peerA = session.Peer(A);
+        var mechanic = Play.EntityOf<Unit>(peerA, A, Mechanic);
+        var rig = Play.EntityOf<Unit>(peerA, other, Rig);
+        Play.EndPlanningPhase(session);
+        Fortifications.WalkTo(session, mechanic, rig.PrimaryPosition + new Vector2Int(-1, 0), highGround: false);
+        Play.UntilInAction(session, mechanic);
+
+        var result = ManIt(peerA, mechanic, rig);
+        session.Run();
+
+        if (allied)
+        {
+            result.Message.Should().BeNullOrEmpty();
+            Play.EndTurnOf(session, mechanic);
+            CrewShouldBe(session, rig, RigCrew, 1, disabled: true);
+            ShouldHaveLeft(session, mechanic);
+            return;
+        }
+
+        result.Message.Should().Be("Not a valid target for this ability.");
+        mechanic.ActionEconomy.AbilityActions.Should().BeGreaterThan(0, "refused, it keeps its action");
+        CrewShouldBe(session, rig, RigCrew, 0, disabled: true);
+    }
+
     private static void ShouldHaveLeft(LowAgeRunner.Session session, Unit mechanic)
     {
         foreach (var peer in session.Peers)

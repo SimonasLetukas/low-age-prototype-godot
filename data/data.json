@@ -7269,7 +7269,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Operate",
-      "description": "Select a Machine the Engineer's melee attack reaches and start operating it, leaving the game, if the Machine is built and does not have the maximum number of operating Engineers already."
+      "description": "Select an own or allied Machine the Engineer's melee attack reaches and start operating it, leaving the game, if the Machine is built and does not have the maximum number of operating Engineers already."
     },
     {
       "$type": "Target",
@@ -10801,6 +10801,21 @@
             {
               "$type": "SpecificEntity",
               "value": "unit-vessel"
+            }
+          ]
+        },
+        {
+          "$type": "FilterGroup",
+          "policy": "Include",
+          "quantifier": "Any",
+          "filters": [
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Player"
+            },
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Ally"
             }
           ]
         },

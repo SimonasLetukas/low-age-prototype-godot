@@ -927,7 +927,8 @@ public static class GameplayTestBlueprint
             target: Location.Self),
         new Data.RemoveBehaviour(new EffectId("test-turret-machine-wake"), [TurretUnmanned], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-man-apply"), [Manning], target: Location.Entity,
-            filters: [new SpecificFlag(FilterFlag.Unit)],
+            filters: [new FilterGroup(Policy.Include, Quantifier.Any,
+                [new SpecificFlag(FilterFlag.Player), new SpecificFlag(FilterFlag.Ally)]), new SpecificFlag(FilterFlag.Unit)],
             validators:
             [
                 new Data.Validator([new Condition(ConditionFlag.TargetIsCompleted)]),

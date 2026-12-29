@@ -225,7 +225,8 @@ reload at full changes nothing.
 `Counter` (its summary) is changed by `ModifyCounter` and runs its effects when it counts up to its trigger amount,
 nothing when it counts down; its count always shows in its box (`CounterNode`), 0 too. `ContentChecks.CounterProblems`
 refuses what isn't implemented. A machine (the Cannon, the Ballista, the Radar, the Vessel) counts its operators and
-is fully disabled until it has them all, acting from the next action phase. Decided: an Engineer operating one leaves
+is fully disabled until it has them all, acting from the next action phase; only its own player's and their allies'
+Engineers operate it (decided). Decided: an Engineer operating one leaves
 the game without dying (`Destroy.IgnoreOnDeath`, core `Entity.Depart`): no on-death behaviours and no kill, logged as
 leaving the game through its ability; what lasts only while it is there still ends.
 
