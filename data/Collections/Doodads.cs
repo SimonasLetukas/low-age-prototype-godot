@@ -48,7 +48,7 @@ namespace LowAgeData.Collections
                     displayName: "Heat Up Danger Zone",
                     description:
                     "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's " +
-                    "owner has vision of this tile.",
+                    "owner and their allies have vision of this tile.",
                     size: 1,
                     statsCopiedFromSource: true,
                     alliesCanStack: true),

@@ -99,16 +99,18 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     }
 
     /// <summary>
-    /// The players who see what the entity sees: for each of its buffs that says so
-    /// (<see cref="Data.EntityModificationFlag.ProvidesVisionToOriginPlayer"/>), the player who started the chain that
-    /// applied the buff.
+    /// Whether the player sees what the entity sees: when one of its buffs gives it to the player who started the chain
+    /// that applied the buff (<see cref="Data.EntityModificationFlag.ProvidesVisionToOriginPlayer"/>), or to that
+    /// player's allies too (<see cref="Data.EntityModificationFlag.ProvidesVisionToOriginAllies"/>).
     /// </summary>
-    public virtual IEnumerable<Player> PlayersSeeingWithIt => Behaviours.OfType<Buff>()
-        .Where(buff => buff.IsBeingDestroyed is false && buff.Blueprint.ModificationFlags
-            .Contains(Data.EntityModificationFlag.ProvidesVisionToOriginPlayer))
-        .Select(buff => buff.History?.First.InitiatorPlayer)
-        .OfType<Player>()
-        .Distinct();
+    public virtual bool GivesVisionTo(Player player) => Behaviours.OfType<Buff>()
+        .Any(buff => buff.IsBeingDestroyed is false
+                     && buff.History?.First.InitiatorPlayer is { } origin
+                     && ((origin.Equals(player) && buff.Blueprint.ModificationFlags
+                             .Contains(Data.EntityModificationFlag.ProvidesVisionToOriginPlayer))
+                         || (origin.Team.IsAllyTo(player.Team)
+                             && buff.Blueprint.ModificationFlags
+                                 .Contains(Data.EntityModificationFlag.ProvidesVisionToOriginAllies))));
 
     /// <summary>The entities on the ground tiles right below its high-ground tiles (each once).</summary>
     public List<Entity> GetEntitiesBelow(TileGrid grid)

@@ -1,5 +1,6 @@
 using FluentAssertions;
 using LowAgeCommon;
+using MultipurposePathfinding;
 
 namespace LowAgeTests.Core.Rules;
 
@@ -39,6 +40,32 @@ public class VisionTests : GameTestBed
 
         Sut.Vision.IsVisibleTo(candidate, CoreTestData.Uee).Should().BeFalse();
         Sut.Vision.IsVisibleTo(candidate, CoreTestData.Revelators).Should().BeTrue("its owner knows of it");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEntityGivingVision_ShouldShowItToAllies_OnlyWhenItsFlagSaysSo(bool toAllies)
+    {
+        var (origin, ally, enemy) = (Player(1, team: 1), Player(2, team: 1), Player(3, team: 2));
+        var flag = toAllies
+            ? EntityModificationFlag.ProvidesVisionToOriginAllies
+            : EntityModificationFlag.ProvidesVisionToOriginPlayer;
+        var watched = new LowAgeCore.Buff(new Data.Buff(new BehaviourId("test-watched"), "", "",
+            modificationFlags: [flag], endsAt: Data.EndsAt.Death));
+        var seeing = PlacedUnit(CoreTestData.Revelators, at: Vector2Int.Zero);
+
+        seeing.ApplyBehaviour(watched, new EffectChain(Sut.Effects, TeleportToHighGround.Id, [seeing], origin, seeing), false);
+
+        seeing.GivesVisionTo(origin).Should().BeTrue();
+        seeing.GivesVisionTo(ally).Should().Be(toAllies);
+        seeing.GivesVisionTo(enemy).Should().BeFalse();
+
+        static Player Player(int id, int team) => new()
+        {
+            Id = 100 + id, StableId = 100 + id, Name = "", Faction = FactionId.Uee, Team = new Team(10 + team),
+            Ready = true
+        };
     }
 
     [Fact]

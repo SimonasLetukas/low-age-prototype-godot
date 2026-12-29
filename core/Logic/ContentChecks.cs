@@ -155,6 +155,7 @@ public static class ContentChecks
 
         static bool NeedsStats(Data.Buff buff)
             => buff.ModificationFlags.Contains(Data.EntityModificationFlag.ProvidesVisionToOriginPlayer)
+               || buff.ModificationFlags.Contains(Data.EntityModificationFlag.ProvidesVisionToOriginAllies)
                || buff.InitialModifications.Concat(buff.FinalModifications)
                    .Any(modification => modification is StatModification or StatCopyModification or AttackModification);
     }

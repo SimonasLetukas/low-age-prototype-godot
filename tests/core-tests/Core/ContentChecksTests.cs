@@ -91,17 +91,20 @@ public class ContentChecksTests
         var plain = new Data.Buff(new BehaviourId("test-plain"), "", "");
         var seeing = new Data.Buff(new BehaviourId("test-seeing"), "", "",
             modificationFlags: [EntityModificationFlag.ProvidesVisionToOriginPlayer]);
+        var showing = new Data.Buff(new BehaviourId("test-showing"), "", "",
+            modificationFlags: [EntityModificationFlag.ProvidesVisionToOriginAllies]);
         var far = new Data.Buff(new BehaviourId("test-far"), "", "",
             initialModifications: [new StatModification(Change.SetMax, 3, StatType.Vision)]);
-        var content = new TestContent().With(blind, copying).With(plain, seeing, far)
+        var content = new TestContent().With(blind, copying).With(plain, seeing, showing, far)
             .With(new Data.CreateEntity(new EffectId("test-fine"), copying.Id, [seeing.Id, far.Id]),
                 new Data.CreateEntity(new EffectId("test-bare"), blind.Id, [plain.Id]),
                 new Data.CreateEntity(new EffectId("test-sees-nothing"), blind.Id, [plain.Id, seeing.Id]),
+                new Data.CreateEntity(new EffectId("test-shows-nothing"), blind.Id, [showing.Id]),
                 new Data.CreateEntity(new EffectId("test-changes-nothing"), blind.Id, [far.Id]))
             .Build();
 
         LowAgeCore.ContentChecks.DoodadStatsProblems(content).Select(problem => problem.Split(':')[0]).Should()
-            .BeEquivalentTo("test-sees-nothing", "test-changes-nothing");
+            .BeEquivalentTo("test-sees-nothing", "test-shows-nothing", "test-changes-nothing");
     }
 
     [Fact]

@@ -460,7 +460,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
 
     /// <inheritdoc/>
     /// <remarks>Its own player too.</remarks>
-    public override IEnumerable<Player> PlayersSeeingWithIt => base.PlayersSeeingWithIt.Prepend(Player).Distinct();
+    public override bool GivesVisionTo(Player player) => Player.Equals(player) || base.GivesVisionTo(player);
 
     /// <summary>The actor was healed (by the given amount).</summary>
     public event Action<Actor, int> Healed = delegate { };

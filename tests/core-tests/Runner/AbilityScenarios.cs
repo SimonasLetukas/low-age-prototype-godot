@@ -2,6 +2,7 @@ using FluentAssertions;
 using LowAgeCommon;
 using LowAgeRunner;
 using LowAgeTests.Core;
+using MultipurposePathfinding;
 using static LowAgeTests.Runner.GameplayTestBlueprint;
 
 namespace LowAgeTests.Runner;
@@ -3061,6 +3062,46 @@ public class AbilityScenarios
             .Should().BeNullOrEmpty();
         session.Run();
         EndActionOf(session, bombard);
+    }
+
+    //   01234567
+    // 0 00.....1    the bombard (0) marks the fighter's tile (1), out of sight of the third player's (2)
+    // 1 00......
+    // 2 ........
+    // 3 22......
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void H38_AMarkedTile_ShouldBeSeenByTheBombardsAllies_NotByAnotherTeam(bool allied)
+    {
+        var third = new Player
+        {
+            Id = 3, StableId = 2, Name = "Third", Faction = A.Faction, Ready = true,
+            Team = allied ? A.Team : new Team(3)
+        };
+        var session = new ScenarioBuilder(Content([Bombard], [Fighter])).WithPlayers(A, B, third)
+            .WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false, ResearchEnabled: true))
+            .WithMap("""
+            00.....1
+            00......
+            ........
+            22......
+            """).Start();
+        var bombard = Play.Own(session.Peer(A), Bombard).As<Unit>();
+        var fighter = Play.Own(session.Peer(B), Fighter).As<Unit>();
+        var at = fighter.PrimaryPosition;
+        Play.UntilInAction(session, bombard);
+        Ground(session.Peer(third), at).IsVisibleTo(third).Should().BeFalse("it is in the fog for them");
+
+        Bombards(session, bombard, at);
+
+        foreach (var peer in session.Peers)
+        {
+            Ground(peer, at).IsVisibleTo(A).Should().BeTrue();
+            Ground(peer, at).IsVisibleTo(third).Should().Be(allied);
+        }
+        var seenByThird = session.Peer(third);
+        seenByThird.LocalPlayer.Sees(ZonesOf(seenByThird).Single()).Should().Be(allied, "the zone is on the tile");
     }
 
     [Fact]

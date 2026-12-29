@@ -47,6 +47,10 @@ namespace LowAgeData
         /// </summary>
         public static EntityModificationFlag ProvidesVisionToOriginPlayer => new(EntityModificationFlags.ProvidesVisionToOriginPlayer);
         /// <summary>
+        /// As <see cref="ProvidesVisionToOriginPlayer"/>, for that player's allies too.
+        /// </summary>
+        public static EntityModificationFlag ProvidesVisionToOriginAllies => new(EntityModificationFlags.ProvidesVisionToOriginAllies);
+        /// <summary>
         /// Only the entity's player and their allies ever see it; they see it as they would without the flag.
         /// </summary>
         public static EntityModificationFlag OnlyVisibleToAllies => new(EntityModificationFlags.OnlyVisibleToAllies);
@@ -84,7 +88,8 @@ namespace LowAgeData
             BlocksEveryone,
             BlocksNobody,
             PlanningAbilitiesDisabled,
-            ActionAbilitiesDisabled
+            ActionAbilitiesDisabled,
+            ProvidesVisionToOriginAllies
         }
 
         private class ModificationFlagJsonConverter : JsonConverter
