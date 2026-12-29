@@ -362,14 +362,15 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     /// <see cref="PlacementRules.IsValid"/>; there is no placement area to stay in when it can go anywhere), and, for a
     /// unit, whether it can stand there.
     /// </summary>
+    /// <param name="entitiesOn">The entities on a tile (see <see cref="TileGrid.EntitiesOn"/>).</param>
     /// <param name="unitCanStand">Whether a unit can stand where it is (none: not checked).</param>
     public bool DeterminePlacementValidity(IList<Tile?> tiles, Func<Tile, bool>? isInPlacementArea, 
         bool requiresVision, IResourceService resources, IResearchService research, Blueprint content,
-        Func<Unit, bool>? unitCanStand = null)
+        Func<Tile, IEnumerable<Entity>> entitiesOn, Func<Unit, bool>? unitCanStand = null)
     {
         isInPlacementArea = CanBePlacedOnTheWholeMap ? null : isInPlacementArea;
         Lifecycle.SetPlacementValidity(PlacementRules.IsValid(this, tiles, isInPlacementArea, requiresVision,
-                                           resources, research, content)
+                                           resources, research, content, entitiesOn)
                                        && (this is not Unit unit || unitCanStand?.Invoke(unit) is not false));
         return Lifecycle.CanBePlaced;
     }

@@ -35,6 +35,8 @@ public partial class BuildNode : ActiveAbilityNode<BuildRequest, BuildFocus>,
 
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster) => Build.GetTargetPositions();
 
+    public IEnumerable<Core.Tile>? GetTargetTiles(EntityNode caster) => Build.GetTargetTiles();
+
     public IEnumerable<Vector2> GetGlobalPositionsOfFocusedTargets()
     {
         var globalPositions = new List<Vector2>();

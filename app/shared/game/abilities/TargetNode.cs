@@ -33,6 +33,8 @@ public partial class TargetNode : ActiveAbilityNode<TargetRequest, TargetFocus>,
 
     public IEnumerable<Vector2Int> GetTargetPositions(EntityNode caster) => Target.GetTargetPositions();
 
+    public IEnumerable<Core.Tile>? GetTargetTiles(EntityNode caster) => Target.GetTargetTiles();
+
     public IEnumerable<Vector2> GetGlobalPositionsOfFocusedTargets()
     {
         var globalPositions = new HashSet<Vector2>();

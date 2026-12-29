@@ -28,6 +28,9 @@ public sealed class AbilityServices
     /// </summary>
     public GameNotifications? Notifications { get; init; }
 
+    /// <summary>The game's map, once it is created (none before, or for abilities outside a game).</summary>
+    public Func<GameMap?> Map { get; init; } = () => null;
+
     /// <summary>How the rules are played.</summary>
     public IGameOptions Options { get; init; } = new GameOptions();
 }

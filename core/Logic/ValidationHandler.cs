@@ -28,6 +28,7 @@ public class ValidationHandler
     private IEffectHistory? _effectHistorySource;
     private Entity? _initiator;
     private Func<ResultValidator, IList<ITarget>?>? _resultSearch;
+    private Func<Tile, IEnumerable<Entity>>? _entitiesOn;
 
     private ValidationHandler(IList<Validator> validators, IResourceService resources, IResearchService research,
         Blueprint content)
@@ -67,6 +68,16 @@ public class ValidationHandler
     public ValidationHandler WithInitiator(Entity? initiator)
     {
         _initiator = initiator;
+        return this;
+    }
+
+    /// <summary>
+    /// The entities on a tile an entity condition looks at (<see cref="TileGrid.EntitiesOn"/>: with the provider of a
+    /// high-ground tile); without it, a tile's occupants.
+    /// </summary>
+    public ValidationHandler WithEntitiesOn(Func<Tile, IEnumerable<Entity>> entitiesOn)
+    {
+        _entitiesOn = entitiesOn;
         return this;
     }
 
@@ -198,6 +209,7 @@ public class ValidationHandler
             ResourceCondition resourceCondition => Handle(resourceCondition),
             TargetedAbilityCondition targetedAbilityCondition => Handle(targetedAbilityCondition, targetSource),
             TileCondition tileCondition => Handle(tileCondition, targetSource),
+            EntityCondition entityCondition => Handle(entityCondition, targetSource),
             _ => Handle(condition.ConditionFlag, targetSource)
         };
     }
@@ -344,6 +356,36 @@ public class ValidationHandler
                 : ValidationResult.Invalid($"Found {data.DisplayName} ability which cannot exist.");
         
         return ValidationResult.Invalid("Targeted ability condition failed.");
+    }
+
+    /// <summary>
+    /// The entities of its blueprint among the targets, each once, against the amount required: for a tile, those on
+    /// it (<see cref="WithEntitiesOn"/>); for an entity, itself.
+    /// </summary>
+    private ValidationResult Handle(EntityCondition entityCondition, IList<ITarget>? targetSource)
+    {
+        targetSource ??= _targetSource;
+        var counter = (targetSource ?? [])
+            .SelectMany(target => target switch
+            {
+                Tile tile => _entitiesOn?.Invoke(tile) ?? tile.GetOccupants(),
+                Entity entity => [entity],
+                _ => []
+            })
+            .Distinct()
+            .Count(entity => entity.Blueprint.Id.Equals(entityCondition.ConditionedEntity));
+
+        if (entityCondition.ConditionFlag.Equals(ConditionFlag.Exists))
+            return counter >= entityCondition.AmountOfEntitiesRequired
+                ? ValidationResult.Valid
+                : ValidationResult.Invalid("Not enough required entities found.");
+
+        if (entityCondition.ConditionFlag.Equals(ConditionFlag.DoesNotExist))
+            return counter < entityCondition.AmountOfEntitiesRequired
+                ? ValidationResult.Valid
+                : ValidationResult.Invalid("Found too many forbidden entities.");
+
+        return ValidationResult.Invalid("Entity condition failed.");
     }
 
     private ValidationResult Handle(TileCondition tileCondition, IList<ITarget>? targetSource)

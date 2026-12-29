@@ -46,6 +46,10 @@ public class GameplayTestBlueprintTests
     }
 
     [Fact]
+    public void AnAttacksReach_ShouldBeUsedOnlyWhereItCanBe()
+        => LowAgeCore.ContentChecks.AttackReachProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryAbilityAndBehaviour_ShouldCreateItsCoreObject()
     {
         var resources = new ResourceLedger(Content, [CoreTestData.Uee, CoreTestData.Revelators]);

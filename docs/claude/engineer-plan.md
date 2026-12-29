@@ -1,6 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 3 done.** Builds on the clean-ups of the
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 4 done.** Builds on the clean-ups of the
 Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
@@ -561,6 +561,26 @@ content needs them (registered as known gaps in gameplay-systems.md).
      limit), the turret (built only onto a tower).
    - Bots: the report read with the Engineers in play (what it exposes is a real bug).
    - Smoke save `assemble-machine.save`; looked at in the game (the Ballista on the Watchtower, its placement).
+   - **Done** (2026-12-29): `Data.AttackReach` (a shape option; core `Ability.ReachedTiles` from the actor's attack target
+     tiles, abilities given the map through `AbilityServices.Map`; `Build`/`Target.GetTargetTiles`, the area checked
+     tile by tile, `AbilityValidator.TargetWithinTiles`; the client draws those tiles at their levels); `EntityCondition`
+     (`TileGrid.EntitiesOn`, through placement validation); `ContentChecks.AttackReachProblems` (run on the real and
+     the test content); a content check refusing behaviours of types not implemented already names `Counter`. Found and
+     fixed: a unit placed onto high ground (a candidate, then confirmed on every peer) was put on the low tile under it;
+     it now stands on the highest tile at its position, where its placement is judged (`Placement`). Data: Assemble
+     Machine on the Engineer (`AttackReach(Melee)`, decided), the machines' Assembling, three Engineers and a
+     Watchtower among the UEE's starting entities. Blueprint: the mechanic, the rig (up to 3), the turret (onto a
+     belfry or a keep); scenarios E12, E13; the fortification steps moved to `Fortifications` for both sections.
+     Looked at with the real content: a Ballista assembled onto the starting Watchtower by an Engineer on a Wall
+     beside it (drawn at the tower's height, above it, with Vantage Point's buff), a Radar and a Cannon on the
+     ground. The starting Watchtower lands in a corner of its start area among the other starting entities. The bots
+     with Engineers in play: a build may stop because its ability is disabled (the builder seized by a Parasite) or
+     because its builder no longer reaches what it builds (enemies or a structure cutting a melee diagonal): the
+     contract now accepts both. Found and fixed: two plays of a seed could part (the bot games' determinism check),
+     as a tie of creation tokens between a placed entity and one an effect created is broken by instance id and a
+     placed entity's id was a fresh GUID; the runner's peers now draw these ids from a seeded source
+     (`Game.NewEntityId`; the game keeps fresh ones). Registered: an assembled Radar gets actions it can't use (no
+     move, no attack, no ability yet); step 9 removes the known issue once its abilities are in.
 5. **Machines and Operate** (core, data, smoke save). Design 5; decisions 1, 2, 6, 13.
    - Core tests: `Counter` (trigger, multiples, maximum, self-removal, duration), `ModifyCounter` (add, subtract, set,
      limits), a destroy ignoring death (no on-death behaviours, no kill, its log entry), the content checks.
@@ -618,6 +638,7 @@ content needs them (registered as known gaps in gameplay-systems.md).
      fog only, for the Radar's player and allies, through both phases, updated at each planning phase's start; with
      research played, none before the research; a continued save.
    - Gameplay test blueprint: the sounder (sweeps a tile, dots the enemies in the fog).
+   - `BotGames.KnownIssues`: the Radar's actions it can't use removed (its abilities give it actions).
    - Looks; smoke save `radar.save`; looked at in the game (the dots above the fog).
 10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
     against rule 6. Above all: no code naming this plan's content; the level, the areas (the attack reach only where an

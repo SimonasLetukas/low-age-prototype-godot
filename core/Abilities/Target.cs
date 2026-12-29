@@ -27,9 +27,16 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         Blueprint = blueprint;
     }
 
+    /// <summary>
+    /// The tiles the owner can target from where it is, at their levels, when its target area is an attack's reach
+    /// (<see cref="Data.AttackReach"/>); null for any other area (see <see cref="GetTargetPositions"/>).
+    /// </summary>
+    public IList<Tile>? GetTargetTiles() => ReachedTiles(Blueprint.TargetArea);
+
     /// <summary>Positions the owner can target from where it is.</summary>
     public IEnumerable<Vector2Int> GetTargetPositions() 
-        => Blueprint.TargetArea.ToPositions(Owner, Services.Effects().MapSize);
+        => GetTargetTiles()?.Select(tile => tile.Position).Distinct()
+           ?? Blueprint.TargetArea.ToPositions(Owner, Services.Effects().MapSize);
 
     public override ValidationResult ValidateActivation(TargetRequest request) => AbilityValidator.With([
             new AbilityValidator.EntityCanBeTargeted
@@ -85,11 +92,29 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
     /// </summary>
     public bool IsWithinTargetArea(Tile? tile, Entity? entity) => TargetWithinArea(tile, entity).Validate().IsValid;
 
-    private AbilityValidator.TargetWithinArea TargetWithinArea(Tile? tile, Entity? entity) => new()
+    private AbilityValidator.IAbilityValidatorItem TargetWithinArea(Tile? tile, Entity? entity)
+        => GetTargetTiles() is { } tiles
+            ? new AbilityValidator.TargetWithinTiles
+            {
+                AvailableTiles = tiles,
+                TargetTiles = TargetedTiles(tile, entity)
+            }
+            : new AbilityValidator.TargetWithinArea
+            {
+                AvailablePositions = GetTargetPositions(),
+                TargetPositions = GetTargetedPositions(tile, entity)
+            };
+
+    /// <summary>The tiles aimed at: the tile, the tiles the entity occupies (at their levels).</summary>
+    private IEnumerable<Tile> TargetedTiles(Tile? tile, Entity? entity)
     {
-        AvailablePositions = GetTargetPositions(),
-        TargetPositions = GetTargetedPositions(tile, entity)
-    };
+        var tiles = new List<Tile>();
+        if (tile is not null)
+            tiles.Add(tile);
+        if (entity is not null && Services.Map() is { } map)
+            tiles.AddRange(map.Grid.GetOccupiedTiles(entity));
+        return tiles;
+    }
 
     /// <summary>The targets are targeted by this ability (while its focus is queued).</summary>
     public void MarkTargeted(Tile? tile, Entity? entity)

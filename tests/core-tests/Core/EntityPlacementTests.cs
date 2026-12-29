@@ -55,7 +55,7 @@ public class EntityPlacementTests
     /// <summary>Validity on the tile; requiring the placement area, which here has no tiles.</summary>
     private bool Validity(LowAgeCore.Entity entity, Tile? tile, bool requiresTargetTiles = false)
         => entity.DeterminePlacementValidity([tile], requiresTargetTiles ? _ => false : null, false, _resources, 
-            _research, Content);
+            _research, Content, onTile => onTile.GetOccupants());
 
     [Fact]
     public void Create_ShouldBuildTheEntityOfTheBlueprintType_AndAddIt()

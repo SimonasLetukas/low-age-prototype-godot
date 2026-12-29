@@ -32,6 +32,13 @@ public sealed class GameWorld
     public required Func<IMapView?> GetMapView { get; init; }
     public required Func<EffectContext> GetEffects { get; init; }
 
+    /// <summary>
+    /// The ids of the entities this peer creates to place (starting entities, placements; the ids travel in the
+    /// placement events): fresh ones by default. A reproducible source makes two plays of a game alike (the initiative
+    /// order may break a tie by instance id).
+    /// </summary>
+    public Func<Guid> NewEntityId { get; set; } = Guid.NewGuid;
+
     /// <summary>Creates and sets up an entity of the game (see <see cref="Game.CreateEntity"/>).</summary>
     public required Func<Data.Entity, Player, Guid, IList<Payment>, Entity> CreateEntity { get; init; }
 

@@ -601,9 +601,11 @@ public sealed class CommandContracts
     }
 
     /// <summary>
-    /// A build's focus leaves its queue when its building is complete, gone or stopped by its player, or while others
-    /// keep building it: never leaving an unfinished building that nobody builds anymore (an execution doesn't make
-    /// that fine: a build takes several executions until its building is complete).
+    /// A build's focus leaves its queue when its building is complete, gone or stopped by its player, when its ability is
+    /// disabled (its activations are dropped: e.g. its builder seized by a Parasite), when its builder no longer reaches
+    /// what it builds (its area changed: e.g. enemies or a structure now cut a melee reach's diagonal to it), or while
+    /// others keep building it: never leaving an unfinished building that nobody builds anymore (an execution doesn't
+    /// make that fine: a build takes several executions until its building is complete).
     /// </summary>
     private void CheckBuildNotAbandoned(Peer peer, IActiveAbilityFocus focus, TrackedFocus item)
     {
@@ -613,6 +615,9 @@ public sealed class CommandContracts
         Count("builds leave their queue only with their building complete, gone, stopped or built by others");
         var game = peer.Game;
         if (_stopped.Contains(item.Ability)
+                                          || item.Ability.Disabled
+                                          || game.Entities.GetById(build.EntityToBuildId) is { } built
+                                          && item.Ability is Build ability && Reaches(game, ability, built) is false
                                           || game.Entities.GetById(item.Owner.InstanceId) is not
                                               { Lifecycle.IsBeingDestroyed: false }
                                           || game.Entities.GetById(build.EntityToBuildId) is not
@@ -625,6 +630,15 @@ public sealed class CommandContracts
             BotChecks.Describe(item.Owner), $"{item.Owner.InstanceId}/{item.Ability.Blueprint.Id}/abandoned",
             $"{item.Ability.Blueprint.Id} left its queue while {BotChecks.Describe(building)} isn't complete, and " +
             "nobody builds it anymore"));
+    }
+
+    /// <summary>Whether the build's area (as it is now) holds one of the building's tiles.</summary>
+    private static bool Reaches(Game game, Build build, Entity building)
+    {
+        if (build.GetTargetTiles() is { } tiles)
+            return game.Map!.Grid.GetHighestTiles(building.OccupyingPositions).OfType<Tile>().Any(tiles.Contains);
+
+        return build.WholeMapIsTargeted || build.GetTargetPositions().Intersect(building.OccupyingPositions).Any();
     }
 
     /// <summary>Why the focus may have left its queue (null: no reason).</summary>
@@ -644,6 +658,7 @@ public sealed class CommandContracts
                 => "what it builds is gone",
             TargetFocus { TargetEntity: { } target } when Gone(target) => "its target is gone",
             _ when _stopped.Contains(item.Ability) => "its player stopped it",
+            _ when item.Ability.Disabled => "its ability is disabled",
             _ when item.Owner.Abilities.Contains(item.Ability) is false
                 => "its ability was replaced before the activation was sent",
             _ => null

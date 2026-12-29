@@ -41,6 +41,18 @@ public sealed class Session
     public SessionCoordinator Coordinator { get; }
     public IReadOnlyList<Peer> Peers { get; }
 
+    /// <summary>Ids drawn from a random source seeded by the game's seed and the player.</summary>
+    private static Func<Guid> SeededIds(int seed, int playerStableId)
+    {
+        var random = new Random(unchecked(seed * 397) ^ playerStableId);
+        return () =>
+        {
+            var bytes = new byte[16];
+            random.NextBytes(bytes);
+            return new Guid(bytes);
+        };
+    }
+
     /// <summary>Every relayed event in order (what a save of this session holds).</summary>
     public IReadOnlyList<IGameEvent> Log => _log;
 
@@ -82,7 +94,12 @@ public sealed class Session
         Coordinator.EventRaised += Relay;
         Peers = players
             .Where(player => player.IsAi is false)
-            .Select(player => new Peer(player, new Game(content, players, player, options),
+            .Select(player => new Peer(player, new Game(content, players, player, options)
+                {
+                    // Reproducible ids make a seed play the same twice; a continued save keeps fresh ones (a restarted
+                    // sequence would repeat the ids of its entities)
+                    NewEntityId = save is null ? SeededIds(seed, player.StableId) : Guid.NewGuid
+                },
                 (peer, gameEvent) => _inbox.Add((peer, gameEvent))))
             .ToList();
 

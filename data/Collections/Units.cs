@@ -639,7 +639,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.UnitInProduction,
-                        //AbilityId.Engineer.AssembleMachine,
+                        AbilityId.Engineer.AssembleMachine,
                         //AbilityId.Engineer.Operate,
                         //AbilityId.Engineer.Repair
                     }),                
@@ -675,7 +675,7 @@ namespace LowAgeData.Collections
                     },
                     abilities: new List<AbilityId>
                     { 
-                        //AbilityId.Cannon.Assembling,
+                        AbilityId.Cannon.Assembling,
                         //AbilityId.Cannon.Machine,
                         //AbilityId.Cannon.HeatUp
                     },
@@ -712,7 +712,7 @@ namespace LowAgeData.Collections
                     },
                     abilities: new List<AbilityId>
                     {
-                        //AbilityId.Ballista.Assembling,
+                        AbilityId.Ballista.Assembling,
                         //AbilityId.Ballista.Machine,
                         //AbilityId.Ballista.AddOn,
                         //AbilityId.Ballista.Aim
@@ -740,7 +740,7 @@ namespace LowAgeData.Collections
                     },
                     abilities: new List<AbilityId>
                     {
-                        //AbilityId.Radar.Assembling,
+                        AbilityId.Radar.Assembling,
                         //AbilityId.Radar.Machine,
                         //AbilityId.Shared.Uee.PowerDependency,
                         //AbilityId.Radar.ResonatingSweep,

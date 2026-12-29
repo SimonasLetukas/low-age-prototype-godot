@@ -51,7 +51,7 @@ not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `
 
 | Data (`data/Domain/Abilities`) | Runtime | Notes |
 |---|---|---|
-| `Build` | core `Build` → `BuildNode` (view) | Planning; placement area, helpers, payment progress, candidate entities |
+| `Build` | core `Build` → `BuildNode` (view) | Planning; placement area (an attack's reach too: `Data.AttackReach`), helpers, payment progress, candidate entities |
 | `Instant` | core `Instant` → `InstantNode` (view) | Executes effects on self immediately (or at phase), validators re-checked at execution |
 | `Passive` | core `Passive` → `PassiveNode` (view) | No button use; periodic `Search`, on-hit effects (requested before the attack itself: when they kill the target, the attack still uses the attacker's action), on-birth effects (an owner born before the research they need gets them when its player gains it: `ResearchState.ResearchGained`), on-build behaviour |
 | `Research` | core `Research` → `ResearchNode` (view) | Selection of researchable items, progress per player |
@@ -281,9 +281,9 @@ efficiencies, progress steps).
 - `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
   `ResourceCondition`, `TileCondition`, `MaskCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
   `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent: `Validate(...).With(targets).With(history,
-  resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`). Not evaluated yet: `EntityCondition` (fails as
-  an unknown condition, so e.g. the Ballista's "placed onto a Watchtower or Bastion" never passes) and `MaskCondition`
-  (always passes).
+  resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`). An `EntityCondition` counts the entities
+  on a tile (`WithEntitiesOn`, `TileGrid.EntitiesOn`: those occupying it and a high-ground tile's provider, so the
+  Ballista's "onto a Watchtower or Bastion"). Not evaluated yet: `MaskCondition` (always passes).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
   `OriginIsDestroyed` and `SourceIsDestroyed` (also fired at once when that entity was destroyed before the behaviour
@@ -403,6 +403,9 @@ Not implemented yet (content or rules to add when needed):
   player.
 - **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit. Out of scope
   (preview accuracy, the user): a preview of where pushed units go, previewing more than damage (heals, buffs).
+- **An assembled Radar gets actions it can't use** (a known issue in `BotGames.KnownIssues`:
+  `$env:LOWAGE_BOT_SEEDS="1247926487:9638803"` replays it): movement 0, no attack and none of its own abilities yet, so
+  its action has nothing in it; it goes once its abilities come (Resonating Sweep).
 - **Unleash the Rage's damage can differ from its preview** (a bot game, a known issue in `BotGames.KnownIssues`:
   `$env:LOWAGE_BOT_SEEDS="380454677:269732752"` replays it, the preview saying 29 to a unit that lost 11): out of scope
   (preview accuracy, the user, 2026-12-27), kept registered so the bots don't count it as new.
@@ -414,13 +417,14 @@ lists them all):
   taking the ability action as a ranged attack: `ActionEconomy`. Toggles: `Toggle`. Pushes: `Force`. Passing units:
   `Unit.Passage`. Melee needing a path: architecture.md, "Movement and occupation". Line of sight:
   `TileGrid.AddVision`, `Movement.GetReach`. Losing and the game's end: `Defeat`. Flags only on buffs: `Data.Buff`.
-  The high ground's bonus: `HighGround`. An entity's level: `Entity.IsOnHighGround`, `Destruction`. A closing path's
+  The high ground's bonus: `HighGround`. An ability's area that is its owner's attack reach: `Data.AttackReach`
+  (content checks: `ContentChecks`). A unit placed onto high ground: `Placement`. An entity's level: `Entity.IsOnHighGround`, `Destruction`. A closing path's
   lock: `Data.Ascendable.ClosingEnabled`, `Locks`. Shared damage: `DamageSharing`, `Data.Damage.AreaOfEffect`,
   `Data.ApplyBehaviour.AreaOfEffect`. Heals through what stands for an actor: `Heal`. An attacker destroyed before its
   attack applies (it first has to arrive to deal damage): `Combat.Apply`.
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
-  behaviour), Vantage Point, Battlement.
+  behaviour), Vantage Point, Battlement, Assemble Machine.
 
 Open:
 - The Revelators' empty descriptions (the faction, the Citadel, Leader, Pyre, Big Bad Bull, Mummy, Roach,

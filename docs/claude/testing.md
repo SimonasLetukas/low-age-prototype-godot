@@ -106,7 +106,9 @@ reason.
   their contracts (`CommandContracts`: an accepted command takes effect on every peer, a refusal says why), liveness
   (`Liveness`), every relayed event surviving a serialization round trip; per game: consistent peers, progress,
   combat (in a game that didn't end: a loss may come without a fight), the save replaying to the same state, and some
-  games played twice giving the same events. Each check is broken on purpose in its tests.
+  games played twice giving the same events (the runner's peers draw the ids of the entities they place from a
+  source seeded by the game, `Game.NewEntityId`, as the initiative order may break a tie by instance id). Each check
+  is broken on purpose in its tests.
 - **Not checked, on purpose:** a behaviour's origin may be gone (it can outlive its source); a resource without a bank
   that defines what a negative amount does may be in deficit (population: unsupported units take double damage); a
   defeated player's stockpile; a player's own entities' visibility (the vision check looks at the tiles they stand on).
@@ -118,8 +120,8 @@ reason.
 - **Known issues** (`BotGames.KnownIssues`): listed apart; the test fails on new problems. A new problem may be an old
   bug a new random game found: replay it before blaming the change. A bug the change at hand doesn't fix is registered
   there, matched as narrowly as it can be, with a line here, and removed when fixed; one out of scope stays (a
-  preview's accuracy, the user). Currently: Unleash the Rage's damage against its preview (out of scope,
-  gameplay-systems.md, Known gaps).
+  preview's accuracy, the user). Currently: Unleash the Rage's damage against its preview (out of scope),
+  and an assembled Radar's actions it can't use (until its abilities come; gameplay-systems.md, Known gaps).
 - **Bot soak** (on demand, the repository has no CI): `./tools/bot-soak/Invoke-BotSoak.ps1 [-Groups 10]
   [-GamesPerGroup 50] [-Minutes 60] [-Turns 30] [-Research] [-Seeds "…"] [-Shrink] [-ShrinkKind <kind>]`.
   Shrinking cuts a game down to the fewest bot commands still showing a problem (`shrunk-<seed>-<kind>.md` and its

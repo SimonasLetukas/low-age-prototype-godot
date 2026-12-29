@@ -316,7 +316,7 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     public PlacementPreview BeginPlacement(Build ability, EntityId entityId)
     {
         var cost = ability.Selection.First(item => item.Name.Equals(entityId)).Cost;
-        var entity = world.CreateEntity(world.EntityBlueprint(entityId), Player, Guid.NewGuid(), cost);
+        var entity = world.CreateEntity(world.EntityBlueprint(entityId), Player, world.NewEntityId(), cost);
         entity.StartPlacement(ability.WholeMapIsTargeted);
         return new PlacementPreview(ability, entity, world);
     }

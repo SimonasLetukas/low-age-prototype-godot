@@ -1,4 +1,5 @@
 using FluentAssertions;
+using LowAgeCommon;
 using LowAgeAI;
 using LowAgeRunner;
 using LowAgeTests.Core;
@@ -438,6 +439,51 @@ public class CommandContractsTests
         contracts.Verify();
 
         _found.Should().Contain("Command: an ability's activation was dropped without executing");
+    }
+
+    [Fact]
+    public void ABuildStoppedByItsAbilityBeingDisabled_ShouldNotBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var builder = Play.Own(peer, Builder);
+        var construct = (Build)builder.GetAbility(Construct)!;
+        var preview = peer.LocalPlayer.BeginPlacement(construct, Mine); // several turns to build
+        preview.PlacementArea.Any(tile => preview.MoveTo(tile.Position)).Should().BeTrue();
+        Give(contracts, peer, new AiCommand("build") { Actor = builder, Ability = construct, Target = preview.Entity },
+            () => peer.LocalPlayer.ConfirmPlacement(preview)).IsValid.Should().BeTrue();
+        session.Run();
+        contracts.Verify();
+
+        builder.AddModificationFlag(EntityModificationFlag.PlanningAbilitiesDisabled);
+        construct.FocusQueue.Should().BeEmpty("a disabled ability's activations are dropped");
+        preview.Entity.CreationProgress!.ClearHelpers();
+        contracts.Verify();
+
+        _found.Should().NotContain("Command: a build stopped before its building was complete")
+            .And.NotContain("Command: an ability's activation was dropped without executing");
+    }
+
+    [Fact]
+    public void ABuildWhoseBuilderNoLongerReachesItsBuilding_ShouldNotBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var builder = Play.Own(peer, Builder);
+        var construct = (Build)builder.GetAbility(Construct)!;
+        var preview = peer.LocalPlayer.BeginPlacement(construct, Mine); // several turns to build
+        preview.PlacementArea.Any(tile => preview.MoveTo(tile.Position)).Should().BeTrue();
+        Give(contracts, peer, new AiCommand("build") { Actor = builder, Ability = construct, Target = preview.Entity },
+            () => peer.LocalPlayer.ConfirmPlacement(preview)).IsValid.Should().BeTrue();
+        session.Run();
+        contracts.Verify();
+
+        builder.PrimaryPosition += new Vector2Int(5, 5); // out of its construction area's reach
+        construct.FocusQueue.Clear();
+        preview.Entity.CreationProgress!.ClearHelpers();
+        contracts.Verify();
+
+        _found.Should().NotContain("Command: a build stopped before its building was complete");
     }
 
     [Fact]

@@ -36,6 +36,19 @@ public class DeterminismTests
             .StartWith("event 2 of 1 and 2");
     }
 
+    [Fact]
+    public void TheEntitiesAPeerPlaces_ShouldHaveTheSameIds_InTwoPlaysOfASeed()
+    {
+        // The initiative order breaks a tie of creation tokens by instance id: a placed entity's id decides it
+        static List<Guid> PlacedIds(Session session) => session.Log.OfType<EntityPlacedRequestEvent>()
+            .Select(placed => placed.InstanceId).ToList();
+
+        var first = PlacedIds(Start());
+        var second = PlacedIds(Start());
+
+        first.Should().NotBeEmpty().And.Equal(second);
+    }
+
     [Theory]
     [InlineData(3, "marsh")]
     [InlineData(4, "mountains")]
