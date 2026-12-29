@@ -166,6 +166,56 @@ public class RealContentTests
         => LowAgeCore.ContentChecks.CounterProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EveryEntityNamed_ShouldBeOneOfItsChain()
+        => LowAgeCore.ContentChecks.NamedEntityProblems(Content).Should().BeEmpty();
+
+    [Fact]
+    public void EveryDoodadWithABuffNeedingStats_ShouldCopyThem()
+        => LowAgeCore.ContentChecks.DoodadStatsProblems(Content).Should().BeEmpty();
+
+    /// <summary>
+    /// A machine its operators build ("can be built and operated by") is assembled by as many at once as operate it, and
+    /// a machine's descriptions name the number it needs. Nothing else ties these numbers of the data together.
+    /// </summary>
+    [Fact]
+    public void EveryMachine_ShouldBeAssembledByAsManyAsOperateIt_AndSaySo()
+    {
+        var counters = Content.Behaviours.OfType<Data.Counter>().ToDictionary(counter => counter.Id);
+        var machines = Content.Entities.Units
+            .Select(unit => (Unit: unit, Passives: Content.Abilities.OfType<Data.Passive>()
+                .Where(passive => unit.Abilities.Contains(passive.Id)).ToList()))
+            .Select(each => (each.Unit, each.Passives, Counter: each.Passives
+                .SelectMany(passive => passive.OnBirthEffects)
+                .Join(Content.Effects.OfType<Data.ApplyBehaviour>(), id => id, effect => effect.Id, (_, effect) => effect)
+                .SelectMany(effect => effect.BehavioursToApply)
+                .Where(counters.ContainsKey).Select(id => counters[id]).SingleOrDefault()))
+            .Where(each => each.Counter is not null)
+            .ToList();
+        machines.Select(machine => machine.Unit.Id).Should().Contain([UnitId.Cannon, UnitId.Ballista, UnitId.Radar]);
+
+        foreach (var (unit, passives, counter) in machines)
+        {
+            var operators = counter!.TriggerAmount;
+            counter.MaxAmount.Should().Be(operators, $"{unit.Id} takes no more than it needs");
+            counter.Description.Should().Contain($" {operators} Engineer", $"{unit.Id}");
+            Content.Effects.OfType<Data.ModifyCounter>().Should().Contain(
+                modify => modify.CountersToModify.Contains(counter.Id), $"operating {unit.Id} is counted");
+            passives.Should().Contain(passive => passive.Description.Contains($"number of {operators} Engineer"),
+                $"{unit.Id}");
+            if (passives.Any(passive => passive.Description.Contains("built and operated by")) is false)
+                continue;
+
+            foreach (var buildable in Content.Behaviours.OfType<Data.Buildable>()
+                         .Where(buildable => passives.Any(passive => buildable.Id.Equals(passive.OnBuildBehaviour))
+                                             && buildable.MaximumHelpers > 0))
+            {
+                buildable.MaximumHelpers.Should().Be(operators, $"{unit.Id} is assembled by those who operate it");
+                buildable.Description.Should().Contain($"{operators} Engineer", $"{unit.Id}");
+            }
+        }
+    }
+
+    [Fact]
     public void EveryDurationModification_ShouldChangeADurationThatCountsDown()
         => LowAgeCore.ContentChecks.DurationModificationProblems(Content).Should().BeEmpty();
 

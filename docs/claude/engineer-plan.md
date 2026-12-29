@@ -1,6 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 9 done.** Builds on the clean-ups of the
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 10 done.** Builds on the clean-ups of the
 Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
@@ -685,11 +685,26 @@ content needs them (registered as known gaps in gameplay-systems.md).
      asked for by every player's peer, so it ran once per player (a Hawk would heal twice as a silence ends); an
      entity still being built had its periodic searches run (a Radar being assembled located enemies). Open: a Radar
      acting last in the action phase sweeps for nothing, as the next planning phase starts right away.
-10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
+10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`; *Done.*): the whole change read
     against rule 6. Above all: no code naming this plan's content; the level, the areas (the attack reach only where an
     ability's data takes it), conditions, counters, duration modifications, the attack override, owner-kept behaviours
     and the lock for any data (the lists above); two numbers the descriptions tie with nothing checking them (a
     machine's helper limit and its operators).
+   - **Fixed** (each with a test failing on the old code): a doodad created on a larger unit took the level of the unit's
+     point for the tile in its centre, so on a unit standing on both levels it lay on the wrong one or wasn't created at
+     all (`CreateEntity`, e.g. no red dot for a Gorger half on some stairs); a sprite doodad stood at the height of its
+     first tile, not the highest it covers (`DoodadNode.UpdateElevation`; no content of that size yet).
+   - **Data that must agree, now checked** (`ContentChecks`, `RealContentTests`): what an ability is turned into
+     (`ModifyAbility`) follows the rules of attack overrides and attack reaches too; the owner or attacker an effect or a
+     condition names is one of its chain (any other location silently names nobody); a doodad born with a buff changing
+     stats or giving vision copies stats (without, the buff silently does nothing, as the sweep's once would have); a
+     machine is assembled by as many as operate it, its descriptions say that number, and something counts them.
+   - **Checked and kept:** no content id in the code (searched for); the level, the areas, the conditions, the counters,
+     the duration modifications, the lock and what an action can hold go by types, flags and stats alone. An open
+     closing path has one look for both sides (`BehaviourVisual.EntityLookWhileOpen`): a second one when a look needs it.
+     Vision given by a buff goes to the player who started its chain, not to allies: no vision is shared among allies
+     anywhere yet. A size modification of units and structures and the timing of action-phase abilities stay known gaps
+     (gameplay-systems.md).
 11. **Icons** (visual data; decision 12, the user: all of them here, once the concept art folder is at hand): every
     ability and behaviour of this plan still on `Icon.Placeholder` (the Gate's, Vantage Point's, Battlement's, the
     Engineer's, the machines' and their behaviours'), each cut from the concept art's icon sheets or taken from

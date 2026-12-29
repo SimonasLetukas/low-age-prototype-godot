@@ -38,7 +38,7 @@ public class EffectChainTests
         public LowAgeCore.Doodad CreateDoodad(Data.Doodad blueprint, Player player, Vector2Int centre,
             bool isOnHighGround, EffectChain createdBy)
         {
-            Log.Add($"doodad {blueprint.Id} at {centre}");
+            Log.Add($"doodad {blueprint.Id} at {centre} high {isOnHighGround}");
             return new LowAgeCore.Doodad(blueprint, player, Guid.NewGuid());
         }
 
@@ -97,6 +97,7 @@ public class EffectChainTests
         initialModifications: [new ClimbingModification(null, 2)]);
     private static readonly Data.Unit Hatchling = TestBlueprints.Unit("test-hatchling");
     private static readonly EffectId Scatter = new("test-scatter");
+    private static readonly EffectId Settle = new("test-settle");
     private static readonly Data.Doodad Spark = new(new DoodadId("test-spark"), "Spark", "", onlyOneCanExist: true);
 
     private readonly FakeHost _host = new();
@@ -123,6 +124,7 @@ public class EffectChainTests
                 new Data.ModifyPlayer(Lose, Location.Self, [PlayerModificationFlag.GameLost]),
                 new Data.CreateEntity(Hatch, Hatchling.Id, [Marked.Id, Clinging.Id], target: Location.Point),
                 new Data.CreateEntity(Scatter, Spark.Id, target: Location.Point),
+                new Data.CreateEntity(Settle, Spark.Id, target: Location.Entity),
             ]
         };
         foreach (var position in IterateVector2Int.Positions(new Vector2Int(9, 9)))
@@ -174,6 +176,29 @@ public class EffectChainTests
 
         chain.ValidateLast().IsValid.Should().BeTrue();
         _host.Log.Should().Equal($"can create test-hatchling at {tile.Position} climbing Inf, 2");
+    }
+
+    [Theory]
+    [InlineData(false, true)] // its point on the ground, the tile in its centre up on a step
+    [InlineData(true, false)] // the other way round
+    public void ADoodadCreatedOnALargerUnit_ShouldLieOnTheTileInItsCentre_AtThatTilesLevel(bool isPointUp,
+        bool isCentreUp)
+    {
+        var at = new Vector2Int(3, 3);
+        var centre = at + Vector2Int.One;
+        var up = isPointUp ? at : centre;
+        _grid.EnsureHighGroundTile(up);
+        _grid.OnHighGroundPointCreated(new Point { Id = 900, Position = up, HighGroundAscensionLevel = 100,
+            IsHighGround = true });
+        var unit = new LowAgeCore.Unit(TestBlueprints.Unit(size: 2), CoreTestData.Revelators, Guid.NewGuid())
+            { PrimaryPosition = at, IsPointOnHighGround = isPointUp };
+        _registry.Add(unit);
+
+        var chain = new EffectChain(_context, Settle, [unit], CoreTestData.Uee, Place(CoreTestData.Uee, 0, 0));
+
+        chain.ValidateLast().IsValid.Should().BeTrue();
+        chain.ExecuteLast();
+        _host.Log.Should().Contain($"doodad {Spark.Id} at {centre} high {isCentreUp}");
     }
 
     [Fact]

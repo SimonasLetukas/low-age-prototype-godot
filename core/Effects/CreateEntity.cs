@@ -28,10 +28,14 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
     private Tile? TargetTile => FoundTargets.OfType<Tile>().FirstOrDefault()
                                 ?? FoundTargets.OfType<Entity>().Select(EntityTileOf).FirstOrDefault();
 
+    /// <summary>
+    /// Where on the entity it creates: a unit on the tile of its point, a doodad on the tile it stands on in its centre,
+    /// at that tile's level (a larger unit may stand on both, see <see cref="TileGrid.GetOccupiedTiles"/>).
+    /// </summary>
     private Tile? EntityTileOf(Entity entity) => UnitToCreate is not null
-        ? Context.Tiles.GetTile(entity.PrimaryPosition, entity.IsPointOnHighGround)
-        : Context.Tiles.GetTile(entity.PrimaryPosition + new Vector2Int(entity.Size.X / 2, entity.Size.Y / 2),
-            entity.IsPointOnHighGround);
+        ? Context.Tiles.GetTileOf(entity)
+        : Context.Tiles.GetOccupiedTiles(entity).FirstOrDefault(tile => tile.Position.Equals(
+            entity.PrimaryPosition + new Vector2Int(entity.Size.X / 2, entity.Size.Y / 2)));
 
     private Data.Doodad? DoodadToCreate => Context.Content.Entities.Doodads
         .FirstOrDefault(doodad => doodad.Id.Equals(Blueprint.EntityToCreate));
