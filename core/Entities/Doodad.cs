@@ -9,7 +9,8 @@ namespace LowAgeCore;
 /// occupant there, which allies pass through and nobody stops on. It moves only when a tether drags it. No actor: it
 /// doesn't act, and has only the stats it copied from who created it, if its blueprint says so; it can be targeted only
 /// as the actor a tether of its extends selection to (<see cref="Entity.AimedAt"/>), and takes damage only as the actor it shares damage with
-/// (<see cref="Entity.TakesDamageAs"/>). What it does to the entities on it, see <see cref="Collisions"/>.
+/// (<see cref="Entity.TakesDamageAs"/>). What it does to the entities on it, see <see cref="Collisions"/>, and
+/// to those in the area of its periodic search, see <see cref="LastingAreas"/>.
 /// </summary>
 public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
 {
@@ -20,13 +21,13 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
 
     private Vector2Int _centre;
     private Vector2Int _mapSize;
-    private int _baseSize;
+    private Vector2Int _baseSize;
     private readonly List<SizeModification> _sizeModifications = [];
 
     public Doodad(Data.Doodad blueprint, Player player, Guid instanceId) : base(blueprint, player, instanceId)
     {
         Blueprint = blueprint;
-        _baseSize = blueprint.Size;
+        _baseSize = SizeOf(blueprint, null);
     }
 
     /// <summary>
@@ -51,6 +52,7 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         _mapSize = mapSize;
         IsPointOnHighGround = isOnHighGround;
         CreatedBy = createdBy;
+        _baseSize = SizeOf(Blueprint, createdBy?.Last.InitiatorEntity);
         if (Blueprint.StatsCopiedFromSource)
             _stats = createdBy?.Last.InitiatorEntity?.Stats?.Copy();
         UpdateArea();
@@ -98,13 +100,24 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     /// <summary>The high ground below the doodad is gone: it is on the low ground (see <see cref="Destruction"/>).</summary>
     public void DropToLowGround() => IsPointOnHighGround = false;
 
-    /// <summary>The positions on the map a doodad of the size covers, with the given one in its centre.</summary>
+    /// <summary>
+    /// How large a doodad is as its creator creates it: as its blueprint says, or as large as the creator
+    /// (<see cref="Data.Doodad.SizeCopiedFromSource"/>).
+    /// </summary>
+    public static Vector2Int SizeOf(Data.Doodad blueprint, Entity? creator)
+        => blueprint.SizeCopiedFromSource && creator is not null ? creator.Size : Vector2Int.One * blueprint.Size;
+
+    /// <summary>The positions on the map a square doodad of the size covers, with the given one in its centre.</summary>
     public static Area AreaAround(Vector2Int centre, int size, Vector2Int mapSize)
+        => AreaAround(centre, Vector2Int.One * size, mapSize);
+
+    /// <summary>The positions on the map a doodad of the size covers, with the given one in its centre.</summary>
+    public static Area AreaAround(Vector2Int centre, Vector2Int size, Vector2Int mapSize)
     {
-        var startX = Math.Max(centre.X - size / 2, 0);
-        var startY = Math.Max(centre.Y - size / 2, 0);
-        var endX = Math.Min(centre.X - size / 2 + size, mapSize.X);
-        var endY = Math.Min(centre.Y - size / 2 + size, mapSize.Y);
+        var startX = Math.Max(centre.X - size.X / 2, 0);
+        var startY = Math.Max(centre.Y - size.Y / 2, 0);
+        var endX = Math.Min(centre.X - size.X / 2 + size.X, mapSize.X);
+        var endY = Math.Min(centre.Y - size.Y / 2 + size.Y, mapSize.Y);
         return new Area(startX, startY, endX - startX, endY - startY);
     }
 
@@ -115,7 +128,7 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     public void Apply(SizeModification modification, bool applyToBaseValue)
     {
         if (applyToBaseValue)
-            _baseSize = Stat.ModifiedMax(_baseSize, [modification]);
+            _baseSize = Modified([modification]);
         else
             _sizeModifications.Add(modification);
 
@@ -136,13 +149,17 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
             return;
 
         var previous = new Area(PrimaryPosition, Size);
-        var area = AreaAround(_centre, Math.Max(Stat.ModifiedMax(_baseSize, _sizeModifications), 1), _mapSize);
+        var area = AreaAround(_centre, Modified(_sizeModifications), _mapSize);
         PrimaryPosition = area.Start;
         Size = area.Size;
 
         if (isMoving is false && Lifecycle.IsCompleted && area.Equals(previous) is false)
             Resized(this, previous);
     }
+
+    /// <summary>Its base size with the changes applied to both its sides, never below 1.</summary>
+    private Vector2Int Modified(IList<SizeModification> modifications) => new(
+        Math.Max(Stat.ModifiedMax(_baseSize.X, modifications), 1), Math.Max(Stat.ModifiedMax(_baseSize.Y, modifications), 1));
 
     /// <summary>
     /// Whether two doodads can be created on one tile (decided). Of different types: always. Of the same type: never when

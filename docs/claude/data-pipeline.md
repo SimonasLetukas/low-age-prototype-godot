@@ -71,9 +71,9 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   drawn in front of every entity (`OnTop`, the danger zone's: whoever stands there sees it coming).
 - An entity's visual can ask for an **arrow** to it from the actor that created it (`ArrowFromCreator`, the danger
   zone's), only while either is selected (decided) and both are shown.
-- A **patch** draws an entity as a tile look on the tiles it covers, connected within itself, drawn again when the
-  entity resizes (`EntityPatch`, a layer of its own, so two patches overlap). A doodad whose look isn't drawn yet uses
-  `Patch.Placeholder`.
+- A **patch** draws an entity as a tile look on the tiles it covers (or those a search of its looks on, `Patch.Search`),
+  connected within itself, drawn again when the entity resizes (`EntityPatch`, a layer of its own, so two patches
+  overlap). A doodad whose look isn't drawn yet uses `Patch.Placeholder`.
 - A behaviour's visual can have a **mark**: what its entity shows while the behaviour lasts, a tint (an HTML colour and
   a strength; the entity shader multiplies it in) and/or an overlay sprite above or below the entity's sprite. Of
   several marks on one entity the latest shows.

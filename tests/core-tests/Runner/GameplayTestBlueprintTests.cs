@@ -75,6 +75,10 @@ public class GameplayTestBlueprintTests
         => LowAgeCore.ContentChecks.InterceptionProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void WhatEveryLastingAreaDoes_ShouldBeASearchTheRulesPlay()
+        => LowAgeCore.ContentChecks.LastingAreaProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryMask_ShouldBeOneTheRulesPlay_CreatedBySomeProvider()
         => LowAgeCore.ContentChecks.MaskProblems(Content).Should().BeEmpty();
 

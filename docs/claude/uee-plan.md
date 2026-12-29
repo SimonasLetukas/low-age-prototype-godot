@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
 Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Steps 1
-to 6 are done, step 7 is next.
+to 7 are done, step 8 is next.
 
 ## Goal
 
@@ -24,7 +24,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **Scenario numbers:** the next free ones when a step starts; today C17, D20, E20, F44, G14, H41, I34, J6, L13.
+- **Scenario numbers:** the next free ones when a step starts; today C17, D20, E20, F45, G14, H41, I35, J6, L13.
 
 ## Where things stand (2026-12-29)
 
@@ -34,7 +34,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 | Cores | *Done in step 4.* Before: the upgraded cores couldn't be reached in a game |
 | Military Base, Factory, Laboratory, Armoury | *Done in step 5.* Before: built and drawn, with nothing to do |
 | Collector, Extractor, Power Pole, Temple | *Done in steps 2 and 3.* Before: only the Collector's and the Extractor's incomes worked |
-| Vessel | Operated by 3 Engineers, moves and attacks; Absorbent Field *done in step 6*, Fortify off |
+| Vessel | Operated by 3 Engineers, moves and attacks; both abilities *done in steps 6 and 7* |
 | Omen | Two plain attacks; in nobody's starting entities |
 | Descriptions | *Done in step 1.* Before: blank on 28 of the 43 units and structures picked from a menu ("Descriptions") |
 | Icons | 44 abilities with a button, 56 behaviours and 8 researches show the placeholder, all of them the UEE's; the fortification and the rendition have no look |
@@ -262,7 +262,7 @@ button, behaviours (the log names every one), researches, resources.
   instead of creating it, only while one of its tiles has the mask from another provider, through any chain starting at
   one that doesn't relay. The grids and Power Generator go on; `Mask.MaskBehaviours`, which nothing uses, is refused by
   a content check until content needs it.
-- **Masks** (a core rule beside `HighGroundCollisions` and `Locks`, in `Game.Apply` once every applied event is over):
+- **Masks** (a core rule beside `LastingAreas` and `Locks`, in `Game.Apply` once every applied event is over):
   the covered positions of each mask and team, from the providers in play: first those that create it, then every relay
   standing on it, until none is added. The result doesn't depend on any order. What is judged within an event uses the
   masks as of the event before, so a pole dying at a phase's start can't make peers part by the order they look in.
@@ -619,7 +619,10 @@ Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 
    - As built: `Entity.Vitals` as designed, the hurt side named as the `Entity`; a fall still counts as done by the actor
      that fell, so step 8 says who a falling rendition's damage counts for. A share goes through armour and shields even
      where the hit ignored them. With who applied it gone, a hit is whole. A flat share is at most the hit it reduces.
-7. **The Vessel's Fortify** (core, client, data, visual data). Design 7; decision 8.
+7. **The Vessel's Fortify** (core, client, data, visual data): *done.* Design 7; decision 8.
+   - As built: `HighGroundCollisions` became `LastingAreas`, for both. The fortification stays where the Vessel fortified:
+     a Vessel pushed off keeps its armour only while it is still in the area. Its look is the placeholder patch, on the
+     tiles its search covers (`Patch.Search`).
    - Scenarios (F, I): armour on entering, gone on leaving, at the start of the Vessel's next action and with its
      destruction; two fortifications; the area around a unit of size 1 and 2.
    - Smoke save `fortify.save`; looked at (the area).

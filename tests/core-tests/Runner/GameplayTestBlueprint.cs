@@ -66,6 +66,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Hoplite = new("test-hoplite");
     public static readonly UnitId Warden = new("test-warden");
     public static readonly UnitId Crusher = new("test-crusher");
+    public static readonly UnitId Bannerman = new("test-bannerman");
     public static readonly UnitId Rider = new("test-rider");
     public static readonly UnitId Sapper = new("test-sapper");
     public static readonly UnitId Spotter = new("test-spotter");
@@ -114,6 +115,7 @@ public static class GameplayTestBlueprint
     public static readonly DoodadId BlastZone = new("test-blast-zone");
     public static readonly DoodadId Ping = new("test-ping");
     public static readonly DoodadId Echo = new("test-echo");
+    public static readonly DoodadId Bulwark = new("test-bulwark");
 
     public static readonly AbilityId Construct = new("test-construct");
     public static readonly AbilityId Train = new("test-train");
@@ -144,6 +146,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Pulse = new("test-pulse");
     public static readonly AbilityId Guard = new("test-guard");
     public static readonly AbilityId Aegis = new("test-aegis");
+    public static readonly AbilityId Entrench = new("test-entrench");
     public static readonly AbilityId Spikes = new("test-spikes");
     public static readonly AbilityId Rot = new("test-rot");
     public static readonly AbilityId Fury = new("test-fury");
@@ -332,6 +335,8 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Starved = new("test-starved");
     public static readonly BehaviourId StokeCold = new("test-stoke-cold");
     public static readonly BehaviourId Shielded = new("test-shielded");
+    public static readonly BehaviourId Entrenching = new("test-entrenching");
+    public static readonly BehaviourId Entrenched = new("test-entrenched");
     public static readonly BehaviourId StokeIncome = new("test-stoke-income");
     public static readonly BehaviourId StokeArmour = new("test-stoke-armour");
     public static readonly BehaviourId Recharged = new("test-recharged");
@@ -448,7 +453,15 @@ public static class GameplayTestBlueprint
             new CombatStat(4, true, StatType.Movement, allowsOverflow: true),
             new CombatStat(4, true, StatType.Initiative), new CombatStat(6, false, StatType.Vision, minAmount: 1),
             new AttackStat("Bump", 1, AttackType.Melee, 1, 1)
-        ], FactionId.Uee, [], [InProduction, Aegis], size: 2),
+        ], FactionId.Uee, [], [InProduction, Aegis, Entrench], size: 2),
+        // Entrenches as the warden does, 1×1
+        new Data.Unit(Bannerman, "Bannerman", "",
+        [
+            new CombatStat(10, true, StatType.Health), new CombatStat(0, false, StatType.MeleeArmour),
+            new CombatStat(0, false, StatType.RangedArmour), new CombatStat(4, true, StatType.Movement, allowsOverflow: true),
+            new CombatStat(5, true, StatType.Initiative), new CombatStat(6, false, StatType.Vision, minAmount: 1),
+            new AttackStat("Pole", 1, AttackType.Melee, 1, 1)
+        ], FactionId.Uee, [], [InProduction, Entrench]),
         // Hits hard, near and far
         TestBlueprints.Unit(Crusher.ToString(), health: 30, movement: 6, initiative: 6, vision: 10, meleeAttack: 9,
             rangedAttack: 5, rangedDistance: 4, abilities: [InProduction, Smite], faction: FactionId.Revelators),
@@ -645,6 +658,10 @@ public static class GameplayTestBlueprint
         // levels, with the attack the bombard had when it marked it
         new(BlastZone, "Blast Zone", "", statsCopiedFromSource: true, alliesCanStack: true),
         new(Ping, "Ping", "", size: 3, statsCopiedFromSource: true, alliesCanStack: true),
+        // As large as who entrenched: protects its side within 2 of it, on both levels, until who entrenched starts its next
+        // action or is gone (like the Vessel's Fortification)
+        new(Bulwark, "Bulwark", "", periodicEffect: new EffectId("test-bulwark-search"), sizeCopiedFromSource: true,
+            alliesCanStack: true),
         // One echo of each team per tile, seen only by its side, in the fog
         new(Echo, "Echo", "")
     ];
@@ -746,6 +763,7 @@ public static class GameplayTestBlueprint
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
         new Data.Passive(Guard, "Guard", "", periodicSearchEffect: new EffectId("test-guard-search")),
+        new Data.Instant(Entrench, TurnPhase.Action, "Entrench", "", [new EffectId("test-entrench-create")]),
         new Data.Passive(Aegis, "Aegis", "", periodicSearchEffect: new EffectId("test-aegis-search")),
         new Data.Passive(Formation, "Formation", "", periodicSearchEffect: new EffectId("test-formation-search")),
         new Data.Passive(Reemerge, "Reemerge", "", onBirthEffects: [new EffectId("test-reemerging-apply")]),
@@ -956,6 +974,14 @@ public static class GameplayTestBlueprint
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnActionPhaseStart, SearchTriggerFlag.RemovedOnExit],
             [new EffectId("test-guarded-apply")], Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-guarded-apply"), [Guarded]),
+        new Data.CreateEntity(new EffectId("test-entrench-create"), Bulwark, [Entrenching]),
+        new Data.Destroy(new EffectId("test-bulwark-destroy"), target: Location.Self),
+        new Data.Search(new EffectId("test-bulwark-search"), new Circle(2), SearchHeight.All,
+            [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
+                new SpecificFlag(FilterFlag.Ally)]), new SpecificFlag(FilterFlag.Unit)],
+            [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.RemovedOnExit],
+            [new EffectId("test-entrenched-apply")], Location.Self),
+        new Data.ApplyBehaviour(new EffectId("test-entrenched-apply"), [Entrenched], target: Location.Entity),
         new Data.Search(new EffectId("test-aegis-search"), new Circle(2), SearchHeight.All,
             [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
                 new SpecificFlag(FilterFlag.Ally)]), new SpecificFlag(FilterFlag.Unit),
@@ -1590,6 +1616,13 @@ public static class GameplayTestBlueprint
         new Data.Income(ChapelMorale, "Morale", "", [new ResourceModification(1, Morale)],
             triggers: [new Trigger(Event.GameEventApplied, [WithoutCurrent()])], removeOnConditionsMet: true,
             conditionalEffects: [new EffectId("test-chapel-silent")]),
+        new Data.Buff(Entrenching, "Entrenching", "", finalEffects: [new EffectId("test-bulwark-destroy")],
+            endsAt: EndsAt.StartOf.Next.Action, canStack: false, triggers: [new Trigger(Event.OriginIsDestroyed)],
+            removeOnConditionsMet: true, conditionalEffects: [new EffectId("test-bulwark-destroy")]),
+        new Data.Buff(Entrenched, "Entrenched", "",
+            initialModifications: [new StatModification(Change.AddMax, 3, StatType.MeleeArmour),
+                new StatModification(Change.AddMax, 3, StatType.RangedArmour)],
+            endsAt: EndsAt.Death, canStack: false, alignment: Alignment.Positive, restoreChangesOnEnd: true),
         // Half of the damage goes to each warden covering the unit, the hit itself halved once
         new Data.InterceptDamage(Shielded, "Shielded", "", EndsAt.Death,
             interceptedDamageTypes: [DamageType.Melee, DamageType.Ranged], shareWith: Location.Origin,

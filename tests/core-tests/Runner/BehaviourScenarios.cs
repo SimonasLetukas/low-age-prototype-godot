@@ -2976,4 +2976,154 @@ public class BehaviourScenarios
                 .First(each => each.Id.Equals(RigUnmanned))), null, false);
         CoveringWardens(session, fighter).Should().BeEmpty("fully disabled, as a machine nobody operates");
     }
+
+    /// <summary>The unit entrenches: at the end of its action, the bulwark is there.</summary>
+    private static void EntrenchBy(Session session, Unit unit)
+    {
+        Play.UntilInAction(session, unit);
+        session.Peer(unit.Player).LocalPlayer.UseInstant((Instant)unit.GetAbility(Entrench)!).Message.Should()
+            .BeNullOrEmpty();
+        Play.EndTurnOf(session, unit);
+    }
+
+    /// <summary>What the unit's ranged armour is raised by, the same on every peer.</summary>
+    private static int ArmourOf(Session session, Unit unit)
+    {
+        var armour = session.Peers.Select(peer => (int)(Seen(peer, unit).Stats.RangedArmour!.MaxAmount - unit.Blueprint.Statistics
+            .OfType<Data.CombatStat>().Single(stat => stat.CombatType.Equals(StatType.RangedArmour)).MaxAmount)).Distinct();
+        return armour.Should().ContainSingle().Which;
+    }
+
+    private static List<Doodad> Bulwarks(Peer peer) => peer.Game.Entities.All.OfType<Doodad>()
+        .Where(doodad => doodad.Blueprint.Id.Equals(Bulwark)).ToList();
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void F44_ADoodadAsLargeAsItsCreator_ShouldLieUnderIt_ItsAreaReachingAsFarOnEverySide(bool isLarge)
+    {
+        var blueprint = isLarge ? Warden : Bannerman;
+        var session = Scenario([Crusher], [blueprint]).WithMap("""
+            ..............
+            .0............
+            ..............
+            ..............
+            .......11.....
+            .......11.....
+            ..............
+            ..............
+            ..............
+            ..............
+            """).Start();
+        var unit = Play.EntityOf<Unit>(session.Peer(B), B, blueprint);
+
+        EntrenchBy(session, unit);
+
+        foreach (var peer in session.Peers)
+        {
+            var bulwark = Bulwarks(peer).Should().ContainSingle().Which;
+            (bulwark.PrimaryPosition, bulwark.Size).Should().Be((unit.PrimaryPosition, unit.Size));
+            var area = peer.Game.Areas.OfSearchBy(bulwark, new EffectId("test-bulwark-search"));
+            area.Should().BeEquivalentTo(new Circle(2).ToPositions(Seen(peer, unit), peer.Game.Map!.Grid.Size));
+            var (from, to) = (unit.PrimaryPosition - Vector2Int.One * 2,
+                unit.PrimaryPosition + unit.Size + Vector2Int.One);
+            (area.Min(tile => tile.X), area.Min(tile => tile.Y)).Should().Be((from.X, from.Y));
+            (area.Max(tile => tile.X), area.Max(tile => tile.Y)).Should().Be((to.X, to.Y), "2 on every side, not 1 on some");
+        }
+    }
+
+    [Fact]
+    public void I34_AnEntrenchedArea_ShouldProtectItsSideInIt_FromEntering_UntilLeaving_AndEndAsItsUsersNextActionStarts()
+    {
+        ScenarioBuilder Field() => Scenario([Crusher], [Hoplite, Bannerman]).WithMap(CombatScenarios.WardenField);
+        var session = Field().Start();
+        var peerB = session.Peer(B);
+        var (bannerman, hoplite) = (Play.EntityOf<Unit>(peerB, B, Bannerman), Play.EntityOf<Unit>(peerB, B, Hoplite));
+        var crusher = Play.EntityOf<Unit>(peerB, A, Crusher);
+        var entrenched = (Unit unit) => unit.Behaviours.Any(behaviour => behaviour.Blueprint.Id.Equals(Entrenched));
+        CombatScenarios.Approach(session, Play.EntityOf<Unit>(session.Peer(A), A, Crusher), hoplite);
+        Play.PlayActionPhase(session);
+        CombatScenarios.Approach(session, bannerman, hoplite);
+        Play.EndTurnOf(session, bannerman);
+        ArmourOf(session, hoplite).Should().Be(0);
+
+        EntrenchBy(session, bannerman);
+        (ArmourOf(session, hoplite), ArmourOf(session, bannerman)).Should().Be((3, 3), "its user included");
+        Seen(session.Peer(A), hoplite).Vitals.PreviewAttack(Play.EntityOf<Unit>(session.Peer(A), A, Crusher),
+            AttackType.Melee).Single().Damage.Should().Be(9 - 1 - 3);
+        entrenched(crusher).Should().BeFalse("an enemy next to them");
+
+        for (var turn = 0; turn < 3; turn++)
+        {
+            Play.PlayActionPhase(session);
+            Play.EndPlanningPhase(session);
+            if (turn == 0)
+            {
+                ArmourOf(session, hoplite).Should().Be(3, "through the planning phase");
+                var save = Save.Of(peerB.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+                ArmourOf(Field().Continuing(save).Start(), hoplite).Should().Be(3, "in a continued game too");
+            }
+
+            Play.UntilInAction(session, bannerman);
+            Bulwarks(peerB).Should().BeEmpty("its user's next action started");
+            (ArmourOf(session, hoplite), ArmourOf(session, bannerman)).Should().Be((0, 0));
+            peerB.LocalPlayer.UseInstant((Instant)bannerman.GetAbility(Entrench)!).Message.Should().BeNullOrEmpty();
+            Play.EndTurnOf(session, bannerman);
+            ArmourOf(session, hoplite).Should().Be(3, "and again");
+        }
+
+        var area = peerB.Game.Areas.OfSearchBy(Bulwarks(peerB).Single(), new EffectId("test-bulwark-search"));
+        Play.PlayActionPhase(session);
+        Move(session, hoplite, point => area.Contains(point.Position) is false);
+        ArmourOf(session, hoplite).Should().Be(0, "out of it");
+        ArmourOf(session, bannerman).Should().Be(peerB.Game.Turns.ActorInAction is null || Bulwarks(peerB).Count > 0 ? 3 : 0);
+    }
+
+    [Fact]
+    public void I34_TwoEntrenchedAreas_ShouldNotAddUp_AndOnesShouldStayOnceTheOthersUserIsGone()
+    {
+        // Who acts first is rolled: a game where neither of the two does as the next action phase starts
+        for (var seed = 1; seed <= 20; seed++)
+        {
+            var session = Scenario([Crusher, Spotter], [Hoplite, Warden, Bannerman]).WithSeed(seed)
+                .WithMap(CombatScenarios.WardenField).Start();
+            var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+            var hoplite = Play.EntityOf<Unit>(peerB, B, Hoplite);
+            var (warden, bannerman) = (Play.EntityOf<Unit>(peerB, B, Warden), Play.EntityOf<Unit>(peerB, B, Bannerman));
+            CombatScenarios.Approach(session, Play.EntityOf<Unit>(peerA, A, Crusher), hoplite);
+            Play.PlayActionPhase(session);
+            Play.EndPlanningPhase(session);
+            while (peerB.Game.Turns.ActorInAction is { } actor)
+            {
+                if (actor.Equals(warden) || actor.Equals(bannerman))
+                    peerB.LocalPlayer.UseInstant((Instant)actor.GetAbility(Entrench)!).Message.Should().BeNullOrEmpty();
+                Play.EndTurnOf(session, actor);
+            }
+
+            Bulwarks(peerA).Should().HaveCount(2);
+            ArmourOf(session, hoplite).Should().Be(3, "not 6");
+
+            // The one whose area gave the armour goes: the other's has to give it again
+            var from = hoplite.Behaviours.Single(behaviour => behaviour.Blueprint.Id.Equals(Entrenched)).History!
+                .OriginEntityOrNull!;
+            var (gone, staying) = from.PrimaryPosition.Equals(warden.PrimaryPosition)
+                ? (warden, bannerman)
+                : (bannerman, warden);
+            peerA.LocalPlayer.UseTarget((Target)Play.Own(peerA, Crusher).GetAbility(Smite)!, null,
+                peerA.Game.Entities.GetById(gone.InstanceId)).Message.Should().BeNullOrEmpty();
+            Play.EndPlanningPhase(session);
+            if (peerA.Game.Turns.ActorInAction!.InstanceId == staying.InstanceId)
+                continue;
+
+            foreach (var peer in session.Peers)
+                Bulwarks(peer).Should().ContainSingle("the other went with who made it").Which.PrimaryPosition.Should()
+                    .Be(staying.PrimaryPosition);
+            ArmourOf(session, hoplite).Should().Be(3, "the other's");
+            Play.UntilInAction(session, staying);
+            ArmourOf(session, hoplite).Should().Be(0, "that one ended too");
+            return;
+        }
+
+        throw new InvalidOperationException("The one staying always acted first.");
+    }
 }

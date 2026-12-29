@@ -62,10 +62,10 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   `StringToEvent` via `GameNode.EventSerializer`, see "Event serialization" below). The server records events
   (`Record`) and executes its (coordination-only) events immediately on receipt.
 - Clients apply events through the core **`Game.Apply(event, host)`**, a `switch` on event type that applies the core
-  rules itself (turn events incl. cancelling rejected candidates, attacks, unit moves, seed/game id) and hands the
-  parts that are not core yet to its `IGameHost` (`ClientGame`: the map's views, initialization extras, showing
-  placed entities and a lost game, sending new events such as ability execution acknowledgements). Once an event is
-  applied, high ground acts on who came onto or left it (`HighGroundCollisions`), closing paths lock or open by who
+  rules itself (turn events incl. cancelling rejected candidates, attacks, unit moves, seed/game id) and hands the parts
+  that are not core yet to its `IGameHost` (`ClientGame`: the map's views, initialization extras, showing placed
+  entities and a lost game, sending new events such as ability execution acknowledgements). Once an event is applied,
+  high ground and doodads' areas act on who came into or left them (`LastingAreas`), closing paths lock or open by who
   stands on them (`Locks`), the masks are where their providers give them (`Masks`), the triggers looking at the game
   once an event is over do (`GameEventTriggers`), and the loss check runs (`Defeat.CheckEntitiesLeft`).
   `ServerGame.ExecuteGameEvent` is the server's coordination `switch`.

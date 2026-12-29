@@ -1770,8 +1770,9 @@ namespace LowAgeData.Collections
                     id: AbilityId.Vessel.AbsorbentField,
                     displayName: nameof(AbilityId.Vessel.AbsorbentField).CamelCaseToWords(),
                     description:
-                    "Reduces Melee and Ranged Damage done by 50% to all friendly units in 3 Distance, " +
-                    "which is instead dealt to Vessel.",
+                    "Reduces Melee and Ranged Damage done to other friendly units in 3 Distance by 50% and takes the " +
+                    "reduced amount instead. Several Vessels covering a unit reduce the damage only once, but each of " +
+                    "them takes the reduced amount.",
                     hasButton: true,
                     periodicSearchEffect: EffectId.Vessel.AbsorbentFieldSearch),
 
@@ -1779,8 +1780,8 @@ namespace LowAgeData.Collections
                     id: AbilityId.Vessel.Fortify,
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Vessel.Fortify).CamelCaseToWords(),
-                    description: "Provide +3 Melee Armour and +3 Ranged Armour to all friendly units in 3 Attack " +
-                                 "Distance until the start of the next Vessel's action.",
+                    description: "Provide +3 Melee Armour and +3 Ranged Armour to all friendly units in 3 Distance, " +
+                                 "Vessel included, until the start of Vessel's next action. Does not stack.",
                     effects: new List<EffectId>
                     {
                         EffectId.Vessel.FortifyCreateEntity,

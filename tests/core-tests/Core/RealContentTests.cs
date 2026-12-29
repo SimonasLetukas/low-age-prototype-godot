@@ -156,6 +156,10 @@ public class RealContentTests
         => LowAgeCore.ContentChecks.InterceptionProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void WhatEveryLastingAreaDoes_ShouldBeASearchTheRulesPlay()
+        => LowAgeCore.ContentChecks.LastingAreaProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void AnAttacksReach_ShouldBeUsedOnlyWhereItCanBe()
         => LowAgeCore.ContentChecks.AttackReachProblems(Content).Should().BeEmpty();
 
@@ -245,17 +249,6 @@ public class RealContentTests
     [Fact]
     public void EveryDurationModification_ShouldChangeADurationThatCountsDown()
         => LowAgeCore.ContentChecks.DurationModificationProblems(Content).Should().BeEmpty();
-
-    [Fact]
-    public void EveryHighGroundsCollisionEffect_ShouldBeASearch()
-    {
-        var searches = Content.Effects.OfType<Data.Search>().Select(search => search.Id).ToHashSet();
-        Content.Behaviours.OfType<Data.HighGround>()
-            .SelectMany(highGround => highGround.OnCollisionSearchEffects
-                .Where(id => searches.Contains(id) is false)
-                .Select(id => $"{highGround.Id}: {id}"))
-            .Should().BeEmpty("a high ground's search says who is on it and when what it applies comes and goes");
-    }
 
     [Fact]
     public void ABehaviourWaitingForTheOnesAppliedWithIt_ShouldNameEachOfThem()

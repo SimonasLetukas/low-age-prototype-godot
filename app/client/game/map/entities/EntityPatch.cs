@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using LowAgeCommon;
@@ -21,6 +22,7 @@ public partial class EntityPatch : TileMapLayer
     private Patch _look = null!;
     private Func<bool> _loadingSavedGame = null!;
     private Area? _shown;
+    private readonly Dictionary<Area, IReadOnlyCollection<Vector2Int>> _drawnOn = [];
     private Vector2 _position;
     private Tween? _tween;
     private Action? _finish;
@@ -49,9 +51,16 @@ public partial class EntityPatch : TileMapLayer
     /// Shows the entity's area (map positions; the entity's node stands at the area's start): it appears the first
     /// time, and resizes when the area is another one.
     /// </summary>
-    public void Show(Area area)
+    /// <param name="tiles">The tiles it is drawn on instead of the area's, wherever they are.</param>
+    public void Show(Area area, IReadOnlyCollection<Vector2Int>? tiles = null)
     {
         _position = -MapToLocal(area.Start.ToGodotVector2I());
+        if (tiles is { Count: > 0 })
+        {
+            area = BoundsOf(tiles);
+            _drawnOn[area] = tiles;
+        }
+
         if (_shown is { } shown && shown.Equals(area))
         {
             Position = _position;
@@ -189,6 +198,14 @@ public partial class EntityPatch : TileMapLayer
     private void Draw(Area area)
     {
         Clear();
-        _tiles.DrawConnected(this, area.ToList().Select(position => position.ToGodotVector2I()));
+        _tiles.DrawConnected(this, (_drawnOn.TryGetValue(area, out var tiles) ? tiles : area.ToList().AsReadOnly())
+            .Select(position => position.ToGodotVector2I()));
+    }
+
+    private static Area BoundsOf(IReadOnlyCollection<Vector2Int> tiles)
+    {
+        var start = new Vector2Int(tiles.Min(tile => tile.X), tiles.Min(tile => tile.Y));
+        var end = new Vector2Int(tiles.Max(tile => tile.X), tiles.Max(tile => tile.Y));
+        return new Area(start, end - start + Vector2Int.One);
     }
 }

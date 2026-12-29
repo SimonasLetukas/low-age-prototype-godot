@@ -59,7 +59,7 @@ public static class DoodadVisualsCollection
 
             new EntityVisual(
                 Id: DoodadId.VesselFortification,
-                Look: Patch.Placeholder),
+                Look: Patch.Placeholder with { Search = EffectId.Vessel.FortifySearch }),
 
             new EntityVisual(
                 Id: DoodadId.OmenRendition,

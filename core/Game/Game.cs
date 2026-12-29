@@ -130,7 +130,7 @@ public class Game : IGameSession
     public Destruction Destruction { get; }
     public Auras Auras { get; }
     public Collisions Collisions { get; }
-    public HighGroundCollisions HighGroundCollisions { get; }
+    public LastingAreas LastingAreas { get; }
     public GameEventTriggers GameEventTriggers { get; }
     public Locks Locks { get; }
     public Masks Masks { get; }
@@ -219,7 +219,7 @@ public class Game : IGameSession
         Placement = new Placement(world, () => Masks!);
         Auras = new Auras(world, TrackedEntitiesByPassive);
         Collisions = new Collisions(world);
-        HighGroundCollisions = new HighGroundCollisions(world);
+        LastingAreas = new LastingAreas(world);
         GameEventTriggers = new GameEventTriggers(world);
         Locks = new Locks(world);
         Masks = new Masks(world);
@@ -269,8 +269,8 @@ public class Game : IGameSession
 
     /// <summary>
     /// Applies a game event to this game (every peer applies the same events in the same order): each rule component
-    /// applies its part; the host shows the results. Then high ground acts on who came onto or left it
-    /// (<see cref="LowAgeCore.HighGroundCollisions"/>), closing paths lock or open by who stands on them
+    /// applies its part; the host shows the results. Then high ground and other lasting areas act on who came into
+    /// or left them (<see cref="LowAgeCore.LastingAreas"/>), closing paths lock or open by who stands on them
     /// (<see cref="LowAgeCore.Locks"/>), the masks are where their providers give them
     /// (<see cref="LowAgeCore.Masks"/>), the triggers looking at the game once an event is over do
     /// (<see cref="LowAgeCore.GameEventTriggers"/>), and this peer's player loses if none of their entities is left on the
@@ -285,7 +285,7 @@ public class Game : IGameSession
             var applied = ApplyToRules(gameEvent, host);
             if (applied)
             {
-                HighGroundCollisions.Update();
+                LastingAreas.Update();
                 Locks.Update();
                 Masks.Update();
                 GameEventTriggers.Update();

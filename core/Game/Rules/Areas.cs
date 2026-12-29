@@ -56,6 +56,12 @@ public sealed class Areas
         return (tiles.ToList(), found);
     }
 
+    /// <summary>The positions the search effect looks on around the entity running it, at any height.</summary>
+    public IReadOnlyCollection<Vector2Int> OfSearchBy(Entity entity, EffectId search)
+        => OfSearch(search, entity.PrimaryPosition, entity.Size, entity.Player, entity).Searched
+            .Select(tile => tile.Position)
+            .ToHashSet();
+
     /// <summary>
     /// Whether the search, made by the player and entity, is laid from them towards where it is aimed (see
     /// <see cref="Search.IsLaidFromInitiator"/>): its area depends on where they stand, so it sits where it looks rather

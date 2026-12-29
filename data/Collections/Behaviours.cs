@@ -2241,8 +2241,8 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Vessel.FortifyDestroyBuff,
                     displayName: nameof(BehaviourId.Vessel.FortifyDestroyBuff).CamelCaseToWords(),
-                    description: "Provides +3 Melee Armour and +3 Ranged Armour to all friendly units until the start " +
-                                 "of Vessel's action.",
+                    description: "Provides +3 Melee Armour and +3 Ranged Armour to all friendly units in 3 Distance " +
+                                 "until the start of Vessel's next action.",
                     modificationFlags: null,
                     initialModifications: null,
                     initialEffects: null,
@@ -2254,7 +2254,16 @@ namespace LowAgeData.Collections
                     endsAt: EndsAt.StartOf.Next.Action,
                     canStack: false,
                     canResetDuration: false,
-                    alignment: Alignment.Positive),
+                    alignment: Alignment.Positive,
+                    triggers: new List<Trigger>
+                    {
+                        new Trigger(@event: Event.OriginIsDestroyed)
+                    },
+                    removeOnConditionsMet: true,
+                    conditionalEffects: new List<EffectId>
+                    {
+                        EffectId.Vessel.FortifyDestroy
+                    }),
 
                 new Buff(
                     id: BehaviourId.Vessel.FortifyBuff,
@@ -2275,7 +2284,7 @@ namespace LowAgeData.Collections
                     initialEffects: null,
                     finalModifications: null,
                     finalEffects: null,
-                    endsAt: EndsAt.StartOf.Next.Action,
+                    endsAt: EndsAt.Death,
                     canStack: false,
                     canResetDuration: false,
                     alignment: Alignment.Positive,
