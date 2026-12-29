@@ -143,10 +143,8 @@ public class RealContentTests
     }
 
     [Fact]
-    public void NoBehaviourRemoval_ShouldNameTheBehavioursOwner()
-        => Content.Effects.OfType<Data.RemoveBehaviour>().Where(removal => removal.BehaviourOwner is not null)
-            .Select(removal => removal.Id.ToString()).Should()
-            .BeEmpty("a removal of only one owner's behaviour isn't implemented (RemoveBehaviour.BehaviourOwner)");
+    public void EveryAttackOverride_ShouldBeTheOnlyOneForAnAttackItsActorHas()
+        => LowAgeCore.ContentChecks.AttackOverrideProblems(Content).Should().BeEmpty();
 
     [Fact]
     public void EveryReplacingCreation_ShouldCreateAUnitOnAnEntity()

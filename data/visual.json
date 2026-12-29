@@ -2382,7 +2382,11 @@
         },
         "sag": 1,
         "ownerFacing": "Towards",
-        "otherFacing": "Away"
+        "otherFacing": "Away",
+        "dot": 1,
+        "gap": 0,
+        "shownWithEither": false,
+        "onTop": false
       }
     },
     {
@@ -2701,6 +2705,16 @@
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_placeholder.png"
+      },
+      "link": {
+        "colour": "#e4c280",
+        "sag": 0,
+        "ownerFacing": "Free",
+        "otherFacing": "Free",
+        "dot": 2,
+        "gap": 2,
+        "shownWithEither": true,
+        "onTop": true
       }
     },
     {

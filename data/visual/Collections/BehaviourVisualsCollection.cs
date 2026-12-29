@@ -223,7 +223,9 @@ public static class BehaviourVisualsCollection
             new BehaviourVisual(BehaviourId.Cannon.HeatUpWait, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Ballista.MachineCounter, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Ballista.MachineBuff, Icon.Placeholder),
-            new BehaviourVisual(BehaviourId.Ballista.AimBuff, Icon.Placeholder),
+            // A dotted line from the Ballista to its target, for both players, in front of every entity (decided)
+            new BehaviourVisual(BehaviourId.Ballista.AimBuff, Icon.Placeholder,
+                Link: new Link("#e4c280", Dot: 2, Gap: 2, ShownWithEither: true, OnTop: true)),
             new BehaviourVisual(BehaviourId.Radar.MachineCounter, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Radar.MachineBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Radar.ResonatingSweepBuff, Icon.Placeholder),

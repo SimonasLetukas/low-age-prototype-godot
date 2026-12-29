@@ -17,6 +17,8 @@ namespace LowAgeRunner;
 /// was destroyed before it applied, e.g. by its own on-hit effects, see <see cref="Combat.Apply"/>) and uses the attacker's
 /// attack action (all of them when that left too little ammunition for another), a forced attack (an actor that must
 /// attack) on any team's unit too, and uses the attacker's ammunition for its type on every peer;</item>
+/// <item>an attack an ability stands in for (<see cref="AttackOverride"/>) is that ability queued on the target or
+/// executed, and uses the attack's action;</item>
 /// <item>an actor that must attack can't end its action while it has a legal attack ("This unit must attack.");</item>
 /// <item>an attack whose on-hit effects tied the target to the attacker in one body (a grasp) brought the two onto the
 /// same tiles;</item>
@@ -33,8 +35,8 @@ namespace LowAgeRunner;
 /// conflict;</item>
 /// <item>cancelling a candidate refunds what placing it paid and the builder's action; stopping a build empties the
 /// ability's queue and gives the action back;</item>
-/// <item>an executed switch of a toggle leaves it in that mode on every peer (unless its effects no longer validated
-/// when it executed).</item>
+/// <item>an executed switch of a toggle leaves it in that mode on every peer (unless it was skipped, e.g. silenced
+/// on its way, see <see cref="Ability.StillStands"/>, or its effects no longer validated when it executed).</item>
 /// </list>
 /// See docs/claude/testing.md, bot games.
 /// </summary>
@@ -356,6 +358,30 @@ public sealed class CommandContracts
         }
     }
 
+    /// <summary>The contract counted for each accepted attack an ability stood in for.</summary>
+    public const string AttacksOverridden = "attacks an ability stands in for queue (or execute) it";
+
+    /// <summary>
+    /// The attack was an ability standing in for it: it is queued on the target (or executed), and the attack's action is
+    /// spent on the peer whose command it was (the others hear of it as it executes).
+    /// </summary>
+    private void CheckOverride(Pending pending, AttackOverride attackOverride)
+    {
+        var (peer, command, before) = pending;
+        CheckQueued(pending with { Command = command with { Ability = attackOverride } });
+        Count(AttacksOverridden);
+        var source = attackOverride.Owner;
+        if (peer.Game.Entities.GetById(source.InstanceId) is null || source.Lifecycle.IsBeingDestroyed)
+            return;
+
+        var actions = AttackActions(source, command.AttackType!);
+        if (actions != before.AttackActions - 1)
+            Found(peer, new BotFinding("Command: an attack didn't use the attacker's action",
+                BotChecks.Describe(source), $"{source.InstanceId}/attack action",
+                $"{command.AttackType} attack actions went from {before.AttackActions} to {actions} with " +
+                $"{attackOverride.Blueprint.Id}"));
+    }
+
     private void CheckAttack(Pending pending)
     {
         var (_, command, before) = pending;
@@ -365,6 +391,12 @@ public sealed class CommandContracts
         var targetId = aimedAt.InstanceId;
         var attackEvent = _session.Log.Skip(before.LogIndex).OfType<EntityAttackedEvent>()
             .FirstOrDefault(attack => attack.SourceId == sourceId && attack.TargetId == targetId);
+        if (attackEvent is null && command.Actor.OverrideOf(command.AttackType!) is { } attackOverride)
+        {
+            CheckOverride(pending, attackOverride);
+            return;
+        }
+
         if (attackEvent is null)
         {
             Found(pending.Peer, new BotFinding("Command: an accepted attack never reached the game",
@@ -802,18 +834,13 @@ public sealed class CommandContracts
                 .ToDictionary(actor => actor.InstanceId, actor => (int)actor.Stats.GetCurrentVitals(false)), []);
     }
 
-    /// <summary>
-    /// Right after: every actor lost what the preview said, and those it said would die are gone. The preview leaves out
-    /// what a death during the execution sets off (an explosion, a population deficit ending, an aura leaving), which can
-    /// change every hit after it, also a lethal one: an execution during which something was destroyed isn't compared.
-    /// It previews damage only, not heals: an actor it said nothing about may have gained.
-    /// </summary>
     private void CheckToggleSwitched(Peer peer, AbilityExecutionRequestedEvent execution)
     {
         if (execution.Focus is not ToggleFocus focus
             || peer.Game.Entities.GetById(execution.SourceActorId) is not Actor { Lifecycle.IsBeingDestroyed: false } actor
             || actor.Abilities.OfType<Toggle>().FirstOrDefault(toggle => toggle.Blueprint.Id.Equals(execution.AbilityId))
                 is not { } toggle
+            || toggle.StillStands(focus) is false
             || (focus.SwitchesOn ? toggle.Blueprint.OnActivatedEffects : toggle.Blueprint.OnDeactivatedEffects).Count == 0)
             return;
 
@@ -824,6 +851,12 @@ public sealed class CommandContracts
                                           $", but it is {(toggle.IsOn ? "on" : "off")}"));
     }
 
+    /// <summary>
+    /// Right after: every actor lost what the preview said, and those it said would die are gone. The preview leaves out
+    /// what a death during the execution sets off (an explosion, a population deficit ending, an aura leaving), which can
+    /// change every hit after it, also a lethal one: an execution during which something was destroyed isn't compared.
+    /// It previews damage only, not heals: an actor it said nothing about may have gained.
+    /// </summary>
     private void CheckDamageAsPreviewed(Peer peer, AbilityExecutionRequestedEvent execution)
     {
         if (_previews.Remove(peer, out var previewed) is false || previewed.Execution != execution.Id)

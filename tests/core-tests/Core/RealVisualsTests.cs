@@ -282,7 +282,7 @@ public class RealVisualsTests
     }
 
     [Fact]
-    public void EveryLink_ShouldBelongToATether_AndHaveAColour()
+    public void EveryLink_ShouldBelongToWhatTiesItsEntityToAnother_AndHaveAColour()
     {
         var linked = Visuals.Behaviours.Where(visual => visual.Link is not null).ToList();
         linked.Should().NotBeEmpty();
@@ -290,9 +290,12 @@ public class RealVisualsTests
         foreach (var visual in linked)
         {
             Content.Behaviours.Single(behaviour => behaviour.Id.Equals(visual.Id)).Should()
-                .BeOfType<Data.Tether>("only a tether ties its entity to another");
+                .Match<Data.Behaviour>(behaviour => behaviour is Data.Tether || behaviour.OwnerAllowed,
+                    "a tether ties its entity to its source, a behaviour with an owner to that owner");
             visual.Link!.Colour.Should().MatchRegex("^#[0-9a-fA-F]{6}$");
             visual.Link.Sag.Should().BeGreaterThanOrEqualTo(0);
+            visual.Link.Dot.Should().BePositive();
+            visual.Link.Gap.Should().BeGreaterThanOrEqualTo(0);
         }
     }
 

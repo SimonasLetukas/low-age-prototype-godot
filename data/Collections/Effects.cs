@@ -2154,18 +2154,6 @@ namespace LowAgeData.Collections
                     },
                     behaviourOwner: Location.Origin),
 
-                new Search(
-                    id: EffectId.Ballista.AimSearch,
-                    shape: new Circle(radius: 9),
-                    height: SearchHeight.HighestPossible,
-                    filters: new List<IFilterItem>
-                    {
-                        new SpecificFlag(FilterFlag.Origin),
-                        new SpecificEntity(UnitId.Ballista)
-                    },
-                    target: Location.Self,
-                    usedForValidator: true),
-
                 new ApplyBehaviour(
                     id: EffectId.Radar.MachineApplyBehaviour,
                     behavioursToApply: new List<BehaviourId>

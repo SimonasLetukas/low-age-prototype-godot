@@ -66,7 +66,8 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         else
             return false;
 
-        Context.Host.AddBehaviours(created, Blueprint.InitialEntityBehaviours, History);
+        Context.Host.AddBehaviours(created, Blueprint.InitialEntityBehaviours, History,
+            EntityOfChain(Blueprint.BehaviourOwner));
         if (replaced is not null)
             Context.Host.AnnounceReplacement(replaced, created);
         return true;

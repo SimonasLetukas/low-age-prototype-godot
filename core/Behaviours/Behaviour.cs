@@ -7,9 +7,13 @@ namespace LowAgeCore;
 
 /// <summary>
 /// Runtime state of a <see cref="Data.Behaviour"/> on an entity: its duration and its stack. A stackable behaviour
-/// stacks with all behaviours of the same blueprint on the same entity; a non-stackable one stays alone, and a
-/// behaviour of the same blueprint added later has to end right away. Either way, adding one may reset durations
-/// (<see cref="Data.Behaviour.CanResetDuration"/>).
+/// stacks with all behaviours of its kind on the same entity; a non-stackable one stays alone, and a
+/// behaviour of its kind added later has to end right away. Either way, adding one may reset durations
+/// (<see cref="Data.Behaviour.CanResetDuration"/>). Its kind is its blueprint and, when that allows an owner
+/// (<see cref="Data.Behaviour.OwnerAllowed"/>), whose it is (<see cref="BelongsTo"/>): each owner's are kept apart, with
+/// their own stacks and durations. With the same instance for all owners
+/// (<see cref="Data.Behaviour.HasSameInstanceForAllOwners"/>) they aren't: a non-stackable one added by another owner
+/// takes the place of the one there, for as long as that one had left unless adding resets it.
 /// </summary>
 public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 {
@@ -50,6 +54,12 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// <summary>The entity the behaviour is on; set when it is applied.</summary>
     public Entity Owner { get; private set; } = null!;
 
+    /// <summary>
+    /// Whose behaviour it is, for one that allows an owner (<see cref="Data.Behaviour.OwnerAllowed"/>), as given by what
+    /// applied it: e.g. the attacker aiming at the entity it is on. None otherwise.
+    /// </summary>
+    public Entity? BelongsTo { get; private set; }
+
     private HashSet<Behaviour> _stack = [];
 
     public Behaviour(Data.Behaviour blueprint)
@@ -80,11 +90,17 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// <summary>
     /// Puts the behaviour on its owner, as applied by an effect chain (or none).
     /// </summary>
-    public void Attach(Entity owner, EffectChain? history)
+    /// <param name="belongsTo">Whose it is, kept only by a behaviour that allows it (see <see cref="BelongsTo"/>).</param>
+    public void Attach(Entity owner, EffectChain? history, Entity? belongsTo = null)
     {
         Owner = owner;
         History = history;
+        BelongsTo = Blueprint.OwnerAllowed ? belongsTo : null;
     }
+
+    private bool IsOfSameKindAs(Behaviour other) => other.Blueprint.Id.Equals(Blueprint.Id)
+                                                    && (Blueprint.HasSameInstanceForAllOwners
+                                                        || Equals(other.BelongsTo, BelongsTo));
 
     /// <summary>
     /// The behaviour starts working, once attached, stacked and with its duration reset.
@@ -177,7 +193,8 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         foreach (var trigger in Blueprint.Triggers)
         {
             var triggerHandler = TriggerHandler.Setup(trigger, ValidationHandler.Validate(trigger.Validators,
-                effects.Resources, effects.Research, effects.Content).WithInitiator(Owner));
+                effects.Resources, effects.Research, effects.Content).WithInitiator(Owner)
+                .WithAttackedTiles(effects.Host.GetAttackTargetTiles));
             triggerHandler.Listen(notifications, Owner);
             triggerHandler
                 .With(Owner.Player)
@@ -312,7 +329,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     }
 
     /// <summary>
-    /// A non-stackable behaviour is its own stack; a stackable one collects all behaviours of the same blueprint on
+    /// A non-stackable behaviour is its own stack; a stackable one collects all behaviours of its kind on
     /// the entity (including itself) and keeps track of their removal.
     /// </summary>
     public void InitializeStack(IEnumerable<Behaviour> behavioursOnEntity)
@@ -325,7 +342,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
 
         foreach (var behaviour in behavioursOnEntity)
         {
-            if (behaviour.Blueprint.Id.Equals(Blueprint.Id) is false)
+            if (IsOfSameKindAs(behaviour) is false)
                 continue;
 
             _stack.Add(behaviour);
@@ -340,18 +357,19 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     /// <summary>
     /// Called on every behaviour of the entity when another one was added to it. When the outcome is not
     /// <see cref="AddedOutcome.Ignored"/>, the caller ends the added behaviour if needed
-    /// (<see cref="AddedOutcome.AddedMustEnd"/>) and then calls <see cref="ResetDurationsAfterAdded"/>.
+    /// (<see cref="AddedOutcome.AddedMustEnd"/>) and then calls <see cref="ResetDurationsAfterAdded"/>; or this one is
+    /// taken off, the added one having taken its place (<see cref="AddedOutcome.Replaced"/>).
     /// </summary>
     public AddedOutcome OnBehaviourAdded(Behaviour added)
     {
         if (IsBeingDestroyed || IsEnding)
             return AddedOutcome.Ignored;
 
-        if (ReferenceEquals(added, this) || added.Blueprint.Id.Equals(Blueprint.Id) is false)
+        if (ReferenceEquals(added, this) || IsOfSameKindAs(added) is false)
             return AddedOutcome.Ignored;
 
         if (Blueprint.CanStack is false)
-            return AddedOutcome.AddedMustEnd;
+            return Equals(added.BelongsTo, BelongsTo) ? AddedOutcome.AddedMustEnd : AddedOutcome.Replaced;
 
         _stack.Add(added);
         added.Destroyed += OnStackedBehaviourDestroyed;
@@ -360,7 +378,7 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
     }
 
     /// <summary>
-    /// When the blueprint allows it, adding a behaviour of the same blueprint resets the duration: of every stacked
+    /// When the blueprint allows it, adding a behaviour of its kind resets the duration: of every stacked
     /// behaviour that is not fully reset, or of this one when it does not stack.
     /// </summary>
     public void ResetDurationsAfterAdded()
@@ -444,5 +462,6 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         Ignored,
         Stacked,
         AddedMustEnd,
+        Replaced,
     }
 }

@@ -7,7 +7,7 @@ namespace LowAgeData
         private IEnumerable<Type> KnownTypes { get; } = new List<Type>
         {
             // Abilities:
-            typeof(Build), typeof(Instant), typeof(Passive), typeof(Produce), typeof(Research), typeof(Target), 
+            typeof(AttackOverride), typeof(Build), typeof(Instant), typeof(Passive), typeof(Produce), typeof(Research), typeof(Target), 
             typeof(Toggle), 
             
             // Behaviours:
@@ -41,7 +41,7 @@ namespace LowAgeData
             typeof(Faction),
             
             // Logic:
-            typeof(BehaviourCondition), typeof(EntityCondition), typeof(MaskCondition), typeof(ResearchCondition), 
+            typeof(AttackDistanceCondition), typeof(BehaviourCondition), typeof(EntityCondition), typeof(MaskCondition), typeof(ResearchCondition), 
             typeof(ResourceCondition), typeof(ResultValidator), typeof(TargetedAbilityCondition), typeof(TileCondition), 
             
             // EnumValueObjects:

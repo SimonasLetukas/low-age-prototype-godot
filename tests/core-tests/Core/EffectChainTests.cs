@@ -28,7 +28,10 @@ public class EffectChainTests
         public void Depart(LowAgeCore.Entity target, LowAgeCore.Entity? source, LowAgeCore.Ability? through)
             => Log.Add($"depart {target.CreationToken}");
 
-        public void AddBehaviours(LowAgeCore.Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history)
+        public IList<LowAgeCore.Tile> GetAttackTargetTiles(LowAgeCore.Actor attacker, AttackType attackType) => [];
+
+        public void AddBehaviours(LowAgeCore.Entity target, IEnumerable<BehaviourId> behaviours, EffectChain history,
+            LowAgeCore.Entity? belongsTo = null)
             => Log.Add($"behaviours {string.Join(",", behaviours)} on {target.CreationToken} origin {history.OriginEntityOrNull?.CreationToken}");
 
         public LowAgeCore.Doodad CreateDoodad(Data.Doodad blueprint, Player player, Vector2Int centre,

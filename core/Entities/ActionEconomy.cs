@@ -8,7 +8,8 @@ namespace LowAgeCore;
 /// An actor's actions in a turn: moves, melee and ranged attacks and the ability action. An ability that takes the
 /// ability action counts as a ranged attack here (decided: no other attack in that action, none after moving more than
 /// a tile, no move after it), but is no attack for what reacts to attacks (on-hit passives, being-attacked triggers)
-/// and gets no high ground bonus distance.
+/// and gets no high ground bonus distance (unless its area is an attack's reach, <see cref="Data.AttackReach"/>). One
+/// standing in for an attack (<see cref="AttackOverride"/>) takes that attack's action instead.
 /// </summary>
 public class ActionEconomy
 {
@@ -133,6 +134,19 @@ public class ActionEconomy
         if (attackType.Equals(AttackType.Ranged))
             _actionsDone.Add(new RangedAttackAction());
         
+        Updated();
+    }
+
+    /// <summary>An attack made is taken back (its action given back), if there was one.</summary>
+    public void GiveBackAttack(AttackType attackType)
+    {
+        var attack = _actionsDone.LastOrDefault(action => attackType.Equals(AttackType.Melee)
+            ? action is MeleeAttackAction
+            : action is RangedAttackAction);
+        if (attack is null)
+            return;
+
+        _actionsDone.Remove(attack);
         Updated();
     }
 

@@ -714,8 +714,8 @@ namespace LowAgeData.Collections
                     {
                         AbilityId.Ballista.Assembling,
                         AbilityId.Ballista.Machine,
-                        //AbilityId.Ballista.AddOn,
-                        //AbilityId.Ballista.Aim
+                        AbilityId.Ballista.AddOn,
+                        AbilityId.Ballista.Aim
                     }),                
                 
                 new Unit(

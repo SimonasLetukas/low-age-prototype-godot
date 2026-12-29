@@ -30,6 +30,11 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     /// <summary>Whether activating takes the owner's ability action.</summary>
     public override bool CasterConsumesAction => true;
 
+    /// <summary>Whether activating it for a request it is activated for already replaces that activation.</summary>
+    protected virtual bool ReplacesTheSameActivation => true;
+
+    protected static ValidationResult DisabledRefusal => ValidationResult.Invalid("Ability is disabled.");
+
     private ActiveAbilityLifecycle<TRequest, TFocus> Lifecycle => _lifecycle ??= CreateLifecycle();
     private ActiveAbilityLifecycle<TRequest, TFocus>? _lifecycle;
 
@@ -40,13 +45,14 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     public (ValidationResult Result, TFocus? Focus) Activate(TRequest request)
     {
         if (Disabled)
-            return (ValidationResult.Invalid("Ability is disabled."), default);
+            return (DisabledRefusal, default);
 
         var validationResult = ValidateActivation(request);
         if (validationResult.IsValid is false)
             return (validationResult, default);
 
-        CancelActivation(request);
+        if (ReplacesTheSameActivation)
+            CancelActivation(request);
         var reservation = HandleReservation(request);
 
         var focus = CreateFocus(request, reservation);
@@ -75,19 +81,14 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     public abstract ValidationResult ValidateActivation(TRequest request);
 
     /// <summary>
-    /// Reserves the consumable resources and (when it takes it) the owner's ability action, marking the owner as
-    /// working on the ability.
+    /// Reserves the consumable resources and (when it takes it) the owner's action (<see cref="ReserveAction"/>), marking
+    /// the owner as working on the ability.
     /// </summary>
     public virtual AbilityReservationResult HandleReservation(TRequest request)
     {
         var reservedConsumableResources = ReserveResources(request);
 
-        var actionWasReserved = false;
-        if (CasterConsumesAction && Owner.AddWorkingOnAbility(this, Blueprint.TurnPhase, CasterConsumesAction))
-        {
-            Owner.ActionEconomy.UsedAbilityAction();
-            actionWasReserved = true;
-        }
+        var actionWasReserved = CasterConsumesAction && ReserveAction();
 
         return new AbilityReservationResult
         {
@@ -95,6 +96,19 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
             ActionWasReserved = actionWasReserved,
             ReservedConsumableResources = reservedConsumableResources
         };
+    }
+
+    /// <summary>
+    /// The owner works on the ability, which takes its ability action (once, however many activations are queued).
+    /// </summary>
+    /// <returns>Whether an action was taken.</returns>
+    protected virtual bool ReserveAction()
+    {
+        if (Owner.AddWorkingOnAbility(this, Blueprint.TurnPhase, CasterConsumesAction) is false)
+            return false;
+
+        Owner.ActionEconomy.UsedAbilityAction();
+        return true;
     }
 
     public abstract TRequest ToActivationRequest(TFocus focus, bool forRequeue);
@@ -105,14 +119,15 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     public virtual void RequestExecution(TFocus focus) => ExecutionRequested(focus);
 
     /// <summary>
-    /// A focus arrived to be executed: the queued one when this peer activated it, unless it was cancelled here while its
-    /// execution was on its way.
+    /// A focus arrived to be executed: the queued one when this peer activated it (of equal ones, one still to execute),
+    /// unless it was cancelled here while its execution was on its way.
     /// </summary>
     public void OnExecutionRequested(TFocus focus)
     {
         var isQueued = FocusQueue.Contains(focus);
         if (isQueued)
-            focus = FocusQueue.First(f => f.Equals(focus));
+            focus = FocusQueue.FirstOrDefault(f => f.Equals(focus) && HasExecuted(f) is false)
+                    ?? FocusQueue.First(f => f.Equals(focus));
         else
             FocusQueue.Add(focus);
 
@@ -207,7 +222,7 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     }
 
     /// <summary>Gives the owner its ability action back (unless it still works on something).</summary>
-    public void RefundAction() => Owner.RestoreActionEconomy(Services.CurrentPhase(), true);
+    public virtual void RefundAction() => Owner.RestoreActionEconomy(Services.CurrentPhase(), true);
 
     protected void RefundResources(IList<Payment> resources)
         => Services.Resources.RequestPayment(Owner.Player, resources, true);

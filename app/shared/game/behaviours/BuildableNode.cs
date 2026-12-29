@@ -53,6 +53,7 @@ public partial class BuildableNode : BehaviourNode
     /// </summary>
     public override void OnStarted()
     {
+        base.OnStarted();
         Progress.ProgressUpdated += OnProgressUpdated;
         Progress.Completed += OnProgressCompleted;
         Progress.HelpersChanged += OnHelpersChanged;

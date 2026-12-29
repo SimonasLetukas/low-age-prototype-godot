@@ -55,12 +55,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
                 RequiredTurnPhase = Blueprint.TurnPhase,
                 IsRequeued = request.IsRequeued
             },
-            new AbilityValidator.ActorHasEnoughAction
-            {
-                ActionEconomy = Owner.ActionEconomy,
-                ActionNeeded = CasterConsumesAction,
-                IsRequeued = request.IsRequeued
-            },
+            HasAction(request.IsRequeued),
             new AbilityValidator.CooldownCompleted
             {
                 Cooldown = Cooldown
@@ -79,12 +74,36 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
                 NeedsEntity = TargetsTiles is false,
                 Effects = GetEffects(request.Tile, request.Entity)
             },
-            new AbilityValidator.EffectsValidatorsPass
-            {
-                Effects = GetEffects(request.Tile, request.Entity)
-            }
+            EffectsPass(GetEffects(request.Tile, request.Entity))
         ])
         .Validate();
+
+    /// <summary>
+    /// Whether it is refused when one of its effects doesn't validate; otherwise those that validate are executed.
+    /// </summary>
+    protected virtual bool EveryEffectMustPass => true;
+
+    private AbilityValidator.EffectsValidatorsPass EffectsPass(IEnumerable<EffectChain> effects) => new()
+    {
+        Effects = effects,
+        OneIsEnough = EveryEffectMustPass is false
+    };
+
+    /// <summary>The owner has the action it takes left.</summary>
+    protected virtual AbilityValidator.IAbilityValidatorItem HasAction(bool isRequeued)
+        => new AbilityValidator.ActorHasEnoughAction
+        {
+            ActionEconomy = Owner.ActionEconomy,
+            ActionNeeded = CasterConsumesAction,
+            IsRequeued = isRequeued
+        };
+
+    /// <summary>Executes those of its effects that validate, all judged before the first one executes.</summary>
+    private static void Execute(IEnumerable<EffectChain> effects)
+    {
+        foreach (var effect in effects.Where(effect => effect.ValidateLast().IsValid).ToList())
+            effect.ExecuteLast();
+    }
 
     /// <summary>
     /// Whether what is aimed at (a tile, an entity) is within its target area from where its owner stands, as activating
@@ -129,10 +148,13 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         tile?.TargetedBy.Remove(this);
     }
 
+    /// <summary>The queued focus of the request, if any.</summary>
+    protected TargetFocus? FocusOf(TargetRequest request) => FocusQueue.FirstOrDefault(focus
+        => Equals(focus.TargetEntity, request.EntityId) && Equals(focus.TargetTile, request.Tile?.Point));
+
     public override void CancelActivation(TargetRequest request)
     {
-        var focus = FocusQueue.FirstOrDefault(f => Equals(f.TargetEntity, request.EntityId)
-                                                   && Equals(f.TargetTile, request.Tile?.Point));
+        var focus = FocusOf(request);
         if (focus is not null)
         {
             UnmarkTargeted(request.Tile, request.Entity);
@@ -203,9 +225,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             return;
         }
 
-        var validationResult = AbilityValidator
-            .With([new AbilityValidator.EffectsValidatorsPass { Effects = effects }])
-            .Validate();
+        var validationResult = AbilityValidator.With([EffectsPass(effects)]).Validate();
 
         if (validationResult.IsValid is false)
         {
@@ -216,8 +236,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         _executing = focus;
         try
         {
-            foreach (var effect in effects)
-                effect.ExecuteLast();
+            Execute(effects);
         }
         finally
         {
@@ -229,7 +248,6 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
 
     /// <summary>The focus whose effects are running (its own effects destroying its target don't cancel it).</summary>
     private TargetFocus? _executing;
-
 
     /// <summary>
     /// The damage the ability would do aimed at the targets, as it is now: its effects run as a dry run (see
@@ -243,14 +261,12 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         foreach (var effect in effects)
             effect.DryRun = dryRun;
 
-        if (AbilityValidator.With([new AbilityValidator.EffectsValidatorsPass { Effects = effects }]).Validate()
-                .IsValid is false)
+        if (AbilityValidator.With([EffectsPass(effects)]).Validate().IsValid is false)
             return new Dictionary<Actor, (int, bool)>();
 
         try
         {
-            foreach (var effect in effects)
-                effect.ExecuteLast();
+            Execute(effects);
         }
         finally
         {

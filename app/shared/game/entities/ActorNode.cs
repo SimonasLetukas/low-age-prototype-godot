@@ -158,9 +158,9 @@ public partial class ActorNode : EntityNode, INodeFromBlueprint<Data.Actor>, ITu
 
     public void SetActorRotation(IsometricRotation targetRotation) => Actor.RotateTo(targetRotation);
 
-    /// <inheritdoc cref="Core.Actor.GetAttackTargetTiles"/>
-    public List<Tiles.TileInstance> GetAttackTargetTiles(AttackType attackType) => Actor
-        .GetAttackTargetTiles(attackType, Context.Map.GameMap)
+    /// <inheritdoc cref="Core.Actor.GetAttackableTiles"/>
+    public List<Tiles.TileInstance> GetAttackableTiles(AttackType attackType) => Actor
+        .GetAttackableTiles(attackType, Context.Map.GameMap)
         .Select(tile => tile.ToNode())
         .ToList();
 
