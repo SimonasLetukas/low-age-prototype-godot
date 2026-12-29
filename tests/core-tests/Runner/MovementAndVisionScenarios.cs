@@ -10,6 +10,7 @@ namespace LowAgeTests.Runner;
 
 using LowHighGroundConnector = MultipurposePathfinding.LowHighGroundConnector;
 using Point = MultipurposePathfinding.Point;
+using Passive = LowAgeCore.Passive;
 using Research = LowAgeCore.Research;
 using Structure = LowAgeCore.Structure;
 using Target = LowAgeCore.Target;
@@ -1899,6 +1900,169 @@ public class MovementAndVisionScenarios
     private static IEnumerable<LowAgeRunner.BotFinding> OccupationFindings(Peer peer)
         => LowAgeRunner.BotChecks.Check(peer.Game).Where(finding => finding.Kind.StartsWith("Occupation")
                                                                     || finding.Kind.StartsWith("Position"));
+
+    //   0123456789012
+    // 0 CC....fffff..    B's core C (vision 5) sees some of A's fighters f; its sounder S (vision 2) reaches 8 tiles, so
+    // 1 CC...........    some of them in the fog too, not the farthest
+    // 2 S............
+    private static ScenarioBuilder SounderScenario(bool researchEnabled)
+        => Scenario([Fighter, Fighter, Fighter, Fighter, Fighter], [GameplayTestBlueprint.Core, Sounder])
+            .WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false,
+                ResearchEnabled: researchEnabled))
+            .WithMap("""
+                11....00000..
+                11...........
+                11...........
+                """);
+
+    private static List<Doodad> Doodads(Peer peer, DoodadId id) => peer.Game.Entities.All.OfType<Doodad>()
+        .Where(doodad => doodad.Blueprint.Id.Equals(id)).ToList();
+
+    private static HashSet<Vector2Int> SeenBy(Peer peer, Player player) => IterateVector2Int
+        .Positions(peer.Game.Map!.Size).Where(at => peer.Game.Map.Grid.GetTile(at, false)!.IsVisibleTo(player)).ToHashSet();
+
+    [Theory]
+    [InlineData("test-fighter", 1)]
+    [InlineData("test-brute", 2)]
+    [InlineData("test-ram", 3)]
+    public void F41_AnEnemyOfAnySize_ShouldBeLocatedByOneMark_InTheMiddleOfItsFootprint(string enemy, int size)
+    {
+        var session = Scenario([new UnitId(enemy)], [GameplayTestBlueprint.Core, Sounder])
+            .WithOptions(new GameOptions(DeterministicInitiative: true, UseLineOfSight: false))
+            .WithMap("""
+                11...000..
+                11...000..
+                11...000..
+                """).Start();
+
+        Play.Turn(session);
+
+        foreach (var peer in session.Peers)
+        {
+            var unit = Play.EntityOf<Unit>(peer, A, new UnitId(enemy));
+            unit.Size.Should().Be(new Vector2Int(size, size));
+            var echo = Doodads(peer, Echo).Should().ContainSingle().Subject;
+            unit.OccupyingPositions.Should().Contain(echo.PrimaryPosition, "it is on a whole tile for the rules");
+            var middle = (size - 1) / 2f;
+            var (x, y) = echo.OffsetToMiddleOfCreatedOn!.Value;
+            (echo.PrimaryPosition.X + x, echo.PrimaryPosition.Y + y).Should()
+                .Be((unit.PrimaryPosition.X + middle, unit.PrimaryPosition.Y + middle));
+        }
+    }
+
+    [Fact]
+    public void F40_ASoundedTile_ShouldBeSeenWithThoseAdjacent_UntilTheNextPlanningPhase()
+    {
+        var session = SounderScenario(researchEnabled: true).Start();
+        var peerB = session.Peer(B);
+        var sounder = Play.Own(peerB, Sounder);
+        Play.UntilInAction(session, sounder);
+        var before = SeenBy(peerB, B);
+        var centre = new Vector2Int(8, 1);
+        var area = Footprint(new Vector2Int(7, 0), 3).ToHashSet();
+        before.Should().NotIntersectWith(area, "all of it is in the fog");
+
+        peerB.LocalPlayer.UseTarget((Target)sounder.GetAbility(Sound)!, peerB.Game.Map!.Grid.GetTile(centre, false), null)
+            .Message.Should().BeNullOrEmpty();
+        Play.EndTurnOf(session, sounder);
+
+        foreach (var peer in session.Peers)
+        {
+            Doodads(peer, Ping).Should().ContainSingle();
+            SeenBy(peer, B).Should().BeEquivalentTo(before.Union(area));
+        }
+
+        var save = LowAgeCore.Save.Of(peerB.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        foreach (var played in new[] { session, SounderScenario(researchEnabled: true).Continuing(save).Start() })
+        {
+            Play.PlayActionPhase(played);
+            foreach (var peer in played.Peers)
+            {
+                peer.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning);
+                Doodads(peer, Ping).Should().BeEmpty();
+                SeenBy(peer, B).Should().NotIntersectWith(area, "as soon as the planning phase starts");
+            }
+        }
+    }
+
+    [Fact]
+    public void F40_ATileUpOnARampart_ShouldBeSoundedWithThoseAdjacentDownAroundIt()
+    {
+        var session = Scenario([Yard, Leader, Sounder], [Brute]).WithMap(FortField).Start();
+        var peerA = session.Peer(A);
+        var top = new Vector2Int(5, 4);
+        RaiseOn(peerA, Rampart, top);
+        Play.EndPlanningPhase(session);
+        var sounder = Play.Own(peerA, Sounder);
+        Play.UntilInAction(session, sounder);
+        var area = Footprint(new Vector2Int(4, 3), 3).ToHashSet();
+        foreach (var peer in session.Peers)
+        foreach (var at in area)
+            peer.Game.Map!.Grid.GetTile(at, false)!.ClearVisibleToPlayers();
+
+        peerA.LocalPlayer.UseTarget((Target)sounder.GetAbility(Sound)!, peerA.Game.Map!.Grid.GetTile(top, true), null)
+            .Message.Should().BeNullOrEmpty();
+        Play.EndTurnOf(session, sounder);
+
+        foreach (var peer in session.Peers)
+        {
+            Doodads(peer, Ping).Should().ContainSingle().Which.IsOnHighGround.Should().BeTrue();
+            SeenBy(peer, A).Should().Contain(area);
+            BotChecks.Check(peer.Game).Select(finding => finding.Kind).Should().NotContain(kind => kind.StartsWith("Position"));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void F41_EnemiesAround_ShouldBeLocatedInTheFog_ForTheListenersSideOnly_AnewEachPlanningPhase(
+        bool researchEnabled)
+    {
+        var session = SounderScenario(researchEnabled).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        if (researchEnabled)
+        {
+            foreach (var peer in session.Peers)
+                Doodads(peer, Echo).Should().BeEmpty("nothing before the research");
+            GainResearch(session, B, Medicine);
+        }
+
+        Play.Turn(session);
+        var reach = ((Passive)Play.Own(peerB, Sounder).GetAbility(Listen)!).GetTargetPositions().ToHashSet();
+        var fighters = peerB.Game.Entities.All.OfType<Unit>().Where(unit => unit.Player.Equals(A))
+            .Select(unit => unit.PrimaryPosition).ToList();
+        var located = fighters.Where(reach.Contains).ToList();
+        located.Count.Should().BeLessThan(fighters.Count, "the farthest is too far");
+        var hidden = located.Except(SeenBy(peerB, B)).ToList();
+        hidden.Should().NotBeEmpty().And.HaveCountLessThan(located.Count, "some are seen, some not");
+        foreach (var peer in session.Peers)
+        {
+            var echoes = Doodads(peer, Echo);
+            echoes.Select(echo => echo.PrimaryPosition).Should().BeEquivalentTo(located);
+            echoes.Where(echo => peer.Game.Vision.IsVisibleTo(echo, B)).Select(echo => echo.PrimaryPosition).Should()
+                .BeEquivalentTo(hidden, "the others' tiles aren't in the fog");
+            echoes.Should().NotContain(echo => peer.Game.Vision.IsVisibleTo(echo, A), "never by the enemy");
+        }
+        peerA.LocalPlayer.Sees(Doodads(peerA, Echo)[0]).Should().BeFalse();
+        peerB.LocalPlayer.Sees(UnitAt(peerB, hidden[0])).Should().BeFalse("where it is is shown, not the unit");
+
+        var save = LowAgeCore.Save.Of(peerB.Game, SaveReplay.Serializer.Serialize, "test", DateTimeOffset.UtcNow);
+        foreach (var played in new[] { session, SounderScenario(researchEnabled).Continuing(save).Start() })
+        {
+            var fighter = UnitAt(played.Peer(A), hidden[0]);
+            var to = hidden[0] + new Vector2Int(0, 2);
+            Play.UntilInAction(played, fighter);
+            Move(played, fighter, to).Message.Should().BeNullOrEmpty();
+            foreach (var peer in played.Peers)
+                Doodads(peer, Echo).Select(echo => echo.PrimaryPosition).Should()
+                    .BeEquivalentTo(located, "where it was, through the action phase");
+
+            Play.PlayActionPhase(played);
+            foreach (var peer in played.Peers)
+                Doodads(peer, Echo).Select(echo => echo.PrimaryPosition).Should()
+                    .BeEquivalentTo(located.Except([hidden[0]]).Append(to), "anew");
+        }
+    }
 
     internal static void GainResearch(Session session, Player player, ResearchId research)
     {

@@ -609,6 +609,13 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
 
     public bool HasModificationFlag(EntityModificationFlag flag) => _modificationFlags.Contains(flag);
 
+    /// <summary>
+    /// Whether a flag changes who sees it (<see cref="EntityModificationFlag.OnlyVisibleToAllies"/>,
+    /// <see cref="EntityModificationFlag.OnlyVisibleInFogOfWar"/>; see <see cref="Vision.IsVisibleTo"/>).
+    /// </summary>
+    public bool IsVisibilityRestricted => HasModificationFlag(EntityModificationFlag.OnlyVisibleToAllies)
+                                          || HasModificationFlag(EntityModificationFlag.OnlyVisibleInFogOfWar);
+
     public void AddModificationFlag(EntityModificationFlag flag)
     {
         _modificationFlags.Add(flag);

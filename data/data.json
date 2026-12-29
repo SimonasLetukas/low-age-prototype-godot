@@ -1970,7 +1970,9 @@
         ],
         "abilities": [
           "ability-radar-assembling",
-          "ability-radar-machine"
+          "ability-radar-machine",
+          "ability-radar-resonating-sweep",
+          "ability-radar-radio-location"
         ],
         "displayName": "Radar",
         "description": ""
@@ -4146,6 +4148,7 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": false,
         "onlyOneCanExist": true,
+        "otherKindsCanStack": false,
         "displayName": "Wondrous Goo",
         "description": "Any unit in or passing through this area is contaminated: has its Vision and attack Distance reduced by 4 (up to a minimum) until the end of its next action and receives 3 Pure Damage at the start of it."
       },
@@ -4160,6 +4163,7 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": false,
         "onlyOneCanExist": true,
+        "otherKindsCanStack": false,
         "displayName": "Cargo",
         "description": "Follows Pyre and stands for it: attacking or targeting the cargo targets Pyre, and damage done to it is done to Pyre. Leaves a path of flames when moved, which stay until the start of the next Pyre's action or until Pyre's death."
       },
@@ -4179,6 +4183,7 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": false,
         "onlyOneCanExist": true,
+        "otherKindsCanStack": false,
         "displayName": "Flames",
         "description": "Any unit, Pyre included, which moves onto or over the flames or starts its action on them receives 5 Melee Damage. Flames never hurt as they appear."
       },
@@ -4193,6 +4198,7 @@
         "statsCopiedFromSource": true,
         "alliesCanStack": true,
         "onlyOneCanExist": false,
+        "otherKindsCanStack": true,
         "displayName": "Heat Up Danger Zone",
         "description": "This tile will receive massive damage on the next Cannon's turn. Until then, Cannon's owner has vision of this tile."
       },
@@ -4204,9 +4210,10 @@
         "size": 3,
         "canBeAttacked": false,
         "occupiesSpace": false,
-        "statsCopiedFromSource": false,
+        "statsCopiedFromSource": true,
         "alliesCanStack": true,
         "onlyOneCanExist": false,
+        "otherKindsCanStack": true,
         "displayName": "Resonating Sweep",
         "description": "These tiles are revealed for Radar's owner until the start of the next planning phase."
       },
@@ -4221,8 +4228,9 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": false,
         "onlyOneCanExist": false,
+        "otherKindsCanStack": true,
         "displayName": "Red Dot",
-        "description": "This red dot shows where enemy unit is currently located inside the fog of war."
+        "description": "Shows where an enemy unit was located in the fog of war. Updated at the start of each planning phase."
       },
       {
         "id": "doodad-vessel-fortification",
@@ -4235,6 +4243,7 @@
         "statsCopiedFromSource": false,
         "alliesCanStack": true,
         "onlyOneCanExist": false,
+        "otherKindsCanStack": false,
         "displayName": "Fortification",
         "description": "Provides +3 Melee Armour and +3 Range Armour to all friendly units until the start of Vessel's action."
       },
@@ -4249,6 +4258,7 @@
         "statsCopiedFromSource": true,
         "alliesCanStack": false,
         "onlyOneCanExist": false,
+        "otherKindsCanStack": false,
         "displayName": "Rendition",
         "description": "50% of all damage done to this rendition will be done as Pure Damage to the original target."
       }
@@ -7426,7 +7436,7 @@
       "researchNeeded": [
         "research-uee-celestium-coated-materials"
       ],
-      "periodicSearchEffect": "effect-radar-radio-location-apply-behaviour",
+      "periodicSearchEffect": "effect-radar-radio-location-search",
       "onHitEffects": [],
       "onHitAttackTypes": [],
       "onBirthEffects": [],
@@ -7436,7 +7446,7 @@
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "displayName": "Radio Location",
-      "description": "Enemy units in 15 Distance are shown as red dots in the fog of war."
+      "description": "Enemy units in 15 Distance are shown as red dots in the fog of war, updated at the start of each planning phase."
     },
     {
       "$type": "Passive",
@@ -11370,69 +11380,14 @@
       "validators": []
     },
     {
-      "$type": "ApplyBehaviour",
-      "id": "effect-radar-radio-location-apply-behaviour",
-      "behavioursToApply": [
-        "behaviour-radar-radio-location-buff"
-      ],
-      "filters": [],
-      "behaviourOwner": null,
-      "waitForInitialEffects": false,
-      "areaOfEffect": false,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
       "$type": "Search",
-      "id": "effect-radar-radio-location-search-destroy",
-      "shape": {
-        "$type": "Map"
-      },
-      "height": "SearchHeight.All",
-      "filters": [
-        {
-          "$type": "SpecificEntity",
-          "value": "doodad-radar-red-dot"
-        }
-      ],
-      "triggerFlags": [],
-      "effects": [
-        "effect-radar-radio-location-destroy"
-      ],
-      "location": "Location.Self",
-      "usedForValidator": false,
-      "target": "Location.Self",
-      "validators": []
-    },
-    {
-      "$type": "Destroy",
-      "id": "effect-radar-radio-location-destroy",
-      "blocksBehaviours": false,
-      "ignoreOnDeath": false,
-      "target": "Location.Inherited",
-      "validators": [
-        {
-          "conditions": [
-            {
-              "$type": "BehaviourCondition",
-              "conditionedBehaviour": "behaviour-radar-radio-location-feature-buff",
-              "behaviourOwner": "Location.Origin",
-              "conditionFlag": "ConditionFlag.Exists"
-            }
-          ],
-          "filters": []
-        }
-      ]
-    },
-    {
-      "$type": "Search",
-      "id": "effect-radar-radio-location-search-create",
+      "id": "effect-radar-radio-location-search",
       "shape": {
         "$type": "Circle",
         "radius": 15,
         "ignoreRadius": 0
       },
-      "height": "SearchHeight.HighestPossible",
+      "height": "SearchHeight.All",
       "filters": [
         {
           "$type": "SpecificFlag",
@@ -11443,7 +11398,9 @@
           "value": "FilterFlag.Unit"
         }
       ],
-      "triggerFlags": [],
+      "triggerFlags": [
+        "SearchTriggerFlag.AppliedOnPlanningPhaseStart"
+      ],
       "effects": [
         "effect-radar-radio-location-create-entity"
       ],
@@ -11459,9 +11416,17 @@
       "initialEntityBehaviours": [
         "behaviour-radar-radio-location-feature-buff"
       ],
-      "behaviourOwner": "Location.Origin",
+      "behaviourOwner": null,
       "replaces": false,
       "target": "Location.Entity",
+      "validators": []
+    },
+    {
+      "$type": "Destroy",
+      "id": "effect-radar-radio-location-destroy",
+      "blocksBehaviours": false,
+      "ignoreOnDeath": false,
+      "target": "Location.Self",
       "validators": []
     },
     {
@@ -15420,7 +15385,7 @@
           "$type": "StatModification",
           "statType": "StatType.Vision",
           "change": "Change.SetMax",
-          "amount": 1.0
+          "amount": 0.0
         }
       ],
       "initialEffects": [],
@@ -15433,31 +15398,6 @@
       "description": "Provides vision to the Radar's owner.",
       "endsAt": "EndsAt.StartOfNextPlanning",
       "alignment": "Alignment.Positive",
-      "canStack": false,
-      "canResetDuration": false,
-      "triggers": [],
-      "removeOnConditionsMet": false,
-      "conditionalEffects": [],
-      "ownerAllowed": false,
-      "hasSameInstanceForAllOwners": false
-    },
-    {
-      "$type": "Buff",
-      "id": "behaviour-radar-radio-location-buff",
-      "modificationFlags": [],
-      "initialModifications": [],
-      "initialEffects": [
-        "effect-radar-radio-location-search-destroy"
-      ],
-      "finalModifications": [],
-      "finalEffects": [
-        "effect-radar-radio-location-search-create"
-      ],
-      "restoreChangesOnEnd": false,
-      "displayName": "Radio Location Buff",
-      "description": "",
-      "endsAt": "EndsAt.Instant",
-      "alignment": "Alignment.Neutral",
       "canStack": false,
       "canResetDuration": false,
       "triggers": [],
@@ -15481,8 +15421,8 @@
       ],
       "restoreChangesOnEnd": false,
       "displayName": "Radio Location Feature Buff",
-      "description": "This red dot is able to detect enemy units in the fog of war.",
-      "endsAt": "EndsAt.EndOfThisPlanning",
+      "description": "Only visible to allies, in the fog of war, until the start of the next planning phase.",
+      "endsAt": "EndsAt.StartOfNextPlanning",
       "alignment": "Alignment.Neutral",
       "canStack": false,
       "canResetDuration": false,

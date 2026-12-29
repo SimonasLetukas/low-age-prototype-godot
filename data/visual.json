@@ -1026,7 +1026,7 @@
         },
         "frames": 4,
         "frameSeconds": 0.2,
-        "opacity": 0.85,
+        "opacity": 0.6,
         "appear": {
           "kind": "Fade",
           "steps": 1.0,
@@ -1049,52 +1049,45 @@
         "tiles": {
           "layout": "layout-edges",
           "centres": 1,
-          "image": "res://assets/sprites/tiles/default-patch.png"
+          "image": "res://assets/sprites/tiles/sweep.png"
         },
         "appear": {
           "kind": "RadialReveal",
-          "steps": 2.0,
+          "steps": 3.0,
           "easing": "Out"
         },
-        "resize": {
-          "kind": "RadialReveal",
-          "steps": 3.0,
-          "easing": "InOut"
-        },
         "disappear": {
-          "kind": "RadialReveal",
+          "kind": "Fade",
           "steps": 2.0,
           "easing": "In"
         },
-        "image": "res://assets/sprites/tiles/default-patch.png"
+        "image": "res://assets/sprites/tiles/sweep.png"
       },
       "arrowFromCreator": false
     },
     {
       "id": "doodad-radar-red-dot",
       "look": {
-        "$type": "Patch",
-        "tiles": {
-          "layout": "layout-edges",
-          "centres": 1,
-          "image": "res://assets/sprites/tiles/default-patch.png"
+        "$type": "Sprite",
+        "anchor": {
+          "x": 8,
+          "y": 4
         },
+        "frames": 4,
+        "frameSeconds": 0.25,
+        "opacity": 0.6,
         "appear": {
-          "kind": "RadialReveal",
-          "steps": 2.0,
+          "kind": "Fade",
+          "steps": 1.0,
           "easing": "Out"
         },
-        "resize": {
-          "kind": "RadialReveal",
-          "steps": 3.0,
-          "easing": "InOut"
-        },
         "disappear": {
-          "kind": "RadialReveal",
-          "steps": 2.0,
+          "kind": "Fade",
+          "steps": 1.0,
           "easing": "In"
         },
-        "image": "res://assets/sprites/tiles/default-patch.png"
+        "onTop": true,
+        "image": "res://assets/sprites/doodads/radar red dot indexed 1x1.png"
       },
       "arrowFromCreator": false
     },
@@ -1847,7 +1840,13 @@
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_placeholder.png"
-      }
+      },
+      "preview": [
+        {
+          "$type": "EntityArea",
+          "entity": "doodad-radar-resonating-sweep"
+        }
+      ]
     },
     {
       "id": "ability-radar-radio-location",
@@ -2859,13 +2858,6 @@
     },
     {
       "id": "behaviour-radar-resonating-sweep-buff",
-      "look": {
-        "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
-      }
-    },
-    {
-      "id": "behaviour-radar-radio-location-buff",
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_placeholder.png"

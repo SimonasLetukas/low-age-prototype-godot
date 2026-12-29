@@ -14,6 +14,7 @@ using Passive = LowAgeCore.Passive;
 public class PassiveTests
 {
     private static readonly EffectId Hit = new("test-hit");
+    private static readonly EffectId Look = new("test-look");
 
     private readonly ResourceLedger _resources = new(TestContent.Default, [CoreTestData.Uee,
         CoreTestData.Revelators]);
@@ -31,7 +32,9 @@ public class PassiveTests
             Behaviours = [],
             Abilities = [],
             Tiles = TestContent.DefaultTiles,
-            Effects = [new Data.Damage(Hit, DamageType.Melee, new Data.Amount(2), target: Location.Entity)]
+            Effects = [new Data.Damage(Hit, DamageType.Melee, new Data.Amount(2), target: Location.Entity),
+                new Data.Search(Look, new Circle(1), SearchHeight.All, [], [SearchTriggerFlag.AppliedOnPlanningPhaseStart],
+                    target: Location.Self)]
         };
         foreach (var position in IterateVector2Int.Positions(new Vector2Int(5, 5)))
         {
@@ -47,19 +50,23 @@ public class PassiveTests
         };
     }
 
-    private LowAgeCore.Unit Place(Player player, int x, int y)
+    private LowAgeCore.Unit Place(Player player, int x, int y, bool isCompleted = false)
     {
         var unit = (LowAgeCore.Unit)_registry.Create(TestBlueprints.Unit(),
             player, Guid.NewGuid());
+        if (isCompleted)
+            unit.Lifecycle.RemoveCost();
         unit.ForceCandidate(new Vector2Int(x, y), 1);
         unit.TryPlace();
         _grid.AddOccupation(unit);
         return unit;
     }
 
-    private Passive Create(LowAgeCore.Unit owner, IList<EffectId>? onBirth = null) => new(
+    private Passive Create(LowAgeCore.Unit owner, IList<EffectId>? onBirth = null,
+        EffectId? periodic = null) => new(
         new Data.Passive(new AbilityId("test-passive"), "Test", "", onHitEffects: [Hit],
-            onHitAttackTypes: [AttackType.Melee], onBirthEffects: onBirth), _resources)
+            onHitAttackTypes: [AttackType.Melee], onBirthEffects: onBirth,
+            periodicSearchEffect: periodic), _resources)
     {
         Owner = owner,
         Services = new AbilityServices
@@ -120,6 +127,38 @@ public class PassiveTests
         sut.SetDisabled(false);
         sut.OnActorBirth(target);
         requested.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void Enabled_ItShouldSearchAgain_AskedForByTheOwnersPlayerAlone(bool isOwnersPeer, int expected)
+    {
+        var sut = Create(Place(CoreTestData.Uee, 0, 0, isCompleted: true), periodic: Look);
+        var requested = 0;
+        sut.ExecutionRequested += _ => requested++;
+        _perspective = isOwnersPeer ? CoreTestData.Uee : CoreTestData.Revelators;
+
+        sut.SetDisabled(true);
+        sut.SetDisabled(false);
+
+        requested.Should().Be(expected, "every peer executes what one of them asks for");
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void AnOwnerStillBeingBuilt_ShouldNotSearch(bool isBeingBuilt, int expected)
+    {
+        var owner = Place(CoreTestData.Uee, 0, 0, isBeingBuilt is false);
+        owner.Lifecycle.IsCompleted.Should().Be(isBeingBuilt is false);
+        var sut = Create(owner, periodic: Look);
+        var requested = 0;
+        sut.ExecutionRequested += _ => requested++;
+
+        sut.OnPhaseStarted(TurnPhase.Planning);
+
+        requested.Should().Be(expected);
     }
 
     [Fact]

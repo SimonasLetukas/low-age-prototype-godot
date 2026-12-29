@@ -35,7 +35,7 @@ public static class DoodadVisualsCollection
             new EntityVisual(
                 Id: DoodadId.CannonHeatUpDangerZone,
                 Look: new Sprite("res://assets/sprites/doodads/cannon heat up indexed 1x1.png",
-                    Anchor: new LowAgeCommon.Vector2Int(8, 4), Frames: 4, FrameSeconds: 0.2f, Opacity: 0.85f,
+                    Anchor: new LowAgeCommon.Vector2Int(8, 4), Frames: 4, FrameSeconds: 0.2f, Opacity: 0.6f,
                     OnTop: true,
                     Appear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.Out),
                     Disappear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.In)),
@@ -43,11 +43,19 @@ public static class DoodadVisualsCollection
 
             new EntityVisual(
                 Id: DoodadId.RadarResonatingSweep,
-                Look: Patch.Placeholder),
+                Look: new Patch(
+                    new TileLook("res://assets/sprites/tiles/sweep.png", TileLayoutId.Edges),
+                    Appear: new Transition(TransitionKind.RadialReveal, Steps: 3, TransitionEasing.Out),
+                    Disappear: new Transition(TransitionKind.Fade, Steps: 2, TransitionEasing.In))),
 
+            // Four frames of 16x8 side by side, a tile's diamond: a dot with a ring going out from it, above the fog
             new EntityVisual(
                 Id: DoodadId.RadarRedDot,
-                Look: Patch.Placeholder),
+                Look: new Sprite("res://assets/sprites/doodads/radar red dot indexed 1x1.png",
+                    Anchor: new LowAgeCommon.Vector2Int(8, 4), Frames: 4, FrameSeconds: 0.25f, Opacity: 0.6f,
+                    OnTop: true,
+                    Appear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.Out),
+                    Disappear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.In))),
 
             new EntityVisual(
                 Id: DoodadId.VesselFortification,

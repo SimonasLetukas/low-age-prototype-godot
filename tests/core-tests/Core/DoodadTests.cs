@@ -63,6 +63,19 @@ public class DoodadTests : GameTestBed
         Doodad.CanShareTile(other, one, areAllied).Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AKindAnyOtherMayStackOn_ShouldShareItsTile_ItsOwnKindGoingByItsOwnRule(bool areAllied)
+    {
+        var alone = Blueprint(onlyOne: true);
+        var mark = new Data.Doodad(new DoodadId("test-mark"), "", "", otherKindsCanStack: true);
+
+        Doodad.CanShareTile(alone, mark, areAllied).Should().BeTrue();
+        Doodad.CanShareTile(mark, alone, areAllied).Should().BeTrue();
+        Doodad.CanShareTile(mark, mark, areAllied).Should().Be(areAllied is false, "allied ones of a kind don't stack");
+    }
+
     [Fact]
     public void Ids_ShouldBeTheSame_ForEveryoneWithTheSameSeed()
     {

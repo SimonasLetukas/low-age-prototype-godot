@@ -297,7 +297,6 @@ namespace LowAgeData
             public static BehaviourId MachineCounter => new BehaviourId($"{nameof(Radar)}{nameof(MachineCounter)}".ToKebabCase(), true);
             public static BehaviourId MachineBuff => new BehaviourId($"{nameof(Radar)}{nameof(MachineBuff)}".ToKebabCase(), true);
             public static BehaviourId ResonatingSweepBuff => new BehaviourId($"{nameof(Radar)}{nameof(ResonatingSweepBuff)}".ToKebabCase(), true);
-            public static BehaviourId RadioLocationBuff => new BehaviourId($"{nameof(Radar)}{nameof(RadioLocationBuff)}".ToKebabCase(), true);
             public static BehaviourId RadioLocationFeatureBuff => new BehaviourId($"{nameof(Radar)}{nameof(RadioLocationFeatureBuff)}".ToKebabCase(), true);
         }
 

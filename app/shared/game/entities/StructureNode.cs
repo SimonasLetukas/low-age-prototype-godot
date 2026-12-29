@@ -50,11 +50,8 @@ public sealed partial class StructureNode : ActorNode, INodeFromBlueprint<Data.S
         UpdateVitalsPosition();
     }
 
-    public override void SetRevealed(bool to)
-    {
-        if (IsRevealed() is false) 
-            base.SetRevealed(to);
-    }
+    /// <summary>Once seen, it stays shown.</summary>
+    protected override bool IsRevealedWhen(bool isTileSeen) => IsRevealed() || isTileSeen;
 
     protected override void OnRotated() => Renderer.AdjustToRelativeSize(RelativeSize);
 

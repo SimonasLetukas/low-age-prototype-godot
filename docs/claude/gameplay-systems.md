@@ -26,7 +26,8 @@ drop with the high ground under them, are hovered after the actors over them, dr
 "Client composition"), and named without the actor they come from ("Wondrous Goo"). No attack or ability targets one
 but as the actor it stands for (`Tether`, below). Of the data's fields these work:
 - **Stacking** (`OnlyOneCanExist`, `AlliesCanStack`), checked on its level when one is created; growing over another
-  is fine.
+  is fine. What only marks tiles (the danger zone, the sweep, a red dot) takes no room for other kinds
+  (`OtherKindsCanStack`), so it can be put on goo, flames or a cargo, and they on it.
 - **Occupying space** (`OccupiesSpace`): an occupant of its tiles and a pathfinding entity like a unit (allies pass,
   enemies don't, nobody stops there). Otherwise it only covers its tiles (`Tile.GetDoodads`), blocking nothing.
 - **Size**, also changed by a buff's `SizeModification`: around its centre, cut at the map's edges.
@@ -275,7 +276,9 @@ calculated for the source's pathfinding, a way of sharing area damage only with 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
 `Actor.Disables`), `CannotAttack` and `MovementDisabled` (the action economy), `CanAttackAnyTeam`
-(`Combat.ValidateAttack`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`, `BlocksNobody`, and
+(`Combat.ValidateAttack`), `OnlyVisibleToAllies` and `OnlyVisibleInFogOfWar` (`Vision.IsVisibleTo`; a view asks it for
+an entity with either, `EntityNode.SetRevealed`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`,
+`BlocksNobody`, and
 `FullyDisabled` (`Actor.FullyDisabled`: the first, the attack and move ones, and its actor sits out the action phase:
 skipped in the initiative order, its action ended at once when disabled after it was rolled). A disabled passive
 executes nothing, also what it requested before (`Passive.Execute`).
@@ -399,8 +402,7 @@ efficiencies, progress steps).
 ## Known gaps and decided rules
 
 Not implemented yet (content or rules to add when needed):
-- **Doodads beyond the goo's, the cargo's and the danger zone's needs**: being attacked, periodic effects (the Vessel),
-  revealing tiles (the Radar), and
+- **Doodads beyond the content's needs so far**: being attacked, periodic effects (the Vessel), and
   `SizeModification` on units and structures (their size is a pathfinding matter).
 - **What costs only consumables to build** completes at once, but with the 1 health it started with (health grows with
   the non-consumable part paid, `Buildable.Advance`): only the test content's; everything real costs Celestium too.

@@ -1,6 +1,6 @@
 # Plan: the UEE's Engineer, its machines and fortifications
 
-Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 8 done.** Builds on the clean-ups of the
+Status: **agreed with the user (2026-12-26; decisions 8, 13 and 16 on 2026-12-27); steps 1 to 9 done.** Builds on the clean-ups of the
 Marksman and Mortar plan (#230) and the Hawk plan (#235), both merged: see "Dependencies on open work".
 
 ## Goal
@@ -667,15 +667,24 @@ content needs them (registered as known gaps in gameplay-systems.md).
    - Bug found on the way and fixed: a save made by one player could replay another player's research (or any cost paid
      over turns) a step early, as paying for an arrived execution changed the recorded event (scenario D12; the bot
      games compare every player's save).
-9. **The Radar** (core, data, visual data, smoke save). Design 9; decisions 2, 11, 12.
-   - The sweep's zone is 3×3, "the tile and all adjacent tiles", and its buff's vision 1 would show 5×5: ask whether it
-     should be 0, as the danger zone's.
+9. **The Radar** (core, data, visual data, smoke save). Design 9; decisions 2, 11, 12. *Done.*
    - Core tests: the visibility flags (allies only, fog only), on every peer.
    - Scenarios (F, D): the sweep's tiles seen until the next planning phase; dots on the enemy units within 15 in the
      fog only, for the Radar's player and allies, through both phases, updated at each planning phase's start; with
      research played, none before the research; a continued save.
    - Gameplay test blueprint: the sounder (sweeps a tile, dots the enemies in the fog).
    - Looks; smoke save `radar.save`; looked at in the game (the dots above the fog).
+   - As built: the sweep's vision is 0, the 3×3 tiles it covers, as its description says (1 showed 5×5). A located
+     unit gets one dot, in the middle of its footprint, also where that is between tiles (decided by the user,
+     2026-12-29; `Doodad.OffsetToMiddleOfCreatedOn`). The dots go by their own
+     duration (`StartOf.Next.Planning`), so the data's search for the old ones went. A Radar an Engineer starts
+     operating locates the enemies at once, as any periodic search does when its passive is enabled. Vision is seen
+     anew after a planning phase started. Marks on tiles (the danger zone, the sweep, the dots) share them with any
+     other kind of doodad (`Doodad.OtherKindsCanStack`): before, the Cannon couldn't mark a tile with goo, flames or a
+     cargo on it. Scenarios F40, F41, H38. Older bugs found and fixed: a passive enabled again had its periodic search
+     asked for by every player's peer, so it ran once per player (a Hawk would heal twice as a silence ends); an
+     entity still being built had its periodic searches run (a Radar being assembled located enemies). Open: a Radar
+     acting last in the action phase sweeps for nothing, as the next planning phase starts right away.
 10. **The hard-coded solutions review** (always before the clean-up, `/implementation-plan`): the whole change read
     against rule 6. Above all: no code naming this plan's content; the level, the areas (the attack reach only where an
     ability's data takes it), conditions, counters, duration modifications, the attack override, owner-kept behaviours

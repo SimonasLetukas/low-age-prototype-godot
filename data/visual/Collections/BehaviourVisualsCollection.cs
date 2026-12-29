@@ -229,7 +229,6 @@ public static class BehaviourVisualsCollection
             new BehaviourVisual(BehaviourId.Radar.MachineCounter, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Radar.MachineBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Radar.ResonatingSweepBuff, Icon.Placeholder),
-            new BehaviourVisual(BehaviourId.Radar.RadioLocationBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Radar.RadioLocationFeatureBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Vessel.MachineCounter, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Vessel.MachineBuff, Icon.Placeholder),

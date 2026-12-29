@@ -262,7 +262,10 @@ public sealed class BotChecks(Game game)
                 continue;
             }
 
-            if (entity.IsPointOnHighGround && map.Grid.GetTile(entity.PrimaryPosition, true) is not { Point.IsHighGround: true })
+            // A doodad spread around a high-ground tile may start where there is none
+            var highGroundAt = entity is Doodad ? entity.OccupyingPositions : [entity.PrimaryPosition];
+            if (entity.IsPointOnHighGround
+                && highGroundAt.Any(at => map.Grid.GetTile(at, true) is { Point.IsHighGround: true }) is false)
                 yield return new BotFinding("Position: on high ground where there is none", Describe(entity),
                     entity.InstanceId.ToString(),
                     $"it is marked as on high ground at {entity.PrimaryPosition}, which has none");

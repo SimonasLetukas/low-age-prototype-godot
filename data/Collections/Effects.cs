@@ -2192,50 +2192,18 @@ namespace LowAgeData.Collections
                     id: EffectId.Radar.ResonatingSweepDestroy,
                     target: Location.Self),
 
-                new ApplyBehaviour(
-                    id: EffectId.Radar.RadioLocationApplyBehaviour,
-                    behavioursToApply: new List<BehaviourId>
-                    {
-                        BehaviourId.Radar.RadioLocationBuff
-                    },
-                    target: Location.Self),
-
                 new Search(
-                    id: EffectId.Radar.RadioLocationSearchDestroy,
-                    shape: new Map(),
-                    height: SearchHeight.All,
-                    filters: new List<IFilterItem>
-                    {
-                        new SpecificEntity(DoodadId.RadarRedDot)
-                    },
-                    effects: new List<EffectId>
-                    {
-                        EffectId.Radar.RadioLocationDestroy
-                    },
-                    target: Location.Self),
-
-                new Destroy(
-                    id: EffectId.Radar.RadioLocationDestroy,
-                    target: Location.Inherited,
-                    validators: new List<Validator>
-                    {
-                        new Validator(conditions: new List<Condition>
-                        {
-                            new BehaviourCondition(
-                                conditionFlag: ConditionFlag.Exists,
-                                conditionedBehaviour: BehaviourId.Radar.RadioLocationFeatureBuff,
-                                behaviourOwner: Location.Origin)
-                        })
-                    }),
-
-                new Search(
-                    id: EffectId.Radar.RadioLocationSearchCreate,
+                    id: EffectId.Radar.RadioLocationSearch,
                     shape: new Circle(radius: 15, ignoreRadius: 0),
-                    height: SearchHeight.HighestPossible,
+                    height: SearchHeight.All,
                     filters: new List<IFilterItem>
                     {
                         new SpecificFlag(value: FilterFlag.Enemy),
                         new SpecificFlag(value: FilterFlag.Unit)
+                    },
+                    triggerFlags: new List<SearchTriggerFlag>
+                    {
+                        SearchTriggerFlag.AppliedOnPlanningPhaseStart
                     },
                     effects: new List<EffectId>
                     {
@@ -2243,6 +2211,7 @@ namespace LowAgeData.Collections
                     },
                     target: Location.Self),
 
+                // Decided: one dot in the middle of the unit, whatever its size
                 new CreateEntity(
                     id: EffectId.Radar.RadioLocationCreateEntity,
                     entityToCreate: DoodadId.RadarRedDot,
@@ -2250,8 +2219,11 @@ namespace LowAgeData.Collections
                     {
                         BehaviourId.Radar.RadioLocationFeatureBuff
                     },
-                    behaviourOwner: Location.Origin,
                     target: Location.Entity),
+
+                new Destroy(
+                    id: EffectId.Radar.RadioLocationDestroy,
+                    target: Location.Self),
 
                 new ApplyBehaviour(
                     id: EffectId.Vessel.MachineApplyBehaviour,

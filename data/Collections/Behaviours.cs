@@ -2173,7 +2173,8 @@ namespace LowAgeData.Collections
                     },
                     initialModifications: new List<Modification>
                     {
-                        new StatModification(change: Change.SetMax, amount: 1, statType: StatType.Vision)
+                        // Only the tiles it covers: the selected one and those adjacent to it
+                        new StatModification(change: Change.SetMax, amount: 0, statType: StatType.Vision)
                     },
                     initialEffects: null,
                     finalModifications: null,
@@ -2187,28 +2188,9 @@ namespace LowAgeData.Collections
                     alignment: Alignment.Positive),
 
                 new Buff(
-                    id: BehaviourId.Radar.RadioLocationBuff,
-                    displayName: nameof(BehaviourId.Radar.RadioLocationBuff).CamelCaseToWords(),
-                    description: "",
-                    modificationFlags: null,
-                    initialModifications: null,
-                    initialEffects: new List<EffectId>
-                    {
-                        EffectId.Radar.RadioLocationSearchDestroy
-                    },
-                    finalModifications: null,
-                    finalEffects: new List<EffectId>
-                    {
-                        EffectId.Radar.RadioLocationSearchCreate
-                    },
-                    endsAt: EndsAt.Instant,
-                    canStack: false,
-                    canResetDuration: false),
-
-                new Buff(
                     id: BehaviourId.Radar.RadioLocationFeatureBuff,
                     displayName: nameof(BehaviourId.Radar.RadioLocationFeatureBuff).CamelCaseToWords(),
-                    description: "This red dot is able to detect enemy units in the fog of war.",
+                    description: "Only visible to allies, in the fog of war, until the start of the next planning phase.",
                     modificationFlags: new List<EntityModificationFlag>
                     {
                         EntityModificationFlag.OnlyVisibleToAllies,
@@ -2221,7 +2203,7 @@ namespace LowAgeData.Collections
                     {
                         EffectId.Radar.RadioLocationDestroy
                     },
-                    endsAt: EndsAt.EndOf.This.Planning),
+                    endsAt: EndsAt.StartOf.Next.Planning),
 
                 new Counter(
                     id: BehaviourId.Vessel.MachineCounter,

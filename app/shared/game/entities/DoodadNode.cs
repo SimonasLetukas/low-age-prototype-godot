@@ -1,5 +1,6 @@
 using System.Linq;
 using Godot;
+using LowAgeCommon;
 using LowAgeVisualData;
 
 /// <summary>
@@ -59,7 +60,25 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
     }
 
     /// <summary>Its player always sees it; other players while they see one of its tiles.</summary>
-    public override void SetRevealed(bool to) => base.SetRevealed(to || Player.Equals(Players.Instance.Current));
+    protected override bool IsRevealedWhen(bool isTileSeen) => isTileSeen || Player.Equals(Players.Instance.Current);
+
+    /// <summary>
+    /// A sprite lying on the ground is put in the middle of the entity it was created on, also where that is between tiles
+    /// (<see cref="Core.Doodad.OffsetToMiddleOfCreatedOn"/>); anything else on its first tile.
+    /// </summary>
+    public override void SnapTo(Vector2 globalPosition)
+    {
+        if (IsSprite && Entity.OccupiesSpace is false
+                     && ((Core.Doodad)Entity).OffsetToMiddleOfCreatedOn is var (x, y))
+        {
+            var at = EntityPrimaryPosition;
+            var here = Context.Map.GetGlobalPositionFromMapPosition(at);
+            globalPosition += (Context.Map.GetGlobalPositionFromMapPosition(at + new Vector2Int(1, 0)) - here) * x
+                              + (Context.Map.GetGlobalPositionFromMapPosition(at + new Vector2Int(0, 1)) - here) * y;
+        }
+
+        base.SnapTo(globalPosition);
+    }
 
     /// <summary>
     /// A sprite stands at the height of its tile (on high ground: raised to it, drawn above what provides it).

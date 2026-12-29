@@ -46,7 +46,14 @@ namespace LowAgeData
         /// any), besides the entity's own player (a doodad's own sees nothing with it otherwise).
         /// </summary>
         public static EntityModificationFlag ProvidesVisionToOriginPlayer => new(EntityModificationFlags.ProvidesVisionToOriginPlayer);
+        /// <summary>
+        /// Only the entity's player and their allies ever see it; they see it as they would without the flag.
+        /// </summary>
         public static EntityModificationFlag OnlyVisibleToAllies => new(EntityModificationFlags.OnlyVisibleToAllies);
+        /// <summary>
+        /// A player sees the entity only while one of its tiles is in the fog of war for them (its own player too),
+        /// instead of while they see one of its tiles.
+        /// </summary>
         public static EntityModificationFlag OnlyVisibleInFogOfWar => new(EntityModificationFlags.OnlyVisibleInFogOfWar);
             
         /// <summary>
