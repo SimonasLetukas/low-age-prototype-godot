@@ -76,6 +76,48 @@ public class MovementTests
     }
 
     [Fact]
+    public void ASlow_ShouldLeaveAtMostTheLoweredMaximum_PlusTheIncrement_AlsoWhenMovingInParts()
+    {
+        var sut = Soldier(movement: 5);
+        sut.RestoreMovement();
+        var slow = new StatModification(Change.MultiplyMax, 0.6f, StatType.Movement);
+
+        sut.Movement.Apply(slow, applyToBaseValue: false);
+        sut.Movement.CurrentAmount.Should().Be(3.5f, "slowed after it was restored: 3 and the search increment");
+        sut.Move([At(0, 0), At(1, 0), At(2, 0)]);
+        sut.Movement.CurrentAmount.Should().Be(1.5f, "a move is spent from what was left while slowed");
+        sut.Move([At(2, 0), At(3, 0)]);
+        sut.ActionEconomy.CanMove.Should().BeFalse("only the search increment is left");
+
+        sut.Movement.Remove(slow);
+        sut.Movement.CurrentAmount.Should().Be(0.5f, "what the slow took doesn't come back once it moved");
+    }
+
+    [Fact]
+    public void ASlowThatEndsBeforeTheUnitMoves_ShouldGiveItsMovementBack()
+    {
+        var sut = Soldier(movement: 5);
+        var slow = new StatModification(Change.SubtractMax, 2, StatType.Movement);
+        sut.RestoreMovement();
+        sut.Movement.Apply(slow, applyToBaseValue: false);
+
+        sut.Movement.Remove(slow);
+
+        sut.Movement.CurrentAmount.Should().Be(5.5f);
+    }
+
+    [Fact]
+    public void RestoringASlowedUnit_ShouldGiveTheLoweredMaximum_PlusTheIncrement()
+    {
+        var sut = Soldier(movement: 5);
+        sut.Movement.Apply(new StatModification(Change.SubtractMax, 2, StatType.Movement), applyToBaseValue: false);
+
+        sut.RestoreMovement();
+
+        sut.Movement.CurrentAmount.Should().Be(3.5f);
+    }
+
+    [Fact]
     public void Move_ShouldPutTheUnitOnHighGround_WhenTheLastTileIsHighGround()
     {
         var sut = Soldier(movement: 4);

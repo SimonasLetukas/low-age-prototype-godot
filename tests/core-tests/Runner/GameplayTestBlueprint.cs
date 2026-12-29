@@ -308,7 +308,8 @@ public static class GameplayTestBlueprint
         [
             new CombatStat(12, true, StatType.Health), new CombatStat(4, true, StatType.Shields),
             new CombatStat(2, false, StatType.MeleeArmour), new CombatStat(1, false, StatType.RangedArmour),
-            new CombatStat(2, true, StatType.Movement), new CombatStat(3, true, StatType.Initiative),
+            new CombatStat(2, true, StatType.Movement, allowsOverflow: true),
+            new CombatStat(3, true, StatType.Initiative),
             new CombatStat(4, false, StatType.Vision, minAmount: 1), new AttackStat("Smash", 4, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Brace, Quake, Shove], 2),
         // Its action ends with a blast hurting every unit next to it, its own player's too; or it scorches only the
@@ -326,7 +327,8 @@ public static class GameplayTestBlueprint
         new Data.Unit(Hauler, "Hauler", "",
         [
             new CombatStat(8, true, StatType.Health), new CombatStat(1, false, StatType.MeleeArmour),
-            new CombatStat(1, false, StatType.RangedArmour), new CombatStat(6, true, StatType.Movement),
+            new CombatStat(1, false, StatType.RangedArmour),
+            new CombatStat(6, true, StatType.Movement, allowsOverflow: true),
             new CombatStat(3, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Shove", 1, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [ActorAttribute.Armoured], [InProduction, Haul, Phase]),
@@ -336,7 +338,7 @@ public static class GameplayTestBlueprint
         // The hauler's 2×2 kind: born under a wagon of its size, which it drags along (a larger follower)
         new Data.Unit(Ox, "Ox", "",
         [
-            new CombatStat(12, true, StatType.Health), new CombatStat(6, true, StatType.Movement),
+            new CombatStat(12, true, StatType.Health), new CombatStat(6, true, StatType.Movement, allowsOverflow: true),
             new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Butt", 1, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [], [InProduction, Yoke, Phase], size: 2),
@@ -345,7 +347,7 @@ public static class GameplayTestBlueprint
         // shockwave pushing the enemies around a tile away from it; acts last
         new Data.Unit(Ram, "Ram", "",
         [
-            new CombatStat(20, true, StatType.Health), new CombatStat(3, true, StatType.Movement),
+            new CombatStat(20, true, StatType.Health), new CombatStat(3, true, StatType.Movement, allowsOverflow: true),
             new CombatStat(1, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Horns", 3, AttackType.Melee, 1, 1, ActorAttribute.Armoured, 2)
         ], FactionId.Revelators, [], [InProduction, Shove, Shockwave], size: 3),
@@ -361,14 +363,14 @@ public static class GameplayTestBlueprint
         // tile: a seized unit or a seizing leech isn't seized, and a seized leech seizes nobody
         new Data.Unit(Leech, "Leech", "",
         [
-            new CombatStat(6, true, StatType.Health), new CombatStat(4, true, StatType.Movement),
+            new CombatStat(6, true, StatType.Health), new CombatStat(4, true, StatType.Movement, allowsOverflow: true),
             new CombatStat(7, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Touch", 1, AttackType.Melee, 1, 1)
         ], FactionId.Revelators, [], [InProduction, Latch]),
         // Faction B's 2×2 unit, to be seized; it can fade, letting every unit through
         new Data.Unit(Tusker, "Tusker", "",
         [
-            new CombatStat(14, true, StatType.Health), new CombatStat(3, true, StatType.Movement),
+            new CombatStat(14, true, StatType.Health), new CombatStat(3, true, StatType.Movement, allowsOverflow: true),
             new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Gore", 2, AttackType.Melee, 1, 1)
         ], FactionId.Uee, [], [InProduction, Fade], size: 2),
@@ -377,7 +379,8 @@ public static class GameplayTestBlueprint
         new Data.Unit(Hoplite, "Hoplite", "",
         [
             new CombatStat(8, true, StatType.Health), new CombatStat(1, false, StatType.MeleeArmour),
-            new CombatStat(1, false, StatType.RangedArmour), new CombatStat(3, true, StatType.Movement),
+            new CombatStat(1, false, StatType.RangedArmour),
+            new CombatStat(3, true, StatType.Movement, allowsOverflow: true),
             new CombatStat(3, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Spear", 2, AttackType.Melee, 1, 1)
         ], FactionId.Uee, [ActorAttribute.Armoured], [InProduction, Formation]),
@@ -422,7 +425,7 @@ public static class GameplayTestBlueprint
         // ranged attack aims at a new target and hits one it aimed at (like the Ballista)
         new Data.Unit(Turret, "Turret", "",
         [
-            new CombatStat(6, true, StatType.Health), new CombatStat(0, true, StatType.Movement),
+            new CombatStat(6, true, StatType.Health), new CombatStat(0, true, StatType.Movement, allowsOverflow: true),
             new CombatStat(2, true, StatType.Initiative), new CombatStat(5, false, StatType.Vision, minAmount: 1),
             new AttackStat("Bolt", 2, AttackType.Ranged, 1, 4)
         ], FactionId.Uee, [ActorAttribute.Ranged], [TurretAssembling, TurretMachine, TakeAim]),

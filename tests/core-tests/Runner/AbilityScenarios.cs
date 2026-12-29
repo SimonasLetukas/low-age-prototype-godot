@@ -821,7 +821,8 @@ public class AbilityScenarios
             {
                 fighter.PrimaryPosition.Should().Be(before[fighter.InstanceId] + direction, "pushed a tile away");
                 fighter.Stats.Health!.CurrentAmount.Should().Be(10 - 3, "the ram's 3 melee, once");
-                fighter.Movement.CurrentAmount.Should().Be(fighter.Movement.MaxAmount, "a push spends nothing");
+                fighter.Movement.CurrentAmount.Should().Be(fighter.Movement.MaxAmount
+                    + MovementRules.SearchIncrement, "a push spends nothing");
             }
         }
     }

@@ -45,7 +45,8 @@ public class MovementAndVisionScenarios
         {
             var seen = Play.EntityOf<Unit>(peer, A, Fighter);
             seen.PrimaryPosition.Should().Be(new Vector2Int(1, 1), "every peer sees it arrive");
-            seen.Movement.CurrentAmount.Should().BeApproximately(3 - MovementRules.DiagonalCost, 0.001f);
+            seen.Movement.CurrentAmount.Should().BeApproximately(3 + MovementRules.SearchIncrement
+                - MovementRules.DiagonalCost, 0.001f);
             seen.ActionEconomy.CanMove.Should().BeTrue("at least 1 movement is left");
         }
 
@@ -53,19 +54,27 @@ public class MovementAndVisionScenarios
         foreach (var peer in session.Peers)
         {
             var seen = Play.EntityOf<Unit>(peer, A, Fighter);
-            seen.Movement.CurrentAmount.Should().BeApproximately(2 - MovementRules.DiagonalCost, 0.001f);
-            seen.ActionEconomy.CanMove.Should().BeFalse("less than 1 movement is left");
+            seen.Movement.CurrentAmount.Should().BeApproximately(2 + MovementRules.SearchIncrement
+                - MovementRules.DiagonalCost, 0.001f);
+            seen.ActionEconomy.CanMove.Should().BeTrue("still a little more than 1, with the search increment");
         }
+
+        Move(session, fighter, new Vector2Int(0, 0)).IsValid.Should().BeTrue("another one");
+        foreach (var peer in session.Peers)
+            Play.EntityOf<Unit>(peer, A, Fighter).ActionEconomy.CanMove
+                .Should().BeFalse("less than 1 movement is left");
 
         session.Peer(A).LocalPlayer.RequestMove(fighter, session.Peer(A).Game.Movement.GetMoveTargets(fighter)
             .FirstOrDefault() ?? AnyPoint(session.Peer(A), fighter)).IsValid.Should().BeFalse();
 
         Play.EndTurnOf(session, fighter);
         Play.UntilInAction(session, fighter);
-        fighter.Movement.CurrentAmount.Should().Be(3, "movement is restored the next action phase");
+        fighter.Movement.CurrentAmount.Should().Be(3 + MovementRules.SearchIncrement,
+            "movement is restored the next action phase");
         Move(session, fighter, new Vector2Int(2, 0)).IsValid.Should().BeTrue("into the marsh");
         foreach (var peer in session.Peers)
-            Play.EntityOf<Unit>(peer, A, Fighter).Movement.CurrentAmount.Should().Be(1, "a marsh step costs 2");
+            Play.EntityOf<Unit>(peer, A, Fighter).Movement.CurrentAmount.Should()
+                .Be(MovementRules.SearchIncrement, "a step costs 1, the one into the marsh 2");
     }
 
     [Fact]
@@ -90,7 +99,7 @@ public class MovementAndVisionScenarios
         foreach (var peer in session.Peers)
         {
             var fighter = (Unit)peer.Game.Entities.GetById(preview.Entity.InstanceId)!;
-            fighter.Movement.CurrentAmount.Should().Be(fighter.Movement.MaxAmount);
+            fighter.Movement.CurrentAmount.Should().Be(fighter.Movement.MaxAmount + MovementRules.SearchIncrement);
         }
     }
 
@@ -288,7 +297,8 @@ public class MovementAndVisionScenarios
             var moved = Play.EntityOf<Unit>(peer, A, Scout);
             moved.PrimaryPosition.Should().Be(below.Position);
             moved.IsPointOnHighGround.Should().BeFalse();
-            moved.Movement.CurrentAmount.Should().BeApproximately(moved.Movement.MaxAmount - 2, 0.0001f,
+            moved.Movement.CurrentAmount.Should().BeApproximately(
+                moved.Movement.MaxAmount + MovementRules.SearchIncrement - 2, 0.0001f,
                 "a step down costs its tile's 1 plus 1 for climbing");
         }
     }
@@ -1308,7 +1318,8 @@ public class MovementAndVisionScenarios
             moved.PrimaryPosition.Should().Be(beyond);
             CartOf(peer, A).PrimaryPosition.Should().Be(new Vector2Int(4, 1),
                 "dragged through the enemies, it lands right past them");
-            moved.Movement.CurrentAmount.Should().BeApproximately(6 - 5, 0.0001f,
+            moved.Movement.CurrentAmount.Should().BeApproximately(
+                6 + MovementRules.SearchIncrement - 5, 0.0001f,
                 "the path costs what it would without them");
             LowAgeRunner.BotChecks.Check(peer.Game).Where(finding => finding.Kind.StartsWith("Occupation"))
                 .Should().BeEmpty();

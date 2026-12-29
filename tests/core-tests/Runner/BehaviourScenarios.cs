@@ -252,6 +252,47 @@ public class BehaviourScenarios
         """;
 
     [Fact]
+    public void I1_AUnitSlowedBeforeItsAction_ShouldNotGetFurther_EitherAtOnceOrInParts()
+    {
+        var session = Scenario([Archer], [Builder]).WithMap("""
+            00..11......
+            00..11......
+            """).Start();
+        var peerA = session.Peer(A);
+        var peerB = session.Peer(B);
+        var archer = Play.Own(peerA, Archer);
+        var builder = (Unit)Play.Own(peerB, Builder);
+        var full = builder.Movement.MaxAmount;
+        Play.UntilInAction(session, archer);
+        peerA.LocalPlayer.UseTarget((Target)archer.GetAbility(Drain)!, null,
+            Play.EntityOf<Unit>(peerA, B, Builder)).IsValid.Should().BeTrue();
+        Play.EndTurnOf(session, archer);
+        Play.UntilInAction(session, builder);
+
+        foreach (var peer in session.Peers)
+        {
+            var slowed = Play.EntityOf<Unit>(peer, B, Builder);
+            slowed.Movement.MaxAmount.Should().Be(full - 1, "slowed after its movement was restored for the phase");
+            slowed.Movement.CurrentAmount.Should().BeLessThan(full, "what it has left is slowed too");
+        }
+
+        var moved = 0;
+        while (builder.ActionEconomy.CanMove && moved < 10)
+        {
+            var next = builder.PrimaryPosition + new LowAgeCommon.Vector2Int(1, 0);
+            var step = peerB.Game.Movement.GetMoveTargets(builder).FirstOrDefault(point => point.Position.Equals(next));
+            if (step is null)
+                break;
+
+            peerB.LocalPlayer.RequestMove(builder, step).IsValid.Should().BeTrue();
+            session.Run();
+            moved++;
+        }
+
+        moved.Should().Be(full - 1, "tile by tile it gets no further than in one move");
+    }
+
+    [Fact]
     public void I7_ADoodadLandingOnAUnit_ShouldDebuffItThroughItsNextAction_AndHurtItWhenThatStarts()
     {
         var session = Scenario([Archer, Fighter]).WithMap(MudField).Start();
@@ -2414,14 +2455,14 @@ public class BehaviourScenarios
         Play.EndTurnOf(continued, second);
         CrewShouldBe(continued, rig, RigCrew, 2, disabled: false);
         ShouldHaveLeft(continued, second);
+        started.Clear();
+        Play.PlayActionPhase(continued);
+        started.Should().NotContain(rig.InstanceId, "the order of this action phase was rolled without it");
 
         Play.UntilInAction(continued, third);
         ManIt(peerA, third, Seen(peerA, rig)).Message.Should().Be("Could not find Unmanned which must exist.");
         third.ActionEconomy.AbilityActions.Should().BeGreaterThan(0, "refused, it keeps its action");
         Play.PlayActionPhase(continued);
-        started.Should().NotContain(rig.InstanceId, "the order of this action phase was rolled without it");
-
-        Play.Turn(continued);
         started.Should().Contain(rig.InstanceId, "manned, it acts from the next action phase on");
         CrewShouldBe(continued, rig, RigCrew, 2, disabled: false);
     }
