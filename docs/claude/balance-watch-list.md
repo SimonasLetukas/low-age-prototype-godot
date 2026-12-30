@@ -50,7 +50,7 @@ Answered or dropped:
 
 ## Baselines
 
-### B5. The designer's notes against the content (2026-12-31, v0.6.7, data 2b3e53f98a5b)
+### B5. The designer's notes against the content (2026-12-30, v0.6.7, data 2b3e53f98a5b)
 
 | Meant (tricks.md) | In the content |
 |---|---|

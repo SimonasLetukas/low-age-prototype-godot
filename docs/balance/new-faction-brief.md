@@ -1,7 +1,7 @@
 # The third faction: intent and reserved space
 
 Kept so that work on the two factions doesn't take what the third one needs. It is built after those two are balanced
-against each other (the designer, 2026-12-31).
+against each other (the designer, 2026-12-30).
 
 ## Intent (the designer)
 
