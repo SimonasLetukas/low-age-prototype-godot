@@ -7,7 +7,7 @@ version and content it names.
 ## Watch list
 
 Claims, each of which can turn out wrong. "Level" is the highest level of evidence so far (balance.md, "Evidence"); B1
-to B3 are the measurements below. **Nothing in the content is calculated**: costs, stats and abilities are all intuition
+to B3 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
 (the user, 2026-12-30). So a claim marked *price* only says that strength and price don't fit, not which of them is
 wrong.
 
@@ -40,7 +40,7 @@ Answered or dropped:
 - *The UEE outgrows the Revelators between turns 12 and 16:* the same search, fought head-on. That is the UEE's kind of
   fight, so it says little about a game.
 - *Nobody can circle a lone Horrior:* wrong. A Pyre does it with its flames alone (B3).
-- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 10).
+- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 11).
 
 ## Baselines
 

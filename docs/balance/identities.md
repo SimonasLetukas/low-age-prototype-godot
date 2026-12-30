@@ -20,16 +20,16 @@ truer; it never makes the two sides more alike. Written from the designer's desc
 | Fights by | Splitting up, many angles, hit and run, picking off the isolated, countering what it sees | Bringing the ball to where it matters and grinding forward |
 | Head-on, at equal strength | At a disadvantage, but good play can turn it | Has the edge |
 | Is punished for | Standing and trading blows | Being spread thin, or being elsewhere |
-| Wins by | *(Proposed.)* Breaking the supply lines and the ball apart until the core can be reached | Taking the map: hub after hub, hunting the Leader, and standing around the Citadel so that nothing can be promoted. The Leader needn't die for it: a starved player resigns |
-| Its own dilemma | Risk the Leader or the hubs to keep the pressure up? | Keep the ball together and lose the supply lines, or guard them and lose the push? |
+| Wins by | Breaking the supply lines and the ball apart until the core can be reached | Taking the map: hub after hub, hunting the Leader, and standing around the Citadel so that nothing can be promoted. The Leader needn't die for it: a starved player resigns |
+| Its own dilemma | *(Being explored.)* Spend the weapons now, or keep the answer open? A weapon in store can still become anything, but it doesn't fight and is lost with its Depot; a weapon spent fights now and shows the enemy what to answer | Keep the ball together and lose the supply lines, or guard them and lose the push? |
 
 ## How to balance each side
 
 - **UEE: move strength from the unit into the connection.** When a unit is too strong, don't just weaken it: take the
   strength out of its own numbers and give it back through what stands next to it. A lone unit gets worse, the ball
   stays as good. The Mortar shows how: two strong shots, then a reload in which somebody has to protect it.
-- **Revelators: keep every unit the best answer to something, and a bad neighbour.** *(Proposed.)* When one is too
-  strong, narrow what it answers; when armies of them get too strong, make them get in each other's way more.
+- **Revelators: keep every unit the best answer to something, and a bad neighbour.** When one is too strong, narrow what
+  it answers; when armies of them get too strong, make them get in each other's way more.
 
 ## The rhythm of a game
 

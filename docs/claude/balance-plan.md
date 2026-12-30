@@ -32,8 +32,8 @@ the [watch list](balance-watch-list.md).
   Better ones may be explored.
 - **The goal for the rhythm** is a lead that changes hands as often as possible, not an early and a late side.
 - **The UEE's lever**: less strength in the unit, more in what connects units.
-- **No number in the content is calculated**, neither costs nor stats nor abilities: all of it is intuition. What a
-  change is measured against is what the unit is meant to do; prices are set last, from what units turn out to be worth.
+- **No number in the content is calculated yet**, neither costs nor stats nor abilities. Arriving at numbers that can be
+  trusted, and calculated with, is part of this work (step 6).
 - **Identities** (`docs/balance/identities.md`): head-on the UEE has the edge, but good play can turn it; Revelators can
   fight side by side, with a higher chance of mistakes; a lone Horrior has no chance against a unit that can run circles
   around it; the UEE wins by taking the hubs, hunting the Leader and standing around the Citadel, and the starved player
@@ -64,13 +64,16 @@ the [watch list](balance-watch-list.md).
    played: workers sent to resources, hubs, production lines, units trained against what is seen, Revelators raiding
    from several sides, the UEE moving as a ball. In fights they use the quick scores fitted to the arena's tries. Plan
    against plan as a table: is it rock, paper, scissors? Only now can anything be said about whether growing first wins.
-6. **Game reports with the swing chart.** One report per save, by replaying it: the lead over the turns with its lanes
+6. **Numbers to trust.** balance.md, "Numbers to trust", unit by unit: first in fights once the arena stands, then with
+   time and everything else once whole games are played by bots with a plan. The new costs go through the log. After it,
+   leads are drawn in Scraps.
+7. **Game reports with the swing chart.** One report per save, by replaying it: the lead over the turns with its lanes
    and marks, swings and when it was decided, who won and why, per unit built, lost, damage and strikes per action,
    unspent Scraps, turns without a decision, losses to unseen enemies. The same for people and bots; `Metrics` grows
    into it instead of a second system.
-7. **Resigning.** The game has no way to give up, and that is how most games are expected to end. A command with a
+8. **Resigning.** The game has no way to give up, and that is how most games are expected to end. A command with a
    confirmation; the report says who resigned and what the lead was.
-8. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with the
+9. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with the
    map, options, setup, result and real times, and `data.json` once per hash. Games on a local server land in a folder
    to send. Players are told.
 
@@ -78,16 +81,17 @@ the [watch list](balance-watch-list.md).
 
 ### While people play
 
-9. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction, map,
-   version, setup, people or bots; game length; seats; what is never built; the watch list's numbers over versions.
-10. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
-11. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
+10. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction,
+    map, version, setup, people or bots; game length; seats; what is never built; the watch list's numbers over
+    versions.
+11. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
+12. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
     look closely at people's games.
 
 **Playtest B**, then:
 
-12. **Review** of the whole change for hard-coded solutions.
-13. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
+13. **Review** of the whole change for hard-coded solutions.
+14. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
 
 ## Experiments to try
 
@@ -106,11 +110,11 @@ Shields healed per turn, by the number of Celestium structures (and the rate the
 | | none (7) | 1 (12) | 2 (15) | 3 (16) | 4 (17) |
 |---|---|---|---|---|---|
 | Today, 1 every turn | 1 | 1 | 1 | 1 | 1 |
-| 1 for every 20 Celestium | 0.35 | 0.60 | 0.75 | 0.80 | 0.85 |
-| 2 for every 20 Celestium | 0.70 | 1.20 | 1.50 | 1.60 | 1.70 |
+| 1 for every 10 Celestium, as often as paid | 0.70 | 1.20 | 1.50 | 1.60 | 1.70 |
 
-So 1 for 20 heals less than today at every rate; 2 for 20 starts lower and passes today's with the first Extractor. The
-price should stay above 17, the highest rate: it heals once a turn at most, so below that more Celestium adds nothing.
+So it starts lower than today and passes it with the first Extractor, and every further point counts; at a rate of 20 it
+would heal 2 each turn. It has to happen as often as it is paid for: a weapon building gives one weapon a turn at most,
+which makes no difference there while the highest rate (17) is below its price.
 
 ## What may follow a move (to decide)
 

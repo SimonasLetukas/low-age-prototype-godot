@@ -68,9 +68,9 @@ speed, initiative and size made it worse on units it hadn't seen, so there are n
 - **Value** of a matchup, −1 to +1: the share of its vitals a side has left, minus the enemy's. Both sides choose
   between two tactics (melee charges or waits, shooters charge or kite) and the value is that of the best play on both
   sides, so a unit isn't judged by one way of playing it.
-- **No number is a reference.** Costs, stats, abilities, everything in the content is intuition, nothing was calculated
-  (the user). A change is measured against what the unit is meant to do ([identities](../balance/identities.md)), never
-  against the number it had.
+- **No number is a reference yet.** Costs, stats, abilities, everything in the content is intuition so far (the user).
+  Until they are calculated ("Numbers to trust"), a change is measured against what the unit is meant to do
+  ([identities](../balance/identities.md)), not against the number it had.
 - **Prices come last.** "Equal cost" says how strong a unit is for its price, never whether the unit or the price is
   off. What doesn't depend on prices: the same armies before and after a change, together or apart, how a matchup
   changes with size, worth and counters.
@@ -100,8 +100,8 @@ speed, initiative and size made it worse on units it hadn't seen, so there are n
   situation, the gain) and a quick score per ability is fitted to them. Fitted again whenever a rule or a number
   changes, never written by hand.
 - **Puzzles** check that the bot understands an ability: a small position in which the designer knows the trick (a Pyre
-  leads a chasing Horrior through its flames). The bot has to find it unaided. A unit's numbers count only once its
-  puzzles are solved.
+  leads a chasing Horrior through its flames; [the list](../balance/tricks.md)). The bot has to find it unaided. A
+  unit's numbers count only once its puzzles are solved.
 - **Together or apart**: an army's value as one group minus its value as three groups coming from three sides. The
   identities want it well above 0 for the UEE and at or below 0 for the Revelators.
 - **Meta unit**: the best mix's value minus that of the best single kind of unit at the same cost. The UEE's should be
@@ -159,6 +159,28 @@ income, resource spots, danger to the Leader and the core) and marks for what tu
 | Length | real time on Twister, two people | 2 to 8 hours |
 
 The goals are agreed; numbers in *italic* are proposals for them.
+
+## Numbers to trust
+
+The aim is numbers one can calculate with again, so that "20 Scraps ahead" means something. They are earned in this
+order:
+
+1. **The unit does its job.** Its behaviour is settled and the bot solves its puzzles. Pricing a unit that still changes
+   is wasted work.
+2. **Its stats** follow from how many actions it should need to kill whom, which the designer can say with one number
+   per pair.
+3. **Its worth in fights**, averaged over the situations it is meant for: Revelators split up and raiding, the UEE in
+   its ball; small and large; on open ground and on Twister.
+4. **Its time.** What fights ten turns later is worth less: `worth / (1 + g)^turns`, with g how fast that side's economy
+   grows per turn and turns its production and its way to the front.
+5. **What a fight doesn't show** (sight, building, healing, holding a place): swap it for the same Scraps of something
+   else in whole games and see how the result moves.
+6. **Set the cost, play again**, until the costs stop moving.
+
+A cost is trusted when costs pick at least 85% of the winners of fights they weren't fitted to (today 61%), two
+different bots agree on it within 15%, and swapping units of equal cost in whole games doesn't move the win rate. From
+then on the lead can be drawn in Scraps. A trusted number names the version it holds for; a changed rule or stat takes
+the trust from what it touches until that is measured again.
 
 ## When a rule changes
 
