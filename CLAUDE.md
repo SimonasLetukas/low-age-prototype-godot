@@ -18,7 +18,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/balance.md](docs/claude/balance.md) | Changing costs, stats or rules for balance, measuring strength, preparing or reading playtests (the factions' [identities](docs/balance/identities.md), the [log](docs/balance/README.md) of balance changes: each one gets an entry) |
 | [docs/balance/new-faction-brief.md](docs/balance/new-faction-brief.md) | Before giving the Revelators or the UEE a new kind of ability: what is reserved for the third faction |
 | [docs/claude/balance-watch-list.md](docs/claude/balance-watch-list.md) | What is suspected and measured about the balance so far, before suspecting or measuring it again |
-| [docs/claude/balance-plan.md](docs/claude/balance-plan.md) | Implementation plan (step 1 done, one point open): the tools for balancing: two starts, the arena, abilities after a move, bots with a plan, swing charts, kept games |
+| [docs/claude/balance-plan.md](docs/claude/balance-plan.md) | Implementation plan (steps 1 and 2 done, one point open): the tools for balancing: two starts, the arena, abilities after a move, bots with a plan, swing charts, kept games |
 | [docs/claude/uee-plan.md](docs/claude/uee-plan.md) | Implementation plan (agreed; steps 1 to 9 done): the rest of the UEE: Power (masks, chains of Power Poles, Power Dependency), the Temple, the cores' upgrades, training and research, the Vessel's Absorbent Field and Fortify, the Omen's Rendition (a doodad standing in as a unit), and both factions' missing descriptions |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
@@ -64,7 +64,7 @@ ai/              Pure .NET AI player (LowAgeAI): a seat's own core game + the ra
 runner/          Pure .NET headless runner: whole games of core peers + an in-process relay (scenarios, bot games)
 data/            Pure .NET content definitions (Domain/ types, Collections/ instances) -> data.json
 data/visual/     Pure .NET visual definitions (LowAgeVisualData: sprites, icons, …, by content id) -> visual.json
-common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions)
+common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions), copying objects (Copying/)
 pathfinding/     Pure .NET pathfinding (+ its test projects): where units can move and stand (rule 8)
 tests/           core-tests/ (pure .NET), LowAgeTests.csproj (engine layer; RiderTestRunner/ hosts it in Godot),
                  save-replay/ (the smoke test's saves)

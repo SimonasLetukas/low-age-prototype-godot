@@ -259,6 +259,13 @@ nearby and its heights connect smoothly (`GetAvailablePoints`, `FindPath`); a un
 the footprint lets it stop there (`CanStandOn`: e.g. it passes through allies but can't stop on them). So a larger
 unit may stand partly on an ascendable high ground, from the high ground or from the low ground: an ascendable step
 connects to both, so such a unit interacts with the entities on both levels (decided).
+Inside, each combination of climbing, team and size is a `Layer` over the map: its points' states (`PointStates`) and
+connections (`DijkstraMap`'s `PointStore`) are flat arrays by point id, cut into pages. A copy shares the pages until
+either side writes to one, so copying costs next to nothing (see "Copies of a running game"). A `Point` always tells the
+current state of the graph it is of. *Open:* a search takes at most as many steps as the graph has points, counting a
+point again when it is reached at a lower cost, so it can stop before it found every place in range. No game has shown it
+(1,000 searches of bot games on three maps); scenario Z290 of `PathfindingPipelineTests` expects a corner to be out of
+reach only because of it.
 What an entity reaches (melee targets, `Unit.GetAttackTargetTiles`) is `GetPointsInReach`: from each point of its
 footprint along the connections between neighbouring points, going on only through points its team can pass (a
 reached point may hold an enemy or a structure). So melee needs a path to its target, also for a distance over 1:
@@ -396,6 +403,13 @@ data (blueprints, IDs) ◄── core (state + rules + domain events) ◄── 
   `EntityRegistry`, `GameMap`/`TileGrid`/`Tile`, effects (`EffectChain`), `ValidationHandler`/`FilterEvaluator`/
   `TriggerHandler`, the ability lifecycle, saves (`Save`), the session (`SessionCoordinator`) and metrics are core too.
   Notifications are typed C# events on core objects; rules call each other directly, in a fixed order.
+- **Copies of a running game** (`Session.Copy`, `common/Copying`): to try something out, a session is copied as it
+  stands, both players' games included, and goes on by itself; with the same commands it goes on as the original would,
+  dice included. `ObjectCopier` walks whatever the games are made of, so a new class or field needs nothing written for
+  it. `GameCopies.Rules` says what is shared because it never changes (the content, players, past events, the
+  pathfinding's configuration): **an object of a shared type must not change while a game runs.** Listeners from outside
+  (views, bots) are left out, and a type it doesn't know is refused with its name. An object can copy itself in a better
+  way (`ICopiesItself`, as the pathfinding's pages do).
 - **Perspectives:** every `Game` applies the same ordered event stream; its perspective only decides its intents
   (the requests its controller may send), its own pending plans (reservations applied at activation for its own
   player, for others when their execution event arrives) and vision. Shared rules never read the perspective, and

@@ -1,7 +1,7 @@
 # Plan: the tools for balancing
 
-Status: **step 1 done**; the user's notes of 2026-12-30 are in ("Decisions"). Open: what may follow a move (the design
-below), which is a new field in the data.
+Status: **steps 1 and 2 done**; the user's notes of 2026-12-30 are in ("Decisions"). Open: what may follow a move (the
+design below), which is a new field in the data.
 
 ## Goal
 
@@ -17,9 +17,9 @@ the [watch list](balance-watch-list.md).
 | Have | Missing |
 |---|---|
 | Content is data | The action economy's rules are defaults in C# (`ActionEconomy.Configuration`) |
-| A headless runner playing the real rules | Nothing compares strength; the random bot is the only player, and never gets to 16 of the 43 things its builders offer |
+| A headless runner playing the real rules | Nothing compares strength; the random bot is the only player |
 | Bot games that find bugs | They have no plan: no expansion, no production, workers walking into the enemy. They can't say anything about balance |
-| A runner that plays unattended | Slow: a whole game with real expansion takes 30 seconds and more; 72% of a fight goes into applying moves (9 ms each) |
+| A runner that plays unattended, and copies a running game to try something out | |
 | Metrics: a row per turn, of the local player, on their disk | Who won and why, anything per unit, the other player |
 | A save is a whole game | It stays on the players' computers; the server gets every event and drops them when the game ends |
 
@@ -54,15 +54,17 @@ the [watch list](balance-watch-list.md).
    the Barricade and the Ballista, and is what the random bots play, on a new 30×30 map (testing.md, "Bot games"). Its
    first games found a desync: areas hurt an entity on its player's peer before the server had confirmed it (fixed: it
    is off the map while an event applies).
-2. **Copies of a running game, and faster ones.** What the arena (step 3) stands on. Its player judges an ability by
-   trying it: it copies the game, uses the ability, plays on for a few turns and compares that with its other options. A
-   unit has about 25 options per action and a small fight about 45 actions, and measuring units takes thousands of
-   fights. A try costs about a second today, so one fight would take nearly 20 minutes; at fifty tries a second it takes
-   about 20 seconds. Without it the arena could only use a bot that doesn't understand abilities, and its numbers would
-   mean little for the units that live by them. Two things make a try slow:
-   - *Copying*: a copy replays the game from its first event. The state is to be copied instead.
-   - *Applying a move*: about 10 ms, nearly all of it in the pathfinding, which rebuilds the surroundings of a unit for
-     every team, size and way of climbing. Faster moves also give more bot games per run.
+2. **Copies of a running game, and faster ones.** *Done.* What the arena (step 3) stands on. Its player judges an
+   ability by trying it: it copies the game, uses the ability, plays on for a few turns and compares that with its other
+   options. A unit has about 25 options per action and a small fight about 45 actions, and measuring units takes
+   thousands of fights. At a second for each try, as it was, one fight took nearly 20 minutes. Now, for a fight of
+   twelve units and tries of two turns: 16 to 18 tries a second on one core, 106 on twelve, so about 11 seconds a fight.
+   Fights with fewer units left are faster (up to 50 on one core), the whole game with everything on the map slower (6).
+   - A running session is copied in 2 ms (5 ms with everything on the map) instead of replayed (architecture.md, "Copies
+     of a running game").
+   - Applying a move takes 1 ms instead of 9.6, starting a game 22 ms instead of 206: the pathfinding's storage is new,
+     with the same ways found as before, and what a unit sees from a spot is remembered until the high ground changes.
+   - A copy knows the dice to come: whoever tries things out gives it other ones first (`SharedRandom.Set`).
 3. **The arena, with a player that tries things out.** `runner/LowAgeBalance`, a console tool and library. Its player
    understands abilities by trying them in copies (balance.md, "When is an ability good?"), checked by puzzles from the
    user's own tricks, one line each. With it: what each unit is worth and what it counters without assuming prices, army
