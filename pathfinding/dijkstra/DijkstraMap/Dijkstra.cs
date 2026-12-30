@@ -1,4 +1,6 @@
-﻿namespace DijkstraMap
+﻿using LowAgeCommon.Copying;
+
+namespace DijkstraMap
 {
     /// <summary>
     /// Controls the direction of the <see cref="Dijkstra"/> in <see cref="Dijkstra.Recalculate"/>.
@@ -73,7 +75,7 @@
     /// <para> - Populate the map with <see cref="Dijkstra.AddPoint"/>, <see cref="Dijkstra.ConnectPoints"/>...</para>
     /// <para> - Compute the shortest paths with <see cref="Dijkstra.Recalculate"/>.</para>
     /// </summary>
-    public class Dijkstra
+    public class Dijkstra : ICopiesItself
     {
         /// The points, their terrain and connections.
         internal PointStore Store { get; private set; } = new();
@@ -264,6 +266,8 @@
             copy.DuplicateGraphFrom(this);
             return copy;
         }
+
+        object ICopiesItself.CopyItself(ObjectCopier copier) => DuplicateGraph();
 
         /// Updates current <see cref="Dijkstra"/> with the values copied from another <see cref="Dijkstra"/>.
         public void DuplicateGraphFrom(Dijkstra other)

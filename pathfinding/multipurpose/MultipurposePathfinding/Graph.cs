@@ -15,9 +15,9 @@ namespace MultipurposePathfinding;
 /// </summary>
 internal class Graph
 {
-    public List<Team> SupportedTeams { get; private init; } = [];
-    public List<PathfindingSize> SupportedSizes { get; private init; } = [];
-    public List<LowHighGroundConnector> SupportedConnectors { get; private init; } = [];
+    public List<Team> SupportedTeams { get; } = [];
+    public List<PathfindingSize> SupportedSizes { get; } = [];
+    public List<LowHighGroundConnector> SupportedConnectors { get; } = [];
 
     private Configuration Config { get; set; } = new();
 
@@ -30,15 +30,6 @@ internal class Graph
     public Layer LayerOf(LowHighGroundConnector connector, Team team, PathfindingSize size)
         => Layers[(SupportedConnectors.IndexOf(connector) * SupportedTeams.Count + team.Value - 1) * SupportedSizes.Count
                   + size.Value - 1];
-
-    /// <summary>
-    /// A copy that changes on its own from now on; it shares what neither has changed since, so it costs next to nothing.
-    /// </summary>
-    public Graph Copy() => new()
-    {
-        Config = Config, SupportedTeams = [..SupportedTeams], SupportedSizes = [..SupportedSizes],
-        SupportedConnectors = [..SupportedConnectors], Layers = Layers.Select(layer => layer.Copy(Config)).ToArray()
-    };
 
     #region Initialization
 

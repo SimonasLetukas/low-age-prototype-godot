@@ -354,7 +354,6 @@ namespace MultipurposePathfinding
         private Queue<(Vector2Int, Terrain)> _positionsAndTerrainsForFirstPassInitialization = null!;
         private Dictionary<Terrain, Queue<Vector2Int>> _positionsByTerrainForFurtherInitialization = null!;
         private Queue<Vector2Int> _positionsForDiagonalInitialization = null!;
-        private readonly Stopwatch _stopwatch = new();
 
         public void Initialize(IEnumerable<(Vector2Int, Terrain)> initialPositionsAndTerrainIndexes,
             Configuration? configuration = null)
@@ -388,10 +387,9 @@ namespace MultipurposePathfinding
             CheckInitialization();
 
             var deltaMs = (int)(deltaTime * 1000);
-            _stopwatch.Reset();
-            _stopwatch.Start();
+            var stopwatch = Stopwatch.StartNew();
 
-            while (_stopwatch.ElapsedMilliseconds < deltaMs
+            while (stopwatch.ElapsedMilliseconds < deltaMs
                    || (CheckInitialization() is false))
             {
                 if (_terrainGraphFirstPassInitialized is false)
@@ -409,8 +407,6 @@ namespace MultipurposePathfinding
                 if (_diagonalConnectionsInitialized is false)
                     IterateDiagonalConnectionUpdate();
             }
-
-            _stopwatch.Stop();
         }
 
         private bool CheckInitialization()

@@ -1,3 +1,5 @@
+using LowAgeCommon.Copying;
+
 namespace MultipurposePathfinding;
 
 /// <summary>What can change about a point of a graph (its id says where it is).</summary>
@@ -14,7 +16,7 @@ internal struct PointState
 /// The states of a graph's points by id, cut into pages: a copy (<see cref="Copy"/>) shares them with the original until
 /// either writes to one, which then gets its own.
 /// </summary>
-internal sealed class PointStates
+internal sealed class PointStates : ICopiesItself
 {
     private const int PageBits = 6;
     private const int PageMask = (1 << PageBits) - 1;
@@ -43,6 +45,8 @@ internal sealed class PointStates
         _owner = new object();
         return new PointStates((Page[])_pages.Clone());
     }
+
+    object ICopiesItself.CopyItself(ObjectCopier copier) => Copy();
 
     /// <summary>The state to read; the default one outside the graph.</summary>
     public PointState this[int id]

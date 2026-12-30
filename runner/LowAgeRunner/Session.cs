@@ -1,3 +1,4 @@
+using LowAgeCommon.Copying;
 using LowAgeAI;
 
 namespace LowAgeRunner;
@@ -131,6 +132,16 @@ public sealed class Session
     public event Action<IGameEvent, string> Relaying = delegate { };
 
     public Peer Peer(Player player) => Peers.Single(peer => peer.Player.Equals(player));
+
+    private static readonly CopyRules CopyRules = GameCopies.Rules(typeof(Session), typeof(Peer), typeof(RecordingHost),
+        typeof(RecordingMapView));
+
+    /// <summary>
+    /// A copy of the session as it stands, every peer's game included, which goes on by itself (e.g. to try something
+    /// out): with the same commands it goes on as this one would, dice included. What listens to this session from outside
+    /// (bots, checks) doesn't listen to the copy. Not for a session with AI seats.
+    /// </summary>
+    public Session Copy() => new ObjectCopier(CopyRules).Copy(this);
 
     /// <summary>
     /// Creates the map and runs (ticking the AI seats, if any) until the first planning phase: every player initialized

@@ -1,6 +1,7 @@
 using DijkstraMap;
 using DijkstraMap.Methods;
 using LowAgeCommon;
+using LowAgeCommon.Copying;
 
 namespace MultipurposePathfinding;
 
@@ -8,7 +9,7 @@ namespace MultipurposePathfinding;
 /// The graph of one kind of mover: how it climbs, its team and its size. It holds the points' states, their connections
 /// and the searches over them. A point's id follows from its position and level (<see cref="IdOf"/>).
 /// </summary>
-internal sealed class Layer
+internal sealed class Layer : ICopiesItself
 {
     private readonly Configuration _config;
     private readonly PointStates _states;
@@ -39,7 +40,8 @@ internal sealed class Layer
     /// <summary>
     /// A copy that changes on its own from now on; it shares what neither has changed since, so it costs next to nothing.
     /// </summary>
-    public Layer Copy(Configuration config) => new(config, Connector, Team, Size, Map.DuplicateGraph(), _states.Copy());
+    object ICopiesItself.CopyItself(ObjectCopier copier)
+        => new Layer(_config, Connector, Team, Size, copier.CopyOf(Map)!, copier.CopyOf(_states)!);
 
     /// <summary>All point ids of a map are below it.</summary>
     public static int Capacity(Configuration config) => 2 * config.MapSize.X * config.MapSize.Y + 1;
