@@ -1,6 +1,7 @@
 # Balance
 
 - [Faction identities](identities.md): what each side should feel like, and what its strength and weakness come from.
+- [Intent against data](intent.md): where a unit's data and its purpose disagree, and what was decided.
 - [Ability tricks](tricks.md): how each ability is used well, one line each; the balance bot has to find them.
 - [The third faction](new-faction-brief.md): its intent, and what is reserved for it.
 - [Log](log/): every balance change, one file each: what changed, why, and what came of it.

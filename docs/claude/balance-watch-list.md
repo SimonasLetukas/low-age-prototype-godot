@@ -20,7 +20,7 @@ without its push) are safer. All of it is measured again with a bot that tries t
 |---|---|---|---|---|
 | W1 | Ranged units aren't worth building in the open (*price*) | 0% ranged in the best mix of both factions (B1); in fights, shooters are worth up to 38% less than they cost, melee fighters about twice what they cost (B3) | 2 | Behaviour first: who may shoot after moving (W11). Then prices |
 | W2 | "Move, then shoot" alone doesn't fix W1 | helps at 56 Scraps, not at 110 (B1) | 2 | Again with more armies and a field that grows with them |
-| W3 | The Horrior carries its strength alone (*price*) | worth 36 in fights at a price of 14, the most underpriced fighter (B3); seven of them beat every UEE mix at 98 Scraps (B2) | 2 | The UEE's lever: less in the Horrior, more in who stands next to it |
+| W3 | The Horrior carries its strength alone (*price*) | worth 36 in fights at a price of 14, the most underpriced fighter (B3); seven of them beat every UEE mix at 98 Scraps (B2) | 2 | First against a player that hits and runs: the bot behind these numbers doesn't (the user). Then the levers: slower, more from several together, less toughness alone |
 | W4 | The UEE has no meta unit yet (*price*) | the same: a Vessel, a Hawk, Marksmen or Mortars make the army worse (B2) | 2 | The same mixes at equal worth, with a bot that uses supporters well |
 | W5 | Only Camou rewards the Revelators for splitting up | together or apart: Camou +0.30, Big Bad Bull −0.22 to 0 (B2) | 2 | What should make a Bull want to be alone? |
 | W6 | The UEE has too little to do with more Celestium | the third structure makes 4 of its 32 builds faster and nothing else; the Revelators' weapon buildings gain 7% each, which is fine (the user) (B2) | 3 | Something that runs on Celestium all the time: shields (the plan, "Experiments to try") |
@@ -32,6 +32,8 @@ without its push) are safer. All of it is measured again with a bot that tries t
 | W12 | The Mummy can't besiege | meant to besiege from a distance, but no structure is Mechanical and no Revelator is strong against structures: a Roach bites for 5 to 6, 3 times at most (B5) | 1 | Decided: UEE structures become Mechanical and Armoured (plan, step 4) |
 | W13 | The Omen is strong where it should be weak | meant to be of little use in small skirmishes, but alone it beats every Revelator unit except the Leader, by strikes only (B5) | 2 | Decided: much more costly (plan, step 4) |
 | W14 | Mortars are too easy to mass | meant to be expensive and slow, but 16 Scraps and 60 Celestium, as long as a Marksman (B5) | 1 | Decided: slow to build (plan, step 4) |
+| W15 | Everyone seeing 6 instead of 5 helps all shooters | the user's idea; a shooter sees less far than it shoots (Quickdraw 6, Marksman 7), and gets one tile more by stepping back first | 1 | The arena, with and without |
+| W16 | Two Gorgers for a group of Marksmen is a fair trade | 6 of a Marksman's 11 each, minus nothing for its armour; the Gorgers die (the user asks how to confirm it) | 1 | What the explosions destroy against what they cost, by how many stand together and how they get there |
 
 To watch: whether the Citadel is too easy to block. If so, the Leader may bring units out where he stands (the user's
 second choice for the Revelators' dilemma).
