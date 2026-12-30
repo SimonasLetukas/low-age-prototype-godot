@@ -42,6 +42,7 @@ public class InstantTests
     {
         var owner = new LowAgeCore.Unit(TestBlueprints.Unit(), CoreTestData.Uee,
             Guid.NewGuid());
+        owner.Complete();
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);
         return new Instant(new Data.Instant(new AbilityId("test-instant"), TurnPhase.Planning, "Test", "", [Lose],
@@ -98,9 +99,6 @@ public class InstantTests
         var sut = Create();
         sut.Activate(new InstantRequest());
         sut.Owner.ActionEconomy.CanUseAbilityAction.Should().BeFalse();
-        sut.Owner.Lifecycle.ForceCandidate();
-        sut.Owner.Lifecycle.MarkPlaced();
-        sut.Owner.Lifecycle.MarkCompleted();
 
         sut.CancelActivation(new InstantRequest());
 

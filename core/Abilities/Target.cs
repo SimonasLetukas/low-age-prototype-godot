@@ -57,6 +57,10 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
     public override ValidationResult ValidateActivation(TargetRequest request) => Validate(request, false);
 
     private ValidationResult Validate(TargetRequest request, bool isFirstAimOnly) => AbilityValidator.With([
+            new AbilityValidator.ActorIsCompleted
+            {
+                Actor = Owner
+            },
             new AbilityValidator.EntityCanBeTargeted
             {
                 Entity = request.Entity

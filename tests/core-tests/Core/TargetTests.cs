@@ -73,6 +73,7 @@ public class TargetTests
     private Target Create(LowAgeCore.Unit owner, int range = 1, EffectId? firstEffect = null,
         params EffectId[] moreEffects)
     {
+        owner.Complete();
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);
         return new Target(new Data.Target(new AbilityId("test-target"), TurnPhase.Planning, "Test", "",

@@ -48,7 +48,12 @@ public class SelectionTests
         Options = new GameOptions(ResearchEnabled: researchEnabled)
     };
 
-    private LowAgeCore.Unit Owner() => new(Plain, CoreTestData.Revelators, Guid.NewGuid());
+    private static LowAgeCore.Unit Owner()
+    {
+        var owner = new LowAgeCore.Unit(Plain, CoreTestData.Revelators, Guid.NewGuid());
+        owner.Complete();
+        return owner;
+    }
 
     private LowAgeCore.Build Build(bool researchEnabled) => new(new Data.Build(new AbilityId("test-build"), "", "",
         new Circle(1), false,

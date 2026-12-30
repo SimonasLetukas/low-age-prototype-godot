@@ -23,6 +23,8 @@ namespace LowAgeRunner;
 /// <item>an actor that must attack can't end its action while it has a legal attack ("This unit must attack.");</item>
 /// <item>an attack whose on-hit effects tied the target to the attacker in one body (a grasp) brought the two onto the
 /// same tiles;</item>
+/// <item>an actor that isn't complete (being placed, built or trained) uses no ability, refused for that reason
+/// (<see cref="AbilityValidator.ActorIsCompleted"/>);</item>
 /// <item>an ability is queued, then executed or requeued, never dropped without a reason (its owner, the entity it
 /// builds or targets gone, its player cancelling it, or the ability replaced before the activation was sent);</item>
 /// <item>an ability whose cost takes several turns pays its consumable part once: queued again for the next turn, it
@@ -263,6 +265,9 @@ public sealed class CommandContracts
             : null;
     }
 
+    /// <summary>The contract counted for each ability an actor that isn't complete was told to use.</summary>
+    public const string IncompleteActorsRefused = "actors that aren't complete use no ability";
+
     /// <summary>The peer's bot gave the command (called by the bots; tests may call it).</summary>
     public void Issued(Peer peer, AiCommand command, ValidationResult result)
     {
@@ -277,6 +282,16 @@ public sealed class CommandContracts
                         ? "its action ended while it had a legal attack"
                         : $"refused for another reason: {result.Message}"));
             return;
+        }
+
+        if (command is { Ability: { } used, Actor: { Lifecycle.IsCompleted: false } incomplete })
+        {
+            Count(IncompleteActorsRefused);
+            if (result.IsValid || result.Message != AbilityValidator.ActorIsCompleted.NotCompleted(incomplete).Message)
+                Found(peer, new BotFinding("Command: an actor that isn't complete used an ability",
+                    BotChecks.Describe(incomplete), $"{incomplete.InstanceId}/{used.Blueprint.Id}/incomplete",
+                    $"{command.Kind} with {used.Blueprint.Id} was " +
+                    (result.IsValid ? "accepted" : $"refused for another reason: {result.Message}")));
         }
 
         if (result.IsValid is false)

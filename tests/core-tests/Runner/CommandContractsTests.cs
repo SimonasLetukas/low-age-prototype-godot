@@ -129,6 +129,27 @@ public class CommandContractsTests
     }
 
     [Fact]
+    public void AnAbilityOfAnActorThatIsntComplete_AcceptedOrRefusedForAnotherReason_ShouldBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var preview = peer.LocalPlayer.BeginPlacement((Build)Play.Own(peer, Builder).GetAbility(Construct)!, Palisade);
+        preview.PlacementArea.Any(tile => preview.MoveTo(tile.Position)).Should().BeTrue();
+        peer.LocalPlayer.ConfirmPlacement(preview).IsValid.Should().BeTrue();
+        var rot = (LowAgeCore.Toggle)((Actor)preview.Entity).GetAbility(Rot)!;
+        var command = new AiCommand("toggle") { Actor = rot.Owner, Ability = rot };
+
+        Give(contracts, peer, command, () => peer.LocalPlayer.UseToggle(rot)).IsValid.Should().BeFalse();
+        _found.Should().BeEmpty("the refusal with its reason is right");
+        contracts.Checked.Should().Contain(CommandContracts.IncompleteActorsRefused, 1);
+
+        Give(contracts, peer, command, () => ValidationResult.Valid);
+        Give(contracts, peer, command, () => ValidationResult.Invalid("Ability action is not available."));
+        _found.Should().HaveCount(2).And
+            .OnlyContain(kind => kind == "Command: an actor that isn't complete used an ability");
+    }
+
+    [Fact]
     public void AMoveThatEndsElsewhereOrSpendsTooMuch_ShouldBeFound()
     {
         var (session, contracts) = Start();

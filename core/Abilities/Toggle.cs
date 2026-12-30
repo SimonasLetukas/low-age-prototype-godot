@@ -31,6 +31,10 @@ public class Toggle : ActiveAbility<ToggleRequest, ToggleFocus>, IClassFromBluep
     {
         List<AbilityValidator.IAbilityValidatorItem> validators =
         [
+            new AbilityValidator.ActorIsCompleted
+            {
+                Actor = Owner
+            },
             new AbilityValidator.PlayerHasResearch
             {
                 Research = Services.Research,
