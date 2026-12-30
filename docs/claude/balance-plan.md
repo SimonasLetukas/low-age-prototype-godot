@@ -33,7 +33,7 @@ the [watch list](balance-watch-list.md).
 - **The goal for the rhythm** is a lead that changes hands as often as possible, not an early and a late side.
 - **The UEE's lever**: less strength in the unit, more in what connects units.
 - **No number in the content is calculated yet**, neither costs nor stats nor abilities. Arriving at numbers that can be
-  trusted, and calculated with, is part of this work (step 6).
+  trusted, and calculated with, is part of this work (step 7).
 - **Identities** (`docs/balance/identities.md`): head-on the UEE has the edge, but good play can turn it; Revelators can
   fight side by side, with a higher chance of mistakes; a lone Horrior has no chance against a unit that can run circles
   around it; the UEE wins by taking the hubs, hunting the Leader and standing around the Citadel, and the starved player
@@ -61,40 +61,52 @@ the [watch list](balance-watch-list.md).
    user's own tricks, one line each. With it: what each unit is worth and what it counters without assuming prices, army
    sizes and mixes, together or apart, the meta unit, mirrors, with ranges and the health checks, and for each ability
    how often it was the best thing to do and what it gained. What it plays is a file, not code.
-4. **What may follow a move.** As designed below once decided, and rule variants the arena plays side by side. Then the
+4. **The intent into the data, for every unit and structure.** One table, unit by unit: what it is for and its traps
+   ([tricks.md](../balance/tricks.md)), its traits, whom it should beat and who should beat it, how costly and how slow
+   to build it should be, how strong alone and in company; next to it what the data says. The user decides each
+   difference. The table needs no tools, so it can be filled in at any time before; the data changes land here, so that
+   the arena shows them before and after, each with a log entry. Decided already (the user, 2026-12-30):
+   - *UEE structures are Mechanical and Armoured*, so that Roaches can besiege. Today none is Mechanical, and the
+     Collector and the Power Pole are Light. Bites to destroy a Power Pole: 11 to 7, a Military Base: 19 to 11, a Wall:
+     55 to 19. It also saves a lone Camou an action on a Power Pole or a Collector, and in UEE mirror games Vessels and
+     Engineers hit structures harder.
+   - *The Omen costs much more* (today 30 Scraps, 90 Celestium), so that building it for fights one against one doesn't
+     pay.
+   - *The Mortar is slow to build* (today 60 Celestium, as a Marksman).
+5. **What may follow a move.** As designed below once decided, and rule variants the arena plays side by side. Then the
    first rounds of the loop.
-5. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
+6. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
    played: workers sent to resources, hubs, production lines, units trained against what is seen, Revelators raiding
    from several sides, the UEE moving as a ball. In fights they use the quick scores fitted to the arena's tries. Plan
    against plan as a table: is it rock, paper, scissors? Only now can anything be said about whether growing first wins.
-6. **Numbers to trust.** balance.md, "Numbers to trust", unit by unit: first in fights once the arena stands, then with
+7. **Numbers to trust.** balance.md, "Numbers to trust", unit by unit: first in fights once the arena stands, then with
    time and everything else once whole games are played by bots with a plan. The new costs go through the log. After it,
    leads are drawn in Scraps.
-7. **Game reports with the swing chart.** One report per save, by replaying it: the lead over the turns with its lanes
+8. **Game reports with the swing chart.** One report per save, by replaying it: the lead over the turns with its lanes
    and marks, swings and when it was decided, who won and why, per unit built, lost, damage and strikes per action,
    unspent Scraps, turns without a decision, losses to unseen enemies. The same for people and bots; `Metrics` grows
    into it instead of a second system.
-8. **Resigning.** The game has no way to give up, and that is how most games are expected to end. A command with a
+9. **Resigning.** The game has no way to give up, and that is how most games are expected to end. A command with a
    confirmation; the report says who resigned and what the lead was.
-9. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with the
-   map, options, setup, result and real times, and `data.json` once per hash. Games on a local server land in a folder
-   to send. Players are told.
+10. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with
+    the map, options, setup, result and real times, and `data.json` once per hash. Games on a local server land in a
+    folder to send. Players are told.
 
 **Playtest A** starts here. The questionnaire is a form with the game's id; the report fills its last column.
 
 ### While people play
 
-10. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction,
+11. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction,
     map, version, setup, people or bots; game length; seats; what is never built; the watch list's numbers over
     versions.
-11. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
-12. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
+12. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
+13. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
     look closely at people's games.
 
 **Playtest B**, then:
 
-13. **Review** of the whole change for hard-coded solutions.
-14. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
+14. **Review** of the whole change for hard-coded solutions.
+15. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
 
 ## Experiments to try
 

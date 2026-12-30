@@ -27,11 +27,11 @@ without its push) are safer. All of it is measured again with a bot that tries t
 | W7 | A Big Bad Bull can't do its job | it can't walk up and push: 0.8 pushes a fight, 3.3 when allowed, at the same strength (B2) | 2 | The plan's "What may follow a move" |
 | W8 | A Shaman can't do its job | three lose to four Marksmen (−0.47), and win (+0.10) when the goo may follow a move (B2) | 2 | The same |
 | W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
-| W10 | The Revelators expand faster | sketch bots, greedy against greedy: 10 resource spots to 6 by turn 24, as in the user's own games (B2) | 4 | Bots with a plan (plan, step 5) |
+| W10 | The Revelators expand faster | sketch bots, greedy against greedy: 10 resource spots to 6 by turn 24, as in the user's own games (B2) | 4 | Bots with a plan (plan, step 6) |
 | W11 | A Quickdraw can't circle a lone Horrior | one against one: a draw; if it may shoot after moving, it wins untouched (B3) | 2 | Shooting after a move for the Revelators' shooters only? |
-| W12 | The Mummy can't besiege | meant to besiege from a distance, but no structure is Mechanical and no Revelator is strong against structures: a Roach bites for 5 to 6, 3 times at most (B5) | 1 | Mechanical on UEE structures (+4 a bite), or a bonus against Structure? |
-| W13 | The Omen is strong where it should be weak | meant to be of little use in small skirmishes, but alone it beats every Revelator unit except the Leader, by strikes only (B5) | 2 | Less in its strikes, more in the Rendition |
-| W14 | Mortars are too easy to mass | meant to be expensive and slow, but 16 Scraps and 60 Celestium, as long as a Marksman (B5) | 1 | More Celestium first |
+| W12 | The Mummy can't besiege | meant to besiege from a distance, but no structure is Mechanical and no Revelator is strong against structures: a Roach bites for 5 to 6, 3 times at most (B5) | 1 | Decided: UEE structures become Mechanical and Armoured (plan, step 4) |
+| W13 | The Omen is strong where it should be weak | meant to be of little use in small skirmishes, but alone it beats every Revelator unit except the Leader, by strikes only (B5) | 2 | Decided: much more costly (plan, step 4) |
+| W14 | Mortars are too easy to mass | meant to be expensive and slow, but 16 Scraps and 60 Celestium, as long as a Marksman (B5) | 1 | Decided: slow to build (plan, step 4) |
 
 To watch: whether the Citadel is too easy to block. If so, the Leader may bring units out where he stands (the user's
 second choice for the Revelators' dilemma).
@@ -46,7 +46,7 @@ Answered or dropped:
 - *The UEE outgrows the Revelators between turns 12 and 16:* the same search, fought head-on. That is the UEE's kind of
   fight, so it says little about a game.
 - *Nobody can circle a lone Horrior:* wrong. A Pyre does it with its flames alone (B3).
-- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 11).
+- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 12).
 
 ## Baselines
 
