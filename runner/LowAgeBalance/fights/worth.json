@@ -1,0 +1,17 @@
+{
+  "question": "What is each unit worth in a small fight, and what counters what?",
+  "extends": "arena.json",
+  "turns": 14,
+  "times": 2,
+  "worth": true,
+  "pairs": {
+    "first": [
+      { "slave": 3 }, { "quickdraw": 2 }, { "gorger": 2 }, { "camou": 1 }, { "camou": 2 }, { "shaman": 2 }, { "pyre": 1 },
+      { "pyre": 2 }, { "big-bad-bull": 1 }, { "big-bad-bull": 1, "quickdraw": 1 }, { "shaman": 1, "camou": 1 }
+    ],
+    "second": [
+      { "horrior": 1 }, { "marksman": 2 }, { "surfer": 1 }, { "mortar": 1 }, { "hawk": 1, "marksman": 1 }, { "vessel": 1 },
+      { "horrior": 1, "marksman": 1 }, { "horrior": 1, "surfer": 1 }, { "omen": 1 }
+    ]
+  }
+}

@@ -66,9 +66,34 @@ speed, initiative and size made it worse on units it hadn't seen, so there are n
 
 ### Arena (level 2)
 
-- **Value** of a matchup, −1 to +1: the share of its vitals a side has left, minus the enemy's. Both sides choose
-  between two tactics (melee charges or waits, shooters charge or kite) and the value is that of the best play on both
-  sides, so a unit isn't judged by one way of playing it.
+`runner/LowAgeBalance` fights small battles in the real rules on open ground, both sides played by a bot that is told
+nothing about units or abilities:
+
+```powershell
+dotnet run -c Release --project runner/LowAgeBalance -- run <file> [--times <n>] [--minutes <m>] [--only <text>]
+dotnet run -c Release --project runner/LowAgeBalance -- puzzles [--only <text>]
+dotnet run -c Release --project runner/LowAgeBalance -- watch <file> <part of a fight's title> [--seed <n>]
+```
+
+- **A question is a file** in `runner/LowAgeBalance/fights`: the fights (armies, how far apart they start, `together` or
+  `apart` from three sides), how often, and *variants* of the content to fight them with. A variant changes `data.json`
+  by JSON path (`set`, `add`, `without`), so a new number or a removed ability can be tried without touching the content.
+  `arena.json` holds what every fight leaves out (what needs a base). The fields are explained in `Experiment.cs`.
+- **The report** (Markdown, its path is printed) has each fight's value with its range, what each side lost in Scraps,
+  the difference each variant makes in the same fights, the uses and gains of abilities, worths and counters if asked
+  for (`worth`), and what says whether to believe it: undecided fights, swapped places, mirrors.
+- **How the bot decides** (`TryingFighter`): it lists what the rules allow (`Options`), does each in copies of the game,
+  lets simple fighters play both sides on for some turns, and takes what ended best: what the enemy lost minus what it
+  lost, in one measure for all units (`Side.WeightOf`, no prices). The simple fighters go on in several manners (charge;
+  strike when it pays; hit and run), and the best of the own ones counts.
+- **Its limits**: it looks as far ahead as its tries go (`Thoroughness`), decides for one unit at a time, sees through
+  fog, and wants only a good trade: nothing makes it attack, so careful sides may end undecided. One fight takes 5 to
+  60 seconds a core, by the units in it.
+
+What the numbers mean:
+
+- **Value** of a matchup, −1 to +1: the share of its vitals a side has left, minus the enemy's. It says who won the
+  fight. Whether a *trade* was good is what each side lost in Scraps: a Gorger's side loses all of it by design.
 - **No number is a reference yet.** Costs, stats, abilities, everything in the content is intuition so far (the user).
   Until they are calculated ("Numbers to trust"), a change is measured against what the unit is meant to do
   ([identities](../balance/identities.md)), not against the number it had.
@@ -95,14 +120,15 @@ speed, initiative and size made it worse on units it hadn't seen, so there are n
 
 - **When is an ability good?** Nobody writes that down per ability. The bot tries it in a copy of the running game:
   every strike, move and ability the rules allow on a few targets, and doing nothing; both sides play on for some turns;
-  what ended best is done. An activation's *gain* is how much better it ended than the best thing without it. It works
-  for any ability and after any change, since only the rules are played.
+  what ended best is done. An activation's *gain* is how much better it ended than the best thing without it (1: as
+  much as a side has left on average). It works for any ability and after any change, since only the rules are played.
 - **From gains to quick scores**: trying everything is too slow for whole games, so the tries are kept (the ability, the
   situation, the gain) and a quick score per ability is fitted to them. Fitted again whenever a rule or a number
   changes, never written by hand.
 - **Puzzles** check that the bot understands an ability: a small position in which the designer knows the trick (a Pyre
   leads a chasing Horrior through its flames; [the list](../balance/tricks.md)). The bot has to find it unaided. A
-  unit's numbers count only once its puzzles are solved.
+  unit's numbers count only once its puzzles are solved (`fights/puzzles.json`; what is solved: the
+  [watch list](balance-watch-list.md)).
 - **Together or apart**: an army's value as one group minus its value as three groups coming from three sides. The
   identities want it well above 0 for the UEE and at or below 0 for the Revelators.
 - **Meta unit**: the best mix's value minus that of the best single kind of unit at the same cost. The UEE's should be

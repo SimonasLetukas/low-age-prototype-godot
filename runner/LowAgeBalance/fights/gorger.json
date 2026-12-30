@@ -1,0 +1,18 @@
+{
+  "question": "Are two Gorgers for a group of Marksmen a fair trade, and what are they worth against Horriors?",
+  "extends": "arena.json",
+  "turns": 12,
+  "times": 10,
+  "thoroughness": { "turns": 3 },
+  "fights": [
+    { "name": "2 Gorgers, 2 Marksmen found together", "distance": 8, "first": { "gorger": 2 }, "second": { "marksman": 2 } },
+    { "name": "2 Gorgers, 3 Marksmen found together", "distance": 8, "first": { "gorger": 2 }, "second": { "marksman": 3 } },
+    { "name": "2 Gorgers, 4 Marksmen found together", "distance": 8, "first": { "gorger": 2 }, "second": { "marksman": 4 } },
+    { "name": "2 Gorgers, 3 Marksmen spread out", "distance": 8, "first": { "gorger": 2 }, "second": { "marksman": 3 }, "secondStarts": "apart" },
+    { "name": "2 Gorgers, 3 Marksmen who saw them coming", "distance": 15, "first": { "gorger": 2 }, "second": { "marksman": 3 } },
+    { "name": "2 Gorgers from two sides, 3 Marksmen together", "distance": 8, "first": { "gorger": 2 }, "second": { "marksman": 3 }, "firstStarts": "apart" },
+    { "name": "2 Gorgers, 1 Horrior", "distance": 8, "first": { "gorger": 2 }, "second": { "horrior": 1 } },
+    { "name": "4 Gorgers, 2 Horriors", "distance": 8, "first": { "gorger": 4 }, "second": { "horrior": 2 } },
+    { "name": "2 Gorgers, 2 Marksmen behind a Horrior", "distance": 8, "first": { "gorger": 2 }, "second": { "horrior": 1, "marksman": 2 } }
+  ]
+}

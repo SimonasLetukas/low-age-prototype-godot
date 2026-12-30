@@ -2,9 +2,10 @@
 
 Two test projects (xUnit 2, FluentAssertions 7, Moq, AutoFixture):
 - `tests/core-tests/LowAgeCoreTests.csproj`, pure .NET: references `LowAgeCommon`, `LowAgeData`, `LowAgeVisualData`,
-  `LowAgeCore` and `LowAgeRunner`, not the game, so it builds without Godot, can't depend on the engine layer, and runs
-  its test classes in parallel (xUnit's default). The core and data tests (`Core/`), the runner scenarios and bot games
-  (`Runner/`) and other pure tests live here. The core and the pathfinding library grant it their internals.
+  `LowAgeCore`, `LowAgeRunner` and `LowAgeBalance`, not the game, so it builds without Godot, can't depend on the engine
+  layer, and runs its test classes in parallel (xUnit's default). The core and data tests (`Core/`), the runner
+  scenarios and bot games (`Runner/`), the arena's tests (`Balance/`) and other pure tests live here. The core and the
+  pathfinding library grant it their internals.
 - `tests/LowAgeTests.csproj`, the engine layer: references the game (`LowAge.csproj`) for tests of app/ code (game
   context, equality of nodes, Godot vector extensions, event serialization of app types). It links `TestContent` and
   `CoreTestData` from the pure project. Output goes to `.mono\xUnitTests\bin\Debug` next to the repository folder

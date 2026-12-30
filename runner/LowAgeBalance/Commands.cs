@@ -1,0 +1,155 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+
+namespace LowAgeBalance;
+
+/// <summary>What the console tool does (see <see cref="Help"/>).</summary>
+public static class Commands
+{
+    private const string Help = """
+        The arena: fights in the real rules, to measure balance. Files are in runner/LowAgeBalance/fights.
+
+          run <file> [--times <n>] [--minutes <m>] [--only <text>]   fights a file's fights and writes a report
+          puzzles [--only <text>]                                    whether the trying fighter finds the designer's tricks
+          watch <file> <part of a fight's title> [--seed <n>]        one fight, choice by choice
+        """;
+
+    private static string Folder([CallerFilePath] string source = "") => Path.Combine(Path.GetDirectoryName(source)!, "fights");
+
+    private static string DataJson([CallerFilePath] string source = "")
+        => File.ReadAllText(Path.Combine(Path.GetDirectoryName(source)!, "..", "..", "data", "data.json"));
+
+    public static int Run(string[] args)
+    {
+        switch (args.FirstOrDefault())
+        {
+            case "run":
+                Fight(args[1], Option(args, "--times"), Option(args, "--minutes"), Option(args, "--only"));
+                return 0;
+            case "watch":
+                Watch(args[1], args[2], int.Parse(Option(args, "--seed") ?? "1"));
+                return 0;
+            case "puzzles":
+                return Puzzles(Option(args, "--only"));
+            default:
+                Console.WriteLine(Help);
+                return args.Length == 0 ? 0 : 1;
+        }
+    }
+
+    private static string? Option(string[] args, string name)
+        => Array.IndexOf(args, name) is var at and >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+
+    private static IFighter FighterOf(Experiment experiment, Fight fight, int side, int seed)
+        => (side == 0 ? fight.FirstPlays : fight.SecondPlays) is { } manner
+            ? new SimpleFighter(new Random(seed * 2 + side), Enum.Parse<Manner>(manner, true))
+            : new TryingFighter(new Random(seed * 2 + side), experiment.Thoroughness);
+
+    private static void Fight(string file, string? times, string? minutes, string? only)
+    {
+        var experiment = Experiment.Read(Path.Combine(Folder(), file));
+        var json = DataJson();
+        var arena = new Arena(experiment, json);
+        var fights = experiment.Fights.Concat(
+                from first in experiment.Pairs?.First ?? []
+                from second in experiment.Pairs?.Second ?? []
+                select new Fight { First = first, Second = second })
+            .Where(fight => only is null || fight.Title.Contains(only, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        // Every fight once before any is fought again, so that a run that has to stop knows as much about each
+        var rounds = int.Parse(times ?? experiment.Times.ToString());
+        var limit = TimeSpan.FromMinutes(double.Parse(minutes ?? "0"));
+        var all = (from seed in Enumerable.Range(1, rounds) from fight in fights from variant in experiment.Variants
+            select (fight, variant, seed)).ToList();
+        var (watch, outcomes) = (Stopwatch.StartNew(), new ConcurrentBag<Outcome>());
+        Parallel.ForEach(Partitioner.Create(all, EnumerablePartitionerOptions.NoBuffering), Limits, each =>
+        {
+            if (limit > TimeSpan.Zero && watch.Elapsed > limit)
+                return;
+            var since = watch.Elapsed;
+            var outcome = arena.Fight(each.fight, each.variant, each.seed, side => FighterOf(experiment, each.fight, side, each.seed));
+            outcomes.Add(outcome);
+            Console.WriteLine($"{outcomes.Count,4} of {all.Count}, {watch.Elapsed.TotalSeconds,4:0} s: {each.fight.Title}, {each.variant.Name}, " +
+                              $"{each.seed}: {outcome.Value:+0.00;-0.00}, {outcome.Turns} turns, {(watch.Elapsed - since).TotalSeconds:0} s");
+        });
+
+        var ordered = outcomes.OrderBy(each => fights.IndexOf(each.Fight)).ThenBy(each => each.Seed).ToList();
+        var name = Path.GetFileNameWithoutExtension(file);
+        var report = Report.Of(experiment, name, ordered,
+            $"{DateTime.Now:yyyy-MM-dd HH:mm}, {Save.CurrentGameVersion}, data {Data.Blueprint.ComputeHash(json)}, " +
+            $"{ordered.Count} of {all.Count} fights in {watch.Elapsed.TotalMinutes:0.0} minutes; each order tried out over " +
+            $"{experiment.Thoroughness.Turns} turns.");
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "lowage-arena", $"{DateTime.Now:yyyyMMdd-HHmmss}-{name}"));
+        File.WriteAllText(Path.Combine(folder.FullName, "report.md"), report);
+        File.WriteAllLines(Path.Combine(folder.FullName, "fights.csv"), ordered.Select(each => string.Join(";",
+            each.Fight.Title, each.Variant.Name, each.Seed, each.Value.ToString("0.000"), each.Turns, each.IsDecided, each.Lost.First, each.Lost.Second)));
+        Console.WriteLine(report);
+        Console.WriteLine($"Report: {Path.Combine(folder.FullName, "report.md")}");
+    }
+
+    private static int Puzzles(string? only)
+    {
+        var experiment = Experiment.Read(Path.Combine(Folder(), "puzzles.json"));
+        var arena = new Arena(experiment, DataJson());
+        var puzzles = experiment.Fights.Where(each => only is null || each.Title.Contains(only, StringComparison.OrdinalIgnoreCase)).ToList();
+        var watch = Stopwatch.StartNew();
+        var fought = new System.Collections.Concurrent.ConcurrentBag<Outcome>();
+        var fights = puzzles.SelectMany(_ => Enumerable.Range(1, experiment.Times), (puzzle, seed) => (puzzle, seed)).ToList();
+        Parallel.ForEach(Partitioner.Create(fights, EnumerablePartitionerOptions.NoBuffering), Limits, fight => fought.Add(
+            arena.Fight(fight.puzzle, experiment.Variants[0], fight.seed, side => FighterOf(experiment, fight.puzzle, side, fight.seed))));
+
+        var solved = 0;
+        foreach (var puzzle in puzzles)
+        {
+            var tries = fought.Where(each => each.Fight == puzzle).OrderBy(each => each.Seed).ToList();
+            var sign = puzzle.FirstPlays is null ? 1 : -1;
+            var times = tries.Count(each => (puzzle.Solved?.Value is not { } value || each.Value * sign >= value)
+                                            && (puzzle.Solved?.Uses is not { } ability || each.Choices.Any(choice => choice.Order.Ability?.ToString() == ability))
+                                            && (puzzle.Solved?.Trade is not { } trade || Traded(each, sign) >= trade));
+            solved += times * 2 > tries.Count ? 1 : 0;
+            Console.WriteLine($"{(times * 2 > tries.Count ? "solved  " : "unsolved")} {times} of {tries.Count}  {puzzle.Title}");
+            Console.WriteLine($"           values {string.Join(" ", tries.Select(each => $"{each.Value * sign:+0.00;-0.00}"))}; used " +
+                              string.Join(", ", tries.SelectMany(each => each.Choices).Where(choice => choice.Order.Ability is not null)
+                                  .GroupBy(choice => choice.Order.Ability!.ToString()).OrderByDescending(uses => uses.Count())
+                                  .Select(uses => $"{uses.Key} {uses.Count()} (gain {uses.Average(use => use.Gain):+0.00;-0.00})").DefaultIfEmpty("no ability")));
+        }
+
+        Console.WriteLine($"{solved} of {puzzles.Count} solved, {watch.Elapsed.TotalSeconds:0} s");
+        return 0;
+    }
+
+    /// <summary>What the enemy of the puzzle's army lost for each Scrap that army did.</summary>
+    private static double Traded(Outcome outcome, int sign)
+    {
+        var (own, enemy) = sign > 0 ? outcome.Lost : (outcome.Lost.Second, outcome.Lost.First);
+        return own > 0 ? enemy / own : enemy > 0 ? double.PositiveInfinity : 0;
+    }
+
+    /// <summary>A fight on every core but two.</summary>
+    private static ParallelOptions Limits => new() { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) };
+
+    private static void Watch(string file, string title, int seed)
+    {
+        var experiment = Experiment.Read(Path.Combine(Folder(), file));
+        var arena = new Arena(experiment, DataJson());
+        var fight = experiment.Fights.First(each => each.Title.Contains(title, StringComparison.OrdinalIgnoreCase));
+        Console.WriteLine($"{fight.Title}, seed {seed}");
+        var watch = Stopwatch.StartNew();
+        foreach (var variant in experiment.Variants)
+        {
+            var outcome = arena.Fight(fight, variant, seed, side =>
+            {
+                var fighter = FighterOf(experiment, fight, side, seed);
+                if (fighter is not TryingFighter trying)
+                    return fighter;
+                trying.Chosen += choice => Console.WriteLine($"  turn {choice.Turn,2} {choice.Actor.Blueprint.Id,-20} " +
+                    $"{choice.Order.Name,-45} {choice.Value,6:+0.00;-0.00} (gain {choice.Gain:+0.00;-0.00}) of {choice.Orders}, " +
+                    $"at {choice.Actor.PrimaryPosition} with {Side.VitalsOf(choice.Actor):0}");
+                return trying;
+            });
+            Console.WriteLine($"{variant.Name}: {outcome.Value:+0.00;-0.00} after {outcome.Turns} turns, " +
+                              $"{watch.Elapsed.TotalSeconds:0.0} s");
+        }
+    }
+}

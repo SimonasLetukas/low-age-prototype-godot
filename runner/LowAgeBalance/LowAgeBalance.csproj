@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        The arena: fights between armies in the real rules, described in files, to measure balance (what a unit is worth,
+        what counters what, what a change does). See docs/claude/balance.md, "The arena".
+    -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>LowAgeBalance</RootNamespace>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <!-- Many fights at a time, each making many short-lived copies of a game -->
+        <ServerGarbageCollection>true</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\LowAgeRunner\LowAgeRunner.csproj" />
+        <ProjectReference Include="..\..\core\LowAgeCore.csproj" />
+        <ProjectReference Include="..\..\data\LowAgeData.csproj" />
+        <ProjectReference Include="..\..\common\LowAgeCommon.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="LowAgeCommon" />
+        <Using Include="LowAgeCore" />
+        <Using Include="LowAgeData" Alias="Data" />
+        <Using Include="LowAgeRunner" />
+    </ItemGroup>
+
+</Project>

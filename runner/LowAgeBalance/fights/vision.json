@@ -1,0 +1,22 @@
+{
+  "question": "Does everyone seeing 6 instead of 5 help shooters against melee units coming at them?",
+  "extends": "arena.json",
+  "turns": 16,
+  "times": 6,
+  "variants": [
+    { "name": "today" },
+    {
+      "name": "everyone sees 1 more",
+      "content": [ { "path": "$.entities.units[*].statistics[?(@.combatType=='StatType.Vision')].maxAmount", "add": 1 } ]
+    }
+  ],
+  "fights": [
+    { "secondPlays": "charging", "first": { "quickdraw": 2 }, "second": { "horrior": 1 } },
+    { "secondPlays": "charging", "first": { "marksman": 2 }, "second": { "horrior": 1 } },
+    { "secondPlays": "charging", "first": { "marksman": 2 }, "second": { "camou": 2 } },
+    { "secondPlays": "charging", "first": { "marksman": 2 }, "second": { "gorger": 3 } },
+    { "secondPlays": "charging", "first": { "quickdraw": 2 }, "second": { "surfer": 1 } },
+    { "secondPlays": "charging", "first": { "pyre": 1 }, "second": { "horrior": 1 } },
+    { "secondPlays": "charging", "first": { "shaman": 2 }, "second": { "horrior": 1 } }
+  ]
+}

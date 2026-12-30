@@ -39,6 +39,13 @@ public sealed class GameWorld
     /// </summary>
     public Func<Guid> NewEntityId { get; set; } = Guid.NewGuid;
 
+    /// <summary>
+    /// Where this peer's player's starting entities go, in their order, each there or as near to it as it fits (none: from
+    /// the far edge of their starting area on, see <see cref="StartingPlacement"/>). For arranged games, e.g. a fight to
+    /// measure.
+    /// </summary>
+    public IReadOnlyList<LowAgeCommon.Vector2Int>? StartingPositions { get; set; }
+
     /// <summary>Creates and sets up an entity of the game (see <see cref="Game.CreateEntity"/>).</summary>
     public required Func<Data.Entity, Player, Guid, IList<Payment>, Entity> CreateEntity { get; init; }
 
