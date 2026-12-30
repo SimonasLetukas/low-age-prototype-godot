@@ -129,6 +129,28 @@ internal sealed class Layer
         Map.SetTerrainForPoint(id, terrainIndex);
     }
 
+    /// <summary>Whether the position has a low ground point and no high ground above it.</summary>
+    public bool IsLowGroundAt(Vector2Int position)
+        => Contains(position, false) && Contains(position, true) is false;
+
+    /// <summary>
+    /// The two diagonal connections between four low ground points in a square: a passable pair is cut off from each other
+    /// when both points across are impassable (what <see cref="Graph"/> decides for any points, for the low ground).
+    /// </summary>
+    public void UpdateDiagonalConnectionsOnLowGround(int point, int diagonal, int right, int bottom)
+    {
+        var acrossOne = IsImpassable(point) && IsImpassable(diagonal);
+        var acrossOther = IsImpassable(right) && IsImpassable(bottom);
+        Map.ConnectPoints(point, diagonal,
+            acrossOther && IsImpassable(point) is false && IsImpassable(diagonal) is false
+                ? float.PositiveInfinity
+                : _config.DiagonalCost);
+        Map.ConnectPoints(right, bottom,
+            acrossOne && IsImpassable(right) is false && IsImpassable(bottom) is false
+                ? float.PositiveInfinity
+                : _config.DiagonalCost);
+    }
+
     public bool IsHighGround(int id) => id > _config.MapSize.X * _config.MapSize.Y;
 
     /// <summary>As <see cref="Point.IsImpassable"/>.</summary>

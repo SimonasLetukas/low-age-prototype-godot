@@ -146,29 +146,24 @@ internal class Graph
         var rightPosition = position + Vector2Int.Right;
         var bottomPosition = position + Vector2Int.Down;
 
-        foreach (var connector in SupportedConnectors)
+        if (MainLayer.IsLowGroundAt(position) && MainLayer.IsLowGroundAt(rightPosition)
+            && MainLayer.IsLowGroundAt(bottomPosition) && MainLayer.IsLowGroundAt(diagonalPosition))
         {
-            foreach (var team in SupportedTeams)
-            {
-                foreach (var size in SupportedSizes)
-                {
-                    var point = GetHighestPoint(position, connector, team, size);
-                    var rightNeighbour = GetHighestPoint(rightPosition, connector, team, size);
-                    var bottomNeighbour = GetHighestPoint(bottomPosition, connector, team, size);
-                    var diagonalNeighbour = GetHighestPoint(diagonalPosition, connector, team, size);
-
-                    ApplyDiagonalConnectionsForPoints(
-                        point,
-                        diagonalNeighbour,
-                        rightNeighbour,
-                        bottomNeighbour,
-                        connector,
-                        team,
-                        size);
-                }
-            }
+            foreach (var layer in Layers)
+                layer.UpdateDiagonalConnectionsOnLowGround(layer.IdOf(position, false), layer.IdOf(diagonalPosition, false),
+                    layer.IdOf(rightPosition, false), layer.IdOf(bottomPosition, false));
+            return;
         }
-            
+
+        foreach (var layer in Layers)
+            ApplyDiagonalConnectionsForPoints(
+                layer.PointOf(layer.HighestIdAt(position)),
+                layer.PointOf(layer.HighestIdAt(diagonalPosition)),
+                layer.PointOf(layer.HighestIdAt(rightPosition)),
+                layer.PointOf(layer.HighestIdAt(bottomPosition)),
+                layer.Connector,
+                layer.Team,
+                layer.Size);
     }
 
     private void ApplyDiagonalConnectionsForPoints(Point point, Point diagonalNeighbour, Point rightNeighbour,
@@ -349,21 +344,24 @@ internal class Graph
             if (lowGroundPointExists is false)
                 continue;
 
-            var point = GetMainPoint(lowGroundPointId);
-            positionsByTerrain[point.OriginalTerrainIndex].Add(point.Position);
+            positionsByTerrain[MainLayer.StateOf(lowGroundPointId).OriginalTerrainIndex].Add(position);
 
             if (isWithinBounds is false)
                 continue;
                 
-            foreach (var adjacentPosition in point.Position.AdjacentPositions())
+            foreach (var adjacentPosition in position.AdjacentPositions())
             {
-                var adjacentPointExists = TryGetMainPointId(adjacentPosition, 
-                    out var adjacentPointId, false);
-                if (adjacentPointExists is false)
+                // Two positions within the bounds meet twice: they are connected (both ways) from the first
+                if (adjacentPosition.IsInBoundsOf(lowerBounds, upperBounds)
+                    && (adjacentPosition.X, adjacentPosition.Y).CompareTo((position.X, position.Y)) < 0)
                     continue;
 
-                var adjacentPoint = GetMainPoint(adjacentPointId);
-                ConnectPoints(point, adjacentPoint);
+                if (TryGetMainPointId(adjacentPosition, out var adjacentPointId, false) is false)
+                    continue;
+
+                var weight = position.IsDiagonalTo(adjacentPosition) ? Config.DiagonalCost : 1f;
+                foreach (var layer in Layers)
+                    layer.Map.ConnectPoints(lowGroundPointId, adjacentPointId, weight);
             }
         }
 

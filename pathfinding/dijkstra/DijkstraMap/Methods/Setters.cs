@@ -83,6 +83,13 @@ namespace DijkstraMap.Methods
             return true;
         }
 
+        /// Connects two existing points with the same weight in both directions.
+        public static void ConnectPoints(this Dijkstra dijkstraMap, int one, int other, float weight)
+        {
+            dijkstraMap.Store.Connect(one, other, weight);
+            dijkstraMap.Store.Connect(other, one, weight);
+        }
+
         /// Removes a connection between two points. Returns false if one or both points were not found.
         public static bool RemoveConnection(this Dijkstra dijkstraMap, PointId source, PointId target, 
             bool? bidirectional = true)
