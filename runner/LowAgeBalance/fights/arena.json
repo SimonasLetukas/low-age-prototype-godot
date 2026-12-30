@@ -1,0 +1,17 @@
+{
+  // Units fight on their own: what needs a base behind it (population, power, a crew) or ends the game with one unit is off
+  "content": [
+    {
+      "path": "$.entities.units[*].abilities",
+      "without": [
+        "ability-shared-revelators-population-cost",
+        "ability-shared-uee-power-dependency",
+        "ability-cannon-machine",
+        "ability-ballista-machine",
+        "ability-radar-machine",
+        "ability-vessel-machine",
+        "ability-leader-all-for-one"
+      ]
+    }
+  ]
+}

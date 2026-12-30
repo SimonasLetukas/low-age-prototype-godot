@@ -1,0 +1,58 @@
+{
+  "question": "Does the trying fighter find the designer's tricks (docs/balance/tricks.md) by itself? A unit's numbers count once it does.",
+  "extends": "arena.json",
+  "turns": 16,
+  "times": 4,
+  "fights": [
+    {
+      "name": "Pyre: a slow melee unit chases it, and burns in the flames it trails",
+      "first": { "pyre": 1 }, "second": { "horrior": 1 }, "secondPlays": "charging",
+      "solved": { "value": 0.5 }
+    },
+    {
+      "name": "Gorger: detonates among enemies standing together",
+      "first": { "gorger": 2 }, "second": { "marksman": 3 }, "distance": 9, "secondPlays": "charging",
+      "solved": { "trade": 1.2 }
+    },
+    {
+      "name": "Camou: picks off an isolated target",
+      "first": { "camou": 1 }, "second": { "marksman": 1 }, "secondPlays": "careful",
+      "solved": { "value": 0.5 }
+    },
+    {
+      "name": "Shaman: covers shooters in goo",
+      "first": { "shaman": 1, "quickdraw": 2 }, "second": { "marksman": 3 }, "secondPlays": "careful",
+      "solved": { "uses": "ability-shaman-wondrous-goo" }
+    },
+    {
+      "name": "Big Bad Bull: pushes enemies standing together",
+      "first": { "big-bad-bull": 1 }, "second": { "marksman": 2, "horrior": 1 }, "secondPlays": "charging",
+      "solved": { "uses": "ability-big-bad-bull-unleash-the-rage" }
+    },
+    {
+      "name": "Mummy: sends Roaches from a safe distance",
+      "first": { "mummy": 1 }, "second": { "marksman": 2 }, "secondPlays": "careful",
+      "solved": { "value": 0.5, "uses": "ability-mummy-spawn-roach" }
+    },
+    {
+      "name": "Surfer: gets among the shooters fast, and drops its Horrior there",
+      "first": { "quickdraw": 3 }, "second": { "surfer": 1 }, "firstPlays": "careful",
+      "solved": { "value": 0.2 }
+    },
+    {
+      "name": "Mortar: shoots, then reloads behind somebody protecting it",
+      "first": { "quickdraw": 6 }, "second": { "mortar": 1, "horrior": 2 }, "firstPlays": "charging",
+      "solved": { "uses": "ability-mortar-reload" }
+    },
+    {
+      "name": "Omen: pokes at a large formation",
+      "first": { "gorger": 2, "quickdraw": 3 }, "second": { "omen": 1, "horrior": 2 }, "firstPlays": "charging",
+      "solved": { "value": 0.5 }
+    },
+    {
+      "name": "Vessel: fortifies for its friends",
+      "first": { "quickdraw": 4 }, "second": { "vessel": 1, "marksman": 3 }, "firstPlays": "careful",
+      "solved": { "uses": "ability-vessel-fortify" }
+    }
+  ]
+}

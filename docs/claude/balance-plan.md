@@ -65,7 +65,9 @@ the [watch list](balance-watch-list.md).
    - Applying a move takes 1 ms instead of 9.6, starting a game 22 ms instead of 206: the pathfinding's storage is new,
      with the same ways found as before, and what a unit sees from a spot is remembered until the high ground changes.
    - A copy knows the dice to come: whoever tries things out gives it other ones first (`SharedRandom.Set`).
-3. **The arena, with a player that tries things out.** `runner/LowAgeBalance`, a console tool and library. Its player
+3. **The arena, with a player that tries things out.** *Done* (how to use it: balance.md, "Arena"; first results: watch
+   list, B6). Left for later rounds: the Pyre, Mortar and Vessel puzzles it doesn't solve yet, the best mixes and the
+   meta unit, which need many more fights of larger armies. `runner/LowAgeBalance`, a console tool and library. Its player
    understands abilities by trying them in copies (balance.md, "When is an ability good?"), checked by puzzles from the
    user's own tricks, one line each. With it: what each unit is worth and what it counters without assuming prices, army
    sizes and mixes, together or apart, the meta unit, mirrors, with ranges and the health checks, and for each ability

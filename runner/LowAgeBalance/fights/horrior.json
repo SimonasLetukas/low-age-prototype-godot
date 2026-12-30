@@ -1,0 +1,25 @@
+{
+  "question": "Horriors march at you: how strong are they against players who hit and run, and what do the levers for it do?",
+  "extends": "arena.json",
+  "turns": 20,
+  "times": 6,
+  "variants": [
+    { "name": "today" },
+    { "name": "slower (3)", "content": [ { "path": "$.entities.units[?(@.id=='unit-horrior')].statistics[?(@.combatType=='StatType.Movement')].maxAmount", "set": 3 } ] },
+    {
+      "name": "less alone, more together",
+      "content": [
+        { "path": "$.entities.units[?(@.id=='unit-horrior')].statistics[?(@.combatType=='StatType.Shields')].maxAmount", "set": 6 },
+        { "path": "$.behaviours[?(@.id=='behaviour-horrior-expert-formation-buff')].initialModifications[0].amount", "set": 3.0 }
+      ]
+    }
+  ],
+  "fights": [
+    { "firstPlays": "charging", "first": { "horrior": 1 }, "second": { "quickdraw": 1 } },
+    { "firstPlays": "charging", "first": { "horrior": 1 }, "second": { "quickdraw": 2 } },
+    { "firstPlays": "charging", "first": { "horrior": 1 }, "second": { "pyre": 1 } },
+    { "firstPlays": "charging", "first": { "horrior": 1 }, "second": { "camou": 1 } },
+    { "firstPlays": "charging", "first": { "horrior": 2 }, "second": { "quickdraw": 3 } },
+    { "firstPlays": "charging", "first": { "horrior": 2 }, "second": { "quickdraw": 1, "camou": 1, "gorger": 1 } }
+  ]
+}

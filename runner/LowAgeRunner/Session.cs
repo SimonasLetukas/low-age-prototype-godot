@@ -98,7 +98,8 @@ public sealed class Session
 
     internal Session(Data.Blueprint content, IReadOnlyList<Player> players, MapDefinition map, GameOptions options,
         int seed, int? deliverySeed, Player? aiHost = null, Save? save = null,
-        Func<Player, Game, IAiDecisions>? aiDecisions = null)
+        Func<Player, Game, IAiDecisions>? aiDecisions = null,
+        IReadOnlyDictionary<int, IReadOnlyList<LowAgeCommon.Vector2Int>>? startingPositions = null)
     {
         _map = map;
         _save = save;
@@ -115,7 +116,8 @@ public sealed class Session
                 {
                     // Reproducible ids make a seed play the same twice; a continued save keeps fresh ones (a restarted
                     // sequence would repeat the ids of its entities)
-                    NewEntityId = save is null ? SeededIds(seed, player.StableId) : Guid.NewGuid
+                    NewEntityId = save is null ? SeededIds(seed, player.StableId) : Guid.NewGuid,
+                    StartingPositions = startingPositions?.GetValueOrDefault(player.StableId)
                 },
                 (peer, gameEvent) => _inbox.Add((peer, gameEvent))))
             .ToList();

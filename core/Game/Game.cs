@@ -91,6 +91,13 @@ public class Game : IGameSession
         set => _world.NewEntityId = value;
     }
 
+    /// <inheritdoc cref="GameWorld.StartingPositions"/>
+    public IReadOnlyList<LowAgeCommon.Vector2Int>? StartingPositions
+    {
+        get => _world.StartingPositions;
+        set => _world.StartingPositions = value;
+    }
+
     /// <summary>What the actors' abilities need from this game.</summary>
     public AbilityServices AbilityServices => _abilityServices ??= new AbilityServices
     {

@@ -29,7 +29,7 @@ public class TileGrid
     /// What is seen with line of sight from where, as worked out since the tiles last changed: most entities see from
     /// where they did before.
     /// </summary>
-    private readonly Dictionary<(VisionSource From, int Range), IReadOnlyList<Vector2Int>> _views = [];
+    private Views _views = new();
 
     public TileGrid(Vector2Int size, IList<Data.Tile> blueprints)
     {
@@ -77,7 +77,7 @@ public class TileGrid
             return;
 
         _tiles[IndexOf(point.Position, true)] = null;
-        _views.Clear();
+        _views = new Views();
         TileRemoved(tile);
     }
 
@@ -351,22 +351,34 @@ public class TileGrid
     /// <summary>The positions seen with line of sight from the source (see <see cref="AddVision"/>).</summary>
     private IReadOnlyList<Vector2Int> GetView(VisionSource source, int visionRange)
     {
-        if (_views.TryGetValue((source, visionRange), out var known))
-            return known;
+        return _views.GetOrAdd((source, visionRange), _ => WorkOutView(source, visionRange));
+    }
 
+    private List<Vector2Int> WorkOutView(VisionSource source, int visionRange)
+    {
         var size = new Vector2Int(visionRange + 1, visionRange + 1);
         var grid = new ShadowCastGrid(source.Position, size, (x, y) =>
             GetHighestTile(new Vector2Int(x, y)) is not { } tile
             || tile.Terrain.Equals(Terrain.Mountains)
             || (tile.IsHighGroundTile && source.OnHighGround is false));
         ShadowCast.ComputeVisibility(grid, size, visionRange + MovementRules.SearchIncrement);
-        return _views[(source, visionRange)] = grid.GetLitPositions().Distinct().ToList();
+        return grid.GetLitPositions().Distinct().ToList();
+    }
+
+    /// <summary>
+    /// The views of one ground, which stay right as long as it does: when it changes, the grid starts new ones. So copies of
+    /// a game share them (also at the same time) until the ground changes in one.
+    /// </summary>
+    private sealed class Views : System.Collections.Concurrent.ConcurrentDictionary<(VisionSource From, int Range),
+        IReadOnlyList<Vector2Int>>, LowAgeCommon.Copying.ICopiesItself
+    {
+        public object CopyItself(LowAgeCommon.Copying.ObjectCopier copier) => this;
     }
 
     private void Set(Vector2Int position, bool isHighGround, Tile tile)
     {
         _tiles[IndexOf(position, isHighGround)] = tile;
-        _views.Clear();
+        _views = new Views();
         TileAdded(tile);
     }
 }

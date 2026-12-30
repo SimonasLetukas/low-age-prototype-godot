@@ -18,6 +18,7 @@ public sealed class ScenarioBuilder(Data.Blueprint content)
     private Player? _aiHost;
     private Func<Player, Game, IAiDecisions>? _aiDecisions;
     private Save? _save;
+    private readonly Dictionary<int, IReadOnlyList<LowAgeCommon.Vector2Int>> _startingPositions = [];
 
     public ScenarioBuilder WithPlayers(params Player[] players)
     {
@@ -28,6 +29,13 @@ public sealed class ScenarioBuilder(Data.Blueprint content)
     public ScenarioBuilder WithMap(string textGrid)
     {
         _map = MapDefinition.FromTextGrid(textGrid);
+        return this;
+    }
+
+    /// <summary>Where the player's starting entities go, in their order (<see cref="GameWorld.StartingPositions"/>).</summary>
+    public ScenarioBuilder WithStartingPositions(Player player, IReadOnlyList<LowAgeCommon.Vector2Int> positions)
+    {
+        _startingPositions[player.StableId] = positions;
         return this;
     }
 
@@ -71,7 +79,7 @@ public sealed class ScenarioBuilder(Data.Blueprint content)
     }
 
     public Session Build() => new(content, _players, _map, _options, _seed, _deliverySeed, _aiHost, _save,
-        _aiDecisions);
+        _aiDecisions, _startingPositions);
 
     /// <summary>Builds the session and runs it until the first planning phase.</summary>
     public Session Start() => Build().Start();

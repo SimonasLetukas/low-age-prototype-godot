@@ -7,20 +7,22 @@ version and content it names.
 ## Watch list
 
 Claims, each of which can turn out wrong. "Level" is the highest level of evidence so far (balance.md, "Evidence"); B1
-to B3 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
+to B6 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
 (the user, 2026-12-30). So a claim marked *price* only says that strength and price don't fit, not which of them is
 wrong.
 
-**How far to trust the numbers:** the bot behind B1 to B3 doesn't understand abilities. What it says about units that
-live by them (Pyre, Shaman, Gorger, Camou, Mummy, Parasite, Omen, Hawk, Vessel, Marksman, Mortar) is about the bot as
-much as the unit: don't act on it. Fights decided by strikes and movement (Horrior, Surfer, Quickdraw, Big Bad Bull
-without its push) are safer. All of it is measured again with a bot that tries things out (the plan, step 3).
+**How far to trust the numbers:** the bot behind B1 to B3 doesn't understand abilities, so what they say about units that
+live by them is about the bot as much as the unit. From B6 on the arena's bot tries things out. It counts for a unit once
+it finds the designer's tricks for it by itself (`puzzles`): it does for Camou, Shaman, Big Bad Bull, Mummy, Surfer and
+Omen, and for the Gorger half of the time. It does **not** yet for the Pyre (it wins by shooting and never leads the
+Horrior through its flames), the Mortar (it hardly reloads) and the Vessel (it doesn't fortify): those are probably
+stronger than it says.
 
 | # | Claim | Evidence | Level | Next |
 |---|---|---|---|---|
 | W1 | Ranged units aren't worth building in the open (*price*) | 0% ranged in the best mix of both factions (B1); in fights, shooters are worth up to 38% less than they cost, melee fighters about twice what they cost (B3) | 2 | Behaviour first: who may shoot after moving (W11). Then prices |
 | W2 | "Move, then shoot" alone doesn't fix W1 | helps at 56 Scraps, not at 110 (B1) | 2 | Again with more armies and a field that grows with them |
-| W3 | The Horrior carries its strength alone (*price*) | worth 36 in fights at a price of 14, the most underpriced fighter (B3); seven of them beat every UEE mix at 98 Scraps (B2) | 2 | The UEE's lever: less in the Horrior, more in who stands next to it |
+| W3 | The Horrior carries its strength alone (*price*) | strongest against bots that stood and fought (B2, B3). Against players who hit and run a marching Horrior is no more than even with 2 Quickdraws and dies to one Pyre (B6). In mixed fights 2 Horriors still lose 2 Scraps for 13 | 2 | One step slower hurts it clearly (−0.16 ±0.12); less alone and more together hardly changes anything (−0.03 ±0.06), so that lever needs larger numbers. Prices first (step 7): in B6 Camou is the better bargain |
 | W4 | The UEE has no meta unit yet (*price*) | the same: a Vessel, a Hawk, Marksmen or Mortars make the army worse (B2) | 2 | The same mixes at equal worth, with a bot that uses supporters well |
 | W5 | Only Camou rewards the Revelators for splitting up | together or apart: Camou +0.30, Big Bad Bull −0.22 to 0 (B2) | 2 | What should make a Bull want to be alone? |
 | W6 | The UEE has too little to do with more Celestium | the third structure makes 4 of its 32 builds faster and nothing else; the Revelators' weapon buildings gain 7% each, which is fine (the user) (B2) | 3 | Something that runs on Celestium all the time: shields (the plan, "Experiments to try") |
@@ -32,6 +34,9 @@ without its push) are safer. All of it is measured again with a bot that tries t
 | W12 | The Mummy can't besiege | meant to besiege from a distance, but no structure is Mechanical and no Revelator is strong against structures: a Roach bites for 5 to 6, 3 times at most (B5) | 1 | Decided: UEE structures become Mechanical and Armoured (plan, step 4) |
 | W13 | The Omen is strong where it should be weak | meant to be of little use in small skirmishes, but alone it beats every Revelator unit except the Leader, by strikes only (B5) | 2 | Decided: much more costly (plan, step 4) |
 | W14 | Mortars are too easy to mass | meant to be expensive and slow, but 16 Scraps and 60 Celestium, as long as a Marksman (B5) | 1 | Decided: slow to build (plan, step 4) |
+| W15 | Everyone seeing 6 instead of 5 helps shooters, against slow enemies only | +0.13 ±0.10 over 6 fights, nearly all of it 2 Quickdraws against a Horrior (+0.48 ±0.23); nothing against Camou and Gorgers, who cross the difference in one move, and nothing for Marksmen, Pyre and Shaman (B6) | 2 | The user decides. It makes the Quickdraw what it is meant to be against a lone Horrior, but doesn't mend shooters in general |
+| W16 | Two Gorgers for a group of Marksmen is a fair trade | yes when the group is caught together: 13 to 14 Scraps for 18 to 24; no when it stands apart: 13 for 9 (B6). Against Horriors they die for nothing: 12 to 23 for 0 | 2 | Keep the numbers. Whether Revelators lack an answer to Horriors: Pyre and two Camous beat one, so no gap for the Gorger to fill |
+| W17 | Camou is the best bargain (*price*) | worth 1.73 at 11 Scraps, a Horrior 1.64 at 14; two (22) beat every UEE army they met without a loss, except an Omen and a Horrior with a Surfer (B6, two fights each) | 2 | More fights, and with the UEE's defenders around: it is meant to need an isolated target |
 
 To watch: whether the Citadel is too easy to block. If so, the Leader may bring units out where he stands (the user's
 second choice for the Revelators' dilemma).
@@ -49,6 +54,45 @@ Answered or dropped:
 - *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 12).
 
 ## Baselines
+
+### B6. The arena, with a bot that tries things out (2026-12-30, v0.6.8, data 67286fa8cca8)
+
+Values from −1 to +1 with their 95% range; "lost" in Scraps. Files: `gorger.json` (10 fights each), `horrior.json` and
+`vision.json` (6 each; the melee side marches at the other), `worth.json` (2 each). No research, no population.
+
+**Gorgers** (2, 14 Scraps) against Marksmen (10 each):
+
+| Marksmen | Gorgers lost | Marksmen lost | Undecided |
+|---|---|---|---|
+| 3 together, Gorgers from two sides | 14 | 24 | 0 of 10 |
+| 3 found together | 13 | 18 | 2 |
+| 4 found together | 12 | 17 | 2 |
+| 2 found together | 3 | 4 | 8 |
+| 3 who saw them coming | 5 | 5 | 7 |
+| 3 spread out | 13 | 9 | 1 |
+| 1 Horrior instead | 12 | 0 | 3 |
+| 2 Horriors against 4 Gorgers | 23 | 0 | 7 |
+
+A Gorger walks and strikes 10 tiles far, a Marksman steps and shoots 8, so whoever comes too close first loses.
+
+**A marching Horrior** (positive: the Horriors do better), and what changes with the levers: Movement 3 instead of 4;
+Shields 6 instead of 12 with +3 instead of +2 Ranged Armour in formation.
+
+| | Today | Slower | Less alone, more together |
+|---|---|---|---|
+| against Quickdraw | −0.11 ±0.10 | −0.21 ±0.44 | −0.02 ±0.02 |
+| against 2 Quickdraws | −0.21 ±0.18 | −0.24 ±0.33 | −0.14 ±0.23 |
+| against Pyre | −0.27 ±0.00 | −0.36 ±0.19 | −0.06 ±0.12 |
+| against Camou | +0.31 ±0.21 | −0.07 ±0.33 | −0.03 ±0.03 |
+| 2 against 3 Quickdraws | +0.01 ±0.07 | −0.11 ±0.21 | 0.00 ±0.03 |
+| 2 against Quickdraw, Camou, Gorger | +0.28 ±0.16 | +0.01 ±0.17 | +0.08 ±0.25 |
+| all | 0.00 ±0.09 | −0.16 ±0.12 | −0.03 ±0.06 |
+
+**Worth in small fights**, whatever it costs (the average unit is 1; it named the winner of 63 of 75 fights it hadn't
+seen): Surfer 2.6 (1.9 to 4.5), Omen 2.4, Big Bad Bull 2.1, Camou 1.7 (1.5 to 2.3), Horrior 1.6 (1.4 to 2.2), Vessel 1.3,
+Mortar 1.2, Pyre 1.0, Shaman 0.9, Marksman 0.7, Hawk 0.6, Quickdraw 0.6, Gorger 0.4, Slave 0.2. A Surfer includes the
+Horrior it drops. 132 of these 198 fights were undecided: careful sides avoid a bad fight, so read it as an order, not
+as a price list.
 
 ### B5. The designer's notes against the content (2026-12-30, v0.6.7, data 2b3e53f98a5b)
 
