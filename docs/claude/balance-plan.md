@@ -87,8 +87,8 @@ the [watch list](balance-watch-list.md).
    - *The Omen costs much more* (35 Scraps and 110 Celestium, before 30 and 90), so that building it for fights
      one against one doesn't pay.
    - *The Mortar is slow to build* (100 Celestium, before 60, as a Marksman).
-5. **What may follow a move.** *Under way:* the field is there, the Big Bad Bull uses it; the other abilities are listed
-   below for the user. Then who may shoot after moving, and the first rounds of the loop.
+5. **What may follow a move.** *Under way:* seven abilities may follow any move now, decided one by one (below). Then who may
+   shoot after moving, and the first rounds of the loop.
 6. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
    played: workers sent to resources, hubs, production lines, units trained against what is seen, Revelators raiding
    from several sides, the UEE moving as a ball. In fights they use the quick scores fitted to the arena's tries. Plan
@@ -154,18 +154,19 @@ movement icon on the ability's button, and an ability greys out once its unit mo
 are told where the available actions are: hovering an action's icon says when it can still be taken (`ActionHints`, from
 the action economy).
 
-**The others (for the user to decide):**
+**All of them (decided by the user, 2026-12-30):**
 
 | Ability | After any move? | Why |
 |---|---|---|
-| Hawk, Leadership | proposed | it has to stand next to a friend; the ball holds together better |
-| Engineer, Operate | proposed | walking to a machine and then waiting a turn is only a wait |
-| Camou, Infiltration | proposed | walk to the wall and climb it: raiding is what it is for |
-| Gorger, Fanatic Detonation | proposed | its strike does the same after any move already, so today's rule is only a trap |
-| Vessel, Fortify | measure first | the ball could keep moving, but it makes the UEE's push stronger |
-| Roach, Corrosive Spit | no, for now | it would reach 14 tiles for 14 damage to anything Mechanical |
-| Shaman, Wondrous Goo | no (the user) | it lasts longer and grows larger instead |
-| Omen, Rendition | no | poking is meant to need a good place |
+| Bull, Unleash the Rage | yes | it is for arriving |
+| Hawk, Leadership | yes | it has to stand next to a friend; the ball holds together better |
+| Engineer, Operate | yes | walking to a machine and then waiting a turn is only a wait |
+| Camou, Infiltration | yes | walk to the wall and climb it: raiding is what it is for |
+| Gorger, Fanatic Detonation | yes | its strike does the same after any move, so the old rule was only a trap |
+| Omen, Rendition | yes | the user |
+| Roach, Corrosive Spit | yes | the user; it now reaches 14 tiles, 14 damage to anything Mechanical |
+| Vessel, Fortify | not yet | to be measured: the ball could keep moving, but the UEE's push gets stronger |
+| Shaman, Wondrous Goo | no | it lasts longer and grows larger instead |
 | Mortar, Reload | no | the moment in which it needs protection |
 | Cannon, Ballista, Radar | – | they hardly move |
 

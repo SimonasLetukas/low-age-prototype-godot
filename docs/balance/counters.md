@@ -4,8 +4,8 @@ Who beats whom, and what it takes. **[counters.html](counters.html) is the page 
 face and see its answers with the fight, the full cost, the turns until they are there and what else they are good against.
 (GitHub shows only its source: open the file in a browser.) This page has the findings and the plain tables.
 
-Measured 2026-12-30 (v0.6.8, data 1c24318090cb, before any costs were calculated). To make it anew after changes, about
-25 minutes, then the page from the `fights.json` next to the report it names:
+Measured 2026-12-30 (v0.6.8, data f45aaef0fb21, before any costs were calculated). To make it anew after changes, about
+65 minutes, then the page from the `fights.json` next to the report it names:
 
 ```bash
 dotnet run -c Release --project runner/LowAgeBalance -- run counters.json
@@ -15,32 +15,41 @@ dotnet run -c Release --project runner/LowAgeBalance -- run counters.json
 dotnet run -c Release --project runner/LowAgeBalance -- page <path to fights.json>
 ```
 
-## Where an answer is missing
+## Efficiency
 
-1. **Big Bad Bull:** nothing the UEE can bring along beats it for the same price; a Horrior holds it off, a Surfer comes
-   closest. A **Ballista** on its tower does: thinking Bulls stayed away from it in every fight, and two made to charge died
-   without hurting it. The Bull needs a Smith only and is there in 13 turns; the first Ballista takes 31.
-2. **Camou:** nothing of the UEE clearly beats it in a small fight, not even the Ballista. In large battles it stops paying
-   ([watch list](../claude/balance-watch-list.md), B7), as intended.
-3. **Surfer:** no Revelator clearly beats it. The Quickdraw is strong against Light, but the Horrior that drops off stays.
-4. **Horrior standing its ground:** nobody clearly gets it out of the way. When it marches, a Pyre beats it
-   ([watch list](../claude/balance-watch-list.md), B6), for about twice its Celestium.
-5. **UEE units with few prey:** the Marksman clearly beats only the Pyre, the Vessel only the Gorger, the Hawk nobody. They
-   are meant to work in company, but the UEE decides turns ahead, so a unit good against one thing is a bigger risk there
-   than for Revelators.
+What one Scrap of the row's unit is worth in Scraps of the column's: at 2.4 it breaks even against an enemy who spent 2.4
+times as much. **Bold**: 2 and more, or 0.5 and less. `>` at least and `<` at most (no cheaper or dearer enemy was tried),
+`~` no clear winner, `–` nobody dared. For the UEE unit read it the other way around (0.39 is 1 / 0.39 = 2.6 for the
+Ballista).
 
-**What stands out besides**
+| | Horrior | Surfer | Marksman | Mortar | Hawk | Engineer | Vessel | Cannon | Ballista | Omen |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Leader** | ~1.0 | ~1.0 | **>3.2** | **2.6** | ~1.0 | ~1.0 | ~1.0 | <1.3 | <1.0 | ~1.0 |
+| **Slave** | **<0.35** | ~1.0 | ~1.0 | ~1.0 | **2.3** | ~1.0 | 1.8 | **3.3** | ~1.0 | 1.5 |
+| **Quickdraw** | ~1.0 | ~1.0 | ~1.0 | 0.70 | ~1.0 | 1.9 | **>2.2** | ~1.0 | **3.3** | ~1.0 |
+| **Gorger** | **<0.29** | **<0.29** | ~1.0 | **0.40** | ~1.0 | **<0.43** | <0.57 | <0.51 | **<0.40** | **<0.50** |
+| **Camou** | ~1.0 | ~1.0 | >1.8 | **>2.2** | ~1.0 | >1.6 | **>3.6** | **>3.3** | **>3.8** | – |
+| **Shaman** | **<0.47** | ~1.0 | ~1.0 | 1.2 | – | ~1.0 | **>4.0** | **2.6** | **2.8** | ~1.0 |
+| **Pyre** | – | 0.62 | 0.80 | ~1.0 | ~1.0 | **<0.40** | ~1.0 | **3.4** | 1.4 | 0.70 |
+| **Big Bad Bull** | ~1.0 | ~1.0 | **3.3** | **2.1** | **>4.3** | **3.3** | **>4.3** | **>3.9** | **0.39** | **2.5** |
+| **Mummy** | **<0.48** | **0.33** | 1.4 | 0.88 | **>2.1** | 1.5 | **3.0** | ~1.0 | ~1.0 | ~1.0 |
+| **Parasite** | ~1.0 | – | ~1.0 | **>2.3** | – | ~1.0 | – | 0.61 | **<0.27** | ~1.0 |
 
-- **The Ballista** loses to shooters (Shaman, Quickdraw, Pyre) and to Camous that keep apart: Silent Assassin tears the
-  tower down faster with every strike, and the Ballista falls with it. As a clump they lose. Infiltration doesn't help
-  there: it needs an unoccupied high ground tile, and a Watchtower has only the one the Ballista stands on.
-- **The Cannon** beats Gorger, Parasite and the Leader, and loses to whatever thinks before it comes.
-- **The Engineer**, with his bonus against Mechanical, beats Pyres for the same price: five of him cost as much as two.
-- **The Leader** is strong against shooters (Marksman, Mortar), about even with everything else that moves, and should stay
-  away from Cannon and Ballista.
+**What stands out**
 
-**An army of Pyres** loses to everything the UEE can bring for the same price: 3 Pyres against 2 Surfers (they lose 30
-Scraps for 9), a Horrior and 3 Marksmen (23 for 7), 4 Marksmen (13 for 8), 3 Horriors (13 for 9).
+| | Scraps × | |
+|---|---|---|
+| Big Bad Bull | 2.1 to 4.3 and more against 7 of 10 | ~1 against Horrior and Surfer, 0.39 against a Ballista |
+| Camou | 1.6 to 3.8 and more against 6 of 10 | loses clearly to nobody; in large battles 0.6 (watch list, B7) |
+| Shaman | 2.6 to 4.0 and more against machines | under 0.47 against a Horrior |
+| Horrior | 2 to 3.5 and more against Slave, Gorger, Shaman, Mummy | nobody is clearly better than ~1 against it |
+| Surfer | 1.6 to 3.5 and more against Pyre, Gorger, Mummy | nobody is clearly better than ~1 against it |
+| Gorger | under 0.6 against 8 of 10 | meant for enemies standing together, which nobody does here (watch list, W16) |
+| Marksman, Hawk, Vessel, Engineer | each clearly better than 1 against 2 at most | supporters, measured alone |
+
+**On fortifications** one Ballista loses to everyone but Bulls; Infiltration decides on a Bastion
+([watch list](../claude/balance-watch-list.md), B9). **An army of Pyres** loses to everything the UEE can bring for the same
+price (B8).
 
 ## How fights end
 
@@ -48,19 +57,19 @@ Above 0 the row's unit wins: +1 is winning unhurt, 0 is even or nobody dared. In
 armies whose Scraps are within 15% of each other, Engineers and a Ballista's tower included. Bold: clearly not even. Four
 fights each, no research. Whoever faces a Cannon or a
 Ballista may think first, and is made to charge if they stay away. There is only one Leader and he has no price: he
-fights about 28 Scraps of each. 217 of the 400 fights were undecided, mostly the ones near 0.
+fights about 28 Scraps of each. 206 of the 400 fights were undecided, mostly the ones near 0.
 
 | | Horrior | Surfer | Marksman | Mortar | Hawk | Engineer | Vessel | Cannon | Ballista | Omen |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **Leader** | −0.14 (1:2) | −0.03 (1:1) | **+0.57** (1:3) | **+0.46** (1:2) | +0.48 (1:1) | +0.31 (1:5) | +0.08 (1:1) | **−0.16** (1:1) | **−0.78** (1:1) | +0.08 (1:1) |
-| **Slave** | **−0.61** (4:1) | −0.08 (5:1) | −0.24 (5:2) | −0.25 (4:1) | **+0.75** (5:1) | 0.00 (3:2) | **+0.67** (9:1) | **+1.00** (8:1) | +0.25 (7:1) | +0.22 (8:1) |
-| **Quickdraw** | +0.07 (3:2) | −0.06 (2:1) | −0.23 (1:1) | **−0.36** (2:1) | +0.27 (2:1) | **+0.39** (2:3) | **+0.35** (4:1) | −0.09 (4:1) | **+1.00** (3:1) | −0.18 (4:1) |
-| **Gorger** | **−0.73** (2:1) | **−0.78** (3:1) | −0.02 (3:2) | −0.38 (2:1) | −0.01 (3:1) | **−0.33** (3:4) | **−0.76** (5:1) | **−0.76** (5:1) | **−0.56** (4:1) | −0.19 (5:1) |
-| **Camou** | −0.12 (4:3) | −0.16 (2:1) | **+0.78** (1:1) | **+0.89** (3:2) | **+0.67** (2:1) | **+0.64** (1:2) | **+0.91** (4:1) | **+1.00** (3:1) | **+0.74** (5:2) | 0.00 (3:1) |
-| **Shaman** | **−0.25** (3:2) | −0.24 (2:1) | +0.02 (1:1) | **+0.18** (3:2) | 0.00 (2:1) | −0.14 (2:3) | **+0.61** (4:1) | **+1.00** (4:1) | **+1.00** (3:1) | **−0.30** (4:1) |
-| **Pyre** | 0.00 (1:1) | **−0.53** (3:2) | **−0.23** (2:3) | +0.15 (1:1) | **+0.51** (3:2) | **−0.80** (2:5) | −0.35 (3:1) | **+0.95** (2:1) | **+0.58** (2:1) | **−0.48** (2:1) |
-| **Big Bad Bull** | −0.02 (1:1) | −0.14 (3:2) | **+0.79** (2:3) | **+0.59** (1:1) | **+0.72** (3:2) | **+0.82** (2:5) | **+0.99** (3:1) | **+1.00** (3:1) | **−1.00** (2:1) | **+0.75** (3:1) |
-| **Mummy** | **−0.66** (1:2) | **−0.75** (2:3) | **+0.71** (1:3) | **−0.34** (1:2) | **+0.92** (2:3) | **+0.85** (1:5) | **+0.88** (1:1) | +0.28 (1:1) | −0.07 (1:1) | +0.02 (1:1) |
+| **Leader** | −0.14 (1:2) | −0.03 (1:1) | **+0.57** (1:3) | **+0.46** (1:2) | +0.48 (1:1) | +0.22 (1:5) | +0.08 (1:1) | **−0.16** (1:1) | **−0.78** (1:1) | +0.08 (1:1) |
+| **Slave** | **−0.61** (4:1) | −0.08 (5:1) | −0.24 (5:2) | −0.25 (4:1) | **+0.75** (5:1) | +0.05 (3:2) | **+0.67** (9:1) | **+1.00** (8:1) | +0.25 (7:1) | **+0.26** (8:1) |
+| **Quickdraw** | +0.07 (3:2) | −0.06 (2:1) | −0.23 (1:1) | **−0.36** (2:1) | +0.27 (2:1) | **+0.30** (2:3) | **+0.35** (4:1) | −0.09 (4:1) | **+1.00** (3:1) | −0.06 (4:1) |
+| **Gorger** | **−0.73** (2:1) | **−0.80** (3:1) | −0.18 (3:2) | **−0.57** (2:1) | −0.10 (3:1) | **−0.63** (3:4) | **−0.93** (5:1) | **−0.76** (5:1) | **−0.56** (4:1) | **−0.42** (5:1) |
+| **Camou** | +0.06 (4:3) | −0.15 (2:1) | **+0.62** (1:1) | **+0.75** (3:2) | +0.50 (2:1) | **+0.59** (1:2) | **+0.91** (4:1) | **+1.00** (3:1) | **+0.79** (5:2) | 0.00 (3:1) |
+| **Shaman** | **−0.25** (3:2) | −0.24 (2:1) | +0.02 (1:1) | **+0.18** (3:2) | 0.00 (2:1) | −0.04 (2:3) | **+0.61** (4:1) | **+1.00** (4:1) | **+1.00** (3:1) | +0.42 (4:1) |
+| **Pyre** | 0.00 (1:1) | **−0.53** (3:2) | **−0.23** (2:3) | +0.15 (1:1) | +0.31 (3:2) | **−0.77** (2:5) | −0.35 (3:1) | **+0.95** (2:1) | **+0.58** (2:1) | **−0.59** (2:1) |
+| **Big Bad Bull** | −0.02 (1:1) | −0.10 (3:2) | **+0.91** (2:3) | **+0.60** (1:1) | **+0.98** (3:2) | **+0.91** (2:5) | **+0.98** (3:1) | **+0.97** (3:1) | **−1.00** (2:1) | **+0.68** (3:1) |
+| **Mummy** | **−0.66** (1:2) | **−0.70** (2:3) | **+0.70** (1:3) | **−0.34** (1:2) | **+0.89** (2:3) | **+0.74** (1:5) | **+0.88** (1:1) | +0.28 (1:1) | −0.07 (1:1) | −0.04 (1:1) |
 | **Parasite** | +0.07 (2:3) | 0.00 (1:1) | +0.25 (1:2) | **+0.34** (2:3) | +0.01 (1:1) | +0.07 (1:4) | +0.01 (2:1) | **−0.43** (2:1) | **−1.00** (1:1) | +0.03 (2:1) |
 
 How far to trust it: the bot doesn't play the Pyre's flames, the Mortar's reload and the Vessel's Fortify as they are

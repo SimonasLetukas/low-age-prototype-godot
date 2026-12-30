@@ -1,0 +1,22 @@
+{
+  "question": "What do Leadership, Rendition, Corrosive Spit and Fanatic Detonation gain when they may follow any move?",
+  "extends": "arena.json",
+  "researched": true,
+  "turns": 14,
+  "times": 8,
+  "thoroughness": { "turns": 3, "places": 4 },
+  "variants": [
+    {"name": "after a step only", "content": [{"path": "$.abilities[?(@.id=='ability-hawk-leadership')].allowedAfterMoving", "set": false}, {"path": "$.abilities[?(@.id=='ability-engineer-operate')].allowedAfterMoving", "set": false}, {"path": "$.abilities[?(@.id=='ability-camou-infiltration')].allowedAfterMoving", "set": false}, {"path": "$.abilities[?(@.id=='ability-gorger-fanatic-detonation')].allowedAfterMoving", "set": false}, {"path": "$.abilities[?(@.id=='ability-omen-rendition')].allowedAfterMoving", "set": false}, {"path": "$.abilities[?(@.id=='ability-roach-corrosive-spit')].allowedAfterMoving", "set": false}]},
+    {"name": "after any move"}
+  ],
+  "fights": [
+    {"first": {"quickdraw": 4}, "second": {"hawk": 1, "marksman": 2}},
+    {"first": {"camou": 3}, "second": {"hawk": 1, "marksman": 2}},
+    {"first": {"quickdraw": 4}, "second": {"omen": 1}},
+    {"first": {"camou": 3, "quickdraw": 3}, "second": {"omen": 1, "horrior": 2}},
+    {"first": {"mummy": 1}, "second": {"horrior": 2}},
+    {"first": {"mummy": 1}, "second": {"marksman": 3}},
+    {"first": {"mummy": 2}, "second": {"vessel": 1, "marksman": 2}},
+    {"first": {"gorger": 3}, "second": {"marksman": 2}}
+  ]
+}

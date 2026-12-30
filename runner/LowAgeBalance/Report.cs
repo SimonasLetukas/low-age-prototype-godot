@@ -19,7 +19,7 @@ public static class Report
         Fights(text, experiment, outcomes);
         if (experiment.Matchups is { } matchups)
             foreach (var variant in experiment.Variants)
-                Table(text, matchups, variant, outcomes.Where(outcome => outcome.Variant == variant).ToList());
+                Table(text, matchups, variant, outcomes.Where(outcome => outcome.Variant == variant && outcome.Fight.Scale == 1).ToList());
         Abilities(text, experiment, outcomes);
         if (experiment.Worth)
             foreach (var variant in experiment.Variants)
@@ -95,7 +95,7 @@ public static class Report
                 }
 
                 var (mean, off) = Mean(all.Select(each => each.Value).ToList());
-                var value = Math.Abs(mean) > Math.Max(off, 0.15) ? $"**{Signed(mean)}**" : Signed(mean);
+                var value = IsClear((mean, off)) ? $"**{Signed(mean)}**" : Signed(mean);
                 text.Append($" {value} ({all[0].Fight.First[first]}:{all[0].Fight.Second[second]}) |");
             }
 
@@ -122,7 +122,9 @@ public static class Report
         {
             var fights = outcomes.Count(outcome => outcome.Variant == ability.Key.Variant
                                                    && (outcome.Fight.First.ContainsKey(ability.Key.Unit)
-                                                       || outcome.Fight.Second.ContainsKey(ability.Key.Unit)));
+                                                       || outcome.Fight.Second.ContainsKey(ability.Key.Unit)
+                                                       // or came into it later, as what others create
+                                                       || outcome.Choices.Any(choice => choice.Actor.Blueprint.Id.ToString() == $"unit-{ability.Key.Unit}")));
             text.AppendLine($"| {ability.Key.Unit}: {ability.Key.Ability["ability-".Length..]} | {ability.Key.Variant.Name} | " +
                             $"{(double)ability.Count() / Math.Max(1, fights):0.0} | {Signed(ability.Average(use => use.choice.Gain))} |");
         }
@@ -200,6 +202,9 @@ public static class Report
         var (mean, off) = Mean(all);
         return $"{Signed(mean)} ±{off:0.00}";
     }
+
+    /// <summary>Whether it is neither even nor within what chance does.</summary>
+    public static bool IsClear((double Mean, double Off) value) => Math.Abs(value.Mean) > Math.Max(value.Off, 0.15);
 
     /// <summary>The mean, and how far off it can be 95 of 100 times.</summary>
     public static (double Mean, double Off) Mean(IReadOnlyList<double> all)

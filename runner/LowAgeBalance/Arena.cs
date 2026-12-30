@@ -59,6 +59,8 @@ public sealed class Arena(Experiment experiment, string dataJson)
             .Start();
         Station(session, First, fight.First);
         Station(session, Second, fight.Second);
+        if (fight.SecondFort.Count > 0)
+            Fortify(session, fight.SecondFort, Middle(fight, size, isSwapped is false));
         return session;
     }
 
@@ -76,17 +78,38 @@ public sealed class Arena(Experiment experiment, string dataJson)
             if (structures.Count < count)
                 throw new InvalidOperationException($"Only {structures.Count} of {count} {unit} have something to stand on.");
             foreach (var structure in structures)
-            {
-                var entity = game.CreateEntity(game.Content.Entities.Units.Single(each => each.Id.ToString() == $"unit-{unit}"), player,
-                    game.NewEntityId(), []);
-                entity.PrimaryPosition = structure.PrimaryPosition;
-                entity.DeterminePlacementValidity(game.Map!.Grid.GetHighestTiles(entity.OccupyingPositions), null, false, game.Resources,
-                    game.Research, game.Content, game.Map.Grid.EntitiesOn, game.Map.CanStandWhereItIs);
-                if (peer.LocalPlayer.PlaceCandidate(entity) is false)
-                    throw new InvalidOperationException($"No {unit} can stand on {structure.Blueprint.Id}.");
-                session.Run();
-            }
+                Place(session, player, $"unit-{unit}", structure.PrimaryPosition);
         }
+    }
+
+    /// <summary>
+    /// The fort's structures are placed, stand after a turn in which nobody does anything, and then its units are put onto
+    /// them.
+    /// </summary>
+    private static void Fortify(Session session, IReadOnlyList<Placed> fort, Vector2Int middle)
+    {
+        foreach (var structure in fort.Where(each => IsStructure(each.Entity)))
+            Place(session, Second, structure.Entity, middle + new Vector2Int(structure.X, structure.Y), structure.Turns);
+        Fighting.PlayOn(session, [new IdleFighter(), new IdleFighter()], session.Peers[0].Game.Turns.CurrentTurn + 1);
+        foreach (var unit in fort.Where(each => IsStructure(each.Entity) is false))
+            Place(session, Second, unit.Entity, middle + new Vector2Int(unit.X, unit.Y));
+    }
+
+    private static void Place(Session session, Player player, string id, Vector2Int at, int turns = 0)
+    {
+        var peer = session.Peer(player);
+        var game = peer.Game;
+        var blueprint = game.Content.Entities.Units.Cast<Data.Entity>().Concat(game.Content.Entities.Structures)
+            .Single(each => each.Id.ToString() == id);
+        var entity = game.CreateEntity(blueprint, player, game.NewEntityId(), []);
+        entity.PrimaryPosition = at;
+        for (var turn = 0; turn < turns; turn++)
+            (entity as Actor)?.RotateClockwise();
+        entity.DeterminePlacementValidity(game.Map!.Grid.GetHighestTiles(entity.OccupyingPositions), null, false, game.Resources,
+            game.Research, game.Content, game.Map.Grid.EntitiesOn, game.Map.CanStandWhereItIs);
+        if (peer.LocalPlayer.PlaceCandidate(entity) is false)
+            throw new InvalidOperationException($"No {id} can stand at {at}.");
+        session.Run();
     }
 
     private bool IsStationed(string unit) => experiment.Matchups?.With.GetValueOrDefault(unit, []).Any(IsStructure) is true;
@@ -114,6 +137,9 @@ public sealed class Arena(Experiment experiment, string dataJson)
             _ => '.'
         }))));
 
+    private static Vector2Int Middle(Fight fight, int size, bool isFar)
+        => new((int)((size + (isFar ? fight.Distance : -fight.Distance)) / 2.0), size / 2);
+
     /// <summary>
     /// Where the units of an army start: around its middle, or around three middles as far from the enemy's, a third of the
     /// circle from each other.
@@ -127,7 +153,7 @@ public sealed class Arena(Experiment experiment, string dataJson)
         switch (starts)
         {
             case "together":
-                return Enumerable.Repeat(At(own, centre), units).ToList();
+                return Enumerable.Repeat(Middle(fight, size, isFar), units).ToList();
             case "apart":
                 var facing = own > enemy ? 0 : Math.PI;
                 return Enumerable.Range(0, units).Select(unit => facing + (unit % 3 - 1) * 2 * Math.PI / 3)

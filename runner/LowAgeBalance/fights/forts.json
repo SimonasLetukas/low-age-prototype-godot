@@ -1,0 +1,36 @@
+{
+  // The Gate stands across the way, the tower at its end: 53 Scraps with a Watchtower, 68 with a Bastion, Engineer included
+  "question": "What gets a Ballista off its fortification, with a Gate beside it, and does Infiltration help?",
+  "extends": "counters.json",
+  "matchups": null,
+  "turns": 16,
+  "times": 4,
+  "variants": [
+    { "name": "no research" },
+    {
+      "name": "with Infiltration",
+      "content": [
+        {"path": "$.abilities[?(@.id=='ability-camou-infiltration')].researchNeeded", "set": []},
+        {"path": "$.abilities[?(@.id=='ability-camou-infiltration-passive')].researchNeeded", "set": []}
+      ]
+    }
+  ],
+  "fights": [
+    {"name": "5 camou against a Ballista on a Watchtower beside a Gate", "first": {"camou": 5}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-watchtower", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "5 shaman against a Ballista on a Watchtower beside a Gate", "first": {"shaman": 5}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-watchtower", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "6 quickdraw against a Ballista on a Watchtower beside a Gate", "first": {"quickdraw": 6}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-watchtower", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "3 pyre against a Ballista on a Watchtower beside a Gate", "first": {"pyre": 3}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-watchtower", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "4 big-bad-bull against a Ballista on a Watchtower beside a Gate", "first": {"big-bad-bull": 4}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-watchtower", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "3 camou, 2 shaman against a Ballista on a Watchtower beside a Gate", "first": {"camou": 3, "shaman": 2}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-watchtower", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "2 big-bad-bull, 2 pyre against a Ballista on a Watchtower beside a Gate", "first": {"big-bad-bull": 2, "pyre": 2}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-watchtower", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "1 leader, 2 camou against a Ballista on a Watchtower beside a Gate", "first": {"leader": 1, "camou": 2}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-watchtower", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "5 camou against a Ballista on a Bastion beside a Gate", "first": {"camou": 5}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-bastion", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "5 shaman against a Ballista on a Bastion beside a Gate", "first": {"shaman": 5}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-bastion", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "6 quickdraw against a Ballista on a Bastion beside a Gate", "first": {"quickdraw": 6}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-bastion", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "3 pyre against a Ballista on a Bastion beside a Gate", "first": {"pyre": 3}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-bastion", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "4 big-bad-bull against a Ballista on a Bastion beside a Gate", "first": {"big-bad-bull": 4}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-bastion", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "3 camou, 2 shaman against a Ballista on a Bastion beside a Gate", "first": {"camou": 3, "shaman": 2}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-bastion", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "2 big-bad-bull, 2 pyre against a Ballista on a Bastion beside a Gate", "first": {"big-bad-bull": 2, "pyre": 2}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-bastion", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0},
+    {"name": "1 leader, 2 camou against a Ballista on a Bastion beside a Gate", "first": {"leader": 1, "camou": 2}, "secondFort": [{"entity": "structure-gate", "x": 0, "y": -2}, {"entity": "structure-bastion", "x": 0, "y": 2}, {"entity": "unit-ballista", "x": 0, "y": 2}], "distance": 12, "stormedBy": 0}
+  ]
+}

@@ -122,14 +122,16 @@ public sealed class Options(Random random, int places)
                 yield return Order.Of(To(point), use);
         }
 
-        // To where most foes are near, and where it is safest next to one, then an ability that may follow any move
+        // To where most foes are near, next to most friends, and where it is safest next to a foe, then an ability that may follow any move
         var arriving = unit.Abilities.Where(each => each.Blueprint.AllowedAfterMoving && each.Disabled is false
                                                                                       && side.Player.CanUse(each)).ToList();
         if (arriving.Count > 0)
         {
             int FoesNextTo(Point at) => side.Foes.Count(foe => Near(unit, at, foe) <= 1);
             var next = points.Where(each => FoesNextTo(each) > 0).ToList();
-            foreach (var point in next.OrderByDescending(FoesNextTo).Take(places / 2)
+            var beside = points.OrderByDescending(at => side.Friends.Count(friend => friend.Equals(unit) is false && Near(unit, at, friend) == 1))
+                .ThenBy(at => side.Danger(unit, at.Position)).Take(1);
+            foreach (var point in next.OrderByDescending(FoesNextTo).Take(places / 2).Concat(beside)
                          .Concat(next.OrderBy(each => side.Danger(unit, each.Position)).Take(places / 3)).Distinct())
             foreach (var ability in arriving)
             foreach (var use in AfterAStep(side, ability, unit, point))
@@ -155,8 +157,9 @@ public sealed class Options(Random random, int places)
 
         if (target.TargetsTiles is false)
         {
-            foreach (var foe in side.Foes.OrderBy(each => Near(unit, to, each)).Take(1))
-                yield return new Order.Use(target.Blueprint.Id, foe.InstanceId);
+            foreach (var aim in side.Foes.OrderBy(each => Near(unit, to, each)).Take(1)
+                         .Concat(side.Friends.Where(each => each.Equals(unit) is false).OrderBy(each => Near(unit, to, each)).Take(1)))
+                yield return new Order.Use(target.Blueprint.Id, aim.InstanceId);
             yield break;
         }
 

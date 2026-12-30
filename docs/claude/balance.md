@@ -78,8 +78,9 @@ dotnet run -c Release --project runner/LowAgeBalance -- page <fights.json of a r
 ```
 
 - **A question is a file** in `runner/LowAgeBalance/fights`: the fights (armies, how far apart they start, `together` or
-  `apart` from three sides), how often, and *variants* of the content to fight them with. A variant changes `data.json`
-  by JSON path (`set`, `add`, `without`), so a new number or a removed ability can be tried without touching the content.
+  `apart` from three sides, or a fort: `secondFort`), how often, and *variants* of the content to fight them with. A
+  variant changes `data.json` by JSON path (`set`, `add`, `without`), so a new number or a removed ability can be tried
+  without touching the content.
   `arena.json` holds what every fight leaves out (what needs a base). The fields are explained in `Experiment.cs`.
 - **The report** (Markdown, its path is printed) has each fight's value with its range, what each side lost in Scraps,
   the difference each variant makes in the same fights, the uses and gains of abilities, worths and counters if asked
@@ -116,6 +117,10 @@ What the numbers mean:
 - **A counter is three numbers**: its *power* (value at equal cost), its *access* (strikes per action: how often it gets
   to attack at all) and its *scale* (value in large armies minus value in small ones). A counter can fail by any of
   them.
+- **Efficiency** (`Efficiency.cs`): what one Scrap of a unit is worth in Scraps of its enemy, 2.4 meaning that it breaks
+  even against an enemy who spent 2.4 times as much. A fight at equal price can't show it, since most clear winners lose
+  nothing there; so the winner fights enemies about 2 and 4 times as dear (`scales`), and where the value crosses 0 is the
+  number. The same in Celestium, which is production time rather than money: everything in production gets all of it.
 - **A counter has to be had, too.** Winning the fight isn't enough: its *full cost* (weapons and operators included), what
   it *needs first*, how soon it is *in the fight* after deciding, and how many other things it is *good against*, which is
   its opportunity cost (`Practice.cs` traces them from the content). Read them by faction: Revelators bank weapons and

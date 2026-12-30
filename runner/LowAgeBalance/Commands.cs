@@ -81,6 +81,35 @@ public static class Commands
             : FighterOf(experiment, fight, side, seed)) with { WasMadeToCome = true };
     }
 
+    /// <summary>
+    /// Whoever won a matchup clearly fights an ever dearer army of the loser, until it doesn't; with the first variant.
+    /// </summary>
+    private static void FightDearer(Arena arena, Experiment experiment, Matchups matchups, IReadOnlyDictionary<string, int> cost,
+        int rounds, List<Fight> fights, ConcurrentBag<Outcome> outcomes, Stopwatch watch)
+    {
+        var variant = experiment.Variants[0];
+        var last = (from first in matchups.First from second in matchups.Second
+            let fight = fights.FirstOrDefault(each => each.First.ContainsKey(first) && each.Second.ContainsKey(second))
+            where fight is not null
+            select (first, second, fight, firstWins: (bool?)null)).ToList();
+        foreach (var scale in matchups.Scales)
+        {
+            last = last.Select(each => (each, value: Report.Mean(outcomes.Where(outcome => outcome.Fight == each.fight && outcome.Variant == variant)
+                    .Select(outcome => outcome.Value).ToList())))
+                .Where(each => Report.IsClear(each.value) && (each.each.firstWins is not { } won || won == each.value.Mean > 0))
+                .Select(each => (each.each.first, each.each.second, fight: matchups.Dearer(each.each.fight, each.each.first, each.each.second,
+                    each.value.Mean > 0, scale, cost), firstWins: (bool?)(each.value.Mean > 0))).ToList();
+            fights.AddRange(last.Select(each => each.fight));
+            Parallel.ForEach(Partitioner.Create((from seed in Enumerable.Range(1, rounds) from each in last select (each.fight, seed)).ToList(),
+                EnumerablePartitionerOptions.NoBuffering), Limits, each =>
+            {
+                var outcome = FightOut(arena, experiment, each.fight, variant, each.seed);
+                outcomes.Add(outcome);
+                Console.WriteLine($"x{scale} {watch.Elapsed.TotalSeconds,4:0} s: {each.fight.Title}, {each.seed}: {outcome.Value:+0.00;-0.00}");
+            });
+        }
+    }
+
     private static void Fight(string file, string? times, string? minutes, string? only)
     {
         var experiment = Experiment.Read(Path.Combine(Folder(), file));
@@ -90,7 +119,7 @@ public static class Commands
                 from first in experiment.Pairs?.First ?? []
                 from second in experiment.Pairs?.Second ?? []
                 select new Fight { First = first, Second = second })
-            .Concat(experiment.Matchups?.Fights(new Practices(json).ScrapsOf(experiment.Matchups)) ?? [])
+            .Concat(experiment.Matchups?.Fights(new Practices(json).ScrapsOf(experiment.Matchups), new Practices(json).Holding()) ?? [])
             .Where(fight => only is null || fight.Title.Contains(only, StringComparison.OrdinalIgnoreCase)).ToList();
 
         // Every fight once before any is fought again, so that a run that has to stop knows as much about each
@@ -110,11 +139,15 @@ public static class Commands
                               $"{each.seed}: {outcome.Value:+0.00;-0.00}, {outcome.Turns} turns, {(watch.Elapsed - since).TotalSeconds:0} s");
         });
 
+        if (experiment.Matchups is { Scales.Count: > 0 } matchups)
+            FightDearer(arena, experiment, matchups, new Practices(json).ScrapsOf(matchups), rounds, fights, outcomes, watch);
+
         var ordered = outcomes.OrderBy(each => fights.IndexOf(each.Fight)).ThenBy(each => each.Seed).ToList();
         var name = Path.GetFileNameWithoutExtension(file);
         var report = Report.Of(experiment, name, ordered,
             $"{DateTime.Now:yyyy-MM-dd HH:mm}, {Save.CurrentGameVersion}, data {Data.Blueprint.ComputeHash(json)}, " +
-            $"{ordered.Count} of {all.Count} fights in {watch.Elapsed.TotalMinutes:0.0} minutes; each order tried out over " +
+            $"{ordered.Count(each => each.Fight.Scale == 1)} of {all.Count} fights and {ordered.Count(each => each.Fight.Scale != 1)} at other prices " +
+            $"in {watch.Elapsed.TotalMinutes:0.0} minutes; each order tried out over " +
             $"{experiment.Thoroughness.Turns} turns.");
         var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "lowage-arena", $"{DateTime.Now:yyyyMMdd-HHmmss}-{name}"));
         File.WriteAllText(Path.Combine(folder.FullName, "report.md"), report);
@@ -122,7 +155,7 @@ public static class Commands
             each.Fight.Title, each.Variant.Name, each.Seed, each.Value.ToString("0.000"), each.Turns, each.IsDecided, each.Lost.First, each.Lost.Second)));
         File.WriteAllText(Path.Combine(folder.FullName, "fights.json"), JsonConvert.SerializeObject(ordered.Select(each => new Fought(
             each.Fight.First, each.Fight.Second, each.Variant.Name, each.Seed, Math.Round(each.Value, 3), each.Turns, each.IsDecided,
-            each.Lost.First, each.Lost.Second, each.WasMadeToCome)), Formatting.Indented));
+            each.Lost.First, each.Lost.Second, each.WasMadeToCome) { Scale = each.Fight.Scale }), Formatting.Indented));
         Console.WriteLine(report);
         Console.WriteLine($"Report: {Path.Combine(folder.FullName, "report.md")}");
     }

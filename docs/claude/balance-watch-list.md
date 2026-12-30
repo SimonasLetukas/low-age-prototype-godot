@@ -7,7 +7,7 @@ version and content it names.
 ## Watch list
 
 Claims, each of which can turn out wrong. "Level" is the highest level of evidence so far (balance.md, "Evidence"); B1
-to B8 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
+to B9 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
 (the user, 2026-12-30). So a claim marked *price* only says that strength and price don't fit, not which of them is
 wrong.
 
@@ -38,7 +38,8 @@ stronger than it says.
 | W16 | Two Gorgers for a group of Marksmen is a fair trade | yes when the group is caught together: 13 to 14 Scraps for 18 to 24; no when it stands apart: 13 for 9 (B6). Against Horriors they die for nothing: 12 to 23 for 0 | 2 | Keep the numbers. Whether Revelators lack an answer to Horriors: a Pyre beats a marching one; for the same price Camous are only even ([counters](../balance/counters.md)). Not the Gorger's job either way |
 | W18 | The UEE can't bring an answer to a Big Bad Bull along | of what moves, a Horrior holds it (−0.02) and a Surfer comes closest (−0.14); the rest loses clearly. A Ballista on its tower stops it: thinking Bulls stay away, charging ones die. The Bull is there in turn 13, the first Ballista in turn 31 ([counters](../balance/counters.md)) | 2 | Is holding a place enough of an answer (the user)? What holds the UEE's side until the first Ballista? |
 | W19 | No Revelator clearly beats a Surfer | same table: at best even (Parasite, Quickdraw, Slave) | 2 | Fine if a Surfer has to be ignored and its Horrior kited; otherwise the Quickdraw is the one meant to |
-| W20 | Infiltration can't reach a Ballista on a Watchtower | meant to ([tricks](../balance/tricks.md)), but it needs an unoccupied high ground tile, and the tower's only one is the Ballista's; from a wall next to it, or on a Bastion, it should work (not tried). Without it two Camous tear the tower down unhurt | 1 | Enough as it is, or should the text or the rule change (the user)? |
+| W20 | Infiltration pays on a Bastion, not on a Watchtower | Leader and 2 Camous against a Ballista: on a Bastion −0.51 without, +0.86 with; on a Watchtower +0.82 and +0.78 (B9). The tower has one tile, the Ballista's; Silent Assassin tears it down (95 Health) but not a Bastion (550) | 2 | As meant |
+| W21 | A Ballista alone doesn't hold a fortification | with a Gate beside it, 53 to 68 Scraps, it loses to every attacker of about 53 but Bulls (B9) | 2 | What does it take: a Horrior on the Gate, two Ballistas on a Bastion? |
 
 To watch: whether the Citadel is too easy to block. If so, the Leader may bring units out where he stands (the user's
 second choice for the Revelators' dilemma).
@@ -58,6 +59,22 @@ Answered or dropped:
 - *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 12).
 
 ## Baselines
+
+### B9. A Ballista on fortifications (2026-12-30, v0.6.8, data f45aaef0fb21)
+
+`forts.json`, 4 fights each: a Gate across the way, a Watchtower or a Bastion at its end with one Ballista on it (53 and
+68 Scraps with the Engineer); the attackers cost 45 to 56. Value for the attackers, without and with Infiltration.
+
+| Attackers | Watchtower | with Infiltration | Bastion | with Infiltration |
+|---|---|---|---|---|
+| 6 Quickdraws | +1.00 | +1.00 | +0.94 | +0.94 |
+| 5 Shamans | +0.95 | +0.95 | +0.93 | +0.93 |
+| 5 Camous | +0.93 | +0.88 | +0.79 | +0.92 |
+| 3 Camous, 2 Shamans | +0.90 | +0.90 | +0.96 | +0.96 |
+| 3 Pyres | +0.83 | +0.83 | +0.72 | +0.72 |
+| Leader, 2 Camous | +0.82 | +0.78 | **−0.51** | **+0.86** |
+| 2 Bulls, 2 Pyres | +0.85 | +0.85 | +0.46 ±0.74 | +0.46 ±0.74 |
+| 4 Bulls | +0.31 ±0.84 | +0.31 ±0.84 | **−0.89** | **−0.89** |
 
 ### B8. Push, goo and Pyres (2026-12-30, v0.6.8, data 1c24318090cb)
 

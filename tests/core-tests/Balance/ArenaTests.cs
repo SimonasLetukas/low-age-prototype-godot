@@ -179,7 +179,7 @@ public class ArenaTests
     public void Matchups_ShouldBeTheSmallestArmiesForAboutTheSameScraps(int one, int other, int first, int second)
     {
         var fight = new Matchups { First = ["a"], Second = ["b"] }
-            .Fights(new Dictionary<string, int> { ["a"] = one, ["b"] = other }).Single();
+            .Fights(new Dictionary<string, int> { ["a"] = one, ["b"] = other }, new HashSet<string>()).Single();
 
         (fight.First["a"], fight.Second["b"]).Should().Be((first, second));
     }
@@ -200,11 +200,38 @@ public class ArenaTests
     }
 
     [Fact]
+    public void Efficiency_ShouldBeThePriceAtWhichItBreaksEven_OrHowFarItWasTried()
+    {
+        Of((1, 0.6), (4, -0.6))!.Value.Should().BeApproximately(2, 0.001, "halfway between 1 and 4, by how many times");
+        Of((1, -0.6), (0.25, 0.6))!.Value.Should().BeApproximately(0.5, 0.001);
+        Of((1, 0.9), (2, 0.8), (4, 0.4)).Should().Be(new Efficiency(4, Known.AtLeast), "it still wins");
+        Of((1, -1)).Should().Be(new Efficiency(1, Known.AtMost));
+        Efficiency.Of([(1, 0.9), (1, -0.8)]).Should().Be(new Efficiency(1, Known.About), "nobody clearly wins");
+        Of((1, 0.02)).Should().BeNull("nobody fought");
+        return;
+
+        static Efficiency? Of(params (double Ratio, double Value)[] prices) => Efficiency.Of([..prices, ..prices]);
+    }
+
+    [Fact]
+    public void TheDearerArmy_ShouldBeTheLosers_AboutSoManyTimesAsDear()
+    {
+        var cost = new Dictionary<string, int> { ["a"] = 10, ["b"] = 10 };
+        var matchups = new Matchups { First = ["a"], Second = ["b"] };
+        var even = matchups.Fights(cost, new HashSet<string>()).Single();
+
+        var dearer = matchups.Dearer(even, "a", "b", firstWins: true, 2, cost);
+        (dearer.First["a"], dearer.Second["b"], dearer.Scale).Should().Be((1, 2, 2.0));
+        dearer = matchups.Dearer(even, "a", "b", firstWins: false, 4, cost);
+        (dearer.First["a"], dearer.Second["b"]).Should().Be((4, 1));
+    }
+
+    [Fact]
     public void WhoFacesAUnitThatHoldsAPlace_ShouldBeTheOneWhoHasToCome_WhicheverSideItIs()
     {
         var cost = new Dictionary<string, int> { ["a"] = 10, ["b"] = 10 };
         Fight Between(string holding) => new Matchups
-            { First = ["a"], Second = ["b"], Stormed = new Dictionary<string, int> { [holding] = 9 } }.Fights(cost).Single();
+            { First = ["a"], Second = ["b"], StormedFrom = 9 }.Fights(cost, new HashSet<string> { holding }).Single();
 
         (Between("b").StormedBy, Between("b").Distance).Should().Be((0, 9));
         (Between("a").StormedBy, Between("a").Distance).Should().Be((1, 9));
@@ -218,7 +245,7 @@ public class ArenaTests
         var cost = new Practices(RealContent.Json).ScrapsOf(matchups);
 
         cost["leader"].Should().Be(28);
-        var fight = matchups.Fights(cost).Single();
+        var fight = matchups.Fights(cost, new HashSet<string>()).Single();
         fight.First["leader"].Should().Be(1);
         (fight.Second["marksman"] * cost["marksman"]).Should().BeCloseTo(28, 5);
     }
@@ -239,6 +266,7 @@ public class ArenaTests
             unit.Ingredients.Select(ingredient => ingredient.From).Should().BeSubsetOf(names, "what makes them has to stand");
         }
 
+        units.Where(unit => unit.HoldsAPlace).Select(unit => unit.Unit).Should().Contain("ballista").And.NotContain("horrior");
         units.Single(unit => unit.Unit == "vessel").Ingredients.Should().ContainSingle("its operators leave the game for it")
             .Which.Name.Should().Be("Engineer");
         units.Single(unit => unit.Unit == "engineer").Ingredients.Should().BeEmpty("it operates others, nobody operates it");

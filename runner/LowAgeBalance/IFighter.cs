@@ -13,6 +13,18 @@ public interface IFighter
     void Act(Session session, Peer me, Actor actor);
 }
 
+/// <summary>It does nothing.</summary>
+public sealed class IdleFighter : IFighter
+{
+    public void Plan(Session session, Peer me)
+    {
+    }
+
+    public void Act(Session session, Peer me, Actor actor)
+    {
+    }
+}
+
 /// <summary>Plays a session on, from wherever it is, with someone deciding for each peer.</summary>
 public static class Fighting
 {

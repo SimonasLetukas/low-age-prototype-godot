@@ -10,7 +10,7 @@
     "first": [ "leader", "slave", "quickdraw", "gorger", "camou", "shaman", "pyre", "big-bad-bull", "mummy", "parasite" ],
     "second": [ "horrior", "surfer", "marksman", "mortar", "hawk", "engineer", "vessel", "cannon", "ballista", "omen" ],
     "with": { "ballista": [ "structure-watchtower" ] },
-    "single": { "leader": 28 },
-    "stormed": { "cannon": 10, "ballista": 10 }
+    "scales": [ 2, 4 ],
+    "single": { "leader": 28 }
   }
 }

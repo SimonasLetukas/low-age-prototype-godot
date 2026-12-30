@@ -6823,7 +6823,7 @@
       "loops": false,
       "cooldown": "EndsAt.Instant",
       "cost": [],
-      "allowedAfterMoving": false,
+      "allowedAfterMoving": true,
       "displayName": "Fanatic Detonation",
       "description": "Either as an action, or instead of attacking, or upon getting killed Gorger detonates, dealing its Melee Damage to all friendly and enemy units in 1 Distance, killing itself in the process."
     },
@@ -6893,7 +6893,7 @@
       "loops": false,
       "cooldown": "EndsAt.Instant",
       "cost": [],
-      "allowedAfterMoving": false,
+      "allowedAfterMoving": true,
       "displayName": "Infiltration",
       "description": "Select an adjacent unoccupied high ground tile. This tile is considered occupied until the end of the action phase at which point Camou moves to it. Passively, Camou can move down directly from high ground at an additional cost of 1 Movement."
     },
@@ -7126,7 +7126,7 @@
       "loops": false,
       "cooldown": "EndsAt.EndOfSecondActionPhase",
       "cost": [],
-      "allowedAfterMoving": false,
+      "allowedAfterMoving": true,
       "displayName": "Corrosive Spit",
       "description": "Perform a ranged attack in 4 Distance dealing 6 (+8 to mechanical) Ranged Damage."
     },
@@ -7329,7 +7329,7 @@
       "loops": false,
       "cooldown": "EndsAt.Instant",
       "cost": [],
-      "allowedAfterMoving": false,
+      "allowedAfterMoving": true,
       "displayName": "Leadership",
       "description": "Selected ranged adjacent friendly unit gains +1 Distance. The bonus is lost at the end of the target's next action, or if the targeted unit is no longer adjacent."
     },
@@ -7498,7 +7498,7 @@
       "loops": false,
       "cooldown": "EndsAt.Instant",
       "cost": [],
-      "allowedAfterMoving": false,
+      "allowedAfterMoving": true,
       "displayName": "Operate",
       "description": "Select an own or allied Machine the Engineer's melee attack reaches and start operating it, leaving the game, if the Machine is built and does not have the maximum number of operating Engineers already."
     },
@@ -7785,7 +7785,7 @@
       "loops": false,
       "cooldown": "EndsAt.EndOfSecondActionPhase",
       "cost": [],
-      "allowedAfterMoving": false,
+      "allowedAfterMoving": true,
       "displayName": "Rendition",
       "description": "Place a ghostly rendition of a selected enemy unit in 7 Distance to an unoccupied space in 3 Distance from it. The rendition has the size and all current stats of the selected unit, provides vision to its owner, cannot act, can be attacked and stays for 2 action phases or until the selected unit is dead. 50% of all damage done to the rendition is done as Pure Damage to the selected unit. If the rendition is destroyed before disappearing, the selected unit emits a blast which deals 10 Melee Damage to all adjacent enemies and slows them by 50% until the end of their next action."
     }

@@ -1215,7 +1215,8 @@ namespace LowAgeData.Collections
                     effects: new List<EffectId>
                     {
                         EffectId.Gorger.FanaticDetonationDestroy
-                    }),
+                    },
+                    allowedAfterMoving: true),
                 
                 new Passive(
                     id: AbilityId.Gorger.Disease,
@@ -1266,7 +1267,8 @@ namespace LowAgeData.Collections
                     researchNeeded: new List<ResearchId>
                     {
                         ResearchId.Revelators.SpikedRope
-                    }),
+                    },
+                    allowedAfterMoving: true),
 
                 new Passive(
                     id: AbilityId.Camou.InfiltrationPassive,
@@ -1420,7 +1422,8 @@ namespace LowAgeData.Collections
                     {
                         ResearchId.Revelators.AdaptiveDigestion
                     },
-                    cooldown: EndsAt.EndOf.Second.ActionPhase),
+                    cooldown: EndsAt.EndOf.Second.ActionPhase,
+                    allowedAfterMoving: true),
 
                 // Decided: its melee touch (1 damage: an attack never deals less than 1 after armour) seizes the enemy unit it is
                 // aimed at, Pyre through its cargo too. The Parasite comes onto the seized unit's tile closest to where it stood,
@@ -1558,7 +1561,8 @@ namespace LowAgeData.Collections
                     effects: new List<EffectId>
                     {
                         EffectId.Hawk.LeadershipApplyBehaviour
-                    }),
+                    },
+                    allowedAfterMoving: true),
 
                 // Decided: its periodic search heals (a Heal) the own and allied units next to the Hawk on both levels, not the
                 // Hawk itself: a unit that can't be healed isn't, each heal is in the event log, a silenced Hawk heals nobody and
@@ -1641,7 +1645,8 @@ namespace LowAgeData.Collections
                     effects: new List<EffectId>
                     {
                         EffectId.Engineer.OperateApplyBehaviour
-                    }),
+                    },
+                    allowedAfterMoving: true),
 
                 // Decided: on the tiles its melee attack reaches (as Assemble Machine).
                 new Target(
@@ -1810,7 +1815,8 @@ namespace LowAgeData.Collections
                     {
                         EffectId.Omen.RenditionPlacementApplyBehaviour
                     },
-                    cooldown: EndsAt.EndOf.Second.ActionPhase)
+                    cooldown: EndsAt.EndOf.Second.ActionPhase,
+                    allowedAfterMoving: true)
                 
                 #endregion
             };

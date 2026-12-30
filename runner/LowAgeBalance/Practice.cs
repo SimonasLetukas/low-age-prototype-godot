@@ -16,7 +16,11 @@ public sealed record Ingredient(string Name, int Amount, int ScrapsEach, int Cel
 /// <param name="From">Where it is made.</param>
 /// <param name="Needs">Everything needed before the first one, in the order it can be had; none of what a game starts with.</param>
 public sealed record Practice(string Unit, string Faction, int Scraps, int Celestium, int Movement, string From,
-    IReadOnlyList<Ingredient> Ingredients, IReadOnlyList<Need> Needs);
+    IReadOnlyList<Ingredient> Ingredients, IReadOnlyList<Need> Needs)
+{
+    /// <summary>It moves a step at most, so whoever wants something of it has to come.</summary>
+    public bool HoldsAPlace => Movement <= new ActionEconomy.Configuration().MinimumAllowedMovement;
+}
 
 /// <summary>
 /// Finds out what every unit takes from the content alone, by following it: who has the ability that makes it, which
@@ -50,6 +54,9 @@ public sealed class Practices
     public IReadOnlyDictionary<string, int> ScrapsOf(Matchups matchups) => All(matchups.With)
         .Select(unit => (unit.Unit, Scraps: unit.Scraps + unit.Ingredients.Sum(ingredient => ingredient.Amount * ingredient.ScrapsEach)))
         .Concat(matchups.Single.Select(unit => (Unit: unit.Key, Scraps: unit.Value))).ToDictionary(unit => unit.Unit, unit => unit.Scraps);
+
+    /// <summary>The units that hold a place (<see cref="Practice.HoldsAPlace"/>).</summary>
+    public IReadOnlySet<string> Holding() => All().Where(unit => unit.HoldsAPlace).Select(unit => unit.Unit).ToHashSet();
 
     /// <summary>The units somebody makes for a price.</summary>
     /// <param name="with">What a unit can't do without, by whole ids (<see cref="Matchups.With"/>), made for it, too.</param>
