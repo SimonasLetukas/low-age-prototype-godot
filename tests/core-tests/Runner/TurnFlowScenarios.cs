@@ -716,4 +716,198 @@ public class TurnFlowScenarios
     }
 
     #endregion
+
+    #region Orders given too late
+
+    /// <summary>Material tiles around faction A's start, for a mine both its builders reach; faction B in sight.</summary>
+    private const string LateOrdersField = """
+        sssss...
+        s000s...
+        s000s...
+        s000s...
+        sssss...
+        ......11
+        ......11
+        """;
+
+    /// <summary>
+    /// A game in a planning phase, one of faction A's builders building a mine (placed the turn before, unless it is to be
+    /// helped: it would soon need no help), and the order faction A gives in it.
+    /// </summary>
+    private static (Session Session, Func<ValidationResult> Give) WithOrder(string order)
+    {
+        var session = Gameplay.Scenario([Gameplay.Leader, Gameplay.Fighter, Gameplay.Builder, Gameplay.Builder,
+            Gameplay.Core], [Gameplay.Leader, Gameplay.Fighter]).WithMap(LateOrdersField).Start();
+        var peerA = Revelators(session);
+        var player = peerA.LocalPlayer;
+        var fighter = Play.Own(peerA, Gameplay.Fighter);
+        var builds = peerA.Game.Entities.All.OfType<Unit>()
+            .Where(unit => unit.Player.Equals(A) && unit.Blueprint.Id.Equals(Gameplay.Builder))
+            .Select(builder => (LowAgeCore.Build)builder.GetAbility(Gameplay.Construct)!).ToList();
+        var mine = player.BeginPlacement(builds[0], Gameplay.Mine);
+        builds[1].GetTargetPositions().Any(mine.MoveTo).Should().BeTrue("both builders reach it");
+        player.ConfirmPlacement(mine).Message.Should().BeNullOrEmpty();
+        if (order is not "help")
+            Play.Turn(session);
+
+        return (session, () => order switch
+        {
+            "instant" => player.UseInstant((Instant)fighter.GetAbility(Gameplay.Rally)!),
+            "toggle" => player.UseToggle((LowAgeCore.Toggle)fighter.GetAbility(Gameplay.Fury)!),
+            "target" => player.UseTarget((Target)fighter.GetAbility(Gameplay.Smite)!, null,
+                Play.EntityOf<Actor>(peerA, B, Gameplay.Fighter)),
+            "help" => player.HelpBuild(builds[1], mine.Entity),
+            "research" => player.Research((LowAgeCore.Research)Play.Own(peerA, Gameplay.Core)
+                .GetAbility(Gameplay.Study)!, Gameplay.Rope),
+            "placement" => PlaceAMarker(player, builds[1]),
+            "cancel" => player.CancelActivations(builds[0]),
+            _ => throw new ArgumentOutOfRangeException(nameof(order), order, null)
+        });
+    }
+
+    private static ValidationResult PlaceAMarker(LowAgeCore.LocalPlayer player, LowAgeCore.Build construct)
+    {
+        var marker = player.BeginPlacement(construct, Gameplay.Marker);
+        marker.PlacementArea.Any(tile => marker.MoveTo(tile.Position)).Should().BeTrue();
+        var result = player.ConfirmPlacement(marker);
+        if (result.IsValid is false)
+            player.CancelPlacement(marker);
+        return result;
+    }
+
+    public static IEnumerable<object[]> LateOrders =>
+        from moment in new[] { typeof(PlanningPhaseEndedResponseEvent), typeof(PlannedActionsEndedEvent) }
+        from order in new[] { "instant", "toggle", "target", "help", "research", "placement", "cancel" }
+        select new object[] { moment, order };
+
+    [Theory]
+    [MemberData(nameof(LateOrders))]
+    public void C17_AnOrderGivenOnceThePlanningPhaseEnded_ShouldBeRefused_AndTheGameGoOnAlikeOnEveryPeer(Type endedBy,
+        string order)
+    {
+        var (session, give) = WithOrder(order);
+        var peerA = Revelators(session);
+        var material = Play.Stockpile(peerA, A, Gameplay.Material);
+        ValidationResult? result = null;
+        peerA.EventApplied += (_, applied, _) =>
+        {
+            if (result is null && applied.GetType() == endedBy)
+                result = give();
+        };
+
+        Play.EndPlanningPhase(session);
+        foreach (var peer in session.Peers)
+            Play.Stockpile(peer, A, Gameplay.Material).Should().Be(material, "nothing is paid");
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+
+        result!.Value.Message.Should().Be("The planning phase has already ended.");
+    }
+
+    [Theory]
+    [InlineData("instant")]
+    [InlineData("toggle")]
+    [InlineData("target")]
+    [InlineData("help")]
+    [InlineData("research")]
+    [InlineData("cancel")]
+    public void C17_AnOrderGivenWhileWaitingForTheOtherPlayer_ShouldStillBeCarriedOut_AlikeOnEveryPeer(string order)
+    {
+        var (session, give) = WithOrder(order);
+        Revelators(session).LocalPlayer.EndTurn().IsValid.Should().BeTrue();
+        session.Run();
+
+        give().Message.Should().BeNullOrEmpty();
+        Uee(session).LocalPlayer.EndTurn();
+        session.Run();
+
+        AbilityId ordered = order switch
+        {
+            "instant" => Gameplay.Rally, "toggle" => Gameplay.Fury, "target" => Gameplay.Smite,
+            "research" => Gameplay.Study, _ => Gameplay.Construct
+        };
+        var turn = session.Log.ToList().FindLastIndex(relayed => relayed is PlanningPhaseEndedResponseEvent);
+        session.Log.Skip(turn).OfType<AbilityExecutionRequestedEvent>().Count(execution => execution.AbilityId.Equals(ordered))
+            .Should().Be(order switch { "help" => 2, "cancel" => 0, _ => 1 });
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void C17_AnEntity_ShouldNotBePlaced_OnceItsPlayerAskedToEndThePhase(bool whileTheServersEndIsOnItsWay)
+    {
+        var (session, give) = WithOrder("placement");
+        ValidationResult? result = null;
+        session.Relaying += (relayed, _) =>
+        {
+            if (whileTheServersEndIsOnItsWay && relayed is PlanningPhaseEndedResponseEvent)
+                result ??= give();
+        };
+        Revelators(session).LocalPlayer.EndTurn();
+        session.Run();
+        if (whileTheServersEndIsOnItsWay is false)
+            result = give();
+
+        Uee(session).LocalPlayer.EndTurn();
+        session.Run();
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+
+        result!.Value.Message.Should().Be("Nothing can be placed after ending the turn.");
+        session.Log.OfType<EntityPlacedRequestEvent>().Should().NotContain(placed => placed.BlueprintId.Equals(Gameplay.Marker));
+    }
+
+    [Theory]
+    [InlineData("move", false)]
+    [InlineData("attack", false)]
+    [InlineData("ability", false)]
+    [InlineData("move", true)]
+    [InlineData("attack", true)]
+    [InlineData("ability", true)]
+    public void C18_AnOrderGivenOnceItsActorsActionEnded_ShouldBeRefused(string order, bool onceTheEndIsApplied)
+    {
+        var session = Gameplay.Scenario([Gameplay.Bomber], [Gameplay.Fighter]).WithMap("""
+            .....
+            .01..
+            .....
+            """).Start();
+        var peerA = Revelators(session);
+        var player = peerA.LocalPlayer;
+        var bomber = Play.EntityOf<Unit>(peerA, A, Gameplay.Bomber);
+        var enemy = Play.EntityOf<Unit>(peerA, B, Gameplay.Fighter);
+        Play.UntilInAction(session, bomber);
+        var destination = player.GetMoveTargets(bomber).First(point => point.Position.Equals(bomber.PrimaryPosition) is false);
+        player.ValidateAttack(bomber, enemy, AttackType.Melee).Message.Should().BeNullOrEmpty();
+        ValidationResult? result = null;
+        peerA.EventApplied += (_, applied, _) =>
+        {
+            if (onceTheEndIsApplied && applied is ActionEndedRequestEvent)
+                result ??= Order();
+        };
+
+        player.EndTurn().IsValid.Should().BeTrue();
+        if (onceTheEndIsApplied is false)
+            result = Order();
+        var ended = session.Log.Count;
+        session.Run();
+
+        result!.Value.Message.Should().Be("This action has already ended.");
+        session.Log.Skip(ended).Should().NotContain(relayed => relayed is UnitMovedAlongPathEvent
+            || relayed is EntityAttackedEvent || relayed is AbilityExecutionRequestedEvent);
+        Play.PlayActionPhase(session);
+        Play.UntilInAction(session, bomber);
+        Order().Message.Should().BeNullOrEmpty("its next action takes orders again");
+        return;
+
+        ValidationResult Order() => order switch
+        {
+            "move" => player.RequestMove(bomber, destination),
+            "attack" => player.RequestAttack(bomber, enemy, AttackType.Melee),
+            _ => player.UseInstant((Instant)bomber.GetAbility(Gameplay.Scorch)!)
+        };
+    }
+
+    #endregion
 }

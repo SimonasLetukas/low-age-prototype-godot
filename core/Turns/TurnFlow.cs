@@ -67,6 +67,15 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     public bool IsEndRequested => CurrentPhase.Equals(TurnPhase.Action) ? _actionEndRequested : _waitingForServerResponse;
     private bool _actionEndRequested;
 
+    /// <summary>
+    /// Whether what a player orders now still belongs to the current phase or action: not once the planning phase ended
+    /// on this peer (what it planned was sent then, while the action phase starts only after every peer executed it), nor
+    /// once this peer asked to end the action or its end was applied.
+    /// </summary>
+    public bool TakesOrders => CurrentPhase.Equals(TurnPhase.Action)
+        ? _actionEndRequested is false
+        : _planningPhaseEnded is false;
+
     private readonly Func<IList<TActor>> _getActorsSortedByInitiative;
     private readonly Func<IList<CandidateEntity>> _getCandidateEntities;
     private readonly Func<int> _getLocalPlayerStableId;
@@ -196,6 +205,7 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     public void HandleEvent(ActionEndedRequestEvent @event)
     {
         var actor = _initiativeQueue.First();
+        _actionEndRequested = true;
         WhenActionEnded(actor);
         WhenInitiativeActionEnded(actor);
         AfterActionEnded(actor);
