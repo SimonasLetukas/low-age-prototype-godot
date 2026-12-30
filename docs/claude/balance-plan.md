@@ -1,16 +1,16 @@
 # Plan: the tools for balancing
 
-Status: **proposed 2026-12-30**, waiting for the user's decisions ("Open questions").
+Status: **the user's notes of 2026-12-30 are in** ("Decisions"). Open: what may follow a move (the design below), and
+the follow-ups on the identities.
 
 ## Goal
 
 Everything [balance.md](balance.md) needs to work: strength measured in the real engine, rules that can be tried side by
 side, every playtest kept and readable, and a dashboard over them. Balance changes aren't steps here: they go through
-the loop and into [balance-log.md](balance-log.md), between the steps. The method and the log stay when this plan is
-deleted.
+the loop and into [the log](../balance/README.md), between the steps. Everything but this plan stays when it is done.
 
-A prototype (not in the repository) played about 7,000 fights and 200 games to find out what works; its results are the
-log's first baseline.
+A prototype (not in the repository) played about 8,000 fights and 200 games to find out what works; its results are in
+the [watch list](balance-watch-list.md).
 
 ## Where things stand
 
@@ -18,52 +18,116 @@ log's first baseline.
 |---|---|
 | Content is data | The action economy's rules are defaults in C# (`ActionEconomy.Configuration`); the starting entities are one of each unit, for testing |
 | A headless runner playing the real rules | Nothing compares strength; the random bot is the only player, and never gets to 16 of the 43 things its builders offer |
-| Bot games with checks | About 40 seconds of one core per game, 2 to 9 without the checks; 72% of a fight goes into applying moves (9 ms each) |
+| Bot games that find bugs | They have no plan: no expansion, no production, workers walking into the enemy. They can't say anything about balance |
+| A runner that plays unattended | Slow: a whole game with real expansion takes 30 seconds and more; 72% of a fight goes into applying moves (9 ms each) |
 | Metrics: a row per turn, of the local player, on their disk | Who won and why, anything per unit, the other player |
 | A save is a whole game | It stays on the players' computers; the server gets every event and drops them when the game ends |
+
+## Decisions (the user, 2026-12-30)
+
+- **Two simulations**: one hunts bugs (everything of a faction from the start, all researched, random bots), one
+  measures balance (the real start, research played, bots with plans, an arena and a real map). balance.md, "Two
+  simulations".
+- **The real start** is the original one: Citadel, Leader and 3 Slaves against Battery Core, Marksman and Horrior.
+  Better ones may be explored.
+- **The goal for the rhythm** is a lead that changes hands as often as possible, not an early and a late side.
+- **The UEE's lever**: less strength in the unit, more in what connects units.
+- **The log** and the identities are for people, outside this folder: `docs/balance/`.
+- **Twister** is the playtest map; what a change of the map can balance is tried there first. A game takes 2 to 8 hours.
+- **Kept games** go into a storage bucket.
 
 ## Steps (one PR each)
 
 ### Before the first playtest
 
-1. **The real start.** A faction has named starting setups instead of one list: the standard one, played by default, and
-   today's for testing, chosen by a session option like research. Bot games play both. Depends on the fix of units in
-   training using abilities, which the original start brought up.
+1. **Two starts.** A faction has named starting setups instead of one list: the real one, played by default, and one
+   with every unit and structure it has, for the bug hunt, on a map large enough for it. The random bots play the
+   second, so they reach the 16 things they never build today. Depends on [PR
+   #263](https://github.com/SimonasLetukas/low-age-prototype-godot/pull/263).
 2. **The arena.** `runner/LowAgeBalance`, a console tool and library: the sheet, matchups at equal cost, counters by
-   army size, army mixes, mirrors, with ranges and the health checks of balance.md, as a report and CSV. The tactical
-   bot becomes a second decision maker in `ai/`. What it plays (budgets, armies, groups of units) is a file, not code;
-   the standard suite takes about a minute.
-3. **Rule variants.** The action economy's configuration comes with the session: named variants in the content, played
-   by the arena side by side and by people through a session option. First ones: move then shoot, abilities after
-   moving, both. Then settle W1 (ranged units) through the loop: it changes how every later game is played.
-4. **Every game kept.** The server writes each game as a save when it ends or breaks off, with the map, options, setup,
-   result and real times, and `data.json` once per hash. Games on a local server land in a folder to send. Players are
-   told.
-5. **Game reports.** One report per save, by replaying it: who won and why, the lead by turn, the largest swings with
-   the orders before them, per unit built, lost, damage and strikes per action, unspent Scraps, turns without a
-   decision, losses to unseen enemies. The same rows for people and bots; `Metrics` grows into it instead of a second
-   system.
+   army size, army mixes, together or apart, the meta unit, mirrors, with ranges and the health checks of balance.md, as
+   a report and CSV. The tactical bot (charging, waiting, kiting, raiding) becomes a second decision maker in `ai/`.
+   What it plays is a file, not code; the standard suite takes about a minute.
+3. **What may follow a move.** As designed below once decided, and rule variants the arena plays side by side. Then the
+   first rounds of the loop: the Bull and the Shaman, ranged units, the lone Horrior.
+4. **Faster games.** The cost of applying a move, first of all in the pathfinding's occupation, and games without checks
+   as a mode. Goal: three times as many a minute; the next step plays hundreds of whole games.
+5. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
+   played: workers sent to resources, hubs, production lines, units trained against what is seen, Revelators raiding
+   from several sides, the UEE moving as a ball. Plan against plan as a table: is it rock, paper, scissors? Only now can
+   anything be said about whether growing first wins.
+6. **Game reports with the swing chart.** One report per save, by replaying it: the lead over the turns with its lanes
+   and marks, swings and when it was decided, who won and why, per unit built, lost, damage and strikes per action,
+   unspent Scraps, turns without a decision, losses to unseen enemies. The same for people and bots; `Metrics` grows
+   into it instead of a second system.
+7. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with the
+   map, options, setup, result and real times, and `data.json` once per hash. Games on a local server land in a folder
+   to send. Players are told.
 
 **Playtest A** starts here. The questionnaire is a form with the game's id; the report fills its last column.
 
 ### While people play
 
-6. **The economy search.** The model reads the types (incomes, costs, helpers, storage, population), no content ids; a
-   test replays its best orders in the engine and compares every turn. Reports the power curve, fought in the arena, and
-   the openings.
-7. **Faster fights.** The cost of applying a move, first of all in the pathfinding's occupation; bot games without
-   checks as a mode. Goal: three times as many fights a minute.
-8. **The dashboard.** One static page made from the report rows: win rates with their ranges by faction, map, version,
-   setup, people or bots; game length; seats; what is never built; the watch list's numbers over versions.
-9. **Maps.** The map measures as a check on every map, and the arena on a map's own ground. With it, a map with
-   resources worth meeting for (W10).
+8. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction, map,
+   version, setup, people or bots; game length; seats; what is never built; the watch list's numbers over versions.
+9. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
+10. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
+    look closely at people's games.
 
 **Playtest B**, then:
 
-10. **A bot worth measuring.** Openings from the economy search, targets and units by the arena's values. Gives the
-    skill measure and difficulty levels, and becomes the second opinion every claim needs.
 11. **Review** of the whole change for hard-coded solutions.
 12. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
+
+## What may follow a move (to decide)
+
+Today it is one rule for every unit, written in C# (`ActionEconomy.Configuration`): a melee attack may follow any move;
+a ranged attack or an ability only a single step; after an attack or an ability nothing follows, not even a move. So a
+Big Bad Bull can't walk up and push, and a Shaman can't walk up and throw its goo. Measured (watch list, B2): allowed
+after a move, the push is used three to four times as often at the same strength, and three Shamans go from losing to
+four Marksmen to beating them.
+
+### Abilities after a move: a field of the ability
+
+Some abilities are meant for arriving (a push), others are meant to cost the walk (a reload, a siege gun). So the
+ability says it:
+
+```csharp
+// Before
+new Target(
+    id: AbilityId.BigBadBull.UnleashTheRage,
+    turnPhase: TurnPhase.Action,
+    description: "Select one of Big Bad Bull's four sides. ...",
+    targetArea: new SideLines(length: 1, ignoreLength: 0),
+    ...
+
+// After
+new Target(
+    id: AbilityId.BigBadBull.UnleashTheRage,
+    turnPhase: TurnPhase.Action,
+    description: "Select one of Big Bad Bull's four sides. ... Can be used after moving.",
+    allowedAfterMoving: true,
+    targetArea: new SideLines(length: 1, ignoreLength: 0),
+    ...
+```
+
+- **For any content:** an ability of the action phase with it may be used however far its owner moved in that action.
+  Without it (the default) after a single step, as today. It is a field of every ability; a content check refuses it
+  where it means nothing (planning abilities, passives) and on one standing in for an attack, which follows the attack's
+  rule.
+- **It can't:** allow only part of the movement, or let the unit move on afterwards.
+- **Which ones** (the 13 of the action phase): for arriving, Unleash the Rage, Wondrous Goo, Fanatic Detonation,
+  Corrosive Spit, Infiltration, Leadership, Operate, Rendition; costing the walk, the Mortar's Reload; to decide,
+  Fortify. The Cannon's, the Ballista's and the Radar's owners hardly move.
+
+### Alternatives
+
+- **One switch for all abilities**: no new data, but a Mortar could walk away and reload in one action, which takes away
+  the moment it needs protection.
+- **The whole action economy as data on each unit**: covers everything at once, but with a dozen switches a unit, most
+  of them never used, and nobody reading a unit could tell what it may do.
+- **Moving on after a strike** (hit and run in one action): tried in the arena, no difference: a raider has spent its
+  movement on arriving. What stops the answer (a push, a silence, a slow) may do more for hit and run.
 
 ### What still works when only the data changes (rule 6)
 
@@ -80,15 +144,5 @@ log's first baseline.
 - **A formula as the measure of strength:** it can't see abilities, needs refitting with every rule change, and picked
   69% of the winners of equal-cost fights. It stays for first prices.
 - **Judging balance by today's bot win rates:** one habit changes them, and with the original start the games don't end.
-- **A search in the engine instead of an economy model:** no second set of rules to keep in step, but over a hundred
-  thousand times slower. The engine check covers the risk.
-
-## Open questions
-
-1. **The real start:** the one from before the testing setups? Citadel, Leader, 3 Slaves, 17 Scraps and 4 Melee Weapons
-   against Battery Core, Marksman, Horrior and 17 Scraps.
-2. **Identities:** the italic rows of balance.md's table, above all when each faction is strong and how much each relies
-   on ranged units. Is the Leader meant to fight (W4)?
-3. **Targets:** the proposed table in balance.md.
-4. **The playtest:** which map, and how long should a game take?
-5. **Kept games:** on the server's disk (recommended: simple, enough for hundreds of games) or in a storage bucket?
+- **An economy model instead of whole games:** it matched the engine turn by turn and searches openings over a hundred
+  thousand times faster, but it can't see an enemy. It may still find openings for the bots.

@@ -1,0 +1,45 @@
+# Faction identities
+
+What each side should feel like, and where its strength and weakness come from. A balance change makes a line here
+truer; it never makes the two sides more alike. Written from the designer's description of 2026-12-30.
+
+## In one sentence each
+
+- **Revelators:** the right specialist in the right place at the right moment, never all in one place.
+- **UEE:** weak alone, unstoppable together, as long as the supply lines hold.
+
+## Side by side
+
+| | Revelators | UEE |
+|---|---|---|
+| Fantasy | Adaptability, skirmishing, counterattacks, aggression | Precision, engine-building, supply lines, technology |
+| Loses with | The Leader, a unit that can hide and run between hubs | The core, which stays where it stands |
+| Production | Instant: weapons are banked, then become whatever answers the enemy | Long: every line runs for turns, so it decides early |
+| Expands | Fast and scattered: Slaves run to a deposit, and a new hub with its own production grows there | Slowly and connected: Power, supply lines, held ground |
+| Units | Specialists. Together they get in each other's way: they hurt or weaken friends nearby | Slow, fragile or limited alone. Together they become one "meta unit" that covers each one's weakness |
+| Fights by | Splitting up, many angles, hit and run, picking off the isolated, countering what it sees | Bringing the ball to where it matters and grinding forward |
+| Is punished for | Standing and trading blows head-on | Being spread thin, or being elsewhere |
+| Its own dilemma | Risk the Leader or the hubs to keep the pressure up? | Keep the ball together and lose the supply lines, or guard them and lose the push? |
+
+## How to balance each side
+
+- **UEE: move strength from the unit into the connection.** When a unit is too strong, don't just weaken it: take the
+  strength out of its own numbers and give it back through what stands next to it. A lone unit gets worse, the ball
+  stays as good. The Mortar shows how: two strong shots, then a reload in which somebody has to protect it.
+- **Revelators: keep every unit the best answer to something, and a bad neighbour.** *(Proposed.)* When one is too
+  strong, narrow what it answers; when armies of them get too strong, make them get in each other's way more.
+
+## The rhythm of a game
+
+Neither side is "early" or "late". The lead should change hands as often as possible, each change for a reason both
+players can see. A good game of the original start went like this:
+
+1. **Both build their economy.** Slaves outrun everything and take most of the map. *Revelators ahead.*
+2. **The first Horrior arrives.** It threatens the Revelators' base; the Leader, who kept the Marksman away, has to run.
+   *UEE ahead.*
+3. **The first Big Bad Bull.** The scattered economy pays off: it stops the Horrior and becomes a counterattack.
+   *Revelators ahead.*
+4. **The UEE's production comes online** while the Revelators' army is on its way. If the defence holds, the ball forms.
+   *UEE ahead.*
+5. **The ball against the hubs.** The UEE takes the resource areas back one by one and stretches its supply lines doing
+   it; the Revelators strike wherever the ball isn't. *Back and forth until the core or the Leader falls.*

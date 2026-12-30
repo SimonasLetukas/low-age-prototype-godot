@@ -1,0 +1,160 @@
+# Balance watch list and measurements
+
+Working notes for balancing: what is suspected, what was measured, what to look at next. Changes that were made go to
+[the log](../balance/README.md) instead. How it works: [balance.md](balance.md), "The loop". A number holds only for the
+version and content it names.
+
+## Watch list
+
+Claims, each of which can turn out wrong. "Level" is the highest level of evidence so far (balance.md, "Evidence"); B1
+and B2 are the measurements below.
+
+| # | Claim | Evidence | Level | Next |
+|---|---|---|---|---|
+| W1 | Ranged units aren't worth building in the open | 0% ranged in the best mix of both factions, at 56 and at 110 Scraps (B1) | 2 | Abilities after a move first, then "move, then shoot", sight at least the range, cost; on Twister too |
+| W2 | "Move, then shoot" alone doesn't fix W1 | helps at 56 Scraps, not at 110 (B1) | 2 | Again with more armies and a field that grows with them |
+| W3 | The Horrior carries its strength alone | seven Horriors beat every UEE mix tried at 98 Scraps (B2); alone, only Camou and Parasite beat it per Scrap (B1) | 2 | The UEE's lever: less in the Horrior, more in who stands next to it |
+| W4 | The UEE has no meta unit yet | the same: a Vessel, a Hawk, Marksmen or Mortars make the army worse (B2) | 2 | A bot that uses supporters well, then the numbers |
+| W5 | Only Camou rewards the Revelators for splitting up | together or apart: Camou +0.30, Big Bad Bull −0.22 to 0 (B2) | 2 | What should make a Bull want to be alone? |
+| W6 | The third Celestium structure is badly priced | 4 of 32 UEE builds and 0 of 16 Revelator ones get faster; weapon buildings +7% each (B2) | 3 | Count the Obelisk's heals and hubs too before touching it |
+| W7 | A Big Bad Bull can't do its job | it can't walk up and push: 0.8 pushes a fight, 3.3 when allowed, at the same strength (B2) | 2 | The plan's "What may follow a move" |
+| W8 | A Shaman can't do its job | three lose to four Marksmen (−0.47), and win (+0.10) when the goo may follow a move (B2) | 2 | The same |
+| W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
+| W10 | The Revelators expand faster | sketch bots, greedy against greedy: 10 resource spots to 6 by turn 24, as in the user's own games (B2) | 4 | Bots with a plan (plan, step 5) |
+
+Answered or dropped:
+
+- *The testing start favours the UEE:* no longer a balance question; that start is for the bug hunt.
+- *The Revelators' early edge is their Leader:* intended. He holds off a Marksman early, runs from a Horrior and hides
+  between hubs later.
+- *The opening isn't a choice, economy first always wins:* **not shown.** The economy search leaves both sides in peace,
+  and the sketch bots can't settle it either: 16 of 18 games were undecided after 40 turns.
+- *The UEE outgrows the Revelators between turns 12 and 16:* the same search, fought head-on. That is the UEE's kind of
+  fight, so it says little about a game.
+- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 9).
+
+## Baselines
+
+### B2. Identities, abilities after a move, Celestium (2026-12-30, v0.6.7, data 2b3e53f98a5b)
+
+As B1, by the same prototype with one more tactic (raiding: strike only when it is worth more than what comes back).
+
+**Together or apart** (24 fights a row; the same army as one group, or as three from three sides, against an enemy in
+the middle):
+
+| | Together | Apart | Splitting up |
+|---|---|---|---|
+| 3 Camous against 2 Horriors and a Marksman | −0.44 | −0.13 | **+0.30** |
+| 3 Big Bad Bulls against 3 Horriors | −0.48 | −0.70 | −0.22 |
+| 3 Big Bad Bulls against Horrior, 2 Marksmen, Mortar | −0.56 | −0.55 | +0.01 |
+| 3 Horriors against 3 Big Bad Bulls | 0.00 | +0.02 | +0.02 |
+| 3 Horriors and 3 Marksmen against 3 Big Bad Bulls, Camou, Quickdraw | −0.43 | −0.18 | +0.25 |
+| 3 Marksmen against 2 Camous and a Quickdraw | −0.65 | −0.86 | −0.22 |
+
+Letting Revelators move on after a strike changed nothing (Camou −0.13 to −0.11 apart, Big Bad Bull −0.70 to −0.61): a
+raider has spent its movement on arriving.
+
+**The meta unit** (UEE armies of about 98 Scraps, their average against three Revelator armies; the prototype uses
+supporters clumsily):
+
+| 7 Horriors | 5 Horriors, Hawk, Marksman | 3 Horriors, 2 Marksmen, 2 Mortars | 4 Horriors, Vessel | 3 Horriors, 3 Marksmen, Hawk | 2 Horriors, Vessel, 3 Marksmen |
+|---|---|---|---|---|---|
+| +0.46 | +0.21 | +0.01 | −0.17 | −0.40 | −0.52 |
+
+**Abilities after a move** (value today, and when they may follow any move; uses per fight):
+
+| | Today | After a move | Uses |
+|---|---|---|---|
+| 4 Big Bad Bulls against 2 Horriors, 3 Marksmen | +0.36 | +0.36 | 0.8 to 3.3 |
+| 4 Big Bad Bulls against 4 Horriors | −0.51 | −0.48 | 1.3 to 3.5 |
+| 3 Shamans against 4 Marksmen | −0.47 | +0.10 | 2.0 to 3.8 |
+
+**What Celestium speeds up**: 48 things paid for over turns (structures, units, machines, core upgrades, researches; the
+Citadel's units always take one turn) and the three weapon buildings, whose leftover Celestium carries over, so they
+gain from every point:
+
+| Structure | Rate | UEE builds faster | Revelator builds faster | Weapons per building |
+|---|---|---|---|---|
+| 1st | 7 to 12 | 32 of 32, 3.8 turns each | 16 of 16, 3.1 turns each | +71% |
+| 2nd | 12 to 15 | 32 of 32, 1.2 turns each | 15 of 16, 1.1 turns each | +25% |
+| 3rd | 15 to 16 | 4 of 32 | 0 of 16 | +7% |
+| 4th | 16 to 17 | 10 of 32 | 5 of 16 | +6% |
+
+For its 12 Scraps the third adds 0.05 melee weapons a turn to each Smith; another Smith, for 11, adds 0.75.
+
+**Whole games by sketch bots** (the original start, research played, TwisterSmall, 18 games of 40 turns, three plans a
+side): 16 undecided, the UEE won 2; 0.4 swings a game. From equal incomes the Revelators' bots built a tenth of the
+UEE's army, less than a sixth of what the economy search shows they could: the bots are too weak to judge balance by.
+One game (attack against attack) had 3 swings in 16 turns.
+
+### B1. First measurements (2026-12-30, v0.6.7, data 2b3e53f98a5b)
+
+Fights and games were played in the real engine by a prototype (a tactical bot looking one action ahead), the economy by
+a model that matched the engine turn by turn in the four build orders replayed. **Read with care:** open ground, every
+research unlocked in fights, simple tactics, 4 to 12 fights per matchup, armies of one to three kinds, a field that
+didn't grow with them.
+
+**Paper against arena** (81 matchups at 40 Scraps): Health times damage picks 55% of the winners, the matchup strength
+69%. Two arena runs with other seeds and tactics agree at r = 0.99.
+
+**Value at equal cost** (about 40 Scraps a side; + the Revelators' unit wins):
+
+| | Horrior | Marksman | Surfer | Mortar | Hawk | Engineer | Vessel | Omen | Cannon |
+|---|---|---|---|---|---|---|---|---|---|
+| Slave | −0.82 | +0.16 | −0.63 | −0.16 | +0.85 | −0.28 | +0.80 | +0.70 | +1.00 |
+| Quickdraw | 0.00 | +0.37 | −0.57 | +0.40 | +0.90 | +0.66 | +0.80 | −0.04 | +1.00 |
+| Gorger | −0.81 | −0.12 | −0.77 | −0.36 | 0.00 | −0.29 | −0.90 | −0.52 | 0.00 |
+| Camou | +0.14 | +0.90 | +0.39 | +0.61 | +0.88 | +0.68 | +0.89 | +0.50 | +1.00 |
+| Shaman | −0.39 | −0.15 | −0.42 | +0.51 | +0.65 | +0.04 | +0.72 | +0.50 | +0.98 |
+| Pyre | −0.34 | −0.58 | −0.43 | −0.51 | +0.82 | −0.87 | −0.16 | +0.47 | +0.94 |
+| Big Bad Bull | −0.36 | +0.87 | +0.33 | +0.67 | +0.96 | +0.84 | +0.98 | +0.76 | +1.00 |
+| Mummy | −0.96 | +0.49 | −0.98 | −0.36 | +0.54 | −0.63 | +1.00 | −0.52 | +1.00 |
+| Parasite | +0.21 | +0.27 | 0.00 | +0.31 | +0.04 | +0.24 | 0.00 | 0.00 | +0.01 |
+
+A Vessel or a Cannon costs its three Engineers too. The support units (Hawk, Engineer, Parasite) aren't meant to fight
+alone: their rows and columns say little.
+
+**Ranged units:**
+
+| | Today | Move, then shoot |
+|---|---|---|
+| Shooters alone against melee alone, 20 Scraps | −0.46 | −0.29 |
+| The same, 45 Scraps | −0.49 | −0.23 |
+| Ranged share of the best mix, 56 Scraps, Revelators / UEE | 0% / 0% | 53% / 2% (26% with half the seeds) |
+| Ranged share of the best mix, 110 Scraps (three armies a side) | 0% / 0% | 0% / 0% |
+
+Why: melee threatens Movement + 1, so 10 to 12 tiles (the Horrior 5); a shooter may take one step before shooting, so 5
+to
+8. A lone shooter also sees only 5 tiles, less than Quickdraw's and Marksman's ranges.
+
+**Counters by army size** (value at 15, 30 and 60 Scraps):
+
+| | 15 | 30 | 60 |
+|---|---|---|---|
+| Quickdraw against Horrior | +0.20 | 0.00 | −0.41 |
+| Pyre against Mortar | +0.10 | +0.04 | −0.59 |
+| Shaman against Marksman | +0.16 | +0.04 | −0.26 |
+| Big Bad Bull against Horrior | −0.32 | −0.40 | −0.51 |
+| Gorger against Marksman | −0.50 | −0.33 | −0.12 |
+
+**Power curve** (the original start: Citadel, Leader and 3 Slaves against Battery Core, Marksman and Horrior; the best
+army found for each turn, in Scraps, undisturbed, on TwisterSmall's resource distances):
+
+| Turn | 8 | 12 | 16 | 20 | 26 |
+|---|---|---|---|---|---|
+| Revelators, plus the Leader | 14 | 21 | 42 | 77 | 154 |
+| UEE, its two starting units included | 24 | 24 | 66 | 176 | 350 |
+| Value of the clash (+ Revelators) | +0.55 | +0.51 | −0.54 | −0.68 | |
+
+The first new fighter in the engine: a Big Bad Bull on turn 5, a Horrior on turn 13 with an early Extractor, 16 without.
+
+**Seats:** the same army in both seats won 128 of 249 times from seat 0 (51%): no advantage found.
+
+**Whole games by bots** (the testing start, no research needs): the UEE won all 98 that ended, whether both sides played
+at random, at random with the Leader staying home, or with their fights played by the tactical bot. Keeping the Leader
+home only moved the end from about turn 10 to 18. With the original start, 133 of 140 games were undecided after 30
+turns: these bots can't judge it. Four more broke off when the peers disagreed (a unit in training using an ability: a
+bug of its own).
+
+**TwisterSmall** (50×50): symmetric; 55 Movement between the starts, 64 for a 3×3 unit: 14 turns for a Horrior, 8 for a
+Big Bad Bull, 4 for a Slave. 6 Scraps and 4 Celestium spots a side, 2 and 1 of them within 7 Movement.
