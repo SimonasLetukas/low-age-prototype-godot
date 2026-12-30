@@ -32,7 +32,8 @@ the [watch list](balance-watch-list.md).
   Better ones may be explored.
 - **The goal for the rhythm** is a lead that changes hands as often as possible, not an early and a late side.
 - **The UEE's lever**: less strength in the unit, more in what connects units.
-- **Today's costs are intuition**, so prices are set last, from what units turn out to be worth.
+- **No number in the content is calculated**, neither costs nor stats nor abilities: all of it is intuition. What a
+  change is measured against is what the unit is meant to do; prices are set last, from what units turn out to be worth.
 - **Identities** (`docs/balance/identities.md`): head-on the UEE has the edge, but good play can turn it; Revelators can
   fight side by side, with a higher chance of mistakes; a lone Horrior has no chance against a unit that can run circles
   around it; the UEE wins by taking the hubs, hunting the Leader and standing around the Citadel, and the starved player
@@ -86,6 +87,26 @@ the [watch list](balance-watch-list.md).
 12. **Review** of the whole change for hard-coded solutions.
 13. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
 
+## Experiments to try
+
+Ideas for the loop, once the arena stands. Each one that needs a new kind of data is shown with its definitions before
+and after first.
+
+1. **Shields paid with Celestium** (the user). The Revelators turn all their Celestium into weapons; the UEE has nothing
+   that runs on it all the time, so its third structure buys nothing. A Power Pole would heal the Shields around it
+   whenever enough Celestium is paid, what is left over carried on, as weapon buildings do. It would need a periodic
+   effect with a cost, as an income has one for resources.
+
+   Shields healed per turn, by Celestium structures (rate):
+
+   | | none (7) | 1 (12) | 2 (15) | 3 (16) | 4 (17) | |---|---|---|---|---|---| | Today, 1 every turn | 1 | 1 | 1 | 1 |
+   1 | | 1 for every 20 Celestium | 0.35 | 0.60 | 0.75 | 0.80 | 0.85 | | 2 for every 20 Celestium | 0.70 | 1.20 | 1.50 |
+   1.60 | 1.70 |
+
+   So 1 for 20 heals less than today at every rate; 2 for 20 starts lower and passes today's with the first Extractor.
+   The price should stay above 17, the highest rate: it heals once a turn at most, so below that more Celestium adds
+   nothing.
+
 ## What may follow a move (to decide)
 
 Today it is one rule for every unit, written in C# (`ActionEconomy.Configuration`): a melee attack may follow any move;
@@ -129,9 +150,10 @@ new Target(
 
 ### The same for shots
 
-Who may shoot after moving could be written the same way, on the ranged attack: yes for Quickdraw and Pyre, who are
-meant to run circles around a Horrior and only draw against it today; no for Marksman and Mortar, who are meant to stand
-in the ball. It would give both sides a different kind of shooter. To be tried in the arena first (watch list, W11).
+Who may shoot after moving could be written the same way, on the ranged attack: yes for a Quickdraw, who only draws
+against a lone Horrior today and would win untouched; no for Marksman and Mortar, who are meant to stand in the ball. (A
+Pyre needs nothing: its flames alone kill a Horrior that chases it.) It would give both sides a different kind of
+shooter. To be tried in the arena first (watch list, W11).
 
 ### Alternatives
 

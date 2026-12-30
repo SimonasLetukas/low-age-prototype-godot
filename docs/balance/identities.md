@@ -16,7 +16,7 @@ truer; it never makes the two sides more alike. Written from the designer's desc
 | Loses with | The Leader, a unit that can hide and run between hubs | The core, which stays where it stands |
 | Production | Instant: weapons are banked, then become whatever answers the enemy | Long: every line runs for turns, so it decides early |
 | Expands | Fast and scattered: Slaves run to a deposit, and a new hub with its own production grows there | Slowly and connected: Power, supply lines, held ground |
-| Units | Specialists whose strong effects (goo, flames, blasts, pushes) hit friends too. Fighting side by side is possible, but much harder: there are more ways to hurt yourself | Each has a weakness somebody can exploit when it is alone: a Horrior is slow, so a Pyre runs circles around it. Together they become one "meta unit" that covers each one's weakness |
+| Units | Specialists whose strong effects (goo, flames, blasts, pushes) hit friends too. Fighting side by side is possible, but much harder: there are more ways to hurt yourself | Each has a weakness somebody can exploit when it is alone: a Horrior is slow, so a Pyre runs circles around it and burns it down with its flames alone. Together they become one "meta unit" that covers each one's weakness |
 | Fights by | Splitting up, many angles, hit and run, picking off the isolated, countering what it sees | Bringing the ball to where it matters and grinding forward |
 | Head-on, at equal strength | At a disadvantage, but good play can turn it | Has the edge |
 | Is punished for | Standing and trading blows | Being spread thin, or being elsewhere |

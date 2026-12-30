@@ -68,14 +68,19 @@ speed, initiative and size made it worse on units it hadn't seen, so there are n
 - **Value** of a matchup, −1 to +1: the share of its vitals a side has left, minus the enemy's. Both sides choose
   between two tactics (melee charges or waits, shooters charge or kite) and the value is that of the best play on both
   sides, so a unit isn't judged by one way of playing it.
-- **Prices come last.** Today's costs are intuition (the user), so "equal cost" says how strong a unit is for its price,
-  never whether the unit or the price is off. What doesn't depend on prices: the same armies before and after a change,
-  together or apart, how a matchup changes with size, worth and counters.
+- **No number is a reference.** Costs, stats, abilities, everything in the content is intuition, nothing was calculated
+  (the user). A change is measured against what the unit is meant to do ([identities](../balance/identities.md)), never
+  against the number it had.
+- **Prices come last.** "Equal cost" says how strong a unit is for its price, never whether the unit or the price is
+  off. What doesn't depend on prices: the same armies before and after a change, together or apart, how a matchup
+  changes with size, worth and counters.
 - **Worth**: one number per unit, fitted so that the sums of worth explain the results of all fights played (`value =
   tanh(b x ln(worth of a / worth of b))`). Measured from the rules, so a rule change only means playing and fitting
   again. Check it on fights left out of the fit.
 - **Counters** are what worth can't explain: a matchup's value minus what the two worths predict. They stay whatever the
   prices are.
+- **A bot can only measure what it can play.** Before believing that a unit is weak, watch one of its fights: does the
+  bot use what the unit is for? (A Pyre judged by its shots alone looked weak; its flames kill a Horrior without one.)
 - **A price** follows from worth, then from what a fight doesn't show: production time, the time to the front, what the
   unit does besides fighting. First the behaviour, then the worth, the price at the end.
 - **Ability value**: the arena's value minus the paper's. A large one means the unit lives by its ability: price it by

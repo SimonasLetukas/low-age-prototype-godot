@@ -7,8 +7,9 @@ version and content it names.
 ## Watch list
 
 Claims, each of which can turn out wrong. "Level" is the highest level of evidence so far (balance.md, "Evidence"); B1
-to B3 are the measurements below. **Today's costs are intuition** (the user, 2026-12-30), so a claim marked *price* may
-only mean that a price is off.
+to B3 are the measurements below. **Nothing in the content is calculated**: costs, stats and abilities are all intuition
+(the user, 2026-12-30). So a claim marked *price* only says that strength and price don't fit, not which of them is
+wrong.
 
 | # | Claim | Evidence | Level | Next |
 |---|---|---|---|---|
@@ -17,12 +18,12 @@ only mean that a price is off.
 | W3 | The Horrior carries its strength alone (*price*) | worth 36 in fights at a price of 14, the most underpriced fighter (B3); seven of them beat every UEE mix at 98 Scraps (B2) | 2 | The UEE's lever: less in the Horrior, more in who stands next to it |
 | W4 | The UEE has no meta unit yet (*price*) | the same: a Vessel, a Hawk, Marksmen or Mortars make the army worse (B2) | 2 | The same mixes at equal worth, with a bot that uses supporters well |
 | W5 | Only Camou rewards the Revelators for splitting up | together or apart: Camou +0.30, Big Bad Bull −0.22 to 0 (B2) | 2 | What should make a Bull want to be alone? |
-| W6 | The third Celestium structure is badly priced | 4 of 32 UEE builds and 0 of 16 Revelator ones get faster; weapon buildings +7% each (B2) | 3 | Count the Obelisk's heals and hubs too before touching it |
+| W6 | The UEE has too little to do with more Celestium | the third structure makes 4 of its 32 builds faster and nothing else; the Revelators' weapon buildings gain 7% each, which is fine (the user) (B2) | 3 | Something that runs on Celestium all the time: shields (the plan, "Experiments to try") |
 | W7 | A Big Bad Bull can't do its job | it can't walk up and push: 0.8 pushes a fight, 3.3 when allowed, at the same strength (B2) | 2 | The plan's "What may follow a move" |
 | W8 | A Shaman can't do its job | three lose to four Marksmen (−0.47), and win (+0.10) when the goo may follow a move (B2) | 2 | The same |
 | W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
 | W10 | The Revelators expand faster | sketch bots, greedy against greedy: 10 resource spots to 6 by turn 24, as in the user's own games (B2) | 4 | Bots with a plan (plan, step 5) |
-| W11 | A lone Horrior can't be circled, though it should be | one Pyre or Quickdraw against one Horrior: a draw; if they may shoot after moving, the Quickdraw wins untouched and the Pyre is ahead (+0.27) (B3) | 2 | Shooting after a move for the Revelators' shooters only? |
+| W11 | A Quickdraw can't circle a lone Horrior | one against one: a draw; if it may shoot after moving, it wins untouched (B3) | 2 | Shooting after a move for the Revelators' shooters only? |
 
 Answered or dropped:
 
@@ -33,6 +34,7 @@ Answered or dropped:
   and the sketch bots can't settle it either: 16 of 18 games were undecided after 40 turns.
 - *The UEE outgrows the Revelators between turns 12 and 16:* the same search, fought head-on. That is the UEE's kind of
   fight, so it says little about a game.
+- *Nobody can circle a lone Horrior:* wrong. A Pyre does it with its flames alone (B3).
 - *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 10).
 
 ## Baselines
@@ -41,7 +43,8 @@ Answered or dropped:
 
 One worth per unit, fitted to 227 matchups of B1 and B2 (balance.md, "Worth"). On fights left out of the fit it picks
 88% of the winners; today's prices pick 61%. Scaled so that the fighters' average stays today's. **In fights only**: a
-Horrior's 52 Celestium and 4 Movement aren't in it, and the prototype plays supporters and Gorgers badly.
+Horrior's 52 Celestium and 4 Movement aren't in it, and the prototype plays supporters and Gorgers badly, and a Pyre by
+its shots alone, so their worth is too low here.
 
 | | Price | Worth in fights (range) | |
 |---|---|---|---|
@@ -70,6 +73,10 @@ against Big Bad Bull +0.25.
 | Pyre | 0.00 | +0.27 |
 | Quickdraw | 0.00 | +1.00 |
 | Camou | −0.30 | −0.30 |
+
+**A Pyre that never attacks**, only dragging its flames just out of reach: a Horrior that chases it is dead after 7 to 9
+turns, the Pyre unhurt (4 of 4 fights). A Horrior that stands still isn't touched, and touches nobody. The draw above is
+a bot that only shoots.
 
 (A Shaman gets worse with the same freedom, −0.10 to −0.92: more options can't hurt, so the bot misplays it.)
 
