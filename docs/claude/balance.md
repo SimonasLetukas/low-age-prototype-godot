@@ -42,7 +42,8 @@ log](../balance/README.md) (both for people, not only for Claude). What is suspe
 | Players | random bots, trying everything | bots with a plan: growing, attacking, turtling |
 | Map | a small one, large enough for the start | the arena for fights, Twister for whole games |
 
-A win rate from the bug hunt is never used for balance.
+A win rate from the bug hunt is never used for balance. The starts are the factions' setups "Everything" and "Standard"
+(`Factions.cs`); a start to try is one more setup there, for both factions.
 
 ## Measures
 

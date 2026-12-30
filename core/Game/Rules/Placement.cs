@@ -11,6 +11,9 @@ public sealed class Placement
     private readonly GameWorld _world;
     private readonly Func<Masks> _masks;
 
+    /// <summary>The candidates off the map now (see <see cref="LiftCandidates"/>).</summary>
+    private readonly List<LiftedCandidate> _lifted = [];
+
     public Placement(GameWorld world, Func<Masks> masks)
     {
         _world = world;
@@ -63,7 +66,8 @@ public sealed class Placement
         var orderedPositions = StartingPlacement.OrderedFarthestFromMapCenter(startingArea.ToVectors(), mapCenter,
             areaCenter);
 
-        var startingEntities = _world.Content.Factions.First(x => x.Id.Equals(player.Faction)).StartingEntities;
+        var startingEntities = _world.Content.Factions.First(x => x.Id.Equals(player.Faction))
+            .GetStartingSetup(_world.Options.StartingSetup).Entities;
         var placed = new List<Actor>();
         for (var i = 0; i < startingEntities.Count; i++)
         {
@@ -92,8 +96,68 @@ public sealed class Placement
     }
 
     /// <summary>
+    /// This peer's candidates leave the map while an event applies (<see cref="Game.Apply"/>), until they are
+    /// <see cref="PutBack"/>: the other peers don't have them, so whatever the event does (creating, pushing, dropping
+    /// something, judging a tile) must not find them.
+    /// </summary>
+    public void LiftCandidates()
+    {
+        if (_world.Map is not { } map)
+            return;
+
+        var candidates = _world.Entities.GetCandidates()
+            .Where(candidate => _lifted.Any(lifted => lifted.Entity.Equals(candidate)) is false)
+            .Select(candidate => (Entity: candidate, Tiles: map.RemoveOccupation(candidate))).ToList();
+        _lifted.AddRange(candidates.Select(lifted => new LiftedCandidate(lifted.Entity, lifted.Tiles
+            .Select(tile => (tile, (IReadOnlyCollection<Entity>)tile.GetOccupants().ToHashSet())).ToList())));
+    }
+
+    /// <summary>
+    /// The candidates lifted that still wait for the server stand where they were. One whose tiles changed meanwhile
+    /// (something came onto them, is on its way there, or its high ground is gone) is judged as when it was placed: it
+    /// stands there as it would be placed now, or its placement is cancelled.
+    /// </summary>
+    public void PutBack()
+    {
+        var lifted = _lifted.ToList();
+        _lifted.Clear();
+        foreach (var candidate in lifted)
+        {
+            var entity = candidate.Entity;
+            if (entity.Lifecycle.IsCandidate is false || entity.Lifecycle.IsBeingDestroyed)
+                continue;
+
+            var map = _world.RequiredMap;
+            if (candidate.IsAsBefore(map.Grid))
+            {
+                map.AddOccupation(entity);
+                continue;
+            }
+
+            StandWherePlaced(entity);
+            if (entity.DeterminePlacementValidity(map.Grid.GetHighestTiles(entity.OccupyingPositions), null, false,
+                    _world.Resources, _world.Research, _world.Content, map.Grid.EntitiesOn, map.CanStandWhereItIs))
+                _world.RequiredMapView.ShowOccupation(entity, map.AddOccupation(entity));
+            else
+                entity.Destroy(null);
+        }
+    }
+
+    /// <summary>A candidate off the map, with the tiles it stood on and who else was on each.</summary>
+    private sealed record LiftedCandidate(Entity Entity,
+        IReadOnlyList<(Tile Tile, IReadOnlyCollection<Entity> Others)> Tiles)
+    {
+        public bool IsAsBefore(TileGrid grid) => Tiles.All(stoodOn =>
+            grid.GetTile(stoodOn.Tile.Position, stoodOn.Tile.IsHighGroundTile) == stoodOn.Tile
+            && stoodOn.Tile.Reservation is null
+            && stoodOn.Tile.GetOccupants().All(stoodOn.Others.Contains));
+    }
+
+    /// <summary>
     /// The server confirmed an entity's placement: this peer's candidate is placed, or another player's entity is
-    /// created (with its cost and rotation) and placed where the server decided.
+    /// created (with its cost and rotation) and placed where the server decided. Not where something came in the way
+    /// meanwhile (the server doesn't know the map): every peer judges the same map (<see cref="LiftCandidates"/>), so it
+    /// is placed on none, and its player gets back what it cost.
     /// </summary>
     public void ApplyConfirmed(EntityPlacedResponseEvent @event, IGameHost host)
     {
@@ -115,9 +179,22 @@ public sealed class Placement
             entity.ForceCandidate(@event.MapPosition, @event.CreationToken);
         }
 
+        StandWherePlaced(entity);
+        if (HasRoom(entity) is false)
+        {
+            entity.Destroy(null);
+            return;
+        }
+
         var placed = entity.TryPlace();
         host.OnEntityPlaced(entity, placed || created);
     }
+
+    /// <summary>Whether what holds for any placement, whatever its content, holds where the entity is.</summary>
+    private bool HasRoom(Entity entity) => PlacementRules.IsGenerallyValid(
+                                               _world.RequiredMap.Grid.GetHighestTiles(entity.OccupyingPositions),
+                                               entity.Player, null, false)
+                                           && (entity is not Unit unit || _world.RequiredMap.CanStandWhereItIs(unit));
 
     /// <summary>Candidates the server rejected (e.g. overlapping another player's) are destroyed.</summary>
     public void CancelRejected(IEnumerable<Guid> cancelledCandidates)

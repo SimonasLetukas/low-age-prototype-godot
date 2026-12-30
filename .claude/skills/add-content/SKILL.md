@@ -30,7 +30,8 @@ Read `docs/claude/gameplay-systems.md` and `docs/claude/data-pipeline.md` first 
    `$"{nameof(Unit)}{nameof(Name)}".ToKebabCase(), true` pattern.
 2. Instances in `data/Collections/*.cs` inside the unit's `#region`; descriptions accurate and capitalized game terms.
 3. New domain type? → `data/Domain/...` with XML docs on every property + register in `data/KnownTypesBinder.cs`.
-4. Reference the ability from the actor's `abilities:` list.
+4. Reference the ability from the actor's `abilities:` list. A new unit or structure also joins its
+   faction's "Everything" starting setup (`Factions.cs`), so the bots play it.
 5. Visuals by id in `data/visual/Collections/*.cs` (sprites, icons; `Icon.Placeholder` while there is no icon); see
    data-pipeline.md, "Visual data", for what belongs there.
 6. `dotnet run --project data/generator/LowAgeDataGenerator.csproj` → `data/data.json` and `data/visual.json` updated;

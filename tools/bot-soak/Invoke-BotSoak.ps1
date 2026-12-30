@@ -19,7 +19,7 @@
 
     -Turns sets each game's turn limit (30 by default). The games play the content without research needs, as if every
     player had all research, so the bots also reach what research gates; -Research plays research as the content has
-    it instead.
+    it instead. They start with everything a faction has; -Setup starts them with another starting setup, by its id.
 
     -Shrink (off by default: each shrink replays its game hundreds of times, minutes per problem) shrinks the problems
     found afterwards: the new ones, or with -Seeds every problem of those games (known issues too), one game per kind
@@ -48,6 +48,8 @@ param(
     [int]$Turns = 30,
     # Research played as the content has it (by default the content without research needs)
     [switch]$Research,
+    # The starting setup by its id, e.g. starting-setup-standard (none: everything a faction has)
+    [string]$Setup = "",
     [switch]$Shrink,
     [string]$ShrinkKind = ""
 )
@@ -68,6 +70,7 @@ $settings = @{
     LOWAGE_BOT_SEEDS = $Seeds
     LOWAGE_BOT_TURNS = "$Turns"
     LOWAGE_BOT_RESEARCH = $(if ($Research) { "1" } else { "" })
+    LOWAGE_BOT_SETUP = $Setup
     LOWAGE_BOT_SHRINK = $(if ($Shrink) { "1" } else { "" })
     LOWAGE_BOT_SHRINK_KIND = $ShrinkKind
     LOWAGE_BOT_PROGRESS = $progressFile

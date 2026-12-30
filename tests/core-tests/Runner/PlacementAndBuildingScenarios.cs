@@ -968,6 +968,82 @@ public class PlacementAndBuildingScenarios
         }
     }
 
+    //   01234567
+    // 1 ........    faction A's mechanic m assembles a rig R over the embers e that faction B's hauler left, and B's
+    // 2 .m.RR.HH    marker is confirmed first: that moment's embers must not hurt the rig on A's peer, the only one
+    // 3 ..eReee.    that has it yet, or the peers part
+    [Fact]
+    public void E22_AnEntityNotConfirmedYet_ShouldNotBeHurtByWhatItIsPlacedIn_BeforeEveryPeerHasIt()
+    {
+        var session = Scenario([Leader, Mechanic], [Hauler, Builder]).WithMap("""
+            00......
+            00....11
+            00....11
+            ........
+            ........
+            """).Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var hauler = Play.EntityOf<Unit>(peerB, B, Hauler);
+        var mechanic = Mechanics(peerA)[0];
+        Fortifications.WalkTo(session, mechanic, new Vector2Int(2, 2), highGround: false);
+        Play.PlayActionPhase(session);
+        Play.EndPlanningPhase(session);
+        Fortifications.WalkTo(session, hauler, new Vector2Int(3, 3), highGround: false);
+        Fortifications.WalkTo(session, hauler, new Vector2Int(6, 4), highGround: false);
+        Play.PlayActionPhase(session);
+
+        var embers = peerA.Game.Entities.All.OfType<LowAgeCore.Doodad>()
+            .Where(doodad => doodad.Blueprint.Id.Equals(Ember))
+            .Select(ember => ember.PrimaryPosition).ToHashSet();
+        var marker = peerB.LocalPlayer.BeginPlacement((Build)Play.Own(peerB, Builder).GetAbility(Construct)!, Marker);
+        TryPlace(peerB, marker).Message.Should().BeNullOrEmpty();
+        peerB.LocalPlayer.EndTurn();
+        session.Run();
+        var rig = peerA.LocalPlayer.BeginPlacement(AssembleOf(mechanic), Rig);
+        rig.PlacementArea.Any(tile => rig.MoveTo(tile.Position)
+                                      && rig.Entity.OccupyingPositions.Any(at => embers.Contains(at)))
+            .Should().BeTrue("the mechanic reaches a place on the embers");
+        peerA.LocalPlayer.ConfirmPlacement(rig).Message.Should().BeNullOrEmpty();
+        rig.Entity.Stats.Health!.CurrentAmount.Should().BeLessThanOrEqualTo(2, "the embers would kill it");
+        var hurtUnconfirmed = false;
+        rig.Entity.Destroyed += (entity, _, _) => hurtUnconfirmed |= entity.Lifecycle.IsCandidate;
+        peerA.LocalPlayer.EndTurn();
+        session.Run();
+
+        hurtUnconfirmed.Should().BeFalse();
+        session.Log.OfType<EntityPlacedResponseEvent>().Select(placed => placed.InstanceId).TakeLast(2).Should()
+            .Equal([marker.Entity.InstanceId, rig.Entity.InstanceId], "the marker is confirmed before the rig");
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(rig.Entity.InstanceId).Should().BeNull("the embers killed it once it was placed");
+        Play.PlayActionPhase(session);
+        Play.Turn(session);
+    }
+
+    [Fact]
+    public void E21_TheSessionsStartingSetup_ShouldBeWhatEveryPlayerStartsWith_AlikeOnEveryPeer_AndInItsSave()
+    {
+        var session = Scenario().WithOptions(new GameOptions(UseLineOfSight: false, StartingSetup: OtherSetup)).Start();
+
+        foreach (var peer in session.Peers)
+            ShouldHaveStarted(peer.Game);
+
+        var save = Save.Of(session.Peers[0].Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch);
+        ShouldHaveStarted(SaveReplay.Replay(Content(), Save.FromJson(save.ToJson()), B.StableId));
+
+        void ShouldHaveStarted(LowAgeCore.Game game)
+        {
+            Started(game, A).Should().BeEquivalentTo(new EntityId[] { Leader, Fighter, Fighter });
+            Started(game, B).Should().BeEquivalentTo(new EntityId[] { GameplayTestBlueprint.Core, Archer });
+            Amount(game, A).Should().Be(5);
+            Amount(game, B).Should().Be(6);
+        }
+
+        IEnumerable<EntityId> Started(LowAgeCore.Game game, Player player) => game.Entities.All
+            .Where(entity => entity.Player.Equals(player)).Select(entity => entity.Blueprint.Id);
+        int Amount(LowAgeCore.Game game, Player player) => game.Resources.GetCurrentPlayerStockpile(player)
+            .Single(payment => payment.Resource.Equals(Material)).Amount;
+    }
+
     [Fact]
     public void E20_EveryKindOfAbility_ShouldBeRefused_UntilItsActorIsCompleted()
     {

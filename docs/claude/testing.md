@@ -81,15 +81,16 @@ definition creates its core object. When a feature brings a concept the blueprin
 
 **Maps** are text grids, one character per tile: `.` grass, `^` mountains, `~` marsh, `s` scraps, `c` celestium; a
 digit reserves a start area for that player (the bounding box of its tiles), `*` tiles form free square start areas
-assigned with the session's seed (the standard 20×20 map, `StandardMaps.TwentyByTwenty`, used by the bot games). Start
-tiles are grass. Starting entities grow around their start area (they may reach past it); keep two players' start
+assigned with the session's seed (`StandardMaps`: the standard 20×20 map, and a 30×30 one with room for everything a
+faction has, used by the bot games). Start tiles are grass. Starting entities grow around their start area (they may reach past it); keep two players' start
 areas apart, or their starting entities can claim the same tiles and both be cancelled. Scenario maps keep start areas
 off the map's edges when a structure's path must not face the edge.
 
 ## Bot games
 
 `BotGames` (its summary has the settings): the AI player (`ai/LowAgeAI`, as in the game) plays every player of the
-real content on the standard map, new random games every run within a time (about 3.5 minutes). By default the content
+real content on the 30×30 map, new random games every run within a time (about 3.5 minutes in which games are started;
+each is played to its end). By default the content
 has no research needs, as if every player had all research, so the bots reach everything research gates (a save of
 such a game carries that content's hash, so the game takes it for another version). `LOWAGE_BOT_RESEARCH=1` plays
 research: the content keeps its research needs and the session's `ResearchEnabled` option is on (its saves carry it),
@@ -98,10 +99,11 @@ ability) is played in its unresearched form first; the report's header says "res
 `LOWAGE_BOT_SEEDS="<seed>:<weights seed>,…"` replays just those games and writes their saves (`game-<seed>.save`,
 loadable in the game); `LOWAGE_BOT_FIXED=1` plays the same games every run, to compare a change's signals on equal
 games. Without them: `dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter
-"FullyQualifiedName!~BotGames"`. The Revelators' starting entities include structures so the bots play them from the
-first turn (the Outpost, the Shack; changes for testing that stay); the Obelisk (it needs Celestium next to it) and the
-Barricade (its spikes hurt the units placed next to it at setup) stay builds. For the same reason the UEE's include its
-implemented units (`Factions.cs`), a Gate and a Watchtower. The bots hardly ever operate a Cannon or a Ballista (three
+"FullyQualifiedName!~BotGames"`. They start with the "Everything" setup (`Factions.cs`):
+every unit and structure of their faction but the Barricade (its spikes hurt the units placed next to it at setup,
+decided) and the Ballista (it has to stand on a tower), which stay builds; `RealContentTests` asks for new ones to be
+added. All three of the UEE's cores are there, so losing any of them loses the game. `LOWAGE_BOT_SETUP=<id>` plays
+another setup, e.g. `starting-setup-standard`. The bots hardly ever operate a Cannon or a Ballista (three
 Engineers on one machine; a way up next to a tower), so Heat Up and Aim show as "never tried" and rest on their
 scenarios (H37 to H39) and smoke saves.
 - **What is checked**, on every peer after every event: rule invariants (`BotChecks`), the bots' commands against
@@ -118,7 +120,7 @@ scenarios (H37 to H39) and smoke saves.
 - **The report** (`report.md`, path in the test output; **read it after every run**: data-only changes that break the
   game show up there): problems by severity, grouped across games, each with what led there and its reproduction line;
   how often each check ran (one that never runs checks nothing); the slowest turns; signals (game length, win rates,
-  abilities never accepted, entities never built, dominant refusals). `games.md` next to it lists every game's result
+  abilities never accepted, entities never built or never in play, dominant refusals). `games.md` next to it lists every game's result
   and accepted commands (moves through enemy units too): look there for a seed whose save shows a feature.
 - **Known issues** (`BotGames.KnownIssues`): listed apart; the test fails on new problems. A new problem may be an old
   bug a new random game found: replay it before blaming the change. A bug the change at hand doesn't fix is registered
@@ -126,7 +128,7 @@ scenarios (H37 to H39) and smoke saves.
   preview's accuracy, the user). Currently: Unleash the Rage's damage against its preview (out of scope;
   gameplay-systems.md, Known gaps).
 - **Bot soak** (on demand, the repository has no CI): `./tools/bot-soak/Invoke-BotSoak.ps1 [-Groups 10]
-  [-GamesPerGroup 50] [-Minutes 60] [-Turns 30] [-Research] [-Seeds "…"] [-Shrink] [-ShrinkKind <kind>]`.
+  [-GamesPerGroup 50] [-Minutes 60] [-Turns 30] [-Research] [-Setup <id>] [-Seeds "…"] [-Shrink] [-ShrinkKind <kind>]`.
   Shrinking cuts a game down to the fewest bot commands still showing a problem (`shrunk-<seed>-<kind>.md` and its
   save next to the report): it reproduces the problem but doesn't explain it; once understood, it becomes a scenario.
   For a save replay mismatch, `SaveReplay.ReplayInSteps` finds the first event where the live game and its replay part.

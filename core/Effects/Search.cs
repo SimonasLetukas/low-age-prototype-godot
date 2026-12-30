@@ -7,7 +7,9 @@ namespace LowAgeCore;
 
 /// <summary>
 /// Finds the entities in a shape around its location (or on the whole map) at the configured height and runs its
-/// effects on each of them, continuing the chain. Also used by result validators and passive abilities.
+/// effects on each of them, continuing the chain. Also used by result validators and passive abilities. An entity not
+/// placed yet is never found: only its player's peer has it (<see cref="EntityLifecycle.IsOnEveryPeer"/>), so what a
+/// search does to it would part the peers.
 /// </summary>
 public class Search : Effect, IClassFromBlueprint<Data.Search>
 {
@@ -95,7 +97,7 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
         if (Blueprint.Shape is Data.Map && initialTargets.IsEmpty())
         {
             _searchedTiles = null;
-            return Context.Entities.All.ToList();
+            return Context.Entities.All.Where(entity => entity.Lifecycle.IsOnEveryPeer).ToList();
         }
 
         return initialTargets.Where(t => t is Entity);
@@ -143,7 +145,7 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
         if (Blueprint.Shape is Data.Map)
         {
             _searchedTiles = null;
-            return Context.Entities.All.ToList();
+            return Context.Entities.All.Where(entity => entity.Lifecycle.IsOnEveryPeer).ToList();
         }
 
         return GetTargetsAt(Blueprint.Shape
@@ -181,6 +183,7 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
             }
         }
 
+        targetEntities.RemoveWhere(entity => entity.Lifecycle.IsOnEveryPeer is false);
         return targetEntities;
     }
 }

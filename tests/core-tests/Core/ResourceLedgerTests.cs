@@ -11,10 +11,10 @@ public class ResourceLedgerTests
 
     private readonly ResourceLedger _sut = new(new TestContent()
         .With(Faith, MeleeWeapon)
-        .With(new Data.Faction(FactionId.Revelators, "", "", [ResourceId.Scraps, ResourceId.MeleeWeapon], [],
-                [new Payment(ResourceId.Scraps, 17), new Payment(ResourceId.MeleeWeapon, 4)]),
-            new Data.Faction(FactionId.Uee, "", "", [ResourceId.Scraps, ResourceId.Celestium, ResourceId.Faith], [],
-                [new Payment(ResourceId.Scraps, 17)]))
+        .With(new Data.Faction(FactionId.Revelators, "", "", [ResourceId.Scraps, ResourceId.MeleeWeapon],
+                TestBlueprints.Start([], new Payment(ResourceId.Scraps, 17), new Payment(ResourceId.MeleeWeapon, 4))),
+            new Data.Faction(FactionId.Uee, "", "", [ResourceId.Scraps, ResourceId.Celestium, ResourceId.Faith],
+                TestBlueprints.Start([], new Payment(ResourceId.Scraps, 17))))
         .Build(), [CoreTestData.Revelators, CoreTestData.Uee]);
 
     private int Amount(Player player, ResourceId resource) => _sut.GetCurrentPlayerStockpile(player)

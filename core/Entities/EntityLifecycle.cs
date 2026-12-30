@@ -16,6 +16,12 @@ public class EntityLifecycle
     public bool IsCompleted => State is EntityLifecycleState.Completed;
 
     /// <summary>
+    /// Whether every peer has the entity: one being placed, or waiting for the server to confirm it, is only on its
+    /// player's.
+    /// </summary>
+    public bool IsOnEveryPeer => State is EntityLifecycleState.Placed or EntityLifecycleState.Completed;
+
+    /// <summary>
     /// A candidate, or any entity with a valid location, can be placed; anything else has to be destroyed.
     /// </summary>
     public bool IsReadyToBePlaced => State is EntityLifecycleState.Candidate || CanBePlaced;

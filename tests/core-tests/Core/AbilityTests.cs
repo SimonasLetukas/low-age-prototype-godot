@@ -16,8 +16,8 @@ public class AbilityTests
 
     /// <summary>Revelators start with 3 scraps; the research needed below exists.</summary>
     private static readonly Blueprint Content = new TestContent()
-        .With(new Data.Faction(FactionId.Revelators, "", "", [ResourceId.Scraps, ResourceId.Celestium], [],
-            [new Payment(ResourceId.Scraps, 3)]))
+        .With(new Data.Faction(FactionId.Revelators, "", "", [ResourceId.Scraps, ResourceId.Celestium],
+            TestBlueprints.Start([], new Payment(ResourceId.Scraps, 3))))
         .With(PoisonedSlits)
         .Build();
 

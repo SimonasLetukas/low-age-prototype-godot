@@ -7,15 +7,13 @@
             string displayName, 
             string description,
             IList<ResourceId> availableResources,
-            IList<EntityId> startingEntities,
-            IList<Payment>? bonusStartingResources = null)
+            IList<StartingSetup> startingSetups)
         {
             Id = id;
             DisplayName = displayName;
             Description = description;
             AvailableResources = availableResources;
-            StartingEntities = startingEntities;
-            BonusStartingResources = bonusStartingResources ?? new List<Payment>();
+            StartingSetups = startingSetups;
         }
 
         public FactionId Id { get; }
@@ -28,18 +26,15 @@
         public IList<ResourceId> AvailableResources { get; }
         
         /// <summary>
-        /// List of <see cref="Entity"/> to be spawned on game start, in sequential order (could be relevant if
-        /// <see cref="Unit"/> has to be spawned on top of a <see cref="Structure"/>). The starting
-        /// <see cref="Entity"/> is placed on the starting map location, using the <see cref="Structure.CenterPoint"/>
-        /// property, if available, otherwise keeping top-left discrete center position. The starting
-        /// <see cref="Entity"/> is also rotated to face as many enemies as possible. 
+        /// The setups a game can start with; the first one is played unless the game's options choose another.
+        /// Every <see cref="Faction"/> has the same ones, by id.
         /// </summary>
-        public IList<EntityId> StartingEntities { get; }
-        
+        public IList<StartingSetup> StartingSetups { get; }
+
         /// <summary>
-        /// <see cref="Resource"/> added on game start to the default starting <see cref="Resource"/>s.
-        /// Limits are ignored.
+        /// The setup with the id; the first one if there is no id, or the <see cref="Faction"/> has none with it.
         /// </summary>
-        public IList<Payment> BonusStartingResources { get; }
+        public StartingSetup GetStartingSetup(StartingSetupId? id)
+            => StartingSetups.FirstOrDefault(setup => setup.Id.Equals(id)) ?? StartingSetups.First();
     }
 }

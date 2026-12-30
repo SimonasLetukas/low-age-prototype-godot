@@ -749,8 +749,10 @@ public class CommandContractsTests
             return ValidationResult.Valid;
         });
 
-    [Fact]
-    public void AConsumableCostPaidAgain_WhileTheRestIsPaidOverTurns_ShouldBeFound()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // it stopped among the planned actions, before what they paid was cleared
+    public void AConsumableCostPaidAgain_WhileTheRestIsPaidOverTurns_ShouldBeFound_UnlessTheGameIsOver(bool gameIsOver)
     {
         var session = Scenario([Reactor], [Fighter]).WithMap(Fortifications.FortField).Start();
         var peer = session.Peer(A);
@@ -765,8 +767,10 @@ public class CommandContractsTests
 
         var focus = overhaul.FocusQueue.Single();
         focus.Reservation = focus.Reservation with { ReservedConsumableResources = [new Payment(Material, 4)] };
+        if (gameIsOver)
+            peer.Game.Apply(new GameLostEvent { PlayerStableId = B.StableId }, peer.Host);
         contracts.Verify();
-        _found.Should().Contain("Command: a consumable cost paid again");
+        _found.Contains("Command: a consumable cost paid again").Should().Be(gameIsOver is false);
     }
 
     [Theory]

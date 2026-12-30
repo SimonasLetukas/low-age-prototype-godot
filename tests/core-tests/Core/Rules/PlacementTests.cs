@@ -15,7 +15,8 @@ public class PlacementTests : GameTestBed
     {
         var requests = new List<EntityPlacedRequestEvent>();
         Sut.EventRequested += gameEvent => requests.Add((EntityPlacedRequestEvent)gameEvent);
-        var startingEntities = Content.Factions.First(f => f.Id.Equals(CoreTestData.Uee.Faction)).StartingEntities;
+        var startingEntities = Content.Factions.First(f => f.Id.Equals(CoreTestData.Uee.Faction))
+            .GetStartingSetup(null).Entities;
 
         Sut.LocalPlayer!.PlaceStartingEntities(new Area(new Vector2Int(0, 0), new Vector2Int(4, 4)));
 
@@ -38,7 +39,7 @@ public class PlacementTests : GameTestBed
     {
         var wide = TestBlueprints.Structure("test-wide", size: new Vector2Int(3, 1));
         var content = new TestContent().With(Plain).With(wide, Big).With(StartingBuildable)
-            .With(new Data.Faction(FactionId.Uee, "", "", [], [Big.Id, wide.Id])).Build();
+            .With(new Data.Faction(FactionId.Uee, "", "", [], TestBlueprints.Start([Big.Id, wide.Id]))).Build();
         foreach (var corner in new[] { new Vector2Int(0, 0), new Vector2Int(5, 0), new Vector2Int(0, 5), new Vector2Int(5, 5) })
         {
             var game = new Game(content, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
@@ -51,6 +52,34 @@ public class PlacementTests : GameTestBed
                 .OnlyHaveUniqueItems($"nothing overlaps in the corner at {corner}")
                 .And.OnlyContain(position => position.IsInBoundsOf(new Vector2Int(MapSize, MapSize)));
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ApplyConfirmed_ShouldPlaceNothing_WhereAUnitCameInTheWayMeanwhile(bool isThisPeersCandidate)
+    {
+        var player = isThisPeersCandidate ? CoreTestData.Uee : CoreTestData.Revelators;
+        var at = new Vector2Int(2, 2);
+        var id = Guid.NewGuid();
+        if (isThisPeersCandidate)
+        {
+            var candidate = Sut.CreateEntity(Plain, player, id, []);
+            candidate.PrimaryPosition = at;
+            candidate.Lifecycle.ForceCandidate();
+        }
+        var inTheWay = Sut.CreateEntity(Plain, CoreTestData.Revelators, Guid.NewGuid(), []);
+        inTheWay.ForceCandidate(at, 1);
+        inTheWay.TryPlace();
+
+        Sut.Apply(new EntityPlacedResponseEvent
+        {
+            BlueprintId = Plain.Id, MapPosition = at, InstanceId = id, ActorRotation = IsometricRotation.BottomRight,
+            PlayerStableId = player.StableId, CreationToken = 2, Cost = []
+        }, Host);
+
+        Sut.Entities.GetById(id).Should().BeNull();
+        Sut.Map!.Grid.GetTile(at, false)!.GetOccupants().Should().Equal(inTheWay);
     }
 
     [Fact]

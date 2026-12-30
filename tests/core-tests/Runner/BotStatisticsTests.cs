@@ -35,5 +35,7 @@ public class BotStatisticsTests
             .And.Contain("**Abilities never accepted**")
             .And.Contain("**Entities never built**")
             .And.Contain("**Refusal reasons that dominate**");
+        markdown.Split('\n').Single(line => line.StartsWith("**Entities never in play**")).Should()
+            .NotContain(Fighter.ToString(), "the players start with one");
     }
 }

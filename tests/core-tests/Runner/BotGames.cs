@@ -8,7 +8,8 @@ using Xunit.Abstractions;
 namespace LowAgeTests.Runner;
 
 /// <summary>
-/// Bots play the current real content (data/data.json) on the standard 20×20 map, to find new bugs: groups of games,
+/// Bots play the current real content (data/data.json), everything a faction has from the start (see
+/// <see cref="Setup"/>) on a 30×30 map, to find new bugs: groups of games,
 /// each group with its own randomly varied <see cref="BotWeights"/> (the first one with the default ones), half of the
 /// games with shuffled delivery, all of them in parallel. Every game is played to its end or the turn limit while its
 /// rule invariants are checked; problems go into one report (its path is printed; read it) and the test fails when
@@ -20,7 +21,8 @@ namespace LowAgeTests.Runner;
 /// research needs unless research is played (<see cref="ResearchPlayed"/>). Settings (environment variables):
 /// <c>LOWAGE_BOT_GROUPS</c>, <c>LOWAGE_BOT_GAMES_PER_GROUP</c>, <c>LOWAGE_BOT_MINUTES</c> (0: every game),
 /// <c>LOWAGE_BOT_SEEDS</c> (only those games), <c>LOWAGE_BOT_FIXED</c> (the same games every run),
-/// <c>LOWAGE_BOT_TURNS</c> (the turn limit), <c>LOWAGE_BOT_RESEARCH</c> (research played).
+/// <c>LOWAGE_BOT_TURNS</c> (the turn limit), <c>LOWAGE_BOT_RESEARCH</c> (research played), <c>LOWAGE_BOT_SETUP</c>
+/// (the starting setup).
 /// tools/bot-soak/Invoke-BotSoak.ps1 runs longer ones. See docs/claude/testing.md, bot games.
 /// </summary>
 public class BotGames(ITestOutputHelper output)
@@ -44,6 +46,14 @@ public class BotGames(ITestOutputHelper output)
     /// <summary>The content the games are played with (see <see cref="ResearchPlayed"/>).</summary>
     private static Blueprint Content
         => ResearchPlayed ? RealContent.Blueprint : RealContent.BlueprintWithoutResearchNeeds;
+
+    /// <summary>
+    /// The starting setup the games are played with (<c>LOWAGE_BOT_SETUP</c>, a setup's id): by default everything a
+    /// faction has, so the bots also play what they would hardly ever build.
+    /// </summary>
+    private static StartingSetupId Setup => Environment.GetEnvironmentVariable("LOWAGE_BOT_SETUP") is { Length: > 0 } id
+        ? new StartingSetupId(id)
+        : StartingSetupId.Everything;
 
     private static int Groups => Setting("LOWAGE_BOT_GROUPS", 10);
     private static int GamesPerGroup => Setting("LOWAGE_BOT_GAMES_PER_GROUP", 50);
@@ -114,18 +124,21 @@ public class BotGames(ITestOutputHelper output)
         var weightsSeeds = games.ToDictionary(game => game.Seed, game => game.WeightsSeed);
         var statistics = new BotStatistics();
         var research = ResearchPlayed ? "research played" : "without research needs";
-        var report = new BotReport("Bot games", $"data.json {hash}, {MaximumTurns} turns at most, {research}",
+        var report = new BotReport("Bot games", $"data.json {hash}, {MaximumTurns} turns at most, {research}, {Setup}",
             KnownIssues)
         {
             Reproduction = seed => weightsSeeds.TryGetValue(seed, out var weightsSeed) is false ? null :
                                    $"$env:LOWAGE_BOT_SEEDS=\"{seed}:{weightsSeed}\"; " +
                                    (ResearchPlayed ? "$env:LOWAGE_BOT_RESEARCH=\"1\"; " : "") +
+                                   (Setup.Equals(StartingSetupId.Everything)
+                                       ? ""
+                                       : $"$env:LOWAGE_BOT_SETUP=\"{Setup}\"; ") +
                                    (MaximumTurns != DefaultMaximumTurns
                                        ? $"$env:LOWAGE_BOT_TURNS=\"{MaximumTurns}\"; "
                                        : "") +
                                    "dotnet test tests/core-tests/LowAgeCoreTests.csproj --filter " +
                                    "\"FullyQualifiedName~BotGames\"",
-            Signals = () => statistics.ToMarkdown(Content, [Revelators.Faction, Uee.Faction])
+            Signals = () => statistics.ToMarkdown(Content, [Revelators.Faction, Uee.Faction], Setup)
         };
         if (ResearchPlayed is false)
             report.Notes.Add("Played without research needs (as if every player had all research; " +
@@ -136,6 +149,8 @@ public class BotGames(ITestOutputHelper output)
                              $"{games.Select(game => game.WeightsSeed).Distinct().Count()} groups of bot weights " +
                              "(also drawn at random; the first group plays the default weights)" +
                              (Minutes > 0 ? $", played within {Minutes:0.##} minutes in a random order." : "."));
+        Content.Factions.Should().OnlyContain(faction => faction.StartingSetups.Any(setup => setup.Id.Equals(Setup)),
+            "a setup nobody has would silently play the first one");
         var budget = new TimeBudget(Minutes);
         var ended = 0;
         var skipped = 0;
@@ -278,7 +293,8 @@ public class BotGames(ITestOutputHelper output)
     private static ScenarioBuilder Scenario(int seed)
     {
         var builder = new ScenarioBuilder(Content).WithPlayers(Revelators, Uee).WithSeed(seed)
-            .WithOptions(new GameOptions(ResearchEnabled: ResearchPlayed));
+            .WithMap(StandardMaps.ThirtyByThirty)
+            .WithOptions(new GameOptions(ResearchEnabled: ResearchPlayed, StartingSetup: Setup));
         return seed % 2 == 0 ? builder.WithShuffledDelivery(seed) : builder;
     }
 

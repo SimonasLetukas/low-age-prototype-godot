@@ -1,7 +1,7 @@
 # Plan: the tools for balancing
 
-Status: **the user's notes of 2026-12-30 are in** ("Decisions"). Open: what may follow a move (the design below), which
-is a new field in the data.
+Status: **step 1 done**; the user's notes of 2026-12-30 are in ("Decisions"). Open: what may follow a move (the design
+below), which is a new field in the data.
 
 ## Goal
 
@@ -16,7 +16,7 @@ the [watch list](balance-watch-list.md).
 
 | Have | Missing |
 |---|---|
-| Content is data | The action economy's rules are defaults in C# (`ActionEconomy.Configuration`); the starting entities are one of each unit, for testing |
+| Content is data | The action economy's rules are defaults in C# (`ActionEconomy.Configuration`) |
 | A headless runner playing the real rules | Nothing compares strength; the random bot is the only player, and never gets to 16 of the 43 things its builders offer |
 | Bot games that find bugs | They have no plan: no expansion, no production, workers walking into the enemy. They can't say anything about balance |
 | A runner that plays unattended | Slow: a whole game with real expansion takes 30 seconds and more; 72% of a fight goes into applying moves (9 ms each) |
@@ -49,10 +49,11 @@ the [watch list](balance-watch-list.md).
 
 ### Before the first playtest
 
-1. **Two starts.** A faction has named starting setups instead of one list: the real one, played by default, and one
-   with every unit and structure it has, for the bug hunt, on a map large enough for it. The random bots play the
-   second, so they reach the 16 things they never build today. Depends on [PR
-   #263](https://github.com/SimonasLetukas/low-age-prototype-godot/pull/263).
+1. **Two starts.** *Done.* A faction has starting setups (`Faction.StartingSetups`: entities and resources), chosen as a
+   session option. "Standard", the original start, is played by default; "Everything" has every unit and structure but
+   the Barricade and the Ballista, and is what the random bots play, on a new 30×30 map (testing.md, "Bot games"). Its
+   first games found a desync: areas hurt an entity on its player's peer before the server had confirmed it (fixed:
+   it is off the map while an event applies).
 2. **Copies of a running game, and faster ones.** Copying the state instead of replaying every event, the cost of
    applying a move (first of all in the pathfinding's occupation), and games without checks as a mode. Everything after
    it lives on tries: today one costs about a second of one core; goal: fifty a second.

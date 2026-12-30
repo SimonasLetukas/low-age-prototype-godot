@@ -144,12 +144,19 @@ public partial class Config : Node, IGameOptions
         set => GetData().UseLineOfSight = value;
     }
 
+    /// <summary>What every player starts with (none: the factions' first starting setup).</summary>
+    public StartingSetupId? StartingSetup
+    {
+        get => GetData().StartingSetup;
+        set => GetData().StartingSetup = value;
+    }
+
     /// <summary>
     /// The gameplay options (the rules, synced to every player when this player starts a game); the other settings
     /// are this player's own.
     /// </summary>
     public GameOptions ToGameOptions() => new(AllowSameTeamCombat, DeterministicInitiative, UseLineOfSight,
-        ResearchEnabled);
+        ResearchEnabled, StartingSetup);
 
     public void SetGameplayDefaults()
     {
@@ -158,6 +165,7 @@ public partial class Config : Node, IGameOptions
         ResearchEnabled = configData.ResearchEnabled;
         DeterministicInitiative = configData.DeterministicInitiative;
         UseLineOfSight = configData.UseLineOfSight;
+        StartingSetup = configData.StartingSetup;
     }
 
     private ConfigData? _data;
@@ -201,6 +209,7 @@ public partial class Config : Node, IGameOptions
         public bool ResearchEnabled { get; set; } = true;
         public bool DeterministicInitiative { get; set; } = false;
         public bool UseLineOfSight { get; set; } = true;
+        public StartingSetupId? StartingSetup { get; set; }
     }
 
     public enum AnimationSpeeds

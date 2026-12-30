@@ -5,7 +5,7 @@ namespace LowAgeRunner;
 
 /// <summary>
 /// Statistical signals over many bot games (thread-safe, so games can run in parallel): which abilities the bots never
-/// got accepted, the refusal reasons that dominate, which entities were never built, win rates per faction, how
+/// got accepted, the refusal reasons that dominate, which entities were never built or never in play, win rates per faction, how
 /// long games are, and how often an actor that must attack attacked or had its action skipped. They point at content the bots can't reach (or that can't be used at all) and at imbalances; they
 /// are reported, not checked. See docs/claude/testing.md, bot games.
 /// </summary>
@@ -90,7 +90,9 @@ public sealed class BotStatistics
     }
 
     /// <summary>The signals, for the factions that played, against what their content offers.</summary>
-    public string ToMarkdown(Data.Blueprint content, IEnumerable<Data.FactionId> factions)
+    /// <param name="setup">The starting setup played: what it has was in play without being built.</param>
+    public string ToMarkdown(Data.Blueprint content, IEnumerable<Data.FactionId> factions,
+        Data.StartingSetupId? setup = null)
     {
         lock (_lock)
         {
@@ -158,6 +160,13 @@ public sealed class BotStatistics
             var neverBuilt = buildable.Where(id => _built.ContainsKey(id) is false).ToList();
             text.AppendLine($"**Entities never built** ({neverBuilt.Count} of the {buildable.Count} their builders " +
                             $"offer): {(neverBuilt.Count == 0 ? "none" : string.Join(", ", neverBuilt))}.");
+            text.AppendLine();
+
+            var started = content.Factions.Where(faction => played.Contains(faction.Id.ToString()))
+                .SelectMany(faction => faction.GetStartingSetup(setup).Entities).Select(id => id.ToString()).ToHashSet();
+            var neverInPlay = neverBuilt.Where(id => started.Contains(id) is false).ToList();
+            text.AppendLine("**Entities never in play** (never built, and nobody starts with them): " +
+                            $"{(neverInPlay.Count == 0 ? "none" : string.Join(", ", neverInPlay))}.");
             text.AppendLine();
 
             var refusals = _refusals.Values.Sum();

@@ -167,7 +167,7 @@ public class Game : IGameSession
         _options = new GameOptionsInUse(options ?? new GameOptions());
         Players = players;
         Perspective = perspective;
-        Resources = new ResourceLedger(content, players);
+        Resources = new ResourceLedger(content, players, _options);
         Research = new ResearchState(content, players);
         Turns = new TurnFlow<Actor>(
             () => _getActorsSortedByInitiative?.Invoke() ?? Initiative!.GetActorsSortedByInitiative(),
@@ -274,12 +274,15 @@ public class Game : IGameSession
     /// (<see cref="LowAgeCore.Locks"/>), the masks are where their providers give them
     /// (<see cref="LowAgeCore.Masks"/>), the triggers looking at the game once an event is over do
     /// (<see cref="LowAgeCore.GameEventTriggers"/>), and this peer's player loses if none of their entities is left on the
-    /// map (<see cref="LowAgeCore.Defeat.CheckEntitiesLeft"/>).
+    /// map (<see cref="LowAgeCore.Defeat.CheckEntitiesLeft"/>). Meanwhile this peer's candidates are off the map, as they are
+    /// on every other peer (<see cref="LowAgeCore.Placement.LiftCandidates"/>).
     /// </summary>
     /// <returns>False when the event is not applied by a game (e.g. requests only the server handles).</returns>
     public bool Apply(IGameEvent gameEvent, IGameHost host)
     {
         EventLog?.BeginEvent(gameEvent);
+        if (IsOnlyForTheServer(gameEvent) is false)
+            Placement.LiftCandidates();
         try
         {
             var applied = ApplyToRules(gameEvent, host);
@@ -296,6 +299,8 @@ public class Game : IGameSession
         }
         finally
         {
+            if (IsOnlyForTheServer(gameEvent) is false && gameEvent is not EntityPlacedResponseEvent)
+                Placement.PutBack(); // not between the server's confirmations: each candidate waits for its own
             EventLog?.EndEvent();
         }
     }
@@ -310,6 +315,14 @@ public class Game : IGameSession
             EventLog = new EventLog(_world, Perspective, Vision, AbilityExecution);
         return EventLog;
     }
+
+    /// <summary>
+    /// Whether no game applies the event, only the server does: it changes nothing on the map, so the candidates needn't
+    /// leave it (at a game's start there is such an event for each of them, and lifting them all each time is slow).
+    /// </summary>
+    private static bool IsOnlyForTheServer(IGameEvent gameEvent) => gameEvent is ClientFinishedInitializingEvent
+        or EntityPlacedRequestEvent or EntityCandidatePlacementCancelledEvent or PlanningPhaseEndedRequestEvent
+        or PlanningPhaseEndResolvedEvent or ActionEndResolvedEvent or AbilityExecutionCompletedEvent;
 
     private bool ApplyToRules(IGameEvent gameEvent, IGameHost host)
     {

@@ -447,6 +447,9 @@ efficiencies, progress steps).
   player's "Research enabled" setting, off by default): without it nothing is locked by research, neither abilities
   (`Ability.MissingResearch`) nor selection items (`MissingResearchFor`), so a research-gated passive gives its
   on-birth effects at birth.
+- What a faction starts with (`Faction.StartingSetups`: entities and resources) is a session option too
+  (`IGameOptions.StartingSetup`, the starting player's "Starting Setup" setting): the first setup unless another is
+  chosen, the same one for every player.
 - High ground and larger units: a larger unit may stand partly on an ascendable high ground (from either level) and
   then reaches entities on both; on a high ground without an ascendable it must stand fully on it. The pathfinding
   decides; an entity is on high ground while any of its tiles is (decided: `Entity.IsOnHighGround`, architecture.md,
@@ -476,6 +479,10 @@ Not implemented yet (content or rules to add when needed):
 - **"Already working on this"** can't show for builders whose build takes their action: the action check runs first
   ("Ability action is not available.").
 - **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
+- **An entity the server hasn't confirmed yet is on its player's peer only**, so nothing the peers share may depend on
+  it: while a game event applies, it is off the map (`Placement.LiftCandidates`, `PutBack`), and no search ever finds it
+  (`EntityLifecycle.IsOnEveryPeer`). If something took its place meanwhile and it no longer fits, its placement is
+  cancelled and refunded. A placement confirmed where a unit came in the way is dropped on every peer alike.
 - **A search located at a point** looks around the first of the tiles it is given only, a 1×1 assumption when a
   trigger's search is centred on its owner's tiles; such searches are centred on `Self` (the owner's whole footprint),
   as Leadership's is.
