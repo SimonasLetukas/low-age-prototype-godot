@@ -18,17 +18,24 @@ public partial class SelectionButton : BaseButton
     
     public IAbilityHasSelection Ability { get; private set; }
     public Id SelectionId { get; private set; }
+
+    private TurnFlow<Core.Actor> _turnFlow = null!;
     
     public override void _Ready()
     {
         base._Ready();
 
         base.Clicked += OnButtonClicked;
+        _turnFlow = this.GetGameContext().TurnFlow;
+        _turnFlow.PlanningPhaseEndRequested += OnPlanningPhaseEndRequested;
+        _turnFlow.AfterPhaseStarted += OnAfterPhaseStarted;
     }
 
     public override void _ExitTree()
     {
         base.Clicked -= OnButtonClicked;
+        _turnFlow.PlanningPhaseEndRequested -= OnPlanningPhaseEndRequested;
+        _turnFlow.AfterPhaseStarted -= OnAfterPhaseStarted;
         base._ExitTree();
     }
 
@@ -46,7 +53,19 @@ public partial class SelectionButton : BaseButton
             SetIcon(CachedResources.Load<Texture2D>(look.Image));
         
         // Need to call this after the new node had time to become _Ready
-        Callable.From(() => SetDisabled(ability.IsSelectableItemDisabled(selectionId))).CallDeferred();
+        Callable.From(UpdateDisabled).CallDeferred();
+    }
+
+    private void OnPlanningPhaseEndRequested(PlanningPhaseEndedRequestEvent @event) => UpdateDisabled();
+
+    private void OnAfterPhaseStarted(int turn, TurnPhase phase) => UpdateDisabled();
+
+    /// <summary>Disabled while it can't be selected, or once the player ended the planning phase.</summary>
+    private void UpdateDisabled()
+    {
+        var ability = (IActiveAbilityNode)Ability;
+        SetDisabled(Ability.IsSelectableItemDisabled(SelectionId)
+                    || ability.OwnerActor.Context.Game.LocalPlayer!.IsTooLateToPlan(ability.Ability));
     }
     
     private void OnButtonClicked() => Clicked(Ability, SelectionId);

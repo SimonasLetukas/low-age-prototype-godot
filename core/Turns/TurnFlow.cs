@@ -68,13 +68,12 @@ public sealed class TurnFlow<TActor> where TActor : class, ITurnActor
     private bool _actionEndRequested;
 
     /// <summary>
-    /// Whether what a player orders now still belongs to the current phase or action: not once the planning phase ended
-    /// on this peer (what it planned was sent then, while the action phase starts only after every peer executed it), nor
-    /// once this peer asked to end the action or its end was applied.
+    /// Whether what this peer's player orders now still belongs to the current phase or action: not once this peer
+    /// asked to end it (decided: ending the turn ends all orders, also while the other players still plan) or its end
+    /// was applied (the action phase starts only after every peer executed what was planned).
     /// </summary>
-    public bool TakesOrders => CurrentPhase.Equals(TurnPhase.Action)
-        ? _actionEndRequested is false
-        : _planningPhaseEnded is false;
+    public bool TakesOrders => IsEndRequested is false
+                               && (CurrentPhase.Equals(TurnPhase.Action) || _planningPhaseEnded is false);
 
     private readonly Func<IList<TActor>> _getActorsSortedByInitiative;
     private readonly Func<IList<CandidateEntity>> _getCandidateEntities;

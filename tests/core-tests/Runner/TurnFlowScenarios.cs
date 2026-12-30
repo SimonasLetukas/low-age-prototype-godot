@@ -732,7 +732,8 @@ public class TurnFlowScenarios
 
     /// <summary>
     /// A game in a planning phase, one of faction A's builders building a mine (placed the turn before, unless it is to be
-    /// helped: it would soon need no help), and the order faction A gives in it.
+    /// helped: it would soon need no help), and the order faction A gives in it ("withdraw": cancels a marker it placed
+    /// in it).
     /// </summary>
     private static (Session Session, Func<ValidationResult> Give) WithOrder(string order)
     {
@@ -749,6 +750,9 @@ public class TurnFlowScenarios
         player.ConfirmPlacement(mine).Message.Should().BeNullOrEmpty();
         if (order is not "help")
             Play.Turn(session);
+        var marker = order is "withdraw" ? player.BeginPlacement(builds[1], Gameplay.Marker) : null;
+        if (marker is not null)
+            Place(player, marker).Message.Should().BeNullOrEmpty();
 
         return (session, () => order switch
         {
@@ -759,25 +763,29 @@ public class TurnFlowScenarios
             "help" => player.HelpBuild(builds[1], mine.Entity),
             "research" => player.Research((LowAgeCore.Research)Play.Own(peerA, Gameplay.Core)
                 .GetAbility(Gameplay.Study)!, Gameplay.Rope),
-            "placement" => PlaceAMarker(player, builds[1]),
+            "placement" => Place(player, player.BeginPlacement(builds[1], Gameplay.Marker)),
             "cancel" => player.CancelActivations(builds[0]),
+            "withdraw" => player.CancelCandidate(marker!.Entity),
             _ => throw new ArgumentOutOfRangeException(nameof(order), order, null)
         });
     }
 
-    private static ValidationResult PlaceAMarker(LowAgeCore.LocalPlayer player, LowAgeCore.Build construct)
+    private static ValidationResult Place(LowAgeCore.LocalPlayer player, LowAgeCore.PlacementPreview preview)
     {
-        var marker = player.BeginPlacement(construct, Gameplay.Marker);
-        marker.PlacementArea.Any(tile => marker.MoveTo(tile.Position)).Should().BeTrue();
-        var result = player.ConfirmPlacement(marker);
+        preview.PlacementArea.Any(tile => preview.MoveTo(tile.Position)).Should().BeTrue();
+        var result = player.ConfirmPlacement(preview);
         if (result.IsValid is false)
-            player.CancelPlacement(marker);
+            player.CancelPlacement(preview);
         return result;
     }
 
+    /// <summary>Every kind of order of a planning phase, cancelling an ability and a placement among them.</summary>
+    private static readonly string[] Orders =
+        ["instant", "toggle", "target", "help", "research", "placement", "cancel", "withdraw"];
+
     public static IEnumerable<object[]> LateOrders =>
         from moment in new[] { typeof(PlanningPhaseEndedResponseEvent), typeof(PlannedActionsEndedEvent) }
-        from order in new[] { "instant", "toggle", "target", "help", "research", "placement", "cancel" }
+        from order in Orders
         select new object[] { moment, order };
 
     [Theory]
@@ -801,62 +809,59 @@ public class TurnFlowScenarios
         Play.PlayActionPhase(session);
         Play.Turn(session);
 
-        result!.Value.Message.Should().Be("The planning phase has already ended.");
+        result!.Value.Message.Should().Be("Nothing can be ordered or cancelled after ending the turn.");
     }
 
+    public static IEnumerable<object[]> OrdersAfterNextTurn =>
+        from whileTheServersEndIsOnItsWay in new[] { false, true }
+        from order in Orders
+        select new object[] { order, whileTheServersEndIsOnItsWay };
+
     [Theory]
-    [InlineData("instant")]
-    [InlineData("toggle")]
-    [InlineData("target")]
-    [InlineData("help")]
-    [InlineData("research")]
-    [InlineData("cancel")]
-    public void C17_AnOrderGivenWhileWaitingForTheOtherPlayer_ShouldStillBeCarriedOut_AlikeOnEveryPeer(string order)
+    [MemberData(nameof(OrdersAfterNextTurn))]
+    public void C17_AnOrderGivenAfterThePlayersOwnNextTurn_ShouldBeRefused_AndTheGameGoOnAlikeOnEveryPeer(string order,
+        bool whileTheServersEndIsOnItsWay)
     {
         var (session, give) = WithOrder(order);
-        Revelators(session).LocalPlayer.EndTurn().IsValid.Should().BeTrue();
-        session.Run();
-
-        give().Message.Should().BeNullOrEmpty();
-        Uee(session).LocalPlayer.EndTurn();
-        session.Run();
-
-        AbilityId ordered = order switch
-        {
-            "instant" => Gameplay.Rally, "toggle" => Gameplay.Fury, "target" => Gameplay.Smite,
-            "research" => Gameplay.Study, _ => Gameplay.Construct
-        };
-        var turn = session.Log.ToList().FindLastIndex(relayed => relayed is PlanningPhaseEndedResponseEvent);
-        session.Log.Skip(turn).OfType<AbilityExecutionRequestedEvent>().Count(execution => execution.AbilityId.Equals(ordered))
-            .Should().Be(order switch { "help" => 2, "cancel" => 0, _ => 1 });
-        Play.PlayActionPhase(session);
-        Play.Turn(session);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void C17_AnEntity_ShouldNotBePlaced_OnceItsPlayerAskedToEndThePhase(bool whileTheServersEndIsOnItsWay)
-    {
-        var (session, give) = WithOrder("placement");
+        var peerA = Revelators(session);
+        var material = Play.Stockpile(peerA, A, Gameplay.Material);
         ValidationResult? result = null;
         session.Relaying += (relayed, _) =>
         {
             if (whileTheServersEndIsOnItsWay && relayed is PlanningPhaseEndedResponseEvent)
                 result ??= give();
         };
-        Revelators(session).LocalPlayer.EndTurn();
+        var given = session.Log.Count;
+        peerA.LocalPlayer.EndTurn().IsValid.Should().BeTrue();
         session.Run();
         if (whileTheServersEndIsOnItsWay is false)
+        {
+            peerA.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "the other player still plans");
             result = give();
+            peerA.LocalPlayer.ActorsWithPlanningAbilities().Should().BeEmpty("none can start anything any more");
+            Uee(session).LocalPlayer.CanActWith(Play.Own(Uee(session), Gameplay.Fighter)).IsValid.Should()
+                .BeTrue("the other player goes on planning");
+        }
 
+        Play.Stockpile(peerA, A, Gameplay.Material).Should().Be(material, "nothing is paid nor given back");
         Uee(session).LocalPlayer.EndTurn();
         session.Run();
-        Play.PlayActionPhase(session);
-        Play.Turn(session);
 
-        result!.Value.Message.Should().Be("Nothing can be placed after ending the turn.");
-        session.Log.OfType<EntityPlacedRequestEvent>().Should().NotContain(placed => placed.BlueprintId.Equals(Gameplay.Marker));
+        result!.Value.Message.Should().Be("Nothing can be ordered or cancelled after ending the turn.");
+        // What was planned before Next Turn is carried out, nothing else: the mine is built on, the marker placed
+        session.Log.Skip(given).OfType<AbilityExecutionRequestedEvent>()
+            .Where(execution => peerA.Game.Entities.GetById(execution.SourceActorId) is Actor source
+                                && source.Player.Equals(A)
+                                && source.GetAbility(execution.AbilityId) is not LowAgeCore.Passive)
+            .Select(execution => execution.AbilityId).Should()
+            .Equal(Enumerable.Repeat(Gameplay.Construct, order is "withdraw" ? 2 : 1));
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.All.Count(entity => entity.Blueprint.Id.Equals(Gameplay.Marker)).Should()
+                .Be(order is "withdraw" ? 1 : 0);
+        Play.PlayActionPhase(session);
+        peerA.LocalPlayer.CanActWith(Play.Own(peerA, Gameplay.Fighter)).IsValid.Should()
+            .BeTrue("the next planning phase takes orders again");
+        Play.Turn(session);
     }
 
     [Theory]

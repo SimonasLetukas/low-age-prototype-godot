@@ -375,7 +375,12 @@ public partial class Entities : Node2D, IEntityQueries
     }
 
     /// <summary>The player cancelled their candidate in the UI.</summary>
-    public void OnCandidatePlacementCancelled(EntityNode entity) => _context.Game.LocalPlayer!.CancelCandidate(entity.Entity);
+    public void OnCandidatePlacementCancelled(EntityNode entity)
+    {
+        var result = _context.Game.LocalPlayer!.CancelCandidate(entity.Entity);
+        if (result.IsValid is false)
+            ClientState.Instance.RaiseValidationError(result.Message);
+    }
 
     /// <summary>
     /// A player lost (the core destroyed their entities): everyone else's entities are revealed.

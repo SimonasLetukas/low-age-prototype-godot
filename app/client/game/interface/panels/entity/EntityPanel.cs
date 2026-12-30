@@ -20,6 +20,7 @@ public partial class EntityPanel : Control
     private bool _isSwitchingBetweenAbilities;
     private EntityNode? _selectedEntity;
     private Abilities? _selectedAbilities;
+    private TurnFlow<Core.Actor> _turnFlow = null!;
     private int _biggestPreviousDisplayHeight = 0;
     // With the panel this tall less the height of its info display's content, the content ends just above the bottom
     // of the screen
@@ -49,6 +50,9 @@ public partial class EntityPanel : Control
         _display.AttackSelected += OnInfoDisplayAttackSelected;
         _display.AbilityCancelled += OnInfoDisplayAbilityCancelled;
         _display.AbilityActivated += OnInfoDisplayAbilityActivated;
+        _turnFlow = this.GetGameContext().TurnFlow;
+        _turnFlow.PlanningPhaseEndRequested += OnPlanningPhaseEndRequested;
+        _turnFlow.AfterPhaseStarted += OnAfterPhaseStarted;
         
         HidePanel();
     }
@@ -63,6 +67,8 @@ public partial class EntityPanel : Control
         _display.AttackSelected -= OnInfoDisplayAttackSelected;
         _display.AbilityCancelled -= OnInfoDisplayAbilityCancelled;
         _display.AbilityActivated -= OnInfoDisplayAbilityActivated;
+        _turnFlow.PlanningPhaseEndRequested -= OnPlanningPhaseEndRequested;
+        _turnFlow.AfterPhaseStarted -= OnAfterPhaseStarted;
         
         base._ExitTree();
     }
@@ -83,16 +89,11 @@ public partial class EntityPanel : Control
         RemoveAllBehaviours();
         AddBehaviours(_selectedEntity);
 
-        _cancelButton.Visible = _selectedEntity.IsCandidate();
-
         DisconnectAbilityButtons();
         _abilityButtons.Reset();
-        _availableActions.Reset();
         if (selectedEntity is ActorNode selectedActor)
-        {
             _abilityButtons.Populate(selectedActor.Abilities); 
-            _availableActions.Populate(selectedActor.ActionEconomy);
-        }
+        ShowWhatCanBeOrdered();
         
         _entityName.SetValue(selectedEntity.DisplayName);
         ChangeDisplay();
@@ -106,6 +107,34 @@ public partial class EntityPanel : Control
         UnregisterAbility();
         HidePanel();
         AbilityViewClosed();
+    }
+
+    private void OnPlanningPhaseEndRequested(PlanningPhaseEndedRequestEvent @event) => OnOrdersChanged();
+
+    private void OnAfterPhaseStarted(int turn, TurnPhase phase) => OnOrdersChanged();
+
+    /// <summary>The player ended the planning phase, or a phase started: what can be ordered changed.</summary>
+    private void OnOrdersChanged()
+    {
+        if (_selectedEntity is null)
+            return;
+
+        ShowWhatCanBeOrdered();
+        if (_isShowingAbility)
+            ChangeDisplay();
+    }
+
+    /// <summary>
+    /// The selected entity's cancel button (a candidate's) and available actions: none once the player ended the
+    /// planning phase.
+    /// </summary>
+    private void ShowWhatCanBeOrdered()
+    {
+        var planningEnded = _turnFlow.CurrentPhase.Equals(TurnPhase.Planning) && _turnFlow.TakesOrders is false;
+        _cancelButton.Visible = _selectedEntity!.IsCandidate() && planningEnded is false;
+        _availableActions.Reset();
+        if (_selectedEntity is ActorNode actor && planningEnded is false)
+            _availableActions.Populate(actor.ActionEconomy);
     }
 
     private void ChangeDisplay()
@@ -127,10 +156,12 @@ public partial class EntityPanel : Control
             var context = _selectedAbility.OwnerActor.Context;
             var research = _selectedAbility.Ability.MissingResearch();
             var cooldown = _selectedAbility.RemainingCooldown;
-            var hasAbilityToCancel = _selectedAbility is IActiveAbilityNode { IsActivated: true }
-                                     && _selectedAbility.IsUsedFromItsButton;
+            var isActivated = _selectedAbility is IActiveAbilityNode { IsActivated: true };
+            var isTooLate = context.Game.LocalPlayer!.IsTooLateToPlan(_selectedAbility.Ability);
+            var hasAbilityToCancel = isActivated && isTooLate is false && _selectedAbility.IsUsedFromItsButton;
             var hasAbilityToActivate = _selectedAbility is InstantNode or ToggleNode
                                        && _selectedAbility.TurnPhase.Equals(context.Turns.CurrentPhase)
+                                       && isTooLate is false
                                        && hasAbilityToCancel is false;
             
             _display.SetAbilityStats(name, turnPhase, text, abilityIsDisabled, cooldown, research, 

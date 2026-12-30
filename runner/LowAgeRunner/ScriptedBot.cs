@@ -147,11 +147,8 @@ public sealed class ScriptedBot(Game game, IReadOnlyList<ScriptedCommand> comman
                 Place(command, actor!, build);
                 return;
             case "cancel own" when target is not null:
-                Issue(new AiCommand(command.Kind) { Actor = actor, Target = target }, () =>
-                {
-                    Player.CancelCandidate(target);
-                    return ValidationResult.Valid;
-                });
+                Issue(new AiCommand(command.Kind) { Actor = actor, Target = target },
+                    () => Player.CancelCandidate(target));
                 return;
             case "stop building" when ability is not null:
                 Issue(new AiCommand(command.Kind) { Actor = actor, Ability = ability },
