@@ -11,6 +11,11 @@ to B3 are the measurements below. **Nothing in the content is calculated**: cost
 (the user, 2026-12-30). So a claim marked *price* only says that strength and price don't fit, not which of them is
 wrong.
 
+**How far to trust the numbers:** the bot behind B1 to B3 doesn't understand abilities. What it says about units that
+live by them (Pyre, Shaman, Gorger, Camou, Mummy, Parasite, Omen, Hawk, Vessel, Marksman, Mortar) is about the bot as
+much as the unit: don't act on it. Fights decided by strikes and movement (Horrior, Surfer, Quickdraw, Big Bad Bull
+without its push) are safer. All of it is measured again with a bot that tries things out (the plan, step 3).
+
 | # | Claim | Evidence | Level | Next |
 |---|---|---|---|---|
 | W1 | Ranged units aren't worth building in the open (*price*) | 0% ranged in the best mix of both factions (B1); in fights, shooters are worth up to 38% less than they cost, melee fighters about twice what they cost (B3) | 2 | Behaviour first: who may shoot after moving (W11). Then prices |
@@ -38,6 +43,26 @@ Answered or dropped:
 - *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 10).
 
 ## Baselines
+
+### B4. A bot that tries things out (2026-12-30, v0.6.7, data 2b3e53f98a5b)
+
+First sketch: each option of the acting unit played in a copy of the game, both sides played on by the simple bot for
+two turns, the best one done. It is told nothing about any ability. One fight each, except the first.
+
+| | The old bot | Trying out |
+|---|---|---|
+| Pyre against a chasing Horrior | 0.00 | **+1.00**: finds the flames by itself, on turn 6 |
+| Pyre against 2 Marksmen | −0.55 | +0.23 |
+| Shaman against 2 Marksmen | 0.00 | +0.67: finds the goo |
+| Omen against a Big Bad Bull | +0.44 | +0.44 |
+| 2 Gorgers against 2 Marksmen | −0.23 | −0.23 |
+| Mortar against 2 Quickdraws | −0.40 | −0.46 |
+| Pyre against a waiting Horrior | 0.00 | −0.36 |
+| Big Bad Bull against 2 Horriors | −0.40 | −0.80 |
+
+So the principle works, this version doesn't yet: two turns are too short (it backs off instead of trading), it samples
+too few tiles next to the enemy, and it looks at each option once. A try costs about a second of one core, nearly all of
+it for copying the game by replaying its events and for applying moves.
 
 ### B3. Worth and counters, without prices (2026-12-30, v0.6.7, data 2b3e53f98a5b)
 

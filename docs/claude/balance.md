@@ -92,6 +92,16 @@ speed, initiative and size made it worse on units it hadn't seen, so there are n
   at any budget is too weak, one in all of them too strong. Shares jump when two armies are nearly equal, so resample
   the fights and give the range.
 
+- **When is an ability good?** Nobody writes that down per ability. The bot tries it in a copy of the running game:
+  every strike, move and ability the rules allow on a few targets, and doing nothing; both sides play on for some turns;
+  what ended best is done. An activation's *gain* is how much better it ended than the best thing without it. It works
+  for any ability and after any change, since only the rules are played.
+- **From gains to quick scores**: trying everything is too slow for whole games, so the tries are kept (the ability, the
+  situation, the gain) and a quick score per ability is fitted to them. Fitted again whenever a rule or a number
+  changes, never written by hand.
+- **Puzzles** check that the bot understands an ability: a small position in which the designer knows the trick (a Pyre
+  leads a chasing Horrior through its flames). The bot has to find it unaided. A unit's numbers count only once its
+  puzzles are solved.
 - **Together or apart**: an army's value as one group minus its value as three groups coming from three sides. The
   identities want it well above 0 for the UEE and at or below 0 for the Revelators.
 - **Meta unit**: the best mix's value minus that of the best single kind of unit at the same cost. The UEE's should be

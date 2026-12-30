@@ -50,18 +50,20 @@ the [watch list](balance-watch-list.md).
    with every unit and structure it has, for the bug hunt, on a map large enough for it. The random bots play the
    second, so they reach the 16 things they never build today. Depends on [PR
    #263](https://github.com/SimonasLetukas/low-age-prototype-godot/pull/263).
-2. **The arena.** `runner/LowAgeBalance`, a console tool and library: the sheet, what each unit is worth and counters
-   without assuming prices, counters by army size, army mixes, together or apart, the meta unit, mirrors, with ranges
-   and the health checks of balance.md, as a report and CSV. The tactical bot (charging, waiting, kiting, raiding)
-   becomes a second decision maker in `ai/`. What it plays is a file, not code; the standard suite takes about a minute.
-3. **What may follow a move.** As designed below once decided, and rule variants the arena plays side by side. Then the
-   first rounds of the loop: the Bull and the Shaman, ranged units, the lone Horrior.
-4. **Faster games.** The cost of applying a move, first of all in the pathfinding's occupation, and games without checks
-   as a mode. Goal: three times as many a minute; the next step plays hundreds of whole games.
+2. **Copies of a running game, and faster ones.** Copying the state instead of replaying every event, the cost of
+   applying a move (first of all in the pathfinding's occupation), and games without checks as a mode. Everything after
+   it lives on tries: today one costs about a second of one core; goal: fifty a second.
+3. **The arena, with a player that tries things out.** `runner/LowAgeBalance`, a console tool and library. Its player
+   understands abilities by trying them in copies (balance.md, "When is an ability good?"), checked by puzzles from the
+   user's own tricks, one line each. With it: what each unit is worth and what it counters without assuming prices, army
+   sizes and mixes, together or apart, the meta unit, mirrors, with ranges and the health checks, and for each ability
+   how often it was the best thing to do and what it gained. What it plays is a file, not code.
+4. **What may follow a move.** As designed below once decided, and rule variants the arena plays side by side. Then the
+   first rounds of the loop.
 5. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
    played: workers sent to resources, hubs, production lines, units trained against what is seen, Revelators raiding
-   from several sides, the UEE moving as a ball. Plan against plan as a table: is it rock, paper, scissors? Only now can
-   anything be said about whether growing first wins.
+   from several sides, the UEE moving as a ball. In fights they use the quick scores fitted to the arena's tries. Plan
+   against plan as a table: is it rock, paper, scissors? Only now can anything be said about whether growing first wins.
 6. **Game reports with the swing chart.** One report per save, by replaying it: the lead over the turns with its lanes
    and marks, swings and when it was decided, who won and why, per unit built, lost, damage and strikes per action,
    unspent Scraps, turns without a decision, losses to unseen enemies. The same for people and bots; `Metrics` grows
@@ -96,7 +98,8 @@ and after first.
 
 The Revelators turn all their Celestium into weapons; the UEE has nothing that runs on it all the time, so its third
 structure buys nothing. A Power Pole would heal the Shields around it whenever enough Celestium is paid, what is left
-over carried on, as weapon buildings do. It would need a periodic effect with a cost, as an income has one for resources.
+over carried on, as weapon buildings do. It would need a periodic effect with a cost, as an income has one for
+resources.
 
 Shields healed per turn, by the number of Celestium structures (and the rate they give):
 
@@ -172,12 +175,14 @@ shooter. To be tried in the arena first (watch list, W11).
   suite file; groups such as "ranged" come from the units' attributes.
 - The prototype had three shortcuts the tool mustn't have: a Surfer counted with its second life (count vitals against
   the most a side ever fielded, so whatever appears counts by itself), machines freed of their operators (put the
-  operators in the army), a fixed worth for the Shaman's goo (play the fight on instead of guessing).
+  operators in the army), a fixed worth for the Shaman's goo (tried out instead of guessed).
 
 ### Considered and not chosen
 
 - **Sending statistics instead of games:** they answer only what was thought of beforehand, and every new number would
   start from zero. A whole game is 0.1 to 2 MB.
+- **A heuristic written for each ability:** has to be invented for each one, is wrong as soon as a rule or a number
+  changes, and fails silently, as with the Pyre's flames. Trying things out found that trick by itself.
 - **A formula as the measure of strength:** it can't see abilities, needs refitting with every rule change, and picked
   69% of the winners of equal-cost fights. It stays for first prices.
 - **Judging balance by today's bot win rates:** one habit changes them, and with the original start the games don't end.
