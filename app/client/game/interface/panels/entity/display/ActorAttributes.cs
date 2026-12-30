@@ -9,7 +9,7 @@ public partial class ActorAttributes : MarginContainer
         ActorAttribute.Biological
     };
 
-    private const string Separator = " - ";
+    private const string Separator = ", ";
 
     public override void _Ready()
     {

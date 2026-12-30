@@ -7,7 +7,7 @@ version and content it names.
 ## Watch list
 
 Claims, each of which can turn out wrong. "Level" is the highest level of evidence so far (balance.md, "Evidence"); B1
-to B6 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
+to B7 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
 (the user, 2026-12-30). So a claim marked *price* only says that strength and price don't fit, not which of them is
 wrong.
 
@@ -31,18 +31,19 @@ stronger than it says.
 | W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
 | W10 | The Revelators expand faster | sketch bots, greedy against greedy: 10 resource spots to 6 by turn 24, as in the user's own games (B2) | 4 | Bots with a plan (plan, step 6) |
 | W11 | A Quickdraw can't circle a lone Horrior | one against one: a draw; if it may shoot after moving, it wins untouched (B3) | 2 | Shooting after a move for the Revelators' shooters only? |
-| W12 | The Mummy can't besiege | meant to besiege from a distance, but no structure is Mechanical and no Revelator is strong against structures: a Roach bites for 5 to 6, 3 times at most (B5) | 1 | Decided: UEE structures become Mechanical and Armoured (plan, step 4) |
-| W13 | The Omen is strong where it should be weak | meant to be of little use in small skirmishes, but alone it beats every Revelator unit except the Leader, by strikes only (B5) | 2 | Decided: much more costly (plan, step 4) |
-| W14 | Mortars are too easy to mass | meant to be expensive and slow, but 16 Scraps and 60 Celestium, as long as a Marksman (B5) | 1 | Decided: slow to build (plan, step 4) |
+| W12 | The Mummy can besiege | UEE structures are Mechanical and Armoured now ([log](../balance/log/2026-12-30-roaches-besiege-omen-and-mortar-dearer.md)): 7 bites for a Power Pole, 12 for a Battery Core, 3 bites a Roach (B5) | 1 | In a playtest: can the UEE answer several Mummies, or does the core fall too fast? |
+| W13 | The Omen doesn't pay in small skirmishes | costs 45 Scraps and 150 Celestium now, before 30 and 90 (same entry) | 1 | Is it still built, and for the ball? |
+| W14 | Mortars are hard to mass | take 120 Celestium now, twice a Marksman (same entry) | 1 | How many are there in a playtest's late ball? |
 | W15 | Everyone seeing 6 instead of 5 helps shooters, against slow enemies only | +0.13 ±0.10 over 6 fights, nearly all of it 2 Quickdraws against a Horrior (+0.48 ±0.23); nothing against Camou and Gorgers, who cross the difference in one move, and nothing for Marksmen, Pyre and Shaman (B6) | 2 | The user decides. It makes the Quickdraw what it is meant to be against a lone Horrior, but doesn't mend shooters in general |
 | W16 | Two Gorgers for a group of Marksmen is a fair trade | yes when the group is caught together: 13 to 14 Scraps for 18 to 24; no when it stands apart: 13 for 9 (B6). Against Horriors they die for nothing: 12 to 23 for 0 | 2 | Keep the numbers. Whether Revelators lack an answer to Horriors: Pyre and two Camous beat one, so no gap for the Gorger to fill |
-| W17 | Camou is the best bargain (*price*) | worth 1.73 at 11 Scraps, a Horrior 1.64 at 14; two (22) beat every UEE army they met without a loss, except an Omen and a Horrior with a Surfer (B6, two fights each) | 2 | More fights, and with the UEE's defenders around: it is meant to need an isolated target |
 
 To watch: whether the Citadel is too easy to block. If so, the Leader may bring units out where he stands (the user's
 second choice for the Revelators' dilemma).
 
 Answered or dropped:
 
+- *Camou is the best bargain everywhere:* only in small fights, as the user wants it. For each Scrap it loses it kills 2
+  with two or four Camous, and 0.6 with eight (B7).
 - *The testing start favours the UEE:* no longer a balance question; that start is for the bug hunt.
 - *The Revelators' early edge is their Leader:* intended. He holds off a Marksman early, runs from a Horrior and hides
   between hubs later.
@@ -54,6 +55,25 @@ Answered or dropped:
 - *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 12).
 
 ## Baselines
+
+### B7. Camou, small and large (2026-12-30, v0.6.8, data 67286fa8cca8 and cca63c109787)
+
+`camou.json`: the same mix at one, two and four times the size, for 12 turns at most; Revelators from three sides,
+unless "together". No fight has anything in it that changed between the two contents.
+
+| | Value | Lost by the first and the second (Scraps) | Killed for each Scrap lost | Fights |
+|---|---|---|---|---|
+| 1 Camou, 1 Marksman | +0.70 ±0.11 | 0 / 9 | | 24 |
+| 2 Camous, Horrior and Marksman | −0.03 ±0.17 | 6 / 14 | 2.3 | 24 |
+| the same, Camous together | +0.15 ±0.18 | 8 / 17 | 2.1 | 24 |
+| 4 Camous, twice that | +0.03 ±0.19 | 18 / 37 | 2.1 | 6 |
+| 8 Camous, four times that | −0.28 ±0.20 | 70 / 45 | 0.6 | 6 |
+| Bull and Gorger, Horrior and Marksman | −0.16 ±0.07 | 3 / 2 | 0.7 | 24 |
+| 2 and 2, twice that | −0.38 ±0.12 | 25 / 10 | 0.4 | 6 |
+| 4 and 4, four times that | −0.44 ±0.09 | 51 / 27 | 0.5 | 6 |
+
+The larger battles were mostly undecided after 12 turns. So the ratio is about the exchange until then, and six fights
+say little about how far beyond four Camous it turns.
 
 ### B6. The arena, with a bot that tries things out (2026-12-30, v0.6.8, data 67286fa8cca8)
 

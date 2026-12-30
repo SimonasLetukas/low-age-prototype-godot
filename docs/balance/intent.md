@@ -10,8 +10,14 @@ designer decides each difference; the data changes together, measured before and
 | Surfer | 6 Scraps more than a Horrior for the same Horrior moving 11 instead of 4 | Later. A Horrior mounts for free, so 6 may be a fair price for skipping the wait |
 | Quickdraw | Shoots 6 tiles, sees 5 | Stepping back and shooting gives it 6. To consider: every unit sees 6 instead of 5. It would help all shooters, which are too weak now, and the Hawk. *Measured:* it helps clearly against a Horrior, not against fast units (W15) |
 | Gorger | Meant against enemies standing together; its explosion does 6 of 11 to a Marksman, 3 of 37 to a Horrior | Mostly against soft units. Two for a group of Marksmen seems right, as the Gorgers die too, but it has to be confirmed. More against Horriors only if the counters show a gap. *Measured:* 14 Scraps for 18 to 24 against a group, 13 for 9 when it stands apart; no gap, as Pyre and two Camous beat a Horrior (W16) |
-| UEE structures | None is Mechanical, two are Light, so Roaches can't besiege | Mechanical and Armoured |
-| Omen | Meant to be of little use in small fights, but beats almost every unit alone | Much more costly |
-| Mortar | Meant to be hard to mass, but takes as long as a Marksman | Slow to build |
+| UEE structures | None is Mechanical, two are Light, so Roaches can't besiege | Mechanical and Armoured. *Done:* [log](log/2026-12-30-roaches-besiege-omen-and-mortar-dearer.md) |
+| Omen | Meant to be of little use in small fights, but beats almost every unit alone | Much more costly. *Done:* same entry |
+| Mortar | Meant to be hard to mass, but takes as long as a Marksman | Slow to build. *Done:* same entry |
+| Camou | Makes the best exchanges of all units measured | Worth its cost in small fights, not at all in large battles: that is its lever. *Measured:* it is so already: for each Scrap lost it kills 2 with two or four Camous, 0.6 with eight (W17). Nothing to change |
+| Pyre | Meant to kill a slow chaser with its flames, without attacking. A flame does 2 to a Horrior (5 less its 3 Melee Armour), about 19 of them for its 37, so several turns of being chased; a shot does 13, so three shots | Open |
+| Shaman | Meant to take shooters' range away. Its goo reaches 4 and may follow a single step only, while a Marksman steps and shoots 8: it has to survive the way there with 18 Health | Open (the plan's "What may follow a move" would help: three then beat four Marksmen) |
+| Big Bad Bull | Meant to push enemies into something solid. It may push after a single step only, and where the bot pushed (2 times a fight), it gained nothing over striking | Open |
+| Mummy | Meant to besiege from a distance. A Roach lives for 3 bites, one hatches every second turn; with the change above a bite does 10 to a Power Pole, so three Roaches bring one down instead of four | Open: is that fast enough? |
 
-No difference found: Leader, Slave, Camou, Marksman. Still to compare: the other units, and the structures.
+No difference found: Leader, Slave, Marksman. Still to compare: Parasite, Hawk, Vessel, Engineer, the machines, and the
+structures.

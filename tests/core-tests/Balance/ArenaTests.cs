@@ -101,7 +101,7 @@ public class ArenaTests
             """{ "content": [ { "path": "$.a", "without": [ "x" ] } ], "turns": 5, "times": 3 }""");
         File.WriteAllText(Path.Combine(folder.FullName, "one.json"), """
             {
-              "extends": "base.json", "times": 7,
+              "extends": "base.json", "times": 7, "thoroughness": { "turns": 2 },
               "variants": [ { "name": "today" }, { "name": "other", "content": [ { "path": "$.b", "set": 1 } ] } ],
               "fights": [ { "first": { "a": 2 }, "second": { "b": 1 }, "secondPlays": "careful" } ]
             }
@@ -115,6 +115,7 @@ public class ArenaTests
         experiment.Content.Should().ContainSingle().Which.Without.Should().Equal("x");
         (experiment.Turns, experiment.Times).Should().Be((5, 7));
         experiment.Fights.Should().ContainSingle().Which.SecondPlays.Should().Be("careful");
+        experiment.Thoroughness.Should().Be(new Thoroughness { Turns = 2 }, "what a file leaves out stays as it is by default");
     }
 
     [Fact]
@@ -162,7 +163,7 @@ public class ArenaTests
             Distance = 2
         };
         var outcome = new Arena(Simple(fragile), RealContent.Json).Fight(fight, Today, 2, side => side == 0
-            ? new TryingFighter(new Random(1), new Thoroughness(Turns: 2))
+            ? new TryingFighter(new Random(1), new Thoroughness { Turns = 2 })
             : new SimpleFighter(new Random(2), Manner.Charging));
 
         outcome.Value.Should().Be(1);

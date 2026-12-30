@@ -794,7 +794,7 @@ namespace LowAgeData.Collections
                         new Selection<EntityId>(name: UnitId.Mortar, cost: new List<Payment>
                         {
                             new Payment(resource: ResourceId.Scraps, amount: 16),
-                            new Payment(resource: ResourceId.Celestium, amount: 60)
+                            new Payment(resource: ResourceId.Celestium, amount: 120)
                         }, researchNeeded: new List<ResearchId> 
                         {
                             ResearchId.Uee.FusionCoreUpgrade
@@ -851,8 +851,8 @@ namespace LowAgeData.Collections
                     {
                         new Selection<EntityId>(name: UnitId.Omen, cost: new List<Payment>
                         {
-                            new Payment(resource: ResourceId.Scraps, amount: 30),
-                            new Payment(resource: ResourceId.Celestium, amount: 90)
+                            new Payment(resource: ResourceId.Scraps, amount: 45),
+                            new Payment(resource: ResourceId.Celestium, amount: 150)
                         }, researchNeeded: new List<ResearchId> 
                         {
                             ResearchId.Uee.CelestiumCoreUpgrade
