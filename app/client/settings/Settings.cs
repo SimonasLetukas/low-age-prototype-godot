@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 
 public partial class Settings : Control
@@ -19,6 +20,7 @@ public partial class Settings : Control
     private CheckBox _sameTeamCombat = null!;
     private CheckBox _deterministicInitiative = null!;
     private CheckBox _lineOfSight = null!;
+    private OptionButton _startingSetup = null!;
 
     private Button _defaultGameplay = null!;
     private Button _backButton = null!;
@@ -36,6 +38,7 @@ public partial class Settings : Control
         _sameTeamCombat = (CheckBox)FindChild("AllowSameTeamCombat")!;
         _deterministicInitiative = (CheckBox)FindChild("DeterministicInitiative")!;
         _lineOfSight = (CheckBox)FindChild("LineOfSight")!;
+        _startingSetup = (OptionButton)FindChild("Setup")!;
         
         _defaultGameplay = (Button)FindChild("DefaultGameplay")!;
         _backButton = (Button)FindChild("Back")!;
@@ -51,6 +54,7 @@ public partial class Settings : Control
         _sameTeamCombat.Connect(nameof(_sameTeamCombat.Pressed).ToLower(), new Callable(this, nameof(OnSameTeamCombatToggled)));
         _deterministicInitiative.Connect(nameof(_deterministicInitiative.Pressed).ToLower(), new Callable(this, nameof(OnDeterministicInitiativeToggled)));
         _lineOfSight.Connect(nameof(_lineOfSight.Pressed).ToLower(), new Callable(this, nameof(OnLineOfSightToggled)));
+        _startingSetup.Connect("item_selected", new Callable(this, nameof(OnStartingSetupSelected)));
 
         _defaultGameplay.Connect(nameof(_defaultGameplay.Pressed).ToLower(), new Callable(this, nameof(OnDefaultGameplayPressed)));
         _backButton.Connect(nameof(_backButton.Pressed).ToLower(), new Callable(this, nameof(OnBackPressed)));
@@ -62,8 +66,17 @@ public partial class Settings : Control
         _showHintsToggle.ButtonPressed = Config.Instance.ShowHints;
         _connectTerrain.ButtonPressed = Config.Instance.ConnectTerrain;
 
+        foreach (var setup in StartingSetups)
+        {
+            _startingSetup.AddItem(setup.DisplayName);
+            _startingSetup.SetItemTooltip(_startingSetup.ItemCount - 1, setup.Description);
+        }
+
         InitializeGameplaySettings();
     }
+
+    /// <summary>The setups a game can start with: every faction has the same ones.</summary>
+    private static IList<StartingSetup> StartingSetups => ContentData.Instance.Blueprint.Factions[0].StartingSetups;
 
     public override void _ExitTree()
     {
@@ -76,6 +89,8 @@ public partial class Settings : Control
         _sameTeamCombat.ButtonPressed = Config.Instance.AllowSameTeamCombat;
         _deterministicInitiative.ButtonPressed = Config.Instance.DeterministicInitiative;
         _lineOfSight.ButtonPressed = Config.Instance.UseLineOfSight;
+        _startingSetup.Selected = StartingSetups.IndexOf(
+            ContentData.Instance.Blueprint.Factions[0].GetStartingSetup(Config.Instance.StartingSetup));
     }
 
     private void OnAnimationSpeedSelected(int index) => Config.Instance.AnimationSpeed = (Config.AnimationSpeeds)index;
@@ -95,6 +110,8 @@ public partial class Settings : Control
     private void OnDeterministicInitiativeToggled() => Config.Instance.DeterministicInitiative = _deterministicInitiative.IsPressed();
     
     private void OnLineOfSightToggled() => Config.Instance.UseLineOfSight = _lineOfSight.IsPressed();
+
+    private void OnStartingSetupSelected(int index) => Config.Instance.StartingSetup = StartingSetups[index].Id;
 
     private void OnDefaultGameplayPressed()
     {

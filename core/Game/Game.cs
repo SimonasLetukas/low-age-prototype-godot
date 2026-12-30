@@ -167,7 +167,7 @@ public class Game : IGameSession
         _options = new GameOptionsInUse(options ?? new GameOptions());
         Players = players;
         Perspective = perspective;
-        Resources = new ResourceLedger(content, players);
+        Resources = new ResourceLedger(content, players, _options);
         Research = new ResearchState(content, players);
         Turns = new TurnFlow<Actor>(
             () => _getActorsSortedByInitiative?.Invoke() ?? Initiative!.GetActorsSortedByInitiative(),

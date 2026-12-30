@@ -31,10 +31,12 @@ public sealed class ResourceLedger : IResourceService
 
     private readonly Blueprint _blueprint;
     private readonly IReadOnlyList<Player> _players;
+    private readonly IGameOptions _options;
     
-    public ResourceLedger(Blueprint blueprint, IEnumerable<Player> players)
+    public ResourceLedger(Blueprint blueprint, IEnumerable<Player> players, IGameOptions? options = null)
     {
         _blueprint = blueprint;
+        _options = options ?? new GameOptions();
         _players = players.ToList();
         _resourceBlueprints = blueprint.Resources.ToDictionary(resource => resource.Id, resource => resource);
         
@@ -200,9 +202,9 @@ public sealed class ResourceLedger : IResourceService
         }
     }
 
-    private static int GetStartingResourceAmount(Faction factionBlueprint, ResourceId factionResource)
+    private int GetStartingResourceAmount(Faction factionBlueprint, ResourceId factionResource)
     {
-        var startingResource = factionBlueprint.BonusStartingResources
+        var startingResource = factionBlueprint.GetStartingSetup(_options.StartingSetup).BonusResources
             .FirstOrDefault(r => r.Resource.Equals(factionResource));
 
         return startingResource?.Amount ?? 0;

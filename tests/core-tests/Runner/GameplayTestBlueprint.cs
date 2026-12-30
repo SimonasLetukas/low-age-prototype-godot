@@ -1757,12 +1757,20 @@ public static class GameplayTestBlueprint
 
     #region Factions and content
 
+    /// <summary>The starting setup a game can choose instead of the factions' first one.</summary>
+    public static readonly StartingSetupId OtherSetup = new("test-other-setup");
+
+    private static IList<StartingSetup> Setups(StartingSetup first, IList<EntityId> others, params Payment[] resources)
+        => [first, new StartingSetup(OtherSetup, "Other", "", others, resources)];
+
     private static readonly Faction FactionA = new(FactionId.Revelators, "Faction A", "",
-        [Material, Essence, Storage, Weapons], [Leader, Builder, Fighter],
-        [new Payment(Material, 17), new Payment(Weapons, 4)]);
+        [Material, Essence, Storage, Weapons],
+        Setups(TestBlueprints.Start([Leader, Builder, Fighter], new Payment(Material, 17), new Payment(Weapons, 4))[0],
+            [Leader, Fighter, Fighter], new Payment(Material, 5)));
 
     private static readonly Faction FactionB = new(FactionId.Uee, "Faction B", "", [Material, Essence, Morale],
-        [Core, Builder, Fighter], [new Payment(Material, 17)]);
+        Setups(TestBlueprints.Start([Core, Builder, Fighter], new Payment(Material, 17))[0], [Core, Archer],
+            new Payment(Material, 6)));
 
     /// <summary>The whole blueprint; factions start as described above unless other starting entities are given.</summary>
     /// <param name="startingEntities">Both factions' starting entities instead of the default ones.</param>
@@ -1794,8 +1802,8 @@ public static class GameplayTestBlueprint
         .Build();
 
     private static Faction Starting(Faction faction, IList<EntityId> startingEntities) => new(faction.Id,
-        faction.DisplayName, faction.Description, faction.AvailableResources, startingEntities,
-        faction.BonusStartingResources);
+        faction.DisplayName, faction.Description, faction.AvailableResources,
+        TestBlueprints.Start(startingEntities, faction.GetStartingSetup(null).BonusResources.ToArray()));
 
     /// <summary>A session of the two test players (faction A, faction B) on the standard map.</summary>
     /// <param name="startingEntities">Both factions' starting entities instead of the default ones.</param>

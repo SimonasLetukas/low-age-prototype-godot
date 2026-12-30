@@ -131,30 +131,66 @@
         "resource-special-weapon",
         "resource-weapon-storage"
       ],
-      "startingEntities": [
-        "structure-citadel",
-        "structure-workshop",
-        "structure-outpost",
-        "structure-shack",
-        "unit-leader",
-        "unit-parasite",
-        "unit-slave",
-        "unit-quickdraw",
-        "unit-gorger",
-        "unit-camou",
-        "unit-shaman",
-        "unit-pyre",
-        "unit-big-bad-bull",
-        "unit-mummy"
-      ],
-      "bonusStartingResources": [
+      "startingSetups": [
         {
-          "resource": "resource-scraps",
-          "amount": 17
+          "id": "starting-setup-standard",
+          "displayName": "Standard",
+          "description": "What a game is meant to start with.",
+          "entities": [
+            "structure-citadel",
+            "unit-leader",
+            "unit-slave",
+            "unit-slave",
+            "unit-slave"
+          ],
+          "bonusResources": [
+            {
+              "resource": "resource-scraps",
+              "amount": 17
+            },
+            {
+              "resource": "resource-melee-weapon",
+              "amount": 4
+            }
+          ]
         },
         {
-          "resource": "resource-melee-weapon",
-          "amount": 4
+          "id": "starting-setup-everything",
+          "displayName": "Everything",
+          "description": "Everything the faction has, for testing.",
+          "entities": [
+            "structure-citadel",
+            "structure-hut",
+            "structure-obelisk",
+            "structure-workshop",
+            "structure-alchemy",
+            "structure-fletcher",
+            "structure-smith",
+            "structure-depot",
+            "structure-outpost",
+            "structure-shack",
+            "unit-leader",
+            "unit-parasite",
+            "unit-slave",
+            "unit-quickdraw",
+            "unit-gorger",
+            "unit-camou",
+            "unit-shaman",
+            "unit-pyre",
+            "unit-big-bad-bull",
+            "unit-mummy",
+            "unit-roach"
+          ],
+          "bonusResources": [
+            {
+              "resource": "resource-scraps",
+              "amount": 17
+            },
+            {
+              "resource": "resource-melee-weapon",
+              "amount": 4
+            }
+          ]
         }
       ]
     },
@@ -167,27 +203,64 @@
         "resource-celestium",
         "resource-faith"
       ],
-      "startingEntities": [
-        "structure-battery-core",
-        "structure-gate",
-        "structure-watchtower",
-        "structure-military-base",
-        "unit-engineer",
-        "unit-engineer",
-        "unit-engineer",
-        "unit-marksman",
-        "unit-horrior",
-        "unit-horrior",
-        "unit-surfer",
-        "unit-hawk",
-        "unit-mortar",
-        "unit-vessel",
-        "unit-omen"
-      ],
-      "bonusStartingResources": [
+      "startingSetups": [
         {
-          "resource": "resource-scraps",
-          "amount": 17
+          "id": "starting-setup-standard",
+          "displayName": "Standard",
+          "description": "What a game is meant to start with.",
+          "entities": [
+            "structure-battery-core",
+            "unit-marksman",
+            "unit-horrior"
+          ],
+          "bonusResources": [
+            {
+              "resource": "resource-scraps",
+              "amount": 17
+            }
+          ]
+        },
+        {
+          "id": "starting-setup-everything",
+          "displayName": "Everything",
+          "description": "Everything the faction has, for testing.",
+          "entities": [
+            "structure-battery-core",
+            "structure-fusion-core",
+            "structure-celestium-core",
+            "structure-collector",
+            "structure-extractor",
+            "structure-factory",
+            "structure-laboratory",
+            "structure-military-base",
+            "structure-gate",
+            "structure-bastion",
+            "structure-stairs",
+            "structure-armoury",
+            "structure-temple",
+            "structure-power-pole",
+            "structure-wall",
+            "structure-watchtower",
+            "unit-engineer",
+            "unit-engineer",
+            "unit-engineer",
+            "unit-marksman",
+            "unit-horrior",
+            "unit-horrior",
+            "unit-surfer",
+            "unit-hawk",
+            "unit-mortar",
+            "unit-cannon",
+            "unit-radar",
+            "unit-vessel",
+            "unit-omen"
+          ],
+          "bonusResources": [
+            {
+              "resource": "resource-scraps",
+              "amount": 17
+            }
+          ]
         }
       ]
     }

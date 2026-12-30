@@ -66,7 +66,7 @@ public sealed class TestContent
     {
         var resources = Merge(DefaultResources, _resources, resource => resource.Id);
         var defaultFactions = new[] { FactionId.Revelators, FactionId.Uee }
-            .Select(id => new Faction(id, id.ToString(), "", resources.Select(r => r.Id).ToList(), []));
+            .Select(id => new Faction(id, id.ToString(), "", resources.Select(r => r.Id).ToList(), TestBlueprints.Start([])));
 
         return new Blueprint
         {
@@ -106,6 +106,10 @@ public sealed class TestContent
 /// </summary>
 public static class TestBlueprints
 {
+    /// <summary>A faction's starting setups with only one: these entities and resources.</summary>
+    public static IList<StartingSetup> Start(IList<EntityId> entities, params Payment[] resources)
+        => [new StartingSetup(new StartingSetupId("test-setup"), "", "", entities, resources)];
+
     /// <summary>
     /// A unit with health and movement (and the other stats only when given; 0 means none), and the attributes given.
     /// </summary>

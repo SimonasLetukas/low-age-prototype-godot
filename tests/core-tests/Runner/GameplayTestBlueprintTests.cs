@@ -29,7 +29,8 @@ public class GameplayTestBlueprintTests
             .Concat(Content.Resources.Select(x => x.Id))
             .Concat(Content.Tiles.Select(x => x.Id))
             .Concat(Content.Masks.Select(x => x.Id))
-            .Concat(Content.Factions.Select(x => x.Id)));
+            .Concat(Content.Factions.Select(x => x.Id))
+            .Concat(Content.Factions.SelectMany(x => x.StartingSetups).Select(x => x.Id)));
 
         var definitions = Content.Abilities.Cast<object>().Concat(Content.Behaviours).Concat(Content.Effects)
             .Concat(Content.Entities.Units).Concat(Content.Entities.Structures).Concat(Content.Entities.Doodads)

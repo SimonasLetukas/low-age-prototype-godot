@@ -57,7 +57,7 @@ public abstract class GameTestBed
         .With(StartingBuildable, SmallBuildable, TeleportWait)
         .With(TeleportToHighGround)
         .With(new Data.Faction(FactionId.Uee, "", "", [ResourceId.Scraps, ResourceId.Celestium], 
-            [Plain.Id, Big.Id]))
+            TestBlueprints.Start([Plain.Id, Big.Id])))
         .Build();
 
     protected readonly Game Sut = new(Content, [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);

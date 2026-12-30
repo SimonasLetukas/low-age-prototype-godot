@@ -61,8 +61,14 @@ public class RealContentTests
 
         foreach (var faction in Content.Factions)
         {
-            faction.StartingEntities.Where(id => entityIds.Contains(id) is false).Should()
-                .BeEmpty($"{faction.Id}'s starting entities exist");
+            foreach (var setup in faction.StartingSetups)
+            {
+                setup.Entities.Where(id => entityIds.Contains(id) is false).Should()
+                    .BeEmpty($"{faction.Id}'s {setup.Id} entities exist");
+                setup.BonusResources.Select(payment => payment.Resource).Should()
+                    .BeSubsetOf(faction.AvailableResources, $"{faction.Id} can hold what {setup.Id} gives");
+            }
+
             faction.AvailableResources.Where(id => resourceIds.Contains(id) is false).Should()
                 .BeEmpty($"{faction.Id}'s resources exist");
         }
@@ -352,12 +358,30 @@ public class RealContentTests
         }
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public void EveryStartingEntity_ShouldBePlaced_OnTheStandardMap_WhicheverAreaItsPlayerGets(int seed)
+    [Fact]
+    public void EveryFaction_ShouldHaveTheSameStartingSetups_SoAGameCanChooseOneForAll()
     {
+        var setups = Content.Factions[0].StartingSetups.Select(setup => setup.Id).ToList();
+
+        setups.Should().NotBeEmpty().And.OnlyHaveUniqueItems();
+        foreach (var faction in Content.Factions)
+            faction.StartingSetups.Select(setup => setup.Id).Should().Equal(setups, $"{faction.Id} has them too");
+        setups[0].Should().Be(StartingSetupId.Standard, "a game that chooses none starts as it is meant to");
+    }
+
+    public static IEnumerable<object[]> StartingSetups()
+        => from seed in new[] { 1, 2 }
+            from setup in new[] { StartingSetupId.Standard, StartingSetupId.Everything }
+            select new object[] { setup.ToString(), seed };
+
+    [Theory]
+    [MemberData(nameof(StartingSetups))]
+    public void EveryStartingEntity_ShouldBePlaced_WhicheverAreaItsPlayerGets(string setupId, int seed)
+    {
+        var setup = new StartingSetupId(setupId);
         var session = new LowAgeRunner.ScenarioBuilder(Content).WithPlayers(CoreTestData.Revelators, CoreTestData.Uee)
+            .WithMap(LowAgeRunner.StandardMaps.ThirtyByThirty)
+            .WithOptions(new GameOptions(StartingSetup: setup))
             .WithSeed(seed).Start();
 
         foreach (var peer in session.Peers)
@@ -366,15 +390,27 @@ public class RealContentTests
             var started = peer.Game.Entities.All.Where(entity => entity.Player.Equals(player) && entity.CreatedBy is null)
                 .ToList();
             started.Select(entity => entity.Blueprint.Id).Should().BeEquivalentTo(
-                Content.Factions.Single(faction => faction.Id.Equals(player.Faction)).StartingEntities);
+                Content.Factions.Single(faction => faction.Id.Equals(player.Faction)).GetStartingSetup(setup).Entities);
             started.Should().OnlyContain(entity => entity.Lifecycle.IsCompleted);
         }
 
         var uee = session.Peers[0].Game;
-        uee.Entities.All.Where(entity => entity.Blueprint.Id.Equals(StructureId.Gate)
-                                         || entity.Blueprint.Id.Equals(StructureId.Watchtower))
-            .Should().OnlyContain(entity => entity.OccupyingPositions.Any(at => uee.Map!.Grid.HasMask(MaskId.Power,
-                CoreTestData.Uee.Team, at)), "on the core's Power");
+        foreach (var structure in uee.Entities.All.OfType<LowAgeCore.Structure>().Where(structure =>
+                     structure.Blueprint.Abilities.Contains(AbilityId.Shared.Uee.PowerDependency)))
+            structure.OccupyingPositions.Should().Contain(at => uee.Map!.Grid.HasMask(MaskId.Power,
+                CoreTestData.Uee.Team, at), $"{structure.Blueprint.Id} is on the core's Power");
+    }
+
+    [Fact]
+    public void TheEverythingSetup_ShouldHaveEveryUnitAndStructure_ButThoseThatCannotStart()
+    {
+        // The Barricade's spikes hurt the units next to it before turn 1; the Ballista has to stand on a tower
+        EntityId[] left = [StructureId.Barricade, UnitId.Ballista];
+
+        foreach (var faction in Content.Factions)
+            Actors.Where(actor => actor.OriginalFaction.Equals(faction.Id)).Select(actor => actor.Id)
+                .Except(faction.GetStartingSetup(StartingSetupId.Everything).Entities)
+                .Should().BeSubsetOf(left, $"a new entity of {faction.Id} belongs in its setup too");
     }
 
     [Fact]

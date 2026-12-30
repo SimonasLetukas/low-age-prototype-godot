@@ -63,7 +63,8 @@ public sealed class Placement
         var orderedPositions = StartingPlacement.OrderedFarthestFromMapCenter(startingArea.ToVectors(), mapCenter,
             areaCenter);
 
-        var startingEntities = _world.Content.Factions.First(x => x.Id.Equals(player.Faction)).StartingEntities;
+        var startingEntities = _world.Content.Factions.First(x => x.Id.Equals(player.Faction))
+            .GetStartingSetup(_world.Options.StartingSetup).Entities;
         var placed = new List<Actor>();
         for (var i = 0; i < startingEntities.Count; i++)
         {

@@ -167,6 +167,7 @@ public class EffectChainTests
             Guid.NewGuid()) { CreationToken = _nextToken++, PrimaryPosition = new Vector2Int(x, y) };
         _registry.Add(unit);
         _grid.GetTile(unit.PrimaryPosition, false)!.AddOccupant(unit);
+        unit.Lifecycle.MarkCompleted();
         return unit;
     }
 
@@ -302,6 +303,7 @@ public class EffectChainTests
         var enemyNear = Place(CoreTestData.Revelators, 5, 4);
         Place(CoreTestData.Uee, 4, 5);
         Place(CoreTestData.Revelators, 8, 8);
+        Place(CoreTestData.Revelators, 3, 4).Lifecycle.ForceCandidate(); // only its player's peer has it
 
         var chain = new EffectChain(_context, Burst, [], CoreTestData.Uee, caster);
         chain.ValidateLast();

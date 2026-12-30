@@ -113,7 +113,8 @@ public class GameEventSerializationTests
     {
         var gameEvent = new InitializationCompletedEvent
         {
-            RandomSeed = 7, GameId = Guid.NewGuid(), Options = new GameOptions(UseLineOfSight: false, ResearchEnabled: true)
+            RandomSeed = 7, GameId = Guid.NewGuid(), Options = new GameOptions(UseLineOfSight: false, ResearchEnabled: true,
+                StartingSetup: StartingSetupId.Everything)
         };
 
         var roundTripped = (InitializationCompletedEvent)Serializer.Deserialize(Serializer.Serialize(gameEvent));

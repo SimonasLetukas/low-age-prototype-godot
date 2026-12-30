@@ -17,16 +17,24 @@ public interface IGameOptions
 
     /// <summary>Research is played: what needs research cannot be chosen yet.</summary>
     bool ResearchEnabled { get; }
+
+    /// <summary>
+    /// What every player's faction starts with (see <see cref="Data.Faction.GetStartingSetup"/>; none: the faction's
+    /// first setup).
+    /// </summary>
+    StartingSetupId? StartingSetup { get; }
 }
 
 /// <summary>
-/// Fixed game options (defaults: no same team combat, random initiative ties, line of sight, no research).
+/// Fixed game options (defaults: no same team combat, random initiative ties, line of sight, no research,
+/// the factions' first starting setup).
 /// </summary>
 public sealed record GameOptions(
     bool AllowSameTeamCombat = false,
     bool DeterministicInitiative = false,
     bool UseLineOfSight = true,
-    bool ResearchEnabled = false) : IGameOptions;
+    bool ResearchEnabled = false,
+    StartingSetupId? StartingSetup = null) : IGameOptions;
 
 /// <summary>
 /// The options a game is played with: the peer's own until the session's arrive with
@@ -43,4 +51,5 @@ public sealed class GameOptionsInUse(IGameOptions initial) : IGameOptions
     public bool DeterministicInitiative => _current.DeterministicInitiative;
     public bool UseLineOfSight => _current.UseLineOfSight;
     public bool ResearchEnabled => _current.ResearchEnabled;
+    public StartingSetupId? StartingSetup => _current.StartingSetup;
 }
