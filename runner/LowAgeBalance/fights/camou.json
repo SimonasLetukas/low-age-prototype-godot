@@ -1,0 +1,17 @@
+{
+  "question": "Is Camou efficient in small fights only, or in large battles too?",
+  "extends": "arena.json",
+  "turns": 12,
+  "times": 6,
+  "thoroughness": { "turns": 3, "places": 4 },
+  "fights": [
+    { "name": "2 Camous, 1 Horrior + 1 Marksman", "firstStarts": "apart", "first": { "camou": 2 }, "second": { "horrior": 1, "marksman": 1 } },
+    { "name": "2 Camous together, 1 Horrior + 1 Marksman", "first": { "camou": 2 }, "second": { "horrior": 1, "marksman": 1 } },
+    { "name": "1 Camou, 1 Marksman", "first": { "camou": 1 }, "second": { "marksman": 1 } },
+    { "name": "4 Camous, twice that", "firstStarts": "apart", "first": { "camou": 4 }, "second": { "horrior": 2, "marksman": 2 } },
+    { "name": "8 Camous, four times that", "firstStarts": "apart", "first": { "camou": 8 }, "second": { "horrior": 4, "marksman": 4 } },
+    { "name": "Bull + Gorger, 1 Horrior + 1 Marksman", "firstStarts": "apart", "first": { "big-bad-bull": 1, "gorger": 1 }, "second": { "horrior": 1, "marksman": 1 } },
+    { "name": "2 Bulls + 2 Gorgers, twice that", "firstStarts": "apart", "first": { "big-bad-bull": 2, "gorger": 2 }, "second": { "horrior": 2, "marksman": 2 } },
+    { "name": "4 Bulls + 4 Gorgers, four times that", "firstStarts": "apart", "first": { "big-bad-bull": 4, "gorger": 4 }, "second": { "horrior": 4, "marksman": 4 } }
+  ]
+}

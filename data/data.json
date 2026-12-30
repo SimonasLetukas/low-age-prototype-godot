@@ -3049,6 +3049,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3129,6 +3130,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3210,6 +3212,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3290,7 +3293,8 @@
         ],
         "originalFaction": "faction-uee",
         "actorAttributes": [
-          "ActorAttribute.Light",
+          "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3369,6 +3373,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3446,7 +3451,8 @@
         ],
         "originalFaction": "faction-uee",
         "actorAttributes": [
-          "ActorAttribute.Light",
+          "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3527,6 +3533,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3605,6 +3612,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3683,6 +3691,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3761,6 +3770,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3839,6 +3849,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3917,6 +3928,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -3995,6 +4007,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -4073,6 +4086,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -4153,6 +4167,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -4231,6 +4246,7 @@
         "originalFaction": "faction-uee",
         "actorAttributes": [
           "ActorAttribute.Armoured",
+          "ActorAttribute.Mechanical",
           "ActorAttribute.Structure"
         ],
         "abilities": [
@@ -5964,7 +5980,7 @@
             },
             {
               "resource": "resource-celestium",
-              "amount": 60
+              "amount": 120
             }
           ],
           "researchNeeded": [
@@ -6074,11 +6090,11 @@
           "cost": [
             {
               "resource": "resource-scraps",
-              "amount": 30
+              "amount": 45
             },
             {
               "resource": "resource-celestium",
-              "amount": 90
+              "amount": 150
             }
           ],
           "researchNeeded": [

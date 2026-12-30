@@ -309,6 +309,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -338,6 +339,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -369,6 +371,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -398,7 +401,8 @@ namespace LowAgeData.Collections
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
                     {
-                        ActorAttribute.Light,
+                        ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -427,6 +431,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -453,7 +458,8 @@ namespace LowAgeData.Collections
                     originalFaction: FactionId.Uee,
                     actorAttributes: new List<ActorAttribute>
                     {
-                        ActorAttribute.Light,
+                        ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -483,6 +489,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -509,6 +516,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -542,6 +550,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -574,6 +583,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -607,6 +617,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -634,6 +645,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -661,6 +673,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -688,6 +701,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -717,6 +731,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>
@@ -744,6 +759,7 @@ namespace LowAgeData.Collections
                     actorAttributes: new List<ActorAttribute>
                     {
                         ActorAttribute.Armoured,
+                        ActorAttribute.Mechanical,
                         ActorAttribute.Structure
                     },
                     abilities: new List<AbilityId>

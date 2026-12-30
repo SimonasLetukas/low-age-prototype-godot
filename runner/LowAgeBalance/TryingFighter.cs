@@ -1,12 +1,23 @@
 namespace LowAgeBalance;
 
 /// <summary>How thoroughly a <see cref="TryingFighter"/> tries things out.</summary>
-/// <param name="Turns">How many turns are played on after an order.</param>
-/// <param name="Tries">
-/// How often each order is tried at first; the best third is tried again until it was tried twice as often, and so on.
-/// </param>
-/// <param name="Places">See <see cref="Options"/>.</param>
-public sealed record Thoroughness(int Turns = 4, int Tries = 3, int Places = 6);
+public sealed record Thoroughness
+{
+    /// <summary>How many turns are played on after an order.</summary>
+    public int Turns { get; init => field = AtLeastOne(value); } = 4;
+
+    /// <summary>
+    /// How often each order is tried at first; the best third is tried again until it was tried twice as often, and so on.
+    /// </summary>
+    public int Tries { get; init => field = AtLeastOne(value); } = 3;
+
+    /// <summary>See <see cref="Options"/>.</summary>
+    public int Places { get; init => field = AtLeastOne(value); } = 6;
+
+    private static int AtLeastOne(int value) => value >= 1
+        ? value
+        : throw new ArgumentOutOfRangeException(nameof(value), value, "Without any the fighter would try nothing.");
+}
 
 /// <summary>What a <see cref="TryingFighter"/> chose, and how good it was.</summary>
 /// <param name="Gain">

@@ -72,18 +72,21 @@ the [watch list](balance-watch-list.md).
    user's own tricks, one line each. With it: what each unit is worth and what it counters without assuming prices, army
    sizes and mixes, together or apart, the meta unit, mirrors, with ranges and the health checks, and for each ability
    how often it was the best thing to do and what it gained. What it plays is a file, not code.
-4. **The intent into the data, for every unit and structure.** One table, unit by unit: what it is for and its traps
+4. **The intent into the data, for every unit and structure.** *Under way:* the three changes below are made; the table
+   ([intent.md](../balance/intent.md)) waits for the user on Pyre, Shaman, Big Bad Bull and Mummy, and lacks Parasite,
+   Hawk, Vessel, Engineer, the machines and the structures. One table, unit by unit: what it is for and its traps
    ([tricks.md](../balance/tricks.md)), its traits, whom it should beat and who should beat it, how costly and how slow
    to build it should be, how strong alone and in company; next to it what the data says. The user decides each
    difference. The table needs no tools, so it can be filled in at any time before; the data changes land here, so that
-   the arena shows them before and after, each with a log entry. Decided already (the user, 2026-12-30):
-   - *UEE structures are Mechanical and Armoured*, so that Roaches can besiege. Today none is Mechanical, and the
-     Collector and the Power Pole are Light. Bites to destroy a Power Pole: 11 to 7, a Military Base: 19 to 11, a Wall:
+   the arena shows them before and after, each with a log entry. Decided and done (the user, 2026-12-30;
+   [log](../balance/log/2026-12-30-roaches-besiege-omen-and-mortar-dearer.md)):
+   - *UEE structures are Mechanical and Armoured*, so that Roaches can besiege. Before, none was Mechanical, and the
+     Collector and the Power Pole were Light. Bites to destroy a Power Pole: 11 to 7, a Military Base: 19 to 11, a Wall:
      55 to 19. It also saves a lone Camou an action on a Power Pole or a Collector, and in UEE mirror games Vessels and
      Engineers hit structures harder.
-   - *The Omen costs much more* (today 30 Scraps, 90 Celestium), so that building it for fights one against one doesn't
-     pay.
-   - *The Mortar is slow to build* (today 60 Celestium, as a Marksman).
+   - *The Omen costs much more* (45 Scraps and 150 Celestium, before 30 and 90), so that building it for fights
+     one against one doesn't pay.
+   - *The Mortar is slow to build* (120 Celestium, before 60, as a Marksman).
 5. **What may follow a move.** As designed below once decided, and rule variants the arena plays side by side. Then the
    first rounds of the loop.
 6. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
