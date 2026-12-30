@@ -201,6 +201,26 @@ public class TileGridTests
     }
 
     [Fact]
+    public void AddVision_WithLineOfSight_ShouldFollowTheHighGround_AsItComesAndGoes()
+    {
+        var sut = Grass(7);
+        var highGround = PointAt(new Vector2Int(2, 0), isHighGround: true);
+        List<int> SeenInTheRow()
+        {
+            var revealed = new List<LowAgeCore.Tile>();
+            sut.AddVision([new VisionSource(Vector2Int.Zero, false)], 5, CoreTestData.Uee, useLineOfSight: true,
+                revealed.Add);
+            return revealed.Where(tile => tile.Position.Y == 0).Select(tile => tile.Position.X).ToList();
+        }
+
+        SeenInTheRow().Should().Contain(4);
+        sut.OnHighGroundPointCreated(highGround);
+        SeenInTheRow().Should().NotContain(4, "the new high ground at 2 blocks the view");
+        sut.OnHighGroundPointRemoved(highGround);
+        SeenInTheRow().Should().Contain(4, "it is gone");
+    }
+
+    [Fact]
     public void GetDilated_ShouldCoverSquaresFromThePoints_WithinTheMap()
     {
         var sut = Grass(4);

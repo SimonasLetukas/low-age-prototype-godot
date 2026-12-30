@@ -63,7 +63,7 @@ internal sealed class TypeCopier
                 : new TypeCopier(refusal: $"{type} has more than one dimension, which can't be copied yet.");
 
         if (typeof(Delegate).IsAssignableFrom(type) || rules.IsCopied(type))
-            return HashedByIdentity(type) is { } rebuild
+            return RefilledSet(type, rules) is { } rebuild
                 ? new TypeCopier(start: rebuild)
                 : FieldsOf(type).Any() || typeof(ICopiesItself).IsAssignableFrom(type)
                     ? new TypeCopier(finish: ForFields(type, rules))
@@ -103,7 +103,12 @@ internal sealed class TypeCopier
             typeof(TypeCopier).Module, skipVisibility: true);
         var code = method.GetILGenerator();
         foreach (var field in fields)
-            CopyField(code, () => code.Emit(OpCodes.Ldarg_0), field, rules);
+            CopyField(code, () =>
+            {
+                code.Emit(OpCodes.Ldarg_0);
+                if (type.IsValueType) // boxed: its fields start where the value does, not the object
+                    code.Emit(OpCodes.Unbox, type);
+            }, field, rules);
         code.Emit(OpCodes.Ret);
         return method.CreateDelegate<Finisher>();
     }
@@ -168,20 +173,20 @@ internal sealed class TypeCopier
 
     #endregion
 
-    #region Sets and dictionaries of objects hashed by which object they are
+    #region Sets and dictionaries whose items have other hashes in the copy
 
     /// <summary>
-    /// A set or dictionary keeps its items where their hashes say. A copied key whose hash is that of the object itself has
-    /// another one than the original, so the copy is filled anew, in the same order.
+    /// A set or dictionary keeps its items where their hashes say. A copied key may have another hash than the original
+    /// (<see cref="KeepsItsHash"/>), so the copy is filled anew, in the same order. Null when it can be copied as it is.
     /// </summary>
-    private static Func<object, ObjectCopier, object>? HashedByIdentity(Type type)
+    private static Func<object, ObjectCopier, object>? RefilledSet(Type type, CopyRules rules)
     {
         if (type.IsGenericType is false)
             return null;
 
         var definition = type.GetGenericTypeDefinition();
         var arguments = type.GetGenericArguments();
-        if (definition != typeof(Dictionary<,>) && definition != typeof(HashSet<>) || HashesByValue(arguments[0]))
+        if (definition != typeof(Dictionary<,>) && definition != typeof(HashSet<>) || KeepsItsHash(arguments[0], rules))
             return null;
 
         return typeof(TypeCopier).GetMethod(
@@ -190,23 +195,13 @@ internal sealed class TypeCopier
             .MakeGenericMethod(arguments).CreateDelegate<Func<object, ObjectCopier, object>>();
     }
 
-    private static bool HashesByValue(Type type)
-    {
-        if (type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(Guid))
-            return true;
-        if (type.IsInterface || type.IsAbstract && Hash(type).DeclaringType == typeof(object))
-            return false;
-
-        // Written by the compiler (a record, a tuple) or by the runtime: made of the fields' hashes
-        var hash = Hash(type);
-        var isMadeOfFields = type.Namespace == "System" || hash.DeclaringType == typeof(ValueType)
-                             || hash.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute));
-        return isMadeOfFields
-            ? FieldsOf(type).All(field => HashesByValue(field.FieldType))
-            : hash.DeclaringType != typeof(object);
-    }
-
-    private static MethodInfo Hash(Type type) => type.GetMethod(nameof(GetHashCode), Type.EmptyTypes)!;
+    /// <summary>
+    /// Whether a copy surely has the original's hash: a value made of such values, and an object the copy shares. Any other
+    /// object's hash may come from what it refers to, however it is written.
+    /// </summary>
+    private static bool KeepsItsHash(Type type, CopyRules rules) => type.IsValueType
+        ? type.IsPrimitive || type.IsEnum || FieldsOf(type).All(field => KeepsItsHash(field.FieldType, rules))
+        : rules.IsShared(type);
 
     private static object RebuildDictionary<TKey, TValue>(object original, ObjectCopier copier) where TKey : notnull
     {
