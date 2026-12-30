@@ -22,7 +22,7 @@ internal class Graph
     private Configuration Config { get; set; } = new();
 
     /// <summary>One for each supported connector, team and size, in that order (see <see cref="LayerOf"/>).</summary>
-    private Layer[] Layers { get; set; } = [];
+    public Layer[] Layers { get; private set; } = [];
 
     private Layer MainLayer => LayerOf(LowHighGroundConnector.Default, 1, 1);
 

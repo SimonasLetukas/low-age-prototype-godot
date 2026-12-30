@@ -20,13 +20,22 @@ public class TileGrid
     public ICollection<Tile> RevealedTilesByAllPlayers => _revealedTilesByAllPlayers;
 
     private readonly IList<Data.Tile> _blueprints;
-    private readonly Dictionary<(Vector2Int, bool), Tile> _tiles = new();
+
+    /// <summary>The tiles by <see cref="IndexOf"/>: the ground's, then the high ground's.</summary>
+    private readonly Tile?[] _tiles;
     private readonly HashSet<Tile> _revealedTilesByAllPlayers = [];
+
+    /// <summary>
+    /// What is seen with line of sight from where, as worked out since the tiles last changed: most entities see from
+    /// where they did before.
+    /// </summary>
+    private readonly Dictionary<(VisionSource From, int Range), IReadOnlyList<Vector2Int>> _views = [];
 
     public TileGrid(Vector2Int size, IList<Data.Tile> blueprints)
     {
         Size = size;
         _blueprints = blueprints;
+        _tiles = new Tile?[2 * size.X * size.Y];
     }
 
     public Data.Tile GetBlueprint(TileId of) => _blueprints.Single(x => x.Id.Equals(of));
@@ -64,13 +73,20 @@ public class TileGrid
 
     public void OnHighGroundPointRemoved(Point point)
     {
-        if (_tiles.Remove((point.Position, true), out var tile))
-            TileRemoved(tile);
+        if (GetTile(point.Position, true) is not { } tile)
+            return;
+
+        _tiles[IndexOf(point.Position, true)] = null;
+        _views.Clear();
+        TileRemoved(tile);
     }
 
     public Tile? GetTile(Vector2Int at, bool isHighGround) => at.IsInBoundsOf(Size)
-        ? _tiles.GetValueOrDefault((at, isHighGround))
+        ? _tiles[IndexOf(at, isHighGround)]
         : null;
+
+    private int IndexOf(Vector2Int at, bool isHighGround)
+        => (isHighGround ? Size.X * Size.Y : 0) + at.X * Size.Y + at.Y;
 
     public Tile? GetTile(Point point) => GetTile(point.Position, point.IsHighGround);
 
@@ -320,43 +336,32 @@ public class TileGrid
         }
 
         foreach (var source in sources)
-        {
-            var size = new Vector2Int(visionRange + 1, visionRange + 1);
-            var grid = new ShadowCastGrid(
-                source.Position,
-                size,
-                (x, y) =>
-                {
-                    var tile = GetHighestTile(new Vector2Int(x, y));
-
-                    if (tile is null)
-                        return true;
-
-                    if (tile.Terrain.Equals(Terrain.Mountains))
-                        return true;
-
-                    if (tile.Point.IsHighGround && source.OnHighGround is false)
-                        return true;
-
-                    return false;
-                });
-
-            ShadowCast.ComputeVisibility(grid, size, visionRange + MovementRules.SearchIncrement);
-
-            foreach (var tile in grid.GetLitPositions()
-                         .Select(p => GetTile(p, false))
-                         .WhereNotNull())
-            {
+        foreach (var position in GetView(source, visionRange))
+            if (GetTile(position, false) is { } tile)
                 revealedTiles.Add(tile);
-            }
-        }
 
         return revealedTiles;
     }
 
+    /// <summary>The positions seen with line of sight from the source (see <see cref="AddVision"/>).</summary>
+    private IReadOnlyList<Vector2Int> GetView(VisionSource source, int visionRange)
+    {
+        if (_views.TryGetValue((source, visionRange), out var known))
+            return known;
+
+        var size = new Vector2Int(visionRange + 1, visionRange + 1);
+        var grid = new ShadowCastGrid(source.Position, size, (x, y) =>
+            GetHighestTile(new Vector2Int(x, y)) is not { } tile
+            || tile.Terrain.Equals(Terrain.Mountains)
+            || (tile.IsHighGroundTile && source.OnHighGround is false));
+        ShadowCast.ComputeVisibility(grid, size, visionRange + MovementRules.SearchIncrement);
+        return _views[(source, visionRange)] = grid.GetLitPositions().ToList();
+    }
+
     private void Set(Vector2Int position, bool isHighGround, Tile tile)
     {
-        _tiles[(position, isHighGround)] = tile;
+        _tiles[IndexOf(position, isHighGround)] = tile;
+        _views.Clear();
         TileAdded(tile);
     }
 }
