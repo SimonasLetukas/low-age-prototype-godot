@@ -1,0 +1,209 @@
+# Plan: the tools for balancing
+
+Status: **the user's notes of 2026-12-30 are in** ("Decisions"). Open: what may follow a move (the design below), which
+is a new field in the data.
+
+## Goal
+
+Everything [balance.md](balance.md) needs to work: strength measured in the real engine, rules that can be tried side by
+side, every playtest kept and readable, and a dashboard over them. Balance changes aren't steps here: they go through
+the loop and into [the log](../balance/README.md), between the steps. Everything but this plan stays when it is done.
+
+A prototype (not in the repository) played about 8,000 fights and 200 games to find out what works; its results are in
+the [watch list](balance-watch-list.md).
+
+## Where things stand
+
+| Have | Missing |
+|---|---|
+| Content is data | The action economy's rules are defaults in C# (`ActionEconomy.Configuration`); the starting entities are one of each unit, for testing |
+| A headless runner playing the real rules | Nothing compares strength; the random bot is the only player, and never gets to 16 of the 43 things its builders offer |
+| Bot games that find bugs | They have no plan: no expansion, no production, workers walking into the enemy. They can't say anything about balance |
+| A runner that plays unattended | Slow: a whole game with real expansion takes 30 seconds and more; 72% of a fight goes into applying moves (9 ms each) |
+| Metrics: a row per turn, of the local player, on their disk | Who won and why, anything per unit, the other player |
+| A save is a whole game | It stays on the players' computers; the server gets every event and drops them when the game ends |
+
+## Decisions (the user, 2026-12-30)
+
+- **Two simulations**: one hunts bugs (everything of a faction from the start, all researched, random bots), one
+  measures balance (the real start, research played, bots with plans, an arena and a real map). balance.md, "Two
+  simulations".
+- **The real start** is the original one: Citadel, Leader and 3 Slaves against Battery Core, Marksman and Horrior.
+  Better ones may be explored.
+- **The goal for the rhythm** is a lead that changes hands as often as possible, not an early and a late side.
+- **The UEE's lever**: less strength in the unit, more in what connects units.
+- **No number in the content is calculated yet**, neither costs nor stats nor abilities. Arriving at numbers that can be
+  trusted, and calculated with, is part of this work (step 7).
+- **Identities** (`docs/balance/identities.md`): head-on the UEE has the edge, but good play can turn it; Revelators can
+  fight side by side, with a higher chance of mistakes; a lone Horrior has no chance against a unit that can run circles
+  around it; the UEE wins by taking the hubs, hunting the Leader and standing around the Citadel, and the starved player
+  resigns.
+- **The log** and the identities are for people, outside this folder: `docs/balance/`.
+- **The Revelators' dilemma** is to spend the weapons now or keep the answer open.
+- **The third faction** comes after these two are balanced against each other; what is reserved for it: [the third
+  faction](../balance/new-faction-brief.md).
+- **Twister** is the playtest map; what a change of the map can balance is tried there first. A game takes 2 to 8 hours.
+- **Kept games** go into a storage bucket.
+
+## Steps (one PR each)
+
+### Before the first playtest
+
+1. **Two starts.** A faction has named starting setups instead of one list: the real one, played by default, and one
+   with every unit and structure it has, for the bug hunt, on a map large enough for it. The random bots play the
+   second, so they reach the 16 things they never build today. Depends on [PR
+   #263](https://github.com/SimonasLetukas/low-age-prototype-godot/pull/263).
+2. **Copies of a running game, and faster ones.** Copying the state instead of replaying every event, the cost of
+   applying a move (first of all in the pathfinding's occupation), and games without checks as a mode. Everything after
+   it lives on tries: today one costs about a second of one core; goal: fifty a second.
+3. **The arena, with a player that tries things out.** `runner/LowAgeBalance`, a console tool and library. Its player
+   understands abilities by trying them in copies (balance.md, "When is an ability good?"), checked by puzzles from the
+   user's own tricks, one line each. With it: what each unit is worth and what it counters without assuming prices, army
+   sizes and mixes, together or apart, the meta unit, mirrors, with ranges and the health checks, and for each ability
+   how often it was the best thing to do and what it gained. What it plays is a file, not code.
+4. **The intent into the data, for every unit and structure.** One table, unit by unit: what it is for and its traps
+   ([tricks.md](../balance/tricks.md)), its traits, whom it should beat and who should beat it, how costly and how slow
+   to build it should be, how strong alone and in company; next to it what the data says. The user decides each
+   difference. The table needs no tools, so it can be filled in at any time before; the data changes land here, so that
+   the arena shows them before and after, each with a log entry. Decided already (the user, 2026-12-30):
+   - *UEE structures are Mechanical and Armoured*, so that Roaches can besiege. Today none is Mechanical, and the
+     Collector and the Power Pole are Light. Bites to destroy a Power Pole: 11 to 7, a Military Base: 19 to 11, a Wall:
+     55 to 19. It also saves a lone Camou an action on a Power Pole or a Collector, and in UEE mirror games Vessels and
+     Engineers hit structures harder.
+   - *The Omen costs much more* (today 30 Scraps, 90 Celestium), so that building it for fights one against one doesn't
+     pay.
+   - *The Mortar is slow to build* (today 60 Celestium, as a Marksman).
+5. **What may follow a move.** As designed below once decided, and rule variants the arena plays side by side. Then the
+   first rounds of the loop.
+6. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
+   played: workers sent to resources, hubs, production lines, units trained against what is seen, Revelators raiding
+   from several sides, the UEE moving as a ball. In fights they use the quick scores fitted to the arena's tries. Plan
+   against plan as a table: is it rock, paper, scissors? Only now can anything be said about whether growing first wins.
+7. **Numbers to trust.** balance.md, "Numbers to trust", unit by unit: first in fights once the arena stands, then with
+   time and everything else once whole games are played by bots with a plan. The new costs go through the log. After it,
+   leads are drawn in Scraps.
+8. **Game reports with the swing chart.** One report per save, by replaying it: the lead over the turns with its lanes
+   and marks, swings and when it was decided, who won and why, per unit built, lost, damage and strikes per action,
+   unspent Scraps, turns without a decision, losses to unseen enemies. The same for people and bots; `Metrics` grows
+   into it instead of a second system.
+9. **Resigning.** The game has no way to give up, and that is how most games are expected to end. A command with a
+   confirmation; the report says who resigned and what the lead was.
+10. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with
+    the map, options, setup, result and real times, and `data.json` once per hash. Games on a local server land in a
+    folder to send. Players are told.
+
+**Playtest A** starts here. The questionnaire is a form with the game's id; the report fills its last column.
+
+### While people play
+
+11. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction,
+    map, version, setup, people or bots; game length; seats; what is never built; the watch list's numbers over
+    versions.
+12. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
+13. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
+    look closely at people's games.
+
+**Playtest B**, then:
+
+14. **Review** of the whole change for hard-coded solutions.
+15. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
+
+## Experiments to try
+
+Ideas for the loop, once the arena stands. Each one that needs a new kind of data is shown with its definitions before
+and after first.
+
+### Shields paid with Celestium (the user)
+
+The Revelators turn all their Celestium into weapons; the UEE has nothing that runs on it all the time, so its third
+structure buys nothing. A Power Pole would heal the Shields around it whenever enough Celestium is paid, what is left
+over carried on, as weapon buildings do. It would need a periodic effect with a cost, as an income has one for
+resources.
+
+Shields healed per turn, by the number of Celestium structures (and the rate they give):
+
+| | none (7) | 1 (12) | 2 (15) | 3 (16) | 4 (17) |
+|---|---|---|---|---|---|
+| Today, 1 every turn | 1 | 1 | 1 | 1 | 1 |
+| 1 for every 10 Celestium, as often as paid | 0.70 | 1.20 | 1.50 | 1.60 | 1.70 |
+
+So it starts lower than today and passes it with the first Extractor, and every further point counts; at a rate of 20 it
+would heal 2 each turn. It has to happen as often as it is paid for: a weapon building gives one weapon a turn at most,
+which makes no difference there while the highest rate (17) is below its price.
+
+## What may follow a move (to decide)
+
+Today it is one rule for every unit, written in C# (`ActionEconomy.Configuration`): a melee attack may follow any move;
+a ranged attack or an ability only a single step; after an attack or an ability nothing follows, not even a move. So a
+Big Bad Bull can't walk up and push, and a Shaman can't walk up and throw its goo. Measured (watch list, B2): allowed
+after a move, the push is used three to four times as often at the same strength, and three Shamans go from losing to
+four Marksmen to beating them.
+
+### Abilities after a move: a field of the ability
+
+Some abilities are meant for arriving (a push), others are meant to cost the walk (a reload, a siege gun). So the
+ability says it:
+
+```csharp
+// Before
+new Target(
+    id: AbilityId.BigBadBull.UnleashTheRage,
+    turnPhase: TurnPhase.Action,
+    description: "Select one of Big Bad Bull's four sides. ...",
+    targetArea: new SideLines(length: 1, ignoreLength: 0),
+    ...
+
+// After
+new Target(
+    id: AbilityId.BigBadBull.UnleashTheRage,
+    turnPhase: TurnPhase.Action,
+    description: "Select one of Big Bad Bull's four sides. ... Can be used after moving.",
+    allowedAfterMoving: true,
+    targetArea: new SideLines(length: 1, ignoreLength: 0),
+    ...
+```
+
+- **For any content:** an ability of the action phase with it may be used however far its owner moved in that action.
+  Without it (the default) after a single step, as today. It is a field of every ability; a content check refuses it
+  where it means nothing (planning abilities, passives) and on one standing in for an attack, which follows the attack's
+  rule.
+- **It can't:** allow only part of the movement, or let the unit move on afterwards.
+- **Which ones** (the 13 of the action phase): for arriving, Unleash the Rage, Wondrous Goo, Fanatic Detonation,
+  Corrosive Spit, Infiltration, Leadership, Operate, Rendition; costing the walk, the Mortar's Reload; to decide,
+  Fortify. The Cannon's, the Ballista's and the Radar's owners hardly move.
+
+### The same for shots
+
+Who may shoot after moving could be written the same way, on the ranged attack: yes for a Quickdraw, who only draws
+against a lone Horrior today and would win untouched; no for Marksman and Mortar, who are meant to stand in the ball. (A
+Pyre needs nothing: its flames alone kill a Horrior that chases it.) It would give both sides a different kind of
+shooter. To be tried in the arena first (watch list, W11).
+
+### Alternatives
+
+- **One switch for all abilities**: no new data, but a Mortar could walk away and reload in one action, which takes away
+  the moment it needs protection.
+- **The whole action economy as data on each unit**: covers everything at once, but with a dozen switches a unit, most
+  of them never used, and nobody reading a unit could tell what it may do.
+- **Moving on after a strike** (hit and run in one action): tried in the arena, no difference: a raider has spent its
+  movement on arriving. What stops the answer (a push, a silence, a slow) may do more for hit and run.
+
+### What still works when only the data changes (rule 6)
+
+- Any number of setups, units, factions and rule variants: tools list what the content has and take armies from the
+  suite file; groups such as "ranged" come from the units' attributes.
+- The prototype had three shortcuts the tool mustn't have: a Surfer counted with its second life (count vitals against
+  the most a side ever fielded, so whatever appears counts by itself), machines freed of their operators (put the
+  operators in the army), a fixed worth for the Shaman's goo (tried out instead of guessed).
+
+### Considered and not chosen
+
+- **Sending statistics instead of games:** they answer only what was thought of beforehand, and every new number would
+  start from zero. A whole game is 0.1 to 2 MB.
+- **A heuristic written for each ability:** has to be invented for each one, is wrong as soon as a rule or a number
+  changes, and fails silently, as with the Pyre's flames. Trying things out found that trick by itself.
+- **A formula as the measure of strength:** it can't see abilities, needs refitting with every rule change, and picked
+  69% of the winners of equal-cost fights. It stays for first prices.
+- **Judging balance by today's bot win rates:** one habit changes them, and with the original start the games don't end.
+- **An economy model instead of whole games:** it matched the engine turn by turn and searches openings over a hundred
+  thousand times faster, but it can't see an enemy. It may still find openings for the bots.

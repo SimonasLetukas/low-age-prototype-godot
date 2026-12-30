@@ -15,6 +15,10 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/testing.md](docs/claude/testing.md) | The test projects, runner scenarios, the gameplay test blueprint, bot games, the Godot smoke test |
 | [docs/claude/game-design.md](docs/claude/game-design.md) | Design pillars, factions, glossary, external links |
 | [docs/claude/visual-identity.md](docs/claude/visual-identity.md) | Only when asked to create/adjust visual assets: the style, and from an image to what the game draws |
+| [docs/claude/balance.md](docs/claude/balance.md) | Changing costs, stats or rules for balance, measuring strength, preparing or reading playtests (the factions' [identities](docs/balance/identities.md), the [log](docs/balance/README.md) of balance changes: each one gets an entry) |
+| [docs/balance/new-faction-brief.md](docs/balance/new-faction-brief.md) | Before giving the Revelators or the UEE a new kind of ability: what is reserved for the third faction |
+| [docs/claude/balance-watch-list.md](docs/claude/balance-watch-list.md) | What is suspected and measured about the balance so far, before suspecting or measuring it again |
+| [docs/claude/balance-plan.md](docs/claude/balance-plan.md) | Implementation plan (decisions in, two points open): the tools for balancing: two starts, the arena, abilities after a move, bots with a plan, swing charts, kept games |
 | [docs/claude/uee-plan.md](docs/claude/uee-plan.md) | Implementation plan (agreed; steps 1 to 9 done): the rest of the UEE: Power (masks, chains of Power Poles, Power Dependency), the Temple, the cores' upgrades, training and research, the Vessel's Absorbent Field and Fortify, the Omen's Rendition (a doodad standing in as a unit), and both factions' missing descriptions |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
