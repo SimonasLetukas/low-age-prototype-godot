@@ -92,20 +92,22 @@ the [watch list](balance-watch-list.md).
 Ideas for the loop, once the arena stands. Each one that needs a new kind of data is shown with its definitions before
 and after first.
 
-1. **Shields paid with Celestium** (the user). The Revelators turn all their Celestium into weapons; the UEE has nothing
-   that runs on it all the time, so its third structure buys nothing. A Power Pole would heal the Shields around it
-   whenever enough Celestium is paid, what is left over carried on, as weapon buildings do. It would need a periodic
-   effect with a cost, as an income has one for resources.
+### Shields paid with Celestium (the user)
 
-   Shields healed per turn, by Celestium structures (rate):
+The Revelators turn all their Celestium into weapons; the UEE has nothing that runs on it all the time, so its third
+structure buys nothing. A Power Pole would heal the Shields around it whenever enough Celestium is paid, what is left
+over carried on, as weapon buildings do. It would need a periodic effect with a cost, as an income has one for resources.
 
-   | | none (7) | 1 (12) | 2 (15) | 3 (16) | 4 (17) | |---|---|---|---|---|---| | Today, 1 every turn | 1 | 1 | 1 | 1 |
-   1 | | 1 for every 20 Celestium | 0.35 | 0.60 | 0.75 | 0.80 | 0.85 | | 2 for every 20 Celestium | 0.70 | 1.20 | 1.50 |
-   1.60 | 1.70 |
+Shields healed per turn, by the number of Celestium structures (and the rate they give):
 
-   So 1 for 20 heals less than today at every rate; 2 for 20 starts lower and passes today's with the first Extractor.
-   The price should stay above 17, the highest rate: it heals once a turn at most, so below that more Celestium adds
-   nothing.
+| | none (7) | 1 (12) | 2 (15) | 3 (16) | 4 (17) |
+|---|---|---|---|---|---|
+| Today, 1 every turn | 1 | 1 | 1 | 1 | 1 |
+| 1 for every 20 Celestium | 0.35 | 0.60 | 0.75 | 0.80 | 0.85 |
+| 2 for every 20 Celestium | 0.70 | 1.20 | 1.50 | 1.60 | 1.70 |
+
+So 1 for 20 heals less than today at every rate; 2 for 20 starts lower and passes today's with the first Extractor. The
+price should stay above 17, the highest rate: it heals once a turn at most, so below that more Celestium adds nothing.
 
 ## What may follow a move (to decide)
 
