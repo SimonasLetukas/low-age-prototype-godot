@@ -23,34 +23,18 @@ namespace DijkstraMap.Methods
         /// Adds or replaces a point with the given ID and terrain type in the graph.
         internal static void AddOrReplacePoint(this Dijkstra dijkstraMap, PointId id, Terrain terrain)
         {
-            dijkstraMap.Points[id] = new PointInfo(terrain);
+            dijkstraMap.Store.AddOrReplace(id.Value, terrain.Value);
         }
 
         /// Removes a point from the graph along with all its connections. Returns true if the point was found
         /// and removed.
         public static bool RemovePoint(this Dijkstra dijkstraMap, PointId id)
         {
-            dijkstraMap.DisabledPoints.Remove(id);
-            if (dijkstraMap.Points.TryGetValue(id, out var pointInfo) is false)
+            dijkstraMap.DisabledPoints.Remove(id.Value);
+            if (dijkstraMap.HasPoint(id) is false)
                 return false;
 
-            foreach (var neighbor in pointInfo.Connections.Keys)
-            {
-                if (dijkstraMap.Points.TryGetValue(neighbor, out var neighborInfo))
-                {
-                    neighborInfo.ReverseConnections.Remove(id);
-                }
-            }
-
-            foreach (var neighbor in pointInfo.ReverseConnections.Keys)
-            {
-                if (dijkstraMap.Points.TryGetValue(neighbor, out var neighborInfo))
-                {
-                    neighborInfo.Connections.Remove(id);
-                }
-            }
-
-            dijkstraMap.Points.Remove(id);
+            dijkstraMap.Store.Remove(id.Value);
             return true;
         }
 
@@ -58,10 +42,10 @@ namespace DijkstraMap.Methods
         public static bool DisablePoint(this Dijkstra dijkstraMap, PointId id)
         {
             if (dijkstraMap.HasPoint(id) is false 
-                || dijkstraMap.DisabledPoints.Contains(id))
+                || dijkstraMap.DisabledPoints.Contains(id.Value))
                 return false;
             
-            dijkstraMap.DisabledPoints.Add(id);
+            dijkstraMap.DisabledPoints.Add(id.Value);
             return true;
         }
 
@@ -70,10 +54,10 @@ namespace DijkstraMap.Methods
         public static bool EnablePoint(this Dijkstra dijkstraMap, PointId id)
         {
             if (dijkstraMap.HasPoint(id) is false 
-                || dijkstraMap.DisabledPoints.Contains(id) is false)
+                || dijkstraMap.DisabledPoints.Contains(id.Value) is false)
                 return false;
             
-            dijkstraMap.DisabledPoints.Remove(id);
+            dijkstraMap.DisabledPoints.Remove(id.Value);
             return true;
         }
 
@@ -95,8 +79,7 @@ namespace DijkstraMap.Methods
                 return true;
             }
 
-            dijkstraMap.Points[source].Connections[target] = new Weight(weight.Value);
-            dijkstraMap.Points[target].ReverseConnections[source] = new Weight(weight.Value);
+            dijkstraMap.Store.Connect(source.Value, target.Value, weight.Value);
             return true;
         }
 
@@ -116,18 +99,17 @@ namespace DijkstraMap.Methods
                 return true;
             }
 
-            dijkstraMap.Points[source].Connections.Remove(target);
-            dijkstraMap.Points[target].ReverseConnections.Remove(source);
+            dijkstraMap.Store.Disconnect(source.Value, target.Value);
             return true;
         }
 
         /// Sets the terrain type for a specific point. Returns false if the point was not found.
         public static bool SetTerrainForPoint(this Dijkstra dijkstraMap, PointId id, Terrain terrain)
         {
-            if (dijkstraMap.Points.TryGetValue(id, out var pointInfo) is false)
+            if (dijkstraMap.HasPoint(id) is false)
                 return false;
             
-            pointInfo.Terrain = terrain;
+            dijkstraMap.Store.SetTerrain(id.Value, terrain.Value);
             return true;
         }
     }

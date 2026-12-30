@@ -16,26 +16,32 @@ namespace DijkstraMap.Methods
         
         /// Returns true if `point` exists in the map.
         public static bool HasPoint(this Dijkstra dijkstraMap, PointId point) 
-            => dijkstraMap.Points.ContainsKey(point);
+            => dijkstraMap.Store.Has(point.Value);
 
         /// Returns true if both `source` and `target` exist, and there's a connection from `source` to `target`.
         public static bool HasConnection(this Dijkstra dijkstraMap, PointId source, PointId target) 
-            => dijkstraMap.Points.TryGetValue(source, out var pointInfo)
-               && pointInfo.Connections.ContainsKey(target);
+            => dijkstraMap.HasConnection(source.Value, target.Value);
+
+        /// <inheritdoc cref="HasConnection(Dijkstra, PointId, PointId)"/>
+        public static bool HasConnection(this Dijkstra dijkstraMap, int source, int target)
+            => dijkstraMap.Store.WeightOf(source, target) is not null;
 
         /// Returns the one-directional weight of the connection between `source` and `target`.
         public static float GetConnectionWeight(this Dijkstra dijkstraMap, PointId source, PointId target)
-            => dijkstraMap.Points[source].Connections[target].Value;
+            => dijkstraMap.GetConnectionWeight(source.Value, target.Value);
+
+        /// <inheritdoc cref="GetConnectionWeight(Dijkstra, PointId, PointId)"/>
+        public static float GetConnectionWeight(this Dijkstra dijkstraMap, int source, int target)
+            => dijkstraMap.Store.WeightOf(source, target)
+               ?? throw new KeyNotFoundException($"{source} is not connected to {target}.");
         
         /// Gets the terrain type for the given point, or <see cref="Terrain.Default"/> if it doesn't exist.
         public static Terrain GetTerrainForPoint(this Dijkstra dijkstraMap, PointId id) 
-            => dijkstraMap.Points.TryGetValue(id, out var pointInfo) 
-                ? pointInfo.Terrain 
-                : Terrain.Default;
+            => new(dijkstraMap.Store.TerrainOf(id.Value, Terrain.Default.Value));
 
         /// Returns true if `point` exists and is disabled.
         public static bool IsPointDisabled(this Dijkstra dijkstraMap, PointId point) 
-            => dijkstraMap.DisabledPoints.Contains(point);
+            => dijkstraMap.DisabledPoints.Contains(point.Value);
 
         /// Returns an iterator over the components of the shortest path from the given point.
         public static IEnumerable<PointId> GetShortestPathFromPoint(this Dijkstra dijkstraMap, PointId point) 

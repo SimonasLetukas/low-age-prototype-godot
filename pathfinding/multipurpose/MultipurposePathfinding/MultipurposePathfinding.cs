@@ -351,9 +351,9 @@ namespace MultipurposePathfinding
         private bool _terrainGraphFurtherPassesInitialized = false;
         private bool _diagonalConnectionsInitialized = false;
         private Terrain _terrainWithSmallestMovementCost;
-        private List<(Vector2Int, Terrain)> _positionsAndTerrainsForFirstPassInitialization = null!;
-        private Dictionary<Terrain, IList<Vector2Int>> _positionsByTerrainForFurtherInitialization = null!;
-        private Dictionary<Vector2Int, int> _pointIdsByPositionsForInitialization = null!;
+        private Queue<(Vector2Int, Terrain)> _positionsAndTerrainsForFirstPassInitialization = null!;
+        private Dictionary<Terrain, Queue<Vector2Int>> _positionsByTerrainForFurtherInitialization = null!;
+        private Queue<Vector2Int> _positionsForDiagonalInitialization = null!;
         private readonly Stopwatch _stopwatch = new();
 
         public void Initialize(IEnumerable<(Vector2Int, Terrain)> initialPositionsAndTerrainIndexes,
@@ -367,15 +367,15 @@ namespace MultipurposePathfinding
                 .Select(x => new Terrain(x.Key))
                 .ToList();
             _terrainWithSmallestMovementCost = terrainsWithAscendingMovementCost.First();
-            _positionsByTerrainForFurtherInitialization = new Dictionary<Terrain, IList<Vector2Int>>();
+            _positionsByTerrainForFurtherInitialization = new Dictionary<Terrain, Queue<Vector2Int>>();
             foreach (var terrain in terrainsWithAscendingMovementCost
                          .Where(terrain => terrain.Equals(_terrainWithSmallestMovementCost) is false))
             {
-                _positionsByTerrainForFurtherInitialization[terrain] = new List<Vector2Int>();
+                _positionsByTerrainForFurtherInitialization[terrain] = new Queue<Vector2Int>();
             }
 
-            _positionsAndTerrainsForFirstPassInitialization = initialPositionsAndTerrainIndexes.ToList();
-            _pointIdsByPositionsForInitialization = Graph.InitializeSquareGrid();
+            _positionsAndTerrainsForFirstPassInitialization = new(initialPositionsAndTerrainIndexes);
+            _positionsForDiagonalInitialization = new(Graph.InitializeSquareGrid().Keys);
 
             _initialized = false;
         }
@@ -427,7 +427,7 @@ namespace MultipurposePathfinding
 
         private void IterateTerrainGraphFirstPassUpdate()
         {
-            if (_positionsAndTerrainsForFirstPassInitialization.IsEmpty())
+            if (_positionsAndTerrainsForFirstPassInitialization.Count == 0)
             {
                 if (Config.DebugEnabled)
                     Console.WriteLine($"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} " +
@@ -438,9 +438,7 @@ namespace MultipurposePathfinding
                 return;
             }
 
-            var entry = _positionsAndTerrainsForFirstPassInitialization[0];
-            _positionsAndTerrainsForFirstPassInitialization.RemoveAt(0);
-            var (coordinates, terrain) = entry;
+            var (coordinates, terrain) = _positionsAndTerrainsForFirstPassInitialization.Dequeue();
 
             if (terrain.Equals(_terrainWithSmallestMovementCost))
             {
@@ -451,7 +449,7 @@ namespace MultipurposePathfinding
                 return;
             }
 
-            _positionsByTerrainForFurtherInitialization[terrain].Add(coordinates);
+            _positionsByTerrainForFurtherInitialization[terrain].Enqueue(coordinates);
         }
 
         private void IterateTerrainGraphFurtherPassUpdate()
@@ -470,8 +468,7 @@ namespace MultipurposePathfinding
             if (terrain is null)
                 return;
 
-            var coordinates = _positionsByTerrainForFurtherInitialization[terrain.Value][0];
-            _positionsByTerrainForFurtherInitialization[terrain.Value].RemoveAt(0);
+            var coordinates = _positionsByTerrainForFurtherInitialization[terrain.Value].Dequeue();
             TrimEmptyTerrainsForFurtherInitialization();
 
             Graph.SetTerrainForPoint(coordinates, terrain.Value, Vector2Int.Zero, 
@@ -482,7 +479,7 @@ namespace MultipurposePathfinding
 
         private void IterateDiagonalConnectionUpdate()
         {
-            if (_pointIdsByPositionsForInitialization.IsEmpty())
+            if (_positionsForDiagonalInitialization.Count == 0)
             {
                 if (Config.DebugEnabled)
                     Console.WriteLine($"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} " +
@@ -492,10 +489,7 @@ namespace MultipurposePathfinding
                 return;
             }
 
-            var position = _pointIdsByPositionsForInitialization.First().Key;
-            _pointIdsByPositionsForInitialization.Remove(position);
-
-            Graph.UpdateDiagonalConnection(position);
+            Graph.UpdateDiagonalConnection(_positionsForDiagonalInitialization.Dequeue());
         }
 
         private Terrain? FindRemainingTerrainWithSmallestMovementCost() =>

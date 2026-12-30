@@ -1,8 +1,4 @@
-﻿using DijkstraMap.Methods;
-using LowAgeCommon.Extensions;
-using Priority_Queue;
-
-namespace DijkstraMap
+﻿namespace DijkstraMap
 {
     /// <summary>
     /// Controls the direction of the <see cref="Dijkstra"/> in <see cref="Dijkstra.Recalculate"/>.
@@ -24,74 +20,6 @@ namespace DijkstraMap
         /// various points.
         /// </summary>
         InputIsOrigin,
-    }
-
-    /// <summary>
-    /// Information about a point.
-    ///
-    /// Contains the <see cref="Connections"/>, <see cref="ReverseConnections"/> and <see cref="Terrain"/> type for
-    /// a point.
-    /// </summary>
-    internal class PointInfo : IEquatable<PointInfo>
-    {
-        /// <summary>
-        /// Connections from this point to others.
-        /// </summary>
-        public Dictionary<PointId, Weight> Connections { get; }
-
-        /// <summary>
-        /// Connections from other points to this one.
-        /// </summary>
-        public Dictionary<PointId, Weight> ReverseConnections { get; }
-
-        /// <summary>
-        /// Point's <see cref="Terrain"/>.
-        /// </summary>
-        public Terrain Terrain { get; set; }
-
-        public PointInfo(PointInfo pointInfo)
-        {
-            Connections = pointInfo.Connections.ToDictionary(
-                entry => new PointId(entry.Key.Value),
-                entry => new Weight(entry.Value.Value));
-            ReverseConnections = pointInfo.ReverseConnections.ToDictionary(
-                entry => new PointId(entry.Key.Value),
-                entry => new Weight(entry.Value.Value));
-            Terrain = new Terrain(pointInfo.Terrain.Value);
-        }
-
-        public PointInfo(Dictionary<PointId, Weight> connections, Dictionary<PointId, Weight> reverseConnections,
-            Terrain terrain)
-        {
-            Connections = connections;
-            ReverseConnections = reverseConnections;
-            Terrain = terrain;
-        }
-
-        public PointInfo(Terrain terrain)
-        {
-            Connections = new Dictionary<PointId, Weight>();
-            ReverseConnections = new Dictionary<PointId, Weight>();
-            Terrain = terrain;
-        }
-
-        public bool Equals(PointInfo other)
-            => other != null
-               && Connections.IsEquivalentTo(other.Connections)
-               && ReverseConnections.IsEquivalentTo(other.ReverseConnections)
-               && Terrain.Equals(other.Terrain);
-
-        public override bool Equals(object obj) => obj is PointInfo other && Equals(other);
-
-        public override int GetHashCode()
-        {
-            unchecked
-            {
-                var hashCode = (Connections != null ? Connections.GetHashCode() : 0);
-                hashCode = (hashCode * 397) ^ (ReverseConnections != null ? ReverseConnections.GetHashCode() : 0);
-                return hashCode;
-            }
-        }
     }
 
     /// <summary>
@@ -147,18 +75,14 @@ namespace DijkstraMap
     /// </summary>
     public class Dijkstra
     {
-        /// Map a point to its information.
-        internal Dictionary<PointId, PointInfo> Points { get; private set; } = new Dictionary<PointId, PointInfo>();
+        /// The points, their terrain and connections.
+        internal PointStore Store { get; private set; } = new();
 
-        /// All the points in the map, sorted by their cost.
-        internal List<PointId> SortedPoints { get; private set; } = new List<PointId>();
-
-        /// Cost and direction information for each point.
-        internal Dictionary<PointId, PointComputedInfo> ComputedInfo { get; private set; } = 
-            new Dictionary<PointId, PointComputedInfo>();
+        /// What the last <see cref="Recalculate(PointId, IEnumerable{PointId}, InputDirection?, Cost?, List{Cost}, Dictionary{Terrain, Weight}, HashSet{PointId})"/> found.
+        internal SearchResult Result { get; private set; } = new();
 
         /// Points not treated by the algorithm.
-        internal HashSet<PointId> DisabledPoints { get; private set; } = new HashSet<PointId>();
+        internal HashSet<int> DisabledPoints { get; private set; } = [];
 
         /// <summary>
         /// <para>
@@ -197,20 +121,9 @@ namespace DijkstraMap
             Dictionary<int, float>? terrainWeights = null,
             HashSet<int>? terminationPoints = null)
         {
-            additionalOrigins ??= new List<int>();
-            inputIsDestination ??= true;
-            initialCosts ??= [];
-            terrainWeights ??= new Dictionary<int, float>();
-            terminationPoints ??= [];
-            
-            Recalculate(
-                origin,
-                additionalOrigins.Select(x => new PointId(x)).ToList(),
-                inputIsDestination is true ? InputDirection.InputIsDestination : InputDirection.InputIsOrigin,
-                maximumCost,
-                initialCosts.Select(x => new Cost(x)).ToList(),
-                terrainWeights.ToDictionary(kvp => new Terrain(kvp.Key), kvp => new Weight(kvp.Value)),
-                terminationPoints.Select(x => new PointId(x)).ToHashSet());
+            Search([origin, ..additionalOrigins ?? []], inputIsDestination is not false,
+                maximumCost ?? float.PositiveInfinity, initialCosts ?? [], new TerrainWeights(terrainWeights),
+                terminationPoints);
         }
         
         /// <summary>
@@ -250,60 +163,66 @@ namespace DijkstraMap
             Dictionary<Terrain, Weight>? terrainWeights = null,
             HashSet<PointId>? terminationPoints = null)
         {
-            var origins = new List<PointId> { origin }; 
-            origins.AddRange(additionalOrigins ?? new List<PointId>());
-            inputDirection ??= InputDirection.InputIsDestination;
-            maximumCost ??= new Cost(float.PositiveInfinity);
-            initialCosts ??= [];
-            terrainWeights ??= new Dictionary<Terrain, Weight>();
-            terminationPoints ??= [];
+            Search([origin.Value, ..(additionalOrigins ?? []).Select(point => point.Value)],
+                inputDirection is not InputDirection.InputIsOrigin, maximumCost?.Value ?? float.PositiveInfinity,
+                initialCosts?.Select(cost => cost.Value).ToList() ?? [],
+                new TerrainWeights(terrainWeights?.ToDictionary(pair => pair.Key.Value, pair => pair.Value.Value)),
+                terminationPoints?.Select(point => point.Value).ToHashSet());
+        }
 
-            ComputedInfo.Clear();
-            SortedPoints.Clear();
-
-            var openQueue = new StablePriorityQueue<PointId>(Points.Count);
-
-            // Add origin points to the open queue
+        /// <remarks>
+        /// A point reached again at a lower cost moves up in the queue if both ends of the connection are of the graph's
+        /// grid; otherwise it is queued again besides (<see cref="PointStore.AreOfGrid"/>). As the search takes at most as
+        /// many from the queue as there are points, it can end before it reached every point within the maximum cost.
+        /// </remarks>
+        private void Search(IReadOnlyList<int> origins, bool inputIsDestination, float maximumCost,
+            IReadOnlyList<float> initialCosts, TerrainWeights terrainWeights, HashSet<int>? terminationPoints)
+        {
+            Result.Start(Store.Capacity);
+            var open = new OpenPoints(Store.Capacity);
             for (var i = 0; i < origins.Count; i++)
             {
-                var src = origins[i];
-                if (GetConnections(src, inputDirection.Value) != null)
-                {
-                    ComputedInfo[src] = new PointComputedInfo(initialCosts.ElementAtOrDefault(i), src);
-                    openQueue.Enqueue(src, this.GetCostAtPoint(src).Value);
-                }
+                if (Store.Has(origins[i]) is false)
+                    continue;
+
+                var cost = i < initialCosts.Count ? initialCosts[i] : 0f;
+                Result.Reach(origins[i], cost, origins[i]);
+                open.Enqueue(origins[i], cost);
             }
 
-            var c = Points.Count;
-            // Iterate over the open queue
-            while (openQueue.Count > 0)
+            var remaining = Store.Count;
+            while (open.TryDequeue(out var point))
             {
-                var point1 = (PointId)openQueue.Dequeue();
-
-                if (c < 0) break;
-                c--;
-
-                SortedPoints.Add(point1);
-                if (terminationPoints.Contains(point1))
-                {
+                if (remaining-- < 0)
                     break;
-                }
 
-                var point1Cost = this.GetCostAtPoint(point1);
+                Result.Settle(point);
+                if (terminationPoints?.Contains(point) is true)
+                    break;
 
-                foreach (var (point2, stepCost) in GetSteps(point1, inputDirection.Value, terrainWeights))
+                var costSoFar = Result.CostOf(point);
+                var weight = terrainWeights.OfOrigin(Store.TerrainOf(point, Terrain.Default.Value));
+                foreach (var (next, connection) in Store.ConnectionsOf(point, inputIsDestination))
                 {
-                    var cost = new Cost(point1Cost.Value + stepCost.Value);
+                    if (DisabledPoints.Count > 0 && DisabledPoints.Contains(next))
+                        continue;
 
-                    if (cost.Value < this.GetCostAtPoint(point2).Value
-                        && cost.Value <= maximumCost.Value.Value)
+                    var cost = costSoFar + StepCost(connection, weight, next, terrainWeights);
+                    if (cost < Result.CostOf(next) && cost <= maximumCost)
                     {
-                        openQueue.EnqueueOrUpdate(point2, cost.Value);
-                        ComputedInfo[point2] = new PointComputedInfo(cost, point1);
+                        if (Store.AreOfGrid(point, next))
+                            open.EnqueueOrUpdate(next, cost);
+                        else
+                            open.Enqueue(next, cost);
+                        Result.Reach(next, cost, point);
                     }
                 }
             }
         }
+
+        private float StepCost(float connection, float weightOfOrigin, int to, TerrainWeights terrainWeights)
+            => connection * 0.5f * (weightOfOrigin
+                                    + terrainWeights.OfDestination(Store.TerrainOf(to, Terrain.Default.Value)));
 
         /// <summary>
         /// The steps from the point along its connections (disabled points left out) and what each costs: the same
@@ -313,76 +232,45 @@ namespace DijkstraMap
         /// <param name="from">The point the steps leave.</param>
         /// <param name="terrainWeights">Weights of the terrain types, as for <c>Recalculate</c>.</param>
         public IEnumerable<(PointId To, Cost Cost)> GetStepsFrom(PointId from, Dictionary<int, float> terrainWeights)
-            => GetSteps(from, InputDirection.InputIsOrigin,
-                terrainWeights.ToDictionary(kvp => new Terrain(kvp.Key), kvp => new Weight(kvp.Value)));
+            => StepsFrom(from.Value, terrainWeights).Select(step => (new PointId(step.To), new Cost(step.Cost)));
 
-        private IEnumerable<(PointId, Cost)> GetSteps(PointId point1, InputDirection inputDirection,
-            Dictionary<Terrain, Weight> terrainWeights)
+        /// <inheritdoc cref="GetStepsFrom"/>
+        public IReadOnlyList<(int To, float Cost)> StepsFrom(int from, Dictionary<int, float> terrainWeights)
         {
-            var point1Terrain = this.GetTerrainForPoint(point1);
-            var weightOfPoint1 = point1Terrain.Equals(Terrain.Default)
-                ? Weight.One
-                : terrainWeights.GetValueOrDefault(point1Terrain, Weight.Infinite);
-
-            foreach (var (point2, dirCost) in GetConnections(point1, inputDirection) ?? new Dictionary<PointId, Weight>())
-            {
-                if (DisabledPoints.Contains(point2))
-                    continue;
-
-                yield return (point2, new Cost(dirCost.Halved *
-                    (weightOfPoint1.Value +
-                     terrainWeights.GetValueOrDefault(this.GetTerrainForPoint(point2), Weight.One).Value)));
-            }
-        }
-
-        private Dictionary<PointId, Weight>? GetConnections(PointId pointId, InputDirection inputDirectionMode)
-        {
-            if (Points.TryGetValue(pointId, out var info) is false)
-                return null;
-
-            return inputDirectionMode switch
-            {
-                InputDirection.InputIsDestination => info.ReverseConnections,
-                InputDirection.InputIsOrigin => info.Connections,
-                _ => null
-            };
+            var weights = new TerrainWeights(terrainWeights);
+            var weight = weights.OfOrigin(Store.TerrainOf(from, Terrain.Default.Value));
+            var steps = new List<(int, float)>(8);
+            foreach (var (to, connection) in Store.ConnectionsOf(from, incoming: false))
+                if (DisabledPoints.Contains(to) is false)
+                    steps.Add((to, StepCost(connection, weight, to, weights)));
+            return steps;
         }
 
         /// Clears the <see cref="Dijkstra"/> of all points and connections.
         public void Clear()
         {
-            Points.Clear();
-            ComputedInfo.Clear();
-            SortedPoints.Clear();
+            Store = new PointStore();
+            Result = new SearchResult();
             DisabledPoints.Clear();
         }
 
-        /// Duplicates existing <see cref="Dijkstra"/> into a new copy.
+        /// <summary>
+        /// A copy that changes on its own from now on. It shares its points with this one until either changes them, so
+        /// it costs next to nothing (see <see cref="PointStore.Copy"/>).
+        /// </summary>
         public Dijkstra DuplicateGraph()
         {
-            return new Dijkstra
-            {
-                Points = Points.ToDictionary(
-                    entry => new PointId(entry.Key.Value),
-                    entry => new PointInfo(entry.Value)
-                ),
-                SortedPoints = new List<PointId>(SortedPoints.Select(p => new PointId(p.Value))),
-                ComputedInfo = ComputedInfo.ToDictionary(
-                    entry => new PointId(entry.Key.Value), 
-                    entry => new PointComputedInfo(entry.Value)
-                ),
-                DisabledPoints = new HashSet<PointId>(DisabledPoints.Select(p => new PointId(p.Value)))
-            };
+            var copy = new Dijkstra();
+            copy.DuplicateGraphFrom(this);
+            return copy;
         }
 
         /// Updates current <see cref="Dijkstra"/> with the values copied from another <see cref="Dijkstra"/>.
         public void DuplicateGraphFrom(Dijkstra other)
         {
-            var otherCopied = other.DuplicateGraph();
-            Points = new Dictionary<PointId, PointInfo>(otherCopied.Points);
-            SortedPoints = new List<PointId>(otherCopied.SortedPoints);
-            ComputedInfo = new Dictionary<PointId, PointComputedInfo>(otherCopied.ComputedInfo);
-            DisabledPoints = new HashSet<PointId>(otherCopied.DisabledPoints);
+            Store = other.Store.Copy();
+            Result = other.Result.Copy();
+            DisabledPoints = [..other.DisabledPoints];
         }
     }
 }

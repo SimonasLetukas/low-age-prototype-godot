@@ -15,37 +15,30 @@ namespace MultipurposePathfinding;
 /// </summary>
 internal class Graph
 {
-    public IList<Team> SupportedTeams { get; } = new List<Team>();
-    public IList<PathfindingSize> SupportedSizes { get; } = new List<PathfindingSize>();
-    public IList<LowHighGroundConnector> SupportedConnectors { get; } = new List<LowHighGroundConnector>();
+    public List<Team> SupportedTeams { get; private init; } = [];
+    public List<PathfindingSize> SupportedSizes { get; private init; } = [];
+    public List<LowHighGroundConnector> SupportedConnectors { get; private init; } = [];
 
     private Configuration Config { get; set; } = new();
 
-    private class PointById : Dictionary<int, Point>;
-    private class PointByIdBySize : Dictionary<PathfindingSize, PointById>;
-    private class PointByIdBySizeByTeam : Dictionary<Team, PointByIdBySize>;
-    private Dictionary<LowHighGroundConnector, PointByIdBySizeByTeam> 
-        PointByIdBySizeByTeamByConnector { get; } = new();
+    /// <summary>One for each supported connector, team and size, in that order (see <see cref="LayerOf"/>).</summary>
+    private Layer[] Layers { get; set; } = [];
 
-    private class PointIdByPosition : Dictionary<(Vector2Int, bool), int>;
-    private class PointIdByPositionBySize : Dictionary<PathfindingSize, PointIdByPosition>;
-    private class PointIdByPositionBySizeByTeam : Dictionary<Team, PointIdByPositionBySize>;
-    private Dictionary<LowHighGroundConnector, PointIdByPositionBySizeByTeam> 
-        PointIdByPositionBySizeByTeamByConnector { get; } = new();
+    private Layer MainLayer => LayerOf(LowHighGroundConnector.Default, 1, 1);
 
-    private class DijkstraMapBySize : Dictionary<PathfindingSize, Dijkstra>;
-    private class DijkstraMapBySizeByTeam : Dictionary<Team, DijkstraMapBySize>;
-    private Dictionary<LowHighGroundConnector, DijkstraMapBySizeByTeam> 
-        DijkstraMapBySizeByTeamByConnector { get; } = new();
-        
-    private Dijkstra MainDijkstraMap(LowHighGroundConnector connector, Team team)
-        => DijkstraMapBySizeByTeamByConnector[connector][team][1];
+    /// <summary>Only for a supported combination (<see cref="IsSupported"/>).</summary>
+    public Layer LayerOf(LowHighGroundConnector connector, Team team, PathfindingSize size)
+        => Layers[(SupportedConnectors.IndexOf(connector) * SupportedTeams.Count + team.Value - 1) * SupportedSizes.Count
+                  + size.Value - 1];
 
-    private Dictionary<PathfindingSize, Dijkstra> NonMainDijkstraMaps(LowHighGroundConnector connector, Team team)
-        => DijkstraMapBySizeByTeamByConnector[connector][team]
-            .OrderBy(pair => pair.Key)
-            .Skip(1)
-            .ToDictionary(pair => pair.Key, pair => pair.Value);
+    /// <summary>
+    /// A copy that changes on its own from now on; it shares what neither has changed since, so it costs next to nothing.
+    /// </summary>
+    public Graph Copy() => new()
+    {
+        Config = Config, SupportedTeams = [..SupportedTeams], SupportedSizes = [..SupportedSizes],
+        SupportedConnectors = [..SupportedConnectors], Layers = Layers.Select(layer => layer.Copy(Config)).ToArray()
+    };
 
     #region Initialization
 
@@ -70,29 +63,6 @@ internal class Graph
         {
             SupportedSizes.Add(size);
         }
-
-        foreach (var connector in SupportedConnectors)
-        {
-            PointByIdBySizeByTeamByConnector[connector] = new PointByIdBySizeByTeam();
-            PointIdByPositionBySizeByTeamByConnector[connector] = new PointIdByPositionBySizeByTeam();
-            DijkstraMapBySizeByTeamByConnector[connector] = new DijkstraMapBySizeByTeam();
-                
-            foreach (var team in SupportedTeams)
-            {
-                PointByIdBySizeByTeamByConnector[connector][team] = new PointByIdBySize();
-                PointIdByPositionBySizeByTeamByConnector[connector][team] = new PointIdByPositionBySize();
-                DijkstraMapBySizeByTeamByConnector[connector][team] = new DijkstraMapBySize();
-                
-                foreach (var size in SupportedSizes)
-                {
-                    PointByIdBySizeByTeamByConnector[connector][team][size] = new PointById();
-                    PointIdByPositionBySizeByTeamByConnector[connector][team][size] = new PointIdByPosition();
-
-                    var dijkstraMap = new Dijkstra();
-                    DijkstraMapBySizeByTeamByConnector[connector][team][size] = dijkstraMap;
-                }
-            }
-        }
     }
 
     /// <summary>
@@ -102,61 +72,31 @@ internal class Graph
     /// </summary>
     public Dictionary<Vector2Int, int> InitializeSquareGrid()
     {
-        var pointIdByPositionResult = new Dictionary<Vector2Int, int>();
-        var terrainIndex = Config.BaseTerrain;
+        var grid = new Dijkstra();
+        var points = grid.AddSquareGrid(
+            Config.MapSize.X,
+            Config.MapSize.Y,
+            initialOffset: new Vector2Int(),
+            defaultTerrain: Config.BaseTerrain,
+            orthogonalCost: 1.0f,
+            diagonalCost: Config.DiagonalCost);
 
-        foreach (var connector in SupportedConnectors)
+        var states = new PointStates(Layer.Capacity(Config));
+        foreach (var (position, id) in points)
         {
-            foreach (var team in SupportedTeams)
-            {
-                var mainDijkstraMap = MainDijkstraMap(connector, team);
-                var graph = mainDijkstraMap.AddSquareGrid(
-                    Config.MapSize.X,
-                    Config.MapSize.Y,
-                    initialOffset: new Vector2Int(),
-                    defaultTerrain: terrainIndex,
-                    orthogonalCost: 1.0f,
-                    diagonalCost: Config.DiagonalCost);
-                pointIdByPositionResult = SetBasePoints(connector, team, 1, graph, 
-                    terrainIndex);
-                
-                foreach (var nonMainDijkstraMap in NonMainDijkstraMaps(connector, team))
-                {
-                    nonMainDijkstraMap.Value.DuplicateGraphFrom(mainDijkstraMap);
-                    SetBasePoints(connector, team, nonMainDijkstraMap.Key, graph, terrainIndex);
-                }
-            }
+            if (id.Value != Layer.IdOf(Config, position, false))
+                throw new InvalidOperationException($"The grid's point at {position} has another id than expected.");
+            states.Own(id.Value) = new PointState { Exists = true, OriginalTerrainIndex = Config.BaseTerrain };
         }
 
-        return pointIdByPositionResult;
-    }
+        Layers = (from connector in SupportedConnectors
+            from team in SupportedTeams
+            from size in SupportedSizes
+            select new Layer(Config, connector, team, size, grid.DuplicateGraph(), states.Copy())).ToArray();
+        foreach (var layer in Layers.Where(layer => layer.Size.Equals(PathfindingSize.Default) is false))
+            layer.Map.ForgetGrid();
 
-    private Dictionary<Vector2Int, int> SetBasePoints(LowHighGroundConnector connector, Team team, 
-        PathfindingSize size, Dictionary<Vector2Int, PointId> graph, int basePointTerrainIndex)
-    {
-        var pointIdByPosition = new Dictionary<Vector2Int, int>();
-
-        foreach (var (position, pointId) in graph)
-        {
-            var id = pointId.Value;
-            var point = new Point
-            {
-                Id = id,
-                Position = position,
-                IsHighGround = false,
-                HighGroundAscensionLevel = 0,
-                ConnectedToLowGround = false,
-                OriginalTerrainIndex = basePointTerrainIndex,
-                IsImpassable = false,
-                Configuration = Config
-            };
-
-            PointByIdBySizeByTeamByConnector[connector][team][size][id] = point;
-            PointIdByPositionBySizeByTeamByConnector[connector][team][size][(position, false)] = id;
-            pointIdByPosition[position] = id;
-        }
-
-        return pointIdByPosition;
+        return points.ToDictionary(pair => pair.Key, pair => pair.Value.Value);
     }
 
     #endregion
@@ -172,82 +112,30 @@ internal class Graph
         if (TryGetMainPointId(coordinates, out _, false) is false)
             return;
 
-        foreach (var connector in SupportedConnectors)
+        foreach (var layer in Layers)
         {
-            foreach (var team in SupportedTeams)
+            var size = layer.Size.Value;
+            var from = coordinates - Vector2Int.One * size + Vector2Int.One;
+            var to = coordinates + Vector2Int.One;
+            foreach (var position in IterateVector2Int.Positions(
+                         from.ClampBetween(lowerBounds, upperBounds),
+                         to.ClampBetween(lowerBounds, upperBounds)))
             {
-                foreach (var size in SupportedSizes)
-                {
-                    var from = coordinates - Vector2Int.One * size.Value + Vector2Int.One;
-                    var to = coordinates + Vector2Int.One;
-                    var dilatedPositions = IterateVector2Int.Positions(
-                        from.ClampBetween(lowerBounds, upperBounds),
-                        to.ClampBetween(lowerBounds, upperBounds));
-                    
-                    foreach (var position in dilatedPositions)
-                    {
-                        if (TryGetPointId(position, connector, team, size, out var pointId) is false)
-                            continue;
+                var id = layer.IdOf(position, false);
+                if (layer.Contains(id) is false)
+                    continue;
 
-                        var point = GetPoint(pointId, connector, team, size);
-                        
-                        var isOnBoundary = position.X == Config.MapSize.X - size.Value + 1
-                                           || position.Y == Config.MapSize.Y - size.Value + 1;
-                        point.OriginalTerrainIndex = isOnBoundary 
-                            ? Config.ImpassableIndex 
-                            : terrainIndex.Value;
-                        
-                        if (resetImpassable)
-                            point.IsImpassable = false;
-                        
-                        DijkstraMapBySizeByTeamByConnector[connector][team][size].SetTerrainForPoint(
-                            point.Id, point.OriginalTerrainIndex);
-                    }
-                }
+                var isOnBoundary = position.X == Config.MapSize.X - size + 1
+                                   || position.Y == Config.MapSize.Y - size + 1;
+                layer.SetTerrain(id, isOnBoundary ? Config.ImpassableIndex : terrainIndex.Value, resetImpassable);
             }
-        }
-    }
-
-    /// <summary>
-    /// Sets points as impassable for all <see cref="SupportedTeams"/> and <see cref="SupportedSizes"/>.
-    /// </summary>
-    public void SetPointsImpassable(bool to, IEnumerable<Point> points)
-    {
-        foreach (var originPoint in points)
-        {
-            foreach (var connector in SupportedConnectors)
-            {
-                foreach (var team in SupportedTeams)
-                {
-                    foreach (var size in SupportedSizes)
-                    {
-                        var dilatedPositions = IterateVector2Int.Positions(
-                            originPoint.Position - Vector2Int.One * size.Value + Vector2Int.One,
-                            originPoint.Position + Vector2Int.One);
-
-                        foreach (var position in dilatedPositions)
-                        {
-                            if (TryGetPointId(position, connector, team, size, out var pointId) is false)
-                                continue;
-
-                            SetPointImpassable(to, pointId, connector, team, size);
-                        }
-                    }
-                }
-            }
-                
         }
     }
 
     public void SetPointImpassable(bool to, int pointId, LowHighGroundConnector connector, Team team, 
         PathfindingSize size)
-    {
-        var point = GetPoint(pointId, connector, team, size);
-            
-        point.IsImpassable = to;
-        DijkstraMapBySizeByTeamByConnector[connector][team][size]
-            .SetTerrainForPoint(point.Id, point.CalculatedTerrainIndex);
-    }
+        => LayerOf(connector, team, size).SetImpassable(pointId, to);
+
 
     public void UpdateDiagonalConnection(Vector2Int position)
     {
@@ -421,8 +309,7 @@ internal class Graph
     /// Terrain is the same for all teams and for all connectors.
     /// </summary>
     public IEnumerable<Point> GetTerrainPoints() 
-        => PointByIdBySizeByTeamByConnector[LowHighGroundConnector.Default][1][1]
-            .Values.Where(x => x.IsLowGround);
+        => Enumerable.Range(1, Config.MapSize.X * Config.MapSize.Y).Where(MainLayer.Contains).Select(MainLayer.PointOf);
 
     /// <summary>
     /// Returned <see cref="Point"/> can be null.
@@ -491,7 +378,7 @@ internal class Graph
     }
 
     public Point GetPoint(int id, LowHighGroundConnector connector, Team team, PathfindingSize size) 
-        => PointByIdBySizeByTeamByConnector[connector][team][size][id];
+        => LayerOf(connector, team, size).PointOf(id);
 
     public Point GetPoint(Vector2Int position, LowHighGroundConnector connector, Team team, PathfindingSize size, 
         bool isHighGround) 
@@ -512,12 +399,8 @@ internal class Graph
     public Point GetHighestPoint(Vector2Int position, LowHighGroundConnector connector, Team team, 
         PathfindingSize size)
     {
-        if (ContainsPoint(position, connector, team, size, true))
-        {
-            return GetPoint(position, connector, team, size, true);
-        }
-
-        return GetPoint(position, connector, team, size, false);
+        var layer = LayerOf(connector, team, size);
+        return layer.PointOf(layer.HighestIdAt(position));
     }
 
     public bool ContainsMainPoint(Vector2Int position, bool isHighGround, LowHighGroundConnector? connector = null,
@@ -527,7 +410,7 @@ internal class Graph
 
     public bool ContainsPoint(Vector2Int position, LowHighGroundConnector connector, Team team, 
         PathfindingSize size, bool isHighGround)
-        => PointIdByPositionBySizeByTeamByConnector[connector][team][size].ContainsKey((position, isHighGround));
+        => LayerOf(connector, team, size).Contains(position, isHighGround);
 
     public bool TryGetPointId(Vector2Int position, LowHighGroundConnector connector, Team team, 
         PathfindingSize size, out int id, bool isHighGround = false)
@@ -537,16 +420,16 @@ internal class Graph
         if (IsSupported(connector, team, size) is false)
             return false;
 
-        var result = PointIdByPositionBySizeByTeamByConnector[connector][team][size]
-            .TryGetValue((position, isHighGround), out var idResult);
-
-        id = idResult;
-        return result;
+        var layer = LayerOf(connector, team, size);
+        id = layer.IdOf(position, isHighGround);
+        return layer.Contains(id);
     }
 
     public int GetPointId(Vector2Int position, LowHighGroundConnector connector, Team team, PathfindingSize size, 
         bool isHighGround = false)
-        => PointIdByPositionBySizeByTeamByConnector[connector][team][size][(position, isHighGround)];
+        => TryGetPointId(position, connector, team, size, out var id, isHighGround)
+            ? id
+            : throw new KeyNotFoundException($"There is no {(isHighGround ? "high" : "low")} point at {position}.");
 
     public int GetMainPointId(Vector2Int position, bool isHighGround = false, 
         LowHighGroundConnector? connector = null, Team? team = null)
@@ -561,47 +444,14 @@ internal class Graph
     public Point AddPoint(Vector2Int position, bool isHighGround, bool connectedToLowGround, 
         int highGroundAscensionLevel, int? terrainIndex = null)
     {
-        foreach (var connector in SupportedConnectors)
-        {
-            foreach (var team in SupportedTeams)
-            {
-                foreach (var size in SupportedSizes)
-                {
-                    var originalTerrainIndex = isHighGround
-                        ? Config.HighGroundIndex
-                        : terrainIndex ?? Config.ImpassableIndex;
-                    var point = new Point
-                    {
-                        Id = GetNewPointId(position.X, position.Y, isHighGround),
-                        Position = position,
-                        IsHighGround = isHighGround,
-                        ConnectedToLowGround = connectedToLowGround,
-                        HighGroundAscensionLevel = highGroundAscensionLevel,
-                        OriginalTerrainIndex = originalTerrainIndex,
-                        IsImpassable = false,
-                        Configuration = Config
-                    };
+        var id = Layer.IdOf(Config, position, isHighGround);
+        var originalTerrainIndex = isHighGround
+            ? Config.HighGroundIndex
+            : terrainIndex ?? Config.ImpassableIndex;
+        foreach (var layer in Layers)
+            layer.Add(id, connectedToLowGround, highGroundAscensionLevel, originalTerrainIndex);
 
-                    PointByIdBySizeByTeamByConnector[connector][team][size][point.Id] 
-                        = point;
-                    PointIdByPositionBySizeByTeamByConnector[connector][team][size][(point.Position, point.IsHighGround)] 
-                        = point.Id;
-
-                    DijkstraMapBySizeByTeamByConnector[connector][team][size]
-                        .AddPoint(point.Id, point.CalculatedTerrainIndex);
-                }
-            }
-        }
-            
         return GetMainPoint(position, isHighGround);
-    }
-
-    private int GetNewPointId(int x, int y, bool isHighGround)
-    {
-        var offset = isHighGround 
-            ? Config.MapSize.X * Config.MapSize.Y 
-            : 0;
-        return offset + x * Config.MapSize.Y + y + 1;
     }
 
     /// <summary>
@@ -610,49 +460,8 @@ internal class Graph
     /// <param name="id">Point ID</param>
     public void RemoveAllPoints(int id)
     {
-        foreach (var connector in SupportedConnectors)
-        {
-            foreach (var team in SupportedTeams)
-            {
-                foreach (var size in SupportedSizes)
-                {
-                    RemovePoint(id, connector, team, size);
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Removes point for all connectors and all teams in the specified size graph.
-    /// </summary>
-    /// <param name="id">Point ID</param>
-    /// <param name="size">Size graph</param>
-    public void RemovePoint(int id, PathfindingSize size)
-    {
-        foreach (var connector in SupportedConnectors)
-        {
-            foreach (var team in SupportedTeams)
-            {
-                RemovePoint(id, connector, team, size);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Removes point for specified team and size graph.
-    /// </summary>
-    /// <param name="id">Point ID</param>
-    /// <param name="connector">Connector graph</param>
-    /// <param name="team">Team graph</param>
-    /// <param name="size">Size graph</param>
-    public void RemovePoint(int id, LowHighGroundConnector connector, Team team, PathfindingSize size)
-    {
-        var point = PointByIdBySizeByTeamByConnector[connector][team][size][id];
-
-        PointByIdBySizeByTeamByConnector[connector][team][size].Remove(point.Id);
-        PointIdByPositionBySizeByTeamByConnector[connector][team][size].Remove((point.Position, point.IsHighGround));
-
-        DijkstraMapBySizeByTeamByConnector[connector][team][size].RemovePoint(point.Id);
+        foreach (var layer in Layers)
+            layer.Remove(id);
     }
 
     #endregion
@@ -669,7 +478,7 @@ internal class Graph
     public void Recalculate(int pointId, float range, 
         LowHighGroundConnector connector, Team team, PathfindingSize size)
     {
-        DijkstraMapBySizeByTeamByConnector[connector][team][size].Recalculate(pointId,
+        LayerOf(connector, team, size).Map.Recalculate(pointId,
             maximumCost: range,
             terrainWeights: Config.TerrainWeights,
             inputIsDestination: false);
@@ -678,7 +487,7 @@ internal class Graph
     public IEnumerable<Point> GetAllPointsWithCostBetween(float min, float max, 
         LowHighGroundConnector connector, Team team, PathfindingSize size)
     {
-        var pointIds = DijkstraMapBySizeByTeamByConnector[connector][team][size]
+        var pointIds = LayerOf(connector, team, size).Map
             .GetAllPointsWithCostBetween(min, max);
         var points = pointIds.Select(id => GetPoint(id.Value, connector, team, size));
         return points;
@@ -690,18 +499,23 @@ internal class Graph
     /// </summary>
     public IEnumerable<(Point To, float Cost)> GetSteps(Point from, LowHighGroundConnector connector, Team team,
         PathfindingSize size)
-        => DijkstraMapBySizeByTeamByConnector[connector][team][size]
-            .GetStepsFrom(from.Id, Config.TerrainWeights)
-            .Select(step => (GetPoint(step.To.Value, connector, team, size), step.Cost.Value));
+        => LayerOf(connector, team, size).Map
+            .StepsFrom(from.Id, Config.TerrainWeights)
+            .Select(step => (GetPoint(step.To, connector, team, size), step.Cost));
 
     public bool TryGetPoint(int id, LowHighGroundConnector connector, Team team, PathfindingSize size,
         out Point point)
-        => PointByIdBySizeByTeamByConnector[connector][team][size].TryGetValue(id, out point!);
+    {
+        var layer = LayerOf(connector, team, size);
+        var contains = layer.Contains(id);
+        point = contains ? layer.PointOf(id) : null!;
+        return contains;
+    }
 
     public IEnumerable<Point> GetShortestPathFromPoint(int pointId,
         LowHighGroundConnector connector, Team team, PathfindingSize size)
     {
-        var pointIds = DijkstraMapBySizeByTeamByConnector[connector][team][size]
+        var pointIds = LayerOf(connector, team, size).Map
             .GetShortestPathFromPoint(pointId);
         var points = pointIds.Select(id => GetPoint(id.Value, connector, team, size));
         return points;
@@ -713,13 +527,13 @@ internal class Graph
 
     public bool HasConnection(Point pointA, Point pointB, 
         LowHighGroundConnector connector, Team team, PathfindingSize size)
-        => DijkstraMapBySizeByTeamByConnector[connector][team][size]
+        => LayerOf(connector, team, size).Map
             .HasConnection(pointA.Id, pointB.Id);
 
     public bool HasInfiniteConnectionWeight(Point pointA, Point pointB,
         LowHighGroundConnector connector, Team team, PathfindingSize size)
         => HasConnection(pointA, pointB, connector, team, size)
-           && float.IsPositiveInfinity(DijkstraMapBySizeByTeamByConnector[connector][team][size]
+           && float.IsPositiveInfinity(LayerOf(connector, team, size).Map
                .GetConnectionWeight(pointA.Id, pointB.Id));
 
     /// <summary>
@@ -737,7 +551,7 @@ internal class Graph
     public float GetConnectionWeight(Point from, Point to, LowHighGroundConnector connector, Team team, 
         PathfindingSize size)
         => HasConnection(from, to, connector, team, size)
-            ? DijkstraMapBySizeByTeamByConnector[connector][team][size].GetConnectionWeight(from.Id, to.Id)
+            ? LayerOf(connector, team, size).Map.GetConnectionWeight(from.Id, to.Id)
             : float.PositiveInfinity;
 
     public bool HasMainConnection(Point pointA, Point pointB, 
@@ -750,16 +564,8 @@ internal class Graph
     /// </summary>
     public void ConnectPoints(Point pointA, Point pointB)
     {
-        foreach (var connector in SupportedConnectors)
-        {
-            foreach (var team in SupportedTeams)
-            {
-                foreach (var size in SupportedSizes)
-                {
-                    ConnectPoints(pointA, pointB, true, connector, team, size);
-                }
-            }
-        }
+        foreach (var layer in Layers)
+            ConnectPoints(pointA, pointB, true, layer.Connector, layer.Team, layer.Size);
     }
 
     /// <summary>
@@ -772,7 +578,7 @@ internal class Graph
         var baseCostBToA = GetOneDirectionalCostBetweenPoints(pointB, pointA, connectionAllowed, connector);
         var multiplier = pointA.Position.IsDiagonalTo(pointB.Position) ? Config.DiagonalCost : 1f;
         
-        DijkstraMapBySizeByTeamByConnector[connector][team][size].ConnectPoints(
+        LayerOf(connector, team, size).Map.ConnectPoints(
             pointA.Id,
             pointB.Id,
             baseCostAToB == int.MaxValue 
@@ -780,7 +586,7 @@ internal class Graph
                 : baseCostAToB * multiplier,
             false);
         
-        DijkstraMapBySizeByTeamByConnector[connector][team][size].ConnectPoints(
+        LayerOf(connector, team, size).Map.ConnectPoints(
             pointB.Id,
             pointA.Id,
             baseCostBToA == int.MaxValue 
