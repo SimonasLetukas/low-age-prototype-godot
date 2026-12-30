@@ -678,7 +678,8 @@ public sealed class CommandContracts
             foreach (var (focus, owner, ability) in current.Where(item => tracked.ContainsKey(item.Focus) is false))
                 tracked[focus] = new TrackedFocus(owner, ability, _session.Log.Count);
 
-            if (game.Turns.CurrentPhase.Equals(Data.TurnPhase.Planning))
+            // A loss among the planned actions leaves the game there, with what they paid still reserved
+            if (game.Turns.CurrentPhase.Equals(Data.TurnPhase.Planning) && game.Defeat.IsGameOver is false)
                 foreach (var (focus, owner, ability) in current.Where(item => item.Ability.Blueprint.Loops is false
                                                                               && item.Focus.NonConsumableResourcesPaidSoFar.Any()))
                 {

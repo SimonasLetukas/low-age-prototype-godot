@@ -54,6 +54,34 @@ public class PlacementTests : GameTestBed
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ApplyConfirmed_ShouldPlaceNothing_WhereAUnitCameInTheWayMeanwhile(bool isThisPeersCandidate)
+    {
+        var player = isThisPeersCandidate ? CoreTestData.Uee : CoreTestData.Revelators;
+        var at = new Vector2Int(2, 2);
+        var id = Guid.NewGuid();
+        if (isThisPeersCandidate)
+        {
+            var candidate = Sut.CreateEntity(Plain, player, id, []);
+            candidate.PrimaryPosition = at;
+            candidate.Lifecycle.ForceCandidate();
+        }
+        var inTheWay = Sut.CreateEntity(Plain, CoreTestData.Revelators, Guid.NewGuid(), []);
+        inTheWay.ForceCandidate(at, 1);
+        inTheWay.TryPlace();
+
+        Sut.Apply(new EntityPlacedResponseEvent
+        {
+            BlueprintId = Plain.Id, MapPosition = at, InstanceId = id, ActorRotation = IsometricRotation.BottomRight,
+            PlayerStableId = player.StableId, CreationToken = 2, Cost = []
+        }, Host);
+
+        Sut.Entities.GetById(id).Should().BeNull();
+        Sut.Map!.Grid.GetTile(at, false)!.GetOccupants().Should().Equal(inTheWay);
+    }
+
     [Fact]
     public void CancelCandidate_ShouldDestroyThePlayersCandidate_AndRequestTheCancellationOnce()
     {

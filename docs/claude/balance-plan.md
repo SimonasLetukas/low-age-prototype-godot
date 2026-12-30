@@ -53,7 +53,7 @@ the [watch list](balance-watch-list.md).
    session option. "Standard", the original start, is played by default; "Everything" has every unit and structure but
    the Barricade and the Ballista, and is what the random bots play, on a new 30×30 map (testing.md, "Bot games"). Its
    first games found a desync: areas hurt an entity on its player's peer before the server had confirmed it (fixed:
-   searches don't find it until then).
+   it is off the map while an event applies).
 2. **Copies of a running game, and faster ones.** Copying the state instead of replaying every event, the cost of
    applying a move (first of all in the pathfinding's occupation), and games without checks as a mode. Everything after
    it lives on tries: today one costs about a second of one core; goal: fifty a second.

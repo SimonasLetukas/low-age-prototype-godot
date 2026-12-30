@@ -479,9 +479,10 @@ Not implemented yet (content or rules to add when needed):
 - **"Already working on this"** can't show for builders whose build takes their action: the action check runs first
   ("Ability action is not available.").
 - **Starting entities that can't be placed** (e.g. a mine without a material tile nearby) are silently left out.
-- **An entity the server hasn't confirmed yet is found by no search** (`EntityLifecycle.IsOnEveryPeer`): only its
-  player's peer has it, so what an area, an aura or a high ground did to it there would part the peers. They reach it
-  once it is placed.
+- **An entity the server hasn't confirmed yet is on its player's peer only**, so nothing the peers share may depend on
+  it: while a game event applies, it is off the map (`Placement.LiftCandidates`, `PutBack`), and no search ever finds it
+  (`EntityLifecycle.IsOnEveryPeer`). If something took its place meanwhile and it no longer fits, its placement is
+  cancelled and refunded. A placement confirmed where a unit came in the way is dropped on every peer alike.
 - **A search located at a point** looks around the first of the tiles it is given only, a 1×1 assumption when a
   trigger's search is centred on its owner's tiles; such searches are centred on `Self` (the owner's whole footprint),
   as Leadership's is.
