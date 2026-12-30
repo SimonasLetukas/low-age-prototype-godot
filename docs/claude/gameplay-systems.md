@@ -29,11 +29,13 @@ but as the actor it stands for (`Tether`, below), or when it stands in as one it
   rendition, decided): what its creator is, it is taken for wherever the rules look for a unit or structure
   (`Entity.CountsAsUnit`, `CountsAsStructure`: filters, areas, auras, abilities, forced attacks, pushes, occupation), of
   its player's side (the creating chain's: the enemy's for a rendition, who sees with it and passes through it). It has
-  the stats of that moment (current Health and Shields, buffs included), its creator's attributes and `Vitals` of its
-  own, so it is hurt, healed, previewed and logged as an actor is. It isn't that very unit (no formation, no Population,
-  no game lost with a Leader's) and no actor (no action, abilities or initiative); damage of its fall is its creator's
-  (`Entity.ActorBehind`). `CanBeAttacked` without copied stats makes it only stand for whom its tether names; one that
-  neither stands in nor shares is refused by a content check.
+  the stats of that moment (current Health and Shields, buffs included), its creator's attributes and faction and
+  `Vitals` of its own, so it is hurt, healed, previewed and logged as an actor is. Standing in as a unit, it also stands
+  partly on high ground as one, and nothing is placed on it; as a structure, players remember it once seen and no tether
+  moves it. It isn't that very unit (no formation, no Population, no game lost with a Leader's) and no actor (no action,
+  abilities or initiative); damage of its fall is its creator's (`Entity.ActorBehind`). `CanBeAttacked` without copied
+  stats makes it only stand for whom its tether names; one that neither stands in nor shares is refused by a content
+  check.
 - **Stacking** (`AlliesCanStack`, `OnlyOneCanExist`: their summaries; `Doodad.CanShareTile`): only about doodads of
   the same type, different types always share a tile, each doing its part to who is there (decided; scenario I28).
   Checked on the tile's level when one is created (growing over another is fine).
@@ -113,10 +115,16 @@ looping ability's, ending its loop): an executed one stays queued until its phas
 (`ActiveAbilityLifecycle.HasExecuted`), so its owner keeps working on it and an action spent in the planning phase
 isn't given back for the action phase (scenario H31).
 
-The core `AbilityValidator` (`core/Abilities`) provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`,
-`ActorHasEnoughAction`, `ActorHasAttackAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
-`HelpApplicableAndAllowed<THelper>`, `BuildableEntityCanBePlaced`, `EffectsFindTargets`, `EffectsValidatorsPass`); add
-new checks there. `AbilityReservationResult` (what an activation reserved) is core too.
+The core `AbilityValidator` (`core/Abilities`) provides composable checks (`ActorIsCompleted`, `PlayerHasResearch`,
+`CorrectTurnPhase`, `ActorHasEnoughAction`, `ActorHasAttackAction`, `CooldownCompleted`, `HasEnoughConsumableResources`,
+`TargetWithinArea`, `HelpApplicableAndAllowed<THelper>`, `BuildableEntityCanBePlaced`, `EffectsFindTargets`,
+`EffectsValidatorsPass`); add new checks there. `AbilityReservationResult` (what an activation reserved) is core too.
+
+**An actor still being placed, built or trained uses no ability**, whatever the ability's type: it is refused with that
+reason (`AbilityValidator.ActorIsCompleted`, the first check of each type; a new type needs it too). Its ability action
+is given back only once it is completed (`Actor.RestoreActionEconomy`), so an activation of it would part the peers:
+its player's keeps it queued over the turns, while the others drop it after each and spend the action anew for the next
+(scenarios E20). Its passives act from its birth on.
 
 **An aim an ability would do nothing to is refused** (decided): a targeted ability aimed at an entity none of its
 effects finds a target for (each effect's filters rejecting it, and none acting on another target, e.g. its owner) is
@@ -385,7 +393,7 @@ efficiencies, progress steps).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) → core
   `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`). An entity standing for an actor
   (`Entity.AimedAt`) is judged as that actor (decided: Pyre's cargo is Pyre for all purposes). One standing in as a unit
-  or structure passes `Unit` or `Structure` and its creator's attributes, but not `SpecificEntity`, `SpecificFaction` or
+  or structure passes `Unit` or `Structure`, its creator's attributes and `SpecificFaction`, but not `SpecificEntity` or
   `Self` as its creator.
 - **When data uses a flag/event/condition not handled by the handlers, it silently does nothing**: check the handler
   `switch`es when implementing content. What is known not to work, or must agree with other data, is refused by the
@@ -448,8 +456,9 @@ efficiencies, progress steps).
 
 Not implemented yet (content or rules to add when needed):
 - **`SizeModification`** on units and structures (their size is a pathfinding matter).
-- **A second aim beyond the content's needs** (refused by a content check): after an aim at a tile, or in an area that is
-  an attack's reach.
+- **A second aim beyond the content's needs**: after an aim at a tile, or in an area that is an attack's reach (both
+  refused by a content check); of several creations each is judged as if the others weren't there; what a wait or a
+  trigger would create later isn't previewed.
 - **What costs only consumables to build** completes at once, but with the 1 health it started with (health grows with
   the non-consumable part paid, `Buildable.Advance`): only the test content's; everything real costs Celestium too.
 - **Refused by content checks until content needs them:** a counter's changes lasting separately

@@ -93,6 +93,10 @@ public class Behaviour : IClassFromBlueprint<Data.Behaviour>
         .SelectMany(trigger => trigger.Validators)
         .Concat(behaviour is Data.Buildable buildable ? buildable.PlacementValidators : []);
 
+    /// <summary>The effects a behaviour of the blueprint runs on its owner as it starts.</summary>
+    internal static IEnumerable<EffectId> EffectsOnStart(Data.Behaviour behaviour)
+        => behaviour is Data.Buff buff ? buff.InitialEffects : [];
+
     /// <summary>
     /// Puts the behaviour on its owner, as applied by an effect chain (or none).
     /// </summary>

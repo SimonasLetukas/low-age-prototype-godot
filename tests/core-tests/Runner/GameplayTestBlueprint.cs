@@ -732,7 +732,8 @@ public static class GameplayTestBlueprint
         new Data.Build(Muster, "Muster", "", new MapShape(), true,
         [
             new Selection<EntityId>(Archer, cost: [new Payment(Material, 2), new Payment(Essence, 100)]),
-            new Selection<EntityId>(Brute, cost: [new Payment(Material, 4), new Payment(Essence, 100)])
+            new Selection<EntityId>(Brute, cost: [new Payment(Material, 4), new Payment(Essence, 100)]),
+            new Selection<EntityId>(Mechanic, cost: [new Payment(Material, 2), new Payment(Essence, 100)])
         ], casterConsumesAction: true),
         new Data.Research(Ponder, "Ponder", "",
         [

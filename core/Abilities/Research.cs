@@ -49,6 +49,10 @@ public class Research : ActiveAbility<ResearchRequest, ResearchFocus>, IClassFro
     }
 
     public override ValidationResult ValidateActivation(ResearchRequest request) => AbilityValidator.With([
+            new AbilityValidator.ActorIsCompleted
+            {
+                Actor = Owner
+            },
             new AbilityValidator.PlayerHasResearch
             {
                 Research = Services.Research,

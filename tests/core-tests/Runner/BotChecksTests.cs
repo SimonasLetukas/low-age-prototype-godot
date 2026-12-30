@@ -387,6 +387,23 @@ public class BotChecksTests
     }
 
     [Fact]
+    public void OrdersTakenOnceThePhaseOrActionEnded_ShouldBeFound()
+    {
+        var session = Start();
+        var game = session.Peer(A).Game;
+        const string found = "Turn flow: orders taken between two phases or actions";
+
+        // As if the phase had ended, but its orders were still taken
+        new BotChecks(game).After(new PlannedActionsEndedEvent { Turn = 1 }).Select(finding => finding.Kind).Should()
+            .HaveCount(3).And.OnlyContain(kind => kind == found, "each of the player's actors");
+
+        var fighter = Play.EntityOf<Actor>(session.Peer(A), A, Fighter);
+        Play.UntilInAction(session, fighter);
+        new BotChecks(game).After(new ActionEndedRequestEvent { ActorInAction = fighter.InstanceId })
+            .Select(finding => finding.Kind).Should().Contain(found);
+    }
+
+    [Fact]
     public void BrokenTurnFlowAndVision_ShouldEachBeFound()
     {
         var session = Start();

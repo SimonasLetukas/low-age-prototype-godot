@@ -111,7 +111,9 @@ flow (listeners subscribe to the flow's synchronous notifications through `GameC
 Turn 0 is initialization only. Then per turn:
 
 1. **Planning phase** (simultaneous): players place candidate entities, queue planning abilities (build, research,
-   ...). Pressing *Next turn* sends `PlanningPhaseEndedRequestEvent` (with candidate entity positions).
+   ...). Pressing *Next turn* sends `PlanningPhaseEndedRequestEvent` (with candidate entity positions). While waiting
+   for the others, the player may still order and cancel abilities (they are sent when the phase ends on their peer),
+   but place nothing more: the server knows their placements by then.
 2. Server waits for all players, cancels overlapping candidates from different players, emits
    `EntityPlacedResponseEvent`s + `PlanningPhaseEndedResponseEvent`.
 3. Each client raises `WhenPhaseEnded`, executes planning abilities (each execution: `AbilityExecutionRequestedEvent` →
@@ -139,6 +141,12 @@ Turn 0 is initialization only. Then per turn:
    a save loads, whose events hold the request; `TurnFlow.IsEndRequested` tells it was asked. Checked only then, as
    during such an action only its own moves and attacks change what it may do (its abilities are disabled, its on-hit
    effects come before its attack, planned actions run before).
+
+**No orders are taken between two phases or actions** (`TurnFlow.TakesOrders`; `LocalPlayer` refuses moves, attacks,
+abilities, placements and cancelling an ability, with the reason): `CurrentPhase` stays Planning until the action phase
+starts, several round trips after the planning phase ended, and `ActorInAction` stays until the next action starts. An
+ability ordered in between would be queued on its player's peer only, and the peers part; a move or an attack would land
+after its action (scenarios C17, C18).
 
 The core turn flow (`Context.TurnFlow`) raises two events at each start and end of a phase and an action: `When...`
 (`WhenPhaseStarted`, `WhenPhaseEnded`, `WhenActionStarted`, `WhenActionEnded`), the hooks most rules (cooldowns,

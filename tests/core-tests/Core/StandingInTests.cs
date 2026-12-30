@@ -20,11 +20,19 @@ public class StandingInTests
     private static readonly Data.Structure Long = TestBlueprints.Structure("test-long", health: 30,
         size: new Vector2Int(3, 2));
     private static readonly Data.Structure Platform = TestBlueprints.Structure("test-platform", size: new Vector2Int(2, 2));
+    private static readonly Data.Unit Wide = TestBlueprints.Unit("test-wide", health: 20, size: 2);
+    private static readonly Data.HighGround Top = new(new BehaviourId("test-top"), "", "",
+        [new Area(Vector2Int.Zero, new Vector2Int(2, 2))]);
+    private static readonly Data.Tether Bond = Leash("bond", 0);
+    private static readonly Data.Tether LooseBond = Leash("loose-bond", 9);
+    private static readonly Data.ApplyBehaviour Tie = new(new EffectId("test-tie"), [Bond.Id], target: Location.Entity);
+    private static readonly Data.ApplyBehaviour TieLoosely = new(new EffectId("test-tie-loosely"), [LooseBond.Id],
+        target: Location.Entity);
     private static readonly Data.Doodad Copy = Making("copy", attackable: true, stats: true);
     private static readonly Data.Doodad OnlyAttackable = Making("only-attackable", attackable: true, stats: false);
     private static readonly Data.Doodad OnlyStats = Making("only-stats", attackable: false, stats: true);
 
-    private readonly Game _game = new(new TestContent().With(Original).With(Long, Platform).With(Copy)
+    private readonly Game _game = new(new TestContent().With(Original, Wide).With(Bond, LooseBond).With(Tie, TieLoosely).With(Long, Platform).With(Copy)
             .With(OnlyAttackable).With(OnlyStats)
             .With(CreateOf(Copy), CreateOf(OnlyAttackable), CreateOf(OnlyStats)).Build(),
         [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
@@ -34,6 +42,9 @@ public class StandingInTests
 
     private static Data.CreateEntity CreateOf(Data.Doodad doodad) => new(new EffectId($"{doodad.Id}-create"), doodad.Id,
         target: Location.Point);
+
+    private static Data.Tether Leash(string name, int length) => new(new BehaviourId($"test-{name}"), "", "",
+        source: Location.Origin, maximumLeashRange: length, calculatedForSourcePathfinding: true);
 
     public StandingInTests()
     {
@@ -89,6 +100,8 @@ public class StandingInTests
         Is(copy, new SpecificFlag(FilterFlag.Structure), unit).Should().BeFalse();
         Is(copy, new SpecificCombatAttribute(ActorAttribute.Biological), unit).Should().BeTrue();
         Is(copy, new SpecificCombatAttribute(ActorAttribute.Armoured), unit).Should().BeFalse();
+        Is(copy, new SpecificFaction(FactionId.Uee), unit).Should().BeTrue("it is a UEE unit it was made of");
+        Is(copy, new SpecificFaction(FactionId.Revelators), unit).Should().BeFalse();
         Is(copy, new SpecificEntity(Original.Id), unit).Should().BeFalse("it is a doodad of its own kind");
     }
 
@@ -142,8 +155,7 @@ public class StandingInTests
     {
         var unit = Placed(Original, new Vector2Int(0, 0));
         var platform = Placed(Platform, new Vector2Int(4, 4));
-        platform.ApplyBehaviour(new LowAgeCore.HighGround(new Data.HighGround(new BehaviourId("test-high-ground"), "", "",
-            [new Area(Vector2Int.Zero, new Vector2Int(2, 2))])), null, false);
+        platform.ApplyBehaviour(new LowAgeCore.HighGround(Top), null, false);
         var copy = Made(Copy, unit, new Vector2Int(4, 4), isHigh: true);
         copy.IsOnHighGround.Should().BeTrue();
 
@@ -152,5 +164,105 @@ public class StandingInTests
         copy.IsOnHighGround.Should().BeFalse();
         copy.Stats!.Health!.CurrentAmount.Should().Be(10, "half of what it can have");
         unit.Stats.Health!.CurrentAmount.Should().Be(20);
+    }
+
+    /// <summary>
+    /// Two platforms side by side (P, Q), the copy of a 2×2 unit on both (C); one goes from under it, its point's or the
+    /// other: it stays up on what is left and on the ground beside it, as a unit does.
+    /// <code>
+    /// P C C Q
+    /// P C C Q
+    /// </code>
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WithHalfOfTheHighGroundUnderItGone_ItShouldStandOnBothLevels_AsAUnitWould(bool underItsPoint)
+    {
+        var unit = Placed(Wide, new Vector2Int(0, 0));
+        var platforms = new[] { Placed(Platform, new Vector2Int(4, 4)), Placed(Platform, new Vector2Int(6, 4)) };
+        foreach (var platform in platforms)
+            platform.ApplyBehaviour(new LowAgeCore.HighGround(Top), null, false);
+        var copy = Made(Copy, unit, new Vector2Int(5, 4), isHigh: true);
+
+        platforms[underItsPoint ? 0 : 1].Destroy(null);
+
+        copy.IsOnHighGround.Should().BeTrue();
+        copy.IsPointOnHighGround.Should().Be(underItsPoint is false);
+        copy.Stats!.Health!.CurrentAmount.Should().Be(20, "it didn't fall");
+        var (gone, left) = underItsPoint ? (5, 6) : (6, 5);
+        foreach (var y in new[] { 4, 5 })
+        {
+            _game.Map!.Grid.GetTile(new Vector2Int(gone, y), false)!.GetOccupants().Should().Contain(copy);
+            _game.Map.Grid.GetTile(new Vector2Int(left, y), true)!.GetOccupants().Should().Contain(copy);
+        }
+    }
+
+    [Fact]
+    public void ItsTile_ShouldBeTheOneItStandsOn_OnHighGroundToo()
+    {
+        var unit = Placed(Original, new Vector2Int(0, 0));
+        Placed(Platform, new Vector2Int(4, 4)).ApplyBehaviour(new LowAgeCore.HighGround(Top), null, false);
+
+        _game.Areas.PrimaryTileOf(Made(Copy, unit, new Vector2Int(4, 4), isHigh: true))!.IsHighGroundTile.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void NothingShouldBePlacedOnIt_StandingInAsAUnit_WhateverTheDataSays(bool asUnit, bool canBePlaced)
+    {
+        var copy = Made(Copy, asUnit ? Placed(Original, new Vector2Int(0, 0)) : Placed(Long, new Vector2Int(0, 0)),
+            new Vector2Int(4, 4));
+
+        LowAgeCore.PlacementRules.IsGenerallyValid([_game.Map!.Grid.GetTile(copy.PrimaryPosition, false)],
+            CoreTestData.Uee, null, false).Should().Be(canBePlaced, "a structure's tiles are its placement validators' matter");
+    }
+
+    [Fact]
+    public void OfAStructure_ItShouldNeitherCome_NorFollow_NorBeHeldInABody()
+    {
+        var copy = Made(Copy, Placed(Long, new Vector2Int(0, 0)), new Vector2Int(4, 4));
+        var holder = Placed(Original, new Vector2Int(9, 9));
+
+        new EffectChain(_game.Effects, Tie.Id, [copy], holder.Player, holder).ValidateLast().IsValid.Should().BeFalse();
+        var chain = new EffectChain(_game.Effects, TieLoosely.Id, [copy], holder.Player, holder);
+        chain.ValidateLast().Message.Should().BeNullOrEmpty();
+        chain.ExecuteLast();
+
+        copy.Behaviours.OfType<LowAgeCore.Tether>().Single().AsFollower(_game.Map!.Grid).Should().BeNull();
+        LowAgeCore.Tether.HoldsInBodyBetween(Bond, copy, holder).Should().BeFalse();
+    }
+
+    [Fact]
+    public void OfAUnit_ItShouldFollow_AndCouldBeHeldInABody()
+    {
+        var copy = Made(Copy, Placed(Original, new Vector2Int(0, 0)), new Vector2Int(4, 4));
+        var holder = Placed(Original, new Vector2Int(9, 9));
+
+        var chain = new EffectChain(_game.Effects, TieLoosely.Id, [copy], holder.Player, holder);
+        chain.ValidateLast().Message.Should().BeNullOrEmpty();
+        chain.ExecuteLast();
+
+        copy.Behaviours.OfType<LowAgeCore.Tether>().Single().AsFollower(_game.Map!.Grid).Should().NotBeNull();
+        LowAgeCore.Tether.HoldsInBodyBetween(Bond, copy, holder).Should().BeTrue();
+    }
+
+    [Fact]
+    public void OfAStructure_ItShouldBeRememberedOnceSeen_AsAStructureIs()
+    {
+        var structure = Placed(Long, new Vector2Int(0, 0));
+        var copy = Made(Copy, structure, new Vector2Int(4, 4));
+        var seer = (Actor)_game.CreateEntity(TestBlueprints.Unit("test-seer", vision: 3), CoreTestData.Revelators,
+            Guid.NewGuid(), []);
+        seer.ForceCandidate(new Vector2Int(7, 7), 1);
+        seer.TryPlace();
+        _game.Map!.UpdateVision(_game.Entities.All.ToList(), new FakeMapView());
+        _game.Vision.IsVisibleTo(copy, CoreTestData.Revelators).Should().BeTrue();
+
+        seer.Destroy(null);
+        _game.Map.UpdateVision(_game.Entities.All.ToList(), new FakeMapView());
+
+        _game.Vision.IsVisibleTo(copy, CoreTestData.Revelators).Should().BeTrue("players remember structures");
     }
 }

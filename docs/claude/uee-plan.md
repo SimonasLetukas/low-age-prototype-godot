@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
 Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Steps 1
-to 8 are done, step 9 is next.
+to 9 are done, step 10 is next (it needs the concept art folder).
 
 ## Goal
 
@@ -642,7 +642,30 @@ Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 
      looked at (both aims at all three sizes, the ghost, its health and line, attacking it).
    - Docs: the abilities diagram (a second aim).
 9. **The hard-coded solutions review** (`/implementation-plan`): the whole change against rule 6; above all that masks,
-   sharing, auras, replacing, standing in and the second aim name no content and fit the lists above.
+   sharing, auras, replacing, standing in and the second aim name no content and fit the lists above. *Done:* the whole
+   change since step 1 read (core, client, runner, AI, data, visual data).
+   - No content ids or numbers were added to code, nor code looking for one chain of definitions (older ones: the
+     statistics' resource columns, the starting entities' buildable).
+   - Fixed, *standing in*: rules still asking for the class. A larger rendition pushed half onto stairs, or with half of
+     the high ground under it gone, covered other tiles on the grid than in the pathfinding; previews on high ground
+     were anchored below it; the general placement rule and faction filters missed it (a pole now gives shields to a
+     rendition of a UEE unit too). One of a structure (no content yet) is remembered once seen and moved by no tether.
+     The bots' checks look at stand-ins too, two of them on one tile included.
+   - Fixed, *sharing*: a share applied by what shares its damage with an actor (a cargo) goes to that actor; an
+     interception after one that deals the attack's damage uses the stats the damage is dealt with.
+   - Fixed, *replacing*: a structure may take the place of one that stands on mountains, as the data may allow.
+   - Fixed, *what starts with what*: following what applied behaviours would run was written twice, naming buffs; it is
+     one method (`DryRun.FollowApplied`), each type saying what it runs as it starts (`Behaviour.EffectsOnStart`).
+   - Fixed, *client*: every creation of a second aim gets its ghost, not only the first, at its own height; a patch on a
+     search is drawn anew when the tiles change within the same bounds.
+   - Crashes the data could cause, found on the way: a tether bringing a structure within its leash (refused now), and a
+     behaviour applying itself as it starts, also through others (a content check).
+   - New content checks: that one, and an interception changing the damage's type without an amount (it did nothing);
+     `RealVisualsTests`: a likeness only as a doodad's own look, a patch's search the one its doodad runs.
+   - Checked and kept: a mask shown for an entity goes by its behaviours' conditions, not its abilities' effects (no
+     content needs it); custom areas around a stand-in of a turned structure aren't turned; a stand-in doesn't climb
+     (buffs aren't copied) and counts in no statistic of units; several creations of one second aim are each judged
+     alone.
 10. **Icons** (visual data; the user: once the concept art folder is at hand): every icon still on the placeholder,
     whichever faction's (decision 14). `git grep "Icon.Placeholder" data/visual/Collections` lists them: 108 today (44
     abilities, 56 behaviours, 8 researches), and what the steps above add. Each is cut from the concept art's icon

@@ -21,8 +21,8 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// masks where their providers give them, no behaviour kept that a trigger looking at the game once an event is over
 /// would remove, defeat. With what the peer saw before and the event it just applied (<see cref="After"/>, one instance
 /// per peer's game): turns and phases only move forward, the actor whose action starts can act (one fully disabled when
-/// the phase started never does), players see their own entities at sync points, and nothing changes once the game is
-/// over.
+/// the phase started never does), no orders are taken between two phases or actions, players see their own entities at
+/// sync points, and nothing changes once the game is over.
 /// </para>
 /// <para>
 /// Not checked on purpose: a behaviour applied by an entity that is gone (its effect chain's origin) can outlive it
@@ -106,7 +106,7 @@ public sealed class BotChecks(Game game)
     /// </summary>
     private static IEnumerable<BotFinding> HighGroundBonus(Game game)
     {
-        var searchesFinding = new Dictionary<Unit, HashSet<Data.EffectId>>();
+        var searchesFinding = new Dictionary<Entity, HashSet<Data.EffectId>>();
         var applies = new Dictionary<Data.EffectId, IList<Data.BehaviourId>>();
         foreach (var highGround in game.Entities.All
                      .Where(entity => entity.Lifecycle.State is EntityLifecycleState.Placed
@@ -122,7 +122,7 @@ public sealed class BotChecks(Game game)
             applies[search.Id] = search.Blueprint.Effects
                 .Select(id => game.Content.Effects.FirstOrDefault(effect => effect.Id.Equals(id)))
                 .OfType<Data.ApplyBehaviour>().SelectMany(apply => apply.BehavioursToApply).ToList();
-            foreach (var unit in search.FoundTargets.OfType<Unit>())
+            foreach (var unit in search.FoundTargets.OfType<Entity>().Where(found => found.CountsAsUnit))
             {
                 if (searchesFinding.TryGetValue(unit, out var searches) is false)
                     searchesFinding[unit] = searches = [];
@@ -136,7 +136,7 @@ public sealed class BotChecks(Game game)
             yield return new BotFinding("High ground: a unit on it without its bonus", Describe(unit),
                 $"{unit.InstanceId}/high ground/{missing}", $"its high ground's search finds it, but it lacks {missing}");
 
-        foreach (var unit in game.Entities.All.OfType<Unit>().Where(unit => unit.Lifecycle.IsBeingDestroyed is false))
+        foreach (var unit in game.Entities.All.Where(unit => unit is { CountsAsUnit: true, Lifecycle.IsBeingDestroyed: false }))
         foreach (var behaviour in unit.Behaviours.Where(behaviour => behaviour.History is { } history
                                                                      && applies.ContainsKey(history.First.Id)
                                                                      && history.OriginEntityOrNull?.Behaviours
@@ -353,8 +353,8 @@ public sealed class BotChecks(Game game)
                     .SelectMany(source => EntityBody.Of(source, game.Entities.All).Members).ToHashSet();
                 foreach (var tile in map.Grid.GetOccupiedTiles(occupying))
                 {
-                    foreach (var other in tile.GetOccupants().OfType<Unit>()
-                                 .Where(other => tetheredTo.Contains(other) is false))
+                    foreach (var other in tile.GetOccupants().Where(other => other.CountsAsUnit
+                                 && other.Equals(occupying) is false && tetheredTo.Contains(other) is false))
                         yield return new BotFinding("Occupation: a unit on an occupying doodad", Describe(occupying),
                             $"{occupying.InstanceId}/{other.InstanceId}",
                             $"it shares {tile.Position} with {Describe(other)}, which it isn't tethered to (nor its body)");
@@ -613,6 +613,18 @@ public sealed class BotChecks(Game game)
             _fullyDisabledAtPhaseStart = game.Entities.All.OfType<Actor>().Where(actor => actor.FullyDisabled)
                 .Select(actor => actor.InstanceId).ToHashSet();
 
+        // The phase or action ended here, and the next one hasn't started: an order would be this peer's only
+        if (applied is PlanningPhaseEndedResponseEvent or PlannedActionsEndedEvent or ActionEndedRequestEvent
+            && game.Defeat.IsGameOver is false && game.LoadingSavedGame is false && game.LocalPlayer is { } player)
+        {
+            foreach (var own in PlacedActors(game).Where(own => player.CanActWith(own).IsValid
+                                                                || player.IsTurnOf(own).IsValid
+                                                                || own.Abilities.Any(player.CanUse)))
+                yield return new BotFinding("Turn flow: orders taken between two phases or actions", Describe(own),
+                    $"{own.InstanceId}/late orders",
+                    $"its player can still give it orders after {applied.GetType().Name}");
+        }
+
         // An action starts right after these events, unless the game is over
         if (applied is not (ActionPhaseStartedEvent or ActionEndedResponseEvent) || game.Defeat.IsGameOver
                                                                                   || turns.ActorInAction is not { } actor)
@@ -729,7 +741,7 @@ public sealed class BotChecks(Game game)
             if (tile is not null && ReferenceEquals(tile.Reservation, reservation) is false)
                 yield return new BotFinding("Reservations: a reserved tile doesn't know it", subject, key,
                     $"tile {tile.Position} doesn't point to its reservation");
-            if (tile?.GetOccupants().OfType<Unit>().FirstOrDefault() is { } standing)
+            if (tile?.GetOccupants().FirstOrDefault(occupant => occupant.CountsAsUnit) is { } standing)
                 yield return new BotFinding("Reservations: a unit stands on a reserved tile", subject, key,
                     $"{Describe(standing)} stands on it");
         }

@@ -19,12 +19,17 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// <summary>Whether the entity is the player's (nothing is treated as the player's).</summary>
     public bool Owns(Entity? entity) => entity is null || entity.Player.Equals(Player);
 
-    /// <summary>The player can only act with their own entities, and not once the game is over.</summary>
+    /// <summary>
+    /// The player can only act with their own entities, not once the game is over, nor between two phases or actions
+    /// (<see cref="TurnFlow{TActor}.TakesOrders"/>).
+    /// </summary>
     public ValidationResult CanActWith(Entity? entity) => defeat.IsGameOver
         ? GameIsOver
-        : Owns(entity)
-            ? ValidationResult.Valid
-            : ValidationResult.Invalid("Cannot execute actions for another player.");
+        : Owns(entity) is false
+            ? ValidationResult.Invalid("Cannot execute actions for another player.")
+            : turns.TakesOrders
+                ? ValidationResult.Valid
+                : AlreadyEnded;
 
     /// <summary>Whether the player sees the entity (see <see cref="Vision.IsVisibleTo"/>).</summary>
     public bool Sees(Entity entity) => vision.IsVisibleTo(entity, Player);
@@ -34,22 +39,28 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
         ? ValidationResult.Valid
         : ValidationResult.Invalid("The target is not visible.");
 
-    /// <summary>Moving and attacking need the actor's action (its turn in the action phase).</summary>
-    public ValidationResult IsTurnOf(Actor actor) => actor.Equals(turns.ActorInAction)
-        ? ValidationResult.Valid
-        : ValidationResult.Invalid("It is not your turn!");
+    /// <summary>
+    /// Moving and attacking need the actor's action (its turn in the action phase), which wasn't ended yet.
+    /// </summary>
+    public ValidationResult IsTurnOf(Actor actor) => actor.Equals(turns.ActorInAction) is false
+        ? ValidationResult.Invalid("It is not your turn!")
+        : turns.TakesOrders
+            ? ValidationResult.Valid
+            : AlreadyEnded;
 
     /// <summary>
-    /// Whether the player can use (or cancel) the ability now: it is the player's, in the ability's phase, and in the
+    /// Whether it is the player's to use (or cancel) the ability now: it is theirs, in the ability's phase, and in the
     /// action phase during its owner's action. Not one standing in for an attack (<see cref="AttackOverride"/>), which
-    /// only attacking uses.
+    /// only attacking uses. What the ability itself needs (its owner completed, its cost, its cooldown, …) it judges as
+    /// it is activated, refusing with the reason.
     /// </summary>
+    /// <remarks>Nor between two phases or actions (<see cref="TurnFlow{TActor}.TakesOrders"/>).</remarks>
     public bool CanUse(Ability ability)
     {
         if (ability is AttackOverride)
             return false;
 
-        if (defeat.IsGameOver || Owns(ability.Owner) is false)
+        if (defeat.IsGameOver || Owns(ability.Owner) is false || turns.TakesOrders is false)
             return false;
 
         if (turns.CurrentPhase.Equals(ability.Blueprint.TurnPhase) is false)
@@ -364,13 +375,17 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
 
     /// <summary>
     /// Builds the previewed entity where it stands: the build ability is activated (paying the consumable cost) and
-    /// the entity becomes a candidate; when it cannot become one, the activation is cancelled.
+    /// the entity becomes a candidate; when it cannot become one, the activation is cancelled. Refused once the player
+    /// asked to end the planning phase: the server was told then where they place what, to find what overlaps.
     /// </summary>
     public ValidationResult ConfirmPlacement(PlacementPreview preview)
     {
         var owner = CanActWith(preview.Ability.Owner);
         if (owner.IsValid is false)
             return owner;
+
+        if (turns.CurrentPhase.Equals(TurnPhase.Planning) && turns.IsEndRequested)
+            return ValidationResult.Invalid("Nothing can be placed after ending the turn.");
 
         preview.DetermineValidity();
         var request = new BuildRequest
@@ -393,6 +408,11 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// <summary>Stops placing the previewed entity (it is destroyed).</summary>
     public void CancelPlacement(PlacementPreview preview) => preview.Entity.Destroy(null);
 
-    private static ValidationResult CannotUseNow => ValidationResult.Invalid("This ability cannot be used now.");
+    private ValidationResult CannotUseNow => turns.TakesOrders || defeat.IsGameOver
+        ? ValidationResult.Invalid("This ability cannot be used now.")
+        : AlreadyEnded;
+    private ValidationResult AlreadyEnded => ValidationResult.Invalid(turns.CurrentPhase.Equals(TurnPhase.Planning)
+        ? "The planning phase has already ended."
+        : "This action has already ended.");
     private static ValidationResult GameIsOver => ValidationResult.Invalid("The game is over.");
 }

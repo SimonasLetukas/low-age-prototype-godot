@@ -8,7 +8,7 @@ namespace LowAgeCore;
 /// Applies data filters (groups with include/exclude and all/any, attributes, entity types, factions, flags) to
 /// targets. An entity standing for an actor when aimed at (<see cref="Entity.AimedAt"/>, e.g. Pyre's cargo) is judged as
 /// that actor, so it passes where the actor would (the target found stays the entity itself); a doodad standing in as a
-/// unit or structure (<see cref="Doodad.StandsIn"/>) passes as one, with the attributes it copied.
+/// unit or structure (<see cref="Doodad.StandsIn"/>) passes as one, with the attributes and faction of its creator.
 /// </summary>
 public static class FilterEvaluator
 {
@@ -41,7 +41,7 @@ public static class FilterEvaluator
         FilterGroup group => EvaluateGroup(group, item, context),
         SpecificCombatAttribute attr => item is Entity { Vitals: { } vitals } && vitals.Attributes.Contains(attr.Value),
         SpecificEntity entityId => item is Entity entity && entity.Blueprint.Id == entityId.Value,
-        SpecificFaction factionId => item is Actor actor && actor.Blueprint.OriginalFaction.Equals(factionId.Value),
+        SpecificFaction factionId => item is Entity entity && factionId.Value.Equals(entity.OriginalFaction),
         SpecificFlag flag => EvaluateFlag(flag.Value, item, context),
         _ => throw new NotSupportedException($"Unknown {nameof(IFilterItem)} type {filter.GetType()}")
     };

@@ -23,6 +23,8 @@ namespace LowAgeRunner;
 /// <item>an actor that must attack can't end its action while it has a legal attack ("This unit must attack.");</item>
 /// <item>an attack whose on-hit effects tied the target to the attacker in one body (a grasp) brought the two onto the
 /// same tiles;</item>
+/// <item>an actor that isn't complete (being placed, built or trained) uses no ability, refused for that reason
+/// (<see cref="AbilityValidator.ActorIsCompleted"/>);</item>
 /// <item>an ability is queued, then executed or requeued, never dropped without a reason (its owner, the entity it
 /// builds or targets gone, its player cancelling it, or the ability replaced before the activation was sent);</item>
 /// <item>an ability whose cost takes several turns pays its consumable part once: queued again for the next turn, it
@@ -105,7 +107,7 @@ public sealed class CommandContracts
     private sealed record Before(int LogIndex, Dictionary<Peer, int> DamageIndex, Dictionary<Peer, int> MoveIndex,
         IList<Payment> Stockpile,
         float Movement, int AttackActions, IList<Guid> Building, (Guid Id, int PointId)? Dragged, Entity? AimedAt,
-        Unit? EnemyPassed, IList<int> Ammunition, IList<Entity> Previewed);
+        Entity? EnemyPassed, IList<int> Ammunition, IList<Entity> Previewed);
 
     /// <summary>The contract counted for everyone beside its target an attack's preview said it would hurt.</summary>
     public const string OthersHurt = "attacks hurt the others their preview names (shares, tethers, splash)";
@@ -235,7 +237,7 @@ public sealed class CommandContracts
     }
 
     /// <summary>An enemy unit on a tile the move command's path goes through (not where it starts or ends), if any.</summary>
-    private static Unit? EnemyPassed(Peer peer, AiCommand command)
+    private static Entity? EnemyPassed(Peer peer, AiCommand command)
     {
         if (command is not { Kind: "move", Actor: Unit mover, Destination: { } destination })
             return null;
@@ -243,7 +245,7 @@ public sealed class CommandContracts
         var body = peer.Game.Movement.BodyOf(mover).Members;
         var path = peer.Game.Movement.FindPath(mover, destination);
         return peer.Game.Map!.Grid.GetDilated(path.Skip(1).SkipLast(1), mover.Size.X)
-            .SelectMany(tile => tile.GetOccupants().OfType<Unit>())
+            .SelectMany(tile => tile.GetOccupants().Where(occupant => occupant.CountsAsUnit))
             .Where(unit => body.Contains(unit) is false)
             .FirstOrDefault(unit => unit.Player.Team.IsAllyTo(mover.Player.Team) is false);
     }
@@ -263,6 +265,9 @@ public sealed class CommandContracts
             : null;
     }
 
+    /// <summary>The contract counted for each ability an actor that isn't complete was told to use.</summary>
+    public const string IncompleteActorsRefused = "actors that aren't complete use no ability";
+
     /// <summary>The peer's bot gave the command (called by the bots; tests may call it).</summary>
     public void Issued(Peer peer, AiCommand command, ValidationResult result)
     {
@@ -277,6 +282,16 @@ public sealed class CommandContracts
                         ? "its action ended while it had a legal attack"
                         : $"refused for another reason: {result.Message}"));
             return;
+        }
+
+        if (command is { Ability: { } used, Actor: { Lifecycle.IsCompleted: false } incomplete })
+        {
+            Count(IncompleteActorsRefused);
+            if (result.IsValid || result.Message != AbilityValidator.ActorIsCompleted.NotCompleted(incomplete).Message)
+                Found(peer, new BotFinding("Command: an actor that isn't complete used an ability",
+                    BotChecks.Describe(incomplete), $"{incomplete.InstanceId}/{used.Blueprint.Id}/incomplete",
+                    $"{command.Kind} with {used.Blueprint.Id} was " +
+                    (result.IsValid ? "accepted" : $"refused for another reason: {result.Message}")));
         }
 
         if (result.IsValid is false)

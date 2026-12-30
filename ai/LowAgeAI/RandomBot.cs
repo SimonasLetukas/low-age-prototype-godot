@@ -44,7 +44,7 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
         {
             if (actor.Lifecycle.IsCompleted is false)
             {
-                foreach (var step in UseAbilities(actor)) // usually refused: it isn't complete
+                foreach (var step in UseAbilities(actor)) // refused: it isn't complete
                     yield return step;
                 continue;
             }

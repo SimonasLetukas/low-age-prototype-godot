@@ -57,6 +57,10 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
     public override ValidationResult ValidateActivation(TargetRequest request) => Validate(request, false);
 
     private ValidationResult Validate(TargetRequest request, bool isFirstAimOnly) => AbilityValidator.With([
+            new AbilityValidator.ActorIsCompleted
+            {
+                Actor = Owner
+            },
             new AbilityValidator.EntityCanBeTargeted
             {
                 Entity = request.Entity
@@ -325,7 +329,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
 
     /// <summary>
     /// What the ability would create aimed at the targets, as it is now, and whether it could be there: its effects run as a
-    /// dry run, and with them the initial effects of the buffs they would apply, through any chain of them. Changes
+    /// dry run, and with them those of the behaviours they would apply (<see cref="DryRun.FollowApplied"/>). Changes
     /// nothing.
     /// </summary>
     public IReadOnlyList<(Creation Creation, ValidationResult Result)> PreviewCreations(Tile? tile, Entity? entity)
@@ -334,20 +338,9 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         var dryRun = new DryRun();
         try
         {
-            var followed = 0;
             foreach (var effect in GetEffects(tile, entity))
                 Run(effect);
-
-            // Buffs applying each other would go on for ever
-            for (; followed < dryRun.Applied.Count && followed < MaximumBuffsFollowed; followed++)
-            {
-                var (to, behaviour, by) = dryRun.Applied[followed];
-                if (behaviour is not Data.Buff buff)
-                    continue;
-
-                foreach (var effectId in buff.InitialEffects)
-                    Run(new EffectChain(by, effectId, [to], to.Player, to));
-            }
+            dryRun.FollowApplied(Run);
         }
         finally
         {
@@ -370,8 +363,6 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             creations.AddRange(dryRun.Created.Skip(before).Select(created => (created, ValidationResult.Valid)));
         }
     }
-
-    private const int MaximumBuffsFollowed = 50;
 
     /// <summary>
     /// The effect chains of the ability on its targets (the tile first, then the entity).

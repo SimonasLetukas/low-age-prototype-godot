@@ -75,11 +75,32 @@ public class ContentChecksTests
             Intercept("test-entity", Location.Entity, half), Intercept("test-with-nobody", null, half),
             Intercept("test-nothing", Location.Origin), Intercept("test-reduced-by-nothing", reduces: true),
             Intercept("test-no-owner", Location.Origin, half, once: true),
-            Intercept("test-same-for-all", Location.Origin, half, once: true, owned: true, same: true)).Build();
+            Intercept("test-same-for-all", Location.Origin, half, once: true, owned: true, same: true),
+            new Data.InterceptDamage(new BehaviourId("test-only-type"), "", "", Data.EndsAt.Death,
+                damageTypeDealtInstead: DamageType.Pure)).Build();
 
         LowAgeCore.ContentChecks.InterceptionProblems(content).Select(problem => problem.Split(':')[0]).Should()
             .BeEquivalentTo(["test-entity", "test-with-nobody", "test-nothing", "test-reduced-by-nothing", "test-no-owner",
-                "test-same-for-all"]);
+                "test-same-for-all", "test-only-type"]);
+    }
+
+    [Fact]
+    public void ABehaviourApplyingItselfAsItStarts_ShouldBeFound_ThroughOthersToo()
+    {
+        static EffectId Apply(string id) => new($"{id}-apply");
+        static Data.Buff Starting(string id, params string[] applying) => new(new BehaviourId(id), "", "",
+            initialEffects: applying.Select(Apply).ToList(), endsAt: Data.EndsAt.Death, canStack: false,
+            canResetDuration: false, alignment: Alignment.Neutral);
+        var buffs = new[]
+        {
+            Starting("test-one", "test-two"), Starting("test-two", "test-three"), Starting("test-three", "test-two"),
+            Starting("test-itself", "test-itself"), Starting("test-fine", "test-plain"), Starting("test-plain")
+        };
+        var content = new TestContent().With([.. buffs]).With(buffs.Select(Data.Effect (buff)
+            => new Data.ApplyBehaviour(Apply(buff.Id.ToString()!), [buff.Id])).ToArray()).Build();
+
+        LowAgeCore.ContentChecks.EndlessStarts(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo(["test-two", "test-three", "test-itself"]);
     }
 
     [Fact]
