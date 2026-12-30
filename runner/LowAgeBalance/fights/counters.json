@@ -1,0 +1,16 @@
+{
+  "question": "Which unit counters which, for the same Scraps?",
+  "extends": "arena.json",
+  "turns": 14,
+  "times": 4,
+  "thoroughness": { "turns": 3, "places": 4 },
+  // A tower under a Ballista stands without Power
+  "content": [ { "path": "$.behaviours[?(@.id=='behaviour-shared-uee-building-structure-buildable')].placementValidators", "set": [] } ],
+  "matchups": {
+    "first": [ "leader", "slave", "quickdraw", "gorger", "camou", "shaman", "pyre", "big-bad-bull", "mummy", "parasite" ],
+    "second": [ "horrior", "surfer", "marksman", "mortar", "hawk", "engineer", "vessel", "cannon", "ballista", "omen" ],
+    "with": { "ballista": [ "structure-watchtower" ] },
+    "single": { "leader": 28 },
+    "stormed": { "cannon": 10, "ballista": 10 }
+  }
+}

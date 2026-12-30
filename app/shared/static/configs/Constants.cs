@@ -82,6 +82,12 @@ public static class Constants
     /// <summary>The z-index of what is drawn in front of every entity.</summary>
     public const int OnTopZIndex = 4000;
 
+    /// <summary>
+    /// The z-index of what lies on the ground: above the terrain (<c>Terrain</c> in Tiles.tscn, one lower), below the fog
+    /// and everything else the map lays over it (0).
+    /// </summary>
+    public const int GroundZIndex = -1;
+
     public const int MaxTooltipCharCount = 40;
     
     public const long MaxIterationLengthMs = 40;

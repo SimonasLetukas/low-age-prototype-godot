@@ -22,8 +22,5 @@ namespace LowAgeVisualData;
 /// For an entity's look: how it goes when its entity is destroyed (a <see cref="TransitionKind.Fade"/>); at once when
 /// not given.
 /// </param>
-/// <param name="OnTop">
-/// For an entity's look: whether it is drawn in front of every entity, so nothing standing on its tiles hides it.
-/// </param>
 public sealed record Sprite(string Image, Vector2Int Anchor, int Frames = 1, float FrameSeconds = 0.15f,
-    float Opacity = 1, Transition? Appear = null, Transition? Disappear = null, bool OnTop = false) : Look(Image);
+    float Opacity = 1, Transition? Appear = null, Transition? Disappear = null) : Look(Image);

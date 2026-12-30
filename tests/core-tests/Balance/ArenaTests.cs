@@ -101,7 +101,7 @@ public class ArenaTests
             """{ "content": [ { "path": "$.a", "without": [ "x" ] } ], "turns": 5, "times": 3 }""");
         File.WriteAllText(Path.Combine(folder.FullName, "one.json"), """
             {
-              "extends": "base.json", "times": 7, "thoroughness": { "turns": 2 },
+              "extends": "base.json", "times": 7, "content": [ { "path": "$.c", "add": 1 } ], "thoroughness": { "turns": 2 },
               "variants": [ { "name": "today" }, { "name": "other", "content": [ { "path": "$.b", "set": 1 } ] } ],
               "fights": [ { "first": { "a": 2 }, "second": { "b": 1 }, "secondPlays": "careful" } ]
             }
@@ -112,7 +112,8 @@ public class ArenaTests
         folder.Delete(true);
         experiment.Variants.Select(variant => variant.Name).Should().Equal("today", "other");
         experiment.Variants[1].Content.Should().ContainSingle().Which.Path.Should().Be("$.b");
-        experiment.Content.Should().ContainSingle().Which.Without.Should().Equal("x");
+        experiment.Content.Select(change => change.Path).Should().Equal("$.a", "$.c");
+        experiment.Content[0].Without.Should().Equal("x");
         (experiment.Turns, experiment.Times).Should().Be((5, 7));
         experiment.Fights.Should().ContainSingle().Which.SecondPlays.Should().Be("careful");
         experiment.Thoroughness.Should().Be(new Thoroughness { Turns = 2 }, "what a file leaves out stays as it is by default");
@@ -128,7 +129,7 @@ public class ArenaTests
             .Including(outcome => outcome.Turns).Including(outcome => outcome.Lost));
         one.IsDecided.Should().BeTrue();
         one.Value.Should().BeInRange(-1, -0.3);
-        one.Lost.First.Should().Be(ArenaContent.Scraps(RealContent.Json)["quickdraw"]);
+        one.Lost.First.Should().Be(new Practices(RealContent.Json).All().Single(unit => unit.Unit == "quickdraw").Scraps);
         one.Lost.Second.Should().BeLessThan(one.Lost.First * 3);
     }
 
@@ -168,6 +169,101 @@ public class ArenaTests
 
         outcome.Value.Should().Be(1);
         outcome.Choices.Should().Contain(choice => choice.Gain > 0.5f);
+    }
+
+    [Theory]
+    [InlineData(14, 20, 3, 2)] // 1 against 1 or 2 against 1 would favour a side by 40%
+    [InlineData(14, 14, 1, 1)]
+    [InlineData(4, 14, 4, 1)] // 16 for 14
+    [InlineData(50, 20, 1, 3)] // nothing within the limit is closer than 50 for 60
+    public void Matchups_ShouldBeTheSmallestArmiesForAboutTheSameScraps(int one, int other, int first, int second)
+    {
+        var fight = new Matchups { First = ["a"], Second = ["b"] }
+            .Fights(new Dictionary<string, int> { ["a"] = one, ["b"] = other }).Single();
+
+        (fight.First["a"], fight.Second["b"]).Should().Be((first, second));
+    }
+
+    [Fact]
+    public void AUnitThatNeedsAStructure_ShouldStartOnIt()
+    {
+        var experiment = Experiment.Read(Path.Combine(RealContent.RepositoryRoot(), "runner", "LowAgeBalance", "fights", "counters.json"));
+        var arena = new Arena(experiment, RealContent.Json);
+
+        var session = arena.Start(new Fight { First = arena.WithCompany("slave", 1), Second = arena.WithCompany("ballista", 2) }, Today, 1);
+
+        var game = session.Peers[1].Game;
+        var ballistas = game.Entities.All.OfType<LowAgeCore.Unit>().Where(unit => unit.Player.Equals(session.Peers[1].Player)).ToList();
+        ballistas.Should().HaveCount(2).And.OnlyContain(ballista => ballista.IsPointOnHighGround);
+        ballistas.Select(ballista => ballista.PrimaryPosition).Should().BeEquivalentTo(
+            game.Entities.All.OfType<LowAgeCore.Structure>().Select(tower => tower.PrimaryPosition));
+    }
+
+    [Fact]
+    public void WhoFacesAUnitThatHoldsAPlace_ShouldBeTheOneWhoHasToCome_WhicheverSideItIs()
+    {
+        var cost = new Dictionary<string, int> { ["a"] = 10, ["b"] = 10 };
+        Fight Between(string holding) => new Matchups
+            { First = ["a"], Second = ["b"], Stormed = new Dictionary<string, int> { [holding] = 9 } }.Fights(cost).Single();
+
+        (Between("b").StormedBy, Between("b").Distance).Should().Be((0, 9));
+        (Between("a").StormedBy, Between("a").Distance).Should().Be((1, 9));
+    }
+
+    [Fact]
+    public void AUnitNobodyCanBuy_ShouldFightAlone_AgainstWhatCostsAsMuchAsItCountsFor()
+    {
+        var matchups = new Matchups { First = ["leader"], Second = ["marksman"], Single = new Dictionary<string, int> { ["leader"] = 28 } };
+
+        var cost = new Practices(RealContent.Json).ScrapsOf(matchups);
+
+        cost["leader"].Should().Be(28);
+        var fight = matchups.Fights(cost).Single();
+        fight.First["leader"].Should().Be(1);
+        (fight.Second["marksman"] * cost["marksman"]).Should().BeCloseTo(28, 5);
+    }
+
+    [Fact]
+    public void WhatAUnitTakes_ShouldBeFoundInTheContent_InTheOrderItCanBeHad()
+    {
+        var units = new Practices(RealContent.Json).All();
+
+        units.Select(unit => unit.Unit).Should().Contain(["camou", "omen", "vessel"]).And.OnlyHaveUniqueItems();
+        foreach (var unit in units)
+        {
+            var names = unit.Needs.Select(need => need.Name).ToList();
+            names.Should().OnlyHaveUniqueItems(unit.Unit);
+            for (var i = 0; i < names.Count; i++)
+                unit.Needs[i].After.Should().BeSubsetOf(names.Take(i), $"{unit.Unit} needs them before {names[i]}");
+            unit.Ingredients.Should().NotContain(ingredient => ingredient.CelestiumEach <= 0 || ingredient.Amount <= 0);
+            unit.Ingredients.Select(ingredient => ingredient.From).Should().BeSubsetOf(names, "what makes them has to stand");
+        }
+
+        units.Single(unit => unit.Unit == "vessel").Ingredients.Should().ContainSingle("its operators leave the game for it")
+            .Which.Name.Should().Be("Engineer");
+        units.Single(unit => unit.Unit == "engineer").Ingredients.Should().BeEmpty("it operates others, nobody operates it");
+        units.Single(unit => unit.Unit == "camou").Ingredients.Should().HaveCount(2, "it takes two kinds of weapons");
+        units.Single(unit => unit.Unit == "omen").Needs.Should().HaveCount(3, "both upgrades of the core and what trains it");
+    }
+
+    [Fact]
+    public void TheCountersPage_ShouldHaveEveryMatchupFought_AndRefuseATemplateWithoutAPlaceForThem()
+    {
+        var experiment = new Experiment { Matchups = new Matchups { First = ["camou"], Second = ["horrior", "marksman"] } };
+        Fought[] fights = [.. new[] { 0.5, 0.7 }.Select(value => new Fought(new Dictionary<string, int> { ["camou"] = 4 },
+            new Dictionary<string, int> { ["horrior"] = 3 }, "today", 1, value, 5, true, 0, 42))];
+        string Page(string template) => CountersPage.Of(template, experiment, fights, RealContent.Json,
+            File.ReadAllText(Path.Combine(RealContent.RepositoryRoot(), "data", "visual.json")),
+            asset => File.ReadAllBytes(Path.Combine(RealContent.RepositoryRoot(), asset)), "today");
+
+        var data = Newtonsoft.Json.Linq.JObject.Parse(Page("/*DATA*/null"));
+
+        var fought = data["fights"]!.Should().ContainSingle("nobody fought the Marksman").Which;
+        ((double)fought["value"]!).Should().Be(0.6);
+        ((int)fought["firstCount"]!, (int)fought["secondCount"]!).Should().Be((4, 3));
+        ((string)data["units"]!["horrior"]!["sprite"]!).Should().StartWith("data:image/png;base64,");
+        var withoutAPlace = () => Page("<html></html>");
+        withoutAPlace.Should().Throw<ArgumentException>();
     }
 
     [Fact]

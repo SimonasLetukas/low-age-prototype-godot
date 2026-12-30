@@ -24,6 +24,14 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     public virtual bool CasterConsumesAction => false;
 
     /// <summary>
+    /// Whether it may be used however far its owner moved in the same action (otherwise after a step at most); null when
+    /// moving doesn't matter to it, as it isn't used in its owner's action or takes none.
+    /// </summary>
+    public virtual bool? IsAllowedAfterMoving => CasterConsumesAction && Blueprint.TurnPhase.Equals(TurnPhase.Action)
+        ? Blueprint.AllowedAfterMoving
+        : null;
+
+    /// <summary>
     /// Whether executing it is its owner's action of the turn: a planning-phase ability that takes the owner's action,
     /// executed between the planning and the action phase (decided alike on every peer, from its blueprint). Decided:
     /// its owner sits out that turn's action phase; the action starts right before its first such execution of the turn

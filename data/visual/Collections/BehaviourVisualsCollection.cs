@@ -144,6 +144,13 @@ public static class BehaviourVisualsCollection
                     new EntityArea(DoodadId.ShamanWondrousGoo, With: BehaviourId.Shaman.WondrousGooFeatureBuff)
                 ]),
             new BehaviourVisual(BehaviourId.Shaman.WondrousGooFeatureBuff,
+                new Icon("res://assets/icons/icon_ability_wondrous_goo.png"),
+                Preview:
+                [
+                    new EntityArea(DoodadId.ShamanWondrousGoo, With: BehaviourId.Shaman.WondrousGooFeatureBuff),
+                    new EntityArea(DoodadId.ShamanWondrousGoo, With: BehaviourId.Shaman.WondrousGooFeatureSpreadBuff)
+                ]),
+            new BehaviourVisual(BehaviourId.Shaman.WondrousGooFeatureSpreadBuff,
                 new Icon("res://assets/icons/icon_ability_wondrous_goo.png")),
             new BehaviourVisual(BehaviourId.Shaman.WondrousGooBuff,
                 new Icon("res://assets/icons/icon_ability_wondrous_goo.png"),

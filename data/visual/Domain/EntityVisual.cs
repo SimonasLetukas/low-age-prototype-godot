@@ -16,5 +16,10 @@ namespace LowAgeVisualData;
 /// Whether an arrow goes to it from the actor that created it (the closest in the chain that did) while either of the two
 /// is selected (decided: only then) and both are shown, in front of every entity, e.g. to what that actor aims at.
 /// </param>
+/// <param name="AboveMapOverlays">
+/// For a doodad lying on the ground (one that doesn't occupy space): whether it is drawn above everything the map lays
+/// over the ground (the fog, the available, path and target tiles, previews) and in front of every entity, so that nothing
+/// hides it, e.g. a warning or something located in the fog. By default it lies on the terrain, below all of them.
+/// </param>
 public sealed record EntityVisual(EntityId Id, Look Look, Look? BackSide = null, Look? Flattened = null,
-    bool ArrowFromCreator = false);
+    bool ArrowFromCreator = false, bool AboveMapOverlays = false);

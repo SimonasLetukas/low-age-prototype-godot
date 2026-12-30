@@ -794,7 +794,7 @@ namespace LowAgeData.Collections
                         new Selection<EntityId>(name: UnitId.Mortar, cost: new List<Payment>
                         {
                             new Payment(resource: ResourceId.Scraps, amount: 16),
-                            new Payment(resource: ResourceId.Celestium, amount: 120)
+                            new Payment(resource: ResourceId.Celestium, amount: 100)
                         }, researchNeeded: new List<ResearchId> 
                         {
                             ResearchId.Uee.FusionCoreUpgrade
@@ -851,8 +851,8 @@ namespace LowAgeData.Collections
                     {
                         new Selection<EntityId>(name: UnitId.Omen, cost: new List<Payment>
                         {
-                            new Payment(resource: ResourceId.Scraps, amount: 45),
-                            new Payment(resource: ResourceId.Celestium, amount: 150)
+                            new Payment(resource: ResourceId.Scraps, amount: 35),
+                            new Payment(resource: ResourceId.Celestium, amount: 110)
                         }, researchNeeded: new List<ResearchId> 
                         {
                             ResearchId.Uee.CelestiumCoreUpgrade
@@ -1290,11 +1290,11 @@ namespace LowAgeData.Collections
                     id: AbilityId.Shaman.WondrousGoo,
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Shaman.WondrousGoo).CamelCaseToWords(),
-                    description: "Contaminates a low ground tile in 4 Distance. Any unit in the contamination has its " +
-                                 "Vision and attack Distance reduced by 4 (up to a minimum) until the end of its " +
-                                 "next action and receives 3 Pure Damage at the start of it. The contamination " +
-                                 "expands to adjacent tiles at the end of this action phase and stays until the end " +
-                                 "of the next one.",
+                    description: "Contaminates a low ground tile in 4 Distance. The contamination grows to 3x3 tiles at " +
+                                 "the end of this action phase, to 5x5 at the end of the next one and disappears at the " +
+                                 "end of the one after. Any unit in or passing through it, Shaman included, has its " +
+                                 "Vision and attack Distance reduced by 4 (down to a minimum) until the end of its " +
+                                 "next action and receives 3 Pure Damage at the start of it.",
                     targetArea: new Circle(radius: 4),
                     effects: new List<EffectId>
                     {
@@ -1340,14 +1340,15 @@ namespace LowAgeData.Collections
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.BigBadBull.UnleashTheRage).CamelCaseToWords(),
                     description: "Select one of Big Bad Bull's four sides. Every unit next to that side suffers Bull's " +
-                                 "Melee Damage and is pushed one tile farther. A unit that can't be pushed there, because " +
-                                 "the tile is occupied or impassable, receives 5 more Melee Damage instead.",
+                                 "Melee Damage and is pushed 2 tiles away. A unit that is stopped before that, because a " +
+                                 "tile is occupied or impassable, receives 5 more Melee Damage.",
                     targetArea: new SideLines(length: 1, ignoreLength: 0),
                     effects: new List<EffectId>
                     {
                         EffectId.BigBadBull.UnleashTheRageSearch
                     },
-                    cooldown: EndsAt.EndOf.Next.ActionPhase),
+                    cooldown: EndsAt.EndOf.Next.ActionPhase,
+                    allowedAfterMoving: true), // Decided: it walks up and pushes
 
                 // Decided: a planned action, so the Mummy sits out the action phase it spawns in and the Roach acts in it by its
                 // initiative. A spawn planned in the planning phase Humanflesh Rations completes in still happens as the plain one;

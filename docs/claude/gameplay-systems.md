@@ -507,6 +507,8 @@ Not implemented yet (content or rules to add when needed):
   decision area is small). One that only has nothing worth doing left (it moved and attacked, its ability is on
   cooldown) isn't skipped: that needs a check intelligent enough to judge whether a move or an ability is worth
   something to its player.
+- **The ability action's icon after a long move** stays while its actor has an ability allowed after moving, also when
+  that one isn't ready (cooldown, research, silence); using it is refused. Polish, not needed for now (the user).
 - **Pushes beyond Unleash the Rage's needs**: pushing structures and doodads that don't stand for a unit.
 - **Previews** (their accuracy is out of scope, decided): where pushed units go, more than damage (heals, buffs);
   Unleash the Rage's damage can differ from its preview (`BotGames.KnownIssues`:
@@ -516,7 +518,8 @@ Decided (by the user), each rule where it applies, marked "decided": in the summ
 for one piece of content in a `// Decided:` comment at its definition in `data/Collections` (`git grep -n -i decided`
 lists them all):
 - Starting entities: `StartingPlacement`, `TurnCoordinator`. Planned actions: `Ability.IsPlannedAction`. An ability
-  taking the ability action as a ranged attack: `ActionEconomy`. Toggles: `Toggle`. Pushes: `Force`. Passing units:
+  taking the ability action as a ranged attack, and which may follow any move: `ActionEconomy`,
+  `Data.Ability.AllowedAfterMoving`. Toggles: `Toggle`. Pushes: `Force`. Passing units:
   `Unit.Passage`. Melee needing a path: architecture.md, "Movement and occupation". Line of sight:
   `TileGrid.AddVision`, `Movement.GetReach`. Losing and the game's end: `Defeat`. Flags only on buffs: `Data.Buff`.
   The high ground's bonus: `HighGround`. An ability's area that is its owner's attack reach: `Data.AttackReach`.

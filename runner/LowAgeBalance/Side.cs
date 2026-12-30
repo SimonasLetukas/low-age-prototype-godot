@@ -72,6 +72,9 @@ public sealed class Side(Peer me)
         return MathF.Sqrt(Math.Max(1, vitals) * Math.Max(1, damage));
     }
 
+    public static float MostVitalsOf(Entity entity)
+        => (entity.Stats?.Health?.MaxAmount ?? 0) + (entity.Stats?.Shields?.MaxAmount ?? 0);
+
     public static float VitalsOf(Entity entity)
         => (entity.Stats?.Health?.CurrentAmount ?? 0) + (entity.Stats?.Shields?.CurrentAmount ?? 0);
 
@@ -88,9 +91,29 @@ public sealed class Side(Peer me)
     });
 
     public float WorthOfAttack(Actor attacker, Entity target, Data.AttackType type)
-        => target.AimedAt.Vitals is { } vitals && attacker.Stats.GetAttack(type) is not null
-            ? WorthOf(vitals.PreviewAttack(attacker, type))
+    {
+        if (target.AimedAt.Vitals is not { } vitals || attacker.Stats.GetAttack(type) is null)
+            return 0;
+
+        var worth = WorthOf(vitals.PreviewAttack(attacker, type));
+        // An ability standing in for it that does nothing at once (it aims, it heats up) hits later, maybe
+        return worth == 0 && attacker.OverrideOf(type) is not null
+            ? WorthOf([(target, PlainDamage(attacker, target, type), false)]) / 2
+            : worth;
+    }
+
+    /// <summary>What the attack does by its numbers, whatever stands in for it.</summary>
+    public static int PlainDamage(Actor attacker, Entity target, Data.AttackType type)
+    {
+        if (attacker.Stats.GetAttack(type) is not { } attack)
+            return 0;
+
+        var bonus = attack.BonusTo is { } trait && target is Actor { Blueprint: var hit } && hit.ActorAttributes.Contains(trait)
+            ? attack.BonusDamage
             : 0;
+        var armour = type.Equals(Data.AttackType.Melee) ? target.Stats?.MeleeArmour : target.Stats?.RangedArmour;
+        return Math.Max(1, (int)(attack.Damage + bonus - (armour?.MaxAmount ?? 0)));
+    }
 
     /// <summary>
     /// What the foes could take from the unit if it stood there until it acts again: each foe that reaches it strikes

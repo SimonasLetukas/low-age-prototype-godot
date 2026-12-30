@@ -9,12 +9,16 @@ namespace LowAgeBalance;
 /// </param>
 /// <param name="Lost">What each side lost, in Scraps.</param>
 public sealed record Outcome(Fight Fight, Variant Variant, int Seed, double Value, int Turns, bool IsDecided,
-    (double First, double Second) Lost, IReadOnlyList<Choice> Choices, Session Session);
+    (double First, double Second) Lost, IReadOnlyList<Choice> Choices, Session Session)
+{
+    /// <summary>Whether a side that had stayed away was made to charge (<see cref="Fight.StormedBy"/>).</summary>
+    public bool WasMadeToCome { get; init; }
+}
 
 /// <summary>Fights fights: two armies on open ground, by the real rules.</summary>
 public sealed class Arena(Experiment experiment, string dataJson)
 {
-    private readonly IReadOnlyDictionary<string, int> _scraps = ArenaContent.Scraps(dataJson);
+    private readonly IReadOnlyDictionary<string, int> _scraps = new Practices(dataJson).ScrapsOf(experiment.Matchups ?? new Matchups());
 
     private static readonly Player First = PlayerOf(0, Data.FactionId.Revelators);
     private static readonly Player Second = PlayerOf(1, Data.FactionId.Uee);
@@ -26,18 +30,7 @@ public sealed class Arena(Experiment experiment, string dataJson)
     /// <param name="seed">Its dice and places; the armies' sides of the field swap from one seed to the next.</param>
     public Outcome Fight(Fight fight, Variant variant, int seed, Func<int, IFighter> fighters)
     {
-        var (first, second) = (Units(fight.First), Units(fight.Second));
-        var content = ArenaContent.Of(dataJson, [..experiment.Content, ..variant.Content],
-            new Dictionary<Data.FactionId, IReadOnlyList<string>>
-                { [First.Faction] = first, [Second.Faction] = second });
-        var size = fight.Distance + 2 * Room;
-        var isSwapped = seed % 2 == 0;
-        var session = new ScenarioBuilder(content).WithPlayers(First, Second).WithSeed(seed).WithMap(Field(size))
-            .WithOptions(new GameOptions(ResearchEnabled: experiment.Researched is false))
-            .WithStartingPositions(First, Places(fight.FirstStarts, fight, first.Count, size, isSwapped))
-            .WithStartingPositions(Second, Places(fight.SecondStarts, fight, second.Count, size, isSwapped is false))
-            .Start();
-
+        var session = Start(fight, variant, seed);
         var peer = session.Peers[0];
         var standing = new Standing(peer.Game, _scraps);
         var choices = new List<Choice>();
@@ -50,8 +43,63 @@ public sealed class Arena(Experiment experiment, string dataJson)
             (standing.Lost(First), standing.Lost(Second)), choices, session);
     }
 
-    private static List<string> Units(IReadOnlyDictionary<string, int> army)
-        => army.SelectMany(unit => Enumerable.Repeat($"unit-{unit.Key}", unit.Value)).ToList();
+    /// <summary>Both armies on the field, before anybody did anything.</summary>
+    public Session Start(Fight fight, Variant variant, int seed)
+    {
+        var (first, second) = (Entities(fight.First), Entities(fight.Second));
+        var content = ArenaContent.Of(dataJson, [..experiment.Content, ..variant.Content],
+            new Dictionary<Data.FactionId, IReadOnlyList<string>>
+                { [First.Faction] = first, [Second.Faction] = second });
+        var size = fight.Distance + 2 * Room;
+        var isSwapped = seed % 2 == 0;
+        var session = new ScenarioBuilder(content).WithPlayers(First, Second).WithSeed(seed).WithMap(Field(size))
+            .WithOptions(new GameOptions(ResearchEnabled: experiment.Researched is false))
+            .WithStartingPositions(First, Places(fight.FirstStarts, fight, first.Count, size, isSwapped))
+            .WithStartingPositions(Second, Places(fight.SecondStarts, fight, second.Count, size, isSwapped is false))
+            .Start();
+        Station(session, First, fight.First);
+        Station(session, Second, fight.Second);
+        return session;
+    }
+
+    /// <summary>
+    /// Units that stand on a structure of their own are put onto it as a player would place them, once it stands: at the
+    /// very start there is nothing to stand on yet.
+    /// </summary>
+    private void Station(Session session, Player player, IReadOnlyDictionary<string, int> army)
+    {
+        var peer = session.Peer(player);
+        var game = peer.Game;
+        foreach (var (unit, count) in army.Where(entity => IsStationed(entity.Key)))
+        {
+            var structures = game.Entities.All.OfType<Structure>().Where(structure => structure.Player.Equals(player)).Take(count).ToList();
+            if (structures.Count < count)
+                throw new InvalidOperationException($"Only {structures.Count} of {count} {unit} have something to stand on.");
+            foreach (var structure in structures)
+            {
+                var entity = game.CreateEntity(game.Content.Entities.Units.Single(each => each.Id.ToString() == $"unit-{unit}"), player,
+                    game.NewEntityId(), []);
+                entity.PrimaryPosition = structure.PrimaryPosition;
+                entity.DeterminePlacementValidity(game.Map!.Grid.GetHighestTiles(entity.OccupyingPositions), null, false, game.Resources,
+                    game.Research, game.Content, game.Map.Grid.EntitiesOn, game.Map.CanStandWhereItIs);
+                if (peer.LocalPlayer.PlaceCandidate(entity) is false)
+                    throw new InvalidOperationException($"No {unit} can stand on {structure.Blueprint.Id}.");
+                session.Run();
+            }
+        }
+    }
+
+    private bool IsStationed(string unit) => experiment.Matchups?.With.GetValueOrDefault(unit, []).Any(IsStructure) is true;
+
+    /// <summary>So many of the unit, with what it can't do without (<see cref="Matchups.With"/>).</summary>
+    public IReadOnlyDictionary<string, int> WithCompany(string unit, int count)
+        => experiment.Matchups?.Army(unit, count) ?? new Dictionary<string, int> { [unit] = count };
+
+    /// <summary>The ids of the entities that start by themselves; anything but a unit is named by its whole id.</summary>
+    private List<string> Entities(IReadOnlyDictionary<string, int> army) => army.Where(entity => IsStationed(entity.Key) is false)
+        .SelectMany(entity => Enumerable.Repeat(IsStructure(entity.Key) ? entity.Key : $"unit-{entity.Key}", entity.Value)).ToList();
+
+    private static bool IsStructure(string name) => name.StartsWith("structure-");
 
     #region The field
 
@@ -105,29 +153,32 @@ public sealed class Arena(Experiment experiment, string dataJson)
         private readonly IReadOnlyDictionary<string, int> _scraps;
         private readonly Dictionary<Player, double> _most = [];
         private (double Vitals, int Turn) _changed;
-        private readonly Dictionary<Player, double> _scrapsAtFirst;
+        private readonly Dictionary<Player, double> _mostScraps = [];
 
         public Standing(Game game, IReadOnlyDictionary<string, int> scraps)
         {
             _game = game;
             _scraps = scraps;
-            _scrapsAtFirst = new[] { First, Second }.ToDictionary(player => player, ScrapsOf);
             Look();
         }
 
-        private double Left(Player player) => Actors(player).Sum(actor => Side.VitalsOf(actor));
+        private double Left(Player player) => Units(player).Sum(unit => Side.VitalsOf(unit));
 
-        private IEnumerable<Actor> Actors(Player player) => _game.Entities.All.OfType<Actor>()
+        /// <summary>What they stand on doesn't count: whoever has no units left has lost.</summary>
+        private IEnumerable<Unit> Units(Player player) => _game.Entities.All.OfType<Unit>()
             .Where(actor => actor.Player.Equals(player) && actor.Lifecycle.IsBeingDestroyed is false);
 
-        /// <summary>The most a side had counts as all of it: some units leave more behind than they were.</summary>
+        /// <summary>The most a side had counts as all of it: some units leave more behind than they were, some come late.</summary>
         private void Look()
         {
             foreach (var player in new[] { First, Second })
+            {
                 _most[player] = Math.Max(_most.GetValueOrDefault(player, 1), Left(player));
+                _mostScraps[player] = Math.Max(_mostScraps.GetValueOrDefault(player), ScrapsOf(player));
+            }
         }
 
-        public bool IsDecided() => Actors(First).Any() is false || Actors(Second).Any() is false;
+        public bool IsDecided() => Units(First).Any() is false || Units(Second).Any() is false;
 
         /// <summary>Whether it is worth going on: nobody won yet, and somebody was hurt or healed lately.</summary>
         public bool GoesOn()
@@ -141,10 +192,10 @@ public sealed class Arena(Experiment experiment, string dataJson)
 
         public double Value() => Left(First) / _most[First] - Left(Second) / _most[Second];
 
-        /// <summary>What the side had at first minus what stands now, counting what units left behind.</summary>
-        public double Lost(Player player) => Math.Max(0, _scrapsAtFirst[player] - ScrapsOf(player));
+        /// <summary>The most the side had minus what stands now, counting what units left behind.</summary>
+        public double Lost(Player player) => Math.Max(0, _mostScraps[player] - ScrapsOf(player));
 
-        private double ScrapsOf(Player player) => Actors(player).OfType<Unit>()
+        private double ScrapsOf(Player player) => Units(player)
             .Sum(unit => _scraps.GetValueOrDefault(unit.Blueprint.Id.ToString()["unit-".Length..]));
     }
 }

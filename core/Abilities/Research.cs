@@ -68,6 +68,7 @@ public class Research : ActiveAbility<ResearchRequest, ResearchFocus>, IClassFro
             new AbilityValidator.ActorHasEnoughAction
             {
                 ActionEconomy = Owner.ActionEconomy,
+                AllowedAfterMoving = Blueprint.AllowedAfterMoving,
                 ActionNeeded = CasterConsumesAction,
                 IsRequeued = request.IsRequeued
             },

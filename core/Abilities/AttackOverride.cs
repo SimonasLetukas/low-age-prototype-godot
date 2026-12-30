@@ -18,6 +18,11 @@ public class AttackOverride : Target, IClassFromBlueprint<Data.AttackOverride>
         Blueprint = blueprint;
     }
 
+    /// <summary>As the attack it stands in for.</summary>
+    public override bool? IsAllowedAfterMoving => AttackType.Equals(AttackType.Melee)
+        ? Owner.ActionEconomy.Config.MeleeAttackActionAllowedAfterMinimumMovement
+        : Owner.ActionEconomy.Config.RangedAttackActionAllowedAfterMinimumMovement;
+
     /// <summary>Its effects are each judged on their own: those that validate are executed.</summary>
     protected override bool EveryEffectMustPass => false;
 

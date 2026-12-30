@@ -36,10 +36,9 @@ public static class DoodadVisualsCollection
                 Id: DoodadId.CannonHeatUpDangerZone,
                 Look: new Sprite("res://assets/sprites/doodads/cannon heat up indexed 1x1.png",
                     Anchor: new LowAgeCommon.Vector2Int(8, 4), Frames: 4, FrameSeconds: 0.2f, Opacity: 0.6f,
-                    OnTop: true,
                     Appear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.Out),
                     Disappear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.In)),
-                ArrowFromCreator: true),
+                ArrowFromCreator: true, AboveMapOverlays: true),
 
             new EntityVisual(
                 Id: DoodadId.RadarResonatingSweep,
@@ -53,9 +52,9 @@ public static class DoodadVisualsCollection
                 Id: DoodadId.RadarRedDot,
                 Look: new Sprite("res://assets/sprites/doodads/radar red dot indexed 1x1.png",
                     Anchor: new LowAgeCommon.Vector2Int(8, 4), Frames: 4, FrameSeconds: 0.25f, Opacity: 0.6f,
-                    OnTop: true,
                     Appear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.Out),
-                    Disappear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.In))),
+                    Disappear: new Transition(TransitionKind.Fade, Steps: 1, TransitionEasing.In)),
+                AboveMapOverlays: true),
 
             new EntityVisual(
                 Id: DoodadId.VesselFortification,

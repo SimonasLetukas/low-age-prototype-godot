@@ -14,7 +14,8 @@
             EndsAt? cooldown = null,
             IList<Payment>? cost = null,
             IShape? leashArea = null,
-            IShape? pointAreaAfterTarget = null)
+            IShape? pointAreaAfterTarget = null,
+            bool? allowedAfterMoving = null)
             : base(
                 id,
                 turnPhase,
@@ -24,7 +25,8 @@
                 displayName,
                 description,
                 cooldown,
-                cost)
+                cost,
+                allowedAfterMoving)
         {
             TargetArea = targetArea;
             Effects = effects;

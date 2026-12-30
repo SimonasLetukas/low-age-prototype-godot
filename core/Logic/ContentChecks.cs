@@ -65,6 +65,15 @@ public static class ContentChecks
         }
     }
 
+    /// <summary>
+    /// An ability allowed after moving (<see cref="Data.Ability.AllowedAfterMoving"/>) is one used in its actor's action
+    /// that takes its ability action: anywhere else it would say nothing.
+    /// </summary>
+    public static IEnumerable<string> AllowedAfterMovingProblems(Blueprint content) => content.Abilities
+        .Where(ability => ability.AllowedAfterMoving && (ability.TurnPhase.Equals(TurnPhase.Action) is false
+                                                         || ability is Data.AttackOverride))
+        .Select(ability => $"{ability.Id}: it isn't used with the ability action of an action phase, so moving doesn't matter");
+
     private static IEnumerable<Data.Actor> Actors(Blueprint content)
         => content.Entities.Units.Cast<Data.Actor>().Concat(content.Entities.Structures);
 

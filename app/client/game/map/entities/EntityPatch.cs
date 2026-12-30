@@ -29,8 +29,10 @@ public partial class EntityPatch : TileMapLayer
     private CanvasGroup _group = null!;
     private ShaderMaterial? _outline;
 
+    /// <param name="isAboveOverlays">See <see cref="EntityVisual.AboveMapOverlays"/>.</param>
     /// <param name="loadingSavedGame">Whether a saved game is loading (its states are shown at once).</param>
-    public static EntityPatch InstantiateAsChild(Patch patch, Node2D entityNode, Func<bool> loadingSavedGame)
+    public static EntityPatch InstantiateAsChild(Patch patch, Node2D entityNode, bool isAboveOverlays,
+        Func<bool> loadingSavedGame)
     {
         var instance = new EntityPatch
         {
@@ -40,7 +42,11 @@ public partial class EntityPatch : TileMapLayer
             _tiles = MapTileSet.Instance.Of(patch),
             _look = patch,
             _loadingSavedGame = loadingSavedGame,
-            _group = new CanvasGroup()
+            _group = new CanvasGroup
+            {
+                ZAsRelative = false,
+                ZIndex = isAboveOverlays ? Constants.OnTopZIndex : Constants.GroundZIndex
+            }
         };
         entityNode.AddChild(instance._group);
         instance._group.AddChild(instance);

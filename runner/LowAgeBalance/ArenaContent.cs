@@ -51,16 +51,4 @@ public static class ArenaContent
                 throw new ArgumentException($"{change.Path}: set a value, add to a number, or take items out of a list.");
         }
     }
-
-    /// <summary>
-    /// What each unit costs in Scraps, wherever something is built (what it is paid with besides them is left out); none
-    /// for a unit nobody builds.
-    /// </summary>
-    public static IReadOnlyDictionary<string, int> Scraps(string json) => JObject.Parse(json)["abilities"]!
-        .SelectMany(ability => ability["selection"] ?? new JArray())
-        .Where(item => ((string?)item["name"])?.StartsWith("unit-") is true)
-        .GroupBy(item => ((string)item["name"]!)["unit-".Length..])
-        .ToDictionary(unit => unit.Key, unit => unit.First()["cost"]!
-            .Where(payment => (string)payment["resource"]! == Data.ResourceId.Scraps.ToString())
-            .Sum(payment => (int)payment["amount"]!));
 }

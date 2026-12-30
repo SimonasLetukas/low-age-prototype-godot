@@ -12,7 +12,7 @@ public sealed record Experiment
     /// <summary>What it asks, for the report.</summary>
     public string Question { get; init; } = "";
 
-    /// <summary>Another file of the folder whose settings hold unless this one has its own.</summary>
+    /// <summary>Another file of the folder whose settings hold unless this one has its own; both change the content.</summary>
     public string? Extends { get; init; }
 
     /// <summary>Changes to the content for every fight (e.g. abilities that need a base, taken off).</summary>
@@ -29,6 +29,10 @@ public sealed record Experiment
 
     /// <summary>Every army of the first list against every one of the second, besides the <see cref="Fights"/>.</summary>
     public Pairs? Pairs { get; init; }
+
+    /// <summary>Every kind of unit of one list against every one of the other, for about the same Scraps, besides those.
+    /// </summary>
+    public Matchups? Matchups { get; init; }
 
     /// <summary>How often each fight is fought with each variant, every other time from swapped places.</summary>
     public int Times { get; init; } = 8;
@@ -48,6 +52,9 @@ public sealed record Experiment
         {
             json.Remove("extends");
             var from = JObject.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, other)));
+            // Its own changes to the content come after those it extends; everything else replaces theirs
+            if (from["content"] is JArray before && json["content"] is JArray own)
+                json["content"] = new JArray(before.Concat(own));
             from.Merge(json, new JsonMergeSettings { MergeArrayHandling = MergeArrayHandling.Replace });
             json = from;
         }
@@ -107,6 +114,12 @@ public sealed record Fight
     /// <inheritdoc cref="FirstPlays"/>
     public string? SecondPlays { get; init; }
 
+    /// <summary>
+    /// The side (0 or 1) that has to come at the other: when it stayed away, the fight is fought again with that side
+    /// charging.
+    /// </summary>
+    public int? StormedBy { get; init; }
+
     /// <summary>The puzzle it is, if any: what the army that isn't played by a simple fighter has to find.</summary>
     public Solution? Solved { get; init; }
 
@@ -125,6 +138,62 @@ public sealed record Solution
     public double? Value { get; init; }
     public string? Uses { get; init; }
     public double? Trade { get; init; }
+}
+
+/// <summary>
+/// One kind of unit against another: the smallest armies that cost about the same (the most nearly so, when none do). The
+/// report has them as a table, too.
+/// </summary>
+public sealed record Matchups
+{
+    public IReadOnlyList<string> First { get; init; } = [];
+    public IReadOnlyList<string> Second { get; init; } = [];
+
+    /// <summary>What a side may cost at most, in Scraps.</summary>
+    public int Scraps { get; init; } = 60;
+
+    /// <summary>By how much the dearer side's cost may be higher and still count as the same.</summary>
+    public double Tolerance { get; init; } = 0.15;
+
+    /// <summary>What each of a unit can't do without, by whole ids, e.g. what it stands on.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> With { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+
+    /// <summary>
+    /// Units there is only one of and nobody can buy: one of each fights, against what costs so many Scraps.
+    /// </summary>
+    public IReadOnlyDictionary<string, int> Single { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>
+    /// Units that hold a place, and how far apart their fights start. Whoever faces one may stay away; if they do, they are
+    /// made to storm it (<see cref="Fight.StormedBy"/>).
+    /// </summary>
+    public IReadOnlyDictionary<string, int> Stormed { get; init; } = new Dictionary<string, int>();
+
+    /// <param name="cost">What one of each costs in Scraps, with all it takes.</param>
+    public IEnumerable<Fight> Fights(IReadOnlyDictionary<string, int> cost)
+        => from first in First from second in Second select Between(first, second, cost);
+
+    public IReadOnlyDictionary<string, int> Army(string unit, int count) => With.GetValueOrDefault(unit, [])
+        .GroupBy(company => company).ToDictionary(company => company.Key, company => company.Count() * count)
+        .Append(new KeyValuePair<string, int>(unit, count)).ToDictionary(each => each.Key, each => each.Value);
+
+    private Fight Between(string first, string second, IReadOnlyDictionary<string, int> cost)
+    {
+        int MostOf(string unit) => Single.ContainsKey(unit) ? 1 : Math.Max(1, Scraps / cost[unit]);
+
+        var (own, enemy) = (from one in Enumerable.Range(1, MostOf(first))
+            from other in Enumerable.Range(1, MostOf(second))
+            let costs = (Own: one * cost[first], Enemy: other * cost[second])
+            let dearer = (double)Math.Max(costs.Own, costs.Enemy) / Math.Min(costs.Own, costs.Enemy) - 1
+            orderby Math.Max(dearer, Tolerance), costs.Own + costs.Enemy
+            select (one, other)).First();
+        var fight = new Fight { First = Army(first, own), Second = Army(second, enemy) };
+        if (Stormed.TryGetValue(second, out var distance))
+            return fight with { Distance = distance, StormedBy = 0 };
+        return Stormed.TryGetValue(first, out distance)
+            ? fight with { Distance = distance, StormedBy = 1 }
+            : fight;
+    }
 }
 
 public sealed record Pairs

@@ -372,7 +372,7 @@ public static class GameplayTestBlueprint
             rangedDistance: 4, abilities: [InProduction, Strike, Drain, Pierce, Spill],
             attributes: [ActorAttribute.Ranged]),
         // Size 2, armoured and shielded; shakes the ground around a tile it targets, and shoves the units along one of its
-        // sides like the ram
+        // sides like the ram: this after any move, the shaking only after a step
         new Data.Unit(Brute, "Brute", "",
         [
             new CombatStat(12, true, StatType.Health), new CombatStat(4, true, StatType.Shields),
@@ -771,7 +771,8 @@ public static class GameplayTestBlueprint
         new Data.Instant(Brace, TurnPhase.Planning, "Brace", "", [new EffectId("test-ward-apply")]),
         new Data.Target(Quake, TurnPhase.Action, "Quake", "", new Circle(4), [new EffectId("test-quake-search")]),
         // Aimed at the tiles along each side of its user, whatever its size (the ram's 3×3, the brute's 2×2), no corners
-        new Data.Target(Shove, TurnPhase.Action, "Shove", "", new SideLines(1, 0), [new EffectId("test-shove-search")]),
+        new Data.Target(Shove, TurnPhase.Action, "Shove", "", new SideLines(1, 0), [new EffectId("test-shove-search")],
+            allowedAfterMoving: true),
         new Data.Target(Shockwave, TurnPhase.Action, "Shockwave", "", new Circle(5),
             [new EffectId("test-shockwave-search")]),
         new Data.Instant(Blast, TurnPhase.Action, "Blast", "", [new EffectId("test-blast-search")]),

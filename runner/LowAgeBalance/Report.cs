@@ -17,6 +17,9 @@ public static class Report
                         "and second army.").AppendLine();
 
         Fights(text, experiment, outcomes);
+        if (experiment.Matchups is { } matchups)
+            foreach (var variant in experiment.Variants)
+                Table(text, matchups, variant, outcomes.Where(outcome => outcome.Variant == variant).ToList());
         Abilities(text, experiment, outcomes);
         if (experiment.Worth)
             foreach (var variant in experiment.Variants)
@@ -67,6 +70,40 @@ public static class Report
         => from now in after
             join earlier in before on (now.Fight, now.Seed) equals (earlier.Fight, earlier.Seed)
             select now.Value - earlier.Value;
+
+    /// <summary>
+    /// The matchups as a table: the value for the row's unit, in bold where it is clearly better or worse than even, with
+    /// how many of each fought.
+    /// </summary>
+    private static void Table(StringBuilder text, Matchups matchups, Variant variant, IReadOnlyList<Outcome> outcomes)
+    {
+        text.AppendLine($"## Counters ({variant.Name})").AppendLine();
+        text.AppendLine("Above 0 the row's unit wins, for about the same Scraps; in brackets how many of each. Bold: clearly not " +
+                        "even.").AppendLine();
+        text.AppendLine($"| | {string.Join(" | ", matchups.Second)} |");
+        text.AppendLine($"|---|{string.Concat(matchups.Second.Select(_ => "---|"))}");
+        foreach (var first in matchups.First)
+        {
+            text.Append($"| **{first}** |");
+            foreach (var second in matchups.Second)
+            {
+                var all = outcomes.Where(each => each.Fight.First.ContainsKey(first) && each.Fight.Second.ContainsKey(second)).ToList();
+                if (all.Count == 0)
+                {
+                    text.Append(" – |");
+                    continue;
+                }
+
+                var (mean, off) = Mean(all.Select(each => each.Value).ToList());
+                var value = Math.Abs(mean) > Math.Max(off, 0.15) ? $"**{Signed(mean)}**" : Signed(mean);
+                text.Append($" {value} ({all[0].Fight.First[first]}:{all[0].Fight.Second[second]}) |");
+            }
+
+            text.AppendLine();
+        }
+
+        text.AppendLine();
+    }
 
     private static void Abilities(StringBuilder text, Experiment experiment, IReadOnlyList<Outcome> outcomes)
     {
@@ -160,9 +197,16 @@ public static class Report
         if (all.Count == 0)
             return "–";
 
+        var (mean, off) = Mean(all);
+        return $"{Signed(mean)} ±{off:0.00}";
+    }
+
+    /// <summary>The mean, and how far off it can be 95 of 100 times.</summary>
+    public static (double Mean, double Off) Mean(IReadOnlyList<double> all)
+    {
         var mean = all.Average();
         var spread = all.Count < 2 ? 1 : Math.Sqrt(all.Sum(value => (value - mean) * (value - mean)) / (all.Count - 1));
-        return $"{Signed(mean)} ±{2 * spread / Math.Sqrt(all.Count):0.00}";
+        return (mean, 2 * spread / Math.Sqrt(all.Count));
     }
 
     private static string Signed(double value) => value.ToString("+0.00;−0.00;0.00");

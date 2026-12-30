@@ -23,7 +23,8 @@ namespace LowAgeData
             EndsAt? cooldown = null,
             IList<ResearchId>? researchNeeded = null,
             string? deactivationDescription = null,
-            IList<Payment>? cost = null)
+            IList<Payment>? cost = null,
+            bool? allowedAfterMoving = null)
             : base(
                 id,
                 turnPhase,
@@ -33,7 +34,8 @@ namespace LowAgeData
                 displayName,
                 activationDescription,
                 cooldown,
-                cost)
+                cost,
+                allowedAfterMoving)
         {
             OnActivatedEffects = onActivatedEffects;
             OnDeactivatedEffects = onDeactivatedEffects;

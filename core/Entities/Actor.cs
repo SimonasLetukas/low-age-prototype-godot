@@ -148,6 +148,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     {
         ActionEconomy.Config.MaxAbilitiesInActionPhase = 
             _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Action) && a is not AttackOverride) ? 1 : 0;
+        ActionEconomy.Config.SomeAbilityAllowedAfterMoving = _abilities.Any(a => a.Blueprint.AllowedAfterMoving);
         ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 
             _abilities.Any(a => a.Blueprint.TurnPhase.Equals(TurnPhase.Planning)) ? 1 : 0;
     }

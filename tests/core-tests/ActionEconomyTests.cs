@@ -23,6 +23,29 @@ public class ActionEconomyTests
         _sut.RangedAttackActions.Should().Be(1, "reloaded");
     }
 
+    [Fact]
+    public void AnAbilityAllowedAfterMoving_ShouldKeepItsActionHoweverFarItsActorMoved_ButNotAfterAnotherAction()
+    {
+        _sut.Restore(TurnPhase.Action);
+        _sut.Moved(1, true);
+        _sut.CanUseAbility(false).Should().BeTrue("a step is allowed");
+        _sut.MovedTooFarForAbilities.Should().BeFalse();
+
+        _sut.Moved(3, false);
+
+        _sut.CanUseAbility(false).Should().BeFalse();
+        _sut.CanUseAbility(true).Should().BeTrue();
+        _sut.MovedTooFarForAbilities.Should().BeTrue();
+        _sut.AbilityActions.Should().Be(0, "none of its abilities is allowed after moving");
+        _sut.Config.SomeAbilityAllowedAfterMoving = true;
+        _sut.AbilityActions.Should().Be(1);
+
+        _sut.Attacked(AttackType.Melee);
+
+        _sut.CanUseAbility(true).Should().BeFalse();
+        _sut.MovedTooFarForAbilities.Should().BeFalse("the attack was its action");
+    }
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]

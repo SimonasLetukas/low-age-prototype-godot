@@ -8,6 +8,7 @@
 script = ExtResource("3")
 
 [node name="Terrain" type="Node2D" parent="."]
+z_index = -2
 
 [node name="Fog" type="TileMapLayer" parent="."]
 collision_enabled = false

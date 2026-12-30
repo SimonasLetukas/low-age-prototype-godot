@@ -96,11 +96,11 @@ public class AbilityTests
         economy.Restore(TurnPhase.Action, false);
         economy.UsedAbilityAction();
 
-        new AbilityValidator.ActorHasEnoughAction { ActionEconomy = economy, ActionNeeded = true, IsRequeued = false }
+        new AbilityValidator.ActorHasEnoughAction { ActionEconomy = economy, AllowedAfterMoving = false, ActionNeeded = true, IsRequeued = false }
             .Validate().IsValid.Should().BeFalse();
-        new AbilityValidator.ActorHasEnoughAction { ActionEconomy = economy, ActionNeeded = true, IsRequeued = true }
+        new AbilityValidator.ActorHasEnoughAction { ActionEconomy = economy, AllowedAfterMoving = false, ActionNeeded = true, IsRequeued = true }
             .Validate().IsValid.Should().BeTrue();
-        new AbilityValidator.ActorHasEnoughAction { ActionEconomy = economy, ActionNeeded = false, IsRequeued = false }
+        new AbilityValidator.ActorHasEnoughAction { ActionEconomy = economy, AllowedAfterMoving = false, ActionNeeded = false, IsRequeued = false }
             .Validate().IsValid.Should().BeTrue();
     }
 

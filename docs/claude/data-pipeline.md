@@ -68,8 +68,11 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   entities).
 - A **sprite** is an image standing on the entity's tile, anchored by a pixel. It may be animated: several frames side
   by side in one image (`Frames`), looping at `FrameSeconds` whatever the animation speed (each entity starts at its own
-  point of the loop; the loop stops while a save loads). It may be see-through (`Opacity`), and an entity's may be
-  drawn in front of every entity (`OnTop`, the danger zone's: whoever stands there sees it coming).
+  point of the loop; the loop stops while a save loads). It may be see-through (`Opacity`).
+- A **doodad lying on the ground** (it doesn't occupy space; patch or sprite) is drawn on the terrain, below everything the
+  map lays over it: fog, available, path and target tiles, previews (goo, flames, the radar's sweep). With
+  `AboveMapOverlays` it is drawn above all of them and in front of every entity (the radar's red dots, located in the fog;
+  the danger zone, so whoever stands there sees it coming). One that occupies space is sorted with the units.
 - A **likeness** draws a doodad as whoever created it was shown at that moment, see-through if wanted (the Omen's
   rendition), so its data names no unit; its image is only what stands for it in a list or button. Only for a doodad's
   own look (`RealVisualsTests`).

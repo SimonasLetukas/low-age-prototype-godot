@@ -258,6 +258,7 @@ namespace LowAgeData
             public static EffectId WondrousGooSearch => new EffectId($"{nameof(Shaman)}{nameof(WondrousGooSearch)}".ToKebabCase(), true);
             public static EffectId WondrousGooApplyBehaviour => new EffectId($"{nameof(Shaman)}{nameof(WondrousGooApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId WondrousGooDestroy => new EffectId($"{nameof(Shaman)}{nameof(WondrousGooDestroy)}".ToKebabCase(), true);
+            public static EffectId WondrousGooSpread => new EffectId($"{nameof(Shaman)}{nameof(WondrousGooSpread)}".ToKebabCase(), true);
             public static EffectId WondrousGooDamage => new EffectId($"{nameof(Shaman)}{nameof(WondrousGooDamage)}".ToKebabCase(), true);
         }
 

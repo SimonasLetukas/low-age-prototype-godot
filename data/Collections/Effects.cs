@@ -1362,6 +1362,14 @@ namespace LowAgeData.Collections
                     },
                     areaOfEffect: true),
 
+                new ApplyBehaviour(
+                    id: EffectId.Shaman.WondrousGooSpread,
+                    behavioursToApply: new List<BehaviourId>
+                    {
+                        BehaviourId.Shaman.WondrousGooFeatureSpreadBuff
+                    },
+                    target: Location.Self),
+
                 new Destroy(
                     id: EffectId.Shaman.WondrousGooDestroy),
 
@@ -1462,7 +1470,7 @@ namespace LowAgeData.Collections
                 new Force(
                     id: EffectId.BigBadBull.UnleashTheRageForce,
                     @from: Location.Origin,
-                    amount: 1,
+                    amount: 2,
                     onCollisionEffects: new List<EffectId>
                     {
                         EffectId.BigBadBull.UnleashTheRageForceDamage

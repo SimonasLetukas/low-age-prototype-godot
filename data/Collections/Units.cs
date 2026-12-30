@@ -207,7 +207,7 @@ namespace LowAgeData.Collections
                     id: UnitId.Shaman, 
                     displayName: nameof(UnitId.Shaman),
                     description: "A specialized anti-ranged unit. Shamans contaminate areas that expand over " +
-                                 "time, reducing enemy vision as well as attack range.",
+                                 "time, reducing the vision and attack range of everyone in them, friend or foe.",
                     statistics: new List<Stat>
                     {
                         new CombatStat(maxAmount: 18, hasCurrent: true, combatType: StatType.Health),

@@ -85,6 +85,7 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
             new AbilityValidator.ActorHasEnoughAction
             {
                 ActionEconomy = Owner.ActionEconomy,
+                AllowedAfterMoving = Blueprint.AllowedAfterMoving,
                 ActionNeeded = CasterConsumesAction,
                 IsRequeued = request.IsRequeued
             },

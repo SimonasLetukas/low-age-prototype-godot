@@ -334,6 +334,54 @@ public class BehaviourScenarios
     }
 
     [Fact]
+    public void I7_ADoodadGrowingInStages_ShouldGrowAroundWhereItLanded_ATurnEach_ReachingWhoeverItGrowsOnto()
+    {
+        var content = Content([Archer], [Fighter]);
+        var spread = new BehaviourId("test-puddle-spread");
+        var settled = content.Behaviours.OfType<Data.Buff>().Single(buff => buff.Id.Equals(PuddleSettled));
+        content.Effects.Add(new Data.ApplyBehaviour(new EffectId("test-puddle-spreads"), [spread], target: Location.Self));
+        content.Behaviours[content.Behaviours.IndexOf(settled)] = new Data.Buff(PuddleSettled, "Settled", "",
+            initialModifications: settled.InitialModifications, finalEffects: [new EffectId("test-puddle-spreads")],
+            endsAt: settled.EndsAt);
+        content.Behaviours.Add(new Data.Buff(spread, "Spread", "", initialModifications: [new SizeModification(Change.SetMax, 5)],
+            finalEffects: settled.FinalEffects, endsAt: Data.EndsAt.EndOf.This.ActionPhase));
+        var session = new ScenarioBuilder(content).WithPlayers(CoreTestData.Revelators, CoreTestData.Uee).WithMap("""
+            0........
+            .........
+            .........
+            .........
+            .....1...
+            .........
+            .........
+            """).Start();
+        var fighter = Play.EntityOf<Unit>(session.Peer(B), B, Fighter);
+        fighter.PrimaryPosition.Should().Be(new LowAgeCommon.Vector2Int(5, 4));
+        Spill(session, A, new LowAgeCommon.Vector2Int(3, 3));
+
+        Play.PlayActionPhase(session);
+        PuddleShouldCover(2, 2, 3);
+        IsMuddied(fighter).Should().BeFalse("two tiles from where it landed");
+
+        Play.Turn(session);
+        PuddleShouldCover(1, 1, 5);
+        OnEveryPeer(session, fighter).Should().OnlyContain(seen => IsMuddied(seen), "the last stage reaches it");
+
+        Play.Turn(session);
+        session.Peers.Should().OnlyContain(peer => peer.Game.Entities.All.OfType<Doodad>().Any() == false, "it dried up");
+        return;
+
+        void PuddleShouldCover(int x, int y, int size)
+        {
+            foreach (var peer in session.Peers)
+            {
+                var puddle = peer.Game.Entities.All.OfType<Doodad>().Single();
+                puddle.PrimaryPosition.Should().Be(new LowAgeCommon.Vector2Int(x, y));
+                puddle.Size.Should().Be(new LowAgeCommon.Vector2Int(size, size));
+            }
+        }
+    }
+
+    [Fact]
     public void I7_ADoodadsDamage_ShouldStayTheThrowers_AfterTheirDeath()
     {
         var session = Scenario([Archer, Fighter]).WithMap(MudField).Start();

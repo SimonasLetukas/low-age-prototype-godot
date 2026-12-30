@@ -829,6 +829,37 @@ public class AbilityScenarios
     }
 
     [Fact]
+    public void H20_AnAbilityAllowedAfterMoving_ShouldBeUsedWhereTheMoveEnds_AnotherOfTheSameUnitOnlyAfterAStep()
+    {
+        var session = Scenario([Brute], [Fighter, Fighter]).WithMap("""
+            00..1....
+            00..1....
+            .........
+            .........
+            """).Start();
+        var peerA = session.Peer(A);
+        var brute = Play.EntityOf<Unit>(peerA, A, Brute);
+        var grid = peerA.Game.Map!.Grid;
+        Play.UntilInAction(session, brute);
+        var to = peerA.Game.Movement.GetMoveTargets(brute).First(point => point.Position.Equals(new Vector2Int(2, 0)));
+        peerA.LocalPlayer.RequestMove(brute, to).IsValid.Should().BeTrue();
+        session.Run();
+
+        brute.ActionEconomy.CanUseAbilityAction.Should().BeTrue("one of its abilities may still be used");
+        peerA.LocalPlayer.UseTarget((Target)brute.GetAbility(Quake)!, grid.GetHighestTile(new Vector2Int(5, 1)), null)
+            .Message.Should().Contain("after moving");
+        UseAt(session, brute, Shove, new Vector2Int(4, 0));
+
+        foreach (var peer in session.Peers)
+        {
+            FightersOf(peer, B).Select(fighter => fighter.PrimaryPosition).Should()
+                .BeEquivalentTo([new Vector2Int(5, 0), new Vector2Int(5, 1)]);
+            Play.EntityOf<Unit>(peer, A, Brute).ActionEconomy.CanUseAbilityAction.Should().BeFalse("it was used");
+            Play.EntityOf<Unit>(peer, A, Brute).ActionEconomy.CanMeleeAttack.Should().BeFalse("an ability is its action");
+        }
+    }
+
+    [Fact]
     public void H20_TheSameShove_ShouldAimAlongTheSidesOfAUserOfAnotherSize_TheBrutesTwoTiles()
     {
         var session = Scenario([Brute], [Fighter, Fighter]).WithMap("""
@@ -932,6 +963,32 @@ public class AbilityScenarios
             fighters.Count(fighter => fighter.PrimaryPosition.X == 4).Should().Be(pushed);
             fighters.Where(fighter => fighter.PrimaryPosition.X == 3)
                 .Should().AllSatisfy(fighter => Health(fighter).Should().Be(10 - 3 - 2));
+        }
+    }
+
+    [Fact]
+    public void H21_APushOfTwoTiles_ShouldGoAsFarAsItCan_AndHurtMoreWhoIsStoppedBeforeItsEnd()
+    {
+        var content = Content([Ram], [Fighter, Fighter, Fighter]);
+        var force = content.Effects.OfType<Data.Force>().Single(effect => effect.Id.Equals(new EffectId("test-shove-force")));
+        content.Effects[content.Effects.IndexOf(force)] = new Data.Force(force.Id, force.From, 2, force.OnCollisionEffects);
+        var session = new ScenarioBuilder(content).WithPlayers(CoreTestData.Revelators, CoreTestData.Uee).WithMap("""
+            0001...
+            0001.^.
+            0001^..
+            """).Start();
+        var peerA = session.Peer(A);
+        var ram = Play.EntityOf<Unit>(peerA, A, Ram);
+        Play.UntilInAction(session, ram);
+
+        UseAt(session, ram, Shove, new Vector2Int(3, 1));
+
+        foreach (var peer in session.Peers)
+        {
+            var fighters = FightersOf(peer, B).ToDictionary(fighter => fighter.PrimaryPosition);
+            Health(fighters[new Vector2Int(5, 0)]).Should().Be(10 - 3, "pushed all the way");
+            Health(fighters[new Vector2Int(4, 1)]).Should().Be(10 - 3 - 2, "stopped after one tile: hurt more, once");
+            Health(fighters[new Vector2Int(3, 2)]).Should().Be(10 - 3 - 2, "stopped at once: hurt as much");
         }
     }
 

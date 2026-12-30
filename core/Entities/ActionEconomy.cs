@@ -7,7 +7,7 @@ namespace LowAgeCore;
 /// <summary>
 /// An actor's actions in a turn: moves, melee and ranged attacks and the ability action. An ability that takes the
 /// ability action counts as a ranged attack here (decided: no other attack in that action, none after moving more than
-/// a tile, no move after it), but is no attack for what reacts to attacks (on-hit passives, being-attacked triggers)
+/// a tile unless the ability allows it, <see cref="Data.Ability.AllowedAfterMoving"/>, no move after it), but is no attack for what reacts to attacks (on-hit passives, being-attacked triggers)
 /// and gets no high ground bonus distance (unless its area is an attack's reach, <see cref="Data.AttackReach"/>). One
 /// standing in for an attack (<see cref="AttackOverride"/>) takes that attack's action instead.
 /// </summary>
@@ -17,10 +17,25 @@ public class ActionEconomy
     
     public int MeleeAttackActions => GetMeleeAttackActions();
     public int RangedAttackActions => GetRangedAttackActions();
-    public int AbilityActions => GetAbilityActions();
+
+    /// <summary>
+    /// The ability actions some ability of its actor can take (after moving maybe not each one:
+    /// <see cref="CanUseAbility"/>).
+    /// </summary>
+    public int AbilityActions => GetAbilityActions(Config.SomeAbilityAllowedAfterMoving);
     public bool CanMeleeAttack => MeleeAttackActions > 0;
     public bool CanRangedAttack => RangedAttackActions > 0;
     public bool CanUseAbilityAction => AbilityActions > 0;
+
+    /// <summary>Whether an ability action is left for an ability that is allowed after moving, or one that isn't.</summary>
+    public bool CanUseAbility(bool allowedAfterMoving) => GetAbilityActions(allowedAfterMoving) > 0;
+
+    /// <summary>Whether an ability not allowed after moving has no action left only because its actor moved.</summary>
+    public bool MovedTooFarForAbilities => CanUseAbility(false) is false && CanUseAbility(true);
+
+    /// <summary>Whether its actor moved farther than what allows everything afterwards.</summary>
+    public bool MovedMoreThanAStep => IsMinimumMovementExceeded();
+
     public bool CanMove => GetCanMove();
     public int NumberOfPossibleActions => MeleeAttackActions 
                                           + RangedAttackActions 
@@ -28,6 +43,9 @@ public class ActionEconomy
                                           + (CanMove ? 1 : 0);
 
     public Configuration Config { get; set; } = new();
+
+    /// <summary>Whether its actions are those of the planning phase.</summary>
+    public bool IsPlanning { get; private set; }
 
     /// <summary>No attack actions while set (its actor's flags, <see cref="Data.EntityModificationFlag.CannotAttack"/>).</summary>
     public bool AttacksDisabled
@@ -91,16 +109,18 @@ public class ActionEconomy
         public bool RangedAttackActionAllowedAfterFullMovement { get; set; } = false;
         public bool AbilityActionAllowedAfterMinimumMovement { get; set; } = false;
         public bool AbilityActionAllowedAfterFullMovement { get; set; } = false;
+
+        /// <summary>Whether the actor has an ability that is allowed after any movement.</summary>
+        public bool SomeAbilityAllowedAfterMoving { get; set; } = false;
     }
 
     private readonly IList<IAction> _actionsDone = [];
     
     private float _movementSpent = 0f;
-    private bool _isPlanning = false;
 
     public void Restore(TurnPhase phase, bool restoringOnlyAbilityAction = false)
     {
-        _isPlanning = phase == TurnPhase.Planning;
+        IsPlanning = phase == TurnPhase.Planning;
 
         if (restoringOnlyAbilityAction)
         {
@@ -162,7 +182,7 @@ public class ActionEconomy
         if (AttacksDisabled || _outOfAmmunition.Contains(AttackType.Melee))
             return 0;
 
-        var maxActions = _isPlanning 
+        var maxActions = IsPlanning 
             ? 0
             : Config.MaxMeleeAttackActions;
 
@@ -189,7 +209,7 @@ public class ActionEconomy
         if (AttacksDisabled || _outOfAmmunition.Contains(AttackType.Ranged))
             return 0;
 
-        var maxActions = _isPlanning 
+        var maxActions = IsPlanning 
             ? 0
             : Config.MaxRangedAttackActions;
 
@@ -211,9 +231,9 @@ public class ActionEconomy
         return maxActions - _actionsDone.Count(a => a is RangedAttackAction);
     }
 
-    private int GetAbilityActions()
+    private int GetAbilityActions(bool allowedAfterMoving)
     {
-        var maxActions = _isPlanning 
+        var maxActions = IsPlanning 
             ? Config.MaxAbilitiesInPlanningPhase 
             : Config.MaxAbilitiesInActionPhase;
         
@@ -226,11 +246,12 @@ public class ActionEconomy
 
         var movementDepleted = _actionsDone.Any(a => a is MovementDepletedAction);
 
-        if (IsMinimumMovementExceeded() && movementDepleted 
-                                        && Config.AbilityActionAllowedAfterFullMovement is false)
+        if (allowedAfterMoving is false && IsMinimumMovementExceeded() && movementDepleted
+            && Config.AbilityActionAllowedAfterFullMovement is false)
             return 0;
         
-        if (IsMinimumMovementExceeded() && Config.AbilityActionAllowedAfterMinimumMovement is false)
+        if (allowedAfterMoving is false && IsMinimumMovementExceeded()
+                                       && Config.AbilityActionAllowedAfterMinimumMovement is false)
             return 0;
         
         return maxActions - _actionsDone.Count(a => a is AbilityAction);
@@ -241,7 +262,7 @@ public class ActionEconomy
         if (Config.MovementAllowed is false || MovementDisabled)
             return false;
 
-        if (_isPlanning)
+        if (IsPlanning)
             return false;
 
         var movementDepleted = _actionsDone.Any(a => a is MovementDepletedAction);

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Low Age counters</title>
+<meta name="claude:search" content="Counters of The Low Age, a turn-based war game: pick the unit you are facing and see which units answer it, how the fight ends for the same price, what each answer really costs, what it needs first and how many turns it takes. Pixel units on olive ground, a table of all matchups below. Also: counter table, unit matchups, balance reference.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f3ea,#1b1c17);--panel:light-dark(#ffffff,#26271f);--ink:light-dark(#1f2018,#edecdf);--soft:light-dark(#5d5e4e,#a9aa96);
+  --line:light-dark(#d9d8c6,#3b3c31);--ground:#5c5d44;--groundink:#f6f5e6;--tile:#6d6e52;
+  --good:light-dark(#1d7f62,#5cc9a0);--goodbg:light-dark(#d3ebe0,#1f4a3b);--bad:light-dark(#b8450f,#f08a52);--badbg:light-dark(#f8dccc,#58290f);--even:light-dark(#e9e8dc,#33342a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Karla,system-ui,sans-serif;overflow-x:clip}
+.band{padding:24px max(5vw,16px)}.in{max-width:1080px;margin:auto}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
+h2{font-size:24px;line-height:1.15;margin:0 0 8px;font-weight:800}
+p{margin:0 0 12px;max-width:68ch}
+.soft{color:var(--soft)}small{font-size:14px}
+img.px{image-rendering:pixelated;display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+header{background:var(--ground);color:var(--groundink)}
+header .side{font-weight:600;margin:14px 0 6px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.pick button{background:none;border:0;padding:4px 2px 6px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:13px;line-height:1.15;color:var(--groundink)}
+.pick .stand{width:72px;height:60px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:13px;margin-bottom:3px;
+  background:linear-gradient(to top right,transparent 50%,var(--tile) 50%) left 0 bottom 14px/36px 18px,linear-gradient(to top left,transparent 50%,var(--tile) 50%) right 0 bottom 14px/36px 18px,linear-gradient(to bottom right,transparent 50%,var(--tile) 50%) left 0 bottom 0/36px 18px,linear-gradient(to bottom left,transparent 50%,var(--tile) 50%) right 0 bottom 0/36px 18px;background-repeat:no-repeat;
+  background:conic-gradient(from 0deg at 50% 50%,transparent 0 100%)}
+.pick .stand{position:relative;background:none}
+.pick .stand::before{content:"";position:absolute;left:4px;right:4px;bottom:0;height:32px;background:var(--tile);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.pick .stand img{position:relative}
+.pick button[aria-pressed=true] .stand::before{background:#d9e8a0}
+.pick button[aria-pressed=true]{font-weight:800}
+.face{display:flex;gap:18px;align-items:flex-start;margin-bottom:14px;scroll-margin-top:16px}.face img{flex:none}
+.face p{margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 14px}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+legend{float:left;margin-right:6px;padding:0;color:var(--soft)}
+.opt{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:0 14px;min-height:44px}
+.opt[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ol{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line)}
+li{display:grid;grid-template-columns:170px minmax(0,1fr) minmax(0,1.25fr);gap:6px 22px;padding:14px 16px;border-top:1px solid var(--line);align-items:center}
+li:first-child{border-top:0}
+.who{display:flex;gap:12px;align-items:center}.who .s{width:44px;display:flex;justify-content:center;flex:none}
+.who b{display:block;line-height:1.15}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.track{position:relative;height:16px;background:var(--even)}
+.track i{position:absolute;top:0;bottom:0;background:var(--good)}.track i.n{background:var(--bad)}
+.track u{position:absolute;top:7px;height:2px;background:var(--ink)}
+.track s{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--soft)}
+.facts{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:4px 14px;margin:0}
+.facts div{display:flex;flex-direction:column}.facts dt{color:var(--soft);font-size:13px;line-height:1.2}.facts dd{margin:0;font-weight:600;line-height:1.3}
+.facts dd small{font-weight:400}.facts dd{white-space:nowrap}
+details{grid-column:1/-1}summary{cursor:pointer;color:var(--soft);min-height:32px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+details ul{list-style:disc;margin:4px 0 6px;padding-left:20px}details ul li{display:list-item;border:0;padding:1px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:2px;font-size:14px}
+th{font-weight:600;text-align:left;padding:4px 8px 4px 0;background:var(--bg);white-space:nowrap}
+thead th{padding:4px 2px;text-align:center;font-size:13px}
+td{padding:0}td button{width:100%;min-width:64px;min-height:44px;border:0;background:var(--even);font-variant-numeric:tabular-nums}
+td button.g1{background:var(--goodbg)}td button.g2{background:var(--good);color:var(--bg);font-weight:600}
+td button.b1{background:var(--badbg)}td button.b2{background:var(--bad);color:var(--bg);font-weight:600}
+td.sel button{outline:2px solid var(--ink);outline-offset:-2px}
+.name{position:sticky;left:0}
+.gaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px 32px}
+.gaps ul{margin:0;padding-left:20px}.gaps li{display:list-item;border:0;padding:3px 0}
+footer{color:var(--soft);font-size:14px}
+@media(max-width:760px){li{grid-template-columns:minmax(0,1fr);padding:16px}.pick{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+  <h1>What are you facing?</h1>
+  <p>Pick a unit to see what answers it, and what the answer takes.</p>
+  <div class="side">UEE</div><div class="pick" id="pick-second"></div>
+  <div class="side">Revelators</div><div class="pick" id="pick-first"></div>
+</div></header>
+<main>
+<section class="band"><div class="in">
+  <div class="face" id="face" aria-live="polite"></div>
+  <div class="bar">
+    <fieldset id="sort"><legend>Sort by</legend></fieldset>
+    <fieldset id="rate"><legend>Celestium a turn</legend></fieldset>
+  </div>
+  <ol id="answers"></ol>
+</div></section>
+<section class="band"><div class="in">
+  <h2>All matchups</h2>
+  <p class="soft">How the fight ends for the Revelator unit of the row, for about the same Scraps. +1 is winning unhurt, −1 losing everything, near 0 is even or nobody dared. Strong colour: clearly not even. Tap one to look at it.</p>
+  <div class="scroll"><table id="all"></table></div>
+</div></section>
+<section class="band"><div class="in">
+  <h2>Where an answer is missing</h2>
+  <div class="gaps" id="gaps"></div>
+</div></section>
+</main>
+<footer class="band"><div class="in">
+  <h2>How to read it</h2>
+  <p><b>The fight</b> is played by a bot in the real rules, on open ground, by the smallest armies that cost about the same Scraps, Engineers and a Ballista's tower included. Celestium isn't in that price, so look at the full cost next to it. Cannon and Ballista hardly move: whoever faces them may think first, but is made to charge if they stay away. <b>Nobody dared</b> means that both sides kept their distance, as Gorgers and Marksmen do in the open; caught standing together, Marksmen lose to them (watch list, W16). The thin line on a bar is how far off the result can be.</p>
+  <p><b>Full cost</b> adds what the unit is made of: weapons at the Celestium they take to make, the Engineers a machine needs and the tower under a Ballista. <b>Ready in</b> is from the decision until it can walk, when all it needs stands already; <b>from stock</b> means the weapons were made before. <b>In the fight</b> adds a walk of 25 tiles, half the small map. <b>First one from nothing</b> builds everything it needs first, side by side where possible, one weapon building of each kind.</p>
+  <p><b>Good against</b> counts the enemy units it clearly beats. A Revelator specialist may have few, since weapons can wait for the right moment. A UEE unit with one is a warning, since the UEE decides turns ahead.</p>
+  <p><b>Not in it:</b> research, high ground but the Ballista's, walls and the Radar. The Leader can't be bought: one of him fights about 28 Scraps of each unit, and losing him doesn't end the fight, though it ends a game. Vessel and Hawk fight alone here although they are supporters. The bot doesn't play the Pyre's flames, the Mortar's reload and the Vessel's Fortify as they are meant, so those are probably better than shown.</p>
+  <p id="about"></p>
+</div></footer>
+<script>
+{
+const D=/*DATA*/null;
+const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const WALK=25,CLEAR=.15,U=D.units,foes=u=>D.first.includes(u)?D.second:D.first;
+const num=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
+const s=n=>n===1?'':'s';
+let facing='horrior',sort='fight',rate=12;
+// One matchup as the unit sees it
+const fight=(u,foe)=>{
+  const mine=D.first.includes(u),f=D.fights.find(x=>mine?x.first===u&&x.second===foe:x.first===foe&&x.second===u);
+  if(!f)return null;
+  const [a,b]=f.strikes.split(' / ');
+  return mine?{v:f.value,off:f.off,n:f.firstCount,m:f.secondCount,lost:f.lostFirst,killed:f.lostSecond,strikes:a,back:b,times:f.times,undecided:f.undecided,made:f.madeToCome}
+    :{v:-f.value,off:f.off,n:f.secondCount,m:f.firstCount,lost:f.lostSecond,killed:f.lostFirst,strikes:b,back:a,times:f.times,undecided:f.undecided,made:f.madeToCome};
+};
+const clear=f=>Math.abs(f.v)>Math.max(f.off,CLEAR);
+const holds=u=>D.holding.includes(u);
+const quiet=f=>f.undecided===f.times&&!f.lost&&!f.killed&&Math.abs(f.v)<CLEAR;
+const verdict=f=>clear(f)?(f.v>0?['Clear answer','good']:['Loses','bad']):f.v>=CLEAR?['Maybe','good']:f.v<=-CLEAR?['Rather loses','bad']:quiet(f)?['Nobody dared','soft']:['Even','soft'];
+const turns=c=>Math.ceil(c/rate);
+const take=u=>{
+  const p=U[u].practice;if(!p)return null;
+  const sum=k=>p.ingredients.reduce((t,i)=>t+i.amount*i[k],0);
+  const made=Math.max(0,...p.ingredients.map(i=>turns(i.amount*i.celestiumEach))),own=turns(p.celestium);
+  const at={};
+  const ready=n=>at[n]??=(x=>x?Math.max(0,...x.after.map(ready))+turns(x.celestium):0)(p.needs.find(x=>x.name===n));
+  const stands=Math.max(0,...p.needs.map(n=>ready(n.name)));
+  return{scraps:p.scraps+sum('scrapsEach'),celestium:p.celestium+sum('celestiumEach'),stock:own,ready:own+made,
+    walk:p.movement>1?Math.ceil(WALK/p.movement):0,first:stands+made+own,
+    before:p.needs.reduce((t,n)=>[t[0]+n.scraps,t[1]+n.celestium],[0,0])};
+};
+const beats=u=>foes(u).filter(f=>{const x=fight(u,f);return x&&clear(x)&&x.v>0});
+const loses=u=>foes(u).filter(f=>{const x=fight(u,f);return x&&clear(x)&&x.v<0});
+const img=(u,z)=>`<img class="px" src="${U[u].sprite}" alt="" data-z="${z}">`;
+const size=()=>document.querySelectorAll('img[data-z]').forEach(i=>{const f=()=>{i.style.width=i.naturalWidth*i.dataset.z+'px'};i.complete&&i.naturalWidth?f():i.onload=f});
+const names=l=>l.length?l.map(u=>esc(U[u].name)).join(', '):'nobody';
+
+const pick=(id,list)=>{$(id).innerHTML=list.map(u=>`<button id="u-${u}" data-u="${u}" aria-pressed="${u===facing}"><span class="stand">${img(u,2)}</span>${esc(U[u].name)}</button>`).join('')};
+const options=(id,list,now)=>{const f=$(id);f.querySelectorAll('button').forEach(b=>b.remove());
+  f.insertAdjacentHTML('beforeend',list.map(([v,t])=>`<button class="opt" id="${id}-${v}" data-v="${v}" aria-pressed="${v==now}">${t}</button>`).join(''))};
+
+function draw(){
+  document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===facing));
+  const rows=foes(facing).map(u=>({u,f:fight(u,facing),t:take(u)})).filter(r=>r.f);
+  const by1=k=>(a,b)=>(a.t?k(a.t):0)-(b.t?k(b.t):0)||b.f.v-a.f.v;
+  const by={fight:(a,b)=>b.f.v-a.f.v,soon:by1(t=>t.ready+t.walk),scraps:by1(t=>t.scraps),celestium:by1(t=>t.celestium)};
+  rows.sort(by[sort]);
+  const good=rows.filter(r=>clear(r.f)&&r.f.v>0),me=take(facing);
+  $('face').innerHTML=`${img(facing,3)}<div><h2>${good.length?`${good.length} clear answer${s(good.length)} to ${esc(U[facing].name)}`:`No clear answer to ${esc(U[facing].name)}`}</h2>
+    <p>${esc(U[facing].text)}</p><p class="soft">${U[facing].traits.map(esc).join(', ')}. ${me?`Full cost ${me.scraps} Scraps, ${me.celestium} Celestium.`:`There is only one, and he has no price: fought against about ${U[facing].countedAs} Scraps.`}</p></div>`;
+  $('answers').innerHTML=rows.map(({u,f,t})=>{
+    const [word,tone]=verdict(f),p=U[u].practice,w=Math.min(1,Math.abs(f.v))*50,lo=Math.max(-1,f.v-f.off)*50+50,hi=Math.min(1,f.v+f.off)*50+50,b=beats(u);
+    const stock=p&&p.ingredients.length&&t.stock<t.ready;
+    return `<li><div class="who"><span class="s">${img(u,2)}</span><div><b>${esc(U[u].name)}</b><span class="${tone}">${word}</span></div></div>
+    <div><div class="track" role="img" aria-label="Value ${num(f.v)}, give or take ${f.off.toFixed(2)}"><i class="${f.v<0?'n':''}" style="${f.v<0?'right':'left'}:50%;width:${w}%"></i><s></s><u style="left:${lo}%;width:${hi-lo}%"></u></div>
+      <small>${num(f.v)}, ${f.n} against ${f.m}. ${f.lost+f.killed?`Loses ${f.lost} Scraps for ${f.killed}`:'Nobody lost anyone'}</small></div>
+    <dl class="facts">
+      ${p?`<div><dt>Full cost</dt><dd>${t.scraps} Scraps<br>${t.celestium} Celestium</dd></div>
+      <div><dt>${holds(u)?'Stands':'In the fight'}</dt><dd>${t.ready+t.walk} turn${s(t.ready+t.walk)}${stock?`<br><small>${t.stock+t.walk} from stock</small>`:''}</dd></div>`:`<div><dt>Only one</dt><dd>Counted as<br>${U[u].countedAs} Scraps</dd></div><div><dt>In the fight</dt><dd>Always there</dd></div>`}
+      <div><dt>Good against</dt><dd>${b.length} of ${foes(u).length}</dd></div>
+    </dl>
+    <details><summary>${p?'What it takes':'More'}</summary><ul>
+      ${p?`<li>Ready in ${t.ready} turn${s(t.ready)}${stock?`, ${t.stock} with its ${p.ingredients.map(i=>`${i.amount} ${esc(i.name)}${s(i.amount)}`).join(', ')} in stock`:p.ingredients.length?`, its ${p.ingredients.map(i=>`${i.amount} ${esc(i.name)}${s(i.amount)}`).join(', ')} included`:''}; ${holds(u)?'it holds a place and hardly moves, so the enemy has to come':`then ${t.walk} to walk ${WALK} tiles`}.</li>
+      <li>Needs ${p.needs.length?p.needs.map(n=>esc(n.name)).join(', '):'nothing first'}: ${t.before[0]} Scraps, ${t.before[1]} Celestium.</li>
+      <li>First one from nothing: turn ${t.first}.</li>`:''}
+      ${f.made?`<li>In ${f.made} of ${f.times} fights the side that has to come stayed away, and was made to charge.</li>`:''}
+      <li>Kills one ${esc(U[facing].name)} in ${f.strikes} strikes, dies in ${f.back}.</li>
+      <li>Clearly beats ${names(b)}. Clearly loses to ${names(loses(u))}.</li>
+      <li>${f.undecided} of ${f.times} fights ended undecided.</li></ul></details></li>`}).join('');
+  document.querySelectorAll('#all td').forEach(c=>c.classList.toggle('sel',c.dataset.a===facing||c.dataset.b===facing));
+  size();
+}
+function table(){
+  $('all').innerHTML=`<thead><tr><th class="name"></th>${D.second.map(u=>`<th scope="col">${esc(U[u].name)}</th>`).join('')}</tr></thead><tbody>`+D.first.map(a=>`<tr><th scope="row" class="name">${esc(U[a].name)}</th>${D.second.map(b=>{
+    const f=fight(a,b);if(!f)return'<td></td>';
+    const c=clear(f)?(f.v>0?'g2':'b2'):f.v>=CLEAR?'g1':f.v<=-CLEAR?'b1':'';
+    return `<td data-a="${a}" data-b="${b}"><button class="${c}" data-u="${facing===a?a:b}" aria-label="${esc(U[a].name)} against ${esc(U[b].name)}: ${num(f.v)}">${num(f.v)}</button></td>`}).join('')}</tr>`).join('')+'</tbody>';
+}
+function gaps(){
+  const answers=u=>foes(u).filter(f=>{const x=fight(f,u);return x&&clear(x)&&x.v>0}),none=l=>l.filter(u=>!answers(u).some(f=>!holds(f)));
+  const few=D.second.filter(u=>beats(u).length<=1);
+  const list=(l,why)=>l.length?`<ul>${l.map(u=>`<li><b>${esc(U[u].name)}</b>${why(u)}</li>`).join('')}</ul>`:'<p>None.</p>';
+  const best=u=>{const r=foes(u).filter(f=>!holds(f)).map(f=>[f,fight(f,u)]).filter(x=>x[1]).sort((a,b)=>b[1].v-a[1].v)[0];const held=answers(u);return `: closest is ${esc(U[r[0]].name)} (${num(r[1].v)})${held.length?`. ${names(held)} can hold a place against it`:''}`};
+  $('gaps').innerHTML=`<div><h3>UEE units no Revelator clearly beats</h3>${list(none(D.second),best)}</div>
+    <div><h3>Revelator units the UEE can't clearly beat with anything that moves</h3>${list(none(D.first),best)}</div>
+    <div><h3>UEE units good against one thing or none</h3>${list(few,u=>`: ${names(beats(u))}`)}</div>`;
+}
+const go=u=>{facing=u;draw()};
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.u){const jump=b.closest('#all')||innerWidth<=760;go(b.dataset.u);try{history.replaceState(null,'','#'+facing)}catch{}
+    if(jump)$('face').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  else if(b.closest('#sort')){sort=b.dataset.v;controls();draw()}
+  else if(b.closest('#rate')){rate=+b.dataset.v;controls();draw()}});
+const controls=()=>{options('sort',[['fight','Fight'],['soon','Soonest'],['scraps','Least Scraps'],['celestium','Least Celestium']],sort);options('rate',[[7,'7'],[12,'12'],[15,'15']],rate)};
+const fromHash=()=>{const u=location.hash.slice(1);if(U[u])facing=u};
+addEventListener('hashchange',()=>{fromHash();draw()});
+fromHash();pick('pick-second',D.second);pick('pick-first',D.first);controls();table();gaps();draw();
+$('about').textContent=`Measured ${D.about}. Made by the arena (runner/LowAgeBalance), again after every round of changes.`;
+}
+</script>
+</body>
+</html>

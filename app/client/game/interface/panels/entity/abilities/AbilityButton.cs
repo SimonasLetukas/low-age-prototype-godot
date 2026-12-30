@@ -22,6 +22,7 @@ public partial class AbilityButton : BaseButton
     public IAbilityNode Ability { get; private set; } = null!;
 
     private Text _cooldown = null!;
+    private Core.ActionEconomy? _actionEconomy;
 
     private TurnFlow<Core.Actor> _turnFlow = null!;
 
@@ -41,6 +42,8 @@ public partial class AbilityButton : BaseButton
     {
         if (Ability is not null)
             Ability.RemainingCooldown.Updated -= OnRemainingCooldownUpdated;
+        if (_actionEconomy is not null)
+            _actionEconomy.Updated -= OnActionEconomyUpdated;
         
         base.Hovering -= OnButtonHovering;
         base.Clicked -= OnButtonClicked;
@@ -49,9 +52,17 @@ public partial class AbilityButton : BaseButton
         base._ExitTree();
     }
 
-    private void OnWhenPhaseStarted(int turn, TurnPhase phase) 
-        => DisableVisually(Ability.TurnPhase.Equals(TurnPhase.Passive) is false 
-                           && phase.Equals(Ability.TurnPhase) is false);
+    private void OnWhenPhaseStarted(int turn, TurnPhase phase) => DisableVisually(IsUnusable());
+
+    /// <summary>The unit may have moved too far to use it.</summary>
+    private void OnActionEconomyUpdated() => DisableVisually(IsUnusable());
+
+    private bool IsUnusable() => Ability.Ability.MissingResearch().Count > 0
+                                 || (Ability.TurnPhase.Equals(TurnPhase.Passive) is false
+                                     && Ability.OwnerActor.Context.Turns.CurrentPhase.Equals(Ability.TurnPhase) is false)
+                                 || Ability.Ability.Disabled
+                                 || (Ability.Ability.IsAllowedAfterMoving is false
+                                     && Ability.OwnerActor.ActionEconomy.MovedMoreThanAStep);
 
     public void SetAbility(IAbilityNode ability)
     {
@@ -72,12 +83,13 @@ public partial class AbilityButton : BaseButton
 
         Ability.RemainingCooldown.Updated += OnRemainingCooldownUpdated;
 
-        var hasRequiredResearch = Ability.Ability.MissingResearch().Count == 0;
-        
-        DisableVisually(hasRequiredResearch is false
-                        || (Ability.TurnPhase.Equals(TurnPhase.Passive) is false 
-                            && Ability.OwnerActor.Context.Turns.CurrentPhase.Equals(Ability.TurnPhase) is false)
-                        || Ability.Ability.Disabled);
+        if (_actionEconomy is not null)
+            _actionEconomy.Updated -= OnActionEconomyUpdated;
+        _actionEconomy = Ability.OwnerActor.ActionEconomy;
+        _actionEconomy.Updated += OnActionEconomyUpdated;
+
+        DisableVisually(IsUnusable());
+        GetNode<TextureRect>("AllowedAfterMoving").Visible = Ability.Ability.IsAllowedAfterMoving is true;
         
         SetTint(Ability.OwnerActor.WorkingOn.Any(w => w.Ability.Equals(Ability.Ability)));
     }
