@@ -335,8 +335,13 @@ public class TileGrid
             return revealedTiles;
         }
 
-        foreach (var source in sources)
-        foreach (var position in GetView(source, visionRange))
+        // The views of one source are of different positions already
+        var views = sources.Select(source => GetView(source, visionRange)).ToList();
+        if (views.Count == 1)
+            return views[0].Select(position => GetTile(position, false)).WhereNotNull();
+
+        foreach (var view in views)
+        foreach (var position in view)
             if (GetTile(position, false) is { } tile)
                 revealedTiles.Add(tile);
 
@@ -355,7 +360,7 @@ public class TileGrid
             || tile.Terrain.Equals(Terrain.Mountains)
             || (tile.IsHighGroundTile && source.OnHighGround is false));
         ShadowCast.ComputeVisibility(grid, size, visionRange + MovementRules.SearchIncrement);
-        return _views[(source, visionRange)] = grid.GetLitPositions().ToList();
+        return _views[(source, visionRange)] = grid.GetLitPositions().Distinct().ToList();
     }
 
     private void Set(Vector2Int position, bool isHighGround, Tile tile)

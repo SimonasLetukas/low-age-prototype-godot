@@ -60,6 +60,22 @@ public sealed class Session
     /// <summary>How many sync points were compared so far.</summary>
     public int ConsistencyChecks { get; private set; }
 
+    /// <summary>
+    /// Whether the peers are compared at every sync point (by default). Without it a game is played faster: for measuring
+    /// the balance or trying something out, when finding bugs isn't the point. Not for a session with AI seats.
+    /// </summary>
+    public bool ComparesPeers
+    {
+        get => Peers.All(peer => peer.TakesSnapshots);
+        set
+        {
+            if (value is false && AiSeats is not null)
+                throw new NotSupportedException("The AI seats are compared with the peers' snapshots.");
+            foreach (var peer in Peers)
+                peer.TakesSnapshots = value;
+        }
+    }
+
     /// <summary>The AI seats, hosted by <see cref="AiHost"/>'s peer (none: no AI seat).</summary>
     public AiSeatHost? AiSeats { get; }
 
