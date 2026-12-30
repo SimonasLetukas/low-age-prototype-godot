@@ -9,7 +9,8 @@ log](../balance/README.md) (both for people, not only for Claude). What is suspe
 
 1. **Suspect.** Something looks off (a measurement, a playtest, a feeling). Write it into the watch list as a claim that
    can turn out wrong: "no army wants a Quickdraw", not "Quickdraws feel weak".
-2. **Measure** it at the cheapest level that can answer it ("Evidence").
+2. **Measure** it at the cheapest level that can answer it ("Evidence"), and note whether the answer depends on today's
+   prices.
 3. **Change one thing**, and write down which number should move, and how far, before looking.
 4. **Measure again** the same way, then the whole standard suite, for what the change did elsewhere.
 5. **Log it** ([one file per change](../balance/README.md)): what, why, expected, result, kept or reverted. When the
@@ -59,15 +60,24 @@ Threat is how far a unit can hurt someone from where its action starts: the step
 the sight is its own unless a friend sees for it. The matchup strength (Lanchester's square law) is above 0 when a
 should win at equal cost.
 
-Use it for the first price of new content and to spot outliers, no more: it has no idea of abilities, speed or room to
-strike. Corrections for speed, initiative and size made it worse on units it hadn't seen, so there are none.
+Use it for a first look at new content, no more: it has no idea of abilities, speed or room to strike. Corrections for
+speed, initiative and size made it worse on units it hadn't seen, so there are none.
 
 ### Arena (level 2)
 
 - **Value** of a matchup, −1 to +1: the share of its vitals a side has left, minus the enemy's. Both sides choose
   between two tactics (melee charges or waits, shooters charge or kite) and the value is that of the best play on both
   sides, so a unit isn't judged by one way of playing it.
-- **Equal cost** is equal Scraps, which both factions pay in. Production time isn't in it: that is level 3's.
+- **Prices come last.** Today's costs are intuition (the user), so "equal cost" says how strong a unit is for its price,
+  never whether the unit or the price is off. What doesn't depend on prices: the same armies before and after a change,
+  together or apart, how a matchup changes with size, worth and counters.
+- **Worth**: one number per unit, fitted so that the sums of worth explain the results of all fights played (`value =
+  tanh(b x ln(worth of a / worth of b))`). Measured from the rules, so a rule change only means playing and fitting
+  again. Check it on fights left out of the fit.
+- **Counters** are what worth can't explain: a matchup's value minus what the two worths predict. They stay whatever the
+  prices are.
+- **A price** follows from worth, then from what a fight doesn't show: production time, the time to the front, what the
+  unit does besides fighting. First the behaviour, then the worth, the price at the end.
 - **Ability value**: the arena's value minus the paper's. A large one means the unit lives by its ability: price it by
   the arena, never by its stats.
 - **A counter is three numbers**: its *power* (value at equal cost), its *access* (strikes per action: how often it gets
@@ -155,7 +165,7 @@ check the measures before believing them:
 |---|---|
 | Where and when the sides meet, who gets which resources | the map |
 | One matchup | bonus damage, an attribute |
-| One unit against everyone | its cost, then its vitals |
+| One unit against everyone | what it is meant to do; then its worth; its price last |
 | A whole kind (ranged, melee, machines) | a rule: action economy, sight, high ground |
 | Right in fights, wrong in games | time: Celestium cost, Movement, what it needs first |
 | Right in small fights, wrong in large ones | what grows with numbers: areas, auras, formations, room to strike |

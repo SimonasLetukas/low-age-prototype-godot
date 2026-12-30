@@ -16,9 +16,11 @@ truer; it never makes the two sides more alike. Written from the designer's desc
 | Loses with | The Leader, a unit that can hide and run between hubs | The core, which stays where it stands |
 | Production | Instant: weapons are banked, then become whatever answers the enemy | Long: every line runs for turns, so it decides early |
 | Expands | Fast and scattered: Slaves run to a deposit, and a new hub with its own production grows there | Slowly and connected: Power, supply lines, held ground |
-| Units | Specialists. Together they get in each other's way: they hurt or weaken friends nearby | Slow, fragile or limited alone. Together they become one "meta unit" that covers each one's weakness |
+| Units | Specialists whose strong effects (goo, flames, blasts, pushes) hit friends too. Fighting side by side is possible, but much harder: there are more ways to hurt yourself | Each has a weakness somebody can exploit when it is alone: a Horrior is slow, so a Pyre runs circles around it. Together they become one "meta unit" that covers each one's weakness |
 | Fights by | Splitting up, many angles, hit and run, picking off the isolated, countering what it sees | Bringing the ball to where it matters and grinding forward |
-| Is punished for | Standing and trading blows head-on | Being spread thin, or being elsewhere |
+| Head-on, at equal strength | At a disadvantage, but good play can turn it | Has the edge |
+| Is punished for | Standing and trading blows | Being spread thin, or being elsewhere |
+| Wins by | *(Proposed.)* Breaking the supply lines and the ball apart until the core can be reached | Taking the map: hub after hub, hunting the Leader, and standing around the Citadel so that nothing can be promoted. The Leader needn't die for it: a starved player resigns |
 | Its own dilemma | Risk the Leader or the hubs to keep the pressure up? | Keep the ball together and lose the supply lines, or guard them and lose the push? |
 
 ## How to balance each side
@@ -42,4 +44,5 @@ players can see. A good game of the original start went like this:
 4. **The UEE's production comes online** while the Revelators' army is on its way. If the defence holds, the ball forms.
    *UEE ahead.*
 5. **The ball against the hubs.** The UEE takes the resource areas back one by one and stretches its supply lines doing
-   it; the Revelators strike wherever the ball isn't. *Back and forth until the core or the Leader falls.*
+   it; the Revelators strike wherever the ball isn't. *Back and forth until the core or the Leader falls, or one side is
+   starved and resigns.*

@@ -1,7 +1,7 @@
 # Plan: the tools for balancing
 
-Status: **the user's notes of 2026-12-30 are in** ("Decisions"). Open: what may follow a move (the design below), and
-the follow-ups on the identities.
+Status: **the user's notes of 2026-12-30 are in** ("Decisions"). Open: what may follow a move (the design below), which
+is a new field in the data.
 
 ## Goal
 
@@ -32,6 +32,11 @@ the [watch list](balance-watch-list.md).
   Better ones may be explored.
 - **The goal for the rhythm** is a lead that changes hands as often as possible, not an early and a late side.
 - **The UEE's lever**: less strength in the unit, more in what connects units.
+- **Today's costs are intuition**, so prices are set last, from what units turn out to be worth.
+- **Identities** (`docs/balance/identities.md`): head-on the UEE has the edge, but good play can turn it; Revelators can
+  fight side by side, with a higher chance of mistakes; a lone Horrior has no chance against a unit that can run circles
+  around it; the UEE wins by taking the hubs, hunting the Leader and standing around the Citadel, and the starved player
+  resigns.
 - **The log** and the identities are for people, outside this folder: `docs/balance/`.
 - **Twister** is the playtest map; what a change of the map can balance is tried there first. A game takes 2 to 8 hours.
 - **Kept games** go into a storage bucket.
@@ -44,10 +49,10 @@ the [watch list](balance-watch-list.md).
    with every unit and structure it has, for the bug hunt, on a map large enough for it. The random bots play the
    second, so they reach the 16 things they never build today. Depends on [PR
    #263](https://github.com/SimonasLetukas/low-age-prototype-godot/pull/263).
-2. **The arena.** `runner/LowAgeBalance`, a console tool and library: the sheet, matchups at equal cost, counters by
-   army size, army mixes, together or apart, the meta unit, mirrors, with ranges and the health checks of balance.md, as
-   a report and CSV. The tactical bot (charging, waiting, kiting, raiding) becomes a second decision maker in `ai/`.
-   What it plays is a file, not code; the standard suite takes about a minute.
+2. **The arena.** `runner/LowAgeBalance`, a console tool and library: the sheet, what each unit is worth and counters
+   without assuming prices, counters by army size, army mixes, together or apart, the meta unit, mirrors, with ranges
+   and the health checks of balance.md, as a report and CSV. The tactical bot (charging, waiting, kiting, raiding)
+   becomes a second decision maker in `ai/`. What it plays is a file, not code; the standard suite takes about a minute.
 3. **What may follow a move.** As designed below once decided, and rule variants the arena plays side by side. Then the
    first rounds of the loop: the Bull and the Shaman, ranged units, the lone Horrior.
 4. **Faster games.** The cost of applying a move, first of all in the pathfinding's occupation, and games without checks
@@ -60,7 +65,9 @@ the [watch list](balance-watch-list.md).
    and marks, swings and when it was decided, who won and why, per unit built, lost, damage and strikes per action,
    unspent Scraps, turns without a decision, losses to unseen enemies. The same for people and bots; `Metrics` grows
    into it instead of a second system.
-7. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with the
+7. **Resigning.** The game has no way to give up, and that is how most games are expected to end. A command with a
+   confirmation; the report says who resigned and what the lead was.
+8. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with the
    map, options, setup, result and real times, and `data.json` once per hash. Games on a local server land in a folder
    to send. Players are told.
 
@@ -68,16 +75,16 @@ the [watch list](balance-watch-list.md).
 
 ### While people play
 
-8. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction, map,
+9. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction, map,
    version, setup, people or bots; game length; seats; what is never built; the watch list's numbers over versions.
-9. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
-10. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
+10. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
+11. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
     look closely at people's games.
 
 **Playtest B**, then:
 
-11. **Review** of the whole change for hard-coded solutions.
-12. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
+12. **Review** of the whole change for hard-coded solutions.
+13. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
 
 ## What may follow a move (to decide)
 
@@ -119,6 +126,12 @@ new Target(
 - **Which ones** (the 13 of the action phase): for arriving, Unleash the Rage, Wondrous Goo, Fanatic Detonation,
   Corrosive Spit, Infiltration, Leadership, Operate, Rendition; costing the walk, the Mortar's Reload; to decide,
   Fortify. The Cannon's, the Ballista's and the Radar's owners hardly move.
+
+### The same for shots
+
+Who may shoot after moving could be written the same way, on the ranged attack: yes for Quickdraw and Pyre, who are
+meant to run circles around a Horrior and only draw against it today; no for Marksman and Mortar, who are meant to stand
+in the ball. It would give both sides a different kind of shooter. To be tried in the arena first (watch list, W11).
 
 ### Alternatives
 

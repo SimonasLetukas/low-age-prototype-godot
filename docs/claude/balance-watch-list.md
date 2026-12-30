@@ -7,20 +7,22 @@ version and content it names.
 ## Watch list
 
 Claims, each of which can turn out wrong. "Level" is the highest level of evidence so far (balance.md, "Evidence"); B1
-and B2 are the measurements below.
+to B3 are the measurements below. **Today's costs are intuition** (the user, 2026-12-30), so a claim marked *price* may
+only mean that a price is off.
 
 | # | Claim | Evidence | Level | Next |
 |---|---|---|---|---|
-| W1 | Ranged units aren't worth building in the open | 0% ranged in the best mix of both factions, at 56 and at 110 Scraps (B1) | 2 | Abilities after a move first, then "move, then shoot", sight at least the range, cost; on Twister too |
+| W1 | Ranged units aren't worth building in the open (*price*) | 0% ranged in the best mix of both factions (B1); in fights, shooters are worth up to 38% less than they cost, melee fighters about twice what they cost (B3) | 2 | Behaviour first: who may shoot after moving (W11). Then prices |
 | W2 | "Move, then shoot" alone doesn't fix W1 | helps at 56 Scraps, not at 110 (B1) | 2 | Again with more armies and a field that grows with them |
-| W3 | The Horrior carries its strength alone | seven Horriors beat every UEE mix tried at 98 Scraps (B2); alone, only Camou and Parasite beat it per Scrap (B1) | 2 | The UEE's lever: less in the Horrior, more in who stands next to it |
-| W4 | The UEE has no meta unit yet | the same: a Vessel, a Hawk, Marksmen or Mortars make the army worse (B2) | 2 | A bot that uses supporters well, then the numbers |
+| W3 | The Horrior carries its strength alone (*price*) | worth 36 in fights at a price of 14, the most underpriced fighter (B3); seven of them beat every UEE mix at 98 Scraps (B2) | 2 | The UEE's lever: less in the Horrior, more in who stands next to it |
+| W4 | The UEE has no meta unit yet (*price*) | the same: a Vessel, a Hawk, Marksmen or Mortars make the army worse (B2) | 2 | The same mixes at equal worth, with a bot that uses supporters well |
 | W5 | Only Camou rewards the Revelators for splitting up | together or apart: Camou +0.30, Big Bad Bull −0.22 to 0 (B2) | 2 | What should make a Bull want to be alone? |
 | W6 | The third Celestium structure is badly priced | 4 of 32 UEE builds and 0 of 16 Revelator ones get faster; weapon buildings +7% each (B2) | 3 | Count the Obelisk's heals and hubs too before touching it |
 | W7 | A Big Bad Bull can't do its job | it can't walk up and push: 0.8 pushes a fight, 3.3 when allowed, at the same strength (B2) | 2 | The plan's "What may follow a move" |
 | W8 | A Shaman can't do its job | three lose to four Marksmen (−0.47), and win (+0.10) when the goo may follow a move (B2) | 2 | The same |
 | W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
 | W10 | The Revelators expand faster | sketch bots, greedy against greedy: 10 resource spots to 6 by turn 24, as in the user's own games (B2) | 4 | Bots with a plan (plan, step 5) |
+| W11 | A lone Horrior can't be circled, though it should be | one Pyre or Quickdraw against one Horrior: a draw; if they may shoot after moving, the Quickdraw wins untouched and the Pyre is ahead (+0.27) (B3) | 2 | Shooting after a move for the Revelators' shooters only? |
 
 Answered or dropped:
 
@@ -31,9 +33,45 @@ Answered or dropped:
   and the sketch bots can't settle it either: 16 of 18 games were undecided after 40 turns.
 - *The UEE outgrows the Revelators between turns 12 and 16:* the same search, fought head-on. That is the UEE's kind of
   fight, so it says little about a game.
-- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 9).
+- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 10).
 
 ## Baselines
+
+### B3. Worth and counters, without prices (2026-12-30, v0.6.7, data 2b3e53f98a5b)
+
+One worth per unit, fitted to 227 matchups of B1 and B2 (balance.md, "Worth"). On fights left out of the fit it picks
+88% of the winners; today's prices pick 61%. Scaled so that the fighters' average stays today's. **In fights only**: a
+Horrior's 52 Celestium and 4 Movement aren't in it, and the prototype plays supporters and Gorgers badly.
+
+| | Price | Worth in fights (range) | |
+|---|---|---|---|
+| Horrior | 14 | 36 (31 to 41) | +157% |
+| Camou | 11 | 24 (22 to 29) | +118% |
+| Big Bad Bull | 14 | 28 (25 to 32) | +101% |
+| Surfer, with the Horrior it leaves | 20 | 37 (31 to 45) | +84% |
+| Omen | 30 | 32 (29 to 39) | +5% |
+| Shaman | 10 | 10 (9 to 12) | −2% |
+| Quickdraw | 9 | 8 (8 to 9) | −6% |
+| Mummy | 29 | 25 (22 to 28) | −12% |
+| Mortar | 16 | 14 (13 to 15) | −14% |
+| Marksman | 10 | 8 (7 to 9) | −24% |
+| Pyre | 15 | 9 (9 to 12) | −38% |
+| Vessel, with 3 Engineers | 40 | 16 (14 to 18) | −61% |
+| Gorger | 7 | 3 (2 to 3) | −64% |
+
+**The clearest counters** (better than worth says): Pyre against Horrior +0.67, Surfer +0.41 and Omen +0.39; Shaman
+against Horrior +0.38; Quickdraw against Horrior +0.34; Omen against Camou +0.41; Marksman against Pyre +0.33; Horrior
+against Big Bad Bull +0.25.
+
+**A lone Horrior** against one faster unit (value of the faster one, best play on both sides):
+
+| | Today | If shooters may shoot after moving |
+|---|---|---|
+| Pyre | 0.00 | +0.27 |
+| Quickdraw | 0.00 | +1.00 |
+| Camou | −0.30 | −0.30 |
+
+(A Shaman gets worse with the same freedom, −0.10 to −0.92: more options can't hurt, so the bot misplays it.)
 
 ### B2. Identities, abilities after a move, Celestium (2026-12-30, v0.6.7, data 2b3e53f98a5b)
 
