@@ -1,8 +1,7 @@
-[gd_scene load_steps=7 format=3 uid="uid://dc2s7724e4wr2"]
+[gd_scene load_steps=6 format=3 uid="uid://dc2s7724e4wr2"]
 
 [ext_resource type="PackedScene" uid="uid://p1we4fggrwh4" path="res://app/shared/game/entities/EntityNode.tscn" id="1"]
 [ext_resource type="Script" uid="uid://b7jqf1gf8fypu" path="res://app/shared/game/entities/ActorNode.cs" id="2"]
-[ext_resource type="Texture2D" uid="uid://cc0awruluni7j" path="res://assets/sprites/interface/healthbar.png" id="3"]
 [ext_resource type="PackedScene" uid="uid://bubmbcvt25sxr" path="res://app/shared/game/abilities/Abilities.tscn" id="4"]
 [ext_resource type="Shader" uid="uid://452tnk66kfbl" path="res://app/shared/shaders/SelectionShader.tres" id="5"]
 
@@ -24,29 +23,3 @@ script = ExtResource("2")
 material = SubResource("1")
 
 [node name="Abilities" parent="." index="2" instance=ExtResource("4")]
-
-[node name="Vitals" type="Node2D" parent="." index="3"]
-z_index = 4096
-
-[node name="Health" type="TextureProgressBar" parent="Vitals" index="0"]
-offset_left = -4.0
-offset_right = 4.0
-offset_bottom = 1.0
-value = 100.0
-texture_under = ExtResource("3")
-texture_over = ExtResource("3")
-texture_progress = ExtResource("3")
-tint_under = Color(0, 0, 0, 1)
-tint_over = Color(1, 1, 1, 0)
-tint_progress = Color(0.384314, 0.815686, 0.384314, 1)
-
-[node name="Shields" type="TextureProgressBar" parent="Vitals" index="1"]
-offset_left = -4.0
-offset_top = -1.0
-offset_right = 4.0
-value = 100.0
-texture_under = ExtResource("3")
-texture_over = ExtResource("3")
-texture_progress = ExtResource("3")
-tint_under = Color(0, 0, 0, 1)
-tint_over = Color(1, 1, 1, 0)

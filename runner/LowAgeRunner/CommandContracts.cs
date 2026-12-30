@@ -181,6 +181,7 @@ public sealed class CommandContracts
                     CheckToggleSwitched(applying, execution);
                     CheckDamageAsPreviewed(applying, execution);
                     RecordWhatAppeared(applying, execution);
+                    CheckCreatedWherePreviewed(applying, execution);
                 }
             };
         }
@@ -202,7 +203,7 @@ public sealed class CommandContracts
                 case "attack tile":
                     CheckOverride(pending, pending.Command.Actor!.OverrideOf(pending.Command.AttackType!)!);
                     break;
-                case "research" or "instant" or "toggle" or "target" or "target tile" or "help" or "help abandoned"
+                case "research" or "instant" or "toggle" or "target" or "target tile" or "target twice" or "help" or "help abandoned"
                     or "build" or "build retried":
                     CheckQueued(pending);
                     break;
@@ -287,8 +288,8 @@ public sealed class CommandContracts
             return;
         }
 
-        if (command is { Target: Doodad { AimedAt: not Actor }, Kind: "attack" or "attack ally" or "forced attack"
-                or "target" })
+        if (command is { Target: Doodad { AimedAt: not Actor, StandsIn: false }, Kind: "attack" or "attack ally"
+                or "forced attack" or "target" or "target twice" })
             Found(peer, new BotFinding("Command: a doodad was targeted", BotChecks.Describe(command.Target!),
                 $"{command.Target!.InstanceId}/targeted", $"the {command.Kind} command on it was accepted"));
 
@@ -433,7 +434,7 @@ public sealed class CommandContracts
                 continue;
             }
 
-            if (aimedAt is Actor && _damage[peer].Skip(before.DamageIndex[peer])
+            if (aimedAt.Vitals is not null && _damage[peer].Skip(before.DamageIndex[peer])
                     .Contains((targetId, sourceId)) is false)
                 Found(peer, new BotFinding("Command: an attack didn't land", BotChecks.Describe(command.Actor),
                     $"{sourceId}/{targetId}/landed",
@@ -888,8 +889,43 @@ public sealed class CommandContracts
         var (tile, entity) = target.TargetsOf(focus);
         _previews[peer] = new Previewed(execution.Id,
             target.PreviewDamage(tile, entity).ToDictionary(pair => pair.Key.InstanceId, pair => pair.Value),
-            peer.Game.Entities.All.OfType<Actor>()
-                .ToDictionary(actor => actor.InstanceId, actor => (int)actor.Stats.GetCurrentVitals(false)), []);
+            peer.Game.Entities.All.Where(hurt => hurt.Vitals is not null)
+                .ToDictionary(hurt => hurt.InstanceId, hurt => (int)hurt.Stats!.GetCurrentVitals(false)), []);
+        if (target.HasSecondAim)
+            _planned[peer] = (execution.Id, target.PreviewCreations(tile, entity)
+                .Where(creation => creation.Result.IsValid).Select(creation => creation.Creation).ToList());
+    }
+
+    /// <summary>Per peer, what the ability with a second aim executing now said it would create.</summary>
+    private readonly Dictionary<Peer, (Guid Execution, IList<Creation> Creations)> _planned = [];
+
+    /// <summary>The contract counted for each entity created where a second aim previewed it.</summary>
+    public const string CreatedWherePreviewed = "what a second aim places stands where it was previewed";
+
+    /// <summary>
+    /// Right after an ability with a second aim executed on the peer: what its preview said it would create covers the area
+    /// it said, or was destroyed at once.
+    /// </summary>
+    private void CheckCreatedWherePreviewed(Peer peer, AbilityExecutionRequestedEvent execution)
+    {
+        if (_planned.Remove(peer, out var planned) is false || planned.Execution != execution.Id)
+            return;
+
+        foreach (var creation in planned.Creations)
+        {
+            Count(CreatedWherePreviewed);
+            if (peer.Game.Entities.All.Any(entity => entity.Blueprint.Id.Equals(creation.Blueprint.Id)
+                                                     && entity.Player.Equals(creation.For)
+                                                     && new LowAgeCommon.Area(entity.PrimaryPosition, entity.Size)
+                                                         .Equals(creation.Area))
+                || _createdBy[peer].Any(created => created.Execution == execution.Id
+                                                   && _placedThenDestroyed[peer].ContainsKey(created.Entity)))
+                continue;
+
+            Found(peer, new BotFinding("Command: what a second aim places isn't where it was previewed",
+                $"{execution.AbilityId}", $"{execution.Id}/{creation.Blueprint.Id}",
+                $"{creation.Blueprint.Id} should cover {creation.Area.Size} from {creation.Area.Start}"));
+        }
     }
 
     private void CheckToggleSwitched(Peer peer, AbilityExecutionRequestedEvent execution)
@@ -910,10 +946,10 @@ public sealed class CommandContracts
     }
 
     /// <summary>
-    /// Right after: every actor lost what the preview said, and those it said would die are gone. The preview leaves out
-    /// what a death during the execution sets off (an explosion, a population deficit ending, an aura leaving), which can
-    /// change every hit after it, also a lethal one: an execution during which something was destroyed isn't compared.
-    /// It previews damage only, not heals: an actor it said nothing about may have gained.
+    /// Right after: everyone who can be hurt lost what the preview said, and those it said would die are gone. The
+    /// preview leaves out what a death during the execution sets off (an explosion, a population deficit ending, an aura
+    /// leaving), which can change every hit after it, also a lethal one: an execution during which something was
+    /// destroyed isn't compared. It previews damage only, not heals: one it said nothing about may have gained.
     /// </summary>
     private void CheckDamageAsPreviewed(Peer peer, AbilityExecutionRequestedEvent execution)
     {
@@ -929,12 +965,12 @@ public sealed class CommandContracts
         Count(DamageAsPreviewed);
         foreach (var (id, before) in previewed.Vitals)
         {
-            var actor = peer.Game.Entities.GetById(id) as Actor;
-            var lost = before - (actor is null || actor.Lifecycle.IsBeingDestroyed
+            var hurt = peer.Game.Entities.GetById(id);
+            var lost = before - (hurt is null || hurt.Lifecycle.IsBeingDestroyed
                 ? 0
-                : (int)actor.Stats.GetCurrentVitals(false));
+                : (int)hurt.Stats!.GetCurrentVitals(false));
             var (damage, isLethal) = previewed.Preview.GetValueOrDefault(id);
-            var destroyed = actor is null || actor.Lifecycle.IsBeingDestroyed;
+            var destroyed = hurt is null || hurt.Lifecycle.IsBeingDestroyed;
             if ((lost == damage || (lost < 0 && damage == 0)) && destroyed == isLethal)
                 continue;
 

@@ -235,9 +235,11 @@ public static class BehaviourVisualsCollection
             new BehaviourVisual(BehaviourId.Vessel.FortifyDestroyBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Vessel.FortifyBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Omen.RenditionPlacementBuff, Icon.Placeholder),
-            new BehaviourVisual(BehaviourId.Omen.RenditionInterceptDamage, Icon.Placeholder),
+            new BehaviourVisual(BehaviourId.Omen.RenditionInterceptDamage, Icon.Placeholder,
+                Link: new Link("#909aa5", Dot: 2, Gap: 2)),
             new BehaviourVisual(BehaviourId.Omen.RenditionBuffTimer, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Omen.RenditionBuffDeath, Icon.Placeholder),
+            new BehaviourVisual(BehaviourId.Omen.RenditionBuffSlow, Icon.Placeholder),
 
             #endregion Units
         ];

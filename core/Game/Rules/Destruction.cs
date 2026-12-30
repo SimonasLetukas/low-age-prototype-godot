@@ -111,8 +111,9 @@ public sealed class Destruction
 
         var fallReached = new HashSet<Entity>();
         var hurt = fell.SelectMany(entity => entity.HitReaches(fallReached)).ToList();
-        foreach (var actor in hurt.OfType<Actor>().Where(actor => actor.Lifecycle.IsBeingDestroyed is false))
-            actor.Vitals.TakeFallDamage(actor);
+        foreach (var entity in hurt.Where(entity => entity.Lifecycle.IsBeingDestroyed is false))
+            if (entity.ActorBehind is { } by)
+                entity.Vitals!.TakeFallDamage(by);
 
         foreach (var entity in dropped.Where(entity => entity.Lifecycle.IsBeingDestroyed is false))
             view.ShowOccupation(entity, map.AddOccupation(entity, positions));

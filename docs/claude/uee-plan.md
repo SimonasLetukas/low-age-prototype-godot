@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
 Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Steps 1
-to 7 are done, step 8 is next.
+to 8 are done, step 9 is next.
 
 ## Goal
 
@@ -24,7 +24,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 
 ## Dependencies on open work
 
-- **Scenario numbers:** the next free ones when a step starts; today C17, D20, E20, F45, G14, H41, I35, J6, L13.
+- **Scenario numbers:** the next free ones when a step starts; today C17, D20, E20, F46, G15, H43, I35, J6, L13.
 
 ## Where things stand (2026-12-29)
 
@@ -35,9 +35,9 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 | Military Base, Factory, Laboratory, Armoury | *Done in step 5.* Before: built and drawn, with nothing to do |
 | Collector, Extractor, Power Pole, Temple | *Done in steps 2 and 3.* Before: only the Collector's and the Extractor's incomes worked |
 | Vessel | Operated by 3 Engineers, moves and attacks; both abilities *done in steps 6 and 7* |
-| Omen | Two plain attacks; in nobody's starting entities |
+| Omen | *Done in step 8.* Before: two plain attacks; in nobody's starting entities |
 | Descriptions | *Done in step 1.* Before: blank on 28 of the 43 units and structures picked from a menu ("Descriptions") |
-| Icons | 44 abilities with a button, 56 behaviours and 8 researches show the placeholder, all of them the UEE's; the fortification and the rendition have no look |
+| Icons | 44 abilities with a button, 56 behaviours and 8 researches show the placeholder, all of them the UEE's; the fortification has no look |
 
 Every ability's data was read against the core's handlers; those the rules can run were then switched on in memory and
 played headlessly on the real content (what was seen there is marked *run*). The descriptions are taken as the rule.
@@ -626,7 +626,12 @@ Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 
    - Scenarios (F, I): armour on entering, gone on leaving, at the start of the Vessel's next action and with its
      destruction; two fortifications; the area around a unit of size 1 and 2.
    - Smoke save `fortify.save`; looked at (the area).
-8. **The Omen's Rendition** (core, client, data, visual data). Design 8 and the second aim; decisions 9 to 12, 15.
+8. **The Omen's Rendition** (core, client, data, visual data): *done.* Design 8 and the second aim; decisions 9 to 12, 15.
+   - As built: the damage of a rendition's fall is done by the unit it is of, as a unit's own is. The preview of what
+     the ability creates is the dry run of damage previews, creations planned in it; its check refuses a wrong place as
+     the ability is used. Its place taken meanwhile, the Omen's player is told so, though the chain runs as the unit's.
+   - A rendition is an enemy unit, so an Omen can make a rendition of a rendition (nothing in the texts forbids it).
+   - `ExecuteAbility` is gone, and with it the last effect type not implemented.
    - Core tests: a doodad standing in (attackable or not, its stats, size, attributes, filters), the second aim's
      validation, the tile a chain was aimed at.
    - Scenarios (H, G, F): placed only within both areas, on a free place; sizes 1×1, 2×2 and 3×3; attacked by one side

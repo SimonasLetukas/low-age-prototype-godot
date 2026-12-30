@@ -192,13 +192,16 @@ public sealed class EventLog
 
     private bool Sees(Entity entity) => _vision.IsVisibleTo(entity, _player);
 
+    /// <summary>A doodad comes and goes without an entry, unless it stands in as a unit or structure.</summary>
+    private static bool IsScenery(Entity entity) => entity is Doodad { StandsIn: false };
+
     private string NameOf(Entity entity) => Sees(entity) ? entity.Blueprint.DisplayName : "Something unseen";
 
     private static string Owned(Entity entity) => $"{entity.Blueprint.DisplayName} ({entity.Player.Name})";
 
     private static string HealthOf(Entity entity)
     {
-        if (entity is not Actor { Stats: var stats })
+        if (entity is not { Vitals: not null, Stats: { } stats })
             return string.Empty;
 
         var parts = new List<string>();
@@ -290,7 +293,7 @@ public sealed class EventLog
 
     private void OnEntityPlaced(Entity entity)
     {
-        if (entity is Doodad || Sees(entity) is false)
+        if (IsScenery(entity) || Sees(entity) is false)
             return;
 
         if (_applying > 0)
@@ -306,7 +309,7 @@ public sealed class EventLog
 
     private void OnEntityCompleted(Entity entity)
     {
-        if (entity is Doodad || entity.Lifecycle.IsCompleted is false || _placedNow.Contains(entity)
+        if (IsScenery(entity) || entity.Lifecycle.IsCompleted is false || _placedNow.Contains(entity)
             || Sees(entity) is false)
             return;
 
@@ -319,7 +322,7 @@ public sealed class EventLog
 
     private void OnEntityDestroyed(Entity entity, Entity? source, bool triggersOnDeathBehaviours)
     {
-        if (entity is Doodad || HasEnteredTheGame(entity) is false || Sees(entity) is false)
+        if (IsScenery(entity) || HasEnteredTheGame(entity) is false || Sees(entity) is false)
             return;
 
         if (entity.Departure is { } departure)

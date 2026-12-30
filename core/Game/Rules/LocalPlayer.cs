@@ -229,7 +229,7 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
             foreach (var target in actor.GetAttackableTiles(attackType, map).SelectMany(tile => tile.GetOccupants())
                          .Distinct())
             {
-                if (target.AimedAt is Unit && Sees(target) && combat.ValidateAttack(actor, target, attackType).IsValid)
+                if (target.AimedAt.CountsAsUnit && Sees(target) && combat.ValidateAttack(actor, target, attackType).IsValid)
                     legal.Add((target, attackType));
             }
         }

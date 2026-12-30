@@ -191,8 +191,14 @@ Panels that show the local player's state at all times:
 
 What the map draws beside the entities: `MapPreviews` (ability previews, data-pipeline.md "Previews", and the masks of
 what is placed or selected, "Visual data") and `MapArrows` (arrows to targets, reservations and what an actor created,
-e.g. its danger zone), both driven by `ClientMap` from the same selection and core state; the previews are updated
+e.g. its danger zone), both driven by `ClientMap` from the same selection and core state, and `CreationPreview` (what an
+ability with a second aim would create on the hovered tile: its tiles and a copy of the aimed entity's sprite, green or
+red); the previews are updated
 before `ClientMap` checks its pause, since the map stays paused while a client waits for the other peers.
+
+An ability with a second aim (gameplay-systems.md) is aimed in two steps in `ClientMap`: a right click on an entity
+(`_firstAim`) shows the second area around it, one on a tile uses the ability, a left click goes back a step. Nothing is
+sent before the second.
 
 How entities are drawn and pointed at:
 - **Looks** (`EntityNode.Show`): a sprite (`EntityRenderer`: sorted with the others, raised to its tile's height, any
@@ -203,6 +209,10 @@ How entities are drawn and pointed at:
   with what drags it, a move made in parts as one; `Entities.EntityMoving` lasts until every moving view finished, a
   view destroyed on its move goes once it is shown there, and one appearing where moving views have yet to pass
   appears once they left its tiles (`Entities.AdjustGlobalPosition`).
+- **Whoever can be hurt** (`EntityNode.CanBeHurt`: an actor, or a doodad standing in as one) has health bars
+  (`VitalsBars`, a part of `EntityNode.tscn`), its stats in the panels and damage previews over it. A doodad drawn as
+  its creator (data-pipeline.md, `Likeness`) takes the sprite, side and facing that was shown as it came
+  (`DoodadNode.TakeLikeness`), and keeps them.
 - **Hovering** prefers actors: the top actor (or occupying doodad drawn as a sprite) by its sprite, else the tile's
   last occupant, else the tile's last doodad (none while aiming an attack or an ability); the views' list of what is on
   a tile (`Tiles.TileInstance.GetEntities`) has its doodads, then its occupants.
@@ -210,7 +220,7 @@ How entities are drawn and pointed at:
   it as its own sprite (hovered by its opaque pixels, selected, outlined and sorted as itself), its own look back when
   the behaviour ends; it follows the behaviours, so a loaded save shows it. A clinging one is drawn in front of its host
   (`EntityRenderer.Cling`) at the host's top centre (`TopCentrePixel`), and the members of a body show every member's
-  health bars while any of them is hovered or selected (`ActorNode`). Decided: a switched look, not a mark, as a mark
+  health bars while any of them is hovered or selected. Decided: a switched look, not a mark, as a mark
   isn't the unit and couldn't be hovered or selected as it.
 - **Standing for an actor** (`Core.Entity.AimedAt`, `Entities.StandsFor`): such an entity stays the hovered one (an
   attack on it is in range where it is), outlined with its actor; clicking it selects the actor; the reach shown and

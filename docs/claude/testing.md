@@ -57,16 +57,17 @@ gameplay options, seed), drive each peer's `LocalPlayer` and `session.Run()` unt
 style.
 
 **Scenario sections and names.** Scenarios live in `tests/core-tests/Runner`, one class per section, each test named
-after its section letter and number (e.g. `E6_Helpers_ShouldSpeedUpTheBuild_…`, several tests may share an ID):
-C turn flow and multiplayer coordination (`TurnFlowScenarios`), D resources and research
-(`ResourceAndResearchScenarios`), E entities, placement and building (`PlacementAndBuildingScenarios`), F movement,
-map, vision and high ground (`MovementAndVisionScenarios`), G combat and damage (`CombatScenarios`), H abilities
-(`AbilityScenarios`), I behaviours (`BehaviourScenarios`), J game end (`GameEndScenarios`), K AI seats
-(`AiSeatScenarios`: AI seats one human peer hosts, `ScenarioBuilder.WithAiSeatsHostedBy`, ticked by
-`Session.RunWithAiSeats` and compared with the peers at every sync point; `ScenarioBuilder.Continuing` continues a
-save), L the event log (`EventLogScenarios`: each peer's `Game.StartEventLog` before `Session.Start`). A (session, tooling) and B (saves) have no classes: the session itself, `SaveTests` and the bot games' save
-replays cover them. A new manual verification step of a feature becomes a test in its section, with the next free
-number or the ID of the step it extends (CLAUDE.md, definition of done, step 6).
+after its section letter and number (e.g. `E6_Helpers_ShouldSpeedUpTheBuild_…`, several tests may share an ID): C turn
+flow and multiplayer coordination (`TurnFlowScenarios`), D resources and research (`ResourceAndResearchScenarios`), E
+entities, placement and building (`PlacementAndBuildingScenarios`), F movement, map, vision and high ground
+(`MovementAndVisionScenarios`), G combat and damage (`CombatScenarios`), H abilities (`AbilityScenarios`), I behaviours
+(`BehaviourScenarios`), J game end (`GameEndScenarios`), K AI seats (`AiSeatScenarios`: AI seats one human peer hosts,
+`ScenarioBuilder.WithAiSeatsHostedBy`, ticked by `Session.RunWithAiSeats` and compared with the peers at every sync
+point; `ScenarioBuilder.Continuing` continues a save), L the event log (`EventLogScenarios`: each peer's
+`Game.StartEventLog` before `Session.Start`). A feature across sections may have its own class, its tests keeping their
+section's letters (`StandingInScenarios`: F, G and H). A (session, tooling) and B (saves) have no classes: the session
+itself, `SaveTests` and the bot games' save replays cover them. A new manual verification step of a feature becomes a
+test in its section, with the next free number or the ID of the step it extends (CLAUDE.md, definition of done, step 6).
 
 **Gameplay test blueprint** (`GameplayTestBlueprint`): scenarios don't read the real content but test content with
 the gameplay concepts the real content uses (faction A with the Revelators' id and a leader whose death loses the game,

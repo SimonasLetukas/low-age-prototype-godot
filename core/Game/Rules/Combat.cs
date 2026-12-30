@@ -36,7 +36,7 @@ public sealed class Combat(GameWorld world)
             return AttackOverride.NothingToAttack;
 
         return source.HasModificationFlag(EntityModificationFlag.MustExecuteAttack)
-               && target.GetOccupants().Any(occupant => occupant.AimedAt is Unit) is false
+               && target.GetOccupants().Any(occupant => occupant.AimedAt.CountsAsUnit) is false
             ? MustAttackAUnit
             : attackOverride.ValidateAttackOn(target);
     }
@@ -81,7 +81,7 @@ public sealed class Combat(GameWorld world)
         if (EntityBody.Of(source, world.Entities.All).Members.Contains(target.AimedAt))
             return ValidationResult.Invalid("This unit cannot attack what it stands as one with.");
 
-        return source.HasModificationFlag(EntityModificationFlag.MustExecuteAttack) && target.AimedAt is not Unit
+        return source.HasModificationFlag(EntityModificationFlag.MustExecuteAttack) && target.AimedAt.CountsAsUnit is false
             ? MustAttackAUnit
             : ValidationResult.Valid;
     }

@@ -53,6 +53,8 @@ public class EffectChainTests
 
         public void Release(LowAgeCore.Reservation reservation) => Log.Add($"release {reservation.Tile.Position}");
 
+        public bool IsFree(LowAgeCommon.Area area, bool isOnHighGround) => true;
+
         public bool CanStandOn(LowAgeCore.Unit unit, LowAgeCore.Tile tile) => true;
 
         public LowAgeCore.Unit CreateUnit(Data.Unit blueprint, Player player, LowAgeCore.Tile tile,

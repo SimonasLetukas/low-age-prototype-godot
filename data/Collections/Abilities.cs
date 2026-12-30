@@ -1796,31 +1796,20 @@ namespace LowAgeData.Collections
                     id: AbilityId.Omen.Rendition,
                     turnPhase: TurnPhase.Action,
                     displayName: nameof(AbilityId.Omen.Rendition).CamelCaseToWords(),
-                    description: "Place a ghostly rendition of a selected enemy unit in 7 Distance to an " +
-                                 "unoccupied space in a 3 Distance from the selected target. The rendition has the same " +
-                                 "amount of Health, Melee and Ranged Armour as the selected target, cannot act, can be attacked " +
-                                 "and stays for 2 action phases or until the selected target is dead. 50% of all damage done to " +
-                                 "the rendition is done as Pure Damage to the selected target. If the rendition is destroyed " +
-                                 "before disappearing, the selected target emits a blast which deals 10 Melee Damage and slows " +
-                                 "all adjacent enemies by 50% until the end of their next action.",
+                    description: "Place a ghostly rendition of a selected enemy unit in 7 Distance to an unoccupied space in " +
+                                 "3 Distance from it. The rendition has the size and all current stats of the selected " +
+                                 "unit, provides vision to its owner, cannot act, can be attacked and stays for 2 action " +
+                                 "phases or until the selected unit is dead. 50% of all damage done to the rendition is " +
+                                 "done as Pure Damage to the selected unit. If the rendition is destroyed before " +
+                                 "disappearing, the selected unit emits a blast which deals 10 Melee Damage to all " +
+                                 "adjacent enemies and slows them by 50% until the end of their next action.",
                     targetArea: new Circle(radius: 7, ignoreRadius: 0),
+                    pointAreaAfterTarget: new Circle(radius: 3, ignoreRadius: 0),
                     effects: new List<EffectId>
                     {
                         EffectId.Omen.RenditionPlacementApplyBehaviour
                     },
-                    cooldown: EndsAt.EndOf.Second.ActionPhase),
-
-                new Target(
-                    id: AbilityId.Omen.RenditionPlacement,
-                    turnPhase: TurnPhase.Action,
-                    displayName: nameof(AbilityId.Omen.RenditionPlacement).CamelCaseToWords(),
-                    description: "Select an unoccupied space in a 3 Distance to place the rendition of the " +
-                                 "selected target.",
-                    targetArea: new Circle(radius: 3),
-                    effects: new List<EffectId>
-                    {
-                        EffectId.Omen.RenditionPlacementCreateEntity
-                    })
+                    cooldown: EndsAt.EndOf.Second.ActionPhase)
                 
                 #endregion
             };

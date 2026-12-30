@@ -30,7 +30,7 @@ namespace LowAgeData
             typeof(AttackStat), typeof(CombatStat),
 
             // Effects:
-            typeof(ApplyBehaviour), typeof(CreateEntity), typeof(Damage), typeof(Destroy), typeof(ExecuteAbility), 
+            typeof(ApplyBehaviour), typeof(CreateEntity), typeof(Damage), typeof(Destroy), 
             typeof(Force), typeof(Heal), typeof(ModifyAbility), typeof(ModifyCounter), typeof(ModifyPlayer), 
             typeof(ModifyResearch), typeof(Reload), typeof(RemoveBehaviour), typeof(Search), typeof(Teleport), 
 

@@ -5,7 +5,8 @@ namespace LowAgeCore;
 /// The locks of closing paths (<see cref="Ascendable.Opened"/>, decided): who stands on the path's owner decides it, on
 /// any of its tiles at any level (its high ground and the path; the low ground there is the owner itself). Only units
 /// of the owner's enemies there: it opens; only units of the owner's side: it locks again; both, or nobody: it stays as
-/// it is. An occupying doodad standing for a unit (<see cref="Entity.AimedAt"/>) counts as that unit.
+/// it is. An occupying doodad standing for a unit (<see cref="Entity.AimedAt"/>) counts as that unit, one
+/// standing in as a unit as one.
 /// </para>
 /// <para>
 /// Looked at once every applied event is over (<see cref="Game.Apply"/>), on every peer in the same order (by the
@@ -37,7 +38,7 @@ public sealed class Locks(GameWorld world)
                 .OfType<Tile>()
                 .SelectMany(tile => tile.GetOccupants())
                 .Select(occupant => occupant.AimedAt)
-                .OfType<Unit>()
+                .Where(occupant => occupant.CountsAsUnit)
                 .Distinct()
                 .ToList();
             if (standing.Count == 0)

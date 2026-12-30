@@ -26,6 +26,9 @@ public interface IEffectHost
     /// <summary>The tiles the attacker's attack of the type reaches (see <see cref="Actor.GetAttackTargetTiles"/>).</summary>
     IList<Tile> GetAttackTargetTiles(Actor attacker, AttackType attackType);
 
+    /// <summary>Whether something occupying space could be put on the area right away (<see cref="GameMap.IsFree"/>).</summary>
+    bool IsFree(LowAgeCommon.Area area, bool isOnHighGround);
+
     /// <summary>
     /// Creates a doodad of the player around the position (see <see cref="Doodad.AreaAround"/>), on the level given,
     /// complete at once, as the last effect of the chain. Its id comes from the game's random source, so this is only

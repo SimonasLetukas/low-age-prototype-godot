@@ -89,10 +89,23 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     protected EntityVisual Visual { get; private set; } = null!;
 
     /// <summary>The look it has from its front side: the one a behaviour gives it, otherwise its own.</summary>
-    protected Look FrontLook => _behaviourLook?.Front ?? Visual.Look;
+    protected Look FrontLook => _behaviourLook?.Front ?? OwnLook;
 
     /// <summary>The look it has from its back side: the one a behaviour gives it, otherwise its own.</summary>
-    protected Look BackLook => _behaviourLook?.Back ?? Visual.BackSide ?? Visual.Look;
+    protected Look BackLook => _behaviourLook?.Back ?? Visual.BackSide ?? OwnLook;
+
+    /// <summary>Its own look; one drawn as its creator (<see cref="LowAgeVisualData.Likeness"/>) has that sprite once it
+    /// took it.</summary>
+    protected virtual Look OwnLook => Visual.Look;
+
+    /// <summary>The sprite it is drawn with now; none for a patch.</summary>
+    public Sprite? ShownSprite { get; private set; }
+
+    /// <summary>Its health and shields, shown while it is outlined (nothing for an entity that can't be hurt).</summary>
+    public VitalsBars VitalsBars { get; private set; } = null!;
+
+    /// <summary>Whether it has stats of its own to show: an actor, or a doodad standing in as one.</summary>
+    public bool CanBeHurt => Entity.Vitals is not null;
 
     private (Look Front, Look Back)? _behaviourLook;
 
@@ -118,6 +131,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     {
         base._Ready();
         
+        VitalsBars = GetNode<VitalsBars>(nameof(VitalsBars));
         Renderer = GetNode<EntityRenderer>($"{nameof(EntityRenderer)}");
         Behaviours = GetNode<Behaviours>(nameof(Behaviours));
         
@@ -242,6 +256,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     /// </summary>
     public virtual void SetOutline(bool to)
     {
+        VitalsBars.SetOutlined(to);
         if (_patch is null)
         {
             Renderer.SetOutline(to);
@@ -254,7 +269,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     }
 
     /// <summary>Whether it is drawn as a sprite (rather than a patch on the tiles it covers, see <see cref="Patch"/>).</summary>
-    public bool IsSprite => Visual.Look is Sprite;
+    public bool IsSprite => Visual.Look is Sprite or Likeness;
 
     /// <summary>Whether a move of it is being animated (<see cref="MoveUntilFinished"/>).</summary>
     public bool IsShownMoving { get; private set; }
@@ -321,7 +336,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
             return;
         }
 
-        Renderer.Appear((Visual.Look as Sprite)?.Appear, Context.Session.LoadingSavedGame);
+        Renderer.Appear((OwnLook as Sprite)?.Appear, Context.Session.LoadingSavedGame);
     }
 
     /// <summary>
@@ -460,7 +475,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     private void Go()
     {
         if (_patch is null && HasAppeared && IsVisibleInTree() && Context.Session.LoadingSavedGame is false)
-            Renderer.Disappear((Visual.Look as Sprite)?.Disappear, GetParent());
+            Renderer.Disappear((OwnLook as Sprite)?.Disappear, GetParent());
         QueueFree();
     }
 
@@ -516,9 +531,9 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     }
 
     /// <summary>Its sprite changed or moved where it stands: what is drawn around it follows.</summary>
-    protected virtual void OnSpriteMoved()
-    {
-    }
+    private void OnSpriteMoved() => VitalsBars.OnSpriteMoved();
+
+    protected void UpdateVitalsPosition() => VitalsBars.UpdatePosition();
 
     /// <summary>
     /// Draws the entity with the look: a sprite's anchor (the look's own, or the one given for it) stands at the centre
@@ -532,7 +547,10 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
                 Renderer.Visible = false;
                 _patch ??= EntityPatch.InstantiateAsChild(patch, this, () => Context.Session.LoadingSavedGame);
                 break;
+            case Likeness:
+                break; // Drawn once it is known whose
             case Sprite sprite:
+                ShownSprite = sprite;
                 Renderer.SetSprite(sprite, InstanceId.GetHashCode());
                 var spriteAnchor = anchor ?? sprite.Anchor.ToGodotVector2();
                 Renderer.UpdateSpriteOffset(EntitySize, isAnchorFlipped 

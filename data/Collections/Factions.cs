@@ -73,6 +73,7 @@ namespace LowAgeData.Collections
                         UnitId.Hawk,
                         UnitId.Mortar,
                         UnitId.Vessel,
+                        UnitId.Omen,
                     },
                     bonusStartingResources: new List<Payment>
                     {

@@ -103,6 +103,38 @@ public class ContentChecksTests
     }
 
     [Fact]
+    public void ASecondAimTheRulesCantPlay_ShouldBeFound()
+    {
+        var onEntity = new Data.Destroy(new EffectId("test-on-entity"), target: Location.Entity);
+        var onTile = new Data.Destroy(new EffectId("test-on-tile"), target: Location.Point);
+        static Data.Target Aimed(string id, Data.Effect first, IShape? then) => new(new AbilityId(id), TurnPhase.Action, "", "",
+            new Circle(3), [first.Id], pointAreaAfterTarget: then);
+        var content = new TestContent().With(onEntity, onTile)
+            .With(Aimed("test-once", onTile, null), Aimed("test-twice", onEntity, new Circle(2)),
+                Aimed("test-tile-first", onTile, new Circle(2)),
+                Aimed("test-reach", onEntity, new AttackReach(AttackType.Melee))).Build();
+
+        LowAgeCore.ContentChecks.SecondAimProblems(content).Select(problem => problem.Split(':')[0]).Should()
+            .BeEquivalentTo(["test-tile-first", "test-reach"]);
+    }
+
+    [Fact]
+    public void ADoodadToBeAttackedWithNobodyThatHurts_ShouldBeFound()
+    {
+        static Data.Doodad Attacked(string id, bool stats = false) => new(new DoodadId(id), "", "", canBeAttacked: true,
+            statsCopiedFromSource: stats);
+        var bond = new Data.Tether(new BehaviourId("test-bond"), "", "", source: Location.Inherited, sharedDamage: true,
+            maximumLeashRange: 1, calculatedForSourcePathfinding: false);
+        var content = new TestContent().With(bond).With(Attacked("test-standing-in", stats: true))
+            .With(Attacked("test-tethered")).With(Attacked("test-hurting-nobody"))
+            .With(new Data.CreateEntity(new EffectId("test-a"), new DoodadId("test-tethered"), [bond.Id]),
+                new Data.CreateEntity(new EffectId("test-b"), new DoodadId("test-hurting-nobody"))).Build();
+
+        LowAgeCore.ContentChecks.AttackableDoodadProblems(content).Select(problem => problem.Split(':')[0]).Should()
+            .Equal("test-hurting-nobody");
+    }
+
+    [Fact]
     public void AMaskTheRulesCantPlay_ShouldBeFound()
     {
         var (created, relayed) = (new MaskId("test-created"), new MaskId("test-relayed"));

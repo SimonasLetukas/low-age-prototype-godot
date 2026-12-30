@@ -4,8 +4,8 @@ namespace LowAgeCore;
 /// What effect chains would do, run without changing anything (see <see cref="EffectChain.DryRun"/>): the damage each
 /// actor would take and where pushed entities would end, so later effects of the same run see them there. Each effect
 /// type says whether it acts in a dry run (<see cref="Effect.ActsInDryRun"/>: searches, damage and pushes, the doodads a
-/// push would enter running their collision searches, and behaviours applied and removed and abilities modified, which
-/// are only noted); the others do nothing in one.
+/// push would enter running their collision searches, and behaviours applied and removed, abilities modified and entities
+/// created, which are only noted); the others do nothing in one.
 /// </summary>
 public sealed class DryRun
 {
@@ -85,6 +85,14 @@ public sealed class DryRun
 
     /// <summary>An ability of the actor would be turned into another.</summary>
     public void Modify(Actor of, Data.Ability into) => _modified.Add((of, into));
+
+    private readonly List<Creation> _created = [];
+
+    /// <summary>What would be created, in order. Only noted: nothing in the dry run sees it.</summary>
+    public IReadOnlyList<Creation> Created => _created;
+
+    /// <summary>An entity would be created.</summary>
+    public void Create(Creation creation) => _created.Add(creation);
 
     /// <summary>The entity would stand on the tile.</summary>
     public void Move(Entity entity, Tile to) => _moved[entity.InstanceId] = new MultipurposePathfinding.MovedEntity(

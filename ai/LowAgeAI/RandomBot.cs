@@ -270,7 +270,13 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
         for (var attempt = 0; attempt < 5; attempt++)
         {
             ValidationResult result;
-            if (Chance(Weights.TargetTile))
+            if (target.HasSecondAim)
+            {
+                if (UseSecondAim(target) is not { } twice)
+                    continue;
+                result = twice;
+            }
+            else if (Chance(Weights.TargetTile))
             {
                 var map = game.Map!;
                 var inReach = Chance(Weights.TargetTileInReach) ? target.GetTargetPositions().ToList() : [];
@@ -297,6 +303,28 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
             if (result.IsValid)
                 return;
         }
+    }
+
+    /// <summary>
+    /// Aims at a seen entity, one the ability can be aimed at if there is any, then at a tile around it. None without one.
+    /// </summary>
+    private ValidationResult? UseSecondAim(Target target)
+    {
+        var map = game.Map!;
+        var seen = game.Entities.All.Where(entity => Player.Sees(entity) && entity.Lifecycle.IsCandidate is false).ToList();
+        var valid = seen.Where(entity => target.ValidateFirstAim(entity).IsValid).ToList();
+        if (seen.Count == 0)
+            return null;
+
+        var entity = Pick(valid.Count > 0 ? valid : seen);
+        var around = Chance(Weights.SecondAimInReach) ? target.GetSecondTargetPositions(entity).ToList() : [];
+        var tile = map.Grid.GetHighestTile(around.Count > 0
+            ? Pick(around)
+            : new Vector2Int(random.Next(map.Size.X), random.Next(map.Size.Y)));
+        return tile is null
+            ? null
+            : Issue(new AiCommand("target twice") { Actor = target.Owner, Ability = target, Target = entity, Tile = tile },
+                () => Player.UseTarget(target, tile, entity));
     }
 
     private void UseBuild(Build build)
@@ -374,10 +402,10 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
 
     /// <summary>
     /// What the player can attack as its enemies: their actors, and what stands for one when aimed at (see
-    /// <see cref="Entity.AimedAt"/>, e.g. a cart tethered to its hauler).
+    /// <see cref="Entity.AimedAt"/>, e.g. a cart tethered to its hauler) or in as one (<see cref="Doodad.StandsIn"/>).
     /// </summary>
     private IList<Entity> Enemies() => game.Entities.All
-        .Where(entity => entity.AimedAt is Actor actor && Player.Owns(actor) is false && Player.Sees(entity)
+        .Where(entity => entity.AimedAt is { Vitals: not null } hurt && Player.Owns(hurt) is false && Player.Sees(entity)
                          && entity.Lifecycle.IsCandidate is false && entity.Lifecycle.IsBeingDestroyed is false)
         .ToList();
 

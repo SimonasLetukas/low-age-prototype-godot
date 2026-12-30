@@ -63,12 +63,15 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   of the behaviours it would be born with, `Actor.PreviewBirth`): everything their side has of it, faint, and strong
   what the entity would add. Of an enemy's entity, only what it provides itself. Nothing names the mask or its
   providers in the visual data: the core's `Masks.AreasFor` tells what is where.
-- A **look** is a typed object (`Sprite`, `Icon`, `TileLook`, `Patch`), so a new kind never reshapes existing data: a
-  new `Look` type, registered in `LookTypesBinder`, and its engine code (`EntityNode.Show` for entities).
+- A **look** is a typed object (`Sprite`, `Icon`, `TileLook`, `Patch`, `Likeness`), so a new kind never reshapes
+  existing data: a new `Look` type, registered in `LookTypesBinder`, and its engine code (`EntityNode.Show` for
+  entities).
 - A **sprite** is an image standing on the entity's tile, anchored by a pixel. It may be animated: several frames side
   by side in one image (`Frames`), looping at `FrameSeconds` whatever the animation speed (each entity starts at its own
   point of the loop; the loop stops while a save loads). It may be see-through (`Opacity`), and an entity's may be
   drawn in front of every entity (`OnTop`, the danger zone's: whoever stands there sees it coming).
+- A **likeness** draws a doodad as whoever created it was shown at that moment, see-through if wanted (the Omen's
+  rendition), so its data names no unit; its image is only what stands for it in a list or button.
 - An entity's visual can ask for an **arrow** to it from the actor that created it (`ArrowFromCreator`, the danger
   zone's), only while either is selected (decided) and both are shown.
 - A **patch** draws an entity as a tile look on the tiles it covers (or those a search of its looks on, `Patch.Search`),

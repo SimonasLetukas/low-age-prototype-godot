@@ -51,7 +51,7 @@ public class ApplyBehaviour : Effect, IClassFromBlueprint<Data.ApplyBehaviour>
                 continue;
 
             IReadOnlyList<Entity> sharedWith = Blueprint.AreaOfEffect ? entity.HitReaches(areaReached) : [];
-            if (entity is Actor && Blueprint.AreaOfEffect && sharedWith.Contains(entity) is false)
+            if (entity.Vitals is not null && Blueprint.AreaOfEffect && sharedWith.Contains(entity) is false)
                 continue;
 
             foreach (var (tether, source) in Tethers(entity))

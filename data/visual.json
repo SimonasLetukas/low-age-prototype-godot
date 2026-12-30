@@ -1123,28 +1123,19 @@
     {
       "id": "doodad-omen-rendition",
       "look": {
-        "$type": "Patch",
-        "tiles": {
-          "layout": "layout-edges",
-          "centres": 1,
-          "image": "res://assets/sprites/tiles/default-patch.png"
-        },
+        "$type": "Likeness",
+        "opacity": 0.55,
         "appear": {
-          "kind": "RadialReveal",
+          "kind": "Fade",
           "steps": 2.0,
           "easing": "Out"
         },
-        "resize": {
-          "kind": "RadialReveal",
-          "steps": 3.0,
-          "easing": "InOut"
-        },
         "disappear": {
-          "kind": "RadialReveal",
+          "kind": "Fade",
           "steps": 2.0,
           "easing": "In"
         },
-        "image": "res://assets/sprites/tiles/default-patch.png"
+        "image": "res://assets/icons/icon_placeholder.png"
       },
       "arrowFromCreator": false
     }
@@ -1879,13 +1870,6 @@
     },
     {
       "id": "ability-omen-rendition",
-      "look": {
-        "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
-      }
-    },
-    {
-      "id": "ability-omen-rendition-placement",
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_placeholder.png"
@@ -2910,6 +2894,16 @@
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_placeholder.png"
+      },
+      "link": {
+        "colour": "#909aa5",
+        "sag": 0,
+        "ownerFacing": "Free",
+        "otherFacing": "Free",
+        "dot": 2,
+        "gap": 2,
+        "shownWithEither": false,
+        "onTop": false
       }
     },
     {
@@ -2921,6 +2915,13 @@
     },
     {
       "id": "behaviour-omen-rendition-buff-death",
+      "look": {
+        "$type": "Icon",
+        "image": "res://assets/icons/icon_placeholder.png"
+      }
+    },
+    {
+      "id": "behaviour-omen-rendition-buff-slow",
       "look": {
         "$type": "Icon",
         "image": "res://assets/icons/icon_placeholder.png"

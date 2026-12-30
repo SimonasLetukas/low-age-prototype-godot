@@ -5,7 +5,8 @@ using LowAgeVisualData;
 
 /// <summary>
 /// The view of a core <see cref="Core.Doodad"/>, drawn with its look: a <see cref="Patch"/> on the tiles it covers, or a
-/// <see cref="Sprite"/> on its tile like a unit (sorted with the units, raised on high ground, animated when dragged).
+/// <see cref="Sprite"/> on its tile like a unit (sorted with the units, raised on high ground, animated when dragged), its
+/// own or its creator's (<see cref="Likeness"/>). One standing in as a unit or structure shows its vitals like one.
 /// </summary>
 public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doodad>
 {
@@ -23,6 +24,7 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
         parentNode.AddChild(node);
 
         node.SetBlueprint(doodad.Blueprint);
+        doodad.StoodIn += node.OnStoodIn;
 
         return node;
     }
@@ -37,6 +39,8 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
     public override void _ExitTree()
     {
         FinishedMoving -= OnFinishedMoving;
+        if (Entity is Core.Doodad doodad)
+            doodad.StoodIn -= OnStoodIn;
 
         base._ExitTree();
     }
@@ -47,6 +51,30 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
         if (IsSprite)
             InitializeRenderer();
         Show(Visual.Look);
+    }
+
+    private void OnStoodIn(Core.Doodad doodad) => VitalsBars.Initialize(this, doodad.Stats!);
+
+    /// <inheritdoc/>
+    protected override Look OwnLook => _likeness ?? base.OwnLook;
+
+    private Sprite? _likeness;
+
+    /// <summary>
+    /// Once created, one drawn as its creator (<see cref="Likeness"/>) takes the sprite its creator is shown with, its side
+    /// and facing; nothing for any other look, or once taken.
+    /// </summary>
+    public void TakeLikeness()
+    {
+        if (_likeness is not null || Visual.Look is not Likeness likeness
+                                  || Entity.CreatedBy?.Last.InitiatorEntity?.ToNode() is not { ShownSprite: { } shown } creator)
+            return;
+
+        _likeness = shown with { Opacity = likeness.Opacity, Appear = likeness.Appear, Disappear = likeness.Disappear };
+        InitializeRenderer();
+        Show(_likeness, isAnchorFlipped: creator.Renderer.IsFlipped);
+        Renderer.FlipSprite(creator.Renderer.IsFlipped);
+        Renderer.Face(GlobalPosition + (creator.Renderer.FacesLeft ? Vector2.Left : Vector2.Right), away: false);
     }
 
     /// <summary>
@@ -84,9 +112,13 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
     /// A sprite stands at the height of the highest tile it covers (on high ground: raised to it, drawn above what
     /// provides it).
     /// </summary>
-    public void UpdateElevation() => Renderer.UpdateElevation(Entity.IsPointOnHighGround,
-        Context.Map.Grid.GetOccupiedTiles(Entity).Select(tile => (int?)tile.ToNode().YSpriteOffset).Max(),
-        EntityBelow());
+    public void UpdateElevation()
+    {
+        Renderer.UpdateElevation(Entity.IsPointOnHighGround,
+            Context.Map.Grid.GetOccupiedTiles(Entity).Select(tile => (int?)tile.ToNode().YSpriteOffset).Max(),
+            EntityBelow());
+        UpdateVitalsPosition();
+    }
 
     protected override void MoveToNextTarget()
     {

@@ -91,12 +91,12 @@ public sealed class AbilityValidator
     }
 
     /// <summary>The entity aimed at, if any, is no doodad, or one that stands for an actor (see
-    /// <see cref="LowAgeCore.Entity.AimedAt"/>).</summary>
+    /// <see cref="LowAgeCore.Entity.AimedAt"/>) or in as one (<see cref="Doodad.StandsIn"/>).</summary>
     public sealed class EntityCanBeTargeted : IAbilityValidatorItem
     {
         public required Entity? Entity { get; init; }
 
-        public ValidationResult Validate() => Entity is Doodad { AimedAt: not Actor }
+        public ValidationResult Validate() => Entity is Doodad { AimedAt: not Actor, StandsIn: false }
             ? Doodad.CannotBeTargeted
             : ValidationResult.Valid;
     }
@@ -253,6 +253,27 @@ public sealed class AbilityValidator
             TargetPositions.Any(targetPosition => targetPosition.Equals(availablePosition)))
             ? ValidationResult.Valid
             : ValidationResult.Invalid("Target must be within the allowed range.");
+    }
+
+    /// <summary>The tile of a second aim, if there is one, is within its area.</summary>
+    public sealed class SecondTargetWithinArea : IAbilityValidatorItem
+    {
+        public required bool IsAimed { get; init; }
+        public required Func<IReadOnlyCollection<Vector2Int>> AvailablePositions { get; init; }
+        public required Tile? Tile { get; init; }
+
+        public ValidationResult Validate() => IsAimed is false || (Tile is not null && AvailablePositions().Contains(Tile.Position))
+            ? ValidationResult.Valid
+            : ValidationResult.Invalid("Target must be within the allowed range.");
+    }
+
+    /// <summary>What the ability would create (<see cref="Target.PreviewCreations"/>) can be there.</summary>
+    public sealed class CreationsPass : IAbilityValidatorItem
+    {
+        public required Func<IReadOnlyList<(Creation Creation, ValidationResult Result)>> Creations { get; init; }
+
+        public ValidationResult Validate() => Creations().Select(creation => (ValidationResult?)creation.Result)
+            .FirstOrDefault(result => result is { IsValid: false }) ?? ValidationResult.Valid;
     }
 
     /// <summary>

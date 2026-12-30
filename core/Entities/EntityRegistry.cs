@@ -102,8 +102,16 @@ public class EntityRegistry
         if (entity is Unit unit)
             unit.Moved += OnUnitMoved;
         if (entity is Doodad doodad)
+        {
             doodad.Resized += OnDoodadResized;
+            doodad.StoodIn += RelayVitals;
+        }
 
+        RelayVitals(entity);
+    }
+
+    private void RelayVitals(Entity entity)
+    {
         if (entity.Vitals is not { } vitals)
             return;
 
@@ -119,7 +127,10 @@ public class EntityRegistry
         if (entity is Unit unit)
             unit.Moved -= OnUnitMoved;
         if (entity is Doodad doodad)
+        {
             doodad.Resized -= OnDoodadResized;
+            doodad.StoodIn -= RelayVitals;
+        }
 
         if (entity.Vitals is not { } vitals)
             return;

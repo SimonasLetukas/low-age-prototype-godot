@@ -63,7 +63,9 @@ public static class DoodadVisualsCollection
 
             new EntityVisual(
                 Id: DoodadId.OmenRendition,
-                Look: Patch.Placeholder),
+                Look: new Likeness(Icon.Placeholder.Image, Opacity: 0.55f,
+                    Appear: new Transition(TransitionKind.Fade, Steps: 2, TransitionEasing.Out),
+                    Disappear: new Transition(TransitionKind.Fade, Steps: 2, TransitionEasing.In))),
         ];
     }
 }

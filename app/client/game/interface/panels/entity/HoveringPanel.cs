@@ -34,9 +34,9 @@ public partial class HoveringPanel : Control
     }
     
     /// <summary>
-    /// Names the tile and what is on it (those the local player sees) and shows the top actor's stats, or else those of
-    /// the actor the top doodad stands for (<see cref="Core.Entity.AimedAt"/>, e.g. Pyre for its cargo), or else the
-    /// doodad's behaviours. The one shown is named first, then the others (doodads, then actors).
+    /// Names the tile and what is on it (those the local player sees) and shows the stats of the top one that can be
+    /// hurt, or else those of the actor the top doodad stands for (<see cref="Core.Entity.AimedAt"/>, e.g. Pyre for its
+    /// cargo), or else the doodad's behaviours. The one shown is named first, then the others (doodads, then actors).
     /// </summary>
     private void OnNewTileFocused(Vector2Int tileHovered, Terrain terrain, IList<EntityNode>? entities)
     {
@@ -58,18 +58,18 @@ public partial class HoveringPanel : Control
             coordinatesText = $"{tileHovered.X}, {tileHovered.Y}";
             terrainText = terrain.ToDisplayValue().Capitalize();
             var seen = entities?.Where(entity => entity.IsRevealed()).ToList() ?? [];
-            var shown = seen.OfType<ActorNode>().LastOrDefault() ?? StandsFor(seen.LastOrDefault());
+            var shown = seen.LastOrDefault(entity => entity.CanBeHurt) ?? StandsFor(seen.LastOrDefault());
             onTileText = string.Join(", ", (shown is null ? seen : seen.Where(entity => entity.Equals(shown) is false)
                 .Prepend(shown)).Select(entity => entity.DisplayName));
 
-            if (shown is ActorNode actor)
+            if (shown?.CanBeHurt is true)
             {
-                _infoDisplay.SetEntityStats(actor);
-                _infoDisplay.ShowView(actor is StructureNode ? View.StructureStats : View.UnitStats, true);
-                _availableActions.Populate(actor.ActionEconomy);
-                AddBehaviours(actor);
+                _infoDisplay.SetEntityStats(shown);
+                _infoDisplay.ShowView(shown.Entity.CountsAsStructure ? View.StructureStats : View.UnitStats, true);
             }
-            else if (shown is not null)
+            if (shown is ActorNode actor)
+                _availableActions.Populate(actor.ActionEconomy);
+            if (shown is not null)
                 AddBehaviours(shown);
         }
 

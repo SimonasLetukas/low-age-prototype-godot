@@ -176,7 +176,6 @@ public static class AbilityVisualsCollection
             new AbilityVisual(AbilityId.Vessel.AbsorbentField, Icon.Placeholder),
             new AbilityVisual(AbilityId.Vessel.Fortify, Icon.Placeholder),
             new AbilityVisual(AbilityId.Omen.Rendition, Icon.Placeholder),
-            new AbilityVisual(AbilityId.Omen.RenditionPlacement, Icon.Placeholder),
 
             #endregion
         ];

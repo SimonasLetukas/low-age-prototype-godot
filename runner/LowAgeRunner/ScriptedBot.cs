@@ -128,6 +128,17 @@ public sealed class ScriptedBot(Game game, IReadOnlyList<ScriptedCommand> comman
                 Issue(new AiCommand(command.Kind) { Actor = actor, Ability = ability, Tile = tile },
                     () => Player.UseTarget(targeted, tile, null));
                 return;
+            case "target twice" when ability is Target targeted:
+                var second = game.Map!.Grid.GetTile(command.Position!.Value, command.HighGround);
+                if (second is null)
+                {
+                    Skip(command);
+                    return;
+                }
+
+                Issue(new AiCommand(command.Kind) { Actor = actor, Ability = ability, Target = target, Tile = second },
+                    () => Player.UseTarget(targeted, second, target));
+                return;
             case "help" or "help abandoned" when ability is Build helping:
                 Issue(new AiCommand(command.Kind) { Actor = actor, Ability = ability, Target = target },
                     () => Player.HelpBuild(helping, target));

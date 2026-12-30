@@ -7,10 +7,11 @@ namespace LowAgeCore;
 /// ground). Usually it covers that level's tiles without occupying them (<see cref="Tile.GetDoodads"/>), so it blocks no
 /// moving, standing, placing or targeting; one whose blueprint occupies space stands on its tiles like a unit: an
 /// occupant there, which allies pass through and nobody stops on. It moves only when a tether drags it. No actor: it
-/// doesn't act, and has only the stats it copied from who created it, if its blueprint says so; it can be targeted only
-/// as the actor a tether of its extends selection to (<see cref="Entity.AimedAt"/>), and takes damage only as the actor it shares damage with
-/// (<see cref="Entity.TakesDamageAs"/>). What it does to the entities on it, see <see cref="Collisions"/>, and
-/// to those in the area of its periodic search, see <see cref="LastingAreas"/>.
+/// doesn't act, and has only the stats it copied from who created it, if its blueprint says so. It can be targeted and
+/// hurt only as the actor a tether of its extends selection to (<see cref="Entity.AimedAt"/>) or shares damage with
+/// (<see cref="Entity.TakesDamageAs"/>), unless it stands in as a unit or structure itself (<see cref="StandsIn"/>).
+/// What it does to the entities on it, see <see cref="Collisions"/>, and to those in the area of its periodic search,
+/// see <see cref="LastingAreas"/>.
 /// </summary>
 public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
 {
@@ -39,6 +40,45 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     private ActorStats? _stats;
 
     /// <summary>
+    /// Whether it stands in as what its creator is, a unit or a structure (decided): one that can be attacked with the
+    /// stats it copied from it (<see cref="Data.Doodad.CanBeAttacked"/>). Then it is attacked, hurt, found, pushed and
+    /// in the way as one, with its creator's attributes, and its player sees with it; but it isn't that unit (its
+    /// blueprint is its own), nor an actor: it has no action, abilities or place in the initiative order.
+    /// </summary>
+    public bool StandsIn => _vitals is not null;
+
+    /// <summary>It stands in as its creator from now on (as it is created).</summary>
+    public event Action<Doodad> StoodIn = delegate { };
+
+    /// <inheritdoc/>
+    public override Vitals? Vitals => _vitals;
+
+    private Vitals? _vitals;
+
+    /// <inheritdoc/>
+    public override bool CountsAsUnit => _countsAsUnit;
+
+    private bool _countsAsUnit;
+
+    /// <inheritdoc/>
+    public override bool CountsAsStructure => _countsAsStructure;
+
+    private bool _countsAsStructure;
+
+    private void StandInAs(Entity creator, Vitals ofCreator)
+    {
+        _vitals = new Vitals(this, ofCreator.Attributes);
+        _countsAsUnit = creator.CountsAsUnit;
+        _countsAsStructure = creator.CountsAsStructure;
+        StoodIn(this);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>Its own player too when it stands in as a unit or structure, which it would see with.</remarks>
+    public override bool GivesVisionTo(Player player)
+        => (StandsIn && Player.Equals(player)) || base.GivesVisionTo(player);
+
+    /// <summary>
     /// The middle of the footprint of the entity it was created on, in tiles from its own first one: between tiles where
     /// that entity's size is even and its own odd, or the other way round. None for one created on a tile, or once it
     /// moved. Only for showing it there: the tiles it covers are whole.
@@ -52,9 +92,12 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         _mapSize = mapSize;
         IsPointOnHighGround = isOnHighGround;
         CreatedBy = createdBy;
-        _baseSize = SizeOf(Blueprint, createdBy?.Last.InitiatorEntity);
+        var creator = createdBy?.Last.InitiatorEntity;
+        _baseSize = SizeOf(Blueprint, creator);
         if (Blueprint.StatsCopiedFromSource)
-            _stats = createdBy?.Last.InitiatorEntity?.Stats?.Copy();
+            _stats = creator?.Stats?.Copy();
+        if (Blueprint.CanBeAttacked && _stats is not null && creator?.Vitals is { } vitals)
+            StandInAs(creator, vitals);
         UpdateArea();
         if (createdBy?.Last.FoundTargets is { } targets && targets.OfType<Tile>().Any() is false
                                                         && targets.OfType<Entity>().FirstOrDefault() is { } on)
@@ -69,7 +112,10 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     /// A doodad doesn't act: durations counted in actions on it count those of the closest actor in the chain that
     /// created it, from its creator backwards (e.g. a flame its cargo created: the cargo's Pyre).
     /// </summary>
-    public override Entity ActionsCountedFor => (Entity?)CreatedBy?.ClosestActorOrNull ?? this;
+    public override Entity ActionsCountedFor => (Entity?)ActorBehind ?? this;
+
+    /// <inheritdoc/>
+    public override Actor? ActorBehind => CreatedBy?.ClosestActorOrNull;
 
     /// <summary>Only allies pass through a doodad that occupies space; any other one blocks nobody.</summary>
     public override bool CanBeMovedThroughAt(MultipurposePathfinding.Point point, MultipurposePathfinding.Team forTeam)
@@ -81,7 +127,7 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     /// </summary>
     public override bool CanBeMovedThroughAt(MultipurposePathfinding.Point point, MultipurposePathfinding.Team forTeam,
         MultipurposePathfinding.Passage passage)
-        => (passage.ThroughUnits && AimedAt is not Structure) || CanBeMovedThroughAt(point, forTeam);
+        => (passage.ThroughUnits && AimedAt.CountsAsStructure is false) || CanBeMovedThroughAt(point, forTeam);
 
     /// <inheritdoc/>
     /// <remarks>Its area moves with it, around its centre.</remarks>
@@ -171,9 +217,16 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         => one.Id.Equals(other.Id) is false
            || (one.OnlyOneCanExist is false && (areAllied is false || one.AlliesCanStack));
 
-    /// <summary>Only as the actor it stands for when aimed at, judged as that actor.</summary>
-    public override ValidationResult CanBeTargetedBy(Entity source, bool allowSameTeamCombat) 
-        => AimedAt is Actor actor ? actor.CanBeTargetedBy(source, allowSameTeamCombat) : CannotBeTargeted;
+    /// <summary>
+    /// As the actor it stands for when aimed at, judged as that actor, or as itself when it stands in as a unit or
+    /// structure; otherwise not at all.
+    /// </summary>
+    public override ValidationResult CanBeTargetedBy(Entity source, bool allowSameTeamCombat)
+        => AimedAt is Actor actor
+            ? actor.CanBeTargetedBy(source, allowSameTeamCombat)
+            : StandsIn
+                ? base.CanBeTargetedBy(source, allowSameTeamCombat)
+                : CannotBeTargeted;
 
     public static ValidationResult CannotBeTargeted => ValidationResult.Invalid("This cannot be targeted.");
 }
