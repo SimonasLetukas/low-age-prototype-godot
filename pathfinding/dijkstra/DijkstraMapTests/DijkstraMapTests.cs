@@ -127,6 +127,34 @@ public class DijkstraMapTests
     }
 
     [Fact]
+    public void DuplicateGraph_ShouldChangeOnItsOwn_AlsoWhenThePointsOfBothWereWrittenBefore()
+    {
+        var original = new Dijkstra();
+        for (var id = 0; id < 200; id++)
+            original.AddPoint(id);
+        for (var id = 1; id < 200; id++)
+            original.ConnectPoints(0, id, id);
+
+        var copy = original.DuplicateGraph();
+        copy.RemovePoint(100);
+        copy.ConnectPoints(0, 5, 50);
+        original.SetTerrainForPoint(7, 3);
+        original.RemoveConnection(0, 6);
+
+        original.GetConnectionWeight(0, 100).Should().Be(100, "a point has room for any number of connections");
+        original.GetConnectionWeight(5, 0).Should().Be(5);
+        original.HasConnection(6, 0).Should().BeFalse();
+        copy.HasConnection(0, 100).Should().BeFalse();
+        copy.HasPoint(100).Should().BeFalse();
+        copy.GetConnectionWeight(5, 0).Should().Be(50);
+        copy.HasConnection(6, 0).Should().BeTrue();
+        copy.GetTerrainForPoint(7).Should().Be(Terrain.Default);
+        copy.Recalculate(0, inputIsDestination: false);
+        copy.GetCostAtPoint(199).Value.Should().Be(199);
+        original.GetCostAtPoint(199).Should().Be(Cost.Infinity, "only the copy searched");
+    }
+
+    [Fact]
     public void DuplicateGraphFrom_ShouldWorkCorrectly()
     {
         var originalMap = CreateMap(false);

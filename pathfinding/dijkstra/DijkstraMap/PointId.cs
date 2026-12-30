@@ -1,8 +1,6 @@
-using Priority_Queue;
-
 namespace DijkstraMap
 {
-    public class PointId : StablePriorityQueueNode, IEquatable<PointId>, IComparable<PointId>
+    public class PointId : IEquatable<PointId>, IComparable<PointId>
     {
         public int Value { get; }
 

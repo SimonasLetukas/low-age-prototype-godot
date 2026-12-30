@@ -351,10 +351,9 @@ namespace MultipurposePathfinding
         private bool _terrainGraphFurtherPassesInitialized = false;
         private bool _diagonalConnectionsInitialized = false;
         private Terrain _terrainWithSmallestMovementCost;
-        private List<(Vector2Int, Terrain)> _positionsAndTerrainsForFirstPassInitialization = null!;
-        private Dictionary<Terrain, IList<Vector2Int>> _positionsByTerrainForFurtherInitialization = null!;
-        private Dictionary<Vector2Int, int> _pointIdsByPositionsForInitialization = null!;
-        private readonly Stopwatch _stopwatch = new();
+        private Queue<(Vector2Int, Terrain)> _positionsAndTerrainsForFirstPassInitialization = null!;
+        private Dictionary<Terrain, Queue<Vector2Int>> _positionsByTerrainForFurtherInitialization = null!;
+        private Queue<Vector2Int> _positionsForDiagonalInitialization = null!;
 
         public void Initialize(IEnumerable<(Vector2Int, Terrain)> initialPositionsAndTerrainIndexes,
             Configuration? configuration = null)
@@ -367,15 +366,15 @@ namespace MultipurposePathfinding
                 .Select(x => new Terrain(x.Key))
                 .ToList();
             _terrainWithSmallestMovementCost = terrainsWithAscendingMovementCost.First();
-            _positionsByTerrainForFurtherInitialization = new Dictionary<Terrain, IList<Vector2Int>>();
+            _positionsByTerrainForFurtherInitialization = new Dictionary<Terrain, Queue<Vector2Int>>();
             foreach (var terrain in terrainsWithAscendingMovementCost
                          .Where(terrain => terrain.Equals(_terrainWithSmallestMovementCost) is false))
             {
-                _positionsByTerrainForFurtherInitialization[terrain] = new List<Vector2Int>();
+                _positionsByTerrainForFurtherInitialization[terrain] = new Queue<Vector2Int>();
             }
 
-            _positionsAndTerrainsForFirstPassInitialization = initialPositionsAndTerrainIndexes.ToList();
-            _pointIdsByPositionsForInitialization = Graph.InitializeSquareGrid();
+            _positionsAndTerrainsForFirstPassInitialization = new(initialPositionsAndTerrainIndexes);
+            _positionsForDiagonalInitialization = new(Graph.InitializeSquareGrid().Keys);
 
             _initialized = false;
         }
@@ -388,10 +387,9 @@ namespace MultipurposePathfinding
             CheckInitialization();
 
             var deltaMs = (int)(deltaTime * 1000);
-            _stopwatch.Reset();
-            _stopwatch.Start();
+            var stopwatch = Stopwatch.StartNew();
 
-            while (_stopwatch.ElapsedMilliseconds < deltaMs
+            while (stopwatch.ElapsedMilliseconds < deltaMs
                    || (CheckInitialization() is false))
             {
                 if (_terrainGraphFirstPassInitialized is false)
@@ -409,8 +407,6 @@ namespace MultipurposePathfinding
                 if (_diagonalConnectionsInitialized is false)
                     IterateDiagonalConnectionUpdate();
             }
-
-            _stopwatch.Stop();
         }
 
         private bool CheckInitialization()
@@ -427,7 +423,7 @@ namespace MultipurposePathfinding
 
         private void IterateTerrainGraphFirstPassUpdate()
         {
-            if (_positionsAndTerrainsForFirstPassInitialization.IsEmpty())
+            if (_positionsAndTerrainsForFirstPassInitialization.Count == 0)
             {
                 if (Config.DebugEnabled)
                     Console.WriteLine($"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} " +
@@ -438,9 +434,7 @@ namespace MultipurposePathfinding
                 return;
             }
 
-            var entry = _positionsAndTerrainsForFirstPassInitialization[0];
-            _positionsAndTerrainsForFirstPassInitialization.RemoveAt(0);
-            var (coordinates, terrain) = entry;
+            var (coordinates, terrain) = _positionsAndTerrainsForFirstPassInitialization.Dequeue();
 
             if (terrain.Equals(_terrainWithSmallestMovementCost))
             {
@@ -451,7 +445,7 @@ namespace MultipurposePathfinding
                 return;
             }
 
-            _positionsByTerrainForFurtherInitialization[terrain].Add(coordinates);
+            _positionsByTerrainForFurtherInitialization[terrain].Enqueue(coordinates);
         }
 
         private void IterateTerrainGraphFurtherPassUpdate()
@@ -470,8 +464,7 @@ namespace MultipurposePathfinding
             if (terrain is null)
                 return;
 
-            var coordinates = _positionsByTerrainForFurtherInitialization[terrain.Value][0];
-            _positionsByTerrainForFurtherInitialization[terrain.Value].RemoveAt(0);
+            var coordinates = _positionsByTerrainForFurtherInitialization[terrain.Value].Dequeue();
             TrimEmptyTerrainsForFurtherInitialization();
 
             Graph.SetTerrainForPoint(coordinates, terrain.Value, Vector2Int.Zero, 
@@ -482,7 +475,7 @@ namespace MultipurposePathfinding
 
         private void IterateDiagonalConnectionUpdate()
         {
-            if (_pointIdsByPositionsForInitialization.IsEmpty())
+            if (_positionsForDiagonalInitialization.Count == 0)
             {
                 if (Config.DebugEnabled)
                     Console.WriteLine($"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} " +
@@ -492,10 +485,7 @@ namespace MultipurposePathfinding
                 return;
             }
 
-            var position = _pointIdsByPositionsForInitialization.First().Key;
-            _pointIdsByPositionsForInitialization.Remove(position);
-
-            Graph.UpdateDiagonalConnection(position);
+            Graph.UpdateDiagonalConnection(_positionsForDiagonalInitialization.Dequeue());
         }
 
         private Terrain? FindRemainingTerrainWithSmallestMovementCost() =>
@@ -1562,31 +1552,15 @@ namespace MultipurposePathfinding
                 .Where(position => position.IsInBoundsOf(Config.MapSize))
                 .ToList();
 
-            var highGroundPoints = entityPositions
-                .Where(position => Graph.ContainsMainPoint(position, true))
-                .Select(position => Graph.GetMainPoint(position, true))
-                .ToList();
-
-            var lowGroundPoints = entityPositions
-                .Where(position => Graph.ContainsMainPoint(position, false))
-                .Select(position => Graph.GetMainPoint(position, false))
-                .ToList();
-            
-            lowGroundPoints.AddRange(highGroundPoints);
-
-            foreach (var mainPoint in lowGroundPoints)
+            foreach (var isHighGround in new[] { false, true })
+            foreach (var position in entityPositions)
             {
-                foreach (var connector in Graph.SupportedConnectors)
-                {
-                    foreach (var team in Graph.SupportedTeams)
-                    {
-                        foreach (var pathfindingSize in Graph.SupportedSizes)
-                        {
-                            var isImpassable = PointShouldBeImpassable(mainPoint, entity, connector, team, pathfindingSize);
-                            Graph.SetPointImpassable(isImpassable, mainPoint.Id, connector, team, pathfindingSize);
-                        }
-                    }
-                }
+                if (Graph.TryGetMainPointId(position, out var id, isHighGround) is false)
+                    continue;
+
+                foreach (var layer in Graph.Layers)
+                    layer.SetImpassable(id, layer.IsImpassable(id)
+                                            || EntityBlocksPoint(id, position, entity, layer, Passage.None));
             }
             
             return entityPositions;
@@ -1600,43 +1574,35 @@ namespace MultipurposePathfinding
             }
         }
 
-        private bool PointShouldBeImpassable(Point mainPoint, PathfindingEntity entity, 
-            LowHighGroundConnector connector, Team team, PathfindingSize size)
-            => Graph.GetPoint(mainPoint.Id, connector, team, size).IsImpassable
-               || EntityBlocksPoint(mainPoint, entity, connector, team, size, Passage.None);
-
         /// <summary>
-        /// Whether a point of the graph (connector, team, size) at the main point's position and level is impassable
-        /// for a mover with the passage, the entity near it being considered (the decision the graphs are built by,
+        /// Whether the layer's point (with the id, at the position) is impassable for a mover with the passage, the entity near it being considered (the decision the graphs are built by,
         /// <see cref="RunOccupationCalculation"/>, and a mover's own steps decide again, <see cref="IsImpassableFor"/>):
         /// it is on the low ground under high ground, its footprint leaves the map, or the entity doesn't let the
         /// mover through on its footprint or the footprint's heights don't connect smoothly.
         /// </summary>
-        private bool EntityBlocksPoint(Point mainPoint, PathfindingEntity entity, LowHighGroundConnector connector, 
-            Team team, PathfindingSize size, Passage passage)
+        private bool EntityBlocksPoint(int id, Vector2Int position, PathfindingEntity entity, Layer layer,
+            Passage passage)
         {
-            if (mainPoint.IsLowGround 
-                && Graph.ContainsMainPoint(mainPoint.Position, true))
+            if (layer.IsHighGround(id) is false && layer.Contains(position, true))
                 return true;
 
-            var lowerBounds = mainPoint.Position;
-            var upperBounds = mainPoint.Position + Vector2Int.One * size.Value;
-            var positionsToCheck = IterateVector2Int
-                .Positions(lowerBounds, upperBounds)
-                .ToList();
-
-            if (positionsToCheck.Any(x => x.IsInBoundsOf(Config.MapSize) is false))
+            var upperBounds = position + Vector2Int.One * layer.Size.Value;
+            if (upperBounds.X > Config.MapSize.X || upperBounds.Y > Config.MapSize.Y)
                 return true;
 
-            var footprintPoints = positionsToCheck
-                .Select(x => Graph.GetHighestPoint(x, connector, team, size))
-                .ToList();
-            
-            if (AllPointsWithinEntityCanBeUsedToMoveThrough(footprintPoints, entity, team, passage)
-                && AllPointsHaveSmoothGradient(footprintPoints, connector, team, size, lowerBounds, upperBounds))
-                return false;
-            
-            return true;
+            var hasHighGround = false;
+            for (var x = position.X; x < upperBounds.X; x++)
+            for (var y = position.Y; y < upperBounds.Y; y++)
+            {
+                var at = new Vector2Int(x, y);
+                var highest = layer.HighestIdAt(at);
+                hasHighGround |= layer.IsHighGround(highest);
+                if (at.IsInBoundsOf(entity.Position, entity.UpperBounds)
+                    && entity.CanBeMovedThroughAt(layer.PointOf(highest), layer.Team, passage) is false)
+                    return true;
+            }
+
+            return hasHighGround && layer.Size.Value > 1 && HasSmoothGradient(layer, position, upperBounds) is false;
         }
 
         /// <summary>
@@ -1654,10 +1620,10 @@ namespace MultipurposePathfinding
                 || Graph.TryGetMainPointId(point.Position, out var mainPointId, point.IsHighGround) is false)
                 return true;
 
-            var mainPoint = Graph.GetMainPoint(mainPointId);
+            var layer = Graph.LayerOf(connector, team, size);
             return GetEntitiesReaching(point.Position)
                 .Where(entity => ignored?.Contains(entity.Id) is not true)
-                .Any(entity => EntityBlocksPoint(mainPoint, entity, connector, team, size, passage));
+                .Any(entity => EntityBlocksPoint(mainPointId, point.Position, entity, layer, passage));
         }
 
         /// <summary>
@@ -1671,33 +1637,25 @@ namespace MultipurposePathfinding
                 .Where(entity => position.IsInBoundsOf(entity.Position - offset, entity.UpperBounds + offset));
         }
 
-        private static bool AllPointsWithinEntityCanBeUsedToMoveThrough(IEnumerable<Point> points, 
-            PathfindingEntity entity, Team forTeam, Passage passage) 
-            => points
-                .Where(point => point.Position.IsInBoundsOf(entity.Position, entity.UpperBounds))
-                .All(point => entity.CanBeMovedThroughAt(point, forTeam, passage));
-
-        private bool AllPointsHaveSmoothGradient(List<Point> points, LowHighGroundConnector connector, 
-            Team team, PathfindingSize size, Vector2Int lowerBounds, Vector2Int upperBounds)
+        /// <summary>
+        /// Whether every low point of the footprint connects both ways with the high points next to it on the footprint.
+        /// </summary>
+        private bool HasSmoothGradient(Layer layer, Vector2Int lowerBounds, Vector2Int upperBounds)
         {
-            if (points.Count <= 1)
-                return true;
-
-            foreach (var point in points)
+            for (var x = lowerBounds.X; x < upperBounds.X; x++)
+            for (var y = lowerBounds.Y; y < upperBounds.Y; y++)
             {
-                if (point.IsHighGround)
+                var low = layer.HighestIdAt(new Vector2Int(x, y));
+                if (layer.IsHighGround(low))
                     continue;
-                
-                foreach (var adjacentPosition in point.Position
-                             .AdjacentPositions(true, lowerBounds, upperBounds))
-                {
-                    // Checking that adjacentPoint is within MapSize bounds is not needed because it is assumed
-                    // that lowerBounds and upperBounds were checked to be valid before calling this method.
-                    var adjacentPoint = Graph.GetHighestPoint(adjacentPosition, connector, team, size);
 
-                    if (adjacentPoint.IsHighGround 
-                        && Graph.HighGroundPointHasLowGroundConnection(adjacentPoint, point, connector, team, size) 
-                            is false)
+                for (var nextX = Math.Max(x - 1, lowerBounds.X); nextX < Math.Min(x + 2, upperBounds.X); nextX++)
+                for (var nextY = Math.Max(y - 1, lowerBounds.Y); nextY < Math.Min(y + 2, upperBounds.Y); nextY++)
+                {
+                    var next = layer.HighestIdAt(new Vector2Int(nextX, nextY));
+                    if (layer.IsHighGround(next)
+                        && Graph.HighGroundPointHasLowGroundConnection(layer.PointOf(next), layer.PointOf(low),
+                            layer.Connector, layer.Team, layer.Size) is false)
                         return false;
                 }
             }

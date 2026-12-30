@@ -158,6 +158,13 @@ namespace DijkstraMap.Methods
 
             return posToId;
         }
+
+        /// <summary>
+        /// The points of a grid are like any others from now on: a search queues one again when it reaches it at a lower
+        /// cost, instead of moving it up in its queue (which decides between equally short paths).
+        /// </summary>
+        public static void ForgetGrid(this Dijkstra dijkstraMap) => dijkstraMap.Store.ForgetGrid();
+
         
         private static Dictionary<Vector2Int, PointId> AddGridInternal(this Dijkstra dijkstraMap, 
             int xOffset, int yOffset, int width, int height, Terrain defaultTerrain)
@@ -176,6 +183,7 @@ namespace DijkstraMap.Methods
                 }
             }
 
+            dijkstraMap.Store.MarkAsGrid(posToId.Values.Select(point => point.Value));
             return posToId;
         }
     }

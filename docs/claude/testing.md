@@ -52,7 +52,8 @@ network timing varies). At every sync point (right after `ActionPhaseStartedEven
 `ActionEndedResponseEvent`) all peers' shared `GameSnapshot`s must be equal, otherwise `PeersDivergedException`
 names the differing line. Like the network, the relay serializes each event once and every peer gets its own copy.
 Scenarios are built with `ScenarioBuilder` (content, players, a text-grid map — the standard 20×20 one by default —,
-gameplay options, seed), drive each peer's `LocalPlayer` and `session.Run()` until settled; `Play` holds common steps
+gameplay options, seed), drive each peer's `LocalPlayer` and `session.Run()` until settled (`Session.Copy` goes on from
+any point on its own; `Session.ComparesPeers = false` plays faster, without the comparison); `Play` holds common steps
 (`Turn`, `UntilInAction`, `EndTurnOf`, `Stockpile`, …). See `TurnFlowScenarios` and `BlueprintSmokeScenarios` for the
 style.
 

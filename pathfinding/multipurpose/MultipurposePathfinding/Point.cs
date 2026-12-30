@@ -13,14 +13,24 @@ public class Point : IEquatable<Point>
     /// A high ground point an ascendable connects to the low ground: those connections cost no climbing.
     /// </summary>
     [JsonIgnore]
-    public bool ConnectedToLowGround { get; internal set; }
+    public bool ConnectedToLowGround
+    {
+        get => States?[Id].ConnectedToLowGround ?? _own.ConnectedToLowGround;
+        internal set => Own().ConnectedToLowGround = value;
+    }
+
     public bool IsLowGround => IsHighGround is false;
     public bool IsAscendable => HighGroundAscensionLevel != Configuration.MaxAscensionLevel;
     public float Weight => Configuration.TerrainWeights[CalculatedTerrainIndex];
         
     // Travels as set, not as read: read back, a terrain's infinite weight would become the impassable index
-    [JsonProperty(nameof(IsImpassable))]
-    private bool _isImpassable;
+    [JsonProperty(nameof(IsImpassable), Order = -2)] // first, as it always was in saves
+    private bool IsSetImpassable
+    {
+        get => States?[Id].IsSetImpassable ?? _own.IsSetImpassable;
+        set => Own().IsSetImpassable = value;
+    }
+
     /// <summary>
     /// Whether nothing can pass the point: it was set impassable (e.g. occupied) or its terrain has an infinite weight.
     /// </summary>
@@ -29,18 +39,22 @@ public class Point : IEquatable<Point>
     {
         get
         {
-            if (_isImpassable)
+            if (IsSetImpassable)
                 return true;
             var weight = Configuration.TerrainWeights[CalculatedTerrainIndex];
             return weight.Equals(float.PositiveInfinity);
         }
-        set => _isImpassable = value;
+        set => IsSetImpassable = value;
     }
 
     [JsonProperty] // Points travel in game events (e.g. a targeted tile)
-    public int OriginalTerrainIndex { get; internal set; }
+    public int OriginalTerrainIndex
+    {
+        get => States?[Id].OriginalTerrainIndex ?? _own.OriginalTerrainIndex;
+        internal set => Own().OriginalTerrainIndex = value;
+    }
         
-    public int CalculatedTerrainIndex => _isImpassable
+    public int CalculatedTerrainIndex => IsSetImpassable
         ? Configuration.ImpassableIndex
         : UnoccupiedTerrainIndex;
 
@@ -51,6 +65,23 @@ public class Point : IEquatable<Point>
 
     [JsonProperty] // TODO not serializing this would reduce the amount of text logged by ~50%, perhaps static class could be used instead?
     internal Configuration Configuration { get; init; } = null!;
+
+    /// <summary>
+    /// The states of the graph the point is of, which it tells and changes; null for a point of no graph (e.g. read from
+    /// a game event), which has its own.
+    /// </summary>
+    [JsonIgnore]
+    internal PointStates? States { get; init; }
+
+    private PointState _own;
+
+    private ref PointState Own()
+    {
+        if (States is not null)
+            return ref States.Own(Id);
+
+        return ref _own;
+    }
         
     public bool Equals(Point? other)
     {

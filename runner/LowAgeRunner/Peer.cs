@@ -24,6 +24,8 @@ public sealed class Peer
     /// <summary>Shared snapshots taken right after applying each sync point event (by the event's id).</summary>
     internal Dictionary<Guid, string> SyncSnapshots { get; } = [];
 
+    internal bool TakesSnapshots { get; set; } = true;
+
     internal Peer(Player player, Game game, Action<Peer, IGameEvent> request)
     {
         Player = player;
@@ -48,7 +50,7 @@ public sealed class Peer
             if (gameEvent is MapCreatedEvent)
                 Game.ConfirmMapReady(); // no views to wait for
 
-            if (Session.IsSyncPoint(gameEvent))
+            if (TakesSnapshots && Session.IsSyncPoint(gameEvent))
                 SyncSnapshots[gameEvent.Id] = GameSnapshot.Capture(Game, sharedOnly: true);
 
             AppliedCount++;
