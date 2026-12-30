@@ -21,8 +21,8 @@ public sealed record BotFinding(string Kind, string Subject, string SubjectId, s
 /// masks where their providers give them, no behaviour kept that a trigger looking at the game once an event is over
 /// would remove, defeat. With what the peer saw before and the event it just applied (<see cref="After"/>, one instance
 /// per peer's game): turns and phases only move forward, the actor whose action starts can act (one fully disabled when
-/// the phase started never does), players see their own entities at sync points, and nothing changes once the game is
-/// over.
+/// the phase started never does), no orders are taken between two phases or actions, players see their own entities at
+/// sync points, and nothing changes once the game is over.
 /// </para>
 /// <para>
 /// Not checked on purpose: a behaviour applied by an entity that is gone (its effect chain's origin) can outlive it
@@ -612,6 +612,18 @@ public sealed class BotChecks(Game game)
         if (applied is ActionPhaseStartedEvent)
             _fullyDisabledAtPhaseStart = game.Entities.All.OfType<Actor>().Where(actor => actor.FullyDisabled)
                 .Select(actor => actor.InstanceId).ToHashSet();
+
+        // The phase or action ended here, and the next one hasn't started: an order would be this peer's only
+        if (applied is PlanningPhaseEndedResponseEvent or PlannedActionsEndedEvent or ActionEndedRequestEvent
+            && game.Defeat.IsGameOver is false && game.LoadingSavedGame is false && game.LocalPlayer is { } player)
+        {
+            foreach (var own in PlacedActors(game).Where(own => player.CanActWith(own).IsValid
+                                                                || player.IsTurnOf(own).IsValid
+                                                                || own.Abilities.Any(player.CanUse)))
+                yield return new BotFinding("Turn flow: orders taken between two phases or actions", Describe(own),
+                    $"{own.InstanceId}/late orders",
+                    $"its player can still give it orders after {applied.GetType().Name}");
+        }
 
         // An action starts right after these events, unless the game is over
         if (applied is not (ActionPhaseStartedEvent or ActionEndedResponseEvent) || game.Defeat.IsGameOver
