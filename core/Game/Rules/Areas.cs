@@ -78,8 +78,7 @@ public sealed class Areas
 
     /// <summary>The tile at an entity's primary position, at its height.</summary>
     public Tile? PrimaryTileOf(Entity entity)
-        => Grid.GetTile(entity.PrimaryPosition, entity is Unit { IsPointOnHighGround: true })
-           ?? Grid.GetHighestTile(entity.PrimaryPosition);
+        => Grid.GetTileOf(entity) ?? Grid.GetHighestTile(entity.PrimaryPosition);
 
     private IEnumerable<SizeModification> SizeChangesOf(BehaviourId behaviour)
         => _world.Content.Behaviours.FirstOrDefault(blueprint => blueprint.Id.Equals(behaviour)) is Data.Buff buff

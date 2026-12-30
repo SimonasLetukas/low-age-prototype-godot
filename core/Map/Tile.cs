@@ -77,6 +77,11 @@ public class Tile : IClassFromBlueprint<Data.Tile>, IEquatable<Tile>, ITarget
     }
 
     /// <summary>
+    /// As <see cref="IsOccupied"/>, by a unit or what the rules take as one (standing in as one, or for one when aimed at).
+    /// </summary>
+    public bool IsOccupiedByUnit() => IsOccupied() && _occupants.Any(occupant => occupant.AimedAt.CountsAsUnit);
+
+    /// <summary>
     /// The doodads covering the tile that are not being destroyed. They are no occupants: the tile is as free as
     /// without them.
     /// </summary>

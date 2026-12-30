@@ -94,17 +94,13 @@ public sealed class Destruction
         {
             if (keepsHighGround.Contains(entity))
             {
-                if (entity is Unit { IsPointOnHighGround: true } standing
-                    && positions.Contains(standing.PrimaryPosition))
-                    standing.DropToLowGround();
+                if (entity is { CountsAsUnit: true, OccupiesSpace: true, IsPointOnHighGround: true }
+                    && positions.Contains(entity.PrimaryPosition))
+                    entity.DropToLowGround();
                 continue;
             }
 
-            if (entity is Unit unit)
-                unit.DropToLowGround();
-            else if (entity is Doodad doodad)
-                doodad.DropToLowGround();
-
+            entity.DropToLowGround();
             fell.Add(entity);
             view.ShowDroppedToLowGround(entity);
         }

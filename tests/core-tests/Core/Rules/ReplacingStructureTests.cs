@@ -55,6 +55,9 @@ public class ReplacingStructureTests : GameTestBed
             .Select(tile => tile.Item1.Equals(new Vector2Int(4, 3)) ? (tile.Item1, TileId.Mountains) : tile).ToList());
         Fits(Big).Should().BeTrue();
         Fits(Wide).Should().BeFalse("a mountain");
+        Fits(Small, at: new Vector2Int(4, 3)).Should().BeFalse("nobody stands there either");
+        _old.PrimaryPosition = new Vector2Int(3, 2);
+        Fits(Big).Should().BeTrue("the one it replaces stands on that mountain");
     }
 
     [Fact]

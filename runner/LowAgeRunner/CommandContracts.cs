@@ -105,7 +105,7 @@ public sealed class CommandContracts
     private sealed record Before(int LogIndex, Dictionary<Peer, int> DamageIndex, Dictionary<Peer, int> MoveIndex,
         IList<Payment> Stockpile,
         float Movement, int AttackActions, IList<Guid> Building, (Guid Id, int PointId)? Dragged, Entity? AimedAt,
-        Unit? EnemyPassed, IList<int> Ammunition, IList<Entity> Previewed);
+        Entity? EnemyPassed, IList<int> Ammunition, IList<Entity> Previewed);
 
     /// <summary>The contract counted for everyone beside its target an attack's preview said it would hurt.</summary>
     public const string OthersHurt = "attacks hurt the others their preview names (shares, tethers, splash)";
@@ -235,7 +235,7 @@ public sealed class CommandContracts
     }
 
     /// <summary>An enemy unit on a tile the move command's path goes through (not where it starts or ends), if any.</summary>
-    private static Unit? EnemyPassed(Peer peer, AiCommand command)
+    private static Entity? EnemyPassed(Peer peer, AiCommand command)
     {
         if (command is not { Kind: "move", Actor: Unit mover, Destination: { } destination })
             return null;
@@ -243,7 +243,7 @@ public sealed class CommandContracts
         var body = peer.Game.Movement.BodyOf(mover).Members;
         var path = peer.Game.Movement.FindPath(mover, destination);
         return peer.Game.Map!.Grid.GetDilated(path.Skip(1).SkipLast(1), mover.Size.X)
-            .SelectMany(tile => tile.GetOccupants().OfType<Unit>())
+            .SelectMany(tile => tile.GetOccupants().Where(occupant => occupant.CountsAsUnit))
             .Where(unit => body.Contains(unit) is false)
             .FirstOrDefault(unit => unit.Player.Team.IsAllyTo(mover.Player.Team) is false);
     }

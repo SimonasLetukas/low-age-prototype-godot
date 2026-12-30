@@ -488,9 +488,9 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
 
     /// <summary>
     /// The behaviours it would have were it born now, where it stands: those its passives' on-birth effects would apply
-    /// to it, with the passives these turn its abilities into (<see cref="ModifyAbility"/>, e.g. by a research its player
-    /// has), and those applied by the initial effects of the buffs among them, through any chain of effects. Nothing
-    /// changes (a dry run). For showing what an entity will be before it is there.
+    /// to it, with the passives these turn its abilities into (<see cref="ModifyAbility"/>, e.g. by a research its
+    /// player has), and those these would apply as they start (<see cref="DryRun.FollowApplied"/>). Nothing changes (a
+    /// dry run). For showing what an entity will be before it is there.
     /// </summary>
     public IReadOnlyList<Data.Behaviour> PreviewBirth()
     {
@@ -513,19 +513,11 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
                 passive.SimulateBirth(dryRun);
             }
 
-            var started = new HashSet<BehaviourId>();
-            while (dryRun.Applied.FirstOrDefault(applied => ReferenceEquals(applied.To, this)
-                                                            && started.Contains(applied.Behaviour.Id) is false) is
-                   { Behaviour: { } behaviour, By: { } by })
+            dryRun.FollowApplied(chain =>
             {
-                started.Add(behaviour.Id);
-                foreach (var effectId in behaviour is Data.Buff buff ? buff.InitialEffects : [])
-                {
-                    var chain = new EffectChain(by, effectId, [this], Player, this);
-                    if (chain.ValidateLast().IsValid)
-                        chain.ExecuteLast();
-                }
-            }
+                if (chain.ValidateLast().IsValid)
+                    chain.ExecuteLast();
+            });
 
             return dryRun.Applied.Where(applied => ReferenceEquals(applied.To, this))
                 .Select(applied => applied.Behaviour).Distinct().ToList();

@@ -199,9 +199,34 @@ public static class ContentChecks
                 yield return $"{intercept.Id}: sharing damage needs both whom with and how much";
             if (intercept.ShareWith is null && (intercept.ReduceByTheSharedAmount || intercept.DamageTypeShared is not null))
                 yield return $"{intercept.Id}: it shares nothing its damage could be reduced by or have a type for";
+            if (intercept.DamageTypeDealtInstead is not null && intercept.AmountDealtInstead is null)
+                yield return $"{intercept.Id}: it changes the damage's type only with an amount dealt instead";
             if (intercept.ReduceOnceForAllOwners
                 && (intercept.OwnerAllowed is false || intercept.HasSameInstanceForAllOwners))
                 yield return $"{intercept.Id}: only one kept apart by its owners can be reduced once for all of them";
+        }
+    }
+
+    /// <summary>
+    /// No behaviour applies itself as it starts (<see cref="Behaviour.EffectsOnStart"/>), directly or through others it
+    /// applies: it isn't there yet when they run, so whether it stacks wouldn't end it.
+    /// </summary>
+    public static IEnumerable<string> EndlessStarts(Blueprint content)
+    {
+        var applies = content.Effects.OfType<Data.ApplyBehaviour>()
+            .ToDictionary(apply => apply.Id, apply => apply.BehavioursToApply);
+        var startedBy = content.Behaviours.ToDictionary(behaviour => behaviour.Id, behaviour => Behaviour
+            .EffectsOnStart(behaviour).SelectMany(effect => applies.GetValueOrDefault(effect) ?? []).ToHashSet());
+        foreach (var behaviour in startedBy.Keys)
+        {
+            var reached = new HashSet<BehaviourId>();
+            var next = new Queue<BehaviourId>(startedBy[behaviour]);
+            while (next.TryDequeue(out var started))
+                if (reached.Add(started) && startedBy.TryGetValue(started, out var further))
+                    foreach (var each in further)
+                        next.Enqueue(each);
+            if (reached.Contains(behaviour))
+                yield return $"{behaviour}: it applies itself as it starts, for ever";
         }
     }
 

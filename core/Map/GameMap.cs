@@ -26,13 +26,13 @@ public class GameMap
     private readonly IGameOptions _options;
     private readonly IReadOnlyList<Player> _players;
     private readonly int _teams;
-    private readonly HashSet<(Player Player, Structure Structure)> _seenStructures = [];
+    private readonly HashSet<(Player Player, Entity Structure)> _seenStructures = [];
 
     /// <summary>
     /// Whether the player has seen the structure: players remember a structure once one of its tiles was visible to
     /// them (while it stood there), even after they lose sight of it.
     /// </summary>
-    public bool HasSeen(Player player, Structure structure) => _seenStructures.Contains((player, structure));
+    public bool HasSeen(Player player, Entity structure) => _seenStructures.Contains((player, structure));
 
     /// <param name="teams">The highest team number of the game's players: pathfinding supports teams 1 to it.</param>
     public GameMap(Vector2Int size, Blueprint content, IGameOptions options, IReadOnlyList<Player> players)
@@ -109,9 +109,9 @@ public class GameMap
         Pathfinding.ClearCache();
 
         var occupied = Grid.AddOccupation(entity, highGroundLeavingAt);
-        if (entity is Structure structure)
+        if (entity.CountsAsStructure)
             foreach (var player in occupied.SelectMany(tile => tile.PlayersSeeing).Distinct().ToList())
-                _seenStructures.Add((player, structure));
+                _seenStructures.Add((player, entity));
 
         var pathfindingEntity = new PathfindingEntity(entity.InstanceId, entity.PrimaryPosition, entity.Size,
             entity.Player.Team, entity.IsPointOnHighGround, 
@@ -139,8 +139,7 @@ public class GameMap
 
         var tiles = Grid.RemoveOccupation(entity);
         entity.PassRuleChanged -= OnPassRuleChanged;
-        if (entity is Structure structure)
-            _seenStructures.RemoveWhere(seen => seen.Structure.Equals(structure));
+        _seenStructures.RemoveWhere(seen => seen.Structure.Equals(entity));
 
         Pathfinding.RemoveEntity(entity.InstanceId);
         Pathfinding.ClearCache();
@@ -277,10 +276,10 @@ public class GameMap
            && Pathfinding.GetPointById(point.Id, climbing, player.Team, blueprint.Size).IsImpassable is false;
 
     /// <summary>
-    /// Whether a structure of the blueprint could stand with its primary tile at the position, turned so, while it is not
-    /// on the map yet (where an effect would create it), as if the entity ignored, if any, weren't there (the one it would
-    /// replace): every tile is free low ground without mountains, nobody on it at any level and nothing held for an entity
-    /// coming there.
+    /// Whether a structure of the blueprint could stand with its primary tile at the position, turned so, while it is
+    /// not on the map yet (where an effect would create it), as if the entity ignored, if any, weren't there (the one
+    /// it would replace): every tile is free low ground without mountains (but those the replaced one stands on),
+    /// nobody on it at any level and nothing held for an entity coming there.
     /// </summary>
     public bool CanStandOn(Data.Structure blueprint, Vector2Int at, IsometricRotation rotation, Entity? ignoring = null)
     {
@@ -290,7 +289,8 @@ public class GameMap
 
         return new Area(at, footprint.Size).ToList().All(position =>
             Grid.GetTile(position, false) is { } ground
-            && ground.Terrain.Equals(Terrain.Mountains) is false
+            && (ground.Terrain.Equals(Terrain.Mountains) is false
+                || ignoring?.OccupyingPositions.Contains(position) is true)
             && IsFree(ground)
             && (Grid.GetTile(position, true) is not { } above
                 || (IsFree(above) && Grid.EntitiesOn(above).All(entity => entity.Equals(ignoring)))));
@@ -453,7 +453,8 @@ public class GameMap
         {
             var revealed = new List<Tile>();
             Grid.AddVision(vision.From, vision.Range, player, _options.UseLineOfSight, revealed.Add);
-            foreach (var structure in revealed.SelectMany(tile => tile.Occupants).OfType<Structure>().ToList())
+            foreach (var structure in revealed.SelectMany(tile => tile.Occupants)
+                         .Where(occupant => occupant.CountsAsStructure).ToList())
                 _seenStructures.Add((player, structure));
             view.ShowVision(player, revealed);
         }

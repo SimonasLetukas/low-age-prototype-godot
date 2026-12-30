@@ -71,6 +71,12 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public bool IsPointOnHighGround { get; set; }
 
     /// <summary>
+    /// The high ground below its point is gone: its point is on the low ground (whether it fell, with its fall damage, or
+    /// stays on high ground by its other tiles: see <see cref="Destruction"/>).
+    /// </summary>
+    public void DropToLowGround() => IsPointOnHighGround = false;
+
+    /// <summary>
     /// Whether the entity is on high ground (decided): when at least one tile it occupies is high ground, e.g. a larger
     /// unit standing partly on a step, or on what is left of the high grounds under it; its height is the highest of
     /// its tiles'. What the rules go by (vision, "high ground only" and "low ground only" validators, the tiles right
@@ -94,6 +100,9 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
 
     /// <summary>Whether the rules take it as a structure (see <see cref="CountsAsUnit"/>).</summary>
     public virtual bool CountsAsStructure => this is Structure;
+
+    /// <summary>The faction it is a unit or structure of, whoever's it is; none for scenery.</summary>
+    public virtual FactionId? OriginalFaction => (this as Actor)?.Blueprint.OriginalFaction;
 
     /// <summary>The actor it is, or whose doing it is (for a doodad: the closest in the chain that created it).</summary>
     public virtual Actor? ActorBehind => this as Actor;

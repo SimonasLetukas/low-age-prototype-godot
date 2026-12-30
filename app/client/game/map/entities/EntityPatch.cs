@@ -55,15 +55,19 @@ public partial class EntityPatch : TileMapLayer
     public void Show(Area area, IReadOnlyCollection<Vector2Int>? tiles = null)
     {
         _position = -MapToLocal(area.Start.ToGodotVector2I());
+        var isDrawnAnew = false;
         if (tiles is { Count: > 0 })
         {
             area = BoundsOf(tiles);
+            isDrawnAnew = _drawnOn.TryGetValue(area, out var before) && before.ToHashSet().SetEquals(tiles) is false;
             _drawnOn[area] = tiles;
         }
 
         if (_shown is { } shown && shown.Equals(area))
         {
             Position = _position;
+            if (isDrawnAnew)
+                Draw(area);
             return;
         }
 

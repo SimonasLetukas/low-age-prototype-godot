@@ -42,8 +42,8 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
     /// <summary>
     /// Whether it stands in as what its creator is, a unit or a structure (decided): one that can be attacked with the
     /// stats it copied from it (<see cref="Data.Doodad.CanBeAttacked"/>). Then it is attacked, hurt, found, pushed and
-    /// in the way as one, with its creator's attributes, and its player sees with it; but it isn't that unit (its
-    /// blueprint is its own), nor an actor: it has no action, abilities or place in the initiative order.
+    /// in the way as one, with its creator's attributes and faction, and its player sees with it; but it isn't that
+    /// unit (its blueprint is its own), nor an actor: it has no action, abilities or place in the initiative order.
     /// </summary>
     public bool StandsIn => _vitals is not null;
 
@@ -65,9 +65,15 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
 
     private bool _countsAsStructure;
 
+    /// <inheritdoc/>
+    public override FactionId? OriginalFaction => _originalFaction;
+
+    private FactionId? _originalFaction;
+
     private void StandInAs(Entity creator, Vitals ofCreator)
     {
         _vitals = new Vitals(this, ofCreator.Attributes);
+        _originalFaction = creator.OriginalFaction;
         _countsAsUnit = creator.CountsAsUnit;
         _countsAsStructure = creator.CountsAsStructure;
         StoodIn(this);
@@ -142,9 +148,6 @@ public class Doodad : Entity, IClassFromBlueprint<Data.Doodad>
         OffsetToMiddleOfCreatedOn = null;
         UpdateArea(isMoving: true);
     }
-
-    /// <summary>The high ground below the doodad is gone: it is on the low ground (see <see cref="Destruction"/>).</summary>
-    public void DropToLowGround() => IsPointOnHighGround = false;
 
     /// <summary>
     /// How large a doodad is as its creator creates it: as its blueprint says, or as large as the creator
