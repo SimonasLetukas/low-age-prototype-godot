@@ -209,6 +209,11 @@ check the measures before believing them:
 | A faction, only at some turns | income, first purchases, the starting setup |
 | Nothing in the numbers, but players are unhappy | what they see, how long they wait, what they can decide |
 
+**Counters are made with traits** (the user): who is strong against whom should follow from traits (Light, Armoured,
+Biological, Mechanical, Giant, Celestial, Ranged, Structure), not from a rule about one unit. So a unit meant to answer
+something needs a bonus against a trait its prey has, and a new unit is checked for who is strong against its traits. A
+trait nobody on one side is strong against is a gap or a choice, never an accident.
+
 **The UEE's lever (decided):** less strength in the unit, more in what connects units
 ([identities](../balance/identities.md)). So a UEE change is checked twice: the lone unit should get weaker, the ball
 not.

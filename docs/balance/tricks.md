@@ -1,52 +1,55 @@
 # Ability tricks
 
-How each ability is meant to be used well. The balance bot gets each line as a puzzle: a small position in which it has
-to find the trick unaided. A unit's numbers count only once the bot has found its tricks.
+What each unit is for, how it is used well (*Trick*) and how it goes wrong (*Trap*). The balance bot gets the tricks as
+puzzles: a small position in which it has to find one unaided. A unit's numbers count only once the bot has found its
+tricks.
 
-**One line per trick**, in any words:
-
-> **Unit, ability:** when it is good → what to do → what should come of it. *Trap:* when it is a mistake.
-
-Everything below is a draft guessed from the ability texts, except where it says (designer). Correct what is wrong, add
-what is missing; a unit may have several.
+To add one, any words will do: when it is good → what to do → what should come of it. Lines marked † are guesses from the
+ability texts, still to be confirmed by the designer; everything else is the designer's.
 
 ## Revelators
 
-- **Pyre, Wall of Flames** (designer): a slow melee unit chases it → walk away just out of its reach, so the trail lies
-  between → it burns to death without the Pyre attacking. *Trap:* it stands still; friends cross the trail.
-- **Pyre, Phantom Menace:** the target stands still → walk through it → it starts its action in the flames.
-- **Leader, Menacing Presence:** many weak hits are coming → stand close → each loses 2 damage. *Trap:* friends' do too.
-- **Leader, One For All:** several units are hurt, a fight is about to start → sap an Obelisk → everyone gains Health.
-- **Obelisk, Celestium Discharge:** hurt units come home → stand next to it → 15 Health. *Trap:* less armour and sight
-  for 3 actions, so not with the enemy near.
-- **Quickdraw, Cripple:** somebody has to be caught, or kept from catching you → shoot them → they move at 60%.
-- **Gorger, Fanatic Detonation:** biological units stand close together → run in and blow up. *Trap:* friends next to
-  it.
-- **Gorger, Disease:** the enemy keeps standing together → infect one → it spreads and halves their Initiative.
-- **Camou, Silent Assassin:** a hurt unit stands alone → strike with no friend within 4 → half of what it lacks on top,
-  and it is silenced.
-- **Camou, Infiltration:** a wall is guarded at its stairs → climb it elsewhere → you stand among the shooters.
-- **Shaman, Wondrous Goo:** shooters hold a place → cover them → they see and shoot 4 less far. *Trap:* friends in it.
-- **Big Bad Bull, Unleash the Rage:** enemies stand against something solid, or guard a passage → push them → 5 more
-  damage, or the way is open. *Trap:* friends on that side.
-- **Mummy, Spawn Roach:** machines are near → stay behind and send the Roaches at once → they hit machines hardest and
-  wither soon.
-- **Parasite, Paralysing Grasp:** a hard hitter stands among its friends → leap onto it and walk it next to them → it
-  has to attack them.
+- **Leader.** *Trap:* he stands close to the action and risks the game. *Trick* †: many weak hits are coming → he stands
+  close → each loses 2 damage, friends' too. *Trick* †: a fight is about to start and several units are hurt → sap an
+  Obelisk → everyone gains Health.
+- **Quickdraw.** *Trick:* spread the shots over several enemies. *Trap:* finding a place from which that is safe.
+- **Gorger, Fanatic Detonation.** The quick but limited answer to enemies standing together. *Trap* †: friends next to it.
+- **Gorger, Disease.** *Trick:* infect enemies who can't regroup to break the chain, so that it goes round among them.
+  Revelators, split up anyway, stop it easily; the UEE has to split to stop it, which opens it to counterattacks.
+- **Camou, Silent Assassin.** *Trick:* find a place where both Camou and its target are isolated. Above all for breaking
+  supply lines.
+- **Camou, Infiltration.** *Trick:* unlock gates; reach isolated targets on high ground and towers, such as Ballistas.
+- **Shaman, Wondrous Goo.** *Trick* †: shooters hold a place → cover them → they see and shoot 4 less far. *Trap:* its
+  range is short, so it needs a good position first; friends in the goo †.
+- **Pyre, Wall of Flames.** *Trick:* a slow melee unit chases it → walk away just out of its reach, the trail between them
+  → it burns to death without the Pyre attacking. *Trap* †: it stands still; friends cross the trail.
+- **Pyre, Phantom Menace** †. *Trick:* the target stands still → walk through it → it starts its action in the flames.
+- **Big Bad Bull.** *Trick* †: enemies stand against something solid or guard a passage → push them → 5 more damage, or the
+  way is open. *Trap:* its size: hard to keep away from friends in a faction that wants to split up.
+- **Mummy.** For besieging from a safe distance. *Trap:* every Roach is one more unit to steer clear of friends and still
+  make useful.
+- **Parasite.** *Trick:* possess somebody who can reach only their own side, no Revelator. *Trap:* the reverse.
+- **Obelisk, Celestium Discharge** †. *Trick:* hurt units come home → stand next to it → 15 Health. *Trap:* less armour and
+  sight for 3 actions, so not with the enemy near.
 
 ## UEE
 
-- **Horrior, Expert Formation:** shooters are ahead → advance in pairs, side by side → 2 more Ranged Armour.
-- **Marksman, Critical Mark:** a tough target → shoot first, then have another kind of unit strike it → 5 more damage.
-- **Surfer, Dismount:** a Horrior is needed far away → rush there and die → a Horrior stands where it fell.
-- **Mortar, Deadly Ammunition:** enemies stand together → aim at the middle one → all around are hit. *Trap:* friends
-  there.
-- **Mortar, Reload:** both shots are spent → reload while others stand in front.
-- **Hawk, Leadership:** a shooter lacks one step → stand next to it and act first → it reaches the target.
-- **Hawk, Tactical Goggles:** shooters see less far than they shoot → go ahead → they use their whole range.
-- **Omen, Rendition:** its target stands among friends → put the copy next to your hardest hitters → destroying it hurts
-  the original and blasts those friends.
-- **Vessel, Fortify:** the enemy is about to strike the ball → stand in its middle, act first.
-- **Cannon, Heat Up:** a place the enemy must pass, or a structure → aim there, not at who can walk away.
-- **Ballista, Aim:** a slow or stuck target → aim at it → it is hit every action.
-- **Radar, Resonating Sweep:** just before the Mortar or the Cannon shoots, or to find the Leader.
+- **Everyone.** Use the high ground: advance, strengthen and defend the supply line with walls and towers where possible.
+- **Horrior.** Marks where the UEE is strong: it moves with the supply line and is the mobile defence of everything behind
+  it. *Trap:* a gap between Horriors lets the enemy at the soft damage dealers inside; one by one, or without support, they
+  are picked off, if slowly.
+- **Surfer.** *Trick:* harass hubs or front lines, then drop the Horrior there like a bomb, where its speed no longer
+  matters. *Trick:* bring fresh defenders to the front quickly.
+- **Marksman.** *Trick:* with a friend of another kind next to it, its effect jumps. *Trap:* very squishy otherwise.
+- **Mortar.** Most of the late ball's damage comes from it. *Trap:* unsupported, it can't defend itself while reloading.
+  Meant to be expensive and slow to build, so that massing it is very hard.
+- **Hawk.** Multiplies the others, the more the longer it stays untouched. *Trap:* squishy, yet wanted near the front for
+  its sight; it usually acts first and the rest much later, so it may be dead by then.
+- **Omen.** Pokes at large enemy formations while the UEE stays together and doesn't overextend. Little use in small
+  skirmishes.
+- **Vessel.** The ultimate support. *Trap:* its cost; its size (the UEE wants small units, as more of them can stand next to
+  each other); rotating damaged ones out and repaired ones in, without several taking the same damage.
+- **Cannon.** *Trap:* enemies who can walk away; alone it should have no chance.
+- **Ballista.** Holds the supply line once it stands at the front. *Trap:* several enemies ambushing it.
+- **Engineer, Radar** †. Assemble and repair behind the line; look before the Mortar or the Cannon shoots, or for the
+  Leader.

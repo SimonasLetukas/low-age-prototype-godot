@@ -39,6 +39,9 @@ the [watch list](balance-watch-list.md).
   around it; the UEE wins by taking the hubs, hunting the Leader and standing around the Citadel, and the starved player
   resigns.
 - **The log** and the identities are for people, outside this folder: `docs/balance/`.
+- **The Revelators' dilemma** is to spend the weapons now or keep the answer open.
+- **The third faction** comes after these two are balanced against each other; what is reserved for it: [the third
+  faction](../balance/new-faction-brief.md).
 - **Twister** is the playtest map; what a change of the map can balance is tried there first. A game takes 2 to 8 hours.
 - **Kept games** go into a storage bucket.
 

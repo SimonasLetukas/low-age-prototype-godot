@@ -1,77 +1,68 @@
-# Brief: room for a third faction
+# The third faction: intent and reserved space
 
-What both factions leave free, so that ideas for a third one can be held against it. Written from the two factions'
-content alone, before looking at any idea for it. (The design doc's line for the Voids, "subterfuge, agility,
-manipulation", was known; it points the same way.)
+Kept so that work on the two factions doesn't take what the third one needs. It is built after those two are balanced
+against each other (the designer, 2026-12-31).
 
-## What is taken
+## Intent (the designer)
 
-| | Revelators | UEE |
-|---|---|---|
-| Strength comes from | the right unit | standing together |
-| Every turn asks | What do they have, and what beats it? | Where does the ball go? |
-| Friends nearby | get in the way | make you strong |
-| Production | at once, from a store | long, decided early |
-| Territory | scattered hubs | one connected net |
-| Loses with | a unit that hides | a building that stands |
-| Information | sees little, blinds others | sees far (Radar, Hawk, core) |
+It **turns time into space**. It lays explosive mines in secret, so that nobody dares to be quick and reckless on the way
+to its squishy production hubs. Its units are mobile and play around the space the mines create.
 
-## What hardly anything uses
+From the ideas on Trello ("3rd faction mechanics"): little worms, visible to everyone, evolve into units and structures;
+the places that generate them stand next to each other, and losing them all loses the game; worms cost upkeep and can be
+consumed for a boost; a resource of orders lets a unit act twice; fast movement, hit and run for protection; a slow hero.
 
-- **Hiding:** beyond the fog of war, no unit is ever hidden from the enemy. No decoys of one's own.
-- **Moving without walking:** only Camou, one tile up a wall, and the Parasite, onto its prey. Nobody swaps places or
-  arrives from elsewhere.
-- **The turn order:** Faith raises it for all, disease halves it. Nobody acts twice, delays an enemy or answers during
-  the enemy's action.
-- **Later:** a Cannon's warning is the only thing that happens at a place announced before.
-- **The enemy's economy:** nobody steals, taxes, blocks or uses it.
-- **The ground itself:** nothing changes terrain.
+**In one sentence** (proposed): *you can see what you want to destroy, but not what it will cost you to get there.* Its
+farms, worms and upkeep are open; only the danger around them is hidden.
 
-## The gap
+## Does it fit next to the other two?
 
-Both factions carry their strength on their own side of the board: *which* unit, and *how they stand*. Both play with
-open cards. What is free is strength that lies **with the opponent**: what they know, what they expect, what they do
-next. "Prediction and mind games" is one of the design doc's five skills, and neither faction lives on it.
+| | Revelators | UEE | Third faction |
+|---|---|---|---|
+| Strength comes from | the right unit | standing together | the ground in between |
+| Production | at once, from a store | long lines in buildings | evolving on the map, slowly, for all to see |
+| Territory | scattered hubs | one connected net | one soft heart and the ground around it |
+| Loses with | a unit that hides | a building that stands | the last of its generators |
+| Its dilemma | now or later | together or spread | which ground to make dangerous, which to leave open for itself |
 
-## The brief
+**Free, and a good fit:** mines and danger in an area, evolving instead of building, upkeep, consuming one's own units,
+acting twice, a lose condition made of several parts.
 
-**In one sentence:** it wins by not being where it is expected, and by making the enemy act on something false.
+**Too close to the Revelators:**
+- *Several bases, fast movement, hit and run* are what the Revelators are. Here: one heart instead of hubs, and running to
+  lure and to escape, not to raid.
+- *A worm that can become anything* is close to a stored weapon that can become anything, and so to the Revelators' dilemma.
+  What sets it apart: it is seen, it stands somewhere, and evolving takes long.
 
-- **Strength** is neither the right unit nor the formation. A group of its units neither helps nor hinders itself; what
-  counts is what the enemy knows about it.
-- **Loses with** neither a hiding unit nor a standing building. For example several hidden anchors, lost only with the
-  last one: the enemy wins by finding, not by breaking or chasing.
-- **Production** is neither at once nor a long line. For example chosen now, arriving some turns later at a place set
-  today.
-- **Territory** is neither hubs nor a net. For example none to defend: it lives where nobody looks, or off what others
-  hold.
-- **Its dilemma:** stay unseen and weak, or strike and be found?
-- **Bad at:** holding ground, straight fights, being watched.
-- **Against the Revelators:** they answer what they see, so it shows them the wrong thing.
-- **Against the UEE:** it decides turns ahead, so it is made to decide wrongly; the ball hits air while the lines are
-  cut.
+**Close to the UEE:** slow evolution is its long production. What sets it apart: it happens out on the map and can be
+disturbed.
 
-## Directions, freest first
+**To decide:** upkeep that has to be paid or the game is lost, essence collected by the enemy, or the last generator? One
+lose condition, visible to the enemy.
 
-1. **What they know:** hidden units, decoys, false trails. Entirely free. *Recommended as the core.*
-2. **When things happen:** delayed arrivals, acting out of turn, echoes of an earlier action. Almost free. *Good as the
-   second layer.*
-3. **What they own:** taking over, copying, leeching. Partly taken by the Parasite and the Omen's Rendition.
-   *Sparingly.*
+## Reserved: not for Revelators or UEE
 
-## Risks to solve in the design
+- Traps that wait unseen, and lasting ones. (Goo and flames stay visible and short-lived.)
+- Damage for moving through an area (the Overwatch idea).
+- Units evolving into others out on the map. (The Horrior's Mount and Surfer's Dismount stay the exception.)
+- Upkeep, and consuming one's own units for a boost.
+- Acting twice (the orders idea; also suggested as quick travel for everyone: use other ways there).
+- Hiding units and own decoys, free until this faction is designed.
 
-- **Being found must be possible.** The UEE has a Radar and Hawks; the Revelators see little and would need an answer.
-- **Being fooled must feel fair:** afterwards the player should see what they could have noticed.
-- **Hidden information isn't safe yet.** Every player's computer runs the whole game, so a cheater could see everything,
-  and a refused order already tells that something is there. A ladder needs an answer to that first.
-- **The balance bots** may only use what their side sees, or they will never be fooled.
-- **Three matchups instead of one** (and three mirrors) to balance.
+## Risks to solve in its design
+
+- **Secret has to stay secret.** Every player's computer runs the whole game, so a cheater could see the mines.
+- **A mine has to feel fair:** an attentive enemy can find it, or clear it with something cheap; going slowly is safe.
+- **The balance bots** may use only what their side sees, or no mine ever works on them.
+- **It can turtle.** If crossing its ground never pays, nothing happens; mines should buy turns, not safety.
+
+Mines themselves are nearly there: things on the ground that act on whoever enters (goo, flames) and things only their own
+side sees (the Radar's marks) both exist.
 
 ## Five questions for every idea
 
 1. Would it make as much sense on a Revelator or a UEE unit? Then it is theirs.
-2. Does its strength depend on what the opponent knows, expects or does next?
+2. Does it make the enemy pay time for ground?
 3. Can an attentive opponent see it coming?
 4. Does it ask its player something neither faction asks?
 5. Is it still fun against itself?

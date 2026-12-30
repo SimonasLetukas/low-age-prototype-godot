@@ -21,7 +21,7 @@ truer; it never makes the two sides more alike. Written from the designer's desc
 | Head-on, at equal strength | At a disadvantage, but good play can turn it | Has the edge |
 | Is punished for | Standing and trading blows | Being spread thin, or being elsewhere |
 | Wins by | Breaking the supply lines and the ball apart until the core can be reached | Taking the map: hub after hub, hunting the Leader, and standing around the Citadel so that nothing can be promoted. The Leader needn't die for it: a starved player resigns |
-| Its own dilemma | *(Being explored.)* Spend the weapons now, or keep the answer open? A weapon in store can still become anything, but it doesn't fight and is lost with its Depot; a weapon spent fights now and shows the enemy what to answer | Keep the ball together and lose the supply lines, or guard them and lose the push? |
+| Its own dilemma | Spend the weapons now, or keep the answer open? A weapon in store can still become anything, but it doesn't fight and is lost with its Depot; a weapon spent fights now and shows the enemy what to answer | Keep the ball together and lose the supply lines, or guard them and lose the push? |
 
 ## How to balance each side
 

@@ -29,6 +29,12 @@ without its push) are safer. All of it is measured again with a bot that tries t
 | W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
 | W10 | The Revelators expand faster | sketch bots, greedy against greedy: 10 resource spots to 6 by turn 24, as in the user's own games (B2) | 4 | Bots with a plan (plan, step 5) |
 | W11 | A Quickdraw can't circle a lone Horrior | one against one: a draw; if it may shoot after moving, it wins untouched (B3) | 2 | Shooting after a move for the Revelators' shooters only? |
+| W12 | The Mummy can't besiege | meant to besiege from a distance, but no structure is Mechanical and no Revelator is strong against structures: a Roach bites for 5 to 6, 3 times at most (B5) | 1 | Mechanical on UEE structures (+4 a bite), or a bonus against Structure? |
+| W13 | The Omen is strong where it should be weak | meant to be of little use in small skirmishes, but alone it beats every Revelator unit except the Leader, by strikes only (B5) | 2 | Less in its strikes, more in the Rendition |
+| W14 | Mortars are too easy to mass | meant to be expensive and slow, but 16 Scraps and 60 Celestium, as long as a Marksman (B5) | 1 | More Celestium first |
+
+To watch: whether the Citadel is too easy to block. If so, the Leader may bring units out where he stands (the user's
+second choice for the Revelators' dilemma).
 
 Answered or dropped:
 
@@ -43,6 +49,29 @@ Answered or dropped:
 - *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 11).
 
 ## Baselines
+
+### B5. The designer's notes against the content (2026-12-31, v0.6.7, data 2b3e53f98a5b)
+
+| Meant (tricks.md) | In the content |
+|---|---|
+| The Mummy besieges | A Roach's bite: 6, +4 against Mechanical, less armour; it withers after 3 actions. No structure is Mechanical. Power Pole 66 vitals, Collector 70, Military Base 95 |
+| The Omen has little use in small skirmishes | One against one it beats Quickdraw and Shaman (+1.00), Gorger (+0.92), Camou (+0.80), Pyre (+0.60), Mummy (+0.55), Parasite (+0.24) and Big Bad Bull (+0.16); only the Leader holds (−0.02). It costs more than most of them (30 Scraps) |
+| Mortars are expensive and slow to build | 16 Scraps, 60 Celestium; a Marksman 10 and 60 |
+| Camou breaks supply lines | Alone and undisturbed: 5 actions for a Power Pole, 5 for an Extractor, 6 for a Collector |
+| A lone Horrior is picked off | By a Pyre's flames, yes; a Quickdraw only draws (B3) |
+
+Who is strong against which trait:
+
+| Trait | Revelators | UEE |
+|---|---|---|
+| Light | Quickdraw | Surfer |
+| Biological | Leader, Gorger | Omen |
+| Armoured | Camou, Pyre | Horrior, Mortar |
+| Ranged | Shaman | Marksman |
+| Mechanical | Roach | Engineer, Vessel |
+| Giant | Big Bad Bull | Ballista |
+| Celestial | nobody | Hawk |
+| Structure | nobody | Cannon |
 
 ### B4. A bot that tries things out (2026-12-30, v0.6.7, data 2b3e53f98a5b)
 
