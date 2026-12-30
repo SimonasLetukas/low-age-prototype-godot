@@ -31,14 +31,21 @@ public class InterceptionSharingTests
         numberOfInterceptions: 1);
     private static readonly Data.InterceptDamage Doubled = new(new BehaviourId("test-doubled"), "", "",
         Data.EndsAt.Death, amountDealtInstead: new Data.Amount(0, 2));
-    private static readonly Data.InterceptDamage[] All = [Once, InTurn, NotReduced, AsPure, Three, Doubled];
+    private static readonly Data.InterceptDamage AsSourcesAttack = new(new BehaviourId("test-as-sources-attack"), "", "",
+        Data.EndsAt.Death, amountDealtInstead: new Data.Amount(0), damageTypeDealtInstead: DamageType.OverrideMelee);
+    private static readonly Data.Tether Bond = new(new BehaviourId("test-bond"), "", "", source: Location.Inherited,
+        sharedDamage: true, maximumLeashRange: 3, calculatedForSourcePathfinding: false);
+    private static readonly Data.Doodad Cart = new(new DoodadId("test-cart"), "", "");
+    private static readonly Data.CreateEntity CreateCart = new(new EffectId("test-create-cart"), Cart.Id, [Bond.Id],
+        target: Location.Point);
+    private static readonly Data.InterceptDamage[] All = [Once, InTurn, NotReduced, AsPure, Three, Doubled, AsSourcesAttack];
 
     private static readonly Data.Damage AreaHit = new(new EffectId("test-area-hit"), DamageType.Melee,
         new Data.Amount(9), areaOfEffect: true);
     private static readonly Data.Damage Hit = new(new EffectId("test-hit"), DamageType.Melee, new Data.Amount(9));
 
-    private readonly Game _game = new(new TestContent().With(Plain, Shielded, Attacker, Armoured).With([.. All])
-            .With(AreaHit, Hit).With(All.Select(Cover).ToArray<Data.Effect>()).Build(),
+    private readonly Game _game = new(new TestContent().With(Plain, Shielded, Attacker, Armoured).With([.. All]).With(Bond).With(Cart)
+            .With(AreaHit, Hit, CreateCart).With(All.Select(Cover).ToArray<Data.Effect>()).Build(),
         [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
 
     private readonly Unit _attacker;
@@ -68,7 +75,7 @@ public class InterceptionSharingTests
         return unit;
     }
 
-    private void Covers(Actor protector, Data.InterceptDamage with, Actor unit)
+    private void Covers(LowAgeCore.Entity protector, Data.InterceptDamage with, Actor unit)
     {
         var chain = new EffectChain(_game.Effects, Cover(with).Id, [unit], protector.Player, protector);
         chain.ValidateLast().IsValid.Should().BeTrue();
@@ -192,6 +199,34 @@ public class InterceptionSharingTests
         gone.Destroy(null);
 
         AttackShouldTake(unit, (unit, 9));
+    }
+
+    [Fact]
+    public void AppliedByWhatSharesItsDamageWithAnActor_TheShareShouldBeThatActors()
+    {
+        var (unit, hauler) = (Placed(Plain), Placed(Plain));
+        var creating = new EffectChain(_game.Effects, CreateCart.Id,
+            [_game.Map!.Grid.GetTile(new Vector2Int(2, 1), false)!], hauler.Player, hauler);
+        creating.ValidateLast().Message.Should().BeNullOrEmpty();
+        creating.ExecuteLast();
+        Covers(_game.Entities.All.OfType<LowAgeCore.Doodad>().Single(), Once, unit);
+
+        AttackShouldTake(unit, (unit, 4), (hauler, 5));
+    }
+
+    [Fact]
+    public void AnInterceptionDealingTheAttackDamage_ShouldTakeItFromTheStatsItIsDealtWith_BeforeAnotherToo()
+    {
+        var unit = Placed(Plain);
+        Covers(unit, AsSourcesAttack, unit);
+        Covers(unit, Doubled, unit);
+        var copied = _attacker.Stats.Copy();
+        _attacker.Stats.MeleeAttack!.Apply(new Data.AttackModification(Change.AddMax, 20, AttackType.Melee,
+            Data.AttackAttribute.MaxAmount), true);
+
+        unit.Vitals.ReceiveDamage(_attacker, 1, DamageType.Pure, false, false, false, copied);
+
+        Lost(unit).Should().Be(2 * 9);
     }
 
     [Fact]

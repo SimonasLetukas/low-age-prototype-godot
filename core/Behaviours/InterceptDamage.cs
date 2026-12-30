@@ -93,13 +93,18 @@ public class InterceptDamage : Behaviour, IClassFromBlueprint<Data.InterceptDama
         return (adjustedDamage, adjustedDamageType, share);
     }
 
-    /// <summary>Who takes a share of the owner's damage: someone else in the game who can be hurt.</summary>
+    /// <summary>
+    /// Who takes a share of the owner's damage: someone else in the game who can be hurt, or whom damage done to it hurts
+    /// (<see cref="Entity.TakesDamageAs"/>).
+    /// </summary>
     private Entity? SharesWith(Entity owner)
     {
         var with = Blueprint.ShareWith is { } location
             ? location.Equals(Location.Origin) ? Applied?.OriginEntityOrNull : Applied?.SourceEntityOrNull
             : null;
-        return with is { Vitals: not null, Lifecycle.IsBeingDestroyed: false } && with.Equals(owner) is false ? with : null;
+        return with?.TakesDamageAs is { Lifecycle.IsBeingDestroyed: false } takesIt && takesIt.Equals(owner) is false
+            ? takesIt
+            : null;
     }
 
     /// <summary>Gives back the interceptions a preview used.</summary>

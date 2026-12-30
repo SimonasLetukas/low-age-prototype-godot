@@ -57,7 +57,8 @@ public class Tether : Behaviour, IClassFromBlueprint<Data.Tether>
                                                     && HoldsInBodyBetween(owner, source);
 
     private static bool HoldsInBodyBetween(Entity owner, Entity source)
-        => owner.OccupiesSpace && source.OccupiesSpace && owner is not Structure && source is not Structure;
+        => owner.OccupiesSpace && source.OccupiesSpace && owner.CountsAsStructure is false
+                                                       && source.CountsAsStructure is false;
 
     /// <summary>Finds its source from the chain that applied it.</summary>
     public override void Start() => Source = SourceFrom(Blueprint, Applied, Owner);
@@ -128,7 +129,7 @@ public class Tether : Behaviour, IClassFromBlueprint<Data.Tether>
     public Follower? AsFollower(TileGrid grid)
     {
         if (Source is null || Blueprint.CalculatedForSourcePathfinding is false || IsBeingDestroyed
-            || Owner is Structure || HoldsInBody || grid.GetTileOf(Owner)?.Point is not { } point)
+            || Owner.CountsAsStructure || HoldsInBody || grid.GetTileOf(Owner)?.Point is not { } point)
             return null;
 
         return new Follower(Owner.InstanceId, Source.InstanceId, point, Owner.Size.X, Owner.Player.Team,

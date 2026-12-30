@@ -82,25 +82,26 @@ public class TileGrid
     public Tile? GetTileOf(Entity entity) => GetTile(entity.PrimaryPosition, entity.IsPointOnHighGround);
 
     /// <summary>
-    /// The tiles an entity occupies. A unit: the tile of its primary position (on high ground if its point is), and the
-    /// highest tile at each of its other positions, like its footprint in the pathfinding (so a larger unit on the low
-    /// ground may stand partly on an ascendable high ground). Any other entity: those of its level (a structure's on
-    /// the ground; a doodad's on its level, which it covers without occupying them unless it occupies space).
+    /// The tiles an entity occupies. A unit, or what stands in as one and occupies space: the tile of its primary
+    /// position (on high ground if its point is), and the highest tile at each of its other positions, like its
+    /// footprint in the pathfinding (so a larger unit on the low ground may stand partly on an ascendable high ground).
+    /// Any other entity: those of its level (a structure's on the ground; a doodad's on its level, which it covers
+    /// without occupying them unless it occupies space).
     /// </summary>
     /// <param name="entity">The entity.</param>
     /// <param name="highGroundLeavingAt">Positions whose high ground is about to leave (it doesn't count).</param>
     public IList<Tile> GetOccupiedTiles(Entity entity, ICollection<Vector2Int>? highGroundLeavingAt = null)
     {
-        if (entity is not Unit unit)
+        if (entity is not { CountsAsUnit: true, OccupiesSpace: true })
             return GetTiles(entity.OccupyingPositions
                     .Where(position => entity.IsPointOnHighGround is false
                                        || highGroundLeavingAt?.Contains(position) is not true)
                     .ToList(), entity.IsPointOnHighGround)
                 .OfType<Tile>().ToList();
 
-        return unit.OccupyingPositions
-            .Select(position => position.Equals(unit.PrimaryPosition)
-                ? GetTile(position, unit.IsPointOnHighGround)
+        return entity.OccupyingPositions
+            .Select(position => position.Equals(entity.PrimaryPosition)
+                ? GetTile(position, entity.IsPointOnHighGround)
                 : highGroundLeavingAt?.Contains(position) is true
                     ? GetTile(position, false)
                     : GetHighestTile(position))

@@ -320,7 +320,7 @@ public sealed class Movement
     /// where it stands (by its corner; on a tie, the lowest x, then y) where it can stand; on a leash
     /// holding them in one body, a position where one's footprint holds the other's, on the level of the other's tile
     /// there, what that body drags aside (it moves off when the body moves, as a cargo born on its hauler's tile does).
-    /// None when they stand within it already; a refusal when it can't come anywhere.
+    /// None when they stand within it already; a refusal when it can't come anywhere, as a structure can't.
     /// </summary>
     public (Tile? To, ValidationResult Result) Joining(Data.Tether blueprint, Entity owner, Entity source)
     {
@@ -331,6 +331,8 @@ public sealed class Movement
         if (MultipurposePathfinding.Follower.FootprintDistance(joining.PrimaryPosition, joining.Size.X,
                 other.PrimaryPosition, other.Size.X) <= leash)
             return (null, ValidationResult.Valid);
+        if (joining.CountsAsStructure)
+            return (null, ValidationResult.Invalid("A structure can't be moved within the tether's leash."));
 
         var inBody = Tether.HoldsInBodyBetween(blueprint, owner, source);
         var reach = leash + Math.Max(joining.Size.X, other.Size.X);

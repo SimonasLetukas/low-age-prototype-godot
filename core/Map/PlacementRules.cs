@@ -7,9 +7,9 @@ public static class PlacementRules
 {
     /// <summary>
     /// General placement rules for an entity covering the given (highest) tiles: all tiles exist, at least one is
-    /// visible to the player (when vision is required), at least one is in the placement area (when there is one),
-    /// no unit stands on them and none is reserved for an entity coming there. Blueprint-specific placement validators
-    /// come on top.
+    /// visible to the player (when vision is required), at least one is in the placement area (when there is one), no
+    /// unit (nor what the rules take as one) stands on them and none is reserved for an entity coming there.
+    /// Blueprint-specific placement validators come on top.
     /// </summary>
     /// <param name="isInPlacementArea">Whether a tile is in the placement area; null when there is no area to stay
     /// in.</param>
@@ -25,7 +25,7 @@ public static class PlacementRules
         if (isInPlacementArea is not null && tiles.Any(tile => isInPlacementArea(tile!)) is false)
             return false;
 
-        if (tiles.Any(tile => tile!.IsOccupiedBy<Unit>() || tile.Reservation is not null))
+        if (tiles.Any(tile => tile!.IsOccupiedByUnit() || tile.Reservation is not null))
             return false;
 
         return true;

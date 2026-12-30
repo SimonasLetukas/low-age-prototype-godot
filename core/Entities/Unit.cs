@@ -133,12 +133,6 @@ public class Unit : Actor, IClassFromBlueprint<Data.Unit>
     }
 
     /// <summary>
-    /// The high ground below the unit's point is gone: its point is on the low ground (whether it fell, with its fall
-    /// damage, or stays on high ground by its other tiles: see <see cref="Destruction"/>).
-    /// </summary>
-    public void DropToLowGround() => IsPointOnHighGround = false;
-
-    /// <summary>
     /// Melee: the tiles its footprint reaches within its melee distance (see
     /// <see cref="MultipurposePathfinding.IPathfinding.GetPointsInReach"/>): connected to its tiles, e.g. both levels
     /// from an ascendable step, and, further than next to it, only through tiles it can pass (see <see cref="Passage"/>). Ranged: any tile

@@ -12,7 +12,7 @@ using LowAgeVisualData;
 public class CreationPreview(Core.Game game, Tiles tiles, Node2D parent)
 {
     private (Core.Target Ability, Core.Entity At, Core.Tile Tile, int Events)? _shownFor;
-    private Node2D? _ghost;
+    private readonly List<Node2D> _ghosts = [];
 
     /// <summary>Shows it anew when the tile or the game changed.</summary>
     public void Show(Core.Target ability, Core.Entity aimedAt, Core.Tile tile)
@@ -26,9 +26,9 @@ public class CreationPreview(Core.Game game, Tiles tiles, Node2D parent)
         var creations = ability.PreviewCreations(tile, aimedAt).Select(creation => creation.Creation).ToList();
         tiles.Elevatable.SetPreviews(ElevatableTiles.PreviewKind.Aimed,
             creations.Select(creation => (MapTileSet.Instance.Of(LookId.Preview), 0, TilesOf(creation))));
-        if (creations.FirstOrDefault() is { } first)
-            ShowGhost(first, tile, ability.ValidateActivation(
-                new Core.TargetRequest { Tile = tile, Entity = aimedAt }).IsValid);
+        var isValid = ability.ValidateActivation(new Core.TargetRequest { Tile = tile, Entity = aimedAt }).IsValid;
+        foreach (var creation in creations)
+            ShowGhost(creation, isValid);
     }
 
     public void Clear()
@@ -38,8 +38,9 @@ public class CreationPreview(Core.Game game, Tiles tiles, Node2D parent)
 
         _shownFor = null;
         tiles.Elevatable.ClearPreviews(ElevatableTiles.PreviewKind.Aimed);
-        _ghost?.QueueFree();
-        _ghost = null;
+        foreach (var ghost in _ghosts)
+            ghost.QueueFree();
+        _ghosts.Clear();
     }
 
     private IEnumerable<Tiles.TileInstance> TilesOf(Core.Creation creation) => creation.Area.ToList()
@@ -47,7 +48,7 @@ public class CreationPreview(Core.Game game, Tiles tiles, Node2D parent)
         .OfType<Core.Tile>()
         .Select(tiles.GetInstance);
 
-    private void ShowGhost(Core.Creation creation, Core.Tile tile, bool isValid)
+    private void ShowGhost(Core.Creation creation, bool isValid)
     {
         if (creation is not { By: { } creator, Blueprint: Data.Doodad doodad }
             || VisualData.Instance.Of(doodad.Id).Look is not Likeness
@@ -57,7 +58,7 @@ public class CreationPreview(Core.Game game, Tiles tiles, Node2D parent)
         var (ghost, sprite) = original.Renderer.CopySprite();
         parent.AddChild(ghost);
         ghost.GlobalPosition = tiles.GetGlobalPositionFromMapPosition(creation.Area.Start)
-                               + Vector2.Up * tiles.GetInstance(tile).YSpriteOffset;
+                               + Vector2.Up * TilesOf(creation).Select(tile => tile.YSpriteOffset).DefaultIfEmpty().Max();
         ghost.ZAsRelative = false;
         ghost.ZIndex = Constants.OnTopZIndex;
         sprite.Modulate = new Color(Colors.White, 0.5f);
@@ -68,6 +69,6 @@ public class CreationPreview(Core.Game game, Tiles tiles, Node2D parent)
             material.SetShaderParameter("draw_outline", false);
         }
 
-        _ghost = ghost;
+        _ghosts.Add(ghost);
     }
 }

@@ -230,7 +230,7 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
     {
         var (initialAmount, initialType) = ResolveDamageType(damage, type, from, dealtWith);
         var (interceptedAmount, interceptedType, shares) = InterceptDamage(initialAmount, initialType, from, isSimulation,
-            sharesOn);
+            sharesOn, dealtWith);
         var (adjustedAmount, adjustedType) = ResolveDamageType(interceptedAmount, interceptedType, from, dealtWith);
 
         if (isSimulation is false)
@@ -287,7 +287,7 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
     /// it, but it is replaced and reduced once.
     /// </summary>
     private (int Amount, DamageType Type, IReadOnlyList<Share> Shares) InterceptDamage(int damage, DamageType type,
-        Actor from, bool isSimulation, bool sharesOn)
+        Actor from, bool isSimulation, bool sharesOn, ActorStats? dealtWith)
     {
         var interceptors = owner.Behaviours.OfType<InterceptDamage>()
             .OrderBy(interceptor => interceptor.HasMultiplication())
@@ -301,7 +301,7 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
                 : [next];
             interceptors.RemoveAll(together.Contains);
 
-            var (resolvedDamage, resolvedType) = ResolveDamageType(damage, type, from);
+            var (resolvedDamage, resolvedType) = ResolveDamageType(damage, type, from, dealtWith);
             var results = together
                 .Select(interceptor => interceptor.Resolve(resolvedDamage, resolvedType, from, owner, sharesOn, isSimulation))
                 .ToList();

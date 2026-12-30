@@ -41,8 +41,8 @@ public sealed class Vision
         if (isOnlyInTheFog)
             return map.Grid.GetOccupiedTiles(entity).Any(tile => tile.IsVisibleTo(player) is false);
 
-        return entity is Structure structure
-            ? map.HasSeen(player, structure)
+        return entity.CountsAsStructure
+            ? map.HasSeen(player, entity)
             : map.Grid.GetOccupiedTiles(entity).Any(tile => tile.IsVisibleTo(player));
     }
 

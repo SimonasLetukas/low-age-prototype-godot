@@ -160,6 +160,10 @@ public class RealContentTests
         => LowAgeCore.ContentChecks.LastingAreaProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void NoBehaviour_ShouldApplyItselfAsItStarts()
+        => LowAgeCore.ContentChecks.EndlessStarts(Content).Should().BeEmpty();
+
+    [Fact]
     public void EverySecondAim_ShouldBeOneTheRulesPlay()
         => LowAgeCore.ContentChecks.SecondAimProblems(Content).Should().BeEmpty();
 

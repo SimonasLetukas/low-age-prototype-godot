@@ -78,6 +78,24 @@ public sealed class DryRun
     public void Remove(Entity from, IEnumerable<BehaviourId> behaviours)
         => _applied.RemoveAll(applied => ReferenceEquals(applied.To, from) && behaviours.Contains(applied.Behaviour.Id));
 
+    /// <summary>
+    /// Runs what the behaviours noted as applied, and not removed again, would run on their owners as they start
+    /// (<see cref="Behaviour.EffectsOnStart"/>), and so on for those that applies, through any chain: each behaviour once
+    /// on each entity, so two applying each other come to an end.
+    /// </summary>
+    /// <param name="run">Runs a chain in this dry run.</param>
+    public void FollowApplied(Action<EffectChain> run)
+    {
+        var followed = new HashSet<(Entity, BehaviourId)>();
+        while (_applied.Where(applied => followed.Contains((applied.To, applied.Behaviour.Id)) is false).Take(1)
+                   .ToList() is [var next])
+        {
+            followed.Add((next.To, next.Behaviour.Id));
+            foreach (var effectId in Behaviour.EffectsOnStart(next.Behaviour))
+                run(new EffectChain(next.By, effectId, [next.To], next.To.Player, next.To) { DryRun = this });
+        }
+    }
+
     private readonly List<(Actor Of, Data.Ability Into)> _modified = [];
 
     /// <summary>What abilities would be turned into, in order, each with its owner. Only noted.</summary>

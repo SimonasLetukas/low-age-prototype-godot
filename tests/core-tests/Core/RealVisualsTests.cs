@@ -246,6 +246,32 @@ public class RealVisualsTests
     }
 
     [Fact]
+    public void EveryPatchOnASearch_ShouldNameOneItsEntityRunsAroundItself()
+    {
+        foreach (var (id, search) in Visuals.Entities.Where(visual => visual.Look is Patch { Search: not null })
+                     .Select(visual => (visual.Id, ((Patch)visual.Look).Search!)))
+        {
+            Content.Effects.Should().ContainSingle(effect => effect.Id.Equals(search))
+                .Which.Should().BeOfType<Data.Search>().Which.Target.Should().Be(Location.Self);
+            Content.Entities.Doodads.Should().ContainSingle(doodad => doodad.Id.Equals(id))
+                .Which.PeriodicEffect.Should().Be(search, $"{id} is drawn where it acts");
+        }
+    }
+
+    [Fact]
+    public void OnlyADoodadsOwnLook_ShouldBeALikeness()
+    {
+        Visuals.Entities.Where(visual => visual.Look is Likeness).Select(visual => visual.Id).Should()
+            .BeSubsetOf(Content.Entities.Doodads.Select(doodad => (EntityId)doodad.Id), "only they have a creator to look like");
+        Visuals.Entities.SelectMany(visual => new[] { visual.BackSide, visual.Flattened })
+            .Concat(Visuals.Behaviours.SelectMany(visual => new[]
+                { visual.EntityLook, visual.EntityBackSide, visual.EntityLookWhileOpen }))
+            .Concat(Visuals.Behaviours.SelectMany(visual => (visual.EntityLooksByCount ?? [])
+                .SelectMany(counted => new[] { counted.Look, counted.BackSide })))
+            .OfType<Likeness>().Should().BeEmpty("it is taken once, as its own look");
+    }
+
+    [Fact]
     public void EveryTransition_ShouldTakeSomeTime_UnlessItIsNone()
     {
         var transitions = Visuals.Entities.Select(visual => visual.Look).OfType<Patch>()
